@@ -1,11 +1,12 @@
 {
-    "version":  "3.9.24",
+    "version":  "3.9.25",
     "date":  "2026-11-30",
     "notes":  [
-                  "Bỏ bắt buộc trường Tổng tiền (gồm VAT) khi tiếp nhận hồ sơ, cho phép lưu hồ sơ trước và nhập số tiền sau.",
-                  "Tối ưu bộ nhớ đệm cache branding và client storage nhằm giảm thiểu tối đa băng thông Egress.",
-                  "Nâng cấp bảo mật loại bỏ các biến môi trường nhạy cảm và các file sao lưu khỏi kho lưu trữ Git.",
-                  "Tối ưu hiển thị responsive các tab nghiệp vụ và giao diện mobile."
+                  "Tự động đăng xuất và điều hướng về trang đăng nhập khi phiên làm việc hoặc refresh token Supabase hết hạn.",
+                  "Nâng cấp form tạo hồ sơ mới: Cho phép sao chép nhanh toàn bộ dữ liệu từ các hồ sơ cũ.",
+                  "Bổ sung trường Địa chỉ đối tác / công trình trong quản lý hồ sơ chứng từ.",
+                  "Chuyển đổi toàn diện các trường Mã hồ sơ, Trích yếu, Đối tác, Số điện thoại, Địa chỉ sang dạng vừa có danh sách chọn từ dữ liệu cũ vừa gõ tự do.",
+                  "Khắc phục địa chỉ kết nối Supabase Local development."
               ],
-    "buildDate":  "2026-11-30T03:46:00.000Z"
+    "buildDate":  "2026-11-30T04:34:00.000Z"
 }
