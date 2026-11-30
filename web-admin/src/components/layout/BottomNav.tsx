@@ -1,0 +1,48 @@
+import React from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
+import { useAuthStore, isSystemAdmin, isDirector, hasPermission } from '../../services/authStore';
+
+export const BottomNav: React.FC = () => {
+  const location = useLocation();
+  const user = useAuthStore(state => state.user);
+  const isSystemAdminUser = isSystemAdmin(user);
+  const isDirectorUser = isDirector(user);
+  const isAdmin = isDirectorUser || isSystemAdminUser || user?.role === 'pm' || hasPermission(user, 'ASSIGN_TASKS');
+
+  const defaultTaskPath = isAdmin ? '/task-assignment?tab=overview' : '/my-tasks';
+
+  const navItems = [
+    { label: 'Trang chủ', path: '/', icon: 'dashboard', exact: true },
+    { label: 'Dự án', path: '/projects', icon: 'account_tree', exact: false },
+    { label: 'Công việc', path: defaultTaskPath, icon: 'task', exact: false },
+    { label: 'Chấm công', path: '/attendance', icon: 'fingerprint', exact: false },
+    { label: 'Cá nhân', path: '/settings?tab=account', icon: 'person', exact: false }
+  ];
+
+  return (
+    <div className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 z-50 flex justify-around items-center px-1 pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-4px_12px_rgba(0,0,0,0.05)] h-[calc(64px+env(safe-area-inset-bottom,0px))]">
+      {navItems.map((item) => {
+        const isActive = item.exact
+          ? location.pathname === item.path
+          : location.pathname.startsWith(item.path.split('?')[0]);
+
+        return (
+          <NavLink
+            key={item.label}
+            to={item.path}
+            className={`flex flex-col items-center justify-center flex-1 h-full select-none transition-all duration-200 ${isActive ? 'text-primary' : 'text-slate-500 hover:text-slate-900'}`}
+          >
+            <div className={`flex items-center justify-center w-9 h-7 rounded-full mb-1 transition-colors ${isActive ? 'bg-blue-100' : 'bg-transparent'}`}>
+              <span className={`material-symbols-outlined text-[24px] ${isActive ? 'font-bold' : ''}`}>
+                {item.icon}
+              </span>
+            </div>
+            <span className={`text-[10px] font-medium leading-none ${isActive ? 'font-bold text-primary' : 'text-slate-500'}`}>
+              {item.label}
+            </span>
+          </NavLink>
+        );
+      })}
+    </div>
+  );
+};

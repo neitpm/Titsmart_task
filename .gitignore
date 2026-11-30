@@ -9,12 +9,25 @@ mobile/node_modules/
 mobile/.expo/
 web-admin/android/app/build/
 web-admin/android/.gradle/
+# Secrets & Environment variables
+.env
+.env.*
+*.env
+*.env.*
+!.env.example
+!*.env.example
+
+# Backups & Database dumps
+backups/
+*.dump
+*.sql.gz
+*.backup
+*.rdb
+
+# Binaries & packages
 *.apk
 *.exe
 *.dll
 *.asar
 *.bin
-.env
-.env.local
-.env.production
 /documents/

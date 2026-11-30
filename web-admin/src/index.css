@@ -10,6 +10,15 @@
     line-height: 1;
   }
 
+  /* Safe Area Insets for Mobile App (Capacitor) */
+  html, body {
+    height: 100dvh;
+    width: 100vw;
+    overflow: hidden; /* Ngăn scroll body, chỉ scroll bên trong layout */
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior-y: none; /* Tránh vuốt bị kéo nảy nguyên app trên iOS */
+  }
+
   /* Ẩn badge Netlify / Netlify Feedback Drawer */
   [data-netlify-deploy-id],
   .netlify-badge,
@@ -22,7 +31,7 @@
     pointer-events: none !important;
   }
 
-  button, .cursor-pointer, [role="button"] {
+  button, .cursor-pointer, [role="button"], a {
     -webkit-tap-highlight-color: transparent;
   }
 }

@@ -4510,16 +4510,28 @@ export const api = {
 
   branding: {
     get: async (): Promise<{ companyName?: string; companySlogan?: string; companyLogo?: string | null; hotline?: string; address?: string; adminEmail?: string; internalCategories?: any; updatedAt?: string } | null> => {
+      // 1. Kiểm tra cache trong sessionStorage / in-memory để tránh liên tục fetch file branding/config.json từ Supabase Storage gây tốn Egress
+      try {
+        const cached = sessionStorage.getItem('titsmart_branding_cache');
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          // Cache có hiệu lực trong 10 phút
+          if (parsed && parsed.timestamp && Date.now() - parsed.timestamp < 10 * 60 * 1000 && parsed.data) {
+            return parsed.data;
+          }
+        }
+      } catch (_) {}
+
       // 1. Nếu ở môi trường Cloud Supabase (hoặc DB không có bảng multi-tenant companies/company_branding):
-      // Đọc trực tiếp từ public config.json trên Storage để tránh lỗi 404
+      // Đọc trực tiếp từ public config.json trên Storage (bỏ ?t=Date.now() để trình duyệt và CDN có thể cache hiệu quả)
       if (isCloudSupabase) {
         try {
-          const storageUrl = `${supabase.storage.from('titsmart-images').getPublicUrl('branding/config.json').data.publicUrl}?t=${Date.now()}`;
-          const res = await fetch(storageUrl, { cache: 'no-store' });
+          const storageUrl = supabase.storage.from('titsmart-images').getPublicUrl('branding/config.json').data.publicUrl;
+          const res = await fetch(storageUrl);
           if (res.ok) {
             const cfg = await res.json();
             if (cfg && (cfg.companyName || cfg.companySlogan || cfg.companyLogo !== undefined)) {
-              return {
+              const result = {
                 companyName: cfg.companyName,
                 companySlogan: cfg.companySlogan,
                 companyLogo: cfg.companyLogo,
@@ -4528,6 +4540,10 @@ export const api = {
                 adminEmail: cfg.adminEmail || '',
                 updatedAt: cfg.updatedAt
               };
+              try {
+                sessionStorage.setItem('titsmart_branding_cache', JSON.stringify({ timestamp: Date.now(), data: result }));
+              } catch (_) {}
+              return result;
             }
           }
         } catch (e) {
