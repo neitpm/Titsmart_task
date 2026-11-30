@@ -1,11 +1,10 @@
 {
-    "version":  "3.9.26",
+    "version":  "3.9.27",
     "date":  "2026-11-30",
     "notes":  [
-                  "Hoàn thiện quy trình dòng tiền hồ sơ: Tiền thanh toán chỉ được cộng dồn chính thức vào tổng thực chi/thực thu khi bên nhận đã ký xác nhận.",
-                  "Tách bạch rõ ràng giữa 'Tiền đã chuyển – Chờ ký xác nhận' và 'Tiền đã ký nhận chính thức' trong bảng đối chiếu tài chính.",
-                  "Bổ sung tag trạng thái 'Chờ ký' và 'Đã ký nhận' trực tiếp trên bảng danh sách quản lý hồ sơ.",
-                  "Lưu vết lịch sử và tự động tạo phiên bản đối soát dòng tiền chi tiết trong modal quản lý hồ sơ."
+                  "Bổ sung cột chuyên biệt 'Trước VAT', 'Thuế & VAT' và 'Tổng thanh toán (Sau VAT)' trên bảng quản lý hồ sơ chứng từ.",
+                  "Bóc tách chi tiết giá trị phụ lục hợp đồng: Tách rõ 'Phụ lục trước VAT' và 'Tiền VAT phụ lục' trong báo cáo hiệu quả tài chính dự án.",
+                  "Tự động tính toán và đối chiếu công nợ chuẩn xác giữa giá trị ký kết và giá trị thanh toán thực tế."
               ],
-    "buildDate":  "2026-11-30T06:16:00.000Z"
+    "buildDate":  "2026-11-30T06:36:00.000Z"
 }
