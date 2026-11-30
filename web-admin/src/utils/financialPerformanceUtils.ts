@@ -14,7 +14,9 @@ import { Project, ProjectPurchasing, ProjectExpense, LaborPayroll, DocumentTrack
 export interface ProjectFinancialMetrics {
   // === 1. DOANH THU & ĐẦU RA (REVENUE) ===
   contractOutputBase: number; // Giá trị hợp đồng đầu ra gốc đã ký với CĐT/Khách hàng
-  appendicesOutputAmount: number; // Phụ lục đầu ra tăng/giảm (+/-)
+  appendicesOutputAmount: number; // Phụ lục đầu ra tăng/giảm (+/-) sau VAT
+  appendicesOutputPreTax: number; // Phụ lục đầu ra trước VAT
+  appendicesOutputVat: number; // Tiền VAT của phụ lục đầu ra
   totalApprovedRevenue: number; // Tổng doanh thu hợp đồng điều chỉnh = Gốc + Phụ lục
   acceptedRevenue: number; // Doanh thu đã nghiệm thu giai đoạn / đủ điều kiện ghi nhận
   unacceptedRevenue: number; // Khối lượng đang thi công chưa nghiệm thu (WIP) = Tổng DT điều chỉnh - Đã nghiệm thu
@@ -95,6 +97,12 @@ export const calculateProjectFinancialPerformance = (
     d.subType?.toLowerCase().includes('phụ lục')
   );
   const appendicesOutputAmount = outputAppendices.reduce((sum, d) => sum + Number(d.totalAmount ?? d.contractValue ?? 0), 0);
+  const appendicesOutputPreTax = outputAppendices.reduce((sum, d) => {
+    const val = Number(d.totalAmount ?? d.contractValue ?? 0);
+    const preTax = d.beforeTaxAmount ?? Math.round(val / (1 + (d.vatRate ?? 10) / 100));
+    return sum + preTax;
+  }, 0);
+  const appendicesOutputVat = Math.max(0, appendicesOutputAmount - appendicesOutputPreTax);
 
   const totalApprovedRevenue = contractOutputBase + appendicesOutputAmount;
 
@@ -183,6 +191,8 @@ export const calculateProjectFinancialPerformance = (
   return {
     contractOutputBase,
     appendicesOutputAmount,
+    appendicesOutputPreTax,
+    appendicesOutputVat,
     totalApprovedRevenue,
     acceptedRevenue,
     unacceptedRevenue,

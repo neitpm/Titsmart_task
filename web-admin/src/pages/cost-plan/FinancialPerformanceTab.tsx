@@ -542,6 +542,18 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
                         {formatMoney(metrics.appendicesOutputAmount)} đ
                       </b>
                     </li>
+                    {metrics.appendicesOutputAmount !== 0 && (
+                      <li className="flex flex-col text-[11px] text-slate-500 pl-3 border-b border-blue-100 pb-1 space-y-0.5">
+                        <div className="flex justify-between">
+                          <span>↳ Phụ lục trước VAT:</span>
+                          <span className="font-mono">{formatMoney(metrics.appendicesOutputPreTax)} đ</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>↳ Tiền VAT phụ lục:</span>
+                          <span className="font-mono text-slate-600">{formatMoney(metrics.appendicesOutputVat)} đ</span>
+                        </div>
+                      </li>
+                    )}
                     <li className="flex justify-between border-b border-blue-100 pb-1 font-bold text-blue-900">
                       <span>Tổng giá trị sau điều chỉnh:</span>
                       <span>{formatMoney(metrics.totalApprovedRevenue)} đ</span>

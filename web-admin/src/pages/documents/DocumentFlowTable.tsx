@@ -77,7 +77,9 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
     col_partner: 220,
     col_project: 150,
     col_invoice_no: 120,
-    col_total: 130,
+    col_pre_tax: 125,
+    col_vat: 110,
+    col_total: 135,
     col_paid: 130,
     col_remaining: 130,
     col_send_date: 105,
@@ -381,8 +383,16 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                   Số HĐ / Chứng từ
                   <ColumnResizeHandle colKey="col_invoice_no" onResizeStart={startResize} />
                 </th>
+                <th style={{ width: colWidths.col_pre_tax }} className="p-2.5 text-right relative">
+                  Trước VAT
+                  <ColumnResizeHandle colKey="col_pre_tax" onResizeStart={startResize} />
+                </th>
+                <th style={{ width: colWidths.col_vat }} className="p-2.5 text-right relative">
+                  Thuế & VAT
+                  <ColumnResizeHandle colKey="col_vat" onResizeStart={startResize} />
+                </th>
                 <th style={{ width: colWidths.col_total }} className="p-2.5 text-right relative">
-                  {totalHeader}
+                  {totalHeader} (Sau VAT)
                   <ColumnResizeHandle colKey="col_total" onResizeStart={startResize} />
                 </th>
                 <th style={{ width: colWidths.col_paid }} className="p-2.5 text-right relative">
@@ -488,7 +498,18 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                         {doc.invoiceNo || '-'}
                       </td>
 
-                      {/* Tổng tiền */}
+                      {/* Trước VAT */}
+                      <td className="p-2.5 text-right font-mono text-slate-700">
+                        {formatCurrency(doc.beforeTaxAmount ?? (doc.contractValue ? Math.round(doc.contractValue / (1 + (doc.vatRate ?? 10) / 100)) : 0))}
+                      </td>
+
+                      {/* Thuế & Tiền VAT */}
+                      <td className="p-2.5 text-right font-mono text-slate-600 text-[11px]">
+                        <div>{formatCurrency(doc.vatAmount ?? Math.max(0, val - (doc.beforeTaxAmount || 0)))}</div>
+                        <div className="text-[10px] text-slate-400">({doc.vatRate ?? 10}%)</div>
+                      </td>
+
+                      {/* Tổng tiền sau VAT */}
                       <td className="p-2.5 text-right font-mono font-bold text-slate-900">
                         {formatCurrency(val)}
                       </td>
