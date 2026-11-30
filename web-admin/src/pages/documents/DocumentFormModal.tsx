@@ -89,6 +89,15 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
     return Array.from(set).sort((a, b) => a.localeCompare(b, 'vi'));
   }, [engineers, documentTracks]);
 
+  // Gợi ý Mã / Số hồ sơ nội bộ từ lịch sử hồ sơ
+  const contractNoOptions = useMemo(() => {
+    const set = new Set<string>();
+    documentTracks.forEach(doc => {
+      if (doc.contractNo?.trim()) set.add(doc.contractNo.trim());
+    });
+    return Array.from(set).sort((a, b) => b.localeCompare(a, 'vi'));
+  }, [documentTracks]);
+
   // Gợi ý Đối tác / Nhà cung cấp / Khách hàng từ dữ liệu cũ
   const partnerOptions = useMemo(() => {
     const set = new Set<string>();
@@ -478,14 +487,18 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
 
             <div>
               <label className="block font-semibold text-slate-700 mb-1">Mã / Số hồ sơ nội bộ *</label>
-              <input
-                type="text"
-                required
+              <CustomSelect
+                searchable
+                allowCustomInput
+                placeholder="Chọn mã cũ hoặc gõ mới (VD: HD-0012, PO-883)..."
                 value={contractNo}
                 onChange={e => setContractNo(e.target.value)}
-                placeholder="VD: HD-0012, PO-883"
-                className="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:ring-1 focus:ring-primary font-mono"
-              />
+                className="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:ring-1 focus:ring-primary font-mono text-slate-900"
+              >
+                {contractNoOptions.map(no => (
+                  <option key={no} value={no}>{no}</option>
+                ))}
+              </CustomSelect>
             </div>
           </div>
 
