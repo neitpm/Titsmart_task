@@ -77,19 +77,60 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
     triggerToast?.(`Đã kế thừa thông tin từ hồ sơ "${doc.contractNo || doc.contractName}"`, 'info');
   };
 
-  // Danh sách gợi ý người phụ trách / liên hệ từ nhân sự công ty và lịch sử hồ sơ
+  // Danh sách gợi ý từ lịch sử hồ sơ và dữ liệu hệ thống (cho phép vừa chọn vừa gõ mới)
   const receiverOptions = useMemo(() => {
     const set = new Set<string>();
-    // 1. Thêm nhân sự từ danh sách nhân viên
     engineers.forEach(eng => {
       if (eng.name?.trim()) set.add(eng.name.trim());
     });
-    // 2. Thêm từ lịch sử các hồ sơ đã lập
     documentTracks.forEach(doc => {
       if (doc.receiverName?.trim()) set.add(doc.receiverName.trim());
     });
     return Array.from(set).sort((a, b) => a.localeCompare(b, 'vi'));
   }, [engineers, documentTracks]);
+
+  // Gợi ý Đối tác / Nhà cung cấp / Khách hàng từ dữ liệu cũ
+  const partnerOptions = useMemo(() => {
+    const set = new Set<string>();
+    documentTracks.forEach(doc => {
+      if (doc.company?.trim()) set.add(doc.company.trim());
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'vi'));
+  }, [documentTracks]);
+
+  // Gợi ý Trích yếu / Tên nội dung hồ sơ từ dữ liệu cũ
+  const contractNameOptions = useMemo(() => {
+    const set = new Set<string>();
+    documentTracks.forEach(doc => {
+      if (doc.contractName?.trim()) set.add(doc.contractName.trim());
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'vi'));
+  }, [documentTracks]);
+
+  // Gợi ý Số điện thoại từ lịch sử hồ sơ & nhân sự
+  const phoneOptions = useMemo(() => {
+    const set = new Set<string>();
+    engineers.forEach(eng => {
+      if (eng.phone?.trim()) set.add(eng.phone.trim());
+    });
+    documentTracks.forEach(doc => {
+      if (doc.phone?.trim()) set.add(doc.phone.trim());
+    });
+    return Array.from(set);
+  }, [engineers, documentTracks]);
+
+  // Gợi ý Địa chỉ từ lịch sử hồ sơ & địa điểm dự án
+  const addressOptions = useMemo(() => {
+    const set = new Set<string>();
+    projects.forEach(p => {
+      if ((p as any).address?.trim()) set.add((p as any).address.trim());
+      if ((p as any).location?.trim()) set.add((p as any).location.trim());
+    });
+    documentTracks.forEach(doc => {
+      if (doc.address?.trim()) set.add(doc.address.trim());
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'vi'));
+  }, [projects, documentTracks]);
   const [contractNo, setContractNo] = useState('');
   const [contractName, setContractName] = useState('');
   const [projectCode, setProjectCode] = useState(defaultProjectCode || 'COMPANY');
@@ -451,26 +492,44 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block font-semibold text-slate-700 mb-1">Trích yếu / Tên nội dung hồ sơ *</label>
-              <input
-                type="text"
-                required
+              <CustomSelect
+                searchable
+                allowCustomInput
+                placeholder={flow === 'input' ? 'Chọn hoặc gõ trích yếu (VD: Mua vật tư tủ điện, Thi công kéo cáp...)' : 'Chọn hoặc gõ trích yếu (VD: Nghiệm thu đợt 2 gói thầu PCCC, Tạm ứng...)'}
                 value={contractName}
                 onChange={e => setContractName(e.target.value)}
-                placeholder={flow === 'input' ? 'VD: Mua vật tư tủ điện, Thi công kéo cáp trạm...' : 'VD: Nghiệm thu đợt 2 gói thầu PCCC, Tạm ứng hợp đồng...'}
                 className="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:ring-1 focus:ring-primary font-bold text-slate-900"
-              />
+              >
+                {contractNameOptions.map(name => (
+                  <option key={name} value={name}>{name}</option>
+                ))}
+              </CustomSelect>
             </div>
 
             <div>
               <label className="block font-semibold text-slate-700 mb-1">{partnerLabel}</label>
-              <input
-                type="text"
-                required
+              <CustomSelect
+                searchable
+                allowCustomInput
+                placeholder={flow === 'input' ? 'Chọn từ NCC cũ hoặc gõ tên mới...' : 'Chọn từ CĐT/Khách hàng cũ hoặc gõ mới...'}
                 value={partnerName}
-                onChange={e => setPartnerName(e.target.value)}
-                placeholder={flow === 'input' ? 'Công ty TNHH Cung cấp thiết bị...' : 'Ban QLDA / Khách hàng...'}
-                className="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:ring-1 focus:ring-primary"
-              />
+                onChange={e => {
+                  const val = e.target.value;
+                  setPartnerName(val);
+                  // Tự động điền nhanh số điện thoại và địa chỉ nếu đối tác này từng có thông tin trong hồ sơ trước
+                  const prevPartnerDoc = documentTracks.find(d => (d.company || '').trim().toLowerCase() === val.trim().toLowerCase());
+                  if (prevPartnerDoc) {
+                    if (prevPartnerDoc.phone && !phone) setPhone(prevPartnerDoc.phone);
+                    if (prevPartnerDoc.address && !address) setAddress(prevPartnerDoc.address);
+                    if (prevPartnerDoc.receiverName && !receiverName) setReceiverName(prevPartnerDoc.receiverName);
+                  }
+                }}
+                className="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:ring-1 focus:ring-primary font-medium text-slate-900"
+              >
+                {partnerOptions.map(p => (
+                  <option key={p} value={p}>{p}</option>
+                ))}
+              </CustomSelect>
             </div>
           </div>
 
@@ -482,7 +541,13 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
                 allowCustomInput
                 placeholder="Chọn hoặc nhập người liên hệ..."
                 value={receiverName}
-                onChange={e => setReceiverName(e.target.value)}
+                onChange={e => {
+                  const val = e.target.value;
+                  setReceiverName(val);
+                  // Tự động điền số điện thoại nếu người này đã có trong danh bạ
+                  const matchedEng = engineers.find(eng => eng.name?.trim().toLowerCase() === val.trim().toLowerCase());
+                  if (matchedEng?.phone && !phone) setPhone(matchedEng.phone);
+                }}
                 className="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:ring-1 focus:ring-primary font-medium text-slate-800"
               >
                 {receiverOptions.map(name => (
@@ -492,23 +557,33 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
             </div>
             <div>
               <label className="block font-semibold text-slate-700 mb-1">Số điện thoại</label>
-              <input
-                type="tel"
+              <CustomSelect
+                searchable
+                allowCustomInput
+                placeholder="Chọn số cũ hoặc gõ 09xx..."
                 value={phone}
                 onChange={e => setPhone(e.target.value)}
-                placeholder="09xx..."
                 className="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:ring-1 focus:ring-primary font-mono"
-              />
+              >
+                {phoneOptions.map(ph => (
+                  <option key={ph} value={ph}>{ph}</option>
+                ))}
+              </CustomSelect>
             </div>
             <div>
               <label className="block font-semibold text-slate-700 mb-1">Địa chỉ đối tác / công trình</label>
-              <input
-                type="text"
+              <CustomSelect
+                searchable
+                allowCustomInput
+                placeholder="Chọn địa chỉ cũ hoặc gõ mới..."
                 value={address}
                 onChange={e => setAddress(e.target.value)}
-                placeholder="Số nhà, đường, quận/huyện, tỉnh..."
                 className="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:ring-1 focus:ring-primary text-slate-800"
-              />
+              >
+                {addressOptions.map(addr => (
+                  <option key={addr} value={addr}>{addr}</option>
+                ))}
+              </CustomSelect>
             </div>
             <div>
               <label className="block font-semibold text-slate-700 mb-1">Số hóa đơn VAT / Phiếu gốc</label>
