@@ -494,8 +494,21 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                       </td>
 
                       {/* Đã thanh toán / Đã thu */}
-                      <td className="p-2.5 text-right font-mono font-semibold text-emerald-700">
-                        {formatCurrency(paid)}
+                      <td className="p-2.5 text-right font-mono font-semibold">
+                        <div className="text-emerald-700 font-bold">
+                          {formatCurrency(paid)}
+                        </div>
+                        {doc.signatureStatus === 'CHO_KY_XAC_NHAN' && (
+                          <div className="text-[10px] text-amber-700 font-sans font-medium flex items-center justify-end gap-1 mt-0.5">
+                            <span className="material-symbols-outlined text-[13px] text-amber-600">hourglass_top</span>
+                            <span>Chờ ký</span>
+                          </div>
+                        )}
+                        {doc.signatureStatus === 'DA_KY' && paid > 0 && (
+                          <div className="text-[10px] text-emerald-600 font-sans font-semibold flex items-center justify-end gap-0.5 mt-0.5">
+                            <span>✓ Đã ký nhận</span>
+                          </div>
+                        )}
                       </td>
 
                       {/* Còn phải trả / Còn phải thu */}

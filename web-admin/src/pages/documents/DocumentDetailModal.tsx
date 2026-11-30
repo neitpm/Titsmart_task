@@ -46,18 +46,39 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
     return documentData.installments || [];
   }, [documentData.installments]);
 
-  const totalInstallmentPaid = useMemo(() => {
+  // Tổng tiền tất cả các đợt đã chuyển
+  const totalInstallmentTransferred = useMemo(() => {
     if (installments.length > 0) {
       return installments.reduce((sum, inst) => sum + (inst.amount || 0), 0);
     }
     return documentData.paidAmount ?? documentData.prepayAmount ?? 0;
   }, [installments, documentData.paidAmount, documentData.prepayAmount]);
 
+  // TIỀN ĐÃ KÝ XÁC NHẬN (CỘNG CHÍNH THỨC VÀO THỰC TẾ)
+  const confirmedInstallmentPaid = useMemo(() => {
+    if (installments.length > 0) {
+      return installments
+        .filter(i => i.confirmationStatus === 'DA_XAC_NHAN')
+        .reduce((sum, inst) => sum + (inst.amount || 0), 0);
+    }
+    return documentData.signatureStatus === 'DA_KY' ? (documentData.paidAmount ?? 0) : 0;
+  }, [installments, documentData.signatureStatus, documentData.paidAmount]);
+
+  // TIỀN ĐANG CHỜ KÝ XÁC NHẬN
+  const pendingConfirmationAmount = useMemo(() => {
+    if (installments.length > 0) {
+      return installments
+        .filter(i => i.confirmationStatus === 'CHO_XAC_NHAN')
+        .reduce((sum, inst) => sum + (inst.amount || 0), 0);
+    }
+    return documentData.signatureStatus === 'CHO_KY_XAC_NHAN' ? (documentData.paidAmount ?? 0) : 0;
+  }, [installments, documentData.signatureStatus, documentData.paidAmount]);
+
   // Còn được thanh toán theo mức duyệt
-  const remainingPayableUnderApproval = Math.max(0, approvedAmount - totalInstallmentPaid);
+  const remainingPayableUnderApproval = Math.max(0, approvedAmount - confirmedInstallmentPaid);
   // Đã quyết toán và còn phải quyết toán
   const settledAmount = documentData.settledAmount ?? 0;
-  const pendingSettlementAmount = Math.max(0, totalInstallmentPaid - settledAmount);
+  const pendingSettlementAmount = Math.max(0, confirmedInstallmentPaid - settledAmount);
 
   // Checklist chứng từ
   const checklist: DocumentChecklistItem[] = useMemo(() => {
@@ -107,56 +128,63 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
       transactionCode: newInstTxCode.trim(),
       payerOrReceiver: newInstPayer.trim(),
       proofFileUrls: newInstFiles,
-      confirmationStatus: 'CHO_XAC_NHAN' // Đã chuyển tiền nhưng chờ ký xác nhận
+      confirmationStatus: 'CHO_XAC_NHAN' // Tiền đã xuất/chuyển nhưng chờ bên nhận ký xác nhận
     };
 
     const updatedInstallments = [...installments, newInstallment];
-    const newTotalPaid = updatedInstallments.reduce((s, i) => s + i.amount, 0);
+    
+    // TIỀN CHÍNH THỨC CỘNG VÀO: Chỉ tính các đợt ĐÃ XÁC NHẬN KÝ
+    const confirmedTotal = updatedInstallments
+      .filter(i => i.confirmationStatus === 'DA_XAC_NHAN')
+      .reduce((s, i) => s + i.amount, 0);
+    // Tổng số tiền đã chuyển (bao gồm cả chờ ký)
+    const allTransferredTotal = updatedInstallments.reduce((s, i) => s + i.amount, 0);
 
     // Lưu version mới
     const currentVerNumber = (documentData.currentVersion ?? (versions.length || 1)) + 1;
     const newVersion: DocumentVersion = {
       versionNumber: currentVerNumber,
-      title: `Đã chi đợt ${nextNo}: ${formatCurrency(newInstAmount)}`,
+      title: `Ghi nhận đợt chi ${nextNo}: ${formatCurrency(newInstAmount)} (Chờ ký xác nhận)`,
       timestamp: new Date().toISOString(),
       changedById: user?.id,
       changedByName: user?.name || 'Kế toán / Thủ quỹ',
-      reason: `Thực hiện chi đợt ${nextNo} qua ${newInstMethod} - Mã GD: ${newInstTxCode || 'N/A'}. Chờ bên nhận ký xác nhận.`,
+      reason: `Đã chi đợt ${nextNo} qua ${newInstMethod} - Mã GD: ${newInstTxCode || 'N/A'}. Số tiền tạm thời ghi nhận chờ bên nhận ký xác nhận trước khi cộng dồn chính thức.`,
       changesSummary: [
-        { field: 'paidAmount', label: 'Số tiền đã chi', before: totalInstallmentPaid, after: newTotalPaid },
+        { field: 'transferredAmount', label: 'Số tiền vừa chuyển', before: totalInstallmentTransferred, after: allTransferredTotal },
         { field: 'docStatus', label: 'Trạng thái', before: documentData.docStatus, after: 'Đã thanh toán – chờ ký xác nhận' }
       ],
       snapshot: {
         contractValue: documentData.contractValue,
         approvedAmount: approvedAmount,
-        paidAmount: newTotalPaid,
+        paidAmount: confirmedTotal, // Chỉ cộng vào paidAmount khi đã ký
         settledAmount: settledAmount,
         docStatus: 'Đã thanh toán – chờ ký xác nhận',
-        paymentStatus: newTotalPaid >= approvedAmount ? 'Đã thanh toán' : 'Thanh toán một phần'
+        paymentStatus: confirmedTotal >= approvedAmount ? 'Đã thanh toán' : (allTransferredTotal > 0 ? 'Thanh toán một phần' : 'Chưa thanh toán')
       }
     };
 
     await onUpdate({
       installments: updatedInstallments,
-      paidAmount: newTotalPaid,
-      prepayAmount: newTotalPaid,
+      // Lưu lại ngày thanh toán thực tế gần nhất
+      actualPaymentDate: newInstDate,
       docStatus: 'Đã thanh toán – chờ ký xác nhận',
-      paymentStatus: newTotalPaid >= approvedAmount ? 'Đã thanh toán' : 'Thanh toán một phần',
+      paymentStatus: confirmedTotal >= approvedAmount ? 'Đã thanh toán' : 'Thanh toán một phần',
       signatureStatus: 'CHO_KY_XAC_NHAN',
       currentVersion: currentVerNumber,
       versions: [...versions, newVersion]
-    }, `Đã chi đợt ${nextNo}: ${formatCurrency(newInstAmount)}`);
+    }, `Đã chi đợt ${nextNo}: ${formatCurrency(newInstAmount)} (Chờ ký)`);
 
     setIsAddingInstallment(false);
     setNewInstTitle('');
     setNewInstAmount(0);
     setNewInstTxCode('');
     setNewInstFiles([]);
-    triggerToast?.('Đã ghi nhận đợt thanh toán! Hồ sơ chuyển sang: Đã thanh toán – chờ ký xác nhận', 'success');
+    triggerToast?.(`Đã ghi nhận đợt chi ${formatCurrency(newInstAmount)}! Hồ sơ chuyển sang: Đã thanh toán – chờ ký xác nhận`, 'success');
   };
 
-  // 2. Ký xác nhận đợt thanh toán hoặc Báo sai lệch / Từ chối ký
+  // 2. Ký xác nhận đợt thanh toán hoặc Báo sai lệch / Từ chối ký -> CỘNG TIỀN CHÍNH THỨC KHI KÝ
   const handleConfirmInstallment = async (instId: string, isConfirmed: boolean, note?: string) => {
+    const targetInst = installments.find(i => i.id === instId);
     const updatedInstallments = installments.map(inst => {
       if (inst.id === instId) {
         return {
@@ -169,6 +197,12 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
       }
       return inst;
     });
+
+    // TÍNH TOÁN LẠI DÒNG TIỀN CHÍNH THỨC:
+    // Chỉ các đợt đã được ký xác nhận mới được CỘNG CHÍNH THỨC vào paidAmount
+    const newConfirmedPaidAmount = updatedInstallments
+      .filter(i => i.confirmationStatus === 'DA_XAC_NHAN')
+      .reduce((s, i) => s + i.amount, 0);
 
     const hasPendingSign = updatedInstallments.some(i => i.confirmationStatus === 'CHO_XAC_NHAN');
     const hasRejected = updatedInstallments.some(i => i.confirmationStatus === 'TU_CHOI');
@@ -183,41 +217,56 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
       nextStatus = 'Đã thanh toán – chờ ký xác nhận';
       nextSigStatus = 'CHO_KY_XAC_NHAN';
     } else {
-      nextStatus = 'Đã thanh toán';
+      nextStatus = newConfirmedPaidAmount >= (approvedAmount || 1) ? 'Đã thanh toán' : 'Thanh toán một phần';
       nextSigStatus = 'DA_KY';
     }
 
     const currentVerNumber = (documentData.currentVersion ?? (versions.length || 1)) + 1;
+    const instAmount = targetInst?.amount || 0;
     const newVersion: DocumentVersion = {
       versionNumber: currentVerNumber,
-      title: isConfirmed ? 'Bên nhận đã ký xác nhận tiền' : 'Từ chối ký / Báo sai số tiền (Đang đối soát)',
+      title: isConfirmed 
+        ? `Đã ký nhận tiền đợt ${targetInst?.installmentNo || ''}: +${formatCurrency(instAmount)} (Cộng vào thực chi)` 
+        : `Từ chối ký nhận / Báo sai lệch đợt ${targetInst?.installmentNo || ''}`,
       timestamp: new Date().toISOString(),
       changedById: user?.id,
       changedByName: user?.name || 'Bên nhận',
-      reason: note || (isConfirmed ? 'Đã đối soát khớp đúng và ký nhận tiền đầy đủ.' : 'Phát hiện chênh lệch / Sai thông tin.'),
+      reason: note || (isConfirmed ? `Bên nhận (${user?.name || 'Đối tác'}) đã ký xác nhận đã nhận đủ ${formatCurrency(instAmount)}. Tiền được cộng chính thức vào thực chi/thực thu.` : 'Bên nhận từ chối ký do sai lệch số tiền hoặc chưa nhận được tiền.'),
       changesSummary: [
+        { field: 'paidAmount', label: 'Tổng tiền đã thanh toán (đã ký)', before: documentData.paidAmount || 0, after: newConfirmedPaidAmount },
         { field: 'confirmationStatus', label: 'Xác nhận đợt thanh toán', before: 'CHO_XAC_NHAN', after: isConfirmed ? 'DA_XAC_NHAN' : 'TU_CHOI' },
         { field: 'docStatus', label: 'Trạng thái hồ sơ', before: documentData.docStatus, after: nextStatus }
       ],
       snapshot: {
         contractValue: documentData.contractValue,
         approvedAmount: approvedAmount,
-        paidAmount: totalInstallmentPaid,
+        paidAmount: newConfirmedPaidAmount,
         settledAmount: settledAmount,
         docStatus: nextStatus,
-        paymentStatus: documentData.paymentStatus
+        paymentStatus: newConfirmedPaidAmount >= approvedAmount ? 'Đã thanh toán' : (newConfirmedPaidAmount > 0 ? 'Thanh toán một phần' : 'Chưa thanh toán')
       }
     };
 
     await onUpdate({
       installments: updatedInstallments,
+      // CỘNG TIỀN CHÍNH THỨC VÀO PAIDAMOUNT
+      paidAmount: newConfirmedPaidAmount,
+      prepayAmount: newConfirmedPaidAmount,
+      remainingAmount: Math.max(0, (documentData.totalAmount ?? approvedAmount) - newConfirmedPaidAmount),
       docStatus: nextStatus,
+      paymentStatus: newConfirmedPaidAmount >= approvedAmount ? 'Đã thanh toán' : (newConfirmedPaidAmount > 0 ? 'Thanh toán một phần' : 'Chưa thanh toán'),
       signatureStatus: nextSigStatus,
+      isCompleted: nextSigStatus === 'DA_KY' && newConfirmedPaidAmount >= (documentData.totalAmount ?? approvedAmount),
       currentVersion: currentVerNumber,
       versions: [...versions, newVersion]
-    }, isConfirmed ? 'Ký nhận tiền thành công' : 'Báo sai lệch tiền');
+    }, isConfirmed ? `Ký nhận tiền: +${formatCurrency(instAmount)} cộng vào thực tế` : 'Báo sai lệch tiền');
 
-    triggerToast?.(isConfirmed ? 'Đã xác nhận ký nhận tiền thành công!' : 'Đã chuyển hồ sơ sang trạng thái: Đang đối soát!', isConfirmed ? 'success' : 'warning');
+    triggerToast?.(
+      isConfirmed 
+        ? `Đã ký xác nhận thành công! Tiền +${formatCurrency(instAmount)} đã được CỘNG CHÍNH THỨC vào tổng thanh toán.` 
+        : 'Đã chuyển hồ sơ sang trạng thái: Đang đối soát!', 
+      isConfirmed ? 'success' : 'warning'
+    );
   };
 
   // 3. Cập nhật trạng thái từng mục Checklist
@@ -269,7 +318,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
       snapshot: {
         contractValue: documentData.contractValue,
         approvedAmount: tempApprovedAmount,
-        paidAmount: totalInstallmentPaid,
+        paidAmount: confirmedInstallmentPaid,
         settledAmount: tempSettledAmount,
         docStatus: tempApprovedAmount > 0 ? 'Chờ thanh toán' : documentData.docStatus,
         paymentStatus: documentData.paymentStatus
@@ -281,8 +330,8 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
       approvedAmount: tempApprovedAmount,
       unapprovedAmount: Math.max(0, initialProposedAmount - tempApprovedAmount),
       settledAmount: tempSettledAmount,
-      pendingSettlementAmount: Math.max(0, totalInstallmentPaid - tempSettledAmount),
-      remainingPayableUnderApproval: Math.max(0, tempApprovedAmount - totalInstallmentPaid),
+      pendingSettlementAmount: Math.max(0, confirmedInstallmentPaid - tempSettledAmount),
+      remainingPayableUnderApproval: Math.max(0, tempApprovedAmount - confirmedInstallmentPaid),
       currentVersion: currentVerNumber,
       versions: [...versions, newVersion]
     }, approvalReason.trim());
@@ -495,18 +544,34 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                   {/* Dòng 4: Đã thanh toán / Tạm ứng */}
                   <tr className="bg-emerald-50/20 hover:bg-emerald-50/40">
                     <td className="py-2.5 px-3.5 font-bold text-emerald-900">
-                      2. Đã thanh toán / Tạm ứng thực tế
+                      2. Tiền đã thanh toán & ký xác nhận chính thức
                     </td>
                     <td className="py-2.5 px-3.5 text-right font-mono font-bold text-emerald-800">
-                      {formatCurrency(totalInstallmentPaid)}
+                      {formatCurrency(confirmedInstallmentPaid)}
                     </td>
                     <td className="py-2.5 px-3.5 text-emerald-800">
-                      Tổng tiền đã chi qua {installments.length} đợt thanh toán
+                      Đã ký nhận đủ tiền • <b>Được cộng chính thức vào chi phí/doanh thu thực tế</b>
                     </td>
                   </tr>
 
+                  {/* Dòng 4.1: Tiền đã chuyển nhưng đang chờ ký */}
+                  {pendingConfirmationAmount > 0 && (
+                    <tr className="bg-amber-50/40 hover:bg-amber-50/60">
+                      <td className="py-2 px-3.5 font-semibold text-amber-900 pl-6 flex items-center gap-1.5">
+                        <span className="material-symbols-outlined text-[15px] text-amber-600">hourglass_top</span>
+                        <span>↳ Tiền đã chuyển – Đang chờ bên nhận ký xác nhận</span>
+                      </td>
+                      <td className="py-2 px-3.5 text-right font-mono font-bold text-amber-800">
+                        {formatCurrency(pendingConfirmationAmount)}
+                      </td>
+                      <td className="py-2 px-3.5 text-amber-800 font-medium italic">
+                        Tiền đã xuất khỏi quỹ nhưng tạm giữ chờ chữ ký biên nhận để hoàn tất thủ tục
+                      </td>
+                    </tr>
+                  )}
+
                   {/* Dòng 5: Còn được thanh toán theo mức duyệt */}
-                  <tr className="bg-amber-50/30 hover:bg-amber-50/50">
+                  <tr className="bg-amber-50/20 hover:bg-amber-50/40">
                     <td className="py-2 px-3.5 font-bold text-amber-900 pl-6">
                       ↳ Còn được thanh toán theo mức duyệt
                     </td>
@@ -610,7 +675,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                   Danh sách các đợt chuyển / thu tiền ({installments.length} đợt)
                 </div>
                 <div className="text-[11px] text-slate-500">
-                  Tổng đã chi: <b className="font-mono text-emerald-800">{formatCurrency(totalInstallmentPaid)}</b> • Còn được chi theo duyệt: <b className="font-mono text-amber-900">{formatCurrency(remainingPayableUnderApproval)}</b>
+                  Đã chuyển: <b className="font-mono text-slate-700">{formatCurrency(totalInstallmentTransferred)}</b> • Đã ký nhận (Cộng thực tế): <b className="font-mono text-emerald-800">{formatCurrency(confirmedInstallmentPaid)}</b> • Còn được chi theo duyệt: <b className="font-mono text-amber-900">{formatCurrency(remainingPayableUnderApproval)}</b>
                 </div>
               </div>
               <button
