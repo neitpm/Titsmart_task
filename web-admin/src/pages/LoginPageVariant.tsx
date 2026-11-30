@@ -19,6 +19,21 @@ export const LoginPageVariant: React.FC<{ onSwitchStyle?: () => void }> = ({ onS
   useEffect(() => {
     useAuthStore.getState().setIsLoggingOut(false);
     useUIStore.getState().fetchBrandingFromCloud();
+
+    // Kiểm tra lý do chuyển hướng hoặc thông báo phiên làm việc
+    try {
+      const notice = sessionStorage.getItem('titsmart_login_notice');
+      if (notice) {
+        setError(notice);
+        sessionStorage.removeItem('titsmart_login_notice');
+      } else {
+        const params = new URLSearchParams(window.location.search);
+        const reason = params.get('reason');
+        if (reason === 'session_expired' || reason === 'token_refresh_failed') {
+          setError('Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại để tiếp tục.');
+        }
+      }
+    } catch (_) {}
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {

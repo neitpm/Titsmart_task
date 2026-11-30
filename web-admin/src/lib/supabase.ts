@@ -42,8 +42,14 @@ if (import.meta.env.DEV || import.meta.env.MODE === 'development') {
 export const isCloudSupabase = supabaseUrl.includes('supabase.co');
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true,
+  },
   realtime: {
     timeout: 20000,
   }
 });
+
 

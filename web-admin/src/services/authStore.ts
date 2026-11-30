@@ -754,3 +754,33 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
     }
   },
 }));
+
+// Lắng nghe trạng thái Supabase Auth & tự động logout khi phiên hết hạn hoặc refresh token lỗi
+if (typeof window !== 'undefined') {
+  try {
+    supabase.auth.onAuthStateChange(async (event, session) => {
+      // Khi nhận thông báo SIGNED_OUT hoặc khi token refresh thất bại mà không có session
+      if (event === 'SIGNED_OUT') {
+        const currentUser = useAuthStore.getState().user;
+        if (currentUser) {
+          saveSession(null);
+          useAuthStore.setState({ user: null });
+          if (window.location.pathname !== '/login') {
+            window.location.href = '/login?reason=session_expired';
+          }
+        }
+      } else if (event === 'TOKEN_REFRESHED') {
+        if (!session) {
+          // Token refreshed failed / không còn session
+          console.warn('[Supabase Auth] TOKEN_REFRESHED event without valid session. Logging out.');
+          await useAuthStore.getState().logout();
+          if (window.location.pathname !== '/login') {
+            window.location.href = '/login?reason=token_refresh_failed';
+          }
+        }
+      }
+    });
+  } catch (authListenerErr) {
+    console.warn('[Supabase Auth] Failed to setup onAuthStateChange listener:', authListenerErr);
+  }
+}

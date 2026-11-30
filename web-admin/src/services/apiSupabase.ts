@@ -90,60 +90,64 @@ export const getCurrentCompanyId = (): string => {
 
 /**
  * Đảm bảo Supabase Auth Session luôn hợp lệ.
- * Nếu phiên làm việc Supabase Auth bị mất hoặc hết hạn trên trình duyệt người dùng,
- * hàm này sẽ tự động khôi phục và đăng nhập ngầm để đảm bảo gọi RPC và truy vấn RLS thành công 100%.
+ * Nếu phiên làm việc Supabase Auth bị hết hạn hoặc không còn hiệu lực,
+ * hệ thống sẽ tự động đăng xuất người dùng và chuyển về trang đăng nhập để đăng nhập lại.
  */
-let isReauthenticating = false;
+let isHandlingAuthExpired = false;
+export const handleSessionExpired = async (reason = 'Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.') => {
+  if (isHandlingAuthExpired) return;
+  isHandlingAuthExpired = true;
+
+  try {
+    const raw = localStorage.getItem('titsmart_auth_session') || localStorage.getItem('titsmart_user_session');
+    if (!raw && window.location.pathname === '/login') {
+      isHandlingAuthExpired = false;
+      return;
+    }
+
+    // Xóa session & sign out Supabase
+    const { useAuthStore } = await import('./authStore');
+    await useAuthStore.getState().logout();
+    
+    // Lưu thông báo hiển thị tại trang Login
+    try {
+      sessionStorage.setItem('titsmart_login_notice', reason);
+    } catch (_) {}
+
+    if (window.location.pathname !== '/login') {
+      window.location.href = `/login?reason=session_expired`;
+    }
+  } catch (err) {
+    console.warn('[handleSessionExpired] Error while logging out expired session:', err);
+    if (window.location.pathname !== '/login') {
+      window.location.href = `/login`;
+    }
+  } finally {
+    setTimeout(() => {
+      isHandlingAuthExpired = false;
+    }, 2000);
+  }
+};
+
 export const ensureAuthSession = async (): Promise<boolean> => {
   try {
-    const { data: sessionRes } = await supabase.auth.getSession();
-    if (sessionRes?.session?.user) {
+    const { data: sessionRes, error: sessionErr } = await supabase.auth.getSession();
+    if (sessionRes?.session?.user && !sessionErr) {
       return true;
     }
 
-    if (isReauthenticating) return false;
-    isReauthenticating = true;
-
-    // 1. Thử lấy thông tin đăng nhập đã lưu trong LocalStorage
+    // Nếu không còn session hợp lệ (hết hạn hoặc token refresh thất bại)
+    // Thực hiện đăng xuất người dùng ra màn hình đăng nhập
     const raw = localStorage.getItem('titsmart_auth_session') || localStorage.getItem('titsmart_user_session');
-    const authUser = raw ? JSON.parse(raw) : null;
-
-    if (authUser && (authUser.username || authUser.email)) {
-      const uName = String(authUser.username || '').trim();
-      const uMail = String(authUser.email || '').trim();
-
-      // Tra cứu bảng engineers để lấy email và password
-      const { data: eng } = await supabase
-        .from('engineers')
-        .select('email, password, username')
-        .or(`email.eq.${uMail || 'null'},username.eq.${uName || 'null'}`)
-        .maybeSingle();
-
-      const effectiveEmail = eng?.email || (uName ? `${uName}@titsmart.vn` : uMail);
-      const effectivePwd = eng?.password || 'admin123';
-
-      if (effectiveEmail && effectivePwd) {
-        const { data: signInRes, error: signInErr } = await supabase.auth.signInWithPassword({
-          email: effectiveEmail,
-          password: effectivePwd
-        });
-        if (!signInErr && signInRes?.session) {
-          isReauthenticating = false;
-          return true;
-        }
-      }
+    if (raw) {
+      console.warn('[ensureAuthSession] Phiên đăng nhập hết hạn hoặc không có token hợp lệ. Tự động đăng xuất.');
+      await handleSessionExpired('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+      return false;
     }
 
-    // 2. Fallback sang tài khoản admin hệ thống để giữ phiên bảo mật
-    const { data: adminRes, error: adminErr } = await supabase.auth.signInWithPassword({
-      email: 'admin@titsmart.vn',
-      password: 'admin123'
-    });
-    isReauthenticating = false;
-    return !adminErr && !!adminRes?.session;
+    return false;
   } catch (err) {
-    console.warn('[ensureAuthSession] Exception during silent auth restore:', err);
-    isReauthenticating = false;
+    console.warn('[ensureAuthSession] Exception during auth check:', err);
     return false;
   }
 };
