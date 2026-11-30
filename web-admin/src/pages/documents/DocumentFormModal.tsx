@@ -517,16 +517,17 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
             </div>
 
             <div>
-              <label className="block font-bold text-blue-900 mb-1">Tổng tiền (gồm VAT) *</label>
+              <label className="block font-bold text-blue-900 mb-1">
+                Tổng tiền (gồm VAT) <span className="text-[11px] font-normal text-slate-500">(nhập sau nếu chưa rõ)</span>
+              </label>
               <input
                 type="number"
-                required
                 min="0"
                 step="any"
-                value={totalAmount || ''}
-                onChange={e => handleTotalAmountChange(Number(e.target.value))}
-                placeholder="0"
-                className="w-full px-3 py-2 border-2 border-blue-400 bg-white rounded-lg focus:ring-1 focus:ring-primary font-mono font-bold text-right text-blue-900"
+                value={totalAmount ? totalAmount : ''}
+                onChange={e => handleTotalAmountChange(e.target.value === '' ? 0 : Number(e.target.value))}
+                placeholder="0 (chưa có thể nhập sau)"
+                className="w-full px-3 py-2 border border-blue-300 focus:border-blue-500 bg-white rounded-lg focus:ring-1 focus:ring-primary font-mono font-bold text-right text-blue-900"
               />
             </div>
           </div>
