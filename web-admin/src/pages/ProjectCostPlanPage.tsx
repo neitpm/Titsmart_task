@@ -5771,22 +5771,50 @@ export const ProjectCostPlanPage: React.FC = () => {
         requireConfirmOnClose={false}
       >
         <div className="p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-500 font-medium">
-              Quy trình 5 bước: Kiểm tra ➔ Lãnh đạo duyệt ➔ Kế toán chuyển khoản & tải UNC ➔ Người tạo xác nhận nhận tiền ➔ Nạp quỹ.
-            </span>
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs font-bold text-slate-700">Dự án:</span>
+              <select
+                value={selectedProject}
+                onChange={e => setSelectedProject(e.target.value)}
+                className="bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-primary"
+              >
+                <option value="">-- Tất cả dự án --</option>
+                {projects.map(p => (
+                  <option key={p.code || p.id} value={p.code || p.id}>
+                    {p.name || p.code}
+                  </option>
+                ))}
+              </select>
+              {selectedProject && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedProject('')}
+                  className="text-[11px] text-blue-600 hover:underline font-medium"
+                >
+                  Xem tất cả
+                </button>
+              )}
+            </div>
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => fetchFundRequests(1, false)}
+                onClick={async () => {
+                  try {
+                    await fetchFundRequests(1, false);
+                    triggerToast('Đã làm mới danh sách yêu cầu cấp quỹ!', 'info');
+                  } catch (e: any) {
+                    triggerToast('Lỗi làm mới: ' + (e?.message || 'Không rõ'), 'warning');
+                  }
+                }}
                 disabled={fundRequestsLoading}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
                 title="Tải lại danh sách yêu cầu mới nhất từ máy chủ"
               >
-                <span className={`material-symbols-outlined text-[14px] ${fundRequestsLoading ? 'animate-spin' : ''}`}>sync</span>
+                <span className={`material-symbols-outlined text-[15px] ${fundRequestsLoading ? 'animate-spin' : ''}`}>sync</span>
                 <span>Làm mới</span>
               </button>
-              <span className="text-xs font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-full">
+              <span className="text-xs font-bold text-slate-700 bg-white border border-slate-200 px-2.5 py-1 rounded-lg shadow-2xs">
               {(() => {
                 const isSystemAdminUser = isSystemAdmin(user);
                 const isDirectorUser = isDirector(user);
