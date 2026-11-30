@@ -44,6 +44,38 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [duplicateWarning, setDuplicateWarning] = useState<string | null>(null);
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>('');
+
+  // Danh sách hồ sơ cũ để gợi ý sao chép dữ liệu khi tạo mới (ưu tiên cùng flowType hoặc tất cả)
+  const templateDocuments = useMemo(() => {
+    return documentTracks
+      .filter(d => d.flowType === flow || (!d.flowType && flow === 'input'))
+      .sort((a, b) => new Date(b.createdAt || b.sendDate || 0).getTime() - new Date(a.createdAt || a.sendDate || 0).getTime());
+  }, [documentTracks, flow]);
+
+  const handleSelectTemplate = (templateId: string) => {
+    setSelectedTemplateId(templateId);
+    if (!templateId) return;
+    const doc = documentTracks.find(d => d.id === templateId);
+    if (!doc) return;
+
+    // Kế thừa các thông tin chính từ hồ sơ cũ để tiện nhập nhanh
+    if (doc.projectCode) setProjectCode(lockedProject ? (defaultProjectCode || projectCode) : doc.projectCode);
+    if (doc.subType) setSubType(doc.subType);
+    if (doc.company) setPartnerName(doc.company);
+    if (doc.receiverName) setReceiverName(doc.receiverName);
+    if (doc.phone) setPhone(doc.phone);
+    if (doc.address) setAddress(doc.address);
+    if (doc.contractName) setContractName(doc.contractName);
+    if (doc.vatRate !== undefined) setVatRate(doc.vatRate);
+    if (doc.beforeTaxAmount) {
+      setBeforeTaxAmount(doc.beforeTaxAmount);
+      setVatAmount(doc.vatAmount || 0);
+      setTotalAmount(doc.totalAmount || 0);
+    }
+    if (doc.docStatus) setDocStatus(doc.docStatus);
+    triggerToast?.(`Đã kế thừa thông tin từ hồ sơ "${doc.contractNo || doc.contractName}"`, 'info');
+  };
 
   // Danh sách gợi ý người phụ trách / liên hệ từ nhân sự công ty và lịch sử hồ sơ
   const receiverOptions = useMemo(() => {
@@ -129,6 +161,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
     }
 
     if (documentData) {
+      setSelectedTemplateId('');
       setContractNo(documentData.contractNo || '');
       setContractName(documentData.contractName || '');
       setProjectCode(defaultProjectCode || documentData.projectCode || 'COMPANY');
@@ -164,6 +197,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
     } else {
       // TẠO MỚI: QUY TẮC BẮT BUỘC
       // - Hạn thanh toán / Hạn phải thu: ĐỂ TRỐNG (null/empty string), KHÔNG tự điền hôm nay
+      setSelectedTemplateId('');
       setContractNo(`HS-${Date.now().toString().slice(-6)}`);
       setContractName('');
       setProjectCode(defaultProjectCode || 'COMPANY');
@@ -335,9 +369,31 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
 
         {/* Khối 1: Thông tin chung & Đối tác */}
         <div className="bg-slate-50/70 p-3 rounded-lg border border-slate-200 space-y-3">
-          <div className="font-bold text-slate-800 text-[13px] flex items-center gap-1.5">
-            <span className="material-symbols-outlined text-primary text-[18px]">badge</span>
-            <span>Thông tin hồ sơ & Đối tác</span>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1 border-b border-slate-200/80">
+            <div className="font-bold text-slate-800 text-[13px] flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-primary text-[18px]">badge</span>
+              <span>Thông tin hồ sơ & Đối tác</span>
+            </div>
+
+            {/* Chọn từ hồ sơ trước để kế thừa / sao chép nhanh dữ liệu */}
+            {!documentData && templateDocuments.length > 0 && (
+              <div className="flex items-center gap-1.5 bg-blue-50/80 border border-blue-200/90 px-2 py-1 rounded-md text-[11px]">
+                <span className="material-symbols-outlined text-blue-600 text-[15px]">content_copy</span>
+                <span className="font-semibold text-blue-800 whitespace-nowrap">Sao chép từ hồ sơ cũ:</span>
+                <select
+                  value={selectedTemplateId}
+                  onChange={e => handleSelectTemplate(e.target.value)}
+                  className="bg-white border border-blue-300 rounded px-2 py-0.5 text-slate-800 font-medium focus:ring-1 focus:ring-blue-500 max-w-[260px] truncate"
+                >
+                  <option value="">-- Chọn hồ sơ mẫu để điền nhanh --</option>
+                  {templateDocuments.slice(0, 30).map(d => (
+                    <option key={d.id} value={d.id}>
+                      [{d.contractNo || 'N/A'}] {d.company ? `${d.company} - ` : ''}{d.contractName}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -418,7 +474,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
             <div>
               <label className="block font-semibold text-slate-700 mb-1">Người phụ trách / liên hệ</label>
               <CustomSelect
@@ -442,6 +498,16 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
                 onChange={e => setPhone(e.target.value)}
                 placeholder="09xx..."
                 className="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:ring-1 focus:ring-primary font-mono"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Địa chỉ đối tác / công trình</label>
+              <input
+                type="text"
+                value={address}
+                onChange={e => setAddress(e.target.value)}
+                placeholder="Số nhà, đường, quận/huyện, tỉnh..."
+                className="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:ring-1 focus:ring-primary text-slate-800"
               />
             </div>
             <div>
