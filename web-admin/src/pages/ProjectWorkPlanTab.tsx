@@ -66,6 +66,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
   const engineers = useRealtimeStore((state) => state.engineers);
   const addTask = useRealtimeStore((state) => state.addTask);
   const updateTask = useRealtimeStore((state) => state.updateTask);
+  const addNotification = useRealtimeStore((state) => state.addNotification);
   const fetchTasks = useRealtimeStore((state) => state.fetchTasks);
   const fetchProjects = useRealtimeStore((state) => state.fetchProjects);
   const fetchEngineers = useRealtimeStore((state) => state.fetchEngineers);
@@ -106,7 +107,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
   // Modal Lập kế hoạch mới
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [formName, setFormName] = useState('');
-  const [formAssigneeId, setFormAssigneeId] = useState('');
+  const [formAssigneeIds, setFormAssigneeIds] = useState<string[]>([]);
   const [formStartDate, setFormStartDate] = useState(formatDateToYMD(new Date()));
   const [formDueDate, setFormDueDate] = useState(formatDateToYMD(new Date()));
   const [formPriority, setFormPriority] = useState<TaskPriority>('Medium');
@@ -388,9 +389,9 @@ export const ProjectWorkPlanTab: React.FC = () => {
 
     setIsSubmitting(true);
     try {
-      const selectedEngineer = engineers.find(
-        (eng) => eng.id === formAssigneeId || eng.name === formAssigneeId
-      );
+      const selectedEngineers = engineers.filter((eng) => formAssigneeIds.includes(eng.id));
+      const assigneeIdsStr = selectedEngineers.length > 0 ? selectedEngineers.map((e) => e.id).join(',') : undefined;
+      const assigneeNamesStr = selectedEngineers.length > 0 ? selectedEngineers.map((e) => e.name).join(', ') : undefined;
 
       const newTaskData: Omit<Task, 'id'> = {
         name: formName.trim(),
@@ -401,13 +402,13 @@ export const ProjectWorkPlanTab: React.FC = () => {
         volume: 1,
         unit: 'Công việc',
         progress: 0,
-        assignedEngineerId: selectedEngineer?.id || formAssigneeId || undefined,
-        assignedEngineerName: selectedEngineer?.name || (formAssigneeId ? formAssigneeId : undefined),
+        assignedEngineerId: assigneeIdsStr,
+        assignedEngineerName: assigneeNamesStr,
         startDate: formStartDate || undefined,
         dueDate: formDueDate || undefined,
         priority: formPriority,
         notes: formNotes.trim() || undefined,
-        status: 'Chưa làm',
+        status: formAssigneeIds.length > 0 ? 'Chờ nhận việc' : 'Chưa làm',
         purchaseStatus: 'Chưa đặt hàng',
         constrStatus: 'Chưa thi công',
         isDone: false,
@@ -415,11 +416,23 @@ export const ProjectWorkPlanTab: React.FC = () => {
       };
 
       await addTask(newTaskData);
+
+      // Gửi thông báo cho từng người phụ trách kế hoạch
+      for (const eng of selectedEngineers) {
+        addNotification({
+          userId: eng.id,
+          type: 'task',
+          title: 'Kế hoạch mới được giao',
+          message: `Bạn được phân công phụ trách kế hoạch "${formName.trim()}" tại dự án ${projectName || projectCode}.`,
+          link: `/projects/${projectId || projectCode}/plan`,
+        }).catch(() => {});
+      }
+
       showToast('Đã lên kế hoạch thành công!', 'success');
       setIsModalOpen(false);
 
       setFormName('');
-      setFormAssigneeId('');
+      setFormAssigneeIds([]);
       setFormStartDate(formatDateToYMD(new Date()));
       setFormDueDate(formatDateToYMD(new Date()));
       setFormPriority('Medium');
@@ -1188,19 +1201,50 @@ export const ProjectWorkPlanTab: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Người phụ trách</label>
-              <CustomSelect
-                value={formAssigneeId}
-                onChange={(e) => setFormAssigneeId(e.target.value)}
-                className="w-full h-8 rounded-md border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-800 outline-none focus:border-primary"
-              >
-                <option value="">-- Chưa giao / Chọn sau --</option>
-                {projectEngineers.map((eng) => (
-                  <option key={eng.id} value={eng.id}>
-                    {eng.name} ({eng.role || 'Kỹ sư'})
-                  </option>
-                ))}
-              </CustomSelect>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs font-bold text-slate-700">
+                  Người phụ trách ({formAssigneeIds.length} đã chọn)
+                </label>
+                {formAssigneeIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setFormAssigneeIds([])}
+                    className="text-[11px] font-semibold text-rose-600 hover:underline cursor-pointer"
+                  >
+                    Bỏ chọn tất cả
+                  </button>
+                )}
+              </div>
+              <div className="max-h-36 overflow-y-auto border border-slate-300 rounded-md bg-white divide-y divide-slate-100">
+                {projectEngineers.length === 0 ? (
+                  <div className="p-2.5 text-xs text-slate-400 text-center">Chưa có nhân sự</div>
+                ) : (
+                  projectEngineers.map((eng) => {
+                    const checked = formAssigneeIds.includes(eng.id);
+                    return (
+                      <label
+                        key={eng.id}
+                        className={`flex items-center gap-2 px-2.5 py-1.5 text-xs cursor-pointer hover:bg-slate-50 ${
+                          checked ? 'bg-blue-50/60 font-semibold text-blue-800' : 'text-slate-700'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => {
+                            setFormAssigneeIds((prev) =>
+                              checked ? prev.filter((id) => id !== eng.id) : [...prev, eng.id]
+                            );
+                          }}
+                          className="rounded border-slate-300 text-primary focus:ring-primary"
+                        />
+                        <span className="truncate">{eng.name}</span>
+                        <span className="text-[10px] text-slate-400 ml-auto shrink-0">{eng.role || 'Kỹ sư'}</span>
+                      </label>
+                    );
+                  })
+                )}
+              </div>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
