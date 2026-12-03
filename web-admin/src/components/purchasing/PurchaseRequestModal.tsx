@@ -78,14 +78,19 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
     const checker = engineers.find(e => e.id === checkerId);
     const reviewer = engineers.find(e => e.id === reviewerId) || (isCheckerHighest ? selectedChecker : highestLeader);
 
-    const items: PurchaseRequestItem[] = selectedItems.map(p => ({
-      id: p.id,
-      stt: p.stt,
-      name: p.jobContent || (p as any).name || (p as any).content || 'Vật tư',
-      unit: p.unit || 'Bộ',
-      quantity: quantities[p.id] !== undefined ? quantities[p.id] : Number(p.contractVolume || 1),
-      currentStatus: p.orderedStatus || 'Chưa đặt hàng'
-    }));
+    const items: PurchaseRequestItem[] = selectedItems.map(p => {
+      const planQty = Number(p.contractVolume || 0);
+      const reqQty = quantities[p.id] !== undefined ? quantities[p.id] : (planQty || 1);
+      return {
+        id: p.id,
+        stt: p.stt,
+        name: p.jobContent || (p as any).name || (p as any).content || 'Vật tư',
+        unit: p.unit || 'Bộ',
+        quantity: reqQty,
+        planQuantity: planQty,
+        currentStatus: p.orderedStatus || 'Chưa đặt hàng'
+      };
+    });
 
     setIsSubmitting(true);
     try {
@@ -132,39 +137,76 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
           <label className="block text-xs font-bold text-slate-700 mb-1.5">
             Danh sách vật tư đề nghị mua ({selectedItems.length} mục) <span className="text-rose-500">*</span>
           </label>
-          <div className="border border-slate-200 rounded-lg overflow-x-auto max-h-48 custom-scrollbar">
+          <div className="border border-slate-200 rounded-lg overflow-x-auto max-h-56 custom-scrollbar">
             <table className="w-full text-xs text-left">
               <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
                 <tr>
-                  <th className="py-1.5 px-2 text-center w-12">STT</th>
-                  <th className="py-1.5 px-2">Tên vật tư / Thiết bị</th>
-                  <th className="py-1.5 px-2 text-center w-16">ĐVT</th>
-                  <th className="py-1.5 px-2 text-right w-24">Số lượng</th>
-                  <th className="py-1.5 px-2 w-32">TT Hiện tại</th>
+                  <th className="py-2 px-2 text-center w-10">STT</th>
+                  <th className="py-2 px-2">Tên vật tư / Thiết bị</th>
+                  <th className="py-2 px-2 text-center w-14">ĐVT</th>
+                  <th className="py-2 px-2 text-right w-24">KL Kế hoạch</th>
+                  <th className="py-2 px-2 text-right w-28">KL Đề xuất mua</th>
+                  <th className="py-2 px-2 text-center w-28">Chênh lệch</th>
+                  <th className="py-2 px-2 w-28">TT Hiện tại</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {selectedItems.map((item, idx) => (
-                  <tr key={item.id} className="hover:bg-slate-50">
-                    <td className="py-1.5 px-2 text-center font-mono font-bold text-slate-500">{item.stt || idx + 1}</td>
-                    <td className="py-1.5 px-2 font-medium text-slate-800">{item.jobContent}</td>
-                    <td className="py-1.5 px-2 text-center text-slate-600">{item.unit || '-'}</td>
-                    <td className="py-1.5 px-2 text-right">
-                      <input
-                        type="number"
-                        min="0.01"
-                        step="any"
-                        value={quantities[item.id] !== undefined ? quantities[item.id] : (item.contractVolume || 1)}
-                        onChange={(e) => {
-                          const val = parseFloat(e.target.value) || 0;
-                          setQuantities(prev => ({ ...prev, [item.id]: val }));
-                        }}
-                        className="w-20 px-1.5 py-0.5 border border-slate-300 rounded text-right font-bold focus:ring-1 focus:ring-primary outline-none"
-                      />
-                    </td>
-                    <td className="py-1.5 px-2 text-slate-500 text-[11px]">{item.orderedStatus || 'Chưa đặt hàng'}</td>
-                  </tr>
-                ))}
+                {selectedItems.map((item, idx) => {
+                  const planQty = Number(item.contractVolume || 0);
+                  const currentQty = quantities[item.id] !== undefined ? quantities[item.id] : (planQty || 1);
+                  const diff = currentQty - planQty;
+                  const diffPercent = planQty > 0 ? ((diff / planQty) * 100).toFixed(0) : 0;
+
+                  return (
+                    <tr key={item.id} className="hover:bg-slate-50">
+                      <td className="py-2 px-2 text-center font-mono font-bold text-slate-500">{item.stt || idx + 1}</td>
+                      <td className="py-2 px-2 font-medium text-slate-800">{item.jobContent}</td>
+                      <td className="py-2 px-2 text-center text-slate-600 font-semibold">{item.unit || '-'}</td>
+                      <td className="py-2 px-2 text-right font-mono font-bold text-slate-600">
+                        {planQty.toLocaleString('vi-VN')}
+                      </td>
+                      <td className="py-2 px-2 text-right">
+                        <input
+                          type="number"
+                          min="0.01"
+                          step="any"
+                          value={currentQty}
+                          onChange={(e) => {
+                            const val = parseFloat(e.target.value) || 0;
+                            setQuantities(prev => ({ ...prev, [item.id]: val }));
+                          }}
+                          className={`w-24 px-2 py-1 border rounded text-right font-mono font-bold outline-none transition-all ${
+                            diff > 0 
+                              ? 'border-amber-400 bg-amber-50/50 text-amber-900 focus:ring-1 focus:ring-amber-500' 
+                              : diff < 0 
+                                ? 'border-sky-300 bg-sky-50/40 text-sky-900 focus:ring-1 focus:ring-sky-500' 
+                                : 'border-slate-300 bg-white text-slate-800 focus:ring-1 focus:ring-primary'
+                          }`}
+                        />
+                      </td>
+                      <td className="py-2 px-2 text-center">
+                        {diff === 0 ? (
+                          <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-500">
+                            Chuẩn KH
+                          </span>
+                        ) : diff > 0 ? (
+                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800" title={`Vượt ${diff.toLocaleString('vi-VN')} so với kế hoạch (${diffPercent}%)`}>
+                            <span>▲ +{diff.toLocaleString('vi-VN')}</span>
+                            <span className="text-[9px] opacity-80">(+{diffPercent}%)</span>
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800" title={`Thấp hơn ${Math.abs(diff).toLocaleString('vi-VN')} so với kế hoạch (${diffPercent}%)`}>
+                            <span>▼ {diff.toLocaleString('vi-VN')}</span>
+                            <span className="text-[9px] opacity-80">({diffPercent}%)</span>
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-2 px-2 text-slate-500 text-[11px] truncate max-w-[110px]" title={item.orderedStatus || 'Chưa đặt hàng'}>
+                        {item.orderedStatus || 'Chưa đặt hàng'}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

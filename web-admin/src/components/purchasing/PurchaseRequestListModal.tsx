@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Modal } from '../common/Modal';
 import { PurchaseRequest, PurchaseRequestStatus } from '../../types';
 import { isHighestLevelPerson } from '../../utils/taskPermission';
+import { ConfirmPurchaseOrderModal, PurchaseOrderConfirmationData } from './ConfirmPurchaseOrderModal';
 
 const formatDate = (iso?: string) => {
   if (!iso) return '-';
@@ -22,7 +23,7 @@ interface PurchaseRequestListModalProps {
   onApproveByChecker: (req: PurchaseRequest, note?: string) => Promise<void>;
   onApproveByReviewer: (req: PurchaseRequest, note?: string) => Promise<void>;
   onReject: (req: PurchaseRequest, note?: string) => Promise<void>;
-  onMarkOrdered?: (req: PurchaseRequest) => Promise<void>;
+  onMarkOrdered?: (req: PurchaseRequest, confirmationData?: PurchaseOrderConfirmationData) => Promise<void>;
   onRefresh?: () => void;
   loading?: boolean;
 }
@@ -48,6 +49,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
   loading = false,
 }) => {
   const [selectedReq, setSelectedReq] = useState<PurchaseRequest | null>(null);
+  const [orderConfirmingReq, setOrderConfirmingReq] = useState<PurchaseRequest | null>(null);
   const [actionNote, setActionNote] = useState('');
   const [processingId, setProcessingId] = useState<string | null>(null);
 
@@ -64,6 +66,12 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
   };
 
   const handleAction = async (action: 'check' | 'approve' | 'reject' | 'order', req: PurchaseRequest) => {
+    if (action === 'order') {
+      // Mở modal xác nhận khối lượng thực mua và tiến độ hàng hóa
+      setOrderConfirmingReq(req);
+      return;
+    }
+
     setProcessingId(req.id);
     try {
       if (action === 'check') {
@@ -72,13 +80,24 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
         await onApproveByReviewer(req, actionNote);
       } else if (action === 'reject') {
         await onReject(req, actionNote);
-      } else if (action === 'order' && onMarkOrdered) {
-        await onMarkOrdered(req);
       }
       setActionNote('');
       setSelectedReq(null);
     } catch (err: any) {
       alert(err.message || 'Lỗi khi xử lý yêu cầu mua hàng!');
+    } finally {
+      setProcessingId(null);
+    }
+  };
+
+  const handleConfirmOrderWithVolumes = async (confirmData: PurchaseOrderConfirmationData) => {
+    if (!orderConfirmingReq || !onMarkOrdered) return;
+    setProcessingId(orderConfirmingReq.id);
+    try {
+      await onMarkOrdered(orderConfirmingReq, confirmData);
+      setOrderConfirmingReq(null);
+    } catch (err: any) {
+      alert(err.message || 'Lỗi khi xác nhận đặt hàng!');
     } finally {
       setProcessingId(null);
     }
@@ -147,8 +166,24 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                         <div className="font-medium text-slate-800">
                           {req.items?.length || 0} mục vật tư:
                         </div>
-                        <div className="text-[11px] text-slate-500 truncate max-w-xs" title={req.items?.map(i => `${i.name} (x${i.quantity} ${i.unit})`).join(', ')}>
-                          {req.items?.map(i => `${i.name} (x${i.quantity})`).join(', ')}
+                        <div 
+                          className="text-[11px] text-slate-500 truncate max-w-xs" 
+                          title={req.items?.map(i => {
+                            const planStr = i.planQuantity !== undefined ? ` (KH: ${i.planQuantity})` : '';
+                            return `${i.name}: Đề xuất ${i.quantity} ${i.unit || ''}${planStr}`;
+                          }).join('\n')}
+                        >
+                          {req.items?.map(i => {
+                            const isOver = i.planQuantity !== undefined && (i.quantity || 0) > i.planQuantity;
+                            const isUnder = i.planQuantity !== undefined && (i.quantity || 0) < i.planQuantity;
+                            return (
+                              <span key={i.id || i.stt} className="inline-block mr-1.5">
+                                {i.name} (<b>{i.quantity}</b> {i.unit || ''}
+                                {isOver && <span className="text-amber-600 font-bold ml-0.5">▲</span>}
+                                {isUnder && <span className="text-sky-600 font-bold ml-0.5">▼</span>})
+                              </span>
+                            );
+                          })}
                         </div>
                       </td>
                       <td className="py-2 px-2.5">
@@ -224,6 +259,16 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
           </table>
         </div>
       </div>
+
+      {/* Modal xác nhận đặt hàng & cập nhật khối lượng thực mua vào tiến độ hàng hóa */}
+      {orderConfirmingReq && (
+        <ConfirmPurchaseOrderModal
+          isOpen={!!orderConfirmingReq}
+          onClose={() => setOrderConfirmingReq(null)}
+          request={orderConfirmingReq}
+          onConfirm={handleConfirmOrderWithVolumes}
+        />
+      )}
     </Modal>
   );
 };

@@ -83,8 +83,137 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
 
   return (
     <div className="flex-1 flex flex-col h-full bg-white overflow-hidden text-slate-800 p-0 m-0 w-full">
-      {/* 1. TOP STATS BAR: 4 TRỤ CỘT TÀI CHÍNH */}
-      <div className="bg-white border-b border-slate-200 px-2 py-2 shrink-0 shadow-2xs w-full">
+      {/* MOBILE FINANCIAL PERFORMANCE SCREEN (Master Spec) */}
+      <div className="md:hidden space-y-4 p-3 bg-slate-50 flex-1 overflow-y-auto pb-16 custom-scrollbar">
+
+        {/* Top Export Button Bar */}
+        <div className="flex items-center justify-between bg-white border border-slate-200 rounded-xl p-2.5 shadow-2xs">
+          <span className="text-xs font-bold text-slate-900 uppercase">Hiệu quả tài chính P&L</span>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="flex items-center gap-1 px-3 py-1.5 bg-primary text-white rounded-lg text-xs font-bold shadow-2xs active:scale-95 transition-all cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-sm">download</span>
+            <span>Xuất báo cáo</span>
+          </button>
+        </div>
+
+        {/* BLOCK 1: PROFIT MARGIN CARD */}
+        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs space-y-2.5">
+          <div className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">Lợi nhuận ước tính (P&L)</div>
+          <div className="flex items-baseline justify-between">
+            <div className="text-2xl font-black font-mono text-emerald-700">
+              {formatMoney(metrics.actualEstimatedProfit)} đ
+            </div>
+            <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-xs flex items-center gap-0.5">
+              ▲ {metrics.actualGrossMarginPercent}%
+            </span>
+          </div>
+          <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+            <div className="bg-emerald-500 h-full rounded-full transition-all duration-500" style={{ width: `${Math.min(100, Math.max(0, metrics.actualGrossMarginPercent))}%` }} />
+          </div>
+          <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 pt-1">
+            <span>Doanh thu: <b>{formatMoney(metrics.acceptedRevenue)} đ</b></span>
+            <span>Chi phí: <b>{formatMoney(metrics.totalActualCost)} đ</b></span>
+          </div>
+        </div>
+
+        {/* BLOCK 2: REVENUE vs COST (Grouped Bar Chart) */}
+        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs space-y-3">
+          <div className="text-xs font-extrabold text-slate-900 uppercase tracking-wider border-b border-slate-100 pb-2">
+            Doanh thu HĐ vs Chi phí thực tế
+          </div>
+          <div className="h-48 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={comparisonChartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                <XAxis dataKey="category" tick={{ fontSize: 10 }} />
+                <YAxis tick={{ fontSize: 9 }} tickFormatter={(v) => (v / 1_000_000).toFixed(0) + 'M'} />
+                <RechartsTooltip formatter={(v: any) => formatMoney(Number(v)) + ' đ'} />
+                <Bar dataKey="Kế hoạch / Hợp đồng" fill="#2563EB" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Thực tế / Nghiệm thu" fill="#10B981" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* BLOCK 3: COST BREAKDOWN PIE CHART */}
+        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs space-y-3">
+          <div className="text-xs font-extrabold text-slate-900 uppercase tracking-wider border-b border-slate-100 pb-2">
+            Cơ cấu chi phí giá vốn
+          </div>
+          <div className="h-44 w-full relative">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie data={costBreakdownData} innerRadius={45} outerRadius={70} paddingAngle={3} dataKey="value">
+                  {costBreakdownData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.color} />
+                  ))}
+                </Pie>
+                <RechartsTooltip formatter={(v: any) => formatMoney(Number(v)) + ' đ'} />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+          <div className="grid grid-cols-3 gap-1 pt-1 text-[10.5px] font-semibold text-slate-600 border-t border-slate-100">
+            {costBreakdownData.map((d) => (
+              <div key={d.name} className="flex items-center gap-1">
+                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: d.color }} />
+                <span className="truncate">{d.name}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* BLOCK 4: COST TABLE (Mini Table) */}
+        <div className="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-2xs space-y-2.5">
+          <div className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
+            Bảng tổng hợp chi tiết P&L
+          </div>
+
+          <div className="overflow-x-auto custom-scrollbar border border-slate-200 rounded-xl">
+            <table className="w-full text-left border-collapse text-xs min-w-[360px]">
+              <thead className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 text-[10.5px] uppercase">
+                <tr>
+                  <th className="p-2 border-r border-slate-200">Hạng mục</th>
+                  <th className="p-2 text-right border-r border-slate-200">Kế hoạch</th>
+                  <th className="p-2 text-right border-r border-slate-200">Thực tế</th>
+                  <th className="p-2 text-right">Chênh lệch</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 font-mono text-[11px]">
+                <tr>
+                  <td className="p-2 font-sans font-semibold text-slate-800">1. Doanh thu HĐ</td>
+                  <td className="p-2 text-right text-slate-600">{formatMoney(metrics.totalApprovedRevenue)} đ</td>
+                  <td className="p-2 text-right font-bold text-blue-700">{formatMoney(metrics.acceptedRevenue)} đ</td>
+                  <td className="p-2 text-right font-bold text-slate-700">{formatMoney(metrics.totalApprovedRevenue - metrics.acceptedRevenue)} đ</td>
+                </tr>
+                <tr>
+                  <td className="p-2 font-sans font-semibold text-slate-800">2. Giá vốn Vật tư</td>
+                  <td className="p-2 text-right text-slate-600">{formatMoney(metrics.plannedPurchasingCost)} đ</td>
+                  <td className="p-2 text-right font-bold text-slate-900">{formatMoney(metrics.actualPurchasingCommitted)} đ</td>
+                  <td className="p-2 text-right text-emerald-700 font-bold">+{formatMoney(metrics.plannedPurchasingCost - metrics.actualPurchasingCommitted)} đ</td>
+                </tr>
+                <tr>
+                  <td className="p-2 font-sans font-semibold text-slate-800">3. Nhân công</td>
+                  <td className="p-2 text-right text-slate-600">—</td>
+                  <td className="p-2 text-right font-bold text-amber-700">{formatMoney(metrics.actualLaborCost)} đ</td>
+                  <td className="p-2 text-right text-rose-600 font-bold">-{formatMoney(metrics.actualLaborCost)} đ</td>
+                </tr>
+                <tr>
+                  <td className="p-2 font-sans font-semibold text-slate-800">4. Chi phí khác</td>
+                  <td className="p-2 text-right text-slate-600">—</td>
+                  <td className="p-2 text-right font-bold text-amber-700">{formatMoney(metrics.actualExpenseCost)} đ</td>
+                  <td className="p-2 text-right text-rose-600 font-bold">-{formatMoney(metrics.actualExpenseCost)} đ</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+      {/* DESKTOP STATS BAR: 4 TRỤ CỘT TÀI CHÍNH */}
+      <div className="hidden md:block bg-white border-b border-slate-200 px-2 py-2 shrink-0 shadow-2xs w-full">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
           {/* Card 1: DOANH THU & ĐẦU RA */}
           <div className="p-2.5 rounded-lg border border-blue-100 bg-blue-50/40 relative overflow-hidden">

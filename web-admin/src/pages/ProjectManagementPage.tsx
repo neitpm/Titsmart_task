@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { useRealtimeStore } from '../services/realtimeStore';
 import { useAuthStore, hasPermission, canManageItem } from '../services/authStore';
 import {
@@ -179,6 +180,7 @@ export const ProjectManagementPage: React.FC = () => {
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [filterDateFrom, setFilterDateFrom] = useState('');
   const [filterDateTo, setFilterDateTo] = useState('');
+  const [isMobileFilterSheetOpen, setIsMobileFilterSheetOpen] = useState(false);
 
   // Dùng cấu hình kiểu hiển thị chung trong Cài đặt giao diện.
   const viewMode = useUIStore(s => s.appViewMode) as ProjectViewMode;
@@ -1290,7 +1292,8 @@ export const ProjectManagementPage: React.FC = () => {
 
       <header className="border-b border-slate-200 bg-white px-3 py-2.5 flex items-center justify-between gap-2 relative z-10 shrink-0 no-drag-region electron-no-drag" style={{ WebkitAppRegion: 'no-drag' } as any}>
         <div className="flex items-center gap-1.5 min-w-0">
-          <span className="page-title text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0">
+          <MobileMenuTrigger />
+          <span className="page-title text-sm md:text-base font-extrabold text-slate-900 shrink-0">
             Tất cả dự án
           </span>
           <span className="material-symbols-outlined text-slate-400 text-[13px] shrink-0 select-none">
@@ -1305,7 +1308,176 @@ export const ProjectManagementPage: React.FC = () => {
         </div>
       </header>
 
-      <section className="border-b border-slate-200 bg-white px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 relative z-10 shrink-0">
+      {/* MOBILE FILTER TOOLBAR (Single Compact Row) */}
+      <section className="md:hidden border-b border-[#E2E8F0] bg-white px-3 py-2 flex items-center justify-between gap-2 relative z-10 shrink-0">
+        <div className="relative flex-1 flex items-center min-w-0">
+          <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-[#64748B] text-base">search</span>
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder="Tìm kiếm dự án..."
+            className="w-full pl-8 pr-7 h-[36px] border border-[#CBD5E1] rounded-[4px] text-xs focus:outline-none bg-[#F8FAFC] focus:bg-white font-medium"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#1E293B]"
+            >
+              <span className="material-symbols-outlined text-[14px]">close</span>
+            </button>
+          )}
+        </div>
+
+        {/* Filter Trigger Button */}
+        <button
+          type="button"
+          onClick={() => setIsMobileFilterSheetOpen(true)}
+          className={`h-[36px] px-2.5 rounded-[4px] border text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer ${
+            (categoryFilter !== 'all' || priorityFilter !== 'all' || filterDateFrom || filterDateTo)
+              ? 'bg-[#EFF6FF] text-[#2563EB] border-[#BFDBFE] font-bold'
+              : 'bg-white text-[#1E293B] border-[#CBD5E1] hover:bg-[#F8FAFC]'
+          }`}
+        >
+          <span className="material-symbols-outlined text-base">tune</span>
+          <span>Lọc</span>
+          {(categoryFilter !== 'all' || priorityFilter !== 'all' || filterDateFrom || filterDateTo) && (
+            <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB] shrink-0" />
+          )}
+        </button>
+
+        {/* Create Project Button */}
+        {hasPermission(user, "CREATE_PROJECTS") && (
+          <button
+            type="button"
+            onClick={() => {
+              setNewProjName('');
+              setNewProjCode('');
+              setNewProjLocation('');
+              setNewProjLatitude('');
+              setNewProjLongitude('');
+              setNewProjRadiusMeters(500);
+              setNewProjClient('');
+              setNewProjCategory('');
+              setNewProjPriority('normal');
+              setNewProjNotes('');
+              setNewProjManagerId('');
+              setSelectedEngineerIds([]);
+              setPendingProjectTasks([]);
+              setIsNewProjectModalOpen(true);
+            }}
+            className="h-[36px] w-[36px] bg-[#2563EB] text-white rounded-[4px] flex items-center justify-center shrink-0 cursor-pointer active:scale-95 shadow-2xs"
+            title="Tạo dự án mới"
+          >
+            <span className="material-symbols-outlined text-lg">add</span>
+          </button>
+        )}
+      </section>
+
+      {/* MOBILE FILTER BOTTOM SHEET */}
+      {isMobileFilterSheetOpen && (
+        <div className="fixed inset-0 z-50 md:hidden flex flex-col justify-end">
+          <div className="absolute inset-0 bg-[#0F172A]/40 backdrop-blur-xs" onClick={() => setIsMobileFilterSheetOpen(false)} />
+          <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-2xl z-10 border-t border-[#E2E8F0] max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-2 border-b border-[#E2E8F0]">
+              <h3 className="text-sm font-bold text-[#1E293B] flex items-center gap-1.5">
+                <span className="material-symbols-outlined text-[#2563EB] text-base">tune</span>
+                <span>Bộ lọc dự án</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsMobileFilterSheetOpen(false)}
+                className="text-[#64748B] hover:text-[#1E293B] p-1"
+              >
+                <span className="material-symbols-outlined text-lg">close</span>
+              </button>
+            </div>
+
+            {/* Phân loại */}
+            <div>
+              <label className="block text-xs font-bold text-[#1E293B] mb-1">Phân loại dự án</label>
+              <CustomSelect
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value)}
+                className="w-full h-10 rounded-[4px] border border-[#CBD5E1] bg-white px-3 text-xs font-bold text-[#1E293B]"
+              >
+                <option value="all">-- Tất cả phân loại --</option>
+                {availableCategories.map((cat) => (
+                  <option key={cat} value={cat}>{cat}</option>
+                ))}
+              </CustomSelect>
+            </div>
+
+            {/* Ưu tiên */}
+            <div>
+              <label className="block text-xs font-bold text-[#1E293B] mb-1">Mức độ ưu tiên (Cấp bậc)</label>
+              <CustomSelect
+                value={priorityFilter}
+                onChange={(e) => setPriorityFilter(e.target.value as any)}
+                className="w-full h-10 rounded-[4px] border border-[#CBD5E1] bg-white px-3 text-xs font-bold text-[#1E293B]"
+              >
+                <option value="all">-- Tất cả cấp bậc --</option>
+                <option value="urgent">Cấp 1 - Trọng điểm</option>
+                <option value="high">Cấp 2 - Ưu tiên cao</option>
+                <option value="normal">Cấp 3 - Tiêu chuẩn</option>
+                <option value="low">Cấp 4 - Ưu tiên thấp</option>
+              </CustomSelect>
+            </div>
+
+            {/* Ngày */}
+            <div>
+              <label className="block text-xs font-bold text-[#1E293B] mb-1">Khoảng thời gian</label>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <span className="text-[10px] text-[#64748B] font-medium block mb-0.5">Từ ngày</span>
+                  <input
+                    type="date"
+                    value={filterDateFrom}
+                    onChange={e => setFilterDateFrom(e.target.value)}
+                    className="w-full h-10 px-2 rounded-[4px] border border-[#CBD5E1] text-xs font-bold text-[#1E293B] bg-white"
+                  />
+                </div>
+                <div>
+                  <span className="text-[10px] text-[#64748B] font-medium block mb-0.5">Đến ngày</span>
+                  <input
+                    type="date"
+                    value={filterDateTo}
+                    onChange={e => setFilterDateTo(e.target.value)}
+                    className="w-full h-10 px-2 rounded-[4px] border border-[#CBD5E1] text-xs font-bold text-[#1E293B] bg-white"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Thao tác */}
+            <div className="pt-2 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setCategoryFilter('all');
+                  setPriorityFilter('all');
+                  setFilterDateFrom('');
+                  setFilterDateTo('');
+                }}
+                className="flex-1 py-2.5 rounded-[4px] border border-[#CBD5E1] text-[#64748B] font-bold text-xs hover:bg-[#F8FAFC] cursor-pointer"
+              >
+                Xóa bộ lọc
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsMobileFilterSheetOpen(false)}
+                className="flex-1 py-2.5 rounded-[4px] bg-[#2563EB] text-white font-bold text-xs shadow-2xs cursor-pointer"
+              >
+                Áp dụng
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* DESKTOP FILTER TOOLBAR */}
+      <section className="hidden md:flex border-b border-slate-200 bg-white px-3 py-2 items-center justify-between gap-2 relative z-10 shrink-0">
         {/* Nhóm bộ lọc: Phân loại + Ưu tiên + Ngày */}
         <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap min-w-0 w-full sm:w-auto">
 
@@ -1448,9 +1620,119 @@ export const ProjectManagementPage: React.FC = () => {
           </div>
         ) : (
           <div className={`flex flex-col ${viewMode === 'table' || viewMode === 'table_detailed' || viewMode === 'kanban' ? 'gap-0' : 'gap-4'}`}>
-            {/* Chế độ xem 1: Lưới Thẻ (Grid Cards) */}
+
+            {/* MOBILE JIRA/LINEAR STYLE FLAT PROJECT LIST (Master Spec) */}
+            <div className="sm:hidden bg-white border-b border-[#E2E8F0] divide-y divide-[#E2E8F0]">
+              {/* Mobile Underline Status Filter Tabs */}
+              <div className="flex items-center gap-1 overflow-x-auto custom-scrollbar px-3 h-[44px] bg-white border-b border-[#E2E8F0] shrink-0 select-none">
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter('all')}
+                  className={`h-[44px] px-3 flex items-center justify-center text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                    statusFilter === 'all'
+                      ? 'text-[#2563EB] border-b-2 border-b-[#2563EB]'
+                      : 'text-[#64748B] hover:text-[#1E293B]'
+                  }`}
+                >
+                  Tất cả ({counts.all})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter('active')}
+                  className={`h-[44px] px-3 flex items-center justify-center text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                    statusFilter === 'active'
+                      ? 'text-[#2563EB] border-b-2 border-b-[#2563EB]'
+                      : 'text-[#64748B] hover:text-[#1E293B]'
+                  }`}
+                >
+                  Đang TK ({counts.active})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter('completed')}
+                  className={`h-[44px] px-3 flex items-center justify-center text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                    statusFilter === 'completed'
+                      ? 'text-[#2563EB] border-b-2 border-b-[#2563EB]'
+                      : 'text-[#64748B] hover:text-[#1E293B]'
+                  }`}
+                >
+                  Hoàn thành ({counts.completed})
+                </button>
+              </div>
+
+              {paginatedProjects.length === 0 ? (
+                <div className="py-12 px-4 text-center text-xs text-[#64748B] font-medium">
+                  Không có dự án nào phù hợp.
+                </div>
+              ) : (
+                paginatedProjects.map((project) => {
+                  const accentColor = project.status === 'completed'
+                    ? 'bg-[#10B981]'
+                    : project.status === 'on_hold'
+                      ? 'bg-[#94A3B8]'
+                      : 'bg-[#2563EB]';
+
+                  const barColor = project.status === 'completed'
+                    ? 'bg-[#10B981]'
+                    : project.status === 'on_hold'
+                      ? 'bg-[#94A3B8]'
+                      : 'bg-[#2563EB]';
+
+                  const statusText = project.status === 'completed'
+                    ? 'Hoàn thành'
+                    : project.status === 'on_hold'
+                      ? 'Tạm dừng'
+                      : 'Đang triển khai';
+
+                  return (
+                    <div
+                      key={project.id}
+                      onClick={() => openProjectTasks(project)}
+                      className="h-[72px] px-4 flex items-center justify-between gap-3 active:bg-slate-50 transition-colors cursor-pointer relative"
+                    >
+                      {/* 3dp Left Accent Bar */}
+                      <div className={`absolute left-0 top-0 bottom-0 w-[3px] ${accentColor}`} />
+
+                      {/* Content Flex */}
+                      <div className="min-w-0 flex-1 pl-1">
+                        {/* Row 1: Tên dự án */}
+                        <div className="text-[14px] font-bold text-[#1E293B] truncate leading-tight">
+                          {project.name}
+                        </div>
+
+                        {/* Row 2: Code & Ngày bắt đầu */}
+                        <div className="text-[11.5px] font-mono text-[#64748B] mt-0.5 truncate">
+                          <span>{project.code || 'DA'}</span>
+                          {project.startDate && (
+                            <span> | Bắt đầu: {project.startDate.split('-').reverse().join('/')}</span>
+                          )}
+                        </div>
+
+                        {/* Row 3: Progress bar + % + Status Dot */}
+                        <div className="flex items-center gap-2 mt-1">
+                          <div className="w-[80px] h-[4px] bg-[#E2E8F0] rounded-full overflow-hidden shrink-0">
+                            <div className={`h-full ${barColor} rounded-full`} style={{ width: `${project.progress}%` }} />
+                          </div>
+                          <span className="text-[11.5px] font-bold font-mono text-[#1E293B]">{project.progress}%</span>
+                          <span className="text-[#CBD5E1]">|</span>
+                          <div className="flex items-center gap-1 text-[11px] font-medium text-[#64748B] shrink-0">
+                            <span className={`w-1.5 h-1.5 rounded-full ${accentColor}`} />
+                            <span>{statusText}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Chevron Right */}
+                      <span className="material-symbols-outlined text-[#94A3B8] text-lg shrink-0">chevron_right</span>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Chế độ xem 1: Lưới Thẻ (Grid Cards - Desktop/Tablet) */}
             {viewMode === 'grid' && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3 sm:gap-4">
+              <div className="hidden sm:grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3 sm:gap-4">
                 {paginatedProjects.map((project, idx) => {
                   const globalIdx = (safeCurrentPage - 1) * pageSize + idx;
                   const prioInfo = getProjectPriorityInfo(project.priority);

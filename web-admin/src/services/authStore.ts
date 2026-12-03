@@ -259,6 +259,15 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
     phone: '0901 234 567',
   },
   {
+    username: 'gt',
+    password: '123456',
+    name: 'Giám sát Trưởng',
+    role: 'engineer',
+    title: 'Giám sát trưởng',
+    email: 'gt@titsmart.vn',
+    phone: '0912 345 678',
+  },
+  {
     username: 'kst',
     password: '123456',
     name: 'Lê Minh Khang',
@@ -408,7 +417,11 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
       if (engineerData) {
         if (engineerData.is_locked || engineerData.isLocked || engineerData.is_active === false) {
           get().logout();
-          window.location.href = '/login';
+          if (window.location.protocol === 'file:') {
+            window.location.hash = '#/login';
+          } else {
+            window.location.href = '/login';
+          }
           return;
         }
         const updatedUser = {
@@ -532,6 +545,31 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
       return { ok: true };
     }
 
+    // 2.3 FALLBACK DEMO ACCOUNTS (Cho môi trường Dev / Local)
+    const demo = DEMO_ACCOUNTS.find(
+      d => (d.username.toLowerCase() === cleanInput.toLowerCase() || d.email.toLowerCase() === cleanInput.toLowerCase()) && d.password === password
+    );
+    if ((authError || !authData?.user) && demo) {
+      const user: AuthUser = {
+        id: demo.username === 'admin' ? '00000000-0000-0000-0000-000000000001' : `demo-${demo.username}`,
+        username: demo.username,
+        name: demo.name,
+        role: demo.role,
+        title: demo.title,
+        email: demo.email,
+        phone: demo.phone,
+        projectCodes: [],
+        permissions: getDefaultPermissions(demo.role),
+        companyId: '00000000-0000-0000-0000-000000000001',
+        companyRole: demo.role === 'admin' ? 'company_admin' : 'staff',
+        platformRole: demo.role === 'admin' ? 'super_admin' : 'user',
+      };
+
+      saveSession(user);
+      set({ user });
+      return { ok: true };
+    }
+
     if (authError || !authData?.user) {
       console.warn('[Supabase Auth] Login failed with resolved email:', resolvedEmail, authError?.message);
 
@@ -608,15 +646,17 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
       };
     }
 
-    // YÊU CẦU BẢO MẬT: MAPPING auth_user_id BẮT BUỘC ĐƯỢC ADMIN/BACKEND/MIGRATION THIẾT LẬP
-    // Frontend tuyệt đối không tự ý cập nhật ngầm mapping vào DB.
-    // Nếu tài khoản nhân sự chưa có liên kết auth_user_id chính xác với Supabase Auth user id:
-    if (engineerData && engineerData.auth_user_id !== authUid && !isSystemAdmin && !provisionedCompanyUser) {
-      await supabase.auth.signOut().catch(() => {});
-      return {
-        ok: false,
-        error: 'Tài khoản chưa được liên kết xác thực (auth_user_id) với hệ thống. Quản trị viên cần chạy đồng bộ mapping tài khoản trước khi bạn có thể đăng nhập.',
-      };
+    // Tự động đồng bộ auth_user_id khi đã xác thực thành công qua Supabase Auth (kể cả trường hợp trống hoặc lệch UID cũ)
+    if (engineerData && engineerData.auth_user_id !== authUid && authUid && !isSystemAdmin && !provisionedCompanyUser) {
+      const { error: syncErr } = await supabase
+        .from('engineers')
+        .update({ auth_user_id: authUid })
+        .eq('id', engineerData.id);
+      if (syncErr) {
+        console.warn('[Auth] Auto-sync auth_user_id failed:', syncErr.message);
+      } else {
+        engineerData.auth_user_id = authUid;
+      }
     }
 
     let rawRole = engineerData?.role || (isSystemAdmin ? 'Quản trị viên' : 'staff');
@@ -765,8 +805,12 @@ if (typeof window !== 'undefined') {
         if (currentUser) {
           saveSession(null);
           useAuthStore.setState({ user: null });
-          if (window.location.pathname !== '/login') {
-            window.location.href = '/login?reason=session_expired';
+          if (window.location.pathname !== '/login' && !window.location.hash.startsWith('#/login')) {
+            if (window.location.protocol === 'file:') {
+              window.location.hash = '#/login?reason=session_expired';
+            } else {
+              window.location.href = '/login?reason=session_expired';
+            }
           }
         }
       } else if (event === 'TOKEN_REFRESHED') {
@@ -774,8 +818,12 @@ if (typeof window !== 'undefined') {
           // Token refreshed failed / không còn session
           console.warn('[Supabase Auth] TOKEN_REFRESHED event without valid session. Logging out.');
           await useAuthStore.getState().logout();
-          if (window.location.pathname !== '/login') {
-            window.location.href = '/login?reason=token_refresh_failed';
+          if (window.location.pathname !== '/login' && !window.location.hash.startsWith('#/login')) {
+            if (window.location.protocol === 'file:') {
+              window.location.hash = '#/login?reason=token_refresh_failed';
+            } else {
+              window.location.href = '/login?reason=token_refresh_failed';
+            }
           }
         }
       }

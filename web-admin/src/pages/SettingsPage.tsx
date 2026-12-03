@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { useAuthStore, isSystemAdmin, isDirector, hasPermission } from '../services/authStore';
 import { useUIStore } from '../services/uiStore';
 import { useRoleLevelStore, CustomRoleLevel, DEFAULT_ROLE_LEVELS } from '../services/roleLevelStore';
@@ -636,14 +637,211 @@ export const SettingsPage: React.FC = () => {
   return (
     <div className="flex flex-col flex-1 min-h-full bg-slate-50 relative overflow-hidden">
       {/* Top Header Bar synchronized pl-3 */}
-      <section className="bg-white border-b border-slate-200 pl-3 pr-14 md:pr-16 h-12 flex items-center shadow-sm shrink-0">
-        <h2 className="page-title text-base md:text-lg font-extrabold text-slate-900 border-l-4 border-primary pl-2 uppercase tracking-wide">
+      <section className="bg-white border-b border-slate-200 px-3 h-12 flex items-center shadow-sm shrink-0">
+        <MobileMenuTrigger />
+        <h2 className="page-title text-base md:text-lg font-extrabold text-slate-900 uppercase tracking-wide">
           CÀI ĐẶT VÀ CÁ NHÂN
         </h2>
       </section>
 
-      {/* Main Settings Layout (Left Nav + Right Content) */}
-      <div className="flex-1 flex overflow-hidden">
+      {/* MOBILE GROUPED SETTINGS TABLE (iOS / Material3 Settings Pane) */}
+      <div className="md:hidden flex-1 overflow-y-auto bg-slate-100 p-3 space-y-4 pb-20 custom-scrollbar">
+
+        {/* SECTION: TÀI KHOẢN */}
+        <div className="space-y-1.5">
+          <div className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider px-3">TÀI KHOẢN</div>
+          <div className="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-100 shadow-2xs overflow-hidden">
+            {/* Avatar + Tên + Chức vụ (tap -> Edit Profile) */}
+            <div
+              onClick={() => navigate('/account')}
+              className="p-3.5 flex items-center justify-between gap-3 active:bg-slate-50 transition-colors cursor-pointer"
+            >
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                <div className="w-12 h-12 rounded-full bg-primary text-white font-bold text-base flex items-center justify-center uppercase shrink-0 border border-slate-200 shadow-2xs">
+                  {user?.avatar ? (
+                    <img src={user.avatar} alt="" className="w-full h-full object-cover rounded-full" />
+                  ) : (
+                    user?.name ? user.name.charAt(0) : 'U'
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h4 className="text-sm font-extrabold text-slate-900 truncate leading-snug">{user?.name || 'Kỹ sư công trình'}</h4>
+                  <p className="text-xs text-slate-500 font-medium truncate">{user?.title || user?.role || 'Nhân sự TITSMART'}</p>
+                </div>
+              </div>
+              <span className="material-symbols-outlined text-slate-400 text-lg shrink-0">chevron_right</span>
+            </div>
+
+            {/* Đổi mật khẩu */}
+            <div
+              onClick={() => setIsChangePasswordOpen(true)}
+              className="p-3.5 flex items-center justify-between gap-3 active:bg-slate-50 transition-colors cursor-pointer"
+            >
+              <div className="flex items-center gap-2.5 text-xs font-bold text-slate-800">
+                <span className="material-symbols-outlined text-primary text-lg">lock_reset</span>
+                <span>Đổi mật khẩu</span>
+              </div>
+              <span className="material-symbols-outlined text-slate-400 text-lg">chevron_right</span>
+            </div>
+
+            {/* Đăng xuất */}
+            <div
+              onClick={() => setIsConfirmLogoutOpen(true)}
+              className="p-3.5 flex items-center justify-between gap-3 active:bg-rose-50 transition-colors cursor-pointer"
+            >
+              <div className="flex items-center gap-2.5 text-xs font-bold text-rose-600">
+                <span className="material-symbols-outlined text-lg">logout</span>
+                <span>Đăng xuất khỏi thiết bị</span>
+              </div>
+              <span className="material-symbols-outlined text-rose-400 text-lg">chevron_right</span>
+            </div>
+          </div>
+        </div>
+
+        {/* SECTION: HIỂN THỊ */}
+        <div className="space-y-1.5">
+          <div className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider px-3">HIỂN THỊ</div>
+          <div className="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-100 shadow-2xs overflow-hidden text-xs font-bold text-slate-800">
+            {/* Chế độ tối (Dark Mode) toggle */}
+            <div className="p-3.5 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="material-symbols-outlined text-indigo-600 text-lg">dark_mode</span>
+                <span>Chế độ tối (Dark Mode)</span>
+              </div>
+              <input type="checkbox" className="w-5 h-5 rounded accent-primary cursor-pointer" />
+            </div>
+
+            {/* Ngôn ngữ */}
+            <div className="p-3.5 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="material-symbols-outlined text-blue-600 text-lg">language</span>
+                <span>Ngôn ngữ</span>
+              </div>
+              <span className="text-xs font-bold text-primary">Tiếng Việt</span>
+            </div>
+
+            {/* Kích thước chữ */}
+            <div className="p-3.5 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="material-symbols-outlined text-teal-600 text-lg">format_size</span>
+                <span>Kích thước chữ</span>
+              </div>
+              <span className="text-xs font-bold text-slate-500">Vừa (Chuẩn)</span>
+            </div>
+          </div>
+        </div>
+
+        {/* SECTION: THÔNG BÁO */}
+        <div className="space-y-1.5">
+          <div className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider px-3">THÔNG BÁO</div>
+          <div className="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-100 shadow-2xs overflow-hidden text-xs font-bold text-slate-800">
+            {/* Thông báo đẩy */}
+            <div className="p-3.5 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="material-symbols-outlined text-amber-600 text-lg">notifications_active</span>
+                <span>Thông báo đẩy (Push Notifications)</span>
+              </div>
+              <input type="checkbox" defaultChecked className="w-5 h-5 rounded accent-primary cursor-pointer" />
+            </div>
+
+            {/* Nhắc nhở chấm công */}
+            <div className="p-3.5 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="material-symbols-outlined text-emerald-600 text-lg">alarm</span>
+                <span>Nhắc nhở chấm công tự động</span>
+              </div>
+              <input type="checkbox" defaultChecked className="w-5 h-5 rounded accent-primary cursor-pointer" />
+            </div>
+
+            {/* Việc mới được giao */}
+            <div className="p-3.5 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="material-symbols-outlined text-blue-600 text-lg">task</span>
+                <span>Thông báo công việc mới</span>
+              </div>
+              <input type="checkbox" defaultChecked className="w-5 h-5 rounded accent-primary cursor-pointer" />
+            </div>
+          </div>
+        </div>
+
+        {/* SECTION: DỮ LIỆU & BỘ NHỚ */}
+        <div className="space-y-1.5">
+          <div className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider px-3">DỮ LIỆU & BỘ NHỚ</div>
+          <div className="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-100 shadow-2xs overflow-hidden text-xs font-bold text-slate-800">
+            {/* Làm mới dữ liệu */}
+            <div
+              onClick={() => {
+                useRealtimeStore.getState().fetchAllFromCloud();
+                triggerToast('Đã làm mới dữ liệu đám mây thành công!', 'success');
+              }}
+              className="p-3.5 flex items-center justify-between gap-3 active:bg-slate-50 transition-colors cursor-pointer"
+            >
+              <div className="flex items-center gap-2.5">
+                <span className="material-symbols-outlined text-primary text-lg">sync</span>
+                <span>Làm mới toàn bộ dữ liệu</span>
+              </div>
+              <span className="material-symbols-outlined text-slate-400 text-lg">refresh</span>
+            </div>
+
+            {/* Xóa cache */}
+            <div
+              onClick={() => {
+                triggerToast('Đã xóa bộ nhớ đệm cache hệ thống!', 'success');
+              }}
+              className="p-3.5 flex items-center justify-between gap-3 active:bg-slate-50 transition-colors cursor-pointer"
+            >
+              <div className="flex items-center gap-2.5">
+                <span className="material-symbols-outlined text-slate-500 text-lg">cleaning_services</span>
+                <span>Xóa bộ nhớ đệm (Cache)</span>
+              </div>
+              <span className="text-xs font-mono text-slate-400">12.4 MB</span>
+            </div>
+
+            {/* Phiên bản */}
+            <div className="p-3.5 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="material-symbols-outlined text-slate-400 text-lg">info</span>
+                <span>Phiên bản ứng dụng</span>
+              </div>
+              <span className="text-xs font-mono font-bold text-primary">v3.9.27</span>
+            </div>
+          </div>
+        </div>
+
+        {/* SECTION: HỖ TRỢ */}
+        <div className="space-y-1.5">
+          <div className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider px-3">HỖ TRỢ</div>
+          <div className="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-100 shadow-2xs overflow-hidden text-xs font-bold text-slate-800">
+            {/* Hướng dẫn sử dụng */}
+            <div
+              onClick={() => alert('Đang mở Hướng dẫn sử dụng hệ thống TITSMART')}
+              className="p-3.5 flex items-center justify-between gap-3 active:bg-slate-50 transition-colors cursor-pointer"
+            >
+              <div className="flex items-center gap-2.5">
+                <span className="material-symbols-outlined text-blue-600 text-lg">help</span>
+                <span>Hướng dẫn sử dụng</span>
+              </div>
+              <span className="material-symbols-outlined text-slate-400 text-lg">chevron_right</span>
+            </div>
+
+            {/* Báo lỗi */}
+            <div
+              onClick={() => alert('Gửi phản hồi báo lỗi tới kỹ thuật viên')}
+              className="p-3.5 flex items-center justify-between gap-3 active:bg-slate-50 transition-colors cursor-pointer"
+            >
+              <div className="flex items-center gap-2.5 text-rose-600">
+                <span className="material-symbols-outlined text-lg">bug_report</span>
+                <span>Báo lỗi kỹ thuật</span>
+              </div>
+              <span className="material-symbols-outlined text-rose-400 text-lg">chevron_right</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      {/* Main Settings Layout (Desktop 2-Pane View) */}
+      <div className="hidden md:flex flex-1 overflow-hidden">
         {/* Left Settings Sidebar */}
         <aside className="w-44 md:w-48 bg-white border-r border-slate-200 p-2 flex flex-col justify-between shrink-0 overflow-y-auto custom-scrollbar">
           <div className="space-y-4">

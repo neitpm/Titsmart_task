@@ -1030,6 +1030,148 @@ export const PersonnelPage: React.FC = () => {
 
         <section className="flex-1 grid grid-cols-1 gap-0 overflow-hidden">
           <div className="bg-white border-b border-r border-slate-200 shadow-xs overflow-hidden flex flex-col">
+
+            {/* MOBILE STAFF CARD LIST (Master Spec Redesign) */}
+            <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-2 space-y-2.5 pb-20 custom-scrollbar">
+              {/* Top Filter Chips */}
+              <div className="bg-white border border-slate-200 rounded-xl p-2.5 shadow-2xs space-y-2">
+                <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar">
+                  <button
+                    type="button"
+                    onClick={() => setFilter('all')}
+                    className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                      filter === 'all' ? 'bg-primary text-white shadow-2xs' : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
+                    Tất cả ({people.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFilter('manager')}
+                    className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                      filter === 'manager' ? 'bg-primary text-white shadow-2xs' : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
+                    Quản lý
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFilter('worker')}
+                    className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                      filter === 'worker' ? 'bg-primary text-white shadow-2xs' : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
+                    Nhân viên
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFilter('active')}
+                    className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                      filter === 'active' ? 'bg-primary text-white shadow-2xs' : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
+                    Hoạt động
+                  </button>
+                </div>
+              </div>
+
+              {people.length === 0 ? (
+                <div className="py-12 text-center text-slate-400 bg-white rounded-xl border border-slate-200 shadow-2xs">
+                  <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
+                    badge
+                  </span>
+                  <span className="text-xs font-medium">Không tìm thấy nhân sự nào.</span>
+                </div>
+              ) : (
+                people.map((person) => {
+                  const projectCount = (person.projectCodes || (person as any).project_codes || []).length;
+
+                  return (
+                    <div
+                      key={person.id}
+                      onClick={() => setViewingOverviewPerson(person)}
+                      className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs space-y-2 active:scale-98 transition-all cursor-pointer relative"
+                    >
+                      {/* Row 1: Avatar + Tên + Chức danh */}
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                          <div className="w-10 h-10 rounded-full bg-primary text-white font-bold text-sm flex items-center justify-center uppercase shrink-0 border border-slate-200 shadow-2xs">
+                            {(person as any).avatar ? (
+                              <img src={(person as any).avatar} alt="" className="w-full h-full object-cover rounded-full" />
+                            ) : (
+                              person.name ? person.name.charAt(0) : 'N'
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <h4 className="text-xs font-bold text-slate-900 truncate leading-snug">{person.name}</h4>
+                            <span className="text-[11px] text-slate-500 font-medium block truncate">
+                              👷 {person.title || person.role || 'Kỹ sư'}
+                            </span>
+                          </div>
+                        </div>
+
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold border shrink-0 ${
+                          person.isLocked
+                            ? 'bg-rose-50 text-rose-700 border-rose-200'
+                            : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        }`}>
+                          {person.isLocked ? 'Đã khóa' : 'Hoạt động'}
+                        </span>
+                      </div>
+
+                      {/* Row 2: Email & Phone */}
+                      <div className="flex items-center justify-between text-[11px] text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-100 font-mono">
+                        <span className="truncate max-w-[150px]">📧 {person.email || '—'}</span>
+                        <span>📱 {formatPhoneNumber(person.phone)}</span>
+                      </div>
+
+                      {/* Row 3: Dự án tham gia */}
+                      <div className="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
+                        <span className="font-semibold text-slate-700">🏗️ {projectCount} dự án đang tham gia</span>
+                        <span className="font-mono text-[10.5px]">Mã NV: <b>{person.code || person.username}</b></span>
+                      </div>
+
+                      {/* Row 4: Action Buttons (Xem chi tiết & Phân quyền) */}
+                      <div className="flex items-center gap-2 pt-1 border-t border-slate-100" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          onClick={() => setViewingOverviewPerson(person)}
+                          className="flex-1 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 font-bold text-[11px] hover:bg-slate-200 transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                        >
+                          <span className="material-symbols-outlined text-sm">visibility</span>
+                          <span>Xem chi tiết</span>
+                        </button>
+                        {(hasPermission(user, 'MANAGE_USERS') || hasPermission(user, 'EDIT_USERS')) && (
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(person)}
+                            className="flex-1 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-primary font-bold text-[11px] hover:bg-blue-100 transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                          >
+                            <span className="material-symbols-outlined text-sm">admin_panel_settings</span>
+                            <span>Phân quyền</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* FAB FOR MOBILE (Thêm NV) */}
+            <div className="md:hidden fixed bottom-4 right-4 z-40">
+              <button
+                type="button"
+                onClick={openCreateModal}
+                className="w-12 h-12 rounded-2xl bg-primary text-white shadow-xl flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
+                title="Thêm nhân sự mới"
+              >
+                <span className="material-symbols-outlined text-2xl">person_add</span>
+              </button>
+            </div>
+
+            {/* DESKTOP PERSONNEL VIEW */}
+            <div className="hidden md:flex flex-col flex-1 min-h-0 overflow-hidden">
             <PullToRefresh onRefresh={async () => { await Promise.all([fetchEngineers(), fetchProjects()]); }} className="flex-1 overflow-x-auto overflow-y-auto custom-scrollbar relative p-3">
             {/* 1. DẠNG THẺ (GRID) - Hồ sơ nhân sự đầy đủ */}
             {viewMode === 'grid' && (
@@ -1531,6 +1673,7 @@ export const PersonnelPage: React.FC = () => {
               );
             })()}
           </PullToRefresh>
+        </div>
         </div>
       </section>
       </div>

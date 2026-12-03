@@ -349,7 +349,118 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
 
       {/* 2. Bảng dữ liệu có thanh cuộn ngang có tay kéo và kéo giãn độ rộng cột */}
       <div className="bg-white flex-1 overflow-hidden flex flex-col">
-        <div className="overflow-x-auto table-scrollbar custom-scrollbar w-full flex-1">
+
+        {/* MOBILE DOCUMENT ROW CARDS (Master Spec Redesign) */}
+        <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-2 space-y-2.5 pb-16 custom-scrollbar">
+          {filteredDocs.length === 0 ? (
+            <div className="py-12 text-center text-slate-400 bg-white rounded-xl border border-slate-200 shadow-2xs">
+              <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
+                folder_open
+              </span>
+              <span className="text-xs font-medium">Chưa có hồ sơ nào phù hợp với điều kiện lọc.</span>
+            </div>
+          ) : (
+            filteredDocs.map((doc) => {
+              const val = doc.totalAmount ?? doc.contractValue ?? 0;
+              const dueInfo = calculateDocumentDueInfo(doc);
+
+              return (
+                <div
+                  key={doc.id}
+                  onClick={() => onViewDetail ? onViewDetail(doc) : onEdit(doc)}
+                  className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs space-y-2 active:scale-98 transition-all cursor-pointer relative"
+                >
+                  {/* Row 1: Tên hợp đồng & Mã số */}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-start gap-2 min-w-0 flex-1">
+                      <span className="material-symbols-outlined text-lg text-primary shrink-0">description</span>
+                      <h4 className="text-xs font-bold text-slate-900 leading-snug line-clamp-2">
+                        {doc.contractName || doc.title || 'Hồ sơ chứng từ'}
+                      </h4>
+                    </div>
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold border shrink-0 ${
+                      dueInfo.status === 'COMPLETED'
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : dueInfo.status === 'OVERDUE'
+                          ? 'bg-rose-50 text-rose-700 border-rose-200'
+                          : 'bg-amber-50 text-amber-700 border-amber-200'
+                    }`}>
+                      {doc.status || dueInfo.label || 'Đang xử lý'}
+                    </span>
+                  </div>
+
+                  {/* Row 2: Số HĐ & Phân loại */}
+                  <div className="flex items-center justify-between text-[11px] text-slate-600 bg-slate-50 p-1.5 rounded-lg border border-slate-100 font-mono">
+                    <span>Số HĐ: <b>{doc.contractNo || doc.code || '—'}</b></span>
+                    <span className="text-slate-400">|</span>
+                    <span className="truncate max-w-[120px]"><b>{doc.subType || doc.company || 'Dự án'}</b></span>
+                  </div>
+
+                  {/* Row 3: Giá trị HĐ & Hạn nhận/ký */}
+                  <div className="flex items-center justify-between text-xs pt-0.5">
+                    <div className="font-mono font-black text-slate-900">
+                      💰 {formatCurrency(val)}
+                    </div>
+                    <div className="text-[10.5px] text-slate-500 font-mono">
+                      📅 {formatDateDisplay(doc.expectedDate || doc.dueDate || doc.sendDate)}
+                    </div>
+                  </div>
+
+                  {/* Unclassified Quick Action Buttons */}
+                  {isUnclassified && onClassify && (
+                    <div className="flex items-center gap-2 pt-1 border-t border-slate-100" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        onClick={() => onClassify(doc, 'input')}
+                        className="flex-1 py-1.5 rounded-lg bg-teal-50 border border-teal-200 text-teal-800 font-bold text-[11px] hover:bg-teal-100 transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-sm">login</span>
+                        <span>📥 Phân vào Đầu vào</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onClassify(doc, 'output')}
+                        className="flex-1 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-primary font-bold text-[11px] hover:bg-blue-100 transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-sm">logout</span>
+                        <span>📤 Phân vào Đầu ra</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Standard Action Buttons */}
+                  {!isUnclassified && (
+                    <div className="flex items-center gap-2 pt-1 border-t border-slate-100" onClick={(e) => e.stopPropagation()}>
+                      {onViewDetail && (
+                        <button
+                          type="button"
+                          onClick={() => onViewDetail(doc)}
+                          className="flex-1 py-1 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 font-bold text-[11px] hover:bg-slate-200 transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                        >
+                          <span className="material-symbols-outlined text-sm">visibility</span>
+                          <span>Xem chi tiết</span>
+                        </button>
+                      )}
+                      {isAllowedToManage && (
+                        <button
+                          type="button"
+                          onClick={() => onEdit(doc)}
+                          className="flex-1 py-1 rounded-lg bg-blue-50 border border-blue-200 text-primary font-bold text-[11px] hover:bg-blue-100 transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                        >
+                          <span className="material-symbols-outlined text-sm">edit</span>
+                          <span>Chỉnh sửa</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* DESKTOP DOCUMENT TABLE */}
+        <div className="hidden md:block overflow-x-auto table-scrollbar custom-scrollbar w-full flex-1">
           <table className="w-full text-xs text-left border-collapse min-w-[1300px]">
             <thead className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 uppercase text-[11px]">
               <tr>

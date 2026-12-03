@@ -6,6 +6,7 @@ import { api } from '../services/apiSupabase';
 import { isUserMemberOfProject } from '../utils/projectMemberUtils';
 import { isTaskSectionHeaderItem, isTaskActuallyDone, getTaskEffectiveProgress } from '../types';
 import { PersonnelCostSummaryCard } from '../components/dashboard/PersonnelCostSummaryCard';
+import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { calculateProjectFinancialPerformance } from '../utils/financialPerformanceUtils';
 import { 
   ResponsiveContainer, 
@@ -246,6 +247,31 @@ export const DashboardPage: React.FC = () => {
       totalExpenseBalance
     };
   }, [displayEnhancedProjects, targetCodes, tasks, documentTracks, engineers, attendanceTodayLogs, expenses]);
+
+  // Thống kê công việc của tôi trên Mobile
+  const myTaskStats = useMemo(() => {
+    if (!currentUser) return { total: 0, inProgress: 0, completed: 0, overdue: 0, pending: 0 };
+    const myTasks = tasks.filter(t => !isTaskSectionHeaderItem(t) && (
+      (t.assignedEngineerId && t.assignedEngineerId.includes(currentUser.id)) ||
+      ((t as any).assignedEngineerName && (t as any).assignedEngineerName.includes(currentUser.name))
+    ));
+    const todayStr = new Date().toISOString().split('T')[0];
+    return {
+      total: myTasks.length,
+      inProgress: myTasks.filter(t => t.status === 'Đang làm' || t.status === 'in_progress').length,
+      completed: myTasks.filter(t => isTaskActuallyDone(t)).length,
+      overdue: myTasks.filter(t => t.dueDate && String(t.dueDate).slice(0, 10) < todayStr && !isTaskActuallyDone(t)).length,
+      pending: myTasks.filter(t => t.status === 'Chờ nhận việc' || t.status === 'pending' || t.status === 'Chờ nghiệm thu').length,
+    };
+  }, [tasks, currentUser]);
+
+  const myTasksToday = useMemo(() => {
+    if (!currentUser) return [];
+    return tasks.filter(t => !isTaskSectionHeaderItem(t) && !isTaskActuallyDone(t) && (
+      (t.assignedEngineerId && t.assignedEngineerId.includes(currentUser.id)) ||
+      ((t as any).assignedEngineerName && (t as any).assignedEngineerName.includes(currentUser.name))
+    ));
+  }, [tasks, currentUser]);
 
   // 1. BIỂU ĐỒ TIẾN ĐỘ THI CÔNG (%)
   const progressData = useMemo(() => {
@@ -759,8 +785,9 @@ export const DashboardPage: React.FC = () => {
       {/* HEADER BAR */}
       <section className="sticky top-0 z-40 border-b border-slate-200 bg-white shadow-sm px-2 sm:px-3 md:px-4 md:pr-20 py-2 md:py-0 md:h-12 flex flex-col md:flex-row justify-between items-start md:items-center gap-2 md:gap-4 shrink-0 relative no-drag-region electron-no-drag" style={{ WebkitAppRegion: 'no-drag' } as any}>
         <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-4 w-full md:w-auto">
-          <div className="flex items-center gap-2 shrink-0">
-            <h1 className="page-title text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 font-['Inter'] whitespace-nowrap shrink-0">Tổng quan chung</h1>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <MobileMenuTrigger />
+            <h1 className="page-title text-sm md:text-base font-extrabold text-slate-900 font-['Inter'] whitespace-nowrap shrink-0">Tổng quan chung</h1>
           </div>
           
           <div className="relative z-50 no-drag-region electron-no-drag w-full md:w-auto" ref={filterRef} style={{ WebkitAppRegion: 'no-drag' } as any}>
@@ -836,9 +863,219 @@ export const DashboardPage: React.FC = () => {
 
       {/* MAIN CONTENT AREA */}
       <div className="flex-1 overflow-y-auto overflow-x-hidden p-0 space-y-2 w-full min-w-0 max-w-full">
-        
-        {/* TOP SUMMARY KPI CARDS */}
-        <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-2 w-full min-w-0">
+
+        {/* MOBILE DASHBOARD SCREEN (Enterprise Jira / Linear Data Style) */}
+        <div className="md:hidden w-full bg-white text-[#1E293B] font-sans pb-12">
+
+          {/* BLOCK 1: PROJECT FILTER STRIP */}
+          <div className="pt-3">
+            <div className="flex items-center gap-2 overflow-x-auto px-4 pb-2 custom-scrollbar">
+              <button
+                type="button"
+                onClick={() => setSelectedProjects([])}
+                className={`h-8 px-3 rounded-[4px] border text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  selectedProjects.length === 0
+                    ? 'bg-[#2563EB] text-white border-[#2563EB]'
+                    : 'bg-white text-[#1E293B] border-[#CBD5E1]'
+                }`}
+              >
+                Tất cả
+              </button>
+              {enhancedProjects.map((p) => {
+                const isSelected = selectedProjects.includes(p.code);
+                return (
+                  <button
+                    key={p.code}
+                    type="button"
+                    onClick={() => {
+                      if (isSelected) {
+                        setSelectedProjects(selectedProjects.filter(c => c !== p.code));
+                      } else {
+                        setSelectedProjects([p.code]);
+                      }
+                    }}
+                    className={`h-8 px-3 rounded-[4px] border text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'bg-[#2563EB] text-white border-[#2563EB]'
+                        : 'bg-white text-[#1E293B] border-[#CBD5E1]'
+                    }`}
+                  >
+                    {p.code ? `${p.code} - ${p.name}` : p.name}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="px-4 py-2 text-[12px] font-medium text-[#64748B] border-b border-[#E2E8F0]">
+              {topMetrics.activeProjects} dự án đang triển khai
+            </div>
+          </div>
+
+          {/* BLOCK 2: KPI ROW (4 ô số, layout 2x2 table grid) */}
+          <div className="grid grid-cols-2 border-b border-[#E2E8F0]">
+            {/* TỔNG VIỆC */}
+            <div
+              onClick={() => navigate('/my-tasks')}
+              className="h-[72px] p-3 border-r border-b border-[#E2E8F0] border-l-2 border-l-[#2563EB] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors"
+            >
+              <div className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">TỔNG VIỆC</div>
+              <div className="text-2xl font-bold font-mono text-[#1E293B] leading-none">{myTaskStats.total}</div>
+            </div>
+
+            {/* ĐANG LÀM */}
+            <div
+              onClick={() => navigate('/my-tasks?tab=in_progress')}
+              className="h-[72px] p-3 border-b border-[#E2E8F0] border-l-2 border-l-[#F59E0B] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors"
+            >
+              <div className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">ĐANG LÀM</div>
+              <div className="text-2xl font-bold font-mono text-[#1E293B] leading-none">{myTaskStats.inProgress}</div>
+            </div>
+
+            {/* HOÀN THÀNH */}
+            <div
+              onClick={() => navigate('/my-tasks?tab=completed')}
+              className="h-[72px] p-3 border-r border-[#E2E8F0] border-l-2 border-l-[#10B981] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors"
+            >
+              <div className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">HOÀN THÀNH</div>
+              <div className="text-2xl font-bold font-mono text-[#10B981] leading-none">{myTaskStats.completed}</div>
+            </div>
+
+            {/* TRỄ HẠN */}
+            <div
+              onClick={() => navigate('/my-tasks?tab=overdue')}
+              className="h-[72px] p-3 border-l-2 border-l-[#EF4444] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors"
+            >
+              <div className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">TRỄ HẠN</div>
+              <div className="text-2xl font-bold font-mono text-[#EF4444] leading-none">{myTaskStats.overdue}</div>
+            </div>
+          </div>
+
+          {/* SECTION SEPARATOR */}
+          <div className="h-2 bg-[#F1F5F9] w-full" />
+
+          {/* BLOCK 3: "VIỆC CỦA TÔI HÔM NAY" */}
+          <div>
+            <div className="h-8 px-4 flex items-center justify-between border-b border-[#E2E8F0]">
+              <span className="text-[11px] font-extrabold text-[#64748B] uppercase tracking-wider">VIỆC CỦA TÔI HÔM NAY</span>
+              <span className="w-4 h-4 rounded-full bg-[#EF4444] text-white text-[10px] font-bold flex items-center justify-center">
+                {myTasksToday.length}
+              </span>
+            </div>
+
+            {myTasksToday.length === 0 ? (
+              <div className="py-6 px-4 text-center text-[12px] text-[#64748B] font-medium border-b border-[#E2E8F0]">
+                Không có công việc tồn đọng hôm nay.
+              </div>
+            ) : (
+              <div className="divide-y divide-[#E2E8F0] border-b border-[#E2E8F0]">
+                {myTasksToday.slice(0, 5).map((t) => (
+                  <div
+                    key={t.id}
+                    onClick={() => navigate(`/my-tasks?taskId=${encodeURIComponent(t.id)}`)}
+                    className="h-[56px] px-4 flex items-center justify-between gap-3 active:bg-slate-50 transition-colors cursor-pointer"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 text-[11px] text-[#64748B] font-mono">
+                        <span className="font-bold text-[#2563EB]">{t.projectCode || 'PROJ'}</span>
+                        <span>•</span>
+                        <span className="truncate">{t.assignedEngineerName || 'Chưa giao'}</span>
+                      </div>
+                      <div className="text-[13px] font-bold text-[#1E293B] truncate leading-tight mt-0.5">{t.name}</div>
+                    </div>
+                    <span className={`px-2 py-0.5 rounded-[4px] text-[10.5px] font-bold border shrink-0 ${
+                      t.status === 'Hoàn thành'
+                        ? 'bg-[#ECFDF5] text-[#10B981] border-[#A7F3D0]'
+                        : 'bg-[#EFF6FF] text-[#2563EB] border-[#BFDBFE]'
+                    }`}>
+                      {t.status || 'Đang làm'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="p-3 px-4 border-b border-[#E2E8F0]">
+              <button
+                onClick={() => navigate('/my-tasks')}
+                className="text-[13px] font-bold text-[#2563EB] hover:underline cursor-pointer"
+              >
+                Xem thêm {myTasksToday.length} việc →
+              </button>
+            </div>
+          </div>
+
+          {/* SECTION SEPARATOR */}
+          <div className="h-2 bg-[#F1F5F9] w-full" />
+
+          {/* BLOCK 4: "TIẾN ĐỘ DỰ ÁN" */}
+          <div>
+            <div className="h-8 px-4 flex items-center border-b border-[#E2E8F0]">
+              <span className="text-[11px] font-extrabold text-[#64748B] uppercase tracking-wider">TIẾN ĐỘ DỰ ÁN</span>
+            </div>
+
+            <div className="divide-y divide-[#E2E8F0] border-b border-[#E2E8F0]">
+              {displayEnhancedProjects.slice(0, 5).map((p) => (
+                <div
+                  key={p.id}
+                  onClick={() => navigate(`/projects/${encodeURIComponent(p.code || p.id)}`)}
+                  className="h-[56px] px-4 flex items-center justify-between gap-3 active:bg-slate-50 transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    <span className={`w-2 h-2 rounded-full shrink-0 ${
+                      p.progress === 100 ? 'bg-[#10B981]' : p.progress > 0 ? 'bg-[#2563EB]' : 'bg-[#EF4444]'
+                    }`} />
+                    <span className="text-[13px] font-bold text-[#1E293B] truncate">{p.name}</span>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <div className="w-[60px] h-[4px] bg-[#E2E8F0] rounded-full overflow-hidden">
+                      <div className="h-full bg-[#2563EB] rounded-full" style={{ width: `${p.progress}%` }} />
+                    </div>
+                    <span className="text-[12px] font-bold font-mono text-[#1E293B] w-9 text-right">{p.progress}%</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* SECTION SEPARATOR */}
+          <div className="h-2 bg-[#F1F5F9] w-full" />
+
+          {/* BLOCK 5: "HOẠT ĐỘNG GẦN ĐÂY" */}
+          <div>
+            <div className="h-8 px-4 flex items-center justify-between border-b border-[#E2E8F0]">
+              <span className="text-[11px] font-extrabold text-[#64748B] uppercase tracking-wider">HOẠT ĐỘNG GẦN ĐÂY</span>
+            </div>
+
+            <div className="divide-y divide-[#E2E8F0] border-b border-[#E2E8F0]">
+              {fieldLogs.slice(0, 5).map((log, lIdx) => (
+                <div key={log.id || lIdx} className="h-[48px] px-4 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                    <div className="w-7 h-7 rounded-[4px] bg-[#F1F5F9] text-[#1E293B] font-bold text-[11px] flex items-center justify-center shrink-0 uppercase border border-[#CBD5E1]">
+                      {log.authorName ? log.authorName.charAt(0) : 'K'}
+                    </div>
+                    <div className="text-[12.5px] font-medium text-[#1E293B] truncate">
+                      <b className="font-bold">{log.authorName || 'Kỹ sư'}</b>: {log.workDone || log.note || 'Cập nhật nhật ký công trình'}
+                    </div>
+                  </div>
+                  <span className="text-[11px] font-mono text-[#64748B] shrink-0">{log.date || 'Gần đây'}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="p-3 px-4">
+              <button
+                onClick={() => navigate('/activity-log')}
+                className="text-[13px] font-bold text-[#2563EB] hover:underline cursor-pointer"
+              >
+                Xem nhật ký →
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        {/* TOP SUMMARY KPI CARDS (Desktop Only) */}
+        <div className="hidden md:grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-2 w-full min-w-0">
           
           {/* Card 1: Tổng dự án */}
           <div onClick={() => navigate('/projects')} className="bg-white rounded-lg p-3 border border-slate-200 shadow-2xs hover:shadow-xs hover:border-slate-300 transition-all cursor-pointer flex flex-col justify-between min-w-0 group">

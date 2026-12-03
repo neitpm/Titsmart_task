@@ -1,5 +1,6 @@
 import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { useParams, useSearchParams, useOutletContext } from 'react-router-dom';
+import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { createPortal } from 'react-dom';
 import { useRealtimeStore } from '../services/realtimeStore';
 import { useAuthStore, hasPermission, canManageItem, isDirector, isSystemAdmin } from '../services/authStore';
@@ -350,12 +351,11 @@ export const DocumentTrackingPage: React.FC = () => {
       {/* 1. HEADER SECTION (Cấp Công ty hoặc Cấp Dự án) */}
       {!isLockedProject ? (
         <section className="border-b border-slate-200 bg-white px-3 md:px-5 py-2 md:h-13 flex flex-wrap items-center justify-between gap-3 shadow-2xs z-30">
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2">
-              <h1 className="text-base md:text-lg text-slate-900 border-l-4 border-primary pl-2 uppercase font-extrabold tracking-wide">
-                QUẢN LÝ HỒ SƠ
-              </h1>
-            </div>
+          <div className="flex items-center gap-2">
+            <MobileMenuTrigger />
+            <h1 className="text-base md:text-lg text-slate-900 uppercase font-extrabold tracking-wide">
+              QUẢN LÝ HỒ SƠ
+            </h1>
 
             {/* Lọc dự án ở cấp công ty */}
             <div className="hidden sm:flex items-center gap-1.5 ml-4 pl-4 border-l border-slate-200 text-xs">

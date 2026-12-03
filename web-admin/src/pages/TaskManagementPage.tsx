@@ -716,6 +716,8 @@ const hasSyncedRef = useRef(false);
   });
 
   const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set());
+  const [sliderTask, setSliderTask] = useState<Task | null>(null);
+  const [sliderProgressVal, setSliderProgressVal] = useState<number>(0);
   const tablePaginationMode = useUIStore(s => s.tablePaginationMode);
   const tablePageSize = useUIStore(s => s.tablePageSize);
 
@@ -957,6 +959,7 @@ const hasSyncedRef = useRef(false);
   const [editIssue, setEditIssue] = useState('');
   const [editIssueStatus, setEditIssueStatus] = useState('');
   const [editNotes, setEditNotes] = useState('');
+  const [editProgressCustom, setEditProgressCustom] = useState<number | ''>('');
   const [editEngineerId, setEditEngineerId] = useState('');
   const [editEngineerIds, setEditEngineerIds] = useState<string[]>([]);
   const [editDueDate, setEditDueDate] = useState('');
@@ -1131,6 +1134,7 @@ const hasSyncedRef = useRef(false);
     setEditIssue(cleanIssue(t.issue) || '');
     setEditIssueStatus(t.issueStatus || '');
     setEditNotes(t.notes || '');
+    setEditProgressCustom(t.progress !== undefined ? Math.round(Number(t.progress) * 100) : '');
     const parts = t.assignedEngineerName?.split('|') || [];
     const idsString = parts.length > 1 ? parts[1] : (t.assignedEngineerId || '');
     const currentAssignedIds = idsString ? idsString.split(',').map(s => s.trim()).filter(Boolean) : [];
@@ -1161,7 +1165,11 @@ const hasSyncedRef = useRef(false);
     const finalEngineerName = selectedEngs.map(e => e.name).join(', ');
     const finalEngineerIdsStr = editEngineerIds.join(',');
     const finalAssignedPayload = finalEngineerName + (finalEngineerIdsStr ? '|' + finalEngineerIdsStr : '');
-    const nextProgress = editingTask.isSectionHeader ? editingTask.progress : calculateAutoProgressRatio(editPurchaseStatus, editConstrStatus);
+    const autoCalcRatio = calculateAutoProgressRatio(editPurchaseStatus, editConstrStatus);
+    const customRatio = editProgressCustom !== '' ? Number(editProgressCustom) / 100 : autoCalcRatio;
+    const nextProgress = editingTask.isSectionHeader 
+      ? editingTask.progress 
+      : (editProgressCustom !== '' ? customRatio : autoCalcRatio);
 
     // Nếu editingTask là tổng hợp giả lập (synth_sec_...), tìm task thật có cùng STT hoặc tạo mới
     let targetTaskId = editingTask.id;
@@ -3000,14 +3008,232 @@ const hasSyncedRef = useRef(false);
           </div>
         </div>
       </div>
-      {/* Main Data Table */}
+      {/* Main Data View */}
       <PullToRefresh
         onRefresh={async () => {
           await fetchTasks(projectId || selectedProjectCode || undefined);
         }}
         className="border-t border-slate-200 flex flex-col flex-1 overflow-hidden"
       >
-        <div 
+        {/* MOBILE SECTION-GROUPED TASK LIST (Master Spec Redesign) */}
+        <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 space-y-2 p-2 pb-16 custom-scrollbar">
+          {groupedTasks.length === 0 ? (
+            <div className="py-12 text-center text-slate-400 bg-white rounded-xl border border-slate-200 shadow-2xs">
+              <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
+                task_alt
+              </span>
+              <span className="text-xs font-medium">Không tìm thấy hạng mục nào phù hợp.</span>
+            </div>
+          ) : (
+            groupedTasks.map((t) => {
+              if (t.isSectionHeader) {
+                const isCollapsed = collapsedSections.has(t._sectionKey || '');
+                const sectionChildCount = groupedTasks.filter(item => !item.isSectionHeader && item._sectionKey === t._sectionKey).length;
+
+                return (
+                  <div
+                    key={t.id}
+                    onClick={() => toggleSection(t._sectionKey || '')}
+                    className="h-9 px-3 bg-[#F1F5F9] border border-slate-200 rounded-lg flex items-center justify-between font-bold text-xs text-primary cursor-pointer active:bg-slate-200 transition-colors select-none mt-2 first:mt-0"
+                  >
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className={`material-symbols-outlined text-base transition-transform duration-200 ${isCollapsed ? '-rotate-90' : ''}`}>
+                        expand_more
+                      </span>
+                      <span className="truncate">{formatSectionTitle(t.stt, t.name)}</span>
+                    </div>
+                    <span className="text-[10.5px] text-slate-500 font-mono shrink-0 ml-2">{sectionChildCount} việc</span>
+                  </div>
+                );
+              }
+
+              // Hide child tasks if parent section is collapsed
+              if (collapsedSections.has(t._sectionKey || '')) return null;
+
+              const pct = Math.round((t.progress || 0) * 100);
+              const isFinished = t.isDone || pct >= 100;
+
+              return (
+                <div
+                  key={t.id}
+                  onClick={() => handleOpenEditModal(t)}
+                  className="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs space-y-2 active:scale-98 transition-all cursor-pointer relative"
+                >
+                  {/* Row 1: STT + Tên hạng mục + % Progress Badge */}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-start gap-2 min-w-0 flex-1">
+                      <span className="font-mono font-bold text-xs text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded shrink-0">
+                        {(t as any).computedStt || t.stt || '1.1'}
+                      </span>
+                      <h4 className="text-xs font-bold text-slate-900 leading-snug line-clamp-2" title={t.name}>
+                        {t.name}
+                      </h4>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSliderTask(t);
+                        setSliderProgressVal(pct);
+                      }}
+                      className={`px-2 py-0.5 rounded text-xs font-mono font-bold shrink-0 cursor-pointer active:scale-95 ${
+                        isFinished
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          : pct > 0
+                            ? 'bg-blue-50 text-primary border border-blue-200'
+                            : 'bg-slate-100 text-slate-600 border border-slate-200'
+                      }`}
+                      title="Chạm để cập nhật tiến độ %"
+                    >
+                      {pct}%
+                    </button>
+                  </div>
+
+                  {/* Row 2: Khối lượng & ĐVT */}
+                  <div className="flex items-center gap-3 text-[11px] font-medium text-slate-600 font-mono bg-slate-50 p-1.5 rounded-lg border border-slate-100">
+                    <span>KL: <b>{t.volume ? t.volume.toLocaleString('vi-VN') : '-'}</b></span>
+                    <span>•</span>
+                    <span>ĐVT: <b>{t.unit || '-'}</b></span>
+                  </div>
+
+                  {/* Row 3: Progress Bar + Status Dots */}
+                  <div className="space-y-1">
+                    <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${
+                          isFinished ? 'bg-emerald-500' : pct > 0 ? 'bg-primary' : 'bg-slate-300'
+                        }`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-[10.5px] font-medium text-slate-500">
+                      <div className="flex items-center gap-1">
+                        <span className={`w-1.5 h-1.5 rounded-full ${isFinished ? 'bg-emerald-500' : pct > 0 ? 'bg-primary' : 'bg-slate-400'}`} />
+                        <span>{t.constrStatus || t.status || (isFinished ? 'Đã hoàn thành' : 'Đang thi công')}</span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <span className={`w-1.5 h-1.5 rounded-full ${t.purchaseStatus === 'Đã có hàng' ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+                        <span>{t.purchaseStatus || 'Chưa đặt hàng'}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Row 4: Assignee & Date Range */}
+                  <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
+                    <div className="flex items-center gap-1 truncate max-w-[160px]">
+                      <span className="material-symbols-outlined text-sm text-slate-400">person</span>
+                      <span className="truncate font-semibold text-slate-700">{t.assignedEngineerName || 'Chưa giao'}</span>
+                    </div>
+                    <div className="flex items-center gap-1 font-mono text-[10.5px] shrink-0">
+                      <span className="material-symbols-outlined text-xs text-slate-400">calendar_today</span>
+                      <span>
+                        {t.startDate ? t.startDate.split('-').reverse().slice(0, 2).join('/') : '—'}
+                        {t.dueDate ? ` → ${t.dueDate.split('-').reverse().slice(0, 2).join('/')}` : ''}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* MOBILE INLINE PROGRESS SLIDER SHEET */}
+        {sliderTask && (
+          <div className="fixed inset-0 z-50 md:hidden flex flex-col justify-end">
+            <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs" onClick={() => setSliderTask(null)} />
+            <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-2xl z-10 border-t border-slate-200">
+              <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                <div className="min-w-0 flex-1 pr-2">
+                  <span className="font-mono text-xs font-bold text-slate-400 block">{sliderTask.stt}</span>
+                  <h4 className="text-xs font-bold text-slate-900 truncate">{sliderTask.name}</h4>
+                </div>
+                <button type="button" onClick={() => setSliderTask(null)} className="p-1 text-slate-400 hover:text-slate-600">
+                  <span className="material-symbols-outlined text-lg">close</span>
+                </button>
+              </div>
+
+              {/* Slider & Number Input */}
+              <div className="space-y-3 py-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-700">Cập nhật tiến độ (%):</span>
+                  <div className="flex items-center gap-1">
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      value={sliderProgressVal}
+                      onChange={(e) => setSliderProgressVal(Math.min(100, Math.max(0, Number(e.target.value) || 0)))}
+                      className="w-16 h-8 border border-slate-200 rounded-lg text-center font-mono font-bold text-sm text-primary focus:outline-none focus:border-primary"
+                    />
+                    <span className="font-bold text-xs text-slate-600">%</span>
+                  </div>
+                </div>
+
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  value={sliderProgressVal}
+                  onChange={(e) => setSliderProgressVal(Number(e.target.value))}
+                  className="w-full accent-primary h-2 bg-slate-200 rounded-lg cursor-pointer"
+                />
+
+                {/* Quick Preset Buttons */}
+                <div className="grid grid-cols-5 gap-1.5 pt-1">
+                  {[0, 25, 50, 75, 100].map((v) => (
+                    <button
+                      key={v}
+                      type="button"
+                      onClick={() => setSliderProgressVal(v)}
+                      className={`py-1.5 rounded-lg text-xs font-bold font-mono transition-colors cursor-pointer ${
+                        sliderProgressVal === v
+                          ? 'bg-primary text-white shadow-2xs'
+                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                      }`}
+                    >
+                      {v}%
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Confirm Save Button */}
+              <div className="pt-2 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSliderTask(null)}
+                  className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-50 cursor-pointer"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (sliderTask) {
+                      const normVal = sliderProgressVal / 100;
+                      const isDoneVal = sliderProgressVal >= 100;
+                      updateTask(sliderTask.id, {
+                        progress: normVal,
+                        isDone: isDoneVal,
+                        constrStatus: isDoneVal ? 'Đã hoàn thành' : (sliderProgressVal > 0 ? 'Đang thi công' : 'Chưa thi công')
+                      });
+                      triggerToast(`Đã cập nhật tiến độ ${sliderProgressVal}% cho "${sliderTask.name}"`, 'success');
+                    }
+                    setSliderTask(null);
+                  }}
+                  className="flex-1 py-2.5 rounded-xl bg-primary text-white font-bold text-xs shadow-2xs cursor-pointer active:scale-95"
+                >
+                  Lưu thay đổi
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* DESKTOP 12-COLUMN TABLE */}
+        <div
           onScroll={(e) => {
             const scrollLeft = e.currentTarget.scrollLeft;
             setIsScrolledHorizontally(scrollLeft > 10);
@@ -3019,7 +3245,7 @@ const hasSyncedRef = useRef(false);
               }
             }
           }}
-          className="w-full overflow-x-auto overflow-y-auto flex-1 table-scrollbar custom-scrollbar"
+          className="hidden md:block w-full overflow-x-auto overflow-y-auto flex-1 table-scrollbar custom-scrollbar"
         >
           <table className="min-w-[1350px] w-full text-left border-collapse text-[11px] table-fixed" style={{ "--stt-width": `${maxSttWidth}px` } as React.CSSProperties}>
             <colgroup>
@@ -3284,7 +3510,31 @@ const hasSyncedRef = useRef(false);
                         )}
                       </td>
                       <td className="py-1.5 px-1.5 text-center whitespace-nowrap border-r border-slate-200">
-                        <span className={'inline-flex min-w-[38px] items-center justify-center px-1 py-0.5 font-mono font-bold text-[10px] rounded border ' + (isFinished ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : pct > 0 ? 'border-blue-300 bg-blue-50 text-blue-700' : 'border-slate-200 bg-slate-50 text-slate-600')}>{pct}%</span>
+                        {editingCell?.id === t.id && editingCell?.field === 'progress' ? (
+                          <input
+                            type="number"
+                            min="0"
+                            max="100"
+                            step="1"
+                            value={tempValue}
+                            onChange={(e) => setTempValue(e.target.value)}
+                            onBlur={() => saveEditing(t)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') saveEditing(t);
+                              if (e.key === 'Escape') setEditingCell(null);
+                            }}
+                            autoFocus
+                            className="w-full text-center border border-primary rounded px-0 py-0.5 bg-white text-slate-900 font-bold focus:outline-primary text-[10px]"
+                          />
+                        ) : (
+                          <span
+                            onClick={() => startEditing(t.id, 'progress', t.progress)}
+                            title="Nhấp chuột để chỉnh sửa tiến độ (%)"
+                            className={'inline-flex min-w-[38px] items-center justify-center px-1 py-0.5 font-mono font-bold text-[10px] rounded border cursor-pointer hover:ring-1 hover:ring-primary transition-all ' + (isFinished ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : pct > 0 ? 'border-blue-300 bg-blue-50 text-blue-700' : 'border-slate-200 bg-slate-50 text-slate-600')}
+                          >
+                            {pct}%
+                          </span>
+                        )}
                       </td>
                       <td className="py-1.5 px-2 text-center whitespace-nowrap border-r border-slate-200">
                         <span title="Tự động đồng bộ từ tab Vật tư và Chi phí" className={`inline-block w-full max-w-[110px] rounded border px-1 py-0.5 text-[10px] font-bold text-center whitespace-nowrap leading-snug ${getStatusColorStyle(t.purchaseStatus || "Chưa đặt hàng")}`}>
@@ -4519,7 +4769,44 @@ const hasSyncedRef = useRef(false);
                 })()}
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3"><div><label className="block font-bold text-slate-700 mb-1">Tiến độ tự tính (%)</label><div className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-slate-50 font-mono font-bold text-slate-800">{calculateAutoProgressPercent(editPurchaseStatus, editConstrStatus)}%</div></div><div><label className="block font-bold text-slate-700 mb-1">Hoàn thành</label><div className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-slate-50 font-bold text-slate-800">{calculateAutoProgressRatio(editPurchaseStatus, editConstrStatus) >= 1 ? 'Đã hoàn thành' : 'Chưa hoàn thành'}</div></div></div>
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Tiến độ tự tính (%)</label>
+                <div className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-slate-50 font-mono font-bold text-slate-700 flex items-center justify-between">
+                  <span>{calculateAutoProgressPercent(editPurchaseStatus, editConstrStatus)}%</span>
+                  <button
+                    type="button"
+                    onClick={() => setEditProgressCustom(calculateAutoProgressPercent(editPurchaseStatus, editConstrStatus))}
+                    className="text-[10px] text-blue-600 hover:underline font-semibold cursor-pointer"
+                    title="Gán lại theo công thức tự động"
+                  >
+                    Lấy theo TT
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Tiến độ thực tế (%) *</label>
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="1"
+                  placeholder={`${calculateAutoProgressPercent(editPurchaseStatus, editConstrStatus)}`}
+                  value={editProgressCustom}
+                  onChange={(e) => {
+                    const val = e.target.value === '' ? '' : Math.max(0, Math.min(100, Number(e.target.value)));
+                    setEditProgressCustom(val);
+                  }}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white font-mono font-bold text-primary focus:ring-1 focus:ring-primary outline-none"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Hoàn thành</label>
+                <div className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-slate-50 font-bold text-slate-800">
+                  {(editProgressCustom !== '' ? Number(editProgressCustom) >= 100 : calculateAutoProgressRatio(editPurchaseStatus, editConstrStatus) >= 1) ? 'Đã hoàn thành' : 'Chưa hoàn thành'}
+                </div>
+              </div>
+            </div>
           </>)}
           <div className="pt-3 flex justify-end gap-2 border-t border-slate-100"><button type="button" onClick={() => setIsEditTaskModalOpen(false)} className="px-4 py-1.5 border border-slate-200 rounded-lg font-semibold text-slate-600 hover:bg-slate-100">Hủy</button><button type="submit" disabled={loading}  className="px-5 py-1.5 bg-primary text-white rounded-lg font-bold hover:opacity-90 disabled:opacity-50">Lưu Thay Đổi</button></div>
         </form>

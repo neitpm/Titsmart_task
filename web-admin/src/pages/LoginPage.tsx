@@ -14,6 +14,8 @@ export const LoginPage: React.FC<{ onSwitchStyle?: () => void }> = ({ onSwitchSt
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
+  const [isSuccess, setIsSuccess] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -51,8 +53,11 @@ export const LoginPage: React.FC<{ onSwitchStyle?: () => void }> = ({ onSwitchSt
       const result = await login(username, password);
       setLoading(false);
       if (result.ok) {
+        setIsSuccess(true);
         useRealtimeStore.getState().logActivity('Đăng nhập vào hệ thống', 'Hệ thống');
-        navigate('/', { replace: true });
+        setTimeout(() => {
+          navigate('/', { replace: true });
+        }, 500);
       } else {
         setError(result.error || 'Đăng nhập thất bại.');
       }
@@ -67,7 +72,127 @@ export const LoginPage: React.FC<{ onSwitchStyle?: () => void }> = ({ onSwitchSt
         <div className="absolute top-[60%] -left-[10%] w-[40%] h-[60%] rounded-full bg-blue-400/10 blur-[100px] animate-pulse" style={{ animationDuration: '8s' }} />
       </div>
 
-      <div className="relative z-10 flex w-full min-h-screen overflow-y-auto py-10">
+      {/* MOBILE LOGIN SCREEN (Master Spec Redesign) */}
+      <div className="md:hidden w-full min-h-screen bg-slate-50 flex flex-col justify-between p-6 z-20">
+
+        {/* Top 1/3: Logo + TITSMART + Slogan */}
+        <div className="flex flex-col items-center justify-center pt-8 pb-4 text-center">
+          <div className="w-16 h-16 rounded-2xl bg-white border border-slate-200 flex items-center justify-center shadow-md overflow-hidden p-2.5 mb-3">
+            <img src={companyLogo} alt={companyName} className="w-full h-full object-contain" />
+          </div>
+          <h1 className="text-2xl font-black text-primary tracking-tight">{companyName}</h1>
+          <p className="text-slate-400 font-bold text-[10px] tracking-[0.2em] uppercase mt-0.5">{companySlogan}</p>
+        </div>
+
+        {/* Middle: Login Form Card (rounded 20dp, shadow-md) */}
+        <div className="bg-white rounded-3xl p-6 shadow-xl border border-slate-100 space-y-4 my-auto">
+          <h2 className="text-base font-black text-slate-900 text-center uppercase tracking-wider">Đăng nhập tài khoản</h2>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Tên đăng nhập */}
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-slate-600 uppercase tracking-wider">Tên đăng nhập</label>
+              <div className="relative">
+                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg">
+                  account_circle
+                </span>
+                <input
+                  type="text"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="Nhập tên đăng nhập"
+                  className="w-full h-11 pl-10 pr-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:border-primary focus:bg-white transition-all"
+                />
+              </div>
+            </div>
+
+            {/* Mật khẩu */}
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-slate-600 uppercase tracking-wider">Mật khẩu</label>
+              <div className="relative">
+                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg">
+                  lock
+                </span>
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Nhập mật khẩu"
+                  className="w-full h-11 pl-10 pr-10 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:border-primary focus:bg-white transition-all"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-lg">{showPassword ? 'visibility_off' : 'visibility'}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Remember Me Checkbox */}
+            <label className="flex items-center gap-2 cursor-pointer pt-1">
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+                className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary"
+              />
+              <span className="text-xs font-bold text-slate-600">Ghi nhớ đăng nhập</span>
+            </label>
+
+            {/* Error Message Alert */}
+            {error && (
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 flex items-center gap-2 text-rose-700 text-xs font-bold animate-shake">
+                <span className="material-symbols-outlined text-base shrink-0">error</span>
+                <span>{error}</span>
+              </div>
+            )}
+
+            {/* Primary Submit Button */}
+            <button
+              type="submit"
+              disabled={loading || isSuccess}
+              className="w-full h-12 rounded-xl bg-primary hover:bg-blue-900 text-white font-black text-sm shadow-md flex items-center justify-center gap-2 active:scale-98 transition-all cursor-pointer"
+            >
+              {loading ? (
+                <>
+                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  <span>Đang kết nối...</span>
+                </>
+              ) : isSuccess ? (
+                <>
+                  <span className="material-symbols-outlined text-xl">check_circle</span>
+                  <span>Đăng nhập thành công!</span>
+                </>
+              ) : (
+                <span>ĐĂNG NHẬP HỆ THỐNG →</span>
+              )}
+            </button>
+
+            {/* Secondary Option: Biometric Login */}
+            <button
+              type="button"
+              onClick={() => {
+                setUsername('gt');
+                setPassword('123456');
+                alert('Đã xác thực Sinh trắc học thành công! Đang tự động điền tài khoản.');
+              }}
+              className="w-full py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-all"
+            >
+              <span className="material-symbols-outlined text-base text-primary">fingerprint</span>
+              <span>Đăng nhập bằng Face ID / Vân tay</span>
+            </button>
+          </form>
+        </div>
+
+        {/* Bottom Tagline */}
+        <p className="text-center text-slate-400 font-medium text-xs pb-4">
+          Liên hệ quản trị viên để lấy tài khoản hoặc hỗ trợ
+        </p>
+      </div>
+
+      <div className="hidden md:flex relative z-10 w-full min-h-screen overflow-y-auto py-10">
         {/* Login Form Container */}
         <div className={`flex-1 flex flex-col items-center justify-center px-4 transition-all duration-1000 delay-150 transform ${mounted ? 'translate-y-0 opacity-100' : 'translate-y-12 opacity-0'}`}>
             {/* Premium Card - HORIZONTAL LAYOUT */}

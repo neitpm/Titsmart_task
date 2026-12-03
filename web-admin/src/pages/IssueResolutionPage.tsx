@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { useRealtimeStore } from '../services/realtimeStore';
 import { CustomSelect } from '@/components/common/CustomSelect';
 
@@ -50,6 +51,13 @@ export const IssueResolutionPage: React.FC = () => {
   const [directiveText, setDirectiveText] = useState('');
   const [notifyClient, setNotifyClient] = useState(true);
 
+  const [isReportModalOpen, setIsReportModalOpen] = useState(false);
+  const [isMobileDetailOpen, setIsMobileDetailOpen] = useState(false);
+  const [newTitle, setNewTitle] = useState('');
+  const [newDesc, setNewDesc] = useState('');
+  const [newPriority, setNewPriority] = useState<'CRITICAL' | 'WARNING' | 'STANDARD'>('WARNING');
+  const [newLocation, setNewLocation] = useState('');
+
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterPriority, setFilterPriority] = useState('all');
@@ -94,13 +102,194 @@ export const IssueResolutionPage: React.FC = () => {
     <div className="h-full overflow-hidden bg-slate-50 flex flex-col">
       <section className="bg-white border-b border-slate-200 shadow-xs pl-5 pr-16 md:pr-20 py-4 flex items-center gap-4 flex-shrink-0">
         <div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <MobileMenuTrigger />
             <h2 className="page-title text-lg font-extrabold text-slate-900 border-l-4 border-primary pl-2 uppercase">Xử lý sự cố</h2>
           </div>
         </div>
       </section>
 
-      <div className="flex min-h-0 flex-1 overflow-hidden">
+      {/* MOBILE ISSUE RESOLUTION SCREEN (Master Spec Redesign) */}
+      <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-2 space-y-2.5 pb-20 custom-scrollbar">
+        {/* Filter Chips */}
+        <div className="bg-white border border-slate-200 rounded-xl p-2.5 shadow-2xs space-y-2">
+          <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar">
+            <button
+              type="button"
+              onClick={() => setFilterStatus('all')}
+              className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                filterStatus === 'all' ? 'bg-primary text-white shadow-2xs' : 'bg-slate-100 text-slate-600'
+              }`}
+            >
+              Tất cả ({issues.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilterStatus('OPEN')}
+              className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                filterStatus === 'OPEN' ? 'bg-rose-600 text-white shadow-2xs' : 'bg-slate-100 text-slate-600'
+              }`}
+            >
+              Mới ghi nhận
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilterStatus('PROCESSING')}
+              className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                filterStatus === 'PROCESSING' ? 'bg-amber-600 text-white shadow-2xs' : 'bg-slate-100 text-slate-600'
+              }`}
+            >
+              Đang xử lý
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilterStatus('RESOLVED')}
+              className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                filterStatus === 'RESOLVED' ? 'bg-emerald-600 text-white shadow-2xs' : 'bg-slate-100 text-slate-600'
+              }`}
+            >
+              Đã giải quyết
+            </button>
+          </div>
+        </div>
+
+        {filteredIssues.length === 0 ? (
+          <div className="py-12 text-center text-slate-400 bg-white rounded-xl border border-slate-200 shadow-2xs">
+            <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
+              report_problem
+            </span>
+            <span className="text-xs font-medium">Không tìm thấy sự cố nào.</span>
+          </div>
+        ) : (
+          filteredIssues.map((issue) => {
+            const priorityColor = issue.priority === 'CRITICAL' ? 'text-rose-600' : issue.priority === 'WARNING' ? 'text-amber-600' : 'text-blue-600';
+            const statusColor = issue.status === 'OPEN' ? 'bg-rose-50 text-rose-700 border-rose-200' : issue.status === 'PROCESSING' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+
+            return (
+              <div
+                key={issue.id}
+                onClick={() => {
+                  setSelectedIssueId(issue.id);
+                  setIsMobileDetailOpen(true);
+                }}
+                className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs space-y-2 active:scale-98 transition-all cursor-pointer relative"
+              >
+                {/* Row 1: Code & Title */}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2 min-w-0 flex-1">
+                    <span className={`material-symbols-outlined text-lg ${priorityColor} shrink-0`}>error</span>
+                    <h4 className="text-xs font-bold text-slate-900 leading-snug line-clamp-2">
+                      {cleanText(issue.title)}
+                    </h4>
+                  </div>
+                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold border shrink-0 ${statusColor}`}>
+                    {statusLabel(issue.status)}
+                  </span>
+                </div>
+
+                {/* Row 2: Location & ReportedBy */}
+                <div className="flex items-center justify-between text-[11px] text-slate-600 bg-slate-50 p-1.5 rounded-lg border border-slate-100 font-mono">
+                  <span>📍 {cleanText(issue.location) || 'Công trình'}</span>
+                  <span>👤 {cleanText(issue.reportedBy) || 'Kỹ sư'}</span>
+                </div>
+
+                {/* Row 3: Photo & Time */}
+                <div className="flex items-center justify-between text-[10.5px] text-slate-500 pt-0.5">
+                  <span className="font-mono">📅 {cleanText(issue.reportedTime)}</span>
+                  <span className="font-bold text-primary">Xem chi tiết & Chỉ đạo →</span>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* FAB FOR MOBILE (Báo cáo sự cố mới) */}
+      <div className="md:hidden fixed bottom-4 right-4 z-40">
+        <button
+          type="button"
+          onClick={() => alert('Chức năng báo cáo sự cố mới từ di động đang mở!')}
+          className="w-12 h-12 rounded-2xl bg-rose-600 text-white shadow-xl flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
+          title="Báo cáo sự cố mới"
+        >
+          <span className="material-symbols-outlined text-2xl">report_gmailerrorred</span>
+        </button>
+      </div>
+
+      {/* MOBILE ISSUE DETAIL SHEET */}
+      {isMobileDetailOpen && selectedIssue && (
+        <div className="fixed inset-0 z-50 md:hidden flex flex-col justify-end">
+          <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs" onClick={() => setIsMobileDetailOpen(false)} />
+          <div className="relative bg-white rounded-t-2xl p-4 space-y-3.5 shadow-2xl z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+              <div>
+                <span className="font-mono text-xs font-bold text-primary">{selectedIssue.incidentCode}</span>
+                <h3 className="text-sm font-bold text-slate-900 leading-tight">{cleanText(selectedIssue.title)}</h3>
+              </div>
+              <button type="button" onClick={() => setIsMobileDetailOpen(false)} className="p-1 text-slate-400 hover:text-slate-600">
+                <span className="material-symbols-outlined text-lg">close</span>
+              </button>
+            </div>
+
+            {/* Photo & Description */}
+            <div className="space-y-2">
+              <div className="h-44 w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+                <IssuePhoto src={selectedIssue.photoUrl} title={selectedIssue.title} className="w-full h-full object-cover" />
+              </div>
+              <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100 text-xs text-slate-700 italic">
+                "{cleanText(selectedIssue.description)}"
+              </div>
+            </div>
+
+            {/* Actions: Mark Processing / Resolve */}
+            <div className="flex items-center gap-2 pt-1">
+              {selectedIssue.status !== 'PROCESSING' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    updateIssueStatus(selectedIssue.id, 'PROCESSING');
+                    setIsMobileDetailOpen(false);
+                  }}
+                  className="flex-1 py-2 bg-amber-50 border border-amber-200 text-amber-800 font-bold text-xs rounded-xl active:scale-95 transition-all"
+                >
+                  Đang xử lý
+                </button>
+              )}
+              {selectedIssue.status !== 'RESOLVED' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleResolveTicket();
+                    setIsMobileDetailOpen(false);
+                  }}
+                  className="flex-1 py-2 bg-emerald-600 text-white font-bold text-xs rounded-xl shadow-2xs active:scale-95 transition-all"
+                >
+                  Đã giải quyết
+                </button>
+              )}
+            </div>
+
+            {/* Directive Form */}
+            <form onSubmit={handleSendDirective} className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+              <span className="text-xs font-bold text-primary block">Phát chỉ đạo xử lý</span>
+              <textarea
+                required
+                rows={2}
+                value={directiveText}
+                onChange={(e) => setDirectiveText(e.target.value)}
+                placeholder="Nhập nội dung chỉ đạo..."
+                className="w-full p-2 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-primary"
+              />
+              <button type="submit" className="w-full py-2 bg-primary text-white font-bold text-xs rounded-lg shadow-2xs">
+                Gửi chỉ đạo
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* DESKTOP 2-COLUMN VIEW */}
+      <div className="hidden md:flex min-h-0 flex-1 overflow-hidden">
       <section className="w-80 border-r border-slate-200 bg-white flex flex-col flex-shrink-0">
         <div className="p-4 border-b border-slate-100 flex flex-col gap-3 bg-slate-50">
           <span className="text-sm font-extrabold text-slate-800 tracking-tight">Sự cố báo về <span className="text-primary">({filteredIssues.length})</span></span>

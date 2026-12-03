@@ -2,6 +2,7 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useLocation, useSearchParams, useNavigate, Navigate } from 'react-router-dom';
 import { CustomSelect } from '../components/common/CustomSelect';
+import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { useRealtimeStore, calculateTaskProgressFromStatuses } from '../services/realtimeStore';
 import { useAuthStore, hasPermission, isDirector, isSystemAdmin } from '../services/authStore';
 import { AuditInfoCell } from '../components/common/AuditInfoCell';
@@ -1176,6 +1177,7 @@ export const TaskAssignmentPage: React.FC = () => {
       <div className="border-b border-slate-200 bg-white shadow-sm px-3 md:px-6 md:pr-20 py-2.5 md:py-0 md:h-12 flex flex-col md:flex-row justify-between items-start md:items-center gap-2.5 md:gap-2 relative z-50 shrink-0 no-drag-region electron-no-drag" style={{ WebkitAppRegion: 'no-drag' } as any}>
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 md:gap-4 w-full md:w-auto min-w-0">
           <div className="flex items-center gap-1.5 shrink-0 h-7 sm:h-8 md:h-auto pr-12 md:pr-0">
+            <MobileMenuTrigger />
             <span className="page-title text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0">
               Công việc
             </span>

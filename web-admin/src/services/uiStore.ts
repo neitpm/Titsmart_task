@@ -38,6 +38,8 @@ interface UIStoreState {
   setTablePageSize: (val: number) => void;
   setSidebarHoverToExpand: (val: boolean) => void;
   setSidebarShowToggleButton: (val: boolean) => void;
+  isMobileDrawerOpen: boolean;
+  setIsMobileDrawerOpen: (val: boolean) => void;
   setIsSidebarExpanded: (val: boolean | ((prev: boolean) => boolean)) => void;
   setIsSidebarHovered: (val: boolean) => void;
   toggleSidebarExpanded: () => void;
@@ -67,6 +69,8 @@ export const useUIStore = create<UIStoreState>()(
       sidebarShowToggleButton: true,
       isSidebarExpanded: false,
       isSidebarHovered: false,
+      isMobileDrawerOpen: false,
+      setIsMobileDrawerOpen: (val: boolean) => set({ isMobileDrawerOpen: val }),
       showNotificationBell: true,
       autoShowNotificationPopup: true,
       showChatWidget: true,

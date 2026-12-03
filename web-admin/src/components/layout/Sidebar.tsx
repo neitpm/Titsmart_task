@@ -35,7 +35,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
   const currentProject = projects.find(p => p.id === currentProjectId || p.code === currentProjectId);
 
   
-  const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
+  const isMobileDrawerOpen = useUIStore((state) => state.isMobileDrawerOpen);
+  const setIsMobileDrawerOpen = useUIStore((state) => state.setIsMobileDrawerOpen);
   
   const isExpanded = isExpandedProp !== undefined 
     ? isExpandedProp 
@@ -901,217 +902,162 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
           </div>
       </aside>
 
-      {/* Mobile Bottom Sheet Modal for All Features */}
+      {/* Mobile Left Drawer Panel (Giống hệt 100% Desktop Sidebar) */}
       {isMobileDrawerOpen && (
-        <div className="md:hidden fixed inset-0 z-[100] flex flex-col justify-end">
+        <div className="md:hidden fixed inset-0 z-[100] flex">
           {/* Backdrop Overlay */}
-          <div 
-            className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200"
+          <div
+            className="fixed inset-0 bg-slate-900/50 backdrop-blur-2xs animate-in fade-in duration-200"
             onClick={() => setIsMobileDrawerOpen(false)}
           />
 
-          {/* Bottom Sheet Card Panel */}
-          <div 
-            onTouchStart={(e) => {
-              (e.currentTarget as any)._startY = e.touches[0].clientY;
-            }}
-            onTouchMove={(e) => {
-              const startY = (e.currentTarget as any)._startY;
-              if (startY && e.touches[0].clientY - startY > 60) {
-                setIsMobileDrawerOpen(false);
-              }
-            }}
-            className="relative bg-white rounded-t-3xl shadow-2xl max-h-[85vh] flex flex-col z-[101] animate-in slide-in-from-bottom duration-300 border-t border-slate-200 pb-[calc(env(safe-area-inset-bottom,0px)+12px)]"
-          >
-            {/* Grab Handle Header */}
-            <div 
-              className="w-full flex flex-col items-center pt-3 pb-2 px-4 cursor-pointer border-b border-slate-100 select-none active:opacity-70 transition-opacity" 
-              onClick={() => setIsMobileDrawerOpen(false)}
-            >
-              <div className="w-12 h-1.5 bg-slate-300 rounded-full mb-2 hover:bg-slate-400 transition-colors" />
-              <div className="w-full flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-primary text-xl">apps</span>
-                  <h3 className="font-bold text-sm text-slate-800">Tất cả tính năng</h3>
+          {/* Left Drawer Panel */}
+          <aside className="relative w-[280px] max-w-[85vw] h-full bg-white flex flex-col z-[101] shadow-2xl border-r border-slate-200 animate-in slide-in-from-left duration-250">
+            {/* Header Brand */}
+            <div className="px-4 py-3.5 border-b border-slate-100 bg-white shrink-0 flex items-center justify-between">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center p-1 shadow-2xs shrink-0">
+                  <img src={activeCompanyLogo} alt={activeCompanyName} className="w-full h-full object-contain" />
                 </div>
-                <button 
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setIsMobileDrawerOpen(false);
-                  }}
-                  className="w-7 h-7 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center hover:bg-slate-200 transition-colors"
-                >
-                  <span className="material-symbols-outlined text-lg">close</span>
-                </button>
+                <div className="min-w-0">
+                  <div className={`font-extrabold text-primary tracking-tight leading-none truncate ${nameFontSizeClass}`}>
+                    {activeCompanyName}
+                  </div>
+                  <div className={`font-bold text-slate-400 tracking-[0.12em] uppercase truncate mt-0.5 ${sloganFontSizeClass}`}>
+                    {activeCompanySlogan}
+                  </div>
+                </div>
               </div>
+              <button
+                type="button"
+                onClick={() => setIsMobileDrawerOpen(false)}
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+              >
+                <span className="material-symbols-outlined text-lg">close</span>
+              </button>
             </div>
 
-            {/* Grid list of remaining features (excluding items already present on the bottom bar) */}
-            <div className="p-4 overflow-y-auto max-h-[60vh] space-y-4 custom-scrollbar">
-              {(() => {
-                const visibleBottomPaths = new Set(
-                  (currentProject ? [
-                    `/projects/${currentProject.id}/overview`,
-                    `/projects/${currentProject.id}/tasks`,
-                    `/projects/${currentProject.id}/cost-plan`,
-                    `/projects/${currentProject.id}/documents`,
-                  ] : [
-                    '/dashboard',
-                    '/projects',
-                    '/my-tasks',
-                    '/task-assignment',
-                    '/task-assignment?tab=assigned',
-                    defaultTaskPath,
-                    '/document-tracking',
-                    '/office-costs',
-                  ])
-                );
+            {/* Tree Navigation List */}
+            <div className="flex-1 overflow-y-auto px-3 py-3 space-y-2 custom-scrollbar">
+              {navGroups.map((group, idx) => (
+                <div key={group.title || idx} className="space-y-1">
+                  {group.title && (
+                    <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider px-2 pt-1 pb-0.5">
+                      {group.title}
+                    </div>
+                  )}
 
-                return navGroups.map((group, idx) => {
-                  // Lấy toàn bộ items, bao gồm cả children nếu item là nhóm lớn (như Vật tư & Chi phí)
-                  const flatItems: any[] = [];
-                  group.items.forEach((item: any) => {
-                    if (item.children && Array.isArray(item.children)) {
-                      item.children.forEach((child: any) => {
-                        if (child.children && Array.isArray(child.children)) {
-                          child.children.forEach((gc: any) => {
-                            if (!visibleBottomPaths.has(gc.path)) flatItems.push(gc);
-                          });
-                        } else if (!visibleBottomPaths.has(child.path)) {
-                          flatItems.push(child);
-                        }
-                      });
-                    } else if (!visibleBottomPaths.has(item.path)) {
-                      flatItems.push(item);
-                    }
-                  });
+                  {group.items.map((item: any) => {
+                    const hasChildren = item.children && item.children.length > 0;
+                    const isSubOpen = openSubMenus[item.label] ?? true;
+                    const isParentActive = item.isActive
+                      ? item.isActive(location.pathname, location.search)
+                      : location.pathname.startsWith(item.path.split('?')[0]);
 
-                  if (flatItems.length === 0) return null;
-
-                  return (
-                    <div key={group.title || idx} className="space-y-2">
-                      {group.title && (
-                        <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider px-1">
-                          {group.title}
-                        </div>
-                      )}
-                      <div className="grid grid-cols-4 gap-2">
-                        {flatItems.map((item) => (
+                    return (
+                      <div key={item.label} className="space-y-0.5">
+                        <div className="flex items-center justify-between group">
                           <NavLink
-                            key={item.path}
                             to={item.path}
                             onClick={() => setIsMobileDrawerOpen(false)}
                             className={({ isActive }) =>
-                              `flex flex-col items-center justify-center p-2.5 rounded-2xl transition-all text-center ${
-                                isActive
-                                  ? 'bg-blue-50 text-primary font-bold shadow-sm border border-blue-200'
-                                  : 'bg-slate-50 text-slate-700 font-medium hover:bg-slate-100 border border-slate-100'
+                              `flex-1 flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition-all ${
+                                isActive || isParentActive
+                                  ? 'bg-blue-50 text-primary border border-blue-200/80 shadow-2xs'
+                                  : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
                               }`
                             }
                           >
-                            <span className="material-symbols-outlined text-2xl mb-1 text-primary">{item.icon}</span>
-                            <span className="text-[11px] leading-tight truncate w-full">{item.label}</span>
+                            <span className="material-symbols-outlined text-lg text-primary">{item.icon}</span>
+                            <span className="truncate">{item.label}</span>
                           </NavLink>
-                        ))}
+
+                          {hasChildren && (
+                            <button
+                              type="button"
+                              onClick={() => toggleSubMenu(item.label)}
+                              className="p-1.5 text-slate-400 hover:text-slate-700 cursor-pointer"
+                            >
+                              <span className={`material-symbols-outlined text-sm transition-transform duration-200 ${isSubOpen ? 'rotate-180' : ''}`}>
+                                expand_more
+                              </span>
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Sub-Items Tree (Vertical Blue Line Indicator) */}
+                        {hasChildren && isSubOpen && (
+                          <div className="pl-3.5 pr-1 py-0.5 space-y-1 border-l-2 border-blue-200/80 ml-5 my-0.5 transition-all">
+                            {item.children.map((child: any) => {
+                              const active = child.isActive
+                                ? child.isActive(location.pathname, location.search)
+                                : location.pathname === child.path;
+
+                              return (
+                                <NavLink
+                                  key={child.path || child.label}
+                                  to={child.path}
+                                  onClick={() => setIsMobileDrawerOpen(false)}
+                                  className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold transition-all ${
+                                    active
+                                      ? 'bg-blue-50 text-primary font-bold shadow-2xs border border-blue-100'
+                                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                                  }`}
+                                >
+                                  <span className={`material-symbols-outlined text-[15px] shrink-0 ${active ? 'text-primary' : 'text-slate-400'}`}>
+                                    {child.icon}
+                                  </span>
+                                  <span className="truncate flex-1">{child.label}</span>
+                                </NavLink>
+                              );
+                            })}
+                          </div>
+                        )}
                       </div>
-                    </div>
-                  );
-                });
-              })()}
+                    );
+                  })}
+                </div>
+              ))}
             </div>
 
-            {/* Bottom Footer User Info & Logout */}
+            {/* Bottom Profile Footer Card (Giống hệt Desktop) */}
             {user && (
-              <div className="mx-4 mt-2 p-3 bg-slate-50 rounded-2xl border border-slate-100 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 overflow-hidden min-w-0 flex-1">
-                  <div className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center shrink-0 overflow-hidden border border-slate-200">
+              <div className="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
+                <div className="flex items-center gap-2.5 overflow-hidden min-w-0 flex-1">
+                  <div className="w-9 h-9 rounded-full bg-white border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden shadow-2xs">
                     {userAvatarUrl && !avatarLoadFailed ? (
-                      <img 
-                        src={userAvatarUrl} 
-                        alt={user.name || "Avatar"} 
-                        className="w-full h-full object-cover" 
-                        onError={() => setAvatarLoadFailed(true)} 
+                      <img
+                        src={userAvatarUrl}
+                        alt={user.name || "Avatar"}
+                        className="w-full h-full object-cover"
+                        onError={() => setAvatarLoadFailed(true)}
                       />
                     ) : (
-                      <span className="material-symbols-outlined text-[20px] text-slate-500">person</span>
+                      <span className="material-symbols-outlined text-xl text-primary font-bold">person</span>
                     )}
                   </div>
                   <div className="truncate">
                     <div className="text-xs font-bold text-slate-800 truncate">{user.name || user.username}</div>
-                    <div className="text-[10px] text-slate-400 truncate flex items-center gap-1">
-                      <span>{user.role || 'Quản trị viên'}</span>
-                      <span>•</span>
-                      <span className="font-mono text-primary font-bold">v{import.meta.env.VITE_APP_VERSION || '1.0.0'}</span>
-                    </div>
+                    <div className="text-[10px] text-slate-500 font-medium truncate">{user.title || (isSystemAdminUser ? 'Quản trị hệ thống' : 'Giám đốc')}</div>
                   </div>
                 </div>
-                <div className="shrink-0">
-                  <button
-                    onClick={() => {
-                      setIsMobileDrawerOpen(false);
-                      navigate('/settings?tab=account');
-                    }}
-                    className="flex items-center gap-1.5 text-xs font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 px-3 py-1.5 rounded-xl transition-colors shadow-2xs cursor-pointer"
-                    title="Cài đặt hệ thống"
-                  >
-                    <span className="material-symbols-outlined text-base text-slate-600">
-                      settings
-                    </span>
-                    Cài đặt
-                  </button>
-                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMobileDrawerOpen(false);
+                    navigate('/settings?tab=account');
+                  }}
+                  className="w-8 h-8 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 flex items-center justify-center text-slate-600 transition-colors shadow-2xs cursor-pointer shrink-0"
+                  title="Cài đặt tài khoản"
+                >
+                  <span className="material-symbols-outlined text-lg">settings</span>
+                </button>
               </div>
             )}
-          </div>
+          </aside>
         </div>
       )}
-
-      {/* Mobile Bottom Navigation Bar (Shown ONLY on screens <= 768px via css md:hidden) */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 h-[calc(56px+env(safe-area-inset-bottom,0px))] bg-white/95 backdrop-blur-md border-t border-slate-200 z-50 flex items-center justify-around px-1 pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-4px_16px_rgba(0,0,0,0.08)] select-none">
-        {(currentProject ? [
-          { label: 'Tổng quan', path: `/projects/${currentProject.id}/overview`, icon: 'dashboard' },
-          { label: 'Kế hoạch', path: `/projects/${currentProject.id}/plan`, icon: 'calendar_month' },
-          { label: 'Công việc', path: `/projects/${currentProject.id}/tasks`, icon: 'fact_check' },
-          { label: 'Chi phí', path: `/projects/${currentProject.id}/cost-plan`, icon: 'account_balance_wallet' },
-          { label: 'Hồ sơ', path: `/projects/${currentProject.id}/documents`, icon: 'file_present' },
-        ] : [
-          { label: 'Tổng quan', path: '/dashboard', icon: 'analytics' },
-          { label: 'Dự án', path: '/projects', icon: 'cell_tower' },
-          { label: 'Công việc', path: defaultTaskPath, icon: 'checklist' },
-          { label: 'Hồ sơ', path: '/document-tracking', icon: 'folder_managed' },
-        ]).map((item) => {
-          const isTask = (item.label === 'Công việc' || item.path.includes('task')) &&
-            (location.pathname === '/task-assignment' || location.pathname === '/my-tasks' || location.pathname === '/work-plan');
-          return (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              end={item.path === '/'}
-              className={({ isActive }) =>
-                `flex flex-col items-center justify-center h-[50px] py-0.5 px-1.5 rounded-lg transition-colors min-w-[48px] ${
-                  isActive || isTask ? 'text-primary font-bold' : 'text-slate-500 font-medium hover:text-slate-800'
-                }`
-              }
-            >
-              <span className="material-symbols-outlined text-[20px]">{item.icon}</span>
-              <span className="text-[10px] leading-tight truncate max-w-[56px] mt-0.5">{item.label}</span>
-            </NavLink>
-          );
-        })}
-
-        {/* 5th Tab: Nút "Khác..." mở Bottom Sheet tất cả tính năng */}
-        <button
-          onClick={() => setIsMobileDrawerOpen(true)}
-          className={`flex flex-col items-center justify-center h-[50px] py-0.5 px-1.5 rounded-lg transition-colors min-w-[48px] ${
-            isMobileDrawerOpen ? 'text-primary font-bold' : 'text-slate-500 font-medium hover:text-slate-800'
-          }`}
-        >
-          <span className="material-symbols-outlined text-[20px]">apps</span>
-          <span className="text-[10px] leading-tight truncate max-w-[56px] mt-0.5">Khác...</span>
-        </button>
-      </div>
-
-      
     </>
   );
 };

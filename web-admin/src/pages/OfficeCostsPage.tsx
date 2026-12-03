@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { useSearchParams } from 'react-router-dom';
 import * as XLSX from 'xlsx';
 import { exportToStyledExcel } from '../utils/excelExportUtils';
@@ -424,7 +425,7 @@ export const OfficeCostsPage: React.FC = () => {
       />
       <section className="border-b border-slate-200 bg-white pl-3 pr-3 md:pr-20 py-3 md:py-0 md:h-12 flex items-center justify-between gap-4 z-50 shrink-0 shadow-sm relative">
         <div className="flex items-center gap-4">
-          <div><h2 className="page-title text-base md:text-lg font-extrabold text-slate-900 border-l-4 border-primary pl-2">Chi phí văn phòng</h2></div>
+          <div className="flex items-center gap-1.5"><MobileMenuTrigger /><h2 className="page-title text-base md:text-lg font-extrabold text-slate-900 border-l-4 border-primary pl-2">Chi phí văn phòng</h2></div>
         </div>
 
         <div className="flex items-center gap-3">

@@ -463,7 +463,6 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                     <tr>
                       <th className="p-2.5 text-center w-12">Ngày</th>
                       <th className="p-2.5 text-center w-12">Thứ</th>
-                      <th className="p-2.5">Trạng thái</th>
                       <th className="p-2.5 text-center">Giờ vào</th>
                       <th className="p-2.5 text-center">Giờ ra</th>
                       <th className="p-2.5">Địa điểm / Dự án</th>
@@ -487,37 +486,6 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                           <td className="p-2 text-center font-semibold text-slate-800">{d.dayNumber}</td>
                           <td className={`p-2 text-center font-medium ${d.isSunday ? 'text-slate-400' : 'text-slate-600'}`}>
                             {d.dayOfWeek}
-                          </td>
-                          <td className="p-2 whitespace-nowrap">
-                            {d.isSunday ? (
-                              <span className="text-slate-400 text-[11px]">Nghỉ CN</span>
-                            ) : d.status === 'present' ? (
-                              <span className="px-1.5 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-800">
-                                Đi làm
-                              </span>
-                            ) : d.status === 'field' ? (
-                              <span className="px-1.5 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-800">
-                                Công trường
-                              </span>
-                            ) : d.status === 'remote' ? (
-                              <span className="px-1.5 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-800">
-                                Công tác
-                              </span>
-                            ) : d.status === 'leave_paid' ? (
-                              <span className="px-1.5 py-0.5 rounded text-[11px] font-medium bg-blue-50 text-blue-700">
-                                Phép năm
-                              </span>
-                            ) : d.status === 'leave_unpaid' ? (
-                              <span className="px-1.5 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-600">
-                                Nghỉ KP
-                              </span>
-                            ) : d.checkInTime ? (
-                              <span className="px-1.5 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-700">
-                                {d.statusLabel}
-                              </span>
-                            ) : (
-                              <span className="text-slate-400">—</span>
-                            )}
                           </td>
                           <td className="p-2 text-center text-slate-700 font-mono text-[11px]">
                             {d.checkInTime ? new Date(d.checkInTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '—'}

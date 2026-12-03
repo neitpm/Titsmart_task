@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { useNavigate } from 'react-router-dom';
 import * as XLSX from 'xlsx';
 import { exportToStyledExcel } from '../utils/excelExportUtils';
@@ -257,7 +258,10 @@ export const ActivityLogPage: React.FC = () => {
       {/* HEADER SECTION */}
       <section className="sticky top-0 z-30 border-b border-slate-200 bg-white px-3 pr-16 md:pr-20 py-2 md:py-0 md:h-12 flex flex-col md:flex-row justify-between items-start md:items-center gap-2 md:gap-4 shrink-0 shadow-xs">
         <div className="flex items-center justify-between w-full md:w-auto h-8 md:h-auto pr-12 md:pr-0">
-          <h1 className="page-title text-base md:text-lg font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0">Nhật ký hoạt động</h1>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <MobileMenuTrigger />
+            <h1 className="page-title text-base md:text-lg font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0">Nhật ký hoạt động</h1>
+          </div>
           <span className="flex items-center justify-center px-2 py-0.5 rounded-lg bg-blue-50 text-primary text-[11px] font-bold border border-blue-100 whitespace-nowrap md:hidden">
             {filteredLogs.length} thao tác
           </span>
@@ -338,8 +342,133 @@ export const ActivityLogPage: React.FC = () => {
         </div>
       </section>
 
-      {/* TABLE SECTION */}
-      <div className="flex-1 w-full max-w-full overflow-hidden flex flex-col">
+      {/* MOBILE ACTIVITY LOG LIST (Master Spec Redesign) */}
+      <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-2 space-y-3 pb-16 custom-scrollbar">
+        {/* Top Search & Filter Bar */}
+        <div className="bg-white border border-slate-200 rounded-xl p-2.5 shadow-2xs space-y-2">
+          <div className="relative">
+            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">search</span>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Tìm hành động, nhân sự, dự án..."
+              className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-3 py-1.5 text-xs font-medium focus:outline-none focus:border-primary focus:bg-white transition-all h-8"
+            />
+          </div>
+
+          <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar">
+            <button
+              type="button"
+              onClick={() => { setDateFrom(''); setDateTo(''); }}
+              className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                !dateFrom && !dateTo ? 'bg-primary text-white shadow-2xs' : 'bg-slate-100 text-slate-600'
+              }`}
+            >
+              Tất cả
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const today = new Date().toISOString().split('T')[0];
+                setDateFrom(today);
+                setDateTo(today);
+              }}
+              className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                dateFrom === new Date().toISOString().split('T')[0] ? 'bg-primary text-white shadow-2xs' : 'bg-slate-100 text-slate-600'
+              }`}
+            >
+              Hôm nay
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const d = new Date();
+                d.setDate(d.getDate() - 7);
+                setDateFrom(d.toISOString().split('T')[0]);
+                setDateTo(new Date().toISOString().split('T')[0]);
+              }}
+              className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                dateFrom && dateFrom !== new Date().toISOString().split('T')[0] ? 'bg-primary text-white shadow-2xs' : 'bg-slate-100 text-slate-600'
+              }`}
+            >
+              Tuần này
+            </button>
+          </div>
+        </div>
+
+        {filteredLogs.length === 0 ? (
+          <div className="py-12 text-center text-slate-400 bg-white rounded-xl border border-slate-200 shadow-2xs">
+            <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
+              history_toggle_off
+            </span>
+            <span className="text-xs font-medium">Chưa có nhật ký hoạt động nào.</span>
+          </div>
+        ) : (
+          Object.entries(groupedLogs).map(([dateLabel, logs]) => (
+            <div key={dateLabel} className="space-y-2">
+              {/* Date Separator Header */}
+              <div className="flex items-center gap-2 px-1 text-xs font-extrabold text-slate-700 uppercase tracking-wider">
+                <span className="material-symbols-outlined text-primary text-base">calendar_month</span>
+                <span>{dateLabel}</span>
+                <span className="px-1.5 py-0.2 rounded bg-slate-200 text-slate-600 text-[10px] font-mono">
+                  {logs.length}
+                </span>
+              </div>
+
+              {/* Log Items */}
+              <div className="space-y-2">
+                {logs.map((log) => {
+                  const actionInfo = getActionTypeInfo(log.action);
+                  const borderAccent = actionInfo.color.includes('emerald')
+                    ? 'border-l-4 border-l-emerald-500'
+                    : actionInfo.color.includes('red')
+                      ? 'border-l-4 border-l-rose-500'
+                      : actionInfo.color.includes('primary') || actionInfo.color.includes('blue')
+                        ? 'border-l-4 border-l-[#2563EB]'
+                        : 'border-l-4 border-l-slate-400';
+
+                  return (
+                    <div
+                      key={log.id}
+                      onClick={() => setSelectedLog(log)}
+                      className={`bg-white border border-slate-200 rounded-xl p-3 shadow-2xs space-y-1.5 active:scale-98 transition-all cursor-pointer relative ${borderAccent}`}
+                    >
+                      {/* Row 1: Avatar + Name + Time */}
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div className="w-6 h-6 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px] flex items-center justify-center uppercase shrink-0">
+                            {log.user ? log.user.charAt(0) : 'U'}
+                          </div>
+                          <span className="text-xs font-bold text-slate-900 truncate">{log.user}</span>
+                        </div>
+                        <span className="text-[10.5px] font-mono text-slate-400 shrink-0">
+                          🕐 {parseTime(log.timestamp || '')}
+                        </span>
+                      </div>
+
+                      {/* Row 2: Action Description */}
+                      <div className="text-xs font-semibold text-slate-800 leading-snug">
+                        {renderActionText(log.action)}
+                      </div>
+
+                      {/* Row 3: Project Info */}
+                      {log.project && log.project !== 'COMPANY' && log.project !== 'Hệ thống' && (
+                        <div className="text-[10.5px] text-slate-500 font-medium font-mono pt-0.5 border-t border-slate-100 truncate">
+                          📁 Dự án: <b>{getProjectName(log.project)}</b>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* TABLE SECTION (Desktop Only) */}
+      <div className="hidden md:flex flex-1 w-full max-w-full overflow-hidden flex-col">
         <section className="flex-1 grid grid-cols-1 gap-0 overflow-hidden">
           <div className="bg-white border-b border-r border-slate-200 shadow-xs overflow-hidden flex flex-col h-full">
             <PullToRefresh onRefresh={fetchActivityLogs} className="flex-1 overflow-x-auto overflow-y-auto custom-scrollbar relative">

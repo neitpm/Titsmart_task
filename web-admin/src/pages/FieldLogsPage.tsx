@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import * as XLSX from 'xlsx';
 import { exportToStyledExcel } from '../utils/excelExportUtils';
 import { useRealtimeStore } from '../services/realtimeStore';
@@ -470,9 +471,10 @@ export const FieldLogsPage: React.FC = () => {
       {!projectId && (
         <header className="sticky top-0 z-20 border-b border-slate-200 bg-white px-3 py-4 md:py-0 md:h-12 shadow-sm pr-12 sm:pr-14 md:pr-16">
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between h-full">
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              <MobileMenuTrigger />
               <div>
-                <h1 className="page-title text-lg font-extrabold text-slate-900 border-l-4 border-primary pl-2">Nhật ký hiện trường</h1>
+                <h1 className="page-title text-base md:text-lg font-extrabold text-slate-900 border-l-4 border-primary pl-2">Nhật ký hiện trường</h1>
               </div>
             </div>
 
@@ -637,6 +639,18 @@ export const FieldLogsPage: React.FC = () => {
               </div>
             )}
         </PullToRefresh>
+
+      {/* PRIMARY CAMERA FAB FOR MOBILE (Chụp ảnh hiện trường 1-chạm) */}
+      <div className="md:hidden fixed bottom-4 right-4 z-40">
+        <button
+          type="button"
+          onClick={() => setIsUploadOpen(true)}
+          className="w-14 h-14 rounded-2xl bg-primary text-white shadow-2xl flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
+          title="Chụp ảnh hiện trường mới"
+        >
+          <span className="material-symbols-outlined text-3xl">photo_camera</span>
+        </button>
+      </div>
 
       {/* Upload Modal */}
       {(isUploadOpen || editLog) && (

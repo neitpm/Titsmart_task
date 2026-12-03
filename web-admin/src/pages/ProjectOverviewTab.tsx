@@ -172,6 +172,19 @@ export const ProjectOverviewTab: React.FC = () => {
     { name: 'Chưa làm', value: taskStatusCounts.pending, color: '#94a3b8' },
   ].filter(d => d.value > 0), [taskStatusCounts]);
 
+  // States & Memos cho Mobile Spec Redesign
+  const [isInfoExpanded, setIsInfoExpanded] = useState(true);
+  const [isNotesExpanded, setIsNotesExpanded] = useState(true);
+  const [selectedUserSheet, setSelectedUserSheet] = useState<any | null>(null);
+
+  const projectEngineers = useMemo(() => {
+    if (!project) return [];
+    return engineers.filter(e => {
+      const assignedProjects = (e as any).assignedProjects || (e as any).assigned_projects || [];
+      return assignedProjects.includes(project.code) || assignedProjects.includes(project.id) || e.id === project.managerId;
+    });
+  }, [engineers, project]);
+
   // Biểu đồ cột ngang (Tiến độ theo phân mục / sectionName)
   const sectionProgressData = useMemo(() => {
     const map = new Map<string, { total: number; done: number; progSum: number }>();
@@ -572,8 +585,205 @@ export const ProjectOverviewTab: React.FC = () => {
   return (
     <div className="p-0 m-0 space-y-2 overflow-y-auto bg-slate-50 flex-1 pb-8 w-full">
 
-      {/* TOP EXECUTIVE METRIC RIBBON */}
-      <div className="bg-white border-b border-slate-200 shadow-2xs w-full">
+      {/* MOBILE PROJECT OVERVIEW SCREEN (Master Spec) */}
+      <div className="md:hidden space-y-3.5 p-3 pb-16">
+
+        {/* BLOCK 1: THÔNG TIN DỰ ÁN (Expandable card) */}
+        <div className="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-2xs space-y-2.5">
+          <div className="flex items-center justify-between cursor-pointer" onClick={() => setIsInfoExpanded(!isInfoExpanded)}>
+            <div className="flex items-center gap-2">
+              <span className="material-symbols-outlined text-primary text-lg">info</span>
+              <h3 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Thông tin dự án</h3>
+            </div>
+            <span className={`material-symbols-outlined text-slate-400 text-lg transition-transform duration-200 ${isInfoExpanded ? 'rotate-180' : ''}`}>
+              expand_more
+            </span>
+          </div>
+
+          {isInfoExpanded && (
+            <div className="space-y-2 pt-1 text-xs border-t border-slate-100">
+              <div className="grid grid-cols-[100px_1fr] items-center">
+                <span className="text-slate-500 font-medium">Mã dự án:</span>
+                <span className="font-mono font-bold text-slate-900">{project.code || 'DA'}</span>
+              </div>
+              <div className="grid grid-cols-[100px_1fr] items-center">
+                <span className="text-slate-500 font-medium">Chủ đầu tư:</span>
+                <span className="font-bold text-slate-800">{project.client || 'Chưa cập nhật'}</span>
+              </div>
+              <div className="grid grid-cols-[100px_1fr] items-center">
+                <span className="text-slate-500 font-medium">Địa điểm:</span>
+                <button
+                  type="button"
+                  onClick={() => window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(project.location || project.name)}`, '_blank')}
+                  className="text-primary font-bold text-left hover:underline truncate inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-xs">location_on</span>
+                  <span className="truncate">{project.location || 'Bấm để định vị Google Maps'}</span>
+                </button>
+              </div>
+              <div className="grid grid-cols-[100px_1fr] items-center">
+                <span className="text-slate-500 font-medium">Thời gian:</span>
+                <span className="font-medium text-slate-800">
+                  {project.startDate ? project.startDate.split('-').reverse().join('/') : '—'}
+                  {project.endDate ? ` → ${project.endDate.split('-').reverse().join('/')}` : ''}
+                </span>
+              </div>
+              <div className="grid grid-cols-[100px_1fr] items-center">
+                <span className="text-slate-500 font-medium">Giá trị HĐ:</span>
+                <span className="font-mono font-bold text-emerald-700">{formatCurrency(project.contractValue || 0)}</span>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* BLOCK 2: KPI ROW (2x2 grid cards) */}
+        <div className="space-y-1.5">
+          <div className="text-xs font-extrabold text-slate-800 uppercase tracking-wider px-1">Chỉ số hạng mục</div>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs flex flex-col justify-between h-[72px]">
+              <span className="text-[10.5px] font-extrabold text-slate-400 uppercase tracking-wider">Tổng hạng mục</span>
+              <span className="text-xl font-black text-slate-900 leading-none">{totalTasks}</span>
+            </div>
+            <div className="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs flex flex-col justify-between h-[72px]">
+              <span className="text-[10.5px] font-extrabold text-emerald-600 uppercase tracking-wider">Hoàn thành</span>
+              <span className="text-xl font-black text-emerald-600 leading-none">{completedTasks}</span>
+            </div>
+            <div className="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs flex flex-col justify-between h-[72px]">
+              <span className="text-[10.5px] font-extrabold text-blue-600 uppercase tracking-wider">Đang thực hiện</span>
+              <span className="text-xl font-black text-primary leading-none">{taskStatusCounts.inProgress}</span>
+            </div>
+            <div className="bg-white border border-rose-200 bg-rose-50/20 rounded-xl p-3 shadow-2xs flex flex-col justify-between h-[72px]">
+              <span className="text-[10.5px] font-extrabold text-rose-600 uppercase tracking-wider">Trễ hạn</span>
+              <span className="text-xl font-black text-rose-600 leading-none">{taskStatusCounts.overdue}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* BLOCK 3: TIẾN ĐỘ TỔNG THỂ */}
+        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Tiến độ tổng thể</h3>
+            <span className="text-xs font-mono font-bold text-primary">{progressPercent}%</span>
+          </div>
+
+          {/* Progress Gauge */}
+          <div className="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
+            <div className="bg-primary h-full rounded-full transition-all duration-500" style={{ width: `${progressPercent}%` }} />
+          </div>
+
+          {/* Breakdown bar below */}
+          <div className="grid grid-cols-3 gap-2 pt-1 text-[11px] font-semibold text-slate-600">
+            <div className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-slate-300 shrink-0" />
+              <span className="truncate">Chưa làm: {taskStatusCounts.pending}</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0" />
+              <span className="truncate">Đang làm: {taskStatusCounts.inProgress}</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+              <span className="truncate">Hoàn thành: {completedTasks}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* BLOCK 4: NHÂN SỰ DỰ ÁN */}
+        <div className="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-2xs space-y-2.5">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Nhân sự phụ trách ({projectEngineers.length})</h3>
+          </div>
+
+          <div className="flex items-center gap-2.5 overflow-x-auto pb-1 custom-scrollbar">
+            {projectEngineers.map((eng) => (
+              <button
+                key={eng.id}
+                type="button"
+                onClick={() => setSelectedUserSheet(eng)}
+                className="flex flex-col items-center gap-1 shrink-0 p-2 rounded-xl border border-slate-200/80 bg-slate-50 hover:bg-slate-100 cursor-pointer active:scale-95 transition-all w-20 text-center"
+              >
+                <div className="w-9 h-9 rounded-full bg-primary text-white font-bold text-xs flex items-center justify-center uppercase shadow-2xs">
+                  {eng.name ? eng.name.charAt(0) : 'K'}
+                </div>
+                <span className="text-[11px] font-bold text-slate-800 truncate w-full">{eng.name}</span>
+                <span className="text-[9.5px] text-slate-400 font-medium truncate w-full">{eng.role || 'Kỹ sư'}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* BLOCK 5: GHI CHÚ DỰ ÁN */}
+        <div className="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-2xs space-y-2">
+          <div className="flex items-center justify-between cursor-pointer" onClick={() => setIsNotesExpanded(!isNotesExpanded)}>
+            <div className="flex items-center gap-2">
+              <span className="material-symbols-outlined text-slate-500 text-lg">notes</span>
+              <h3 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Ghi chú dự án</h3>
+            </div>
+            <span className={`material-symbols-outlined text-slate-400 text-lg transition-transform duration-200 ${isNotesExpanded ? 'rotate-180' : ''}`}>
+              expand_more
+            </span>
+          </div>
+
+          {isNotesExpanded && (
+            <div className="pt-2 text-xs text-slate-600 border-t border-slate-100 space-y-2">
+              <p className="whitespace-pre-wrap leading-relaxed">{project.notes || 'Chưa có ghi chú nào cho dự án này.'}</p>
+            </div>
+          )}
+        </div>
+
+        {/* USER DETAIL SHEET MODAL */}
+        {selectedUserSheet && (
+          <div className="fixed inset-0 z-50 md:hidden flex flex-col justify-end">
+            <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs" onClick={() => setSelectedUserSheet(null)} />
+            <div className="relative bg-white rounded-t-2xl p-4 space-y-3.5 shadow-2xl z-10 border-t border-slate-200">
+              <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-10 h-10 rounded-full bg-primary text-white font-bold text-sm flex items-center justify-center uppercase">
+                    {selectedUserSheet.name ? selectedUserSheet.name.charAt(0) : 'K'}
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-bold text-slate-900">{selectedUserSheet.name}</h4>
+                    <span className="text-xs text-slate-500 font-medium">{selectedUserSheet.role || 'Kỹ sư công trình'}</span>
+                  </div>
+                </div>
+                <button type="button" onClick={() => setSelectedUserSheet(null)} className="p-1 rounded-lg text-slate-400 hover:text-slate-600">
+                  <span className="material-symbols-outlined text-lg">close</span>
+                </button>
+              </div>
+
+              <div className="space-y-2 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-500">Số điện thoại:</span>
+                  {selectedUserSheet.phone ? (
+                    <a href={`tel:${selectedUserSheet.phone}`} className="text-primary font-bold hover:underline inline-flex items-center gap-1">
+                      <span className="material-symbols-outlined text-sm">call</span>
+                      {selectedUserSheet.phone}
+                    </a>
+                  ) : (
+                    <span className="text-slate-400">Chưa cập nhật</span>
+                  )}
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-500">Email:</span>
+                  <span className="font-semibold text-slate-800">{selectedUserSheet.email || 'Chưa cập nhật'}</span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSelectedUserSheet(null)}
+                className="w-full py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs hover:bg-slate-200 cursor-pointer"
+              >
+                Đóng
+              </button>
+            </div>
+          </div>
+        )}
+
+      </div>
+
+      {/* TOP EXECUTIVE METRIC RIBBON (Desktop Only) */}
+      <div className="hidden md:block bg-white border-b border-slate-200 shadow-2xs w-full">
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 divide-slate-100 lg:divide-x divide-slate-100">
           
           <div onClick={() => canViewTasks && navigate(`/projects/${project.id}/tasks`)} className="p-3.5 flex flex-col justify-between cursor-pointer hover:bg-blue-50/40 group">

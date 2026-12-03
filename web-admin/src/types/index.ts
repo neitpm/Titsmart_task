@@ -1312,6 +1312,7 @@ export interface PurchaseRequestItem {
   name: string;                  // Tên vật tư
   unit?: string;                 // ĐVT
   quantity?: number;             // Số lượng đề nghị mua
+  planQuantity?: number;         // Số lượng kế hoạch dự án ban đầu
   note?: string;                 // Ghi chú
   currentStatus?: string;
 }

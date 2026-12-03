@@ -191,8 +191,8 @@ export const ProjectDetailPage: React.FC = () => {
         <div id="project-header-actions" className="flex items-center gap-2 shrink-0 justify-end"></div>
       </div>
 
-      {/* MOBILE PROJECT TAB STRIP: Hiển thị đầy đủ tất cả các tab của dự án để chuyển nhanh trên điện thoại */}
-      <div className="md:hidden flex items-center gap-1.5 overflow-x-auto custom-scrollbar px-2 py-1.5 bg-slate-100/90 border-b border-slate-200 shrink-0 select-none z-30">
+      {/* MOBILE PROJECT TAB STRIP (Underline Tab Style - Master Spec) */}
+      <div className="md:hidden flex items-center gap-1 overflow-x-auto custom-scrollbar px-2 h-[44px] bg-white border-b border-[#E2E8F0] shrink-0 select-none z-30">
         {tabs.map(tab => {
           const isActive = location.pathname.includes(tab.path) || (project.code && location.pathname.includes(`/projects/${project.code}/${tab.path.split('/').pop()}`));
           return (
@@ -200,14 +200,13 @@ export const ProjectDetailPage: React.FC = () => {
               key={tab.path}
               href={tab.path}
               onClick={(e) => handleTabClick(e, tab.path)}
-              className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-all ${
+              className={`h-[44px] px-3 flex items-center justify-center text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
                 isActive
-                  ? 'bg-primary text-white shadow-xs'
-                  : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200/80'
+                  ? 'text-[#2563EB] border-b-2 border-b-[#2563EB]'
+                  : 'text-[#64748B] hover:text-[#1E293B]'
               }`}
             >
-              <span className="material-symbols-outlined text-[15px]">{tab.icon}</span>
-              <span>{tab.label}</span>
+              {tab.label}
             </a>
           );
         })}

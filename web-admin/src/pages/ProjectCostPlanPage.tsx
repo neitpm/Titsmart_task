@@ -15,6 +15,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsive
 import { MaterialAndPurchasingTab } from './cost-plan/MaterialAndPurchasingTab';
 import { PaymentRequestTab } from './cost-plan/PaymentRequestTab';
 import { FinancialPerformanceTab } from './cost-plan/FinancialPerformanceTab';
+import { ProjectCostOverviewTab } from './cost-plan/ProjectCostOverviewTab';
 import { supabase } from '../lib/supabase';
 import { api } from '../services/apiSupabase';
 
@@ -26,6 +27,8 @@ import { FileViewerItem } from '../components/common/FileViewerItem';
 import { parseInvoiceUrls, serializeInvoiceUrls } from '../utils/fileUploadHelper';
 import { isHighestLevelPerson, isTechnicalAdminUser, getHighestRankLeader } from '../utils/taskPermission';
 import { numberToVietnameseWords } from '../utils/currencyToWords';
+
+const formatCurrency = (val: number) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val || 0);
 
 
 const romanToNumber = (value?: string) => {
@@ -1953,6 +1956,7 @@ export const ProjectCostPlanPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState('ALL');
 
   // Expense Tab Filters
+  const [expenseFilterCategory, setExpenseFilterCategory] = useState<string>('all');
   const [expenseFilterDateFrom, setExpenseFilterDateFrom] = useState('');
   const [expenseFilterDateTo, setExpenseFilterDateTo] = useState('');
   const [expenseFilterContent, setExpenseFilterContent] = useState('all');
@@ -2845,8 +2849,9 @@ export const ProjectCostPlanPage: React.FC = () => {
       {/* TAB CONTENTS */}
       <div className="bg-white border-b border-slate-200 shadow-2xs overflow-hidden flex-1 flex flex-col">
         {/* MOBILE SUB-NAVIGATION BAR FOR COST PLAN */}
-        <div className="md:hidden flex items-center gap-1 overflow-x-auto custom-scrollbar px-2 py-1.5 bg-slate-50 border-b border-slate-200 shrink-0 select-none">
+        <div className="md:hidden flex items-center gap-1 overflow-x-auto custom-scrollbar px-2 h-[44px] bg-white border-b border-[#E2E8F0] shrink-0 select-none">
           {[
+            { key: 'OVERVIEW', label: 'Tổng quan', icon: 'dashboard' },
             { key: 'TECH', label: 'Đặt hàng', icon: 'list_alt' },
             { key: 'DOCS', label: 'Chứng từ', icon: 'description' },
             ...(user?.role !== 'engineer' ? [{ key: 'FINANCE', label: 'Thanh toán', icon: 'payments' }] : []),
@@ -2867,10 +2872,10 @@ export const ProjectCostPlanPage: React.FC = () => {
                     return next;
                   });
                 }}
-                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-all ${
+                className={`h-[44px] px-3 flex items-center gap-1 text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
                   isActive
-                    ? 'bg-primary text-white shadow-2xs'
-                    : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+                    ? 'text-[#2563EB] border-b-2 border-b-[#2563EB]'
+                    : 'text-[#64748B] hover:text-[#1E293B]'
                 }`}
               >
                 <span className="material-symbols-outlined text-[15px]">{tab.icon}</span>
@@ -2879,6 +2884,21 @@ export const ProjectCostPlanPage: React.FC = () => {
             );
           })}
         </div>
+
+        {/* OVERVIEW TAB */}
+        {activeTab === 'OVERVIEW' && (
+          <ProjectCostOverviewTab
+            selectedProjectCode={selectedProject}
+            onNavigateTab={(tabKey) => {
+              setActiveTab(tabKey);
+              setSearchParams(prev => {
+                const next = new URLSearchParams(prev);
+                next.set('tab', tabKey);
+                return next;
+              });
+            }}
+          />
+        )}
         {/* FINANCIAL PERFORMANCE & PROFITABILITY TAB */}
         {(activeTab === 'PROFIT' || activeTab === 'FINANCIAL_PERFORMANCE') && (
           <FinancialPerformanceTab selectedProjectCode={selectedProject} />
@@ -3159,8 +3179,144 @@ export const ProjectCostPlanPage: React.FC = () => {
               </div>
             </div>
 
-            {/* KHỐI TỔNG QUAN TỒN QUỸ & TỔNG CHI PHÍ */}
-            <div className="shrink-0 w-full overflow-x-auto border-b border-slate-200 bg-slate-50/50">
+            {/* MOBILE EXPENSE VIEW (Master Spec Redesign) */}
+            <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-2 space-y-2.5 pb-24 custom-scrollbar">
+              {/* Top Filter Chips */}
+              <div className="bg-white border border-slate-200 rounded-xl p-2.5 shadow-2xs space-y-2">
+                <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar">
+                  <button
+                    type="button"
+                    onClick={() => setExpenseFilterCategory('all')}
+                    className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                      expenseFilterCategory === 'all' ? 'bg-primary text-white shadow-2xs' : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
+                    Tất cả
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setExpenseFilterCategory('vat_tu')}
+                    className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                      expenseFilterCategory === 'vat_tu' ? 'bg-primary text-white shadow-2xs' : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
+                    Vật tư
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setExpenseFilterCategory('nhan_cong')}
+                    className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                      expenseFilterCategory === 'nhan_cong' ? 'bg-primary text-white shadow-2xs' : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
+                    Nhân công
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setExpenseFilterCategory('khac')}
+                    className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                      expenseFilterCategory === 'khac' ? 'bg-primary text-white shadow-2xs' : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
+                    Chi phí khác
+                  </button>
+                </div>
+              </div>
+
+              {paginatedCashFlow.length === 0 ? (
+                <div className="py-12 text-center text-slate-400 bg-white rounded-xl border border-slate-200 shadow-2xs">
+                  <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
+                    receipt_long
+                  </span>
+                  <span className="text-xs font-medium">Chưa có khoản chi nào trong khoảng thời gian này.</span>
+                </div>
+              ) : (
+                paginatedCashFlow.map((record) => {
+                  const exp = record as any;
+                  const isLabor = record.isLabor;
+                  const amount = isLabor ? Number((exp as any).net_pay || exp.totalNetPay || 0) : Number(exp.totalAmount || 0);
+
+                  return (
+                    <div
+                      key={(isLabor ? 'lab_' : 'exp_') + exp.id}
+                      onClick={() => !isLabor && setEditingExpense(exp)}
+                      className="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs space-y-2 active:scale-98 transition-all cursor-pointer relative"
+                    >
+                      {/* Row 1: Tên mục chi & Icon */}
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-start gap-2 min-w-0 flex-1">
+                          <span className="material-symbols-outlined text-lg text-primary shrink-0">receipt</span>
+                          <h4 className="text-xs font-bold text-slate-900 leading-snug line-clamp-2">
+                            {exp.content || exp.description || (isLabor ? 'Chi phí nhân công' : 'Khoản chi')}
+                          </h4>
+                        </div>
+                        <span className="text-xs font-black font-mono text-rose-600 shrink-0">
+                          -{formatCurrency(amount)}
+                        </span>
+                      </div>
+
+                      {/* Row 2: Ngày chi & Người chi */}
+                      <div className="flex items-center justify-between text-[11px] text-slate-600 bg-slate-50 p-1.5 rounded-lg border border-slate-100 font-mono">
+                        <span>📅 {exp.date ? exp.date.substring(0, 10).split('-').reverse().join('/') : '—'}</span>
+                        <span className="truncate max-w-[140px]">👤 {exp.spenderName || exp.createdByName || '—'}</span>
+                      </div>
+
+                      {/* Row 3: Diễn giải / Ghi chú */}
+                      {exp.description && (
+                        <div className="text-[11px] text-slate-500 line-clamp-1 italic">
+                          Ghi chú: {exp.description}
+                        </div>
+                      )}
+
+                      {/* Row 4: File đính kèm hóa đơn nếu có */}
+                      {exp.invoiceUrl && (
+                        <div className="flex items-center gap-1 text-[10.5px] text-primary font-bold pt-0.5" onClick={(e) => e.stopPropagation()}>
+                          <span className="material-symbols-outlined text-xs">attach_file</span>
+                          <a href={exp.invoiceUrl} target="_blank" rel="noopener noreferrer" className="hover:underline truncate max-w-[200px]">
+                            Xem hóa đơn đính kèm
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* BOTTOM FIXED SUMMARY BAR FOR MOBILE */}
+            <div className="md:hidden fixed bottom-0 left-0 right-0 bg-slate-900 text-white p-3 z-40 flex items-center justify-between shadow-2xl border-t border-slate-800">
+              <div>
+                <span className="text-[10px] text-slate-400 uppercase font-bold block">Tổng chi phí phát sinh</span>
+                <span className="text-sm font-black font-mono text-rose-400">
+                  {formatCurrency(currentProjExpenses.reduce((sum, e) => sum + (Number(e.totalAmount) || 0), 0))}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setNewExpenseData({
+                    stt: '',
+                    date: new Date().toISOString().split('T')[0],
+                    content: '',
+                    description: '',
+                    unit: 'Gói',
+                    quantity: 1,
+                    unitPrice: 0,
+                    notes: '',
+                    invoiceUrl: ''
+                  });
+                  setIsNewExpenseOpen(true);
+                }}
+                className="px-3.5 py-2 bg-primary hover:bg-blue-600 text-white rounded-xl font-bold text-xs shadow-md flex items-center gap-1 active:scale-95 transition-all cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-base">add</span>
+                <span>Thêm chi phí</span>
+              </button>
+            </div>
+
+            {/* KHỐI TỔNG QUAN TỒN QUỸ & TỔNG CHI PHÍ (Desktop Only) */}
+            <div className="hidden md:block shrink-0 w-full overflow-x-auto border-b border-slate-200 bg-slate-50/50">
               <CostPlanSummaryTable
                 expenses={currentProjExpenses}
                 labors={currentProjLabor}
@@ -3173,8 +3329,8 @@ export const ProjectCostPlanPage: React.FC = () => {
               />
             </div>
 
-            {/* 2. CHI TIẾT PHIẾU CHI */}
-            <div className="bg-white border-t border-slate-200 overflow-hidden flex-1 flex flex-col">
+            {/* 2. CHI TIẾT PHIẾU CHI (Desktop Only Table) */}
+            <div className="hidden md:flex bg-white border-t border-slate-200 overflow-hidden flex-1 flex-col">
               <div 
                 onScroll={(e) => {
                   if (tablePaginationMode === 'infinite') {

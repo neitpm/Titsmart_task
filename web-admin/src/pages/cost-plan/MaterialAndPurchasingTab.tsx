@@ -13,6 +13,7 @@ import { useUIStore } from '../../services/uiStore';
 import { ImportExportDropdown } from '../../components/common/ImportExportDropdown';
 import { PurchaseRequestModal } from '../../components/purchasing/PurchaseRequestModal';
 import { PurchaseRequestListModal } from '../../components/purchasing/PurchaseRequestListModal';
+import { PurchaseOrderConfirmationData } from '../../components/purchasing/ConfirmPurchaseOrderModal';
 import { api } from '../../services/apiSupabase';
 import { useAuthStore } from '../../services/authStore';
 import { PurchaseRequest } from '../../types';
@@ -53,6 +54,8 @@ const TEXT = {
   edit: 'Chỉnh sửa',
   confirmDelete: 'Xóa hạng mục kế hoạch vật tư này?',
 };
+
+const formatCurrency = (val: number) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val || 0);
 
 const isParentRow = (plan: any) => {
   if (plan?.isSec || plan?.isSectionHeader) return true;
@@ -1158,9 +1161,13 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
     }
   };
 
-  const handleMarkPurchaseOrdered = async (req: PurchaseRequest) => {
+  const handleMarkPurchaseOrdered = async (req: PurchaseRequest, confirmData?: PurchaseOrderConfirmationData) => {
     try {
       const nowIso = new Date().toISOString();
+      const updatedAuditNote = confirmData?.supplierNote 
+        ? `Đã đặt hàng NCC - Ghi chú: ${confirmData.supplierNote}` 
+        : 'Đã hoàn tất đặt hàng với nhà cung cấp';
+
       const updated = await api.purchaseRequests.update(req.id, {
         status: 'ORDERED'
       }, {
@@ -1169,20 +1176,68 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
         actorName: user?.name || user?.username || 'Bộ phận mua hàng',
         actorRole: (user as any)?.title || user?.role || 'Mua hàng',
         timestamp: nowIso,
-        note: 'Đã hoàn tất đặt hàng với nhà cung cấp'
+        note: updatedAuditNote
       });
 
-      // Cập nhật trạng thái vật tư thành "Đã đặt hàng"
+      // Tạo map khối lượng thực mua và ngày có hàng theo từng item
+      const itemConfirmMap = new Map<string, { actualVolume: number; expectedDate?: string }>();
+      if (confirmData?.items && confirmData.items.length > 0) {
+        confirmData.items.forEach(ci => {
+          itemConfirmMap.set(ci.id, ci);
+        });
+      }
+
+      // Cập nhật trạng thái vật tư thành "Đã đặt hàng" và đồng bộ KHỐI LƯỢNG THỰC MUA vào tiến độ hàng hóa
       if (req.items && req.items.length > 0) {
         for (const item of req.items) {
           if (item.id) {
-            await onUpdateMaterial(item.id, { orderedStatus: 'Đã đặt hàng' });
+            const confirmedItem = itemConfirmMap.get(item.id);
+            const actualVolume = confirmedItem ? confirmedItem.actualVolume : Number(item.quantity || 0);
+            const expDate = confirmedItem?.expectedDate || confirmData?.expectedDate || req.neededDate;
+
+            // 1. Cập nhật vào Kế hoạch vật tư (Tiến độ hàng hóa)
+            const materialUpdatePayload: Partial<ProjectMaterialPlan> = {
+              orderedStatus: 'Đã đặt hàng',
+              orderedVolume: actualVolume
+            };
+            if (expDate) {
+              materialUpdatePayload.expectedDate = expDate;
+            }
+            await onUpdateMaterial(item.id, materialUpdatePayload);
+
+            // 2. Đồng bộ sang tab Thanh toán (FINANCE / ProjectPurchasing) nếu có liên kết
+            const pRecord = purchasingData.find(
+              (p) => (p.materialPlanId && p.materialPlanId === item.id) || (p.stt === item.stt && p.projectCode === req.projectCode)
+            );
+            if (pRecord && onUpdatePurchasing) {
+              const pUpdates: Partial<ProjectPurchasing> = {
+                orderStatus: 'Đã đặt hàng',
+                volumeOrder: actualVolume
+              };
+              // Tính lại thành tiền bán nếu có đơn giá
+              if (pRecord.unitPrice && pRecord.unitPrice > 0) {
+                const totalAmount = actualVolume * pRecord.unitPrice;
+                pUpdates.totalAmount = totalAmount;
+                if (pRecord.prepayPercent) {
+                  pUpdates.prepayAmount = Math.round((totalAmount * pRecord.prepayPercent) / 100);
+                  pUpdates.remainingAmount = totalAmount - pUpdates.prepayAmount;
+                }
+              }
+              await onUpdatePurchasing(pRecord.id, pUpdates);
+            }
           }
         }
       }
 
+      if (logActivity) {
+        logActivity(
+          `Xác nhận đặt hàng & cập nhật khối lượng thực mua cho đơn [${req.code}]`,
+          req.projectCode || selectedProject || 'Dự án'
+        );
+      }
+
       setPurchaseRequests(prev => prev.map(r => r.id === req.id ? updated : r));
-      showToast(`Đã cập nhật đơn ${req.code} sang trạng thái "Đã đặt hàng"!`, 'success');
+      showToast(`Đã cập nhật đơn ${req.code} và đồng bộ khối lượng thực mua vào Tiến độ hàng hóa!`, 'success');
     } catch (err: any) {
       showToast('Lỗi khi cập nhật đặt hàng: ' + err.message, 'error');
     }
@@ -1919,13 +1974,305 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
         />
       </div>
 
-      <div 
+      {/* MOBILE MATERIAL & DOCS CARD LIST (Master Spec Redesign) */}
+      <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-2 space-y-2.5 pb-16 custom-scrollbar">
+        {/* If subTab === 'DOCS', render Top Alert Chips Row */}
+        {subTab === 'DOCS' && (
+          <div className="grid grid-cols-3 gap-1.5 p-1 bg-white border border-slate-200 rounded-xl shadow-2xs">
+            <div className="p-2 rounded-lg bg-rose-50 border border-rose-200 text-center">
+              <span className="text-[10px] font-bold text-rose-700 block uppercase">Thiếu CO</span>
+              <span className="text-sm font-black text-rose-700 font-mono">
+                {filteredData.filter(p => p.coStatus === 'Thiếu' || p.coStatus === 'Chưa có' || !p.coStatus).length}
+              </span>
+            </div>
+            <div className="p-2 rounded-lg bg-amber-50 border border-amber-200 text-center">
+              <span className="text-[10px] font-bold text-amber-700 block uppercase">Thiếu CQ</span>
+              <span className="text-sm font-black text-amber-700 font-mono">
+                {filteredData.filter(p => p.cqStatus === 'Thiếu' || p.cqStatus === 'Chưa có' || !p.cqStatus).length}
+              </span>
+            </div>
+            <div className="p-2 rounded-lg bg-blue-50 border border-blue-200 text-center">
+              <span className="text-[10px] font-bold text-primary block uppercase">Thiếu PCCC</span>
+              <span className="text-sm font-black text-primary font-mono">
+                {filteredData.filter(p => p.pcccStatus === 'Thiếu' || p.pcccStatus === 'Chưa có' || !p.pcccStatus).length}
+              </span>
+            </div>
+          </div>
+        )}
+
+        {filteredData.length === 0 ? (
+          <div className="py-12 text-center text-slate-400 bg-white rounded-xl border border-slate-200 shadow-2xs">
+            <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
+              description
+            </span>
+            <span className="text-xs font-medium">Không tìm thấy hạng mục nào phù hợp.</span>
+          </div>
+        ) : (
+          filteredData.map((p) => {
+            const isSection = isParentRow(p);
+            if (isSection) {
+              const isCollapsed = collapsedSections.has(p._sectionKey || '');
+              return (
+                <div
+                  key={p.id}
+                  onClick={() => p._sectionKey && toggleSection(p._sectionKey)}
+                  className="h-9 px-3 bg-[#F1F5F9] border border-slate-200 rounded-lg flex items-center justify-between font-bold text-xs text-primary cursor-pointer active:bg-slate-200 transition-colors select-none mt-2 first:mt-0"
+                >
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className={`material-symbols-outlined text-base transition-transform duration-200 ${isCollapsed ? '-rotate-90' : ''}`}>
+                      expand_more
+                    </span>
+                    <span className="truncate">{formatSectionTitle(p.stt, p.jobContent || p.content || (p as any).name)}</span>
+                  </div>
+                </div>
+              );
+            }
+
+            // Hide children if section is collapsed
+            if (collapsedSections.has(p._sectionKey || '')) return null;
+
+            if (subTab === 'DOCS') {
+              return (
+                <div
+                  key={p.id}
+                  onClick={() => onEditMaterial(p)}
+                  className="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs space-y-2 active:scale-98 transition-all cursor-pointer relative"
+                >
+                  {/* Row 1: STT + Tên vật tư */}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-start gap-2 min-w-0 flex-1">
+                      <span className="font-mono font-bold text-xs text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded shrink-0">
+                        {p.stt || '1.1'}
+                      </span>
+                      <h4 className="text-xs font-bold text-slate-900 leading-snug line-clamp-2" title={p.jobContent || (p as any).name}>
+                        {p.jobContent || (p as any).name}
+                      </h4>
+                    </div>
+                  </div>
+
+                  {/* Row 2: Model & Nhà cung cấp */}
+                  <div className="flex items-center gap-2 text-[11px] font-medium text-slate-600 bg-slate-50 p-1.5 rounded-lg border border-slate-100 font-mono">
+                    <span>Model: <b>{p.model || '—'}</b></span>
+                    <span>•</span>
+                    <span className="truncate">NCC: <b>{p.supplier || '—'}</b></span>
+                  </div>
+
+                  {/* Row 3: CO / CQ / PCCC Status Badges */}
+                  <div className="flex items-center gap-1.5 pt-0.5">
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                      p.coStatus === 'Đủ' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-600 border-rose-200'
+                    }`}>
+                      CO: {p.coStatus || 'Thiếu'}
+                    </span>
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                      p.cqStatus === 'Đủ' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'
+                    }`}>
+                      CQ: {p.cqStatus || 'Thiếu'}
+                    </span>
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                      p.pcccStatus === 'Đủ' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-blue-50 text-primary border-blue-200'
+                    }`}>
+                      PCCC: {p.pcccStatus || 'Thiếu'}
+                    </span>
+                  </div>
+
+                  {/* Row 4: Action Buttons (Cập nhật CO/CQ) */}
+                  <div className="flex items-center gap-2 pt-1 border-t border-slate-100" onClick={(e) => e.stopPropagation()}>
+                    <button
+                      type="button"
+                      onClick={() => handleFastDocClick(p, 'CO')}
+                      className="flex-1 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-primary font-bold text-[11px] hover:bg-blue-100 transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-sm">description</span>
+                      <span>Hồ sơ CO</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleFastDocClick(p, 'CQ')}
+                      className="flex-1 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 font-bold text-[11px] hover:bg-amber-100 transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-sm">verified</span>
+                      <span>Hồ sơ CQ</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            }
+
+            if (subTab === 'FINANCE') {
+              const pRecord = purchasingData.find(
+                (rec) => (rec.materialPlanId && rec.materialPlanId === p.id) || (rec.stt === p.stt && rec.projectCode === p.projectCode)
+              );
+              const totalAmt = pRecord?.totalAmount || (p.contractVolume || 0) * (p.unitPrice || 0);
+              const paidAmt = pRecord?.costPaidAmount || 0;
+              const isPaidFull = paidAmt >= totalAmt && totalAmt > 0;
+
+              return (
+                <div
+                  key={p.id}
+                  onClick={() => onEditPurchasing(pRecord || ({ materialPlanId: p.id, stt: p.stt, projectCode: p.projectCode } as any), 'FINANCE')}
+                  className="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs space-y-2 active:scale-98 transition-all cursor-pointer relative"
+                >
+                  {/* Row 1: Đợt & Tên HĐ/Vật tư */}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-start gap-2 min-w-0 flex-1">
+                      <span className="font-mono font-bold text-xs text-primary bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200 shrink-0">
+                        {p.stt || '1.1'}
+                      </span>
+                      <h4 className="text-xs font-bold text-slate-900 leading-snug line-clamp-2" title={p.jobContent || (p as any).name}>
+                        {p.jobContent || (p as any).name}
+                      </h4>
+                    </div>
+                    <span className={`px-2 py-0.5 rounded text-[10.5px] font-bold shrink-0 border ${
+                      isPaidFull
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : paidAmt > 0
+                          ? 'bg-amber-50 text-amber-700 border-amber-200'
+                          : 'bg-rose-50 text-rose-700 border-rose-200'
+                    }`}>
+                      {isPaidFull ? 'Đã TT' : paidAmt > 0 ? 'Thanh toán 1 phần' : 'Chưa TT'}
+                    </span>
+                  </div>
+
+                  {/* Row 2: Giá trị & Đã thanh toán */}
+                  <div className="flex items-center justify-between text-xs bg-slate-50 p-2 rounded-lg border border-slate-100 font-mono">
+                    <div className="flex items-center gap-1 text-slate-700">
+                      <span className="material-symbols-outlined text-sm text-primary">payments</span>
+                      <span>Tổng: <b>{formatCurrency(totalAmt)}</b></span>
+                    </div>
+                    <div className="text-emerald-700 font-bold">
+                      Đã TT: <b>{formatCurrency(paidAmt)}</b>
+                    </div>
+                  </div>
+
+                  {/* Row 3: Hạn thanh toán & Người ký */}
+                  <div className="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
+                    <div className="flex items-center gap-1 font-mono text-[10.5px]">
+                      <span className="material-symbols-outlined text-xs text-slate-400">event</span>
+                      <span>Hạn: {pRecord?.expectedPaymentDate ? pRecord.expectedPaymentDate.split('-').reverse().join('/') : '—'}</span>
+                    </div>
+                    <span className="text-[10.5px] font-semibold text-slate-600 truncate max-w-[140px]">
+                      Ký: {pRecord?.signerName || 'Chờ ký duyệt'}
+                    </span>
+                  </div>
+
+                  {/* Row 4: Timeline Ký duyệt (Vertical Stepper mini) */}
+                  <div className="flex items-center justify-between pt-1 border-t border-slate-100 text-[10.5px] font-semibold text-slate-500">
+                    <div className="flex items-center gap-1">
+                      <span className={`w-2 h-2 rounded-full ${pRecord ? 'bg-emerald-500' : 'bg-slate-300'}`} />
+                      <span>Kế toán tạo</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <span className={`w-2 h-2 rounded-full ${pRecord?.signerName ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                      <span>Giám đốc ký</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <span className={`w-2 h-2 rounded-full ${isPaidFull ? 'bg-emerald-500' : 'bg-slate-300'}`} />
+                      <span>Đã chi tiền</span>
+                    </div>
+                  </div>
+                </div>
+              );
+            }
+
+            const orderStatus = p.orderedStatus || 'Chưa đặt hàng';
+            const isOrderedDone = orderStatus === 'Đã có hàng' || orderStatus === 'Đã giao' || orderStatus === 'Hoàn thành';
+
+            return (
+              <div
+                key={p.id}
+                onClick={() => onEditMaterial(p)}
+                className="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs space-y-2 active:scale-98 transition-all cursor-pointer relative"
+              >
+                {/* Row 1: STT + Tên vật tư */}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2 min-w-0 flex-1">
+                    <span className="font-mono font-bold text-xs text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded shrink-0">
+                      {p.stt || '1.1'}
+                    </span>
+                    <h4 className="text-xs font-bold text-slate-900 leading-snug line-clamp-2" title={p.jobContent || (p as any).name}>
+                      {p.jobContent || (p as any).name}
+                    </h4>
+                  </div>
+                  <span className={`px-2 py-0.5 rounded text-[10.5px] font-bold shrink-0 border ${
+                    isOrderedDone
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : orderStatus.includes('Đang')
+                        ? 'bg-amber-50 text-amber-700 border-amber-200'
+                        : 'bg-slate-100 text-slate-600 border-slate-200'
+                  }`}>
+                    {orderStatus}
+                  </span>
+                </div>
+
+                {/* Row 2: ĐVT & Khối lượng KH */}
+                <div className="flex items-center gap-3 text-[11px] font-medium text-slate-600 font-mono bg-slate-50 p-1.5 rounded-lg border border-slate-100">
+                  <span>ĐVT: <b>{p.unit || '-'}</b></span>
+                  <span>•</span>
+                  <span>KH: <b>{p.contractVolume ? p.contractVolume.toLocaleString('vi-VN') : '-'}</b></span>
+                  {p.supplier && (
+                    <>
+                      <span>•</span>
+                      <span className="truncate">NCC: <b>{p.supplier}</b></span>
+                    </>
+                  )}
+                </div>
+
+                {/* Row 3: Hạn hàng về & Ghi chú */}
+                <div className="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
+                  <div className="flex items-center gap-1 font-mono text-[10.5px]">
+                    <span className="material-symbols-outlined text-xs text-slate-400">event</span>
+                    <span>Dự kiến: {p.expectedDate ? p.expectedDate.split('-').reverse().join('/') : '—'}</span>
+                  </div>
+                  {p.coStatus && (
+                    <span className={`px-1.5 py-0.2 rounded text-[9.5px] font-bold border ${
+                      p.coStatus === 'Đủ' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-600 border-rose-200'
+                    }`}>
+                      CO: {p.coStatus}
+                    </span>
+                  )}
+                </div>
+
+                {/* Row 4: Action Buttons (Đề xuất mua & Xác nhận đã mua) */}
+                <div className="flex items-center gap-2 pt-1 border-t border-slate-100" onClick={(e) => e.stopPropagation()}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedIds(new Set([p.id]));
+                      setIsPurchaseRequestModalOpen(true);
+                    }}
+                    className="flex-1 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-bold text-[11px] hover:bg-amber-100 transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-sm">shopping_cart</span>
+                    <span>Đề xuất mua</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedIds(new Set([p.id]));
+                      setIsConfirmPOModalOpen(true);
+                    }}
+                    className="flex-1 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-[11px] hover:bg-emerald-100 transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-sm">check_circle</span>
+                    <span>Xác nhận đã mua</span>
+                  </button>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* DESKTOP MATERIAL PLAN TABLE */}
+      <div
         ref={tableContainerRef}
         onMouseDown={handleMouseDown}
         onMouseLeave={handleMouseLeaveOrUp}
         onMouseUp={handleMouseLeaveOrUp}
         onMouseMove={handleMouseMove}
-        className={`w-full max-w-full min-h-0 flex-1 overflow-x-auto table-scrollbar custom-scrollbar select-none ${isMouseDown ? 'cursor-grabbing' : 'cursor-grab'}`} 
+        className={`hidden md:block w-full max-w-full min-h-0 flex-1 overflow-x-auto table-scrollbar custom-scrollbar select-none ${isMouseDown ? 'cursor-grabbing' : 'cursor-grab'}`}
         onScroll={(e) => {
           setIsScrolledHorizontally(e.currentTarget.scrollLeft > 10);
           if (tablePaginationMode === 'infinite') {

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { useRealtimeStore } from '../services/realtimeStore';
 import { useAuthStore } from '../services/authStore';
 import { api } from '../services/apiSupabase';
@@ -1054,10 +1055,8 @@ export const AttendancePage: React.FC = () => {
       const best = suggestBestShift(attendanceConfig.shifts);
       if (best) setSelectedShiftId(best.id);
 
-      // 2. Kích hoạt GPS nếu được cấu hình
-      if (attendanceConfig.gpsRequirement !== 'none') {
-        handleTriggerGpsScan();
-      }
+      // 2. Luôn kích hoạt quét GPS khi mở modal chấm công
+      handleTriggerGpsScan();
     }
   }, [showCheckInModal, attendanceConfig]);
 
@@ -1787,6 +1786,7 @@ export const AttendancePage: React.FC = () => {
       {/* Header */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white px-3 py-2 flex items-center justify-between gap-1.5 shrink-0 pr-14 sm:pr-16">
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <MobileMenuTrigger />
           <span className="page-title text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0">
             Công và lương
           </span>
@@ -1799,61 +1799,67 @@ export const AttendancePage: React.FC = () => {
         </div>
       </header>
 
-      {/* MOBILE ATTENDANCE SUB-NAV (Chỉ 1 thanh duy nhất, gọn gàng, không lặp lại) */}
-      <div className="md:hidden flex items-center justify-between px-3 py-1.5 bg-slate-50 border-b border-slate-200 shrink-0 gap-2">
-        {mainTab === 'attendance' ? (
-          <div className="flex items-center gap-1 bg-white p-0.5 rounded-lg border border-slate-200 text-xs shadow-2xs">
-            <button
-              type="button"
-              onClick={() => setAttendanceSubTab('timesheet')}
-              className={`px-3 py-1 rounded-md font-bold text-xs transition-all ${
-                attendanceSubTab === 'timesheet'
-                  ? 'bg-primary text-white shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Bảng chấm công
-            </button>
-            <button
-              type="button"
-              onClick={() => setAttendanceSubTab('logs')}
-              className={`px-3 py-1 rounded-md font-bold text-xs transition-all ${
-                attendanceSubTab === 'logs'
-                  ? 'bg-primary text-white shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Nhật ký vào/ra
-            </button>
-          </div>
-        ) : (
-          <div className="text-xs font-bold text-slate-700">
-            {mainTab === 'leave' ? 'Đơn xin nghỉ phép' : mainTab === 'adjustment' ? 'Chấm công bù' : 'Tổng quan'}
-          </div>
-        )}
+      {/* MOBILE ATTENDANCE SUB-NAV (Hiển thị đầy đủ 4 tab con: Bảng chấm công | Nhật ký vào/ra | Xin nghỉ | Bù công) */}
+      <div className="md:hidden flex items-center justify-between px-3 py-1.5 bg-slate-50 border-b border-slate-200 shrink-0 gap-2 overflow-x-auto custom-scrollbar">
+        <div className="flex items-center gap-1 bg-white p-0.5 rounded-lg border border-slate-200 text-xs shadow-2xs overflow-x-auto shrink-0 custom-scrollbar">
+          <button
+            type="button"
+            onClick={() => { setMainTab('attendance'); setAttendanceSubTab('timesheet'); }}
+            className={`px-2.5 py-1 rounded-md font-bold text-xs transition-all whitespace-nowrap cursor-pointer ${
+              mainTab === 'attendance' && attendanceSubTab === 'timesheet'
+                ? 'bg-primary text-white shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Bảng chấm công
+          </button>
+          <button
+            type="button"
+            onClick={() => { setMainTab('attendance'); setAttendanceSubTab('logs'); }}
+            className={`px-2.5 py-1 rounded-md font-bold text-xs transition-all whitespace-nowrap cursor-pointer ${
+              mainTab === 'attendance' && attendanceSubTab === 'logs'
+                ? 'bg-primary text-white shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Nhật ký vào/ra
+          </button>
+          <button
+            type="button"
+            onClick={() => setMainTab('leave')}
+            className={`px-2.5 py-1 rounded-md font-bold text-xs transition-all whitespace-nowrap cursor-pointer ${
+              mainTab === 'leave'
+                ? 'bg-primary text-white shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Xin nghỉ
+          </button>
+          <button
+            type="button"
+            onClick={() => setMainTab('adjustment')}
+            className={`px-2.5 py-1 rounded-md font-bold text-xs transition-all whitespace-nowrap cursor-pointer ${
+              mainTab === 'adjustment'
+                ? 'bg-primary text-white shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Bù công
+          </button>
+        </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          {canViewAll && mainTab === 'attendance' && attendanceSubTab === 'timesheet' && (
+        {canViewAll && mainTab === 'attendance' && attendanceSubTab === 'timesheet' && (
+          <div className="flex items-center gap-1.5 shrink-0 ml-auto">
             <button
               type="button"
               onClick={() => setShowConfigModal(true)}
-              className="w-8 h-8 flex items-center justify-center bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg border border-indigo-200 shadow-2xs"
+              className="w-8 h-8 flex items-center justify-center bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg border border-indigo-200 shadow-2xs cursor-pointer"
               title="Cài đặt chấm công"
             >
               <span className="material-symbols-outlined text-lg">tune</span>
             </button>
-          )}
-
-          <button
-            type="button"
-            onClick={() => setShowCheckInModal(true)}
-            className="flex items-center justify-center gap-1 px-2.5 py-1 bg-primary text-white font-bold text-xs rounded-lg shadow-sm active:scale-95 transition-all"
-            title="Chấm công"
-          >
-            <span className="material-symbols-outlined text-[18px]">fingerprint</span>
-            <span className="hidden xs:inline">Chấm công</span>
-          </button>
-        </div>
+          </div>
+        )}
       </div>
 
       {/* DESKTOP TOOLBAR (Chỉ hiển thị trên Desktop >= 768px) */}
@@ -2441,11 +2447,10 @@ export const AttendancePage: React.FC = () => {
                                 {log.workLocationType === 'field' ? 'foundation' : log.workLocationType === 'remote' ? 'commute' : 'location_on'}
                               </span>
                               <span>
-                                {log.workLocationType === 'field'
-                                  ? '🏗️ Công trường'
-                                  : log.workLocationType === 'remote'
-                                  ? '🚗 Công tác'
-                                  : `${formatDistance(log.checkInDistanceMeters)} ${log.checkInWithinRadius === false ? '(Ngoài BK)' : ''}`}
+                                {`${log.checkInLat!.toFixed(4)}, ${log.checkInLng!.toFixed(4)}`}
+                                {log.checkInDistanceMeters !== undefined && log.checkInDistanceMeters !== null
+                                  ? ` • ${formatDistance(log.checkInDistanceMeters)}${log.checkInWithinRadius === false ? ' (Ngoài BK)' : ''}`
+                                  : ''}
                               </span>
                             </a>
                           ) : (
@@ -3873,8 +3878,7 @@ export const AttendancePage: React.FC = () => {
           </div>
 
           {/* ĐỊNH VỊ GPS SO SÁNH TRỰC TIẾP VỚI ĐỊA ĐIỂM DỰ ÁN */}
-          {attendanceConfig.gpsRequirement !== 'none' && (
-            <div>
+          <div>
               <div className="flex items-center justify-between mb-1">
                 <label className="text-xs font-bold text-slate-700">
                   Kiểm tra vị trí GPS:
@@ -4002,7 +4006,6 @@ export const AttendancePage: React.FC = () => {
                 </div>
               ) : null}
             </div>
-          )}
 
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1.5">

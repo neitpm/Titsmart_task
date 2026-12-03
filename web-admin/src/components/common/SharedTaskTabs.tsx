@@ -14,8 +14,6 @@ export interface SharedTaskTabsProps {
 export const SharedTaskTabs: React.FC<SharedTaskTabsProps> = ({ 
   activeTab, 
   onTabChange, 
-  myTasksSubTab = 'pending', 
-  onMyTasksSubTabChange,
   category = 'project',
   onCategoryChange
 }) => {
@@ -24,104 +22,59 @@ export const SharedTaskTabs: React.FC<SharedTaskTabsProps> = ({
   const isAdmin = user?.role === 'admin' || user?.role === 'Quản trị viên' || user?.role === 'pm' || user?.username === 'admin' || hasPermission(user, 'ASSIGN_TASKS');
 
   const isWorkPlan = activeTab === 'work-plan';
-
-  if (!isAdmin) {
-    const isDirect = (category === 'direct' || activeTab === 'direct') && !isWorkPlan;
-    const isProject = !isDirect && !isWorkPlan;
-
-    return (
-      <div 
-        className="h-[34px] sm:h-[36px] flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 shrink-0 gap-0.5 sm:gap-1" 
-        style={{ WebkitAppRegion: 'no-drag' } as any}
-      >
-        <button 
-          type="button"
-          onClick={() => {
-            if (onCategoryChange) onCategoryChange('project');
-            else if (onTabChange) onTabChange('project_tasks');
-            else navigate('/my-tasks?category=project');
-          }}
-          style={{ WebkitAppRegion: 'no-drag' } as any}
-          className={"h-[28px] sm:h-[30px] px-2.5 sm:px-3.5 flex items-center justify-center text-[11px] sm:text-xs font-semibold rounded-md transition-all whitespace-nowrap text-center cursor-pointer select-none active:scale-95 no-drag-region electron-no-drag " + (isProject ? 'bg-white shadow-xs text-primary font-bold ring-1 ring-slate-200/80' : 'text-slate-600 hover:text-slate-900 hover:bg-white/50')}
-        >
-          Dự án
-        </button>
-        <button 
-          type="button"
-          onClick={() => {
-            if (onCategoryChange) onCategoryChange('direct');
-            else if (onTabChange) onTabChange('direct');
-            else navigate('/my-tasks?category=direct');
-          }}
-          style={{ WebkitAppRegion: 'no-drag' } as any}
-          className={"h-[28px] sm:h-[30px] px-2.5 sm:px-3.5 flex items-center justify-center text-[11px] sm:text-xs font-semibold rounded-md transition-all whitespace-nowrap text-center cursor-pointer select-none active:scale-95 no-drag-region electron-no-drag " + (isDirect ? 'bg-white shadow-xs text-primary font-bold ring-1 ring-slate-200/80' : 'text-slate-600 hover:text-slate-900 hover:bg-white/50')}
-        >
-          Phát sinh
-        </button>
-        <button 
-          type="button"
-          onClick={() => {
-            if (onTabChange) onTabChange('work-plan');
-            else navigate('/work-plan');
-          }}
-          style={{ WebkitAppRegion: 'no-drag' } as any}
-          className={"h-[28px] sm:h-[30px] px-2.5 sm:px-3.5 flex items-center justify-center text-[11px] sm:text-xs font-semibold rounded-md transition-all whitespace-nowrap text-center cursor-pointer select-none active:scale-95 no-drag-region electron-no-drag " + (isWorkPlan ? 'bg-white shadow-xs text-primary font-bold ring-1 ring-slate-200/80' : 'text-slate-600 hover:text-slate-900 hover:bg-white/50')}
-        >
-          Kế hoạch
-        </button>
-      </div>
-    );
-  }
-
-  const isProjectTab = activeTab === 'project_tasks' || activeTab === 'unassigned' || activeTab === 'assigned' || activeTab === 'completed';
-  const isDirectTab = activeTab === 'direct';
+  const isDirectTab = (category === 'direct' || activeTab === 'direct') && !isWorkPlan;
+  const isProjectTab = !isDirectTab && !isWorkPlan && (activeTab === 'project_tasks' || activeTab === 'unassigned' || activeTab === 'assigned' || activeTab === 'completed');
   const isMyTasksTab = activeTab === 'my-tasks' || activeTab === 'my-tasks-completed';
 
+  const tabBtnClass = (active: boolean) =>
+    `h-[44px] px-3.5 flex items-center justify-center text-xs transition-colors whitespace-nowrap cursor-pointer select-none relative ${
+      active
+        ? 'text-[#0F172A] font-bold border-b-2 border-b-[#2563EB]'
+        : 'text-[#64748B] font-medium hover:text-[#0F172A]'
+    }`;
+
   return (
-    <div 
-      className="h-[34px] sm:h-[36px] max-w-full overflow-x-auto no-scrollbar flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 shrink-0 gap-0.5 sm:gap-1" 
-      style={{ WebkitAppRegion: 'no-drag' } as any}
-    >
+    <div className="h-[44px] w-full max-w-full overflow-x-auto custom-scrollbar flex items-center bg-white border-b border-[#E2E8F0] shrink-0 gap-1 px-2">
       <button 
         type="button"
         onClick={() => {
-          if (onTabChange) onTabChange('project_tasks');
-          else navigate('/task-assignment', { state: { tab: 'project_tasks' }});
+          if (onCategoryChange) onCategoryChange('project');
+          else if (onTabChange) onTabChange('project_tasks');
+          else navigate(isAdmin ? '/task-assignment?tab=project_tasks' : '/my-tasks?category=project');
         }}
-        style={{ WebkitAppRegion: 'no-drag' } as any}
-        className={"h-[28px] sm:h-[30px] px-2.5 sm:px-3.5 flex items-center justify-center text-[11px] sm:text-xs font-semibold rounded-md transition-all whitespace-nowrap text-center cursor-pointer select-none active:scale-95 no-drag-region electron-no-drag " + (isProjectTab ? 'bg-white shadow-xs text-primary font-bold ring-1 ring-slate-200/80' : 'text-slate-600 hover:text-slate-900 hover:bg-white/50')}
+        className={tabBtnClass(isProjectTab)}
       >
         Dự án
       </button>
-      <button 
+
+      <button
         type="button"
         onClick={() => {
-          if (onTabChange) onTabChange('direct');
-          else navigate('/task-assignment', { state: { tab: 'direct' }});
+          if (onCategoryChange) onCategoryChange('direct');
+          else if (onTabChange) onTabChange('direct');
+          else navigate(isAdmin ? '/task-assignment?tab=direct' : '/my-tasks?category=direct');
         }}
-        style={{ WebkitAppRegion: 'no-drag' } as any}
-        className={"h-[28px] sm:h-[30px] px-2.5 sm:px-3.5 flex items-center justify-center text-[11px] sm:text-xs font-semibold rounded-md transition-all whitespace-nowrap text-center cursor-pointer select-none active:scale-95 no-drag-region electron-no-drag " + (isDirectTab ? 'bg-white shadow-xs text-primary font-bold ring-1 ring-slate-200/80' : 'text-slate-600 hover:text-slate-900 hover:bg-white/50')}
+        className={tabBtnClass(isDirectTab)}
       >
         Phát sinh
       </button>
+
       <button
         type="button"
         onClick={() => {
-           if (activeTab !== 'my-tasks') navigate('/my-tasks');
+          if (activeTab !== 'my-tasks') navigate('/my-tasks');
         }}
-        style={{ WebkitAppRegion: 'no-drag' } as any}
-        className={"h-[28px] sm:h-[30px] px-2.5 sm:px-3.5 flex items-center justify-center text-[11px] sm:text-xs font-semibold rounded-md transition-all whitespace-nowrap text-center cursor-pointer select-none active:scale-95 no-drag-region electron-no-drag " + (isMyTasksTab ? 'bg-white shadow-xs text-primary font-bold ring-1 ring-slate-200/80' : 'text-slate-600 hover:text-slate-900 hover:bg-white/50')}
+        className={tabBtnClass(isMyTasksTab)}
       >
-        <span className="hidden xs:inline">Công việc của tôi</span>
-        <span className="xs:hidden">Việc của tôi</span>
+        Việc của tôi
       </button>
+
       <button
         type="button"
         onClick={() => {
-           if (activeTab !== 'work-plan') navigate('/work-plan');
+          if (activeTab !== 'work-plan') navigate('/work-plan');
         }}
-        style={{ WebkitAppRegion: 'no-drag' } as any}
-        className={"h-[28px] sm:h-[30px] px-2.5 sm:px-3.5 flex items-center justify-center text-[11px] sm:text-xs font-semibold rounded-md transition-all whitespace-nowrap text-center cursor-pointer select-none active:scale-95 no-drag-region electron-no-drag " + (isWorkPlan ? 'bg-white shadow-xs text-primary font-bold ring-1 ring-slate-200/80' : 'text-slate-600 hover:text-slate-900 hover:bg-white/50')}
+        className={tabBtnClass(isWorkPlan)}
       >
         Kế hoạch
       </button>

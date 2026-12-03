@@ -734,8 +734,131 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
         </div>
       </StandardFilterToolbar>
 
-      {/* ── 3. LIST TABLE ── */}
-      <div className="flex-1 overflow-auto bg-white table-scrollbar custom-scrollbar min-h-0">
+      {/* MOBILE PAYMENT REQUEST LIST (Master Spec Redesign) */}
+      <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-2 space-y-2.5 pb-20 custom-scrollbar">
+        {/* Section Header Banner (Amber bg for pending count) */}
+        {(() => {
+          const pendingCount = filteredRequests.filter(r => r.status.includes('PENDING')).length;
+          return (
+            <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-between text-xs font-bold text-amber-900 shadow-2xs">
+              <div className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-amber-600 text-lg">pending_actions</span>
+                <span>{pendingCount} yêu cầu chi đang chờ duyệt</span>
+              </div>
+              <span className="px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 font-mono text-[10px] font-black">
+                {pendingCount}
+              </span>
+            </div>
+          );
+        })()}
+
+        {filteredRequests.length === 0 ? (
+          <div className="py-12 text-center text-slate-400 bg-white rounded-xl border border-slate-200 shadow-2xs">
+            <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
+              payments
+            </span>
+            <span className="text-xs font-medium">Không tìm thấy yêu cầu thanh toán nào.</span>
+          </div>
+        ) : (
+          filteredRequests.map((req) => {
+            const statusMeta = STATUS_LABELS[req.status] || STATUS_LABELS.DRAFT;
+            const canApprove = canAccountantApprove(req) || canDelegateApprove(req);
+            const canPay = canFundHolderPay(req);
+
+            return (
+              <div
+                key={req.id}
+                onClick={() => setDetailModalRequest(req)}
+                className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs space-y-2 active:scale-98 transition-all cursor-pointer relative"
+              >
+                {/* Row 1: Code & Recipient / Subject */}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2 min-w-0 flex-1">
+                    <span className="font-mono font-bold text-xs text-primary bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200 shrink-0">
+                      {req.code}
+                    </span>
+                    <h4 className="text-xs font-bold text-slate-900 leading-snug line-clamp-2">
+                      {req.content || req.recipientName}
+                    </h4>
+                  </div>
+                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold border shrink-0 ${statusMeta.badgeClass}`}>
+                    {statusMeta.label}
+                  </span>
+                </div>
+
+                {/* Row 2: Amount & Project */}
+                <div className="flex items-center justify-between text-xs bg-slate-50 p-2 rounded-lg border border-slate-100 font-mono">
+                  <div className="flex items-center gap-1 text-slate-800">
+                    <span className="material-symbols-outlined text-sm text-primary">payments</span>
+                    <span>Yêu cầu: <b className="text-slate-900 font-black">{(req.totalAmount || 0).toLocaleString('vi-VN')} đ</b></span>
+                  </div>
+                  <span className="text-[10px] font-bold text-slate-500 font-sans truncate max-w-[100px]">
+                    {req.projectCode === 'COMPANY' ? 'Công ty' : req.projectCode}
+                  </span>
+                </div>
+
+                {/* Row 3: Requester & Due Date */}
+                <div className="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
+                  <span className="truncate max-w-[140px]">👤 Người đề nghị: <b>{req.creatorName}</b></span>
+                  <span className="font-mono text-[10.5px]">📅 {req.dueDate || req.createdAt?.slice(0, 10)}</span>
+                </div>
+
+                {/* Row 4: Action Buttons (Approve / Reject / Pay) */}
+                {(canApprove || canPay) && (
+                  <div className="flex items-center gap-2 pt-1.5 border-t border-slate-100" onClick={(e) => e.stopPropagation()}>
+                    {canApprove && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleApproveByAccountant(req, false)}
+                          className="flex-1 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-[11px] hover:bg-emerald-100 transition-colors flex items-center justify-center gap-1 cursor-pointer active:scale-95"
+                        >
+                          <span className="material-symbols-outlined text-sm">check_circle</span>
+                          <span>Duyệt</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setActionReasonModal({ isOpen: true, type: 'REJECT', requestId: req.id, reason: '' })}
+                          className="flex-1 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-bold text-[11px] hover:bg-rose-100 transition-colors flex items-center justify-center gap-1 cursor-pointer active:scale-95"
+                        >
+                          <span className="material-symbols-outlined text-sm">cancel</span>
+                          <span>Từ chối</span>
+                        </button>
+                      </>
+                    )}
+
+                    {canPay && (
+                      <button
+                        type="button"
+                        onClick={() => setFundModal({ isOpen: true, request: req, docUrl: '', docName: '', note: '', isUploading: false })}
+                        className="w-full py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-primary font-bold text-[11px] hover:bg-blue-100 transition-colors flex items-center justify-center gap-1 cursor-pointer active:scale-95"
+                      >
+                        <span className="material-symbols-outlined text-sm">account_balance_wallet</span>
+                        <span>Xác nhận đã chi tiền</span>
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* FAB FOR MOBILE (Tạo yêu cầu chi) */}
+      <div className="md:hidden fixed bottom-4 right-4 z-40">
+        <button
+          type="button"
+          onClick={() => setIsCreateModalOpen(true)}
+          className="w-12 h-12 rounded-2xl bg-primary text-white shadow-xl flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
+          title="Tạo yêu cầu chi mới"
+        >
+          <span className="material-symbols-outlined text-2xl">add</span>
+        </button>
+      </div>
+
+      {/* ── 3. DESKTOP LIST TABLE ── */}
+      <div className="hidden md:block flex-1 overflow-auto bg-white table-scrollbar custom-scrollbar min-h-0">
         <table className="w-full text-left border-collapse text-xs table-fixed min-w-[1300px]">
           <colgroup>
             <col style={{ width: colWidths.col_code }} />

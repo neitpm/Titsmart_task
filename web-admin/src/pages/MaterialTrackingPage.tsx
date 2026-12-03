@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useRef, useEffect } from 'react';
+import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { createPortal } from 'react-dom';
 import { useParams, useSearchParams } from 'react-router-dom';
 import * as XLSX from 'xlsx';
@@ -1092,6 +1093,13 @@ export const MaterialTrackingPage: React.FC = () => {
       .sort((a, b) => new Date(b.createdAt || b.date || 0).getTime() - new Date(a.createdAt || a.date || 0).getTime());
   }, [inventoryTransactions, materials, projectCodeFilter, filterProject, filterCategory, filterName, filterUnit, filterDate, filterDateFrom, filterDateTo, searchQuery]);
 
+  const filteredTransactions = useMemo(() => {
+    if (activeTab === 'IMPORT') return imports;
+    if (activeTab === 'EXPORT') return exports;
+    if (activeTab === 'ASSETS') return inventoryTransactions.filter(tx => tx.type === 'EXPORT' && (tx.isAsset || tx.custodyStatus === 'IN_USE' || tx.custodyStatus === 'RETURNED'));
+    return inventoryTransactions;
+  }, [activeTab, imports, exports, inventoryTransactions]);
+
   const summaryCards = [
     { label: 'Tổng vật tư', value: filteredMaterials.length, icon: 'inventory_2', tone: 'text-slate-700 bg-slate-100' },
     { label: 'Cần đặt hàng', value: filteredMaterials.filter((m) => normalizePurchaseStatus(m.status) === 'Chưa đặt hàng').length, icon: 'shopping_cart_checkout', tone: 'text-red-700 bg-red-50' },
@@ -1522,6 +1530,7 @@ export const MaterialTrackingPage: React.FC = () => {
         <>
           <header className="sticky top-0 z-30 border-b border-slate-200 bg-white px-3 py-2 flex items-center justify-between gap-3">
             <div className="flex items-center gap-1.5 shrink-0">
+              <MobileMenuTrigger />
               <span className="page-title text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0">
                 Tổng kho
               </span>
@@ -1762,6 +1771,182 @@ export const MaterialTrackingPage: React.FC = () => {
           </div>
         </div>
 
+      {/* MOBILE INVENTORY CARDS VIEW (Master Spec Redesign) */}
+      <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-2 space-y-2.5 pb-20 custom-scrollbar">
+        {/* Underline Sub-tabs for Mobile */}
+        <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-xl p-1 shadow-2xs h-[44px] overflow-x-auto custom-scrollbar">
+          <button
+            type="button"
+            onClick={() => setActiveTab('OVERVIEW')}
+            className={`px-3 h-full rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+              activeTab === 'OVERVIEW' ? 'bg-primary text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Tồn kho
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('IMPORT')}
+            className={`px-3 h-full rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+              activeTab === 'IMPORT' ? 'bg-primary text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Nhập kho
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('EXPORT')}
+            className={`px-3 h-full rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+              activeTab === 'EXPORT' ? 'bg-primary text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Xuất kho
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('ASSETS')}
+            className={`px-3 h-full rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+              activeTab === 'ASSETS' ? 'bg-primary text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Cấp phát tài sản
+          </button>
+        </div>
+
+        {activeTab === 'OVERVIEW' ? (
+          filteredMaterials.length === 0 ? (
+            <div className="py-12 text-center text-slate-400 bg-white rounded-xl border border-slate-200 shadow-2xs">
+              <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
+                inventory_2
+              </span>
+              <span className="text-xs font-medium">Không tìm thấy vật tư nào trong kho.</span>
+            </div>
+          ) : (
+            filteredMaterials.map((mat) => {
+              const stock = mat.quantityInStock || 0;
+              const imported = mat.totalImported || 0;
+              const exported = mat.totalExported || 0;
+
+              return (
+                <div
+                  key={mat.id}
+                  onClick={() => setSelectedMaterialHistory(mat)}
+                  className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs space-y-2 active:scale-98 transition-all cursor-pointer relative"
+                >
+                  {/* Row 1: Icon & Tên vật tư */}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-start gap-2 min-w-0 flex-1">
+                      <span className="material-symbols-outlined text-xl text-primary shrink-0">inventory_2</span>
+                      <h4 className="text-xs font-bold text-slate-900 leading-snug line-clamp-2" title={mat.name}>
+                        {mat.name}
+                      </h4>
+                    </div>
+                    <span className="font-mono text-xs font-extrabold text-primary shrink-0">
+                      {mat.code}
+                    </span>
+                  </div>
+
+                  {/* Row 2: Tồn kho & ĐVT */}
+                  <div className="flex items-center justify-between text-xs bg-slate-50 p-2 rounded-lg border border-slate-100 font-mono">
+                    <span className="text-slate-700">Tồn kho: <b className="text-emerald-700 font-black">{stock.toLocaleString('vi-VN')} {mat.unit || 'cái'}</b></span>
+                    <span className="text-slate-400">|</span>
+                    <span className="text-slate-600">ĐVT: <b>{mat.unit || 'cái'}</b></span>
+                  </div>
+
+                  {/* Row 3: Nhập / Xuất lũy kế */}
+                  <div className="flex items-center justify-between text-[11px] font-mono text-slate-500 pt-0.5">
+                    <span>Nhập: <b className="text-blue-700">{imported.toLocaleString('vi-VN')}</b></span>
+                    <span>•</span>
+                    <span>Xuất: <b className="text-amber-700">{exported.toLocaleString('vi-VN')}</b></span>
+                  </div>
+
+                  {/* Row 4: Action Buttons (Nhập kho & Xuất kho) */}
+                  <div className="flex items-center gap-2 pt-1 border-t border-slate-100" onClick={(e) => e.stopPropagation()}>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenTransactionForMaterial(mat, 'IMPORT')}
+                      className="flex-1 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-primary font-bold text-[11px] hover:bg-blue-100 transition-colors flex items-center justify-center gap-1 cursor-pointer active:scale-95"
+                    >
+                      <span className="material-symbols-outlined text-sm">login</span>
+                      <span>⬇ Nhập kho</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenTransactionForMaterial(mat, 'EXPORT')}
+                      className="flex-1 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 font-bold text-[11px] hover:bg-amber-100 transition-colors flex items-center justify-center gap-1 cursor-pointer active:scale-95"
+                    >
+                      <span className="material-symbols-outlined text-sm">logout</span>
+                      <span>⬆ Xuất kho</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )
+        ) : (
+          /* TAB NHẬP / XUẤT KHO TRANSACTIONS */
+          filteredTransactions.length === 0 ? (
+            <div className="py-12 text-center text-slate-400 bg-white rounded-xl border border-slate-200 shadow-2xs">
+              <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
+                history
+              </span>
+              <span className="text-xs font-medium">Chưa có giao dịch phiếu kho nào.</span>
+            </div>
+          ) : (
+            filteredTransactions.map((tx) => (
+              <div
+                key={tx.id}
+                className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs space-y-2 relative"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2 min-w-0 flex-1">
+                    <span className={`material-symbols-outlined text-lg ${tx.type === 'IMPORT' ? 'text-blue-600' : 'text-amber-600'}`}>
+                      {tx.type === 'IMPORT' ? 'login' : 'logout'}
+                    </span>
+                    <h4 className="text-xs font-bold text-slate-900 leading-snug line-clamp-2">
+                      {tx.materialName || tx.materialCode}
+                    </h4>
+                  </div>
+                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                    tx.type === 'IMPORT' ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-amber-50 text-amber-800 border-amber-200'
+                  }`}>
+                    {tx.type === 'IMPORT' ? 'Phiếu Nhập' : 'Phiếu Xuất'}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between text-xs bg-slate-50 p-2 rounded-lg border border-slate-100 font-mono">
+                  <span>Số lượng: <b className="text-slate-900 font-black">{tx.quantity?.toLocaleString('vi-VN')} {tx.unit}</b></span>
+                  <span className="text-[10.5px] text-slate-500 font-sans">👤 {tx.performedByName || 'Kỹ sư'}</span>
+                </div>
+
+                <div className="flex items-center justify-between text-[10.5px] text-slate-500 pt-0.5 font-mono">
+                  <span>📅 {tx.createdAt ? tx.createdAt.substring(0, 10).split('-').reverse().join('/') : '—'}</span>
+                  {tx.note && <span className="truncate max-w-[150px] italic">Ghi chú: {tx.note}</span>}
+                </div>
+              </div>
+            ))
+          )
+        )}
+      </div>
+
+      {/* FAB FOR MOBILE (Nhập / Xuất kho) */}
+      <div className="md:hidden fixed bottom-4 right-4 z-40">
+        <button
+          type="button"
+          onClick={() => handleOpenTransaction(activeTab === 'EXPORT' ? 'EXPORT' : 'IMPORT')}
+          className={`w-12 h-12 rounded-2xl text-white shadow-xl flex items-center justify-center cursor-pointer active:scale-90 transition-transform ${
+            activeTab === 'EXPORT' ? 'bg-amber-600' : 'bg-primary'
+          }`}
+          title={activeTab === 'EXPORT' ? 'Tạo phiếu xuất kho' : 'Tạo phiếu nhập kho'}
+        >
+          <span className="material-symbols-outlined text-2xl">
+            {activeTab === 'EXPORT' ? 'logout' : 'add'}
+          </span>
+        </button>
+      </div>
+
+      {/* DESKTOP VIEW */}
+      <div className="hidden md:flex flex-col flex-1 min-h-0 overflow-hidden">
         {activeTab === 'OVERVIEW' && (
           <>
             <TabOverview
@@ -2265,8 +2450,8 @@ export const MaterialTrackingPage: React.FC = () => {
             </div>
           );
         })()}
-      </section>
       </div>
+      </section></div>
 
       {/* MODAL CẬP NHẬT VẬT TƯ */}
       <Modal isOpen={!!editingMaterial} onClose={() => setEditingMaterial(null)} title="Cập nhật Thông tin Vật tư">
