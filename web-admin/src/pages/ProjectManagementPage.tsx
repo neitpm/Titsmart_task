@@ -696,13 +696,22 @@ export const ProjectManagementPage: React.FC = () => {
         const sttVal = (item.stt || '').trim();
         const isSection = item.isSectionHeader;
 
+        const romanRegex = /^(I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII|XIII|XIV|XV|XVI|XVII|XVIII|XIX|XX)$/i;
+        const isRoman = romanRegex.test(sttVal);
+        const isLetter = !isRoman && /^[A-Z]{1,2}$/i.test(sttVal);
+        const isPart = sttVal.toUpperCase().startsWith('PHẦN') || item.name.toUpperCase().startsWith('PHẦN ');
+        const hasLetterMainSection = items.some((it) => {
+          const s = (it.stt || '').trim();
+          return (!romanRegex.test(s) && /^[A-Z]{1,2}$/i.test(s)) || s.toUpperCase().startsWith('PHẦN') || it.name.toUpperCase().startsWith('PHẦN ');
+        });
+
         let parentId = undefined;
         if (isSection) {
-          const isMainLevelHeader = /^[A-Z]{1,2}$/i.test(sttVal) || /^(I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII|XIII|XIV|XV|XVI|XVII|XVIII|XIX|XX)$/i.test(sttVal) || sttVal.startsWith('PHẦN') || item.name.toUpperCase().startsWith('PHẦN ');
+          const isMainLevelHeader = isLetter || isPart || (!hasLetterMainSection && isRoman);
           if (isMainLevelHeader) {
             currentMainSectionId = item.id;
             currentSubSectionId = undefined; // Reset sub section khi gặp Main Section mới (VD: B, II, III)
-            parentId = undefined; // Main Section (A, B, I, II, III) nằm ở cấp Root cao nhất
+            parentId = undefined; // Main Section nằm ở cấp Root cao nhất
           } else {
             // Check if this sub-section has a dot parent (VD: 33.1 -> 33)
             let foundDottedParent = false;
@@ -716,7 +725,7 @@ export const ProjectManagementPage: React.FC = () => {
               }
             }
             if (!foundDottedParent) {
-              parentId = currentMainSectionId;
+              parentId = isRoman ? currentMainSectionId : (currentSubSectionId || currentMainSectionId);
             }
             currentSubSectionId = item.id;
           }
@@ -1087,9 +1096,18 @@ export const ProjectManagementPage: React.FC = () => {
           const sttVal = (item.stt || '').trim();
           const isSection = item.isSectionHeader;
 
+          const romanRegex = /^(I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII|XIII|XIV|XV|XVI|XVII|XVIII|XIX|XX)$/i;
+          const isRoman = romanRegex.test(sttVal);
+          const isLetter = !isRoman && /^[A-Z]{1,2}$/i.test(sttVal);
+          const isPart = sttVal.toUpperCase().startsWith('PHẦN') || item.name.toUpperCase().startsWith('PHẦN ');
+          const hasLetterMainSection = items.some((it) => {
+            const s = (it.stt || '').trim();
+            return (!romanRegex.test(s) && /^[A-Z]{1,2}$/i.test(s)) || s.toUpperCase().startsWith('PHẦN') || it.name.toUpperCase().startsWith('PHẦN ');
+          });
+
           let parentId = undefined;
           if (isSection) {
-            const isMainLevelHeader = /^[A-Z]{1,2}$/i.test(sttVal) || /^(I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII|XIII|XIV|XV|XVI|XVII|XVIII|XIX|XX)$/i.test(sttVal) || sttVal.startsWith('PHẦN') || item.name.toUpperCase().startsWith('PHẦN ');
+            const isMainLevelHeader = isLetter || isPart || (!hasLetterMainSection && isRoman);
             if (isMainLevelHeader) {
               currentMainSectionId = item.id;
               currentSubSectionId = undefined;
@@ -1106,7 +1124,7 @@ export const ProjectManagementPage: React.FC = () => {
                 }
               }
               if (!foundDottedParent) {
-                parentId = currentMainSectionId;
+                parentId = isRoman ? currentMainSectionId : (currentSubSectionId || currentMainSectionId);
               }
               currentSubSectionId = item.id;
             }
@@ -3221,27 +3239,116 @@ export const ProjectManagementPage: React.FC = () => {
             <span>Nên dùng <strong>Mẫu phụ lục chuẩn</strong> để hệ thống bóc tách đúng 100% đầu mục.</span>
             <button
               type="button"
-              onClick={() => {
-                const rows = [
-                  ['PHỤ LỤC 01: BẢNG CHI TIẾT GIÁ TRỊ HỢP ĐỒNG'],
-                  ['Công trình: [Nhập tên dự án]'],
-                  ['Hạng mục: [Nhập tên hạng mục]'],
-                  ['Chủ đầu tư: [Nhập tên chủ đầu tư]'],
-                  ['(Đính kèm theo Hợp đồng số: ...)'],
-                  [],
-                  ['Stt', 'Mô tả công việc mời thầu', 'Khối lượng', 'Đơn vị tính', 'Mã hiệu', 'Nguồn sản xuất', 'Đơn giá', 'Thành tiền trước thuế VAT', 'Thuế VAT (%)', 'Tiền thuế VAT', 'Tổng tiền', 'Ghi chú'],
-                  ['A', 'PHẦN A: HỆ THỐNG PCCC & CUNG CẤP VẬT TƯ (Đầu mục cấp 1: A, B, C... để trống KL/Đơn giá)', '', '', '', '', '', '', '', '', '', 'Đầu mục cấp 1'],
-                  ['A.1', 'Nhóm thiết bị bơm chữa cháy (Đầu mục cấp 2: A.1, A.2... để trống KL/Đơn giá)', '', '', '', '', '', '', '', '', '', 'Đầu mục cấp 2'],
-                  ['A.1.1', 'Máy bơm diesel, Q=54m3/h; H=30mH2O', 1, 'cái', '', '', 76312963, 76312963, 8, 6105037, 82418000, 'Đầu mục con (A.1.1...) có đủ KL & ĐVT'],
-                  ['A.1.2', 'Cáp điện DC 1x4mm2', 100, 'm', '', '', 25000, 2500000, 10, 250000, 2750000, ''],
-                  ['B', 'PHẦN B: THI CÔNG LẮP ĐẶT', '', '', '', '', '', '', '', '', '', 'Đầu mục cấp 1'],
-                  ['B.1', 'Hệ thống tiếp địa', '', '', '', '', '', '', '', '', '', 'Đầu mục cấp 2'],
-                  ['B.1.1', 'Lắp đặt hệ thống tiếp địa', 1, 'hệ', '', '', 12000000, 12000000, 10, 1200000, 13200000, ''],
+              onClick={async () => {
+                const ExcelJS = (await import('exceljs')).default;
+                const wb = new ExcelJS.Workbook();
+                const ws = wb.addWorksheet('PhuLucDuAn');
+
+                const fontTitle = { name: 'Times New Roman', size: 14, bold: true };
+                const fontSubTitle = { name: 'Times New Roman', size: 12, bold: true };
+                const fontContract = { name: 'Times New Roman', size: 11, bold: true, italic: true };
+                const fontHeader = { name: 'Times New Roman', size: 11, bold: true };
+                const fontBold = { name: 'Times New Roman', size: 11, bold: true };
+                const fontRegular = { name: 'Times New Roman', size: 11 };
+                const thinBorder = {
+                  top: { style: 'thin' as const },
+                  left: { style: 'thin' as const },
+                  bottom: { style: 'thin' as const },
+                  right: { style: 'thin' as const },
+                };
+
+                ws.mergeCells('A1:L1');
+                ws.getCell('A1').value = 'PHỤ LỤC 01: BẢNG CHI TIẾT GIÁ TRỊ HỢP ĐỒNG';
+                ws.getCell('A1').font = fontTitle;
+                ws.getCell('A1').alignment = { horizontal: 'center', vertical: 'middle' };
+
+                ws.mergeCells('A2:L2');
+                ws.getCell('A2').value = 'Công trình: [Nhập tên công trình / dự án]';
+                ws.getCell('A2').font = fontSubTitle;
+                ws.getCell('A2').alignment = { horizontal: 'center', vertical: 'middle' };
+
+                ws.mergeCells('A3:L3');
+                ws.getCell('A3').value = 'Hạng mục: [Nhập tên hạng mục]';
+                ws.getCell('A3').font = fontSubTitle;
+                ws.getCell('A3').alignment = { horizontal: 'center', vertical: 'middle' };
+
+                ws.mergeCells('A4:L4');
+                ws.getCell('A4').value = '(Đính kèm theo Hợp đồng số:      /2026/HĐ-... ngày    /   /2026)';
+                ws.getCell('A4').font = fontContract;
+                ws.getCell('A4').alignment = { horizontal: 'center', vertical: 'middle' };
+
+                ws.getRow(6).values = ['Stt', 'Mô tả công việc mời thầu', 'Khối lượng', 'Đơn vị tính', 'Mã hiệu', 'Nguồn sản xuất', 'Đơn giá', 'Thành tiền trước thuế VAT', 'Thuế VAT', '', 'Tổng tiền', 'Ghi chú'];
+                ws.getRow(7).values = ['', '', '', '', '', '', '', '', '%', 'Tiền thuế', '', ''];
+
+                ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'K', 'L'].forEach((col) => {
+                  ws.mergeCells(`${col}6:${col}7`);
+                });
+                ws.mergeCells('I6:J6');
+
+                for (let r = 6; r <= 7; r++) {
+                  const row = ws.getRow(r);
+                  row.height = 22;
+                  for (let c = 1; c <= 12; c++) {
+                    const cell = row.getCell(c);
+                    cell.font = fontHeader;
+                    cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+                    cell.border = thinBorder;
+                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF2F2F2' } };
+                  }
+                }
+
+                const sampleRows: Array<{ values: (string | number)[]; isGroup?: boolean }> = [
+                  { values: ['A', 'PHẦN A: HỆ THỐNG PCCC & CUNG CẤP VẬT TƯ (Cấp 1: Chữ A, B...)', '', '', '', '', '', '', '', '', '', 'Đầu mục cấp 1'], isGroup: true },
+                  { values: ['I', 'Cụm thiết bị bơm chữa cháy (Cấp 2: Số La Mã I, II...)', '', '', '', '', '', '', '', '', '', 'Đầu mục cấp 2'], isGroup: true },
+                  { values: ['1', 'Máy bơm chữa cháy chính (Cấp 3: Số 1, 2...)', '', '', '', '', '', '', '', '', '', 'Đầu mục cấp 3'], isGroup: true },
+                  { values: ['1.1', 'Máy bơm diesel, Q=54m3/h; H=30mH2O', 1, 'cái', 'MP-01', 'Việt Nam', 76312963, 76312963, 8, 6105037, 82418000, 'Đầu mục con có đủ KL & ĐVT'] },
+                  { values: ['1.2', 'Cáp điện DC 1x4mm2', 100, 'm', 'CD-02', 'Việt Nam', 25000, 2500000, 10, 250000, 2750000, ''] },
+                  { values: ['B', 'PHẦN B: THI CÔNG LẮP ĐẶT', '', '', '', '', '', '', '', '', '', 'Đầu mục cấp 1'], isGroup: true },
+                  { values: ['I', 'Hệ thống tiếp địa & chống sét', '', '', '', '', '', '', '', '', '', 'Đầu mục cấp 2'], isGroup: true },
+                  { values: ['1', 'Lắp đặt hệ thống tiếp địa', 1, 'hệ', 'TD-01', 'Việt Nam', 12000000, 12000000, 10, 1200000, 13200000, ''] },
                 ];
-                const ws = XLSX.utils.aoa_to_sheet(rows);
-                const wb = XLSX.utils.book_new();
-                XLSX.utils.book_append_sheet(wb, ws, 'PhuLucDuAn');
-                XLSX.writeFile(wb, 'Mau_Phu_Luc_Du_An_TITSMART.xlsx');
+
+                sampleRows.forEach((item, idx) => {
+                  const row = ws.getRow(8 + idx);
+                  row.values = item.values;
+                  for (let c = 1; c <= 12; c++) {
+                    const cell = row.getCell(c);
+                    cell.font = item.isGroup ? fontBold : fontRegular;
+                    cell.border = thinBorder;
+                    cell.alignment = {
+                      horizontal: c === 1 || c === 4 || c === 9 ? 'center' : (c === 3 || c === 7 || c === 8 || c === 10 || c === 11 ? 'right' : 'left'),
+                      vertical: 'middle',
+                      wrapText: c === 2 || c === 12,
+                    };
+                    if (typeof cell.value === 'number' && [3, 7, 8, 10, 11].includes(c)) {
+                      cell.numFmt = '#,##0';
+                    }
+                  }
+                });
+
+                ws.columns = [
+                  { width: 8 },
+                  { width: 46 },
+                  { width: 12 },
+                  { width: 12 },
+                  { width: 14 },
+                  { width: 16 },
+                  { width: 15 },
+                  { width: 20 },
+                  { width: 8 },
+                  { width: 15 },
+                  { width: 16 },
+                  { width: 26 },
+                ];
+
+                const buffer = await wb.xlsx.writeBuffer();
+                const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'Mau_Phu_Luc_Du_An_TITSMART.xlsx';
+                a.click();
+                URL.revokeObjectURL(url);
               }}
               className="px-2.5 py-1 bg-white border border-blue-300 text-[#002060] rounded hover:bg-blue-100 text-[11px] font-bold cursor-pointer shrink-0"
             >
