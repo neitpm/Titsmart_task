@@ -106,7 +106,13 @@ export async function testEmailConnection(params: {
       smtpPort: params.smtpPort || 465,
     },
   });
-  if (error) return { success: false, message: error.message || 'Lỗi kết nối' };
+  if (error) {
+    try {
+      const ctx = await (error as any).context?.json?.();
+      if (ctx?.error) return { success: false, message: ctx.error };
+    } catch {}
+    return { success: false, message: error.message || 'Lỗi kết nối' };
+  }
   if (data?.error) return { success: false, message: data.error };
   return { success: true, message: data?.message || 'Kết nối thành công!' };
 }

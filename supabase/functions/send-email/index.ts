@@ -72,8 +72,8 @@ serve(async (req) => {
       port,
       secure: port === 465,
       auth: {
-        user: accountEmail,
-        pass: accountPassword,
+        user: String(accountEmail || '').trim(),
+        pass: String(accountPassword || '').replace(/\s+/g, ''),
       },
     });
 
