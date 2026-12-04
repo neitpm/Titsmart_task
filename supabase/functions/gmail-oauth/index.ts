@@ -26,8 +26,8 @@ serve(async (req) => {
 
     const htmlResponse = (title: string, msg: string, isOk: boolean) =>
       new Response(
-        `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title></head><body style="font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#f8fafc;"><div style="background:#fff;padding:32px;border:1px solid #e2e8f0;border-radius:8px;max-width:420px;text-align:center;"><h2 style="margin:0 0 12px;color:${isOk ? '#002060' : '#dc2626'}">${title}</h2><p style="color:#475569;font-size:14px;line-height:1.5">${msg}</p></div></body></html>`,
-        { status: isOk ? 200 : 400, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+        `${title}\n\n${msg.replace(/<[^>]+>/g, '')}`,
+        { status: isOk ? 200 : 400, headers: { 'Content-Type': 'text/plain; charset=utf-8' } }
       );
 
     if (errParam || !code || !stateUserId) {

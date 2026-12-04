@@ -77,7 +77,38 @@ export const EmailPage: React.FC = () => {
     }
   };
 
+  const [isWaitingOAuth, setIsWaitingOAuth] = useState(false);
+
   useEffect(() => {
+    if (!isWaitingOAuth) return;
+    const prevCount = accounts.length;
+    const prevActiveId = account?.id;
+
+    const checkOAuthConnected = async () => {
+      const accList = await listMyEmailAccounts();
+      const activeAcc = accList.find((a) => a.is_active) || accList[0] || null;
+      if (accList.length > prevCount || (activeAcc && activeAcc.id !== prevActiveId)) {
+        setIsWaitingOAuth(false);
+        setIsSettingsOpen(false);
+        setAccounts(accList);
+        setAccount(activeAcc);
+        if (activeAcc) {
+          setSyncing(true);
+          await syncMyInbox(25);
+          setSyncing(false);
+        }
+        await loadAccountAndEmails(activeFolder);
+      }
+    };
+
+    const timer = setInterval(() => void checkOAuthConnected(), 2000);
+    const onFocus = () => void checkOAuthConnected();
+    window.addEventListener('focus', onFocus);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [isWaitingOAuth, accounts.length, account?.id, activeFolder]);
     const params = new URLSearchParams(window.location.search);
     const oauthCode = params.get('code');
     if (oauthCode) {
@@ -618,7 +649,8 @@ export const EmailPage: React.FC = () => {
                       return;
                     }
                     window.open(res.url, '_blank', 'noopener,noreferrer');
-                    setStatusMsg({ type: 'ok', text: 'Đã mở trình duyệt để đăng nhập Google. Sau khi hoàn tất, hãy đóng hộp thoại này và bấm "Đồng bộ hộp thư".' });
+                    setIsWaitingOAuth(true);
+                    setStatusMsg({ type: 'ok', text: 'Đang chờ bạn xác nhận trên trình duyệt... App sẽ tự động cập nhật ngay khi xong.' });
                   }}
                   className="w-full py-2 px-3 bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 rounded font-bold flex items-center justify-center gap-2 cursor-pointer"
                 >
