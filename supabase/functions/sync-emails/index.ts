@@ -1,0 +1,141 @@
+import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { ImapFlow } from 'npm:imapflow@1.0.162';
+import { simpleParser } from 'npm:mailparser@3.7.1';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: corsHeaders });
+  }
+
+  try {
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader) {
+      return new Response(JSON.stringify({ error: 'Missing Authorization header' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
+    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
+    const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const { limit = 20 } = await req.json().catch(() => ({}));
+
+    const { data: acc, error: accErr } = await supabase
+      .from('email_accounts')
+      .select('*')
+      .eq('user_id', user.id)
+      .eq('is_active', true)
+      .limit(1)
+      .maybeSingle();
+
+    if (accErr || !acc) {
+      return new Response(JSON.stringify({ error: 'Chưa cấu hình tài khoản Gmail.' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const client = new ImapFlow({
+      host: acc.imap_host || 'imap.gmail.com',
+      port: Number(acc.imap_port || 993),
+      secure: true,
+      auth: {
+        user: acc.email,
+        pass: acc.app_password,
+      },
+      logger: false,
+    });
+
+    await client.connect();
+    const lock = await client.getMailboxLock('INBOX');
+    let syncedCount = 0;
+
+    try {
+      const total = client.mailbox?.exists || 0;
+      if (total > 0) {
+        const startSeq = Math.max(1, total - Number(limit) + 1);
+        for await (const msg of client.fetch(`${startSeq}:${total}`, { source: true, flags: true })) {
+          const parsed = await simpleParser(msg.source);
+          const messageId = parsed.messageId || `imap-${msg.uid}-${acc.id}`;
+
+          const { data: existing } = await supabase
+            .from('emails')
+            .select('id')
+            .eq('user_id', user.id)
+            .eq('message_id', messageId)
+            .maybeSingle();
+
+          if (existing) continue;
+
+          const fromAddr = parsed.from?.value?.[0];
+          const toAddrs = (parsed.to && !Array.isArray(parsed.to) ? parsed.to.value : [])
+            .map((v: any) => v.address)
+            .filter(Boolean);
+          const ccAddrs = (parsed.cc && !Array.isArray(parsed.cc) ? parsed.cc.value : [])
+            .map((v: any) => v.address)
+            .filter(Boolean);
+
+          const isRead = msg.flags?.has('\\Seen') ?? false;
+
+          const { error: insertErr } = await supabase.from('emails').insert({
+            account_id: acc.id,
+            user_id: user.id,
+            folder: 'inbox',
+            message_id: messageId,
+            in_reply_to: parsed.inReplyTo || null,
+            from_email: fromAddr?.address || '',
+            from_name: fromAddr?.name || fromAddr?.address || '',
+            to_emails: toAddrs,
+            cc_emails: ccAddrs,
+            bcc_emails: [],
+            subject: parsed.subject || '(Không có tiêu đề)',
+            body_text: parsed.text || '',
+            body_html: typeof parsed.html === 'string' ? parsed.html : '',
+            attachments: [],
+            is_read: isRead,
+            sent_at: parsed.date ? parsed.date.toISOString() : new Date().toISOString(),
+          });
+
+          if (!insertErr) syncedCount++;
+        }
+      }
+    } finally {
+      lock.release();
+    }
+
+    await client.logout();
+
+    await supabase
+      .from('email_accounts')
+      .update({ last_synced_at: new Date().toISOString() })
+      .eq('id', acc.id);
+
+    return new Response(JSON.stringify({ success: true, syncedCount }), {
+      status: 200,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  } catch (err: any) {
+    return new Response(JSON.stringify({ error: err?.message || 'Lỗi đồng bộ hộp thư IMAP' }), {
+      status: 500,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+});

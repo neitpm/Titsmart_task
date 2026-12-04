@@ -377,6 +377,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
         title: '',
         collapsible: false,
         items: [
+          { label: 'Hộp thư (Email)', path: '/email', icon: 'mail' },
           { label: 'Cài đặt hệ thống', path: '/settings', icon: 'settings' },
           { label: 'Nhật ký kỹ thuật', path: '/activity-log', icon: 'history' }
         ]
@@ -641,6 +642,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
         icon: 'schedule', 
         req: 'VIEW_TASKS',
         children: attendanceSubItems
+      },
+      { 
+        label: 'Hộp thư (Email)', 
+        path: '/email', 
+        icon: 'mail',
       },
       { 
         label: 'Nhân sự', 

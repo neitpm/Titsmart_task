@@ -14,6 +14,7 @@ import { IssueResolutionPage } from './pages/IssueResolutionPage';
 import { PersonnelPage } from './pages/PersonnelPage';
 import { AccountPage } from './pages/AccountPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { EmailPage } from './pages/EmailPage';
 import { DocumentTrackingPage } from './pages/DocumentTrackingPage';
 import { ActivityLogPage } from './pages/ActivityLogPage';
 import { FieldLogsPage } from './pages/FieldLogsPage';
@@ -464,6 +465,7 @@ export const App: React.FC = () => {
           <Route path="/attendance" element={<AttendancePage />} />
           <Route path="/account" element={<AccountPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/email" element={<EmailPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

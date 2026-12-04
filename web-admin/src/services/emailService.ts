@@ -1,0 +1,166 @@
+import { supabase } from '../lib/supabase';
+
+export interface EmailAccount {
+  id: string;
+  user_id: string;
+  email: string;
+  display_name?: string;
+  provider: string;
+  smtp_host: string;
+  smtp_port: number;
+  imap_host: string;
+  imap_port: number;
+  app_password?: string;
+  is_active: boolean;
+  last_synced_at?: string;
+}
+
+export interface EmailRecord {
+  id: string;
+  account_id: string;
+  user_id: string;
+  folder: 'inbox' | 'sent' | 'draft' | 'trash';
+  message_id?: string;
+  from_email: string;
+  from_name?: string;
+  to_emails: string[];
+  cc_emails: string[];
+  bcc_emails: string[];
+  subject: string;
+  body_text?: string;
+  body_html?: string;
+  attachments: Array<{ name: string; url: string; size?: number }>;
+  is_read: boolean;
+  project_code?: string;
+  document_id?: string;
+  task_id?: string;
+  sent_at: string;
+}
+
+export async function getMyEmailAccount(): Promise<EmailAccount | null> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
+  const { data, error } = await supabase
+    .from('email_accounts')
+    .select('*')
+    .eq('user_id', user.id)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) {
+    console.error('getMyEmailAccount error:', error);
+    return null;
+  }
+  return data as EmailAccount | null;
+}
+
+export async function saveMyEmailAccount(payload: {
+  email: string;
+  display_name?: string;
+  app_password: string;
+  smtp_host?: string;
+  smtp_port?: number;
+  imap_host?: string;
+  imap_port?: number;
+}): Promise<{ data: EmailAccount | null; error: string | null }> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { data: null, error: 'Chưa đăng nhập' };
+
+  const { data, error } = await supabase
+    .from('email_accounts')
+    .upsert(
+      {
+        user_id: user.id,
+        email: payload.email.trim(),
+        display_name: payload.display_name?.trim() || '',
+        provider: 'gmail',
+        smtp_host: payload.smtp_host || 'smtp.gmail.com',
+        smtp_port: payload.smtp_port || 465,
+        imap_host: payload.imap_host || 'imap.gmail.com',
+        imap_port: payload.imap_port || 993,
+        app_password: payload.app_password.trim(),
+        is_active: true,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'user_id,email' }
+    )
+    .select()
+    .single();
+
+  if (error) return { data: null, error: error.message };
+  return { data: data as EmailAccount, error: null };
+}
+
+export async function testEmailConnection(params: {
+  email: string;
+  appPassword: string;
+  smtpHost?: string;
+  smtpPort?: number;
+}): Promise<{ success: boolean; message: string }> {
+  const { data, error } = await supabase.functions.invoke('send-email', {
+    body: {
+      action: 'test',
+      email: params.email.trim(),
+      appPassword: params.appPassword.trim(),
+      smtpHost: params.smtpHost || 'smtp.gmail.com',
+      smtpPort: params.smtpPort || 465,
+    },
+  });
+  if (error) return { success: false, message: error.message || 'Lỗi kết nối' };
+  if (data?.error) return { success: false, message: data.error };
+  return { success: true, message: data?.message || 'Kết nối thành công!' };
+}
+
+export async function sendEmailViaFunction(params: {
+  to: string[];
+  cc?: string[];
+  bcc?: string[];
+  subject: string;
+  bodyText: string;
+  bodyHtml?: string;
+  attachments?: Array<{ name: string; url: string }>;
+  projectCode?: string;
+  documentId?: string;
+  taskId?: string;
+}): Promise<{ success: boolean; error?: string; email?: EmailRecord }> {
+  const { data, error } = await supabase.functions.invoke('send-email', {
+    body: { action: 'send', ...params },
+  });
+  if (error) return { success: false, error: error.message };
+  if (data?.error) return { success: false, error: data.error };
+  return { success: true, email: data?.email };
+}
+
+export async function listMyEmails(folder: EmailRecord['folder']): Promise<EmailRecord[]> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return [];
+  const { data, error } = await supabase
+    .from('emails')
+    .select('*')
+    .eq('user_id', user.id)
+    .eq('folder', folder)
+    .order('sent_at', { ascending: false })
+    .limit(100);
+  if (error) {
+    console.error('listMyEmails error:', error);
+    return [];
+  }
+  return (data || []) as EmailRecord[];
+}
+
+export async function syncMyInbox(limit = 20): Promise<{ success: boolean; syncedCount?: number; error?: string }> {
+  const { data, error } = await supabase.functions.invoke('sync-emails', {
+    body: { limit },
+  });
+  if (error) return { success: false, error: error.message };
+  if (data?.error) return { success: false, error: data.error };
+  return { success: true, syncedCount: data?.syncedCount ?? 0 };
+}
+
+export async function markEmailAsRead(emailId: string, isRead = true): Promise<void> {
+  await supabase.from('emails').update({ is_read: isRead }).eq('id', emailId);
+}
+
+export async function moveEmailToFolder(emailId: string, folder: EmailRecord['folder']): Promise<void> {
+  await supabase.from('emails').update({ folder }).eq('id', emailId);
+}

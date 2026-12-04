@@ -1,0 +1,584 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import DOMPurify from 'dompurify';
+import {
+  EmailAccount,
+  EmailRecord,
+  getMyEmailAccount,
+  listMyEmails,
+  markEmailAsRead,
+  moveEmailToFolder,
+  saveMyEmailAccount,
+  sendEmailViaFunction,
+  syncMyInbox,
+  testEmailConnection,
+} from '../services/emailService';
+
+type FolderType = EmailRecord['folder'];
+
+const FOLDERS: Array<{ key: FolderType; label: string; icon: string }> = [
+  { key: 'inbox', label: 'Hộp thư đến', icon: 'inbox' },
+  { key: 'sent', label: 'Đã gửi', icon: 'send' },
+  { key: 'draft', label: 'Thư nháp', icon: 'drafts' },
+  { key: 'trash', label: 'Thùng rác', icon: 'delete' },
+];
+
+export const EmailPage: React.FC = () => {
+  const [account, setAccount] = useState<EmailAccount | null>(null);
+  const [activeFolder, setActiveFolder] = useState<FolderType>('inbox');
+  const [emails, setEmails] = useState<EmailRecord[]>([]);
+  const [selectedEmail, setSelectedEmail] = useState<EmailRecord | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterUnread, setFilterUnread] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+
+  // Compose Modal
+  const [isComposeOpen, setIsComposeOpen] = useState(false);
+  const [toInput, setToInput] = useState('');
+  const [ccInput, setCcInput] = useState('');
+  const [bccInput, setBccInput] = useState('');
+  const [showCcBcc, setShowCcBcc] = useState(false);
+  const [subjectInput, setSubjectInput] = useState('');
+  const [bodyInput, setBodyInput] = useState('');
+  const [sending, setSending] = useState(false);
+
+  // Settings Modal
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [cfgEmail, setCfgEmail] = useState('');
+  const [cfgName, setCfgName] = useState('');
+  const [cfgPassword, setCfgPassword] = useState('');
+  const [testing, setTesting] = useState(false);
+  const [savingCfg, setSavingCfg] = useState(false);
+  const [statusMsg, setStatusMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  const loadAccountAndEmails = async (folder: FolderType) => {
+    setLoading(true);
+    try {
+      const [acc, list] = await Promise.all([getMyEmailAccount(), listMyEmails(folder)]);
+      setAccount(acc);
+      if (acc) {
+        setCfgEmail(acc.email || '');
+        setCfgName(acc.display_name || '');
+        setCfgPassword(acc.app_password || '');
+      }
+      setEmails(list);
+      setSelectedEmail(list[0] || null);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadAccountAndEmails(activeFolder);
+  }, [activeFolder]);
+
+  const filteredEmails = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return emails.filter((e) => {
+      if (filterUnread && e.is_read) return false;
+      if (!q) return true;
+      return (
+        e.subject?.toLowerCase().includes(q) ||
+        e.from_email?.toLowerCase().includes(q) ||
+        e.to_emails?.some((t) => t.toLowerCase().includes(q)) ||
+        e.body_text?.toLowerCase().includes(q)
+      );
+    });
+  }, [emails, searchQuery, filterUnread]);
+
+  const handleSyncInbox = async () => {
+    if (!account) {
+      setStatusMsg({ type: 'err', text: 'Vui lòng cấu hình Gmail trước khi đồng bộ.' });
+      setIsSettingsOpen(true);
+      return;
+    }
+    setSyncing(true);
+    const res = await syncMyInbox(25);
+    setSyncing(false);
+    if (!res.success) {
+      alert(res.error || 'Đồng bộ hộp thư thất bại.');
+      return;
+    }
+    await loadAccountAndEmails(activeFolder);
+  };
+
+  const handleSelectEmail = async (em: EmailRecord) => {
+    setSelectedEmail(em);
+    if (!em.is_read) {
+      setEmails((prev) => prev.map((item) => (item.id === em.id ? { ...item, is_read: true } : item)));
+      await markEmailAsRead(em.id, true);
+    }
+  };
+
+  const openReply = (em: EmailRecord, replyAll = false) => {
+    const replyTo = em.from_email === account?.email ? em.to_emails : [em.from_email];
+    setToInput(replyTo.join(', '));
+    if (replyAll && em.cc_emails?.length) {
+      setCcInput(em.cc_emails.filter((c) => c !== account?.email).join(', '));
+      setShowCcBcc(true);
+    } else {
+      setCcInput('');
+      setShowCcBcc(false);
+    }
+    setBccInput('');
+    setSubjectInput(em.subject?.toLowerCase().startsWith('re:') ? em.subject : `Re: ${em.subject || ''}`);
+    setBodyInput(`\n\n--- Thư gốc từ ${em.from_name || em.from_email} (${new Date(em.sent_at).toLocaleString('vi-VN')}) ---\n${em.body_text || ''}`);
+    setIsComposeOpen(true);
+  };
+
+  const openForward = (em: EmailRecord) => {
+    setToInput('');
+    setCcInput('');
+    setBccInput('');
+    setShowCcBcc(false);
+    setSubjectInput(em.subject?.toLowerCase().startsWith('fwd:') ? em.subject : `Fwd: ${em.subject || ''}`);
+    setBodyInput(`\n\n--- Thư chuyển tiếp từ ${em.from_name || em.from_email} (${new Date(em.sent_at).toLocaleString('vi-VN')}) ---\n${em.body_text || ''}`);
+    setIsComposeOpen(true);
+  };
+
+  const handleTestConnection = async () => {
+    if (!cfgEmail.trim() || !cfgPassword.trim()) {
+      setStatusMsg({ type: 'err', text: 'Vui lòng nhập Email và Mật khẩu ứng dụng (App Password).' });
+      return;
+    }
+    setTesting(true);
+    setStatusMsg(null);
+    const res = await testEmailConnection({ email: cfgEmail, appPassword: cfgPassword });
+    setTesting(false);
+    setStatusMsg({ type: res.success ? 'ok' : 'err', text: res.message });
+  };
+
+  const handleSaveConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!cfgEmail.trim() || !cfgPassword.trim()) {
+      setStatusMsg({ type: 'err', text: 'Vui lòng nhập đầy đủ Email và Mật khẩu ứng dụng.' });
+      return;
+    }
+    setSavingCfg(true);
+    setStatusMsg(null);
+    const { data, error } = await saveMyEmailAccount({
+      email: cfgEmail,
+      display_name: cfgName,
+      app_password: cfgPassword,
+    });
+    setSavingCfg(false);
+    if (error) {
+      setStatusMsg({ type: 'err', text: error });
+      return;
+    }
+    setAccount(data);
+    setStatusMsg({ type: 'ok', text: 'Đã lưu cấu hình Gmail thành công!' });
+    setTimeout(() => setIsSettingsOpen(false), 700);
+  };
+
+  const handleSendEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const toList = toInput.split(',').map((s) => s.trim()).filter(Boolean);
+    if (toList.length === 0) {
+      alert('Vui lòng nhập ít nhất 1 địa chỉ người nhận.');
+      return;
+    }
+    setSending(true);
+    const res = await sendEmailViaFunction({
+      to: toList,
+      cc: ccInput.split(',').map((s) => s.trim()).filter(Boolean),
+      bcc: bccInput.split(',').map((s) => s.trim()).filter(Boolean),
+      subject: subjectInput.trim(),
+      bodyText: bodyInput,
+      bodyHtml: bodyInput.replace(/\n/g, '<br/>'),
+    });
+    setSending(false);
+    if (!res.success) {
+      alert(res.error || 'Gửi email thất bại.');
+      return;
+    }
+    setIsComposeOpen(false);
+    setToInput('');
+    setCcInput('');
+    setBccInput('');
+    setSubjectInput('');
+    setBodyInput('');
+    setActiveFolder('sent');
+    await loadAccountAndEmails('sent');
+  };
+
+  return (
+    <div className="h-[calc(100vh-56px)] flex flex-col bg-slate-50 overflow-hidden">
+      {/* Top Bar */}
+      <div className="bg-white border-b border-slate-200 px-5 py-3 flex items-center justify-between gap-3 shrink-0">
+        <div className="flex items-center gap-2.5">
+          <div className="w-1 h-5 bg-[#002060] rounded" />
+          <h1 className="text-sm font-black text-slate-900 uppercase tracking-tight">HỘP THƯ EMAIL</h1>
+          <span className="text-xs text-slate-400">|</span>
+          <span className="text-xs text-slate-500 font-medium">
+            {account ? account.email : 'Chưa cấu hình tài khoản'}
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={syncing}
+            onClick={() => void handleSyncInbox()}
+            className="px-2.5 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded text-xs font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-50"
+          >
+            <span className={`material-symbols-outlined text-[15px] ${syncing ? 'animate-spin' : ''}`}>sync</span>
+            {syncing ? 'Đang đồng bộ...' : 'Đồng bộ hộp thư'}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setStatusMsg(null);
+              setIsSettingsOpen(true);
+            }}
+            className="px-2.5 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded text-xs font-semibold flex items-center gap-1 cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-[15px]">settings</span>
+            Cài đặt Gmail
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (!account) {
+                setStatusMsg({ type: 'err', text: 'Vui lòng cấu hình Gmail trước khi gửi thư.' });
+                setIsSettingsOpen(true);
+                return;
+              }
+              setIsComposeOpen(true);
+            }}
+            className="px-3 py-1.5 bg-[#002060] hover:bg-[#001744] text-white rounded text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs"
+          >
+            <span className="material-symbols-outlined text-[15px]">edit_square</span>
+            Soạn thư
+          </button>
+        </div>
+      </div>
+
+      {/* 3-Column Body */}
+      <div className="flex-1 flex min-h-0 overflow-hidden">
+        {/* Col 1: Folders */}
+        <div className="w-48 bg-white border-r border-slate-200 p-2.5 space-y-1 shrink-0">
+          {FOLDERS.map((f) => {
+            const active = activeFolder === f.key;
+            return (
+              <button
+                key={f.key}
+                type="button"
+                onClick={() => setActiveFolder(f.key)}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded text-xs font-semibold transition-colors cursor-pointer ${
+                  active ? 'bg-blue-50 text-[#002060] font-bold' : 'text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[17px]">{f.icon}</span>
+                <span>{f.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Col 2: Email List */}
+        <div className="w-80 bg-white border-r border-slate-200 flex flex-col min-h-0 shrink-0">
+          <div className="p-2.5 border-b border-slate-200 space-y-2">
+            <div className="relative">
+              <span className="material-symbols-outlined text-[16px] text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2">search</span>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Tìm tiêu đề, người nhận..."
+                className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded text-xs focus:outline-none focus:border-primary"
+              />
+            </div>
+            <div className="flex items-center gap-1.5 text-[11px]">
+              <button
+                type="button"
+                onClick={() => setFilterUnread(false)}
+                className={`px-2 py-0.5 rounded font-semibold cursor-pointer ${!filterUnread ? 'bg-blue-50 text-[#002060]' : 'text-slate-500 hover:bg-slate-100'}`}
+              >
+                Tất cả
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilterUnread(true)}
+                className={`px-2 py-0.5 rounded font-semibold cursor-pointer ${filterUnread ? 'bg-blue-50 text-[#002060]' : 'text-slate-500 hover:bg-slate-100'}`}
+              >
+                Chưa đọc
+              </button>
+            </div>
+          </div>
+          <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
+            {loading && <div className="p-4 text-center text-xs text-slate-400">Đang tải...</div>}
+            {!loading && filteredEmails.length === 0 && (
+              <div className="p-6 text-center text-xs text-slate-400">Chưa có thư nào trong mục này.</div>
+            )}
+            {!loading &&
+              filteredEmails.map((em) => {
+                const isSel = selectedEmail?.id === em.id;
+                return (
+                  <div
+                    key={em.id}
+                    onClick={() => void handleSelectEmail(em)}
+                    className={`p-3 cursor-pointer transition-colors ${
+                      isSel ? 'bg-blue-50/70 border-l-2 border-l-[#002060]' : !em.is_read ? 'bg-blue-50/25 hover:bg-slate-50' : 'hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-0.5">
+                      <span className="text-xs font-bold text-slate-800 truncate">
+                        {activeFolder === 'sent' ? `Đến: ${em.to_emails.join(', ')}` : em.from_name || em.from_email}
+                      </span>
+                      <span className="text-[10px] text-slate-400 shrink-0">
+                        {new Date(em.sent_at).toLocaleDateString('vi-VN')}
+                      </span>
+                    </div>
+                    <div className="text-xs font-semibold text-slate-700 truncate">{em.subject || '(Không có tiêu đề)'}</div>
+                    <div className="text-[11px] text-slate-400 truncate mt-0.5">{em.body_text}</div>
+                  </div>
+                );
+              })}
+          </div>
+        </div>
+
+        {/* Col 3: Detail */}
+        <div className="flex-1 bg-white flex flex-col min-w-0 overflow-y-auto p-5">
+          {!selectedEmail ? (
+            <div className="flex-1 flex flex-col items-center justify-center text-slate-400 text-xs">
+              <span className="material-symbols-outlined text-[40px] mb-2 text-slate-300">mark_email_read</span>
+              Chọn một thư để xem nội dung chi tiết
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="border-b border-slate-200 pb-3">
+                <div className="flex items-start justify-between gap-3">
+                  <h2 className="text-base font-bold text-slate-900">{selectedEmail.subject || '(Không có tiêu đề)'}</h2>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => openReply(selectedEmail, false)}
+                      className="px-2.5 py-1 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-[14px]">reply</span>
+                      Trả lời
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openReply(selectedEmail, true)}
+                      className="px-2.5 py-1 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-[14px]">reply_all</span>
+                      Trả lời tất cả
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openForward(selectedEmail)}
+                      className="px-2.5 py-1 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-[14px]">forward</span>
+                      Chuyển tiếp
+                    </button>
+                    {activeFolder !== 'trash' && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await moveEmailToFolder(selectedEmail.id, 'trash');
+                          await loadAccountAndEmails(activeFolder);
+                        }}
+                        className="px-2 py-1 bg-white border border-slate-200 hover:bg-red-50 hover:text-red-600 text-slate-500 rounded text-[11px] font-semibold flex items-center cursor-pointer"
+                        title="Chuyển vào thùng rác"
+                      >
+                        <span className="material-symbols-outlined text-[14px]">delete</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <div className="mt-2 text-xs text-slate-600 space-y-1">
+                  <div>
+                    <span className="font-semibold text-slate-800">Từ:</span> {selectedEmail.from_name ? `${selectedEmail.from_name} <${selectedEmail.from_email}>` : selectedEmail.from_email}
+                  </div>
+                  <div>
+                    <span className="font-semibold text-slate-800">Đến:</span> {selectedEmail.to_emails.join(', ')}
+                  </div>
+                  {selectedEmail.cc_emails?.length > 0 && (
+                    <div>
+                      <span className="font-semibold text-slate-800">CC:</span> {selectedEmail.cc_emails.join(', ')}
+                    </div>
+                  )}
+                  <div className="text-[11px] text-slate-400">
+                    {new Date(selectedEmail.sent_at).toLocaleString('vi-VN')}
+                  </div>
+                </div>
+              </div>
+              {selectedEmail.body_html ? (
+                <div
+                  className="text-xs text-slate-800 leading-relaxed prose prose-sm max-w-none"
+                  dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(selectedEmail.body_html) }}
+                />
+              ) : (
+                <div className="text-xs text-slate-800 leading-relaxed whitespace-pre-wrap">
+                  {selectedEmail.body_text}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Compose Modal */}
+      {isComposeOpen && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <form onSubmit={handleSendEmail} className="bg-white rounded-md shadow-xl w-full max-w-2xl overflow-hidden border border-slate-200">
+            <div className="px-5 py-3.5 bg-white border-b border-slate-200 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-1 h-4 bg-[#002060] rounded" />
+                <span className="text-xs font-black text-slate-900 uppercase tracking-wide">Soạn Email mới</span>
+              </div>
+              <button type="button" onClick={() => setIsComposeOpen(false)} className="text-slate-400 hover:text-slate-700 cursor-pointer">
+                <span className="material-symbols-outlined text-[18px]">close</span>
+              </button>
+            </div>
+            <div className="p-4 space-y-3 text-xs">
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="font-semibold text-slate-700">Người nhận (cách nhau bởi dấu phẩy) *</label>
+                  <button type="button" onClick={() => setShowCcBcc((v) => !v)} className="text-primary font-semibold hover:underline cursor-pointer">
+                    {showCcBcc ? 'Ẩn CC/BCC' : 'Thêm CC/BCC'}
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  required
+                  value={toInput}
+                  onChange={(e) => setToInput(e.target.value)}
+                  placeholder="vd: khachhang@gmail.com, doita@company.vn"
+                  className="w-full px-3 py-2 border border-slate-200 rounded focus:outline-none focus:border-primary"
+                />
+              </div>
+              {showCcBcc && (
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    value={ccInput}
+                    onChange={(e) => setCcInput(e.target.value)}
+                    placeholder="CC: ..."
+                    className="w-full px-3 py-2 border border-slate-200 rounded focus:outline-none focus:border-primary"
+                  />
+                  <input
+                    type="text"
+                    value={bccInput}
+                    onChange={(e) => setBccInput(e.target.value)}
+                    placeholder="BCC: ..."
+                    className="w-full px-3 py-2 border border-slate-200 rounded focus:outline-none focus:border-primary"
+                  />
+                </div>
+              )}
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Tiêu đề</label>
+                <input
+                  type="text"
+                  value={subjectInput}
+                  onChange={(e) => setSubjectInput(e.target.value)}
+                  placeholder="Nhập tiêu đề email..."
+                  className="w-full px-3 py-2 border border-slate-200 rounded focus:outline-none focus:border-primary"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Nội dung</label>
+                <textarea
+                  rows={8}
+                  value={bodyInput}
+                  onChange={(e) => setBodyInput(e.target.value)}
+                  placeholder="Nhập nội dung email..."
+                  className="w-full px-3 py-2 border border-slate-200 rounded focus:outline-none focus:border-primary resize-y"
+                />
+              </div>
+            </div>
+            <div className="px-4 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+              <button type="button" onClick={() => setIsComposeOpen(false)} className="px-3 py-1.5 border border-slate-200 rounded text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">
+                Hủy
+              </button>
+              <button type="submit" disabled={sending} className="px-4 py-1.5 bg-[#002060] text-white rounded text-xs font-bold hover:opacity-90 disabled:opacity-50 cursor-pointer flex items-center gap-1.5">
+                <span className="material-symbols-outlined text-[15px]">send</span>
+                {sending ? 'Đang gửi...' : 'Gửi Email'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Gmail Settings Modal */}
+      {isSettingsOpen && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <form onSubmit={handleSaveConfig} className="bg-white rounded-md shadow-xl w-full max-w-md overflow-hidden border border-slate-200">
+            <div className="px-5 py-3.5 bg-white border-b border-slate-200 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-1 h-4 bg-[#002060] rounded" />
+                <span className="text-xs font-black text-slate-900 uppercase tracking-wide">Cấu hình Gmail</span>
+              </div>
+              <button type="button" onClick={() => setIsSettingsOpen(false)} className="text-slate-400 hover:text-slate-700 cursor-pointer">
+                <span className="material-symbols-outlined text-[18px]">close</span>
+              </button>
+            </div>
+            <div className="p-4 space-y-3 text-xs">
+              <div className="p-2.5 bg-blue-50 border border-blue-200 rounded text-[11px] text-blue-900 leading-relaxed">
+                Sử dụng <strong>Mật khẩu ứng dụng (App Password)</strong> 16 ký tự của Google (bật Xác minh 2 bước → Tài khoản Google → Bảo mật → Mật khẩu ứng dụng).
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Địa chỉ Gmail *</label>
+                <input
+                  type="email"
+                  required
+                  value={cfgEmail}
+                  onChange={(e) => setCfgEmail(e.target.value)}
+                  placeholder="tenban@gmail.com"
+                  className="w-full px-3 py-2 border border-slate-200 rounded focus:outline-none focus:border-primary"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Tên hiển thị</label>
+                <input
+                  type="text"
+                  value={cfgName}
+                  onChange={(e) => setCfgName(e.target.value)}
+                  placeholder="Nguyễn Văn A - TITSMART"
+                  className="w-full px-3 py-2 border border-slate-200 rounded focus:outline-none focus:border-primary"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Mật khẩu ứng dụng (App Password) *</label>
+                <input
+                  type="password"
+                  required
+                  value={cfgPassword}
+                  onChange={(e) => setCfgPassword(e.target.value)}
+                  placeholder="xxxx xxxx xxxx xxxx"
+                  className="w-full px-3 py-2 border border-slate-200 rounded focus:outline-none focus:border-primary"
+                />
+              </div>
+              {statusMsg && (
+                <div className={`p-2 rounded text-[11px] font-semibold ${statusMsg.type === 'ok' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200'}`}>
+                  {statusMsg.text}
+                </div>
+              )}
+            </div>
+            <div className="px-4 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+              <button
+                type="button"
+                disabled={testing}
+                onClick={handleTestConnection}
+                className="px-3 py-1.5 bg-white border border-slate-300 rounded text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50 cursor-pointer"
+              >
+                {testing ? 'Đang kiểm tra...' : 'Kiểm tra kết nối'}
+              </button>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setIsSettingsOpen(false)} className="px-3 py-1.5 border border-slate-200 rounded text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">
+                  Đóng
+                </button>
+                <button type="submit" disabled={savingCfg} className="px-4 py-1.5 bg-[#002060] text-white rounded text-xs font-bold hover:opacity-90 disabled:opacity-50 cursor-pointer">
+                  {savingCfg ? 'Đang lưu...' : 'Lưu cấu hình'}
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+};
