@@ -946,3 +946,14 @@ button, a, input, select, textarea, [role="button"] {
 .fixed .bg-white.border.rounded-lg {
   border-radius: 0.5rem !important;
 }
+
+/* Ẩn thanh cuộn ngang trên toàn hệ thống (đã hỗ trợ giữ chuột trái kéo ngang) */
+html body *::-webkit-scrollbar:horizontal,
+.always-visible-scrollbar::-webkit-scrollbar:horizontal,
+.custom-scrollbar::-webkit-scrollbar:horizontal {
+  height: 0 !important;
+  display: none !important;
+}
+.always-visible-scrollbar {
+  scrollbar-width: none !important;
+}

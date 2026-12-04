@@ -1,6 +1,7 @@
 
 
 import React, { useMemo, useState, useRef, useEffect } from 'react';
+import * as XLSX from 'xlsx';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { useRealtimeStore } from '../services/realtimeStore';
@@ -195,6 +196,7 @@ export const ProjectManagementPage: React.FC = () => {
   const [projectToDelete, setProjectToDelete] = useState<Project | null>(null);
   const [projectToEdit, setProjectToEdit] = useState<Project | null>(null);
   const [notifOpenProjectId, setNotifOpenProjectId] = useState<string | null>(null);
+  const lastNotifProjectRef = useRef<any>(null);
   const suppressProjectCardNavigationRef = useRef(false);
   const [priorityFilter, setPriorityFilter] = useState<'all' | ProjectPriority>('all');
   const [newProjPriority, setNewProjPriority] = useState<ProjectPriority>('normal');
@@ -3002,7 +3004,7 @@ export const ProjectManagementPage: React.FC = () => {
         </form>
       </Modal>
 
-      <Modal isOpen={isNewProjectModalOpen} onClose={() => setIsNewProjectModalOpen(false)} title={TEXT.importProjectTitle}>
+      <Modal isOpen={isNewProjectModalOpen} onClose={() => setIsNewProjectModalOpen(false)} title={TEXT.importProjectTitle} size="xl">
         <form onSubmit={async (e) => { e.preventDefault(); if (loading || isSubmittingRef.current) return; isSubmittingRef.current = true; setLoading(true); try { await handleCreateProject(e); } finally { isSubmittingRef.current = false; setLoading(false); } }} className="space-y-4">
           <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-3">
             <OcrUploadPanel onExtracted={applyImportedProject} />
@@ -3215,6 +3217,37 @@ export const ProjectManagementPage: React.FC = () => {
               ))}
             </div>
           </div>
+          <div className="flex items-center justify-between p-2.5 bg-blue-50/70 border border-blue-200 rounded-lg text-xs text-slate-700">
+            <span>Nên dùng <strong>Mẫu phụ lục chuẩn</strong> để hệ thống bóc tách đúng 100% đầu mục.</span>
+            <button
+              type="button"
+              onClick={() => {
+                const rows = [
+                  ['PHỤ LỤC 01: BẢNG CHI TIẾT GIÁ TRỊ HỢP ĐỒNG'],
+                  ['Công trình: [Nhập tên dự án]'],
+                  ['Hạng mục: [Nhập tên hạng mục]'],
+                  ['Chủ đầu tư: [Nhập tên chủ đầu tư]'],
+                  ['(Đính kèm theo Hợp đồng số: ...)'],
+                  [],
+                  ['Stt', 'Mô tả công việc mời thầu', 'Khối lượng', 'Đơn vị tính', 'Mã hiệu', 'Nguồn sản xuất', 'Đơn giá', 'Thành tiền trước thuế VAT', 'Thuế VAT (%)', 'Tiền thuế VAT', 'Tổng tiền', 'Ghi chú'],
+                  ['A', 'PHẦN A: HỆ THỐNG PCCC & CUNG CẤP VẬT TƯ (Đầu mục cấp 1: A, B, C... để trống KL/Đơn giá)', '', '', '', '', '', '', '', '', '', 'Đầu mục cấp 1'],
+                  ['A.1', 'Nhóm thiết bị bơm chữa cháy (Đầu mục cấp 2: A.1, A.2... để trống KL/Đơn giá)', '', '', '', '', '', '', '', '', '', 'Đầu mục cấp 2'],
+                  ['A.1.1', 'Máy bơm diesel, Q=54m3/h; H=30mH2O', 1, 'cái', '', '', 76312963, 76312963, 8, 6105037, 82418000, 'Đầu mục con (A.1.1...) có đủ KL & ĐVT'],
+                  ['A.1.2', 'Cáp điện DC 1x4mm2', 100, 'm', '', '', 25000, 2500000, 10, 250000, 2750000, ''],
+                  ['B', 'PHẦN B: THI CÔNG LẮP ĐẶT', '', '', '', '', '', '', '', '', '', 'Đầu mục cấp 1'],
+                  ['B.1', 'Hệ thống tiếp địa', '', '', '', '', '', '', '', '', '', 'Đầu mục cấp 2'],
+                  ['B.1.1', 'Lắp đặt hệ thống tiếp địa', 1, 'hệ', '', '', 12000000, 12000000, 10, 1200000, 13200000, ''],
+                ];
+                const ws = XLSX.utils.aoa_to_sheet(rows);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'PhuLucDuAn');
+                XLSX.writeFile(wb, 'Mau_Phu_Luc_Du_An_TITSMART.xlsx');
+              }}
+              className="px-2.5 py-1 bg-white border border-blue-300 text-[#002060] rounded hover:bg-blue-100 text-[11px] font-bold cursor-pointer shrink-0"
+            >
+              Tải mẫu chuẩn (.xlsx)
+            </button>
+          </div>
           {pendingProjectTasks.length > 0 && (
             <div className="flex items-center justify-between p-2.5 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800 font-semibold">
               <span>Hệ thống đã đọc {pendingProjectTasks.length} công việc từ file đính kèm.</span>
@@ -3234,13 +3267,14 @@ export const ProjectManagementPage: React.FC = () => {
 
       {(() => {
         const notifProj = notifOpenProjectId ? projects.find(p => p.id === notifOpenProjectId) : null;
-        if (!notifProj) return null;
+        if (notifProj) lastNotifProjectRef.current = notifProj;
+        const targetProj = notifProj || lastNotifProjectRef.current;
         return (
           <AuditInfoCell
-            updatedBy={notifProj.updatedBy}
-            updatedAt={notifProj.updatedAt}
-            projectCode={notifProj.code}
-            forceOpen={true}
+            updatedBy={targetProj?.updatedBy}
+            updatedAt={targetProj?.updatedAt}
+            projectCode={targetProj?.code}
+            forceOpen={Boolean(notifProj)}
             onForceOpenHandled={() => setNotifOpenProjectId(null)}
             hideTrigger
           />

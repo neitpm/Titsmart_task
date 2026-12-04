@@ -1939,9 +1939,9 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                   >
                     <span className="material-symbols-outlined text-[15px] text-amber-600">receipt_long</span>
                     <span className="hidden sm:inline">Duyệt mua hàng</span>
-                    {purchaseRequests.filter(r => (!projectCode || r.projectCode === projectCode) && (r.status === 'PENDING_CHECK' || r.status === 'CHECKED_WAITING_APPROVAL')).length > 0 && (
+                    {purchaseRequests.filter(r => (!selectedProject || r.projectCode === selectedProject) && (r.status === 'PENDING_CHECK' || r.status === 'CHECKED_WAITING_APPROVAL')).length > 0 && (
                       <span className="w-4 h-4 rounded-full bg-amber-600 text-white text-[10px] flex items-center justify-center font-bold">
-                        {purchaseRequests.filter(r => (!projectCode || r.projectCode === projectCode) && (r.status === 'PENDING_CHECK' || r.status === 'CHECKED_WAITING_APPROVAL')).length}
+                        {purchaseRequests.filter(r => (!selectedProject || r.projectCode === selectedProject) && (r.status === 'PENDING_CHECK' || r.status === 'CHECKED_WAITING_APPROVAL')).length}
                       </span>
                     )}
                   </button>
@@ -3341,7 +3341,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
         <PurchaseRequestListModal
           isOpen={isPurchaseRequestListModalOpen}
           onClose={() => setIsPurchaseRequestListModalOpen(false)}
-          requests={projectCode ? purchaseRequests.filter(r => r.projectCode === projectCode) : purchaseRequests}
+          requests={selectedProject ? purchaseRequests.filter(r => r.projectCode === selectedProject) : purchaseRequests}
           currentUser={user}
           loading={loadingPurchaseRequests}
           onRefresh={fetchPurchaseRequests}

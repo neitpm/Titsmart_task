@@ -799,8 +799,18 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
 if (typeof window !== 'undefined') {
   try {
     supabase.auth.onAuthStateChange(async (event, session) => {
-      // Khi nhận thông báo SIGNED_OUT hoặc khi token refresh thất bại mà không có session
+      // Tránh đá người dùng ra ngoài khi rớt mạng tạm thời hoặc máy vừa wake-up
       if (event === 'SIGNED_OUT') {
+        if (typeof navigator !== 'undefined' && !navigator.onLine) {
+          console.warn('[Supabase Auth] Bỏ qua SIGNED_OUT khi đang mất mạng.');
+          return;
+        }
+        // Kiểm tra lại session sau 1.5s để chắc chắn không phải lỗi mạng/refresh tạm thời
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        const { data } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }));
+        if (data?.session) {
+          return;
+        }
         const currentUser = useAuthStore.getState().user;
         if (currentUser) {
           saveSession(null);
@@ -813,19 +823,9 @@ if (typeof window !== 'undefined') {
             }
           }
         }
-      } else if (event === 'TOKEN_REFRESHED') {
-        if (!session) {
-          // Token refreshed failed / không còn session
-          console.warn('[Supabase Auth] TOKEN_REFRESHED event without valid session. Logging out.');
-          await useAuthStore.getState().logout();
-          if (window.location.pathname !== '/login' && !window.location.hash.startsWith('#/login')) {
-            if (window.location.protocol === 'file:') {
-              window.location.hash = '#/login?reason=token_refresh_failed';
-            } else {
-              window.location.href = '/login?reason=token_refresh_failed';
-            }
-          }
-        }
+      } else if (event === 'TOKEN_REFRESHED' && !session) {
+        // Không tự động đá ra khi refresh token lỗi tạm thời
+        console.warn('[Supabase Auth] TOKEN_REFRESHED without session — keeping local session.');
       }
     });
   } catch (authListenerErr) {
