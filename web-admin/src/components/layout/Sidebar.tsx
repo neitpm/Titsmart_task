@@ -476,13 +476,23 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
 
     const attendanceSubItems = [
       {
-        label: 'Chấm công',
-        path: '/attendance?tab=attendance',
-        icon: 'fingerprint',
+        label: 'Bảng chấm công',
+        path: '/attendance?tab=attendance&sub=timesheet',
+        icon: 'calendar_month',
         isActive: (pathname: string, search: string) => {
           const sp = new URLSearchParams(search);
           const tab = sp.get('tab');
-          return pathname === '/attendance' && (tab === 'attendance' || tab === 'payroll' || tab === 'salary' || !tab);
+          const sub = sp.get('sub');
+          return pathname === '/attendance' && (tab === 'attendance' || tab === 'payroll' || tab === 'salary' || !tab) && sub !== 'logs';
+        }
+      },
+      {
+        label: 'Nhật ký vào/ra',
+        path: '/attendance?tab=attendance&sub=logs',
+        icon: 'fingerprint',
+        isActive: (pathname: string, search: string) => {
+          const sp = new URLSearchParams(search);
+          return pathname === '/attendance' && sp.get('tab') === 'attendance' && sp.get('sub') === 'logs';
         }
       },
       {

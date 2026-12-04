@@ -1890,17 +1890,6 @@ export const AttendancePage: React.FC = () => {
             <h1 className="text-sm md:text-base font-bold text-slate-700 shrink-0">
               {mainTab === 'attendance' ? (attendanceSubTab === 'timesheet' ? 'Bảng chấm công' : 'Nhật ký vào/ra') : mainTab === 'leave' ? 'Xin nghỉ' : mainTab === 'payroll' ? 'Bảng lương' : 'Bù công'}
             </h1>
-            {mainTab === 'attendance' && (
-              <CustomSelect
-                value={attendanceSubTab}
-                onChange={(e) => setAttendanceSubTab(e.target.value as 'timesheet' | 'logs')}
-                className="h-[34px] min-w-[165px] rounded-md border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700 shadow-2xs outline-none focus:border-primary ml-2"
-                title="Chọn chế độ xem chấm công"
-              >
-                <option value="timesheet">Bảng chấm công</option>
-                <option value="logs">Nhật ký vào/ra</option>
-              </CustomSelect>
-            )}
           </div>
 
           {/* Desktop-only Right controls (My/All switcher + Action Button) pushed to far right */}
@@ -2247,7 +2236,12 @@ export const AttendancePage: React.FC = () => {
                 label: 'Tổng lượt chấm công',
                 value: periodLogs.length,
                 subValue: 'lượt ghi nhận',
-                onClick: () => setMainTab('attendance'),
+                onClick: () => {
+                  if (overviewDateFrom) setFilterDateFrom(overviewDateFrom);
+                  if (overviewDateTo) setFilterDateTo(overviewDateTo);
+                  setAttendanceSubTab('logs');
+                  setMainTab('attendance');
+                },
                 tone: 'primary',
               },
               {

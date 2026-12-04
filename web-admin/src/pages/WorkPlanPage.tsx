@@ -1518,7 +1518,7 @@ export const WorkPlanPage: React.FC = () => {
                           <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
                             <span className="truncate flex items-center gap-1">
                               <span className="material-symbols-outlined text-[13px] text-slate-400">person</span>
-                              {task.assignedEngineerName || 'Chưa giao'}
+                              {task.assignedEngineerName ? String(task.assignedEngineerName).split('|')[0] : 'Chưa giao'}
                             </span>
                             <button
                               type="button"
@@ -1666,10 +1666,10 @@ export const WorkPlanPage: React.FC = () => {
 
                           {/* Meta & Assignee */}
                           <div className="flex items-center gap-4 text-xs text-slate-500 shrink-0 self-end sm:self-center">
-                            <div className="text-right">
+                            <div className="text-right max-w-[240px]">
                               <div className="font-bold text-slate-700 flex items-center gap-1 justify-end">
-                                <span className="material-symbols-outlined text-sm text-slate-400">person</span>
-                                <span>{task.assignedEngineerName || 'Chưa phân công'}</span>
+                                <span className="material-symbols-outlined text-sm text-slate-400 shrink-0">person</span>
+                                <span className="truncate">{task.assignedEngineerName ? String(task.assignedEngineerName).split('|')[0] : 'Chưa phân công'}</span>
                               </div>
                               <div className="text-[11px] text-slate-400 flex items-center gap-1 justify-end mt-0.5">
                                 <span className="material-symbols-outlined text-xs">event</span>
@@ -1871,40 +1871,65 @@ export const WorkPlanPage: React.FC = () => {
               </button>
             </div>
 
-            <div className="space-y-1.5 max-h-[400px] overflow-y-auto">
-              {filteredTasks
-                .filter((t) => t.dueYMD === dayDetailModalDate || t.startYMD === dayDetailModalDate)
-                .map((task) => (
-                  <div
-                    key={task.id}
-                    onClick={() => {
-                      setDayDetailModalDate(null);
-                      setSelectedTaskDetail(task);
-                    }}
-                    className="p-2.5 rounded-md border border-slate-200 hover:border-primary/50 transition-all flex items-center justify-between gap-2 cursor-pointer bg-white"
-                  >
-                    <div className="flex-1 min-w-0">
-                      <div className="text-xs font-bold text-slate-800 truncate">{task.name}</div>
-                      <div className="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5 flex-wrap">
-                        <span className="truncate">{task.projectName || task.projectCode || 'Kế hoạch chung'}</span>
-                        <span>•</span>
-                        <span>{task.assignedEngineerName ? String(task.assignedEngineerName).split('|')[0] : 'Chưa giao'}</span>
-                        {task.dueDate && (
-                          <>
-                            <span>•</span>
-                            <span className="text-slate-600 font-medium">Hạn: {formatDateVN(task.dueDate)}</span>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${task.isDone ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-blue-700'}`}>
-                        {task.isDone ? 'Hoàn thành' : (task.status || 'Đang làm')}
+            <div className="space-y-3 max-h-[440px] overflow-y-auto pr-1 custom-scrollbar">
+              {(() => {
+                const dayTasks = filteredTasks.filter(
+                  (t) => t.dueYMD === dayDetailModalDate || t.startYMD === dayDetailModalDate
+                );
+                const grouped = dayTasks.reduce((acc, task) => {
+                  const projKey = task.projectName || task.projectCode || 'Kế hoạch chung';
+                  if (!acc[projKey]) acc[projKey] = [];
+                  acc[projKey].push(task);
+                  return acc;
+                }, {} as Record<string, typeof dayTasks>);
+
+                return Object.entries(grouped).map(([projName, projTasks]) => (
+                  <div key={projName} className="border border-slate-200 rounded-lg overflow-hidden bg-white">
+                    <div className="px-3 py-1.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold text-[#002060] truncate">{projName}</span>
+                      <span className="text-[10px] font-bold text-slate-500 bg-white border border-slate-200 px-1.5 py-0.5 rounded shrink-0">
+                        {projTasks.length} việc
                       </span>
-                      {getPriorityBadge(task.priority)}
+                    </div>
+                    <div className="divide-y divide-slate-100">
+                      {projTasks.map((task) => {
+                        const assigneeText = task.assignedEngineerName
+                          ? String(task.assignedEngineerName).split('|')[0]
+                          : 'Chưa giao';
+                        return (
+                          <div
+                            key={task.id}
+                            onClick={() => {
+                              setDayDetailModalDate(null);
+                              setSelectedTaskDetail(task);
+                            }}
+                            className="px-3 py-2 hover:bg-slate-50 transition-colors flex items-center justify-between gap-3 cursor-pointer"
+                          >
+                            <div className="flex-1 min-w-0">
+                              <div className="text-xs font-bold text-slate-800 truncate">{task.name}</div>
+                              <div className="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5 flex-wrap">
+                                <span className="truncate max-w-[320px]">{assigneeText}</span>
+                                {task.dueDate && (
+                                  <>
+                                    <span className="text-slate-300">•</span>
+                                    <span className="text-slate-600 font-medium shrink-0">Hạn: {formatDateVN(task.dueDate)}</span>
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${task.isDone ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-blue-700'}`}>
+                                {task.isDone ? 'Hoàn thành' : (task.status || 'Đang làm')}
+                              </span>
+                              {getPriorityBadge(task.priority)}
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
-                ))}
+                ));
+              })()}
             </div>
           </div>
         </Modal>
