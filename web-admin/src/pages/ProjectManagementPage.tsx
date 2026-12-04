@@ -700,7 +700,7 @@ export const ProjectManagementPage: React.FC = () => {
         const isRoman = romanRegex.test(sttVal);
         const isLetter = !isRoman && /^[A-Z]{1,2}$/i.test(sttVal);
         const isPart = sttVal.toUpperCase().startsWith('PHẦN') || item.name.toUpperCase().startsWith('PHẦN ');
-        const hasLetterMainSection = items.some((it) => {
+        const hasLetterMainSection = tasksWithIds.some((it) => {
           const s = (it.stt || '').trim();
           return (!romanRegex.test(s) && /^[A-Z]{1,2}$/i.test(s)) || s.toUpperCase().startsWith('PHẦN') || it.name.toUpperCase().startsWith('PHẦN ');
         });
@@ -1100,7 +1100,7 @@ export const ProjectManagementPage: React.FC = () => {
           const isRoman = romanRegex.test(sttVal);
           const isLetter = !isRoman && /^[A-Z]{1,2}$/i.test(sttVal);
           const isPart = sttVal.toUpperCase().startsWith('PHẦN') || item.name.toUpperCase().startsWith('PHẦN ');
-          const hasLetterMainSection = items.some((it) => {
+          const hasLetterMainSection = tasksWithIds.some((it) => {
             const s = (it.stt || '').trim();
             return (!romanRegex.test(s) && /^[A-Z]{1,2}$/i.test(s)) || s.toUpperCase().startsWith('PHẦN') || it.name.toUpperCase().startsWith('PHẦN ');
           });
