@@ -45,6 +45,8 @@ serve(async (req) => {
     let displayName = '';
     let resolvedAccountId = accountId;
 
+    let authType = 'app_password';
+    let oauthAccessToken = '';
     if (action === 'send' || (!accountEmail && accountId)) {
       const query = supabase.from('email_accounts').select('*').eq('user_id', user.id);
       if (accountId) {
@@ -65,16 +67,47 @@ serve(async (req) => {
       host = acc.smtp_host || 'smtp.gmail.com';
       port = Number(acc.smtp_port || 465);
       displayName = acc.display_name || '';
+      authType = acc.auth_type || 'app_password';
+      oauthAccessToken = acc.oauth_access_token || '';
+
+      if (authType === 'oauth' && acc.oauth_refresh_token && (!acc.oauth_expires_at || new Date(acc.oauth_expires_at).getTime() <= Date.now())) {
+        const clientId = Deno.env.get('GOOGLE_CLIENT_ID') ?? '';
+        const clientSecret = Deno.env.get('GOOGLE_CLIENT_SECRET') ?? '';
+        const refreshRes = await fetch('https://oauth2.googleapis.com/token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({
+            client_id: clientId,
+            client_secret: clientSecret,
+            refresh_token: acc.oauth_refresh_token,
+            grant_type: 'refresh_token',
+          }),
+        });
+        const refreshData = await refreshRes.json();
+        if (refreshRes.ok && refreshData.access_token) {
+          oauthAccessToken = refreshData.access_token;
+          await supabase.from('email_accounts').update({
+            oauth_access_token: oauthAccessToken,
+            oauth_expires_at: new Date(Date.now() + (Number(refreshData.expires_in || 3600) - 60) * 1000).toISOString(),
+          }).eq('id', acc.id);
+        }
+      }
     }
 
     const transporter = nodemailer.createTransport({
       host,
       port,
       secure: port === 465,
-      auth: {
-        user: String(accountEmail || '').trim(),
-        pass: String(accountPassword || '').replace(/\s+/g, ''),
-      },
+      auth: authType === 'oauth'
+        ? {
+            type: 'OAuth2',
+            user: String(accountEmail || '').trim(),
+            accessToken: oauthAccessToken,
+          }
+        : {
+            user: String(accountEmail || '').trim(),
+            pass: String(accountPassword || '').replace(/\s+/g, ''),
+          },
     });
 
     if (action === 'test') {

@@ -1,14 +1,19 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import DOMPurify from 'dompurify';
 import {
+  deleteEmailAccount,
+  disconnectMyEmailAccount,
   EmailAccount,
   EmailRecord,
-  getMyEmailAccount,
+  exchangeGmailOAuthCode,
+  getGmailOAuthUrl,
+  listMyEmailAccounts,
   listMyEmails,
   markEmailAsRead,
   moveEmailToFolder,
   saveMyEmailAccount,
   sendEmailViaFunction,
+  setActiveEmailAccount,
   syncMyInbox,
   testEmailConnection,
 } from '../services/emailService';
@@ -23,6 +28,7 @@ const FOLDERS: Array<{ key: FolderType; label: string; icon: string }> = [
 ];
 
 export const EmailPage: React.FC = () => {
+  const [accounts, setAccounts] = useState<EmailAccount[]>([]);
   const [account, setAccount] = useState<EmailAccount | null>(null);
   const [activeFolder, setActiveFolder] = useState<FolderType>('inbox');
   const [emails, setEmails] = useState<EmailRecord[]>([]);
@@ -54,13 +60,16 @@ export const EmailPage: React.FC = () => {
   const loadAccountAndEmails = async (folder: FolderType) => {
     setLoading(true);
     try {
-      const [acc, list] = await Promise.all([getMyEmailAccount(), listMyEmails(folder)]);
-      setAccount(acc);
-      if (acc) {
-        setCfgEmail(acc.email || '');
-        setCfgName(acc.display_name || '');
-        setCfgPassword(acc.app_password || '');
+      const accList = await listMyEmailAccounts();
+      setAccounts(accList);
+      const activeAcc = accList.find((a) => a.is_active) || accList[0] || null;
+      setAccount(activeAcc);
+      if (activeAcc) {
+        setCfgEmail(activeAcc.email || '');
+        setCfgName(activeAcc.display_name || '');
+        setCfgPassword(activeAcc.app_password || '');
       }
+      const list = await listMyEmails(folder, activeAcc?.id);
       setEmails(list);
       setSelectedEmail(list[0] || null);
     } finally {
@@ -69,6 +78,22 @@ export const EmailPage: React.FC = () => {
   };
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const oauthCode = params.get('code');
+    if (oauthCode) {
+      const redirectUri = `${window.location.origin}/email`;
+      window.history.replaceState({}, '', '/email');
+      void (async () => {
+        setLoading(true);
+        const res = await exchangeGmailOAuthCode(oauthCode, redirectUri);
+        if (res.error) {
+          setStatusMsg({ type: 'err', text: res.error });
+          setIsSettingsOpen(true);
+        }
+        await loadAccountAndEmails(activeFolder);
+      })();
+      return;
+    }
     void loadAccountAndEmails(activeFolder);
   }, [activeFolder]);
 
@@ -210,9 +235,56 @@ export const EmailPage: React.FC = () => {
           <div className="w-1 h-5 bg-[#002060] rounded" />
           <h1 className="text-sm font-black text-slate-900 uppercase tracking-tight">HỘP THƯ EMAIL</h1>
           <span className="text-xs text-slate-400">|</span>
-          <span className="text-xs text-slate-500 font-medium">
-            {account ? account.email : 'Chưa cấu hình tài khoản'}
-          </span>
+          {accounts.length > 0 ? (
+            <div className="flex items-center gap-1.5">
+              <select
+                value={account?.id || ''}
+                onChange={async (e) => {
+                  const nextId = e.target.value;
+                  if (!nextId) return;
+                  await setActiveEmailAccount(nextId);
+                  await loadAccountAndEmails(activeFolder);
+                }}
+                className="px-2 py-1 bg-slate-50 border border-slate-200 rounded text-xs font-semibold text-slate-700 focus:outline-none focus:border-primary cursor-pointer"
+              >
+                {accounts.map((acc) => (
+                  <option key={acc.id} value={acc.id}>
+                    {acc.email}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => {
+                  setCfgEmail('');
+                  setCfgName('');
+                  setCfgPassword('');
+                  setStatusMsg(null);
+                  setIsSettingsOpen(true);
+                }}
+                className="px-2 py-1 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded text-[11px] font-semibold cursor-pointer"
+                title="Thêm tài khoản Gmail mới"
+              >
+                + Thêm Gmail
+              </button>
+              {account && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!confirm(`Xóa tài khoản ${account.email} khỏi phần mềm?`)) return;
+                    await deleteEmailAccount(account.id);
+                    await loadAccountAndEmails(activeFolder);
+                  }}
+                  className="px-2 py-1 bg-white border border-slate-200 hover:bg-red-50 hover:text-red-600 text-slate-500 rounded text-[11px] font-semibold cursor-pointer"
+                  title="Xóa tài khoản đang chọn"
+                >
+                  Xóa
+                </button>
+              )}
+            </div>
+          ) : (
+            <span className="text-xs text-slate-500 font-medium">Chưa cấu hình tài khoản</span>
+          )}
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -517,8 +589,47 @@ export const EmailPage: React.FC = () => {
               </button>
             </div>
             <div className="p-4 space-y-3 text-xs">
-              <div className="p-2.5 bg-blue-50 border border-blue-200 rounded text-[11px] text-blue-900 leading-relaxed">
-                Sử dụng <strong>Mật khẩu ứng dụng (App Password)</strong> 16 ký tự của Google (bật Xác minh 2 bước → Tài khoản Google → Bảo mật → Mật khẩu ứng dụng).
+              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-slate-800">Kết nối nhanh bằng Google (OAuth 2.0)</span>
+                  {account && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await disconnectMyEmailAccount();
+                        setAccount(null);
+                        setCfgEmail('');
+                        setCfgName('');
+                        setCfgPassword('');
+                        setStatusMsg({ type: 'ok', text: 'Đã ngắt kết nối. Bạn có thể chọn hoặc nhập mail khác.' });
+                      }}
+                      className="text-[11px] font-semibold text-red-600 hover:underline cursor-pointer"
+                    >
+                      Ngắt kết nối / Đổi mail khác
+                    </button>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const redirectUri = `${window.location.origin}/email`;
+                    const res = await getGmailOAuthUrl(redirectUri);
+                    if (res.error || !res.url) {
+                      setStatusMsg({ type: 'err', text: res.error || 'Không tạo được link đăng nhập Google.' });
+                      return;
+                    }
+                    window.location.href = res.url;
+                  }}
+                  className="w-full py-2 px-3 bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 rounded font-bold flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[16px] text-[#002060]">login</span>
+                  Đăng nhập bằng Google (Không cần mật khẩu ứng dụng)
+                </button>
+              </div>
+              <div className="relative flex py-1 items-center">
+                <div className="flex-grow border-t border-slate-200" />
+                <span className="shrink mx-2 text-[10px] font-semibold text-slate-400 uppercase">Hoặc dùng App Password</span>
+                <div className="flex-grow border-t border-slate-200" />
               </div>
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">Địa chỉ Gmail *</label>

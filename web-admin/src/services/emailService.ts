@@ -37,6 +37,35 @@ export interface EmailRecord {
   sent_at: string;
 }
 
+export async function listMyEmailAccounts(): Promise<EmailAccount[]> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return [];
+  const { data, error } = await supabase
+    .from('email_accounts')
+    .select('*')
+    .eq('user_id', user.id)
+    .order('is_active', { ascending: false })
+    .order('created_at', { ascending: false });
+  if (error) {
+    console.error('listMyEmailAccounts error:', error);
+    return [];
+  }
+  return (data || []) as EmailAccount[];
+}
+
+export async function setActiveEmailAccount(accountId: string): Promise<void> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return;
+  await supabase.from('email_accounts').update({ is_active: false }).eq('user_id', user.id);
+  await supabase.from('email_accounts').update({ is_active: true }).eq('id', accountId).eq('user_id', user.id);
+}
+
+export async function deleteEmailAccount(accountId: string): Promise<void> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return;
+  await supabase.from('email_accounts').delete().eq('id', accountId).eq('user_id', user.id);
+}
+
 export async function getMyEmailAccount(): Promise<EmailAccount | null> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
@@ -137,16 +166,20 @@ export async function sendEmailViaFunction(params: {
   return { success: true, email: data?.email };
 }
 
-export async function listMyEmails(folder: EmailRecord['folder']): Promise<EmailRecord[]> {
+export async function listMyEmails(folder: EmailRecord['folder'], accountId?: string): Promise<EmailRecord[]> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return [];
-  const { data, error } = await supabase
+  let query = supabase
     .from('emails')
     .select('*')
     .eq('user_id', user.id)
     .eq('folder', folder)
     .order('sent_at', { ascending: false })
     .limit(100);
+  if (accountId) {
+    query = query.eq('account_id', accountId);
+  }
+  const { data, error } = await query;
   if (error) {
     console.error('listMyEmails error:', error);
     return [];
@@ -169,4 +202,40 @@ export async function markEmailAsRead(emailId: string, isRead = true): Promise<v
 
 export async function moveEmailToFolder(emailId: string, folder: EmailRecord['folder']): Promise<void> {
   await supabase.from('emails').update({ folder }).eq('id', emailId);
+}
+
+export async function getGmailOAuthUrl(redirectUri: string): Promise<{ url?: string; error?: string }> {
+  const { data, error } = await supabase.functions.invoke('gmail-oauth', {
+    body: { action: 'get_auth_url', redirectUri },
+  });
+  if (error) {
+    try {
+      const ctx = await (error as any).context?.json?.();
+      if (ctx?.error) return { error: ctx.error };
+    } catch {}
+    return { error: error.message };
+  }
+  if (data?.error) return { error: data.error };
+  return { url: data?.url };
+}
+
+export async function exchangeGmailOAuthCode(code: string, redirectUri: string): Promise<{ account?: EmailAccount; error?: string }> {
+  const { data, error } = await supabase.functions.invoke('gmail-oauth', {
+    body: { action: 'exchange_code', code, redirectUri },
+  });
+  if (error) {
+    try {
+      const ctx = await (error as any).context?.json?.();
+      if (ctx?.error) return { error: ctx.error };
+    } catch {}
+    return { error: error.message };
+  }
+  if (data?.error) return { error: data.error };
+  return { account: data?.account };
+}
+
+export async function disconnectMyEmailAccount(): Promise<void> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return;
+  await supabase.from('email_accounts').update({ is_active: false }).eq('user_id', user.id);
 }
