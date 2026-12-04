@@ -352,11 +352,12 @@ export const useDepartmentStore = create<DepartmentState>((set, get) => ({
         }
 
         // Cập nhật thông tin phòng ban trực tiếp vào bảng engineers
+        const isUuid = (v?: string) => Boolean(v && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v));
         const targetDeptCode = get().departments.find(d => d.id === params.toDepartmentId)?.code || '';
         const { error: engErr } = await supabase
           .from('engineers')
           .update({
-            department_id: params.toDepartmentId,
+            department_id: isUuid(params.toDepartmentId) ? params.toDepartmentId : null,
             department_code: targetDeptCode,
             department_name: params.toDepartmentName,
             updated_at: new Date().toISOString()
