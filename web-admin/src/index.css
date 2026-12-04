@@ -130,22 +130,43 @@
 
 .custom-scrollbar::-webkit-scrollbar {
   width: 6px;
-  height: 9px;
+  height: 6px;
 }
 .custom-scrollbar::-webkit-scrollbar:horizontal {
-  height: 9px !important;
+  height: 6px !important;
 }
 .custom-scrollbar::-webkit-scrollbar-track {
-  background: #f1f5f9;
-  border-radius: 9999px;
+  background: transparent;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #94a3b8;
+  background: #cbd5e1;
   border-radius: 9999px;
-  border: 1.5px solid #f1f5f9;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #0f294a;
+  background: #94a3b8;
+}
+
+/* Hide scrollbar utility */
+.no-scrollbar::-webkit-scrollbar {
+  display: none !important;
+}
+.no-scrollbar {
+  -ms-overflow-style: none !important;
+  scrollbar-width: none !important;
+}
+
+@media (max-width: 767px) {
+  /* On Mobile: Make horizontal scrollbars sleek and non-intrusive */
+  .custom-scrollbar::-webkit-scrollbar:horizontal {
+    height: 3px !important;
+  }
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent !important;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #cbd5e1 !important;
+    border-radius: 9999px !important;
+  }
 }
 
 /* ==========================================================================
@@ -909,3 +930,19 @@ button, a, input, select, textarea, [role="button"] {
   }
 }
 
+
+/* Làm vuông các card ở tất cả các tab (giữ nguyên bo góc cho modal) */
+.bg-white.border.rounded-xl,
+.bg-white.border.rounded-2xl,
+.bg-white.border.rounded-lg {
+  border-radius: 0 !important;
+}
+.fixed .bg-white.border.rounded-xl {
+  border-radius: 0.75rem !important;
+}
+.fixed .bg-white.border.rounded-2xl {
+  border-radius: 1rem !important;
+}
+.fixed .bg-white.border.rounded-lg {
+  border-radius: 0.5rem !important;
+}

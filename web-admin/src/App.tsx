@@ -72,6 +72,7 @@ export const App: React.FC = () => {
     let startX = 0;
     let startScrollLeft = 0;
     let hasMoved = false;
+    let suppressNextClick = false;
 
     const onMouseDown = (e: MouseEvent) => {
       if (e.button !== 0) return;
@@ -88,6 +89,7 @@ export const App: React.FC = () => {
           startX = e.pageX;
           startScrollLeft = el.scrollLeft;
           hasMoved = false;
+          suppressNextClick = false;
           break;
         }
         el = el.parentElement;
@@ -99,21 +101,39 @@ export const App: React.FC = () => {
       const dx = e.pageX - startX;
       if (!hasMoved && Math.abs(dx) < 5) return;
       hasMoved = true;
+      suppressNextClick = true;
+      document.body.style.userSelect = 'none';
+      window.getSelection()?.removeAllRanges();
       activeContainer.scrollLeft = startScrollLeft - dx;
     };
 
     const onMouseUp = () => {
       activeContainer = null;
       hasMoved = false;
+      document.body.style.userSelect = '';
+      if (suppressNextClick) {
+        setTimeout(() => {
+          suppressNextClick = false;
+        }, 50);
+      }
+    };
+
+    const onClickCapture = (e: MouseEvent) => {
+      if (!suppressNextClick) return;
+      suppressNextClick = false;
+      e.stopPropagation();
+      e.preventDefault();
     };
 
     document.addEventListener('mousedown', onMouseDown);
     window.addEventListener('mousemove', onMouseMove);
     window.addEventListener('mouseup', onMouseUp);
+    document.addEventListener('click', onClickCapture, true);
     return () => {
       document.removeEventListener('mousedown', onMouseDown);
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('mouseup', onMouseUp);
+      document.removeEventListener('click', onClickCapture, true);
     };
   }, []);
   const [loginStyle, setLoginStyle] = useState<'default' | 'variant'>(() => (localStorage.getItem('titsmart_login_style') as 'default' | 'variant') || 'default');

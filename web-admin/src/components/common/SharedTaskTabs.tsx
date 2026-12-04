@@ -29,7 +29,7 @@ export const SharedTaskTabs: React.FC<SharedTaskTabsProps> = ({
   const tabBtnClass = (active: boolean) =>
     `h-[44px] px-3.5 flex items-center justify-center text-xs transition-colors whitespace-nowrap cursor-pointer select-none relative ${
       active
-        ? 'text-[#0F172A] font-bold border-b-2 border-b-[#2563EB]'
+        ? 'text-[#00236F] font-bold border-b-2 border-b-[#00236F]'
         : 'text-[#64748B] font-medium hover:text-[#0F172A]'
     }`;
 

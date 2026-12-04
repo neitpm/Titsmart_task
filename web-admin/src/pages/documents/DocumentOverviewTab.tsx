@@ -189,11 +189,11 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
   const hasData = inputDocs.length > 0 || outputDocs.length > 0;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-0">
       {/* KHỐI 1: KPI CƠ BẢN ĐỐI CHIẾU NGHĨA VỤ TIỀN THỰC TẾ */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-0">
         {/* Phân hệ 1: Hồ sơ đầu vào */}
-        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+        <div className="bg-white border-b md:border-r border-slate-200 rounded-none p-4">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
             <div className="flex items-center gap-2">
               <span className="material-symbols-outlined text-rose-600 text-xl">upload_file</span>

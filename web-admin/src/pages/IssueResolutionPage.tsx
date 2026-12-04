@@ -191,7 +191,7 @@ export const IssueResolutionPage: React.FC = () => {
 
                 {/* Row 2: Location & ReportedBy */}
                 <div className="flex items-center justify-between text-[11px] text-slate-600 bg-slate-50 p-1.5 rounded-lg border border-slate-100 font-mono">
-                  <span>📍 {cleanText(issue.location) || 'Công trình'}</span>
+                  <span>{cleanText(issue.location) || 'Công trình'}</span>
                   <span>👤 {cleanText(issue.reportedBy) || 'Kỹ sư'}</span>
                 </div>
 

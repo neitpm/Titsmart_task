@@ -30,7 +30,7 @@ export const FormInput: React.FC<FormInputProps> = ({
         <input
           id={inputId}
           className={`h-[44px] w-full bg-white border ${
-            error ? 'border-[#DC2626]' : 'border-[#CBD5E1] focus:border-[#2563EB]'
+            error ? 'border-[#DC2626]' : 'border-[#CBD5E1] focus:border-[#00236F]'
           } rounded-[4px] px-3 text-[14px] font-normal text-[#1E293B] placeholder-[#94A3B8] focus:outline-none transition-colors ${
             iconRight ? 'pr-9' : ''
           } ${className}`}
@@ -76,7 +76,7 @@ export const FormTextarea: React.FC<FormTextareaProps> = ({
       <textarea
         id={textareaId}
         className={`min-h-[80px] w-full bg-white border ${
-          error ? 'border-[#DC2626]' : 'border-[#CBD5E1] focus:border-[#2563EB]'
+          error ? 'border-[#DC2626]' : 'border-[#CBD5E1] focus:border-[#00236F]'
         } rounded-[4px] p-3 text-[14px] font-normal text-[#1E293B] placeholder-[#94A3B8] focus:outline-none transition-colors ${className}`}
         {...props}
       />
@@ -99,7 +99,7 @@ export const FormButton: React.FC<FormButtonProps> = ({
   className = '',
   ...props
 }) => {
-  let variantClass = 'bg-[#2563EB] text-white hover:bg-[#1D4ED8]';
+  let variantClass = 'bg-[#00236F] text-white hover:bg-[#001850]';
   if (variant === 'secondary') {
     variantClass = 'bg-white border border-[#CBD5E1] text-[#0F172A] hover:bg-[#F8FAFC]';
   } else if (variant === 'danger') {

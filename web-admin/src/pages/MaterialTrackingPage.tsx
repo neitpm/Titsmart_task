@@ -1592,7 +1592,7 @@ export const MaterialTrackingPage: React.FC = () => {
         </>
       )}
 
-      {projectId && portalNode && createPortal(
+      {portalNode && createPortal(
         <div className="flex items-center gap-1.5 flex-nowrap">
           <input 
             type="file" 
@@ -1666,20 +1666,6 @@ export const MaterialTrackingPage: React.FC = () => {
           {/* Lọc chi tiết & Tìm kiếm & Thao tác trên cùng 1 hàng */}
           <div className="hidden md:flex min-h-[42px] px-3 md:px-4 bg-white border-b border-slate-200 items-center gap-2.5 overflow-x-auto custom-scrollbar justify-between">
             <div className="flex items-center gap-2 flex-wrap min-w-0">
-              {/* Ô tìm kiếm vật tư */}
-              <div className="relative w-48 lg:w-56 shrink-0">
-                <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">search</span>
-                <input
-                  type="text"
-                  placeholder="Tìm vật tư..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white transition-all h-8"
-                />
-              </div>
-
-              <div className="h-4 w-[1px] bg-slate-200 mx-0.5 shrink-0" />
-
               <div className="flex items-center gap-1.5 text-slate-500 font-bold text-xs whitespace-nowrap shrink-0">
                 <span className="material-symbols-outlined text-[16px]">filter_list</span>
                 Lọc chi tiết:
@@ -1755,21 +1741,17 @@ export const MaterialTrackingPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Các nút thao tác Nhập/Xuất File & Kho */}
-            {!projectId && (
-              <div className="flex items-center gap-1.5 shrink-0">
-                <ImportExportDropdown
-                  onExportExcel={handleExportExcel}
-                  onExportCsv={handleExportExcel}
-                  onExportPdf={() => window.print()}
-                  onExportWord={handleExportExcel}
-                />
-                <WarehouseActionDropdown
-                  onImportClick={() => handleOpenTransaction('IMPORT')}
-                  onExportClick={() => handleOpenTransaction('EXPORT')}
-                />
-              </div>
-            )}
+            {/* Ô tìm kiếm vật tư nằm góc phải */}
+            <div className="relative w-48 lg:w-56 shrink-0 ml-auto">
+              <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">search</span>
+              <input
+                type="text"
+                placeholder="Tìm vật tư..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white transition-all h-8"
+              />
+            </div>
           </div>
         </div>
 

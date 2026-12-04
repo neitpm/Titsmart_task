@@ -4,6 +4,7 @@ import { useDepartmentStore } from '../../services/departmentStore';
 import { Modal } from '../common/Modal';
 import { CustomSelect } from '../common/CustomSelect';
 import { ViewModeToolbar, resolveViewMode, AppViewMode } from '../common/ViewModeToolbar';
+import { useUIStore } from '../../services/uiStore';
 
 interface DepartmentManagementViewProps {
   engineers: Engineer[];
@@ -27,7 +28,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
   const [managerFilter, setManagerFilter] = useState<string>('ALL');
 
   // Chế độ xem: 4 tùy chọn theo đúng chuẩn TITSMART (Dạng thẻ, Thẻ thu gọn, Bảng gọn, Bảng chi tiết, Bảng Kanban)
-  const [viewMode, setViewMode] = useState<AppViewMode>('table');
+  const viewMode = useUIStore((s) => s.appViewMode);
 
   // Form modal state (Tạo mới / Chỉnh sửa phòng ban)
   const [editingDept, setEditingDept] = useState<Department | null>(null);
@@ -296,13 +297,6 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Combobox Chọn chế độ xem (Dạng thẻ, Thẻ thu gọn, Bảng gọn, Bảng chi tiết, Bảng Kanban) */}
-          <ViewModeToolbar
-            currentMode={viewMode}
-            onModeChange={setViewMode}
-            supportedModes={['grid', 'compact_grid', 'table', 'table_detailed', 'kanban']}
-          />
-
           <span className="text-slate-400 text-[11px] font-medium hidden md:inline">
             <strong>{filteredDepartments.length}</strong> / {departments.length} phòng
           </span>
@@ -318,8 +312,76 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
         </div>
       </div>
 
-      {/* NỘI DUNG HIỂN THỊ THEO 5 CHẾ ĐỘ XEM */}
-      <div className="flex-1 overflow-y-auto custom-scrollbar bg-slate-50/50 p-3">
+      {/* MOBILE CARD LIST VIEW (100% Width - Master Spec Redesign) */}
+      <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-2 space-y-2.5 custom-scrollbar">
+        {filteredDepartments.length === 0 ? (
+          <div className="py-12 text-center text-slate-400 italic bg-white rounded-xl border border-slate-200">
+            Không tìm thấy phòng ban nào phù hợp với bộ lọc
+          </div>
+        ) : (
+          filteredDepartments.map((dept) => {
+            const memberCount = departmentMemberCounts[dept.id] || 0;
+            const isUnassigned = dept.code === 'PB-UNASSIGNED';
+
+            return (
+              <div key={dept.id} className="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                    <div className="w-9 h-9 rounded-lg bg-blue-50 border border-blue-100 flex items-center justify-center text-primary shrink-0">
+                      <span className="material-symbols-outlined text-lg">corporate_fare</span>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <h4 className="text-xs font-bold text-slate-900 truncate">{dept.name}</h4>
+                      <span className="text-[10.5px] font-mono text-primary font-bold">{dept.code}</span>
+                    </div>
+                  </div>
+
+                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold border shrink-0 ${
+                    dept.status === 'ACTIVE'
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : 'bg-slate-100 text-slate-600 border-slate-200'
+                  }`}>
+                    {dept.status === 'ACTIVE' ? 'Hoạt động' : 'Ngừng dùng'}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between text-[11px] text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-100 font-mono">
+                  <span>👤 Trưởng phòng: <b className="text-slate-800">{dept.managerName || 'Chưa bổ nhiệm'}</b></span>
+                  <button
+                    type="button"
+                    onClick={() => setViewingMembersDept(dept)}
+                    className="text-primary font-bold hover:underline cursor-pointer"
+                  >
+                    {memberCount} nhân sự
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-1 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => handleOpenEdit(dept)}
+                    className="px-2.5 py-1 rounded bg-slate-100 text-slate-700 text-[11px] font-bold border border-slate-200 cursor-pointer"
+                  >
+                    Sửa
+                  </button>
+                  {!isUnassigned && (
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(dept)}
+                      className="px-2.5 py-1 rounded bg-rose-50 text-rose-700 text-[11px] font-bold border border-rose-200 cursor-pointer"
+                    >
+                      Xóa
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* DESKTOP VIEW MODES */}
+      <div className="hidden md:block flex-1 overflow-y-auto custom-scrollbar bg-slate-50/50">
         {filteredDepartments.length === 0 ? (
           <div className="py-16 text-center text-slate-400 italic bg-white rounded-xl border border-slate-200">
             Không tìm thấy phòng ban nào phù hợp với bộ lọc
@@ -455,7 +517,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
 
             {/* 3. BẢNG GỌN (TABLE) */}
             {viewMode === 'table' && (
-              <div className="overflow-x-auto bg-white rounded-xl border border-slate-200 shadow-2xs custom-scrollbar">
+              <div className="overflow-x-auto bg-white border-b border-slate-200 custom-scrollbar">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead className="bg-slate-100 border-b border-slate-200 font-bold text-slate-600 uppercase text-[11px] tracking-tight">
                     <tr>
@@ -522,7 +584,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
 
             {/* 4. BẢNG CHI TIẾT (TABLE_DETAILED) */}
             {viewMode === 'table_detailed' && (
-              <div className="overflow-x-auto bg-white rounded-xl border border-slate-200 shadow-2xs custom-scrollbar">
+              <div className="overflow-x-auto bg-white border-b border-slate-200 custom-scrollbar">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead className="bg-slate-100 border-b border-slate-200 font-bold text-slate-600 uppercase text-[11px] tracking-tight">
                     <tr>

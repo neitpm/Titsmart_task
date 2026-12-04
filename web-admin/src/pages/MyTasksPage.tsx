@@ -586,81 +586,37 @@ export const MyTasksPage: React.FC = () => {
       </div>
 
       {/* Sub-tab Filter Chips */}
-      <div className="bg-slate-50 border-b border-slate-200 px-3 md:px-6 py-2 flex items-center gap-1.5 overflow-x-auto custom-scrollbar shrink-0">
-        <button
-          type="button"
-          onClick={() => setStatusFilter('all')}
-          className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
-            statusFilter === 'all'
-              ? 'bg-slate-900 text-white shadow-2xs'
-              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-          }`}
-        >
-          <span>Tất cả</span>
-          <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${statusFilter === 'all' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'}`}>
-            {stats.all}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setStatusFilter('pending')}
-          className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
-            statusFilter === 'pending'
-              ? 'bg-slate-900 text-white shadow-2xs'
-              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-          }`}
-        >
-          <span>Chờ nhận</span>
-          <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${statusFilter === 'pending' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'}`}>
-            {stats.pending}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setStatusFilter('in_progress')}
-          className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
-            statusFilter === 'in_progress'
-              ? 'bg-slate-900 text-white shadow-2xs'
-              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-          }`}
-        >
-          <span>Đang làm</span>
-          <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${statusFilter === 'in_progress' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'}`}>
-            {stats.inProgress}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setStatusFilter('review')}
-          className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
-            statusFilter === 'review'
-              ? 'bg-slate-900 text-white shadow-2xs'
-              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-          }`}
-        >
-          <span>Chờ nghiệm thu</span>
-          <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${statusFilter === 'review' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'}`}>
-            {stats.review}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setStatusFilter('completed')}
-          className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
-            statusFilter === 'completed'
-              ? 'bg-slate-900 text-white shadow-2xs'
-              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-          }`}
-        >
-          <span>Hoàn thành</span>
-          <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${statusFilter === 'completed' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'}`}>
-            {stats.completed}
-          </span>
-        </button>
+      <div className="bg-slate-50 border-b border-slate-200 px-3 md:px-6 py-1.5 flex items-center gap-1.5 overflow-x-auto custom-scrollbar shrink-0">
+        <div className="inline-flex items-center bg-slate-200/70 p-0.5 rounded-lg gap-0.5 shrink-0">
+          {[
+            { key: 'all', label: 'Tất cả', count: stats.all },
+            { key: 'pending', label: 'Chờ nhận', count: stats.pending },
+            { key: 'in_progress', label: 'Đang làm', count: stats.inProgress },
+            { key: 'review', label: 'Chờ nghiệm thu', count: stats.review },
+            { key: 'completed', label: 'Hoàn thành', count: stats.completed },
+          ].map((tab) => {
+            const isActive = statusFilter === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setStatusFilter(tab.key as any)}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                  isActive
+                    ? 'bg-white text-[#002060] shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+                  isActive ? 'bg-[#002060]/10 text-[#002060]' : 'bg-slate-200/80 text-slate-600'
+                }`}>
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
 
         {stats.overdue > 0 && (
           <button

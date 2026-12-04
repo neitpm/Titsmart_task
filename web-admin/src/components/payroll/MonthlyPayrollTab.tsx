@@ -362,7 +362,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                   <button
                     type="button"
                     onClick={() => setSigningItem(myPayrollItem)}
-                    className="flex items-center gap-1.5 px-3.5 py-1.5 bg-primary hover:bg-blue-800 text-white rounded text-xs font-bold shadow-2xs transition cursor-pointer active:scale-95"
+                    className="flex items-center gap-1.5 px-3 h-8 bg-[#00236F] hover:bg-blue-800 text-white rounded-lg text-xs font-bold shadow-2xs transition cursor-pointer active:scale-95"
                     title="Ký xác nhận"
                   >
                     <span className="material-symbols-outlined text-[16px]">draw</span>

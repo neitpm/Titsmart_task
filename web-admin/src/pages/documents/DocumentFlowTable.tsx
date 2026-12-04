@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { DocumentTrack } from '@/types';
 import {
   DocumentFlow,
@@ -30,6 +30,7 @@ interface DocumentFlowTableProps {
   onExportExcel: () => void;
   isAllowedToManage: boolean;
   onClassify?: (doc: DocumentTrack, targetFlow: 'input' | 'output') => void;
+  onSummaryChange?: (summary: { totalValue: number; totalPaid: number; totalRemain: number; overdueCount: number; warningCount: number }) => void;
 }
 
 export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
@@ -42,7 +43,8 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
   onOpenNew,
   onExportExcel,
   isAllowedToManage,
-  onClassify
+  onClassify,
+  onSummaryChange
 }) => {
   const isUnclassified = flow === 'unclassified';
   const appViewMode = useUIStore(s => s.appViewMode);
@@ -299,28 +301,13 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
     return filters;
   }, [isUnclassified, subTypeOptions, statusOptions, filterSubType, filterStatus, filterDueCategory, partnerOptions, filterPartner, filterHasFiles, creatorOptions, filterCreator]);
 
+  useEffect(() => {
+    onSummaryChange?.(stats);
+  }, [stats.totalValue, stats.totalPaid, stats.totalRemain, stats.overdueCount, stats.warningCount, onSummaryChange]);
+
   return (
     <div className="flex flex-col h-full w-full">
       {/* Toolbar chuẩn hóa theo phong cách toàn hệ thống */}
-      {/* Tóm tắt cảnh báo hạn & tổng tiền nằm gọn phía trên thanh lọc */}
-      <div className="px-3 py-1.5 bg-slate-50 border-b border-slate-200 flex items-center justify-end gap-2.5 text-xs text-slate-600 font-medium whitespace-nowrap flex-wrap">
-        {stats.overdueCount > 0 && (
-          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 whitespace-nowrap shrink-0">
-            🔴 {stats.overdueCount} quá hạn
-          </span>
-        )}
-        {stats.warningCount > 0 && (
-          <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 whitespace-nowrap shrink-0">
-            🔔 {stats.warningCount} sắp đến hạn
-          </span>
-        )}
-        <div className="flex items-center gap-2 whitespace-nowrap shrink-0">
-          <span>Tổng: <b className="text-slate-900 font-mono">{formatCurrency(stats.totalValue)}</b></span>
-          {!isUnclassified && <span>| {paidHeader}: <b className="text-emerald-700 font-mono">{formatCurrency(stats.totalPaid)}</b></span>}
-          {!isUnclassified && <span>| {remainHeader}: <b className="text-amber-700 font-mono">{formatCurrency(stats.totalRemain)}</b></span>}
-        </div>
-      </div>
-
       <StandardFilterToolbar
         totalCount={filteredDocs.length}
         totalCountLabel="hồ sơ"
@@ -510,11 +497,11 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
               ))}
             </div>
           ) : (
-          <table className="w-full text-xs text-left border-collapse min-w-[1300px]">
-            <thead className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 uppercase text-[11px]">
+          <table className="w-full text-xs text-left border-collapse min-w-[2100px]">
+            <thead className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 uppercase text-[11px] whitespace-nowrap">
               <tr>
                 <th style={{ width: colWidths.col_stt }} className="p-2.5 text-center relative">
-                  #
+                  STT
                   <ColumnResizeHandle colKey="col_stt" onResizeStart={startResize} />
                 </th>
                 <th style={{ width: colWidths.col_code }} className="p-2.5 relative">

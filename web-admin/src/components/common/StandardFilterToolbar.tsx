@@ -73,15 +73,15 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
 
   return (
     <div
-      className={`bg-white border-b border-slate-200 px-3 py-2 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2 text-xs select-none ${className}`}
+      className={`bg-white border-b border-slate-200 px-2 py-1.5 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-1.5 text-xs select-none ${className}`}
     >
-      {/* KHU VỰC BÊN TRÁI: CÁC BỘ LỌC NGHIỆP VỤ & NGÀY THÁNG (CÓ THANH CUỘN NGANG VỚI TAY KÉO RÕ RÀNG) */}
-      <div className="flex items-center gap-2 flex-wrap py-0.5 shrink min-w-0">
+      {/* KHU VỰC BÊN TRÁI: CÁC BỘ LỌC NGHIỆP VỤ & NGÀY THÁNG (THANH CUỘN NGANG PHẲNG TRÊN MOBILE) */}
+      <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar flex-nowrap py-0.5 shrink min-w-0">
         {/* Biểu tượng Lọc + Tổng số kết quả */}
         <div className="flex items-center gap-1 text-slate-500 shrink-0 font-medium mr-0.5">
           <span className="material-symbols-outlined text-[16px] text-slate-400">filter_list</span>
           {typeof totalCount === 'number' && (
-            <span className="px-1.5 py-0.5 bg-slate-100 rounded text-[11px] font-bold text-slate-600 whitespace-nowrap">
+            <span className="px-1.5 py-0.5 bg-slate-100 rounded text-[10.5px] font-bold text-slate-600 whitespace-nowrap">
               {totalCount} {totalCountLabel}
             </span>
           )}
@@ -97,15 +97,15 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
 
           return (
             <div key={filter.id} className="flex items-center gap-1 shrink-0">
-              <span className="text-slate-500 font-medium whitespace-nowrap text-[11px]">
+              <span className="hidden sm:inline text-slate-500 font-medium whitespace-nowrap text-[11px]">
                 {filter.label}:
               </span>
               <CustomSelect
                 value={filter.value}
                 onChange={(e) => filter.onChange(e.target.value)}
-                className={`${filter.minWidth || 'min-w-[65px]'} ${
-                  filter.maxWidth || 'max-w-[120px]'
-                } border border-slate-200 rounded px-1.5 py-0.5 bg-white text-xs h-7`}
+                className={`${filter.minWidth || 'min-w-[80px]'} ${
+                  filter.maxWidth || 'max-w-[130px]'
+                } border border-slate-200 rounded px-1.5 py-0.5 bg-white text-[11px] font-medium h-7 cursor-pointer`}
               >
                 {formattedOptions.map((opt) => {
                   let display = opt.label;
@@ -124,24 +124,24 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
         {/* Bộ lọc khoảng ngày (nếu có) */}
         {dateRange && (
           <div className="flex items-center gap-1 shrink-0">
-            <span className="text-slate-500 font-medium whitespace-nowrap text-[11px]">
+            <span className="hidden sm:inline text-slate-500 font-medium whitespace-nowrap text-[11px]">
               {dateRange.label}:
             </span>
             <div className="flex items-center gap-1 border border-slate-200 rounded px-1.5 py-0.5 bg-white shadow-2xs h-7">
-              <span className="text-slate-400 font-medium whitespace-nowrap text-[10.5px]">Từ</span>
+              <span className="text-slate-400 font-medium whitespace-nowrap text-[10px]">Từ</span>
               <input
                 type="date"
                 value={dateRange.fromDate}
                 onChange={(e) => dateRange.onFromChange(e.target.value)}
-                className="bg-transparent border-none outline-none text-[11px] w-[92px] text-slate-700 cursor-pointer"
+                className="bg-transparent border-none outline-none text-[10.5px] w-[82px] text-slate-700 cursor-pointer"
               />
               <span className="text-slate-300">|</span>
-              <span className="text-slate-400 font-medium whitespace-nowrap text-[10.5px]">Đến</span>
+              <span className="text-slate-400 font-medium whitespace-nowrap text-[10px]">Đến</span>
               <input
                 type="date"
                 value={dateRange.toDate}
                 onChange={(e) => dateRange.onToChange(e.target.value)}
-                className="bg-transparent border-none outline-none text-[11px] w-[92px] text-slate-700 cursor-pointer"
+                className="bg-transparent border-none outline-none text-[10.5px] w-[82px] text-slate-700 cursor-pointer"
               />
             </div>
           </div>
@@ -164,7 +164,7 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
       </div>
 
       {/* KHU VỰC BÊN PHẢI: TÌM KIẾM NHANH + NÚT THAO TÁC + IMPORT/EXPORT */}
-      <div className="flex items-center gap-1.5 md:ml-auto shrink-0 flex-nowrap justify-end">
+      <div className="hidden md:flex items-center gap-1.5 md:ml-auto shrink-0 flex-nowrap justify-end">
         {/* Ô tìm kiếm nhanh */}
         {onSearchChange && (
           <div className="relative w-36 sm:w-44 lg:w-48 h-8 flex items-center shrink-0">

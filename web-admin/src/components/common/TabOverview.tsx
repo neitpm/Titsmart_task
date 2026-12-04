@@ -76,8 +76,9 @@ export const TabOverview: React.FC<TabOverviewProps> = ({
 
   return (
     <div className={`border-b border-slate-200 bg-white ${className}`}>
-      {/* KPI Bar - Thiết kế phẳng, các ô chỉ số gắn kết tinh gọn, viền mảnh, không card trôi nổi */}
-      <div className="px-3 py-1.5 flex items-center gap-2 overflow-x-auto custom-scrollbar">
+      <div className="flex flex-col">
+      {/* KPI Bar - 5 cột đều nhau, viền mảnh, nhãn uppercase + số liệu rõ ràng */}
+      <div className="p-3 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
         {(kpis || []).filter(Boolean).slice(0, 5).map((kpi) => {
           const tone = TONE_CLASSES[kpi.tone || 'default'] || TONE_CLASSES.default;
           const clickable = Boolean(kpi.onClick);
@@ -87,25 +88,23 @@ export const TabOverview: React.FC<TabOverviewProps> = ({
               type="button"
               disabled={!clickable}
               onClick={kpi.onClick}
-              className={`text-left px-3 py-1 rounded border transition-all shrink-0 ${
+              className={`text-left px-3.5 py-2.5 border transition-all flex flex-col justify-between min-h-[76px] ${
                 kpi.active
                   ? tone.activeBorder
-                  : 'border-slate-200 bg-slate-50/60 hover:bg-slate-100/70 hover:border-slate-300'
+                  : 'border-slate-200 bg-white hover:bg-slate-50/80 hover:border-slate-300'
               } ${clickable ? 'cursor-pointer' : 'cursor-default'}`}
             >
-              <div className="text-[11px] font-semibold text-slate-500 truncate">
+              <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500 truncate">
                 {kpi.label}
               </div>
-              <div className="flex items-baseline gap-2">
-                <span className={`text-base font-bold tabular-nums ${loading ? 'opacity-50' : ''} ${tone.value}`}>
-                  {kpi.value ?? 0}
-                </span>
-                {kpi.subValue && (
-                  <span className="text-[11px] font-medium text-slate-400 truncate">
-                    {kpi.subValue}
-                  </span>
-                )}
+              <div className={`text-xl font-extrabold tabular-nums mt-1 ${loading ? 'opacity-50' : ''} ${tone.value}`}>
+                {kpi.value ?? 0}
               </div>
+              {kpi.subValue && (
+                <div className="text-[11px] font-medium text-slate-400 truncate mt-0.5">
+                  {kpi.subValue}
+                </div>
+              )}
             </button>
           );
         })}
@@ -113,7 +112,7 @@ export const TabOverview: React.FC<TabOverviewProps> = ({
 
       {/* Biểu đồ mặc định luôn hiển thị trực tiếp nếu tab có cấu hình biểu đồ */}
       {chartContent && (
-        <div className="border-t border-slate-100 px-2 pt-1.5 pb-0 bg-slate-50/50">
+        <div className="flex-1 min-w-0 border-t lg:border-t-0 lg:border-l border-slate-100 px-3 py-1.5 bg-slate-50/50">
           <div className="flex items-center justify-between mb-1">
             <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
               {chartTitle || 'Biểu đồ phân tích'}
@@ -130,6 +129,7 @@ export const TabOverview: React.FC<TabOverviewProps> = ({
           </div>
         </div>
       )}
+      </div>
       {/* Danh sách cảnh báo & việc cần xử lý ngay */}
       {actionItems && (
         <div className="border-t border-slate-200 bg-white px-2 py-2">

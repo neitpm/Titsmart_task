@@ -39,6 +39,7 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
   const [filterStatus, setFilterStatus] = useState<'all' | 'remaining' | 'over' | 'zero'>('all');
   const [selectedSpenderDetail, setSelectedSpenderDetail] = useState<string | null>(null);
   const [expandedSpender, setExpandedSpender] = useState<string | null>(null);
+  const [isCollapsed, setIsCollapsed] = useState(false);
 
   // Tính toán dữ liệu theo từng nhân sự
   const summaryData = useMemo(() => {
@@ -159,7 +160,15 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
     <div className="bg-white rounded-lg border border-slate-200 shadow-2xs overflow-hidden flex flex-col mb-1">
       {/* HEADER SECTION */}
       <div className="bg-slate-50/70 border-b border-slate-200 px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setIsCollapsed(prev => !prev)}
+          className="flex items-center gap-2 text-left cursor-pointer hover:opacity-80 transition-opacity"
+          title={isCollapsed ? 'Mở rộng bảng' : 'Thu gọn bảng'}
+        >
+          <span className="material-symbols-outlined text-slate-500 text-[18px] leading-none">
+            {isCollapsed ? 'chevron_right' : 'expand_more'}
+          </span>
           <span className="material-symbols-outlined text-primary text-[18px]">account_balance_wallet</span>
           <h2 className="text-xs sm:text-sm font-extrabold text-slate-900 uppercase tracking-tight flex items-center gap-1.5">
             <span>Chi phí & Tồn quỹ theo nhân sự</span>
@@ -167,7 +176,7 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
               {summaryData.list.length}
             </span>
           </h2>
-        </div>
+        </button>
 
         {/* METRICS SUMMARY QUICK BADGES */}
         <div className="flex items-center gap-1.5 flex-wrap text-xs">
@@ -190,6 +199,8 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
         </div>
       </div>
 
+      {!isCollapsed && (
+      <>
       {/* FILTER TOOLBAR */}
       <div className="px-3 py-1.5 border-b border-slate-100 bg-slate-50/50 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-2 flex-1 min-w-[180px] max-w-sm">
@@ -229,8 +240,93 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
         </div>
       </div>
 
-      {/* MAIN TABLE */}
-      <div className="overflow-x-auto custom-scrollbar max-h-[420px]">
+      {/* MOBILE LIST CARD VIEW (Master Spec Redesign) */}
+      <div className="md:hidden divide-y divide-slate-100 bg-white">
+        {filteredList.length === 0 ? (
+          <div className="py-8 text-center text-slate-400 text-xs italic">
+            Không tìm thấy nhân sự phù hợp
+          </div>
+        ) : (
+          filteredList.map((item) => {
+            const isExpanded = expandedSpender === item.name;
+            const projectCodesList = Array.from(item.projects);
+            const isNegative = item.balance < 0;
+
+            return (
+              <div key={item.name} className="p-3 space-y-2 hover:bg-slate-50 transition-colors">
+                {/* Row 1: Name + Balance Badge */}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className="w-7 h-7 rounded-full bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center uppercase shrink-0">
+                      {item.name ? item.name.charAt(0) : 'U'}
+                    </div>
+                    <div className="min-w-0">
+                      <h4 className="text-xs font-extrabold text-slate-900 truncate">{item.name}</h4>
+                      <span className="text-[10.5px] text-slate-500 font-medium block">
+                        🏗️ {projectCodesList.length} dự án tham gia
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="text-right shrink-0">
+                    <span className="text-[10px] text-slate-400 uppercase font-bold block">Tồn quỹ</span>
+                    <span className={`font-mono text-xs font-bold ${isNegative ? 'text-rose-600' : 'text-emerald-700'}`}>
+                      {money(item.balance)} đ
+                    </span>
+                  </div>
+                </div>
+
+                {/* Row 2: Fund vs Spent Metrics */}
+                <div className="flex items-center justify-between text-[11px] font-mono bg-slate-50 p-2 rounded-lg border border-slate-100">
+                  <span>Ứng: <b className="text-blue-700">{money(item.totalFund)} đ</b></span>
+                  <span className="text-slate-300">|</span>
+                  <span>Đã chi: <b className="text-indigo-700">{money(item.totalSpent)} đ</b></span>
+                </div>
+
+                {/* Row 3: Action Buttons */}
+                {projectCodesList.length > 0 && (
+                  <div className="flex items-center justify-between pt-1 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => setExpandedSpender(isExpanded ? null : item.name)}
+                      className="text-primary font-bold hover:underline flex items-center gap-1 cursor-pointer"
+                    >
+                      <span>{isExpanded ? '▲ Thu gọn' : '▼ Xem chi tiết dự án'}</span>
+                    </button>
+                  </div>
+                )}
+
+                {/* Expanded Projects List */}
+                {isExpanded && (
+                  <div className="mt-2 space-y-1.5 pl-2 border-l-2 border-primary bg-slate-50/80 p-2 rounded-lg text-xs">
+                    {projectCodesList.map((pCode) => {
+                      const pData = item.projectDetails[pCode] || { fund: 0, spent: 0 };
+                      const pBal = pData.fund - pData.spent;
+
+                      return (
+                        <div key={pCode} className="flex items-center justify-between text-[11px] font-mono">
+                          <span className="font-bold text-slate-800">[{pCode}]</span>
+                          <span>Tồn: <b className={pBal < 0 ? 'text-rose-600' : 'text-emerald-700'}>{money(pBal)} đ</b></span>
+                          <button
+                            type="button"
+                            onClick={() => handleGoToProjectCost(pCode, item.name)}
+                            className="text-primary text-[10px] font-bold underline cursor-pointer"
+                          >
+                            Xem chi tiết
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* DESKTOP MAIN TABLE */}
+      <div className="hidden md:block overflow-x-auto custom-scrollbar max-h-[420px]">
         <table className="w-full text-left border-collapse min-w-[750px] text-xs">
           <thead className="sticky top-0 z-10 bg-slate-100/95 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-tight">
             <tr>
@@ -429,6 +525,8 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
           </tfoot>
         </table>
       </div>
+      </>
+      )}
 
       {/* MODAL CHI TIẾT DỰ ÁN THEO NHÂN SỰ */}
       {selectedSpenderDetail && (() => {

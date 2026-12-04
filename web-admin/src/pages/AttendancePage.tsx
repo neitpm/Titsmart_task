@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Cell } from 'recharts';
 import { useSearchParams } from 'react-router-dom';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { useRealtimeStore } from '../services/realtimeStore';
@@ -204,6 +205,8 @@ export const AttendancePage: React.FC = () => {
   const [notes, setNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [tab, setTab] = useState<'my' | 'all'>('my');
+  const [overviewDateFrom, setOverviewDateFrom] = useState('');
+  const [overviewDateTo, setOverviewDateTo] = useState('');
   const [filterDateFrom, setFilterDateFrom] = useState('');
   const [filterDateTo, setFilterDateTo] = useState('');
   const [filterUser, setFilterUser] = useState('');
@@ -1784,7 +1787,7 @@ export const AttendancePage: React.FC = () => {
   return (
     <div className="flex flex-col flex-1 min-h-0 bg-slate-100 overflow-hidden">
       {/* Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white px-3 py-2 flex items-center justify-between gap-1.5 shrink-0 pr-14 sm:pr-16">
+      <header className={`sticky top-0 z-30 border-b border-slate-200 bg-white px-3 py-2 flex items-center justify-between gap-1.5 shrink-0 pr-14 sm:pr-16 ${mainTab !== 'overview' ? 'md:hidden' : ''}`}>
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <MobileMenuTrigger />
           <span className="page-title text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0">
@@ -1848,8 +1851,8 @@ export const AttendancePage: React.FC = () => {
           </button>
         </div>
 
-        {canViewAll && mainTab === 'attendance' && attendanceSubTab === 'timesheet' && (
-          <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+        <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+          {canViewAll && mainTab === 'attendance' && attendanceSubTab === 'timesheet' && (
             <button
               type="button"
               onClick={() => setShowConfigModal(true)}
@@ -1858,19 +1861,40 @@ export const AttendancePage: React.FC = () => {
             >
               <span className="material-symbols-outlined text-lg">tune</span>
             </button>
-          </div>
-        )}
+          )}
+
+          {mainTab === 'attendance' && attendanceSubTab === 'timesheet' && (
+            <button
+              type="button"
+              onClick={() => setShowCheckInModal(true)}
+              className="px-2.5 py-1 bg-[#00236F] text-white font-bold text-xs rounded-lg shadow-2xs active:scale-95 transition-all cursor-pointer whitespace-nowrap flex items-center gap-1 shrink-0"
+              title="Chấm công ngay"
+            >
+              <span className="material-symbols-outlined text-[16px]">fingerprint</span>
+              <span>Chấm công</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* DESKTOP TOOLBAR (Chỉ hiển thị trên Desktop >= 768px) */}
       {mainTab !== 'overview' && (
-        <section className="hidden md:flex border-b border-slate-200 bg-white px-3 py-1.5 flex-wrap items-center justify-between gap-2 shrink-0">
+        <section className="hidden md:flex border-b border-slate-200 bg-white px-3 py-2 flex-wrap items-center justify-between gap-2 shrink-0 pr-14 sm:pr-16">
           <div className="flex items-center gap-2">
+            <span className="page-title text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0">
+              Công và lương
+            </span>
+            <span className="material-symbols-outlined text-slate-400 text-[13px] shrink-0 select-none">
+              arrow_forward_ios
+            </span>
+            <h1 className="text-sm md:text-base font-bold text-slate-700 shrink-0">
+              {mainTab === 'attendance' ? (attendanceSubTab === 'timesheet' ? 'Bảng chấm công' : 'Nhật ký vào/ra') : mainTab === 'leave' ? 'Xin nghỉ' : mainTab === 'payroll' ? 'Bảng lương' : 'Bù công'}
+            </h1>
             {mainTab === 'attendance' && (
               <CustomSelect
                 value={attendanceSubTab}
                 onChange={(e) => setAttendanceSubTab(e.target.value as 'timesheet' | 'logs')}
-                className="h-[34px] min-w-[165px] rounded-md border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700 shadow-2xs outline-none focus:border-primary"
+                className="h-[34px] min-w-[165px] rounded-md border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700 shadow-2xs outline-none focus:border-primary ml-2"
                 title="Chọn chế độ xem chấm công"
               >
                 <option value="timesheet">Bảng chấm công</option>
@@ -2169,15 +2193,59 @@ export const AttendancePage: React.FC = () => {
       </section>
       )}
 
-      {mainTab === 'overview' ? (
+      {mainTab === 'overview' ? (() => {
+        const inPeriod = (dateStr?: string) => {
+          if (!overviewDateFrom && !overviewDateTo) return true;
+          if (!dateStr) return false;
+          const ymd = String(dateStr).slice(0, 10);
+          if (overviewDateFrom && ymd < overviewDateFrom) return false;
+          if (overviewDateTo && ymd > overviewDateTo) return false;
+          return true;
+        };
+        const periodLogs = logs.filter((l) => inPeriod(l.checkInTime || l.date));
+        const periodLeaves = leaves.filter((l) => inPeriod(l.startDate || l.createdAt));
+        const periodAdjustments = adjustments.filter((a) => inPeriod(a.date || a.createdAt));
+        return (
         <div className="flex-1 overflow-y-auto bg-slate-50">
+          <div className="px-4 py-2 bg-white border-b border-slate-200 flex items-center gap-2 flex-wrap">
+            <span className="text-[11px] font-bold text-slate-500 uppercase">Ngày:</span>
+            <div className="flex items-center bg-white border border-slate-200 rounded px-2 py-1 gap-1.5 text-xs">
+              <span className="text-slate-400">Từ</span>
+              <input
+                type="date"
+                value={overviewDateFrom}
+                onChange={(e) => setOverviewDateFrom(e.target.value)}
+                className="text-xs text-slate-700 outline-none bg-transparent"
+              />
+              <span className="text-slate-300">|</span>
+              <span className="text-slate-400">Đến</span>
+              <input
+                type="date"
+                value={overviewDateTo}
+                onChange={(e) => setOverviewDateTo(e.target.value)}
+                className="text-xs text-slate-700 outline-none bg-transparent"
+              />
+            </div>
+            {(overviewDateFrom || overviewDateTo) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOverviewDateFrom('');
+                  setOverviewDateTo('');
+                }}
+                className="text-xs text-rose-600 hover:underline font-medium cursor-pointer"
+              >
+                Xóa lọc
+              </button>
+            )}
+          </div>
           <TabOverview
             loading={loading}
             kpis={[
               {
                 id: 'attendance',
                 label: 'Tổng lượt chấm công',
-                value: logs.length,
+                value: periodLogs.length,
                 subValue: 'lượt ghi nhận',
                 onClick: () => setMainTab('attendance'),
                 tone: 'primary',
@@ -2185,14 +2253,14 @@ export const AttendancePage: React.FC = () => {
               {
                 id: 'leave_pending',
                 label: 'Đơn nghỉ chờ duyệt',
-                value: leaves.filter((l) => String(l.status || '').toLowerCase() === 'pending').length,
+                value: periodLeaves.filter((l) => String(l.status || '').toLowerCase() === 'pending').length,
                 onClick: () => setMainTab('leave'),
                 tone: 'warning',
               },
               {
                 id: 'leave_approved',
                 label: 'Đơn nghỉ đã duyệt',
-                value: leaves.filter((l) => String(l.status || '').toLowerCase() === 'approved').length,
+                value: periodLeaves.filter((l) => String(l.status || '').toLowerCase() === 'approved').length,
                 onClick: () => setMainTab('leave'),
                 tone: 'success',
               },
@@ -2205,6 +2273,42 @@ export const AttendancePage: React.FC = () => {
                 tone: 'info',
               },
             ]}
+            chartTitle="Thống kê chấm công & đơn từ"
+            hasChartData={
+              periodLogs.length > 0 ||
+              leaves.length > 0 ||
+              adjustments.length > 0
+            }
+            chartContent={
+              <div className="h-44 w-full bg-white border border-slate-200 p-2">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={[
+                      { name: 'Lượt chấm công', value: periodLogs.length, color: '#002060' },
+                      { name: 'Nghỉ chờ duyệt', value: leaves.filter((l) => String(l.status || '').toLowerCase() === 'pending').length, color: '#f59e0b' },
+                      { name: 'Nghỉ đã duyệt', value: periodLeaves.filter((l) => String(l.status || '').toLowerCase() === 'approved').length, color: '#10b981' },
+                      { name: 'Chấm công bù', value: adjustments.filter((a) => a.status === 'PENDING' || a.status === 'PENDING_STEP1').length, color: '#3b82f6' },
+                    ]}
+                    margin={{ top: 8, right: 16, left: -12, bottom: 0 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#475569' }} axisLine={false} tickLine={false} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
+                    <Tooltip contentStyle={{ fontSize: 12, borderRadius: 4, borderColor: '#cbd5e1' }} />
+                    <Bar dataKey="value" name="Số lượng" radius={[3, 3, 0, 0]} maxBarSize={42}>
+                      {[
+                        { color: '#002060' },
+                        { color: '#f59e0b' },
+                        { color: '#10b981' },
+                        { color: '#3b82f6' },
+                      ].map((entry, idx) => (
+                        <Cell key={`cell-${idx}`} fill={entry.color} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            }
             actionTitle="Đơn nghỉ phép chờ duyệt cần xử lý"
             actionItems={leaves
               .filter((l) => String(l.status || '').toLowerCase() === 'pending')
@@ -2257,10 +2361,23 @@ export const AttendancePage: React.FC = () => {
             </button>
           </div>
         </div>
-      ) : mainTab === 'attendance' ? (
+        );
+      })() : mainTab === 'attendance' ? (
         attendanceSubTab === 'timesheet' ? (
           /* BẢNG CHẤM CÔNG & LƯƠNG TRỰC TIẾP TRONG TAB CHẤM CÔNG */
           <div className="flex-1 w-full max-w-full overflow-y-auto bg-slate-50 flex flex-col">
+            {/* MOBILE PROMINENT CHECK-IN BUTTON BAR */}
+            <div className="md:hidden p-3 bg-white border-b border-slate-200 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowCheckInModal(true)}
+                className="w-full h-10 bg-[#00236F] hover:bg-blue-900 text-white font-bold text-xs rounded-lg shadow-2xs flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-lg">fingerprint</span>
+                <span>Chấm công</span>
+              </button>
+            </div>
+
             <PullToRefresh
               onRefresh={async () => {
                 await Promise.all([fetchLogs(true), fetchLeaves(true), fetchAdjustments()]);
@@ -2307,15 +2424,6 @@ export const AttendancePage: React.FC = () => {
                   <span className="material-symbols-outlined text-[16px]">tune</span>
                 </button>
               )}
-
-              <button
-                onClick={() => setShowCheckInModal(true)}
-                className="flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1 bg-primary hover:bg-blue-800 text-white font-bold text-xs rounded-lg shadow-sm transition-colors shrink-0 h-8 cursor-pointer active:scale-95"
-                title="Chấm công"
-              >
-                <span className="material-symbols-outlined text-[18px]">fingerprint</span>
-                <span className="hidden sm:inline">Chấm công</span>
-              </button>
             </div>
 
             {/* Mobile Search Filter */}
@@ -2861,16 +2969,15 @@ export const AttendancePage: React.FC = () => {
                           {/* Cột Người theo dõi */}
                           <td className="p-3 text-slate-600 max-w-[160px]">
                             {l.followerNames && l.followerNames.length > 0 ? (
-                              <div className="flex flex-wrap gap-1" title={l.followerNames.join(', ')}>
-                                {l.followerNames.map((fn, fIdx) => (
-                                  <span
-                                    key={fIdx}
-                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-blue-50 text-primary border border-blue-200/80 rounded-md text-[10px] font-medium"
-                                  >
-                                    <span className="material-symbols-outlined text-[12px]">person</span>
-                                    <span className="truncate max-w-[100px]">{fn}</span>
+                              <div className="flex items-center gap-1.5 whitespace-nowrap" title={l.followerNames.join(', ')}>
+                                <span className="text-xs font-medium text-slate-700 truncate max-w-[115px]">
+                                  {l.followerNames[0]}
+                                </span>
+                                {l.followerNames.length > 1 && (
+                                  <span className="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold shrink-0">
+                                    +{l.followerNames.length - 1}
                                   </span>
-                                ))}
+                                )}
                               </div>
                             ) : (
                               <span className="text-slate-400 italic">—</span>

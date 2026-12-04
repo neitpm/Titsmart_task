@@ -770,9 +770,13 @@ export const WorkPlanPage: React.FC = () => {
       >
         <span className="material-symbols-outlined text-[12px] shrink-0">{icon}</span>
         <span className="truncate flex-1">
-          <span className="font-bold">{task.projectName || task.projectCode || 'Kế hoạch chung'}</span>
-          <span className="mx-1 text-slate-400">·</span>
-          {task.name}
+          <span className="font-bold">{task.name}</span>
+          {(task.projectName || task.projectCode) && (
+            <>
+              <span className="mx-1 text-slate-400">·</span>
+              <span className="text-[10px] opacity-75">{task.projectName || task.projectCode}</span>
+            </>
+          )}
         </span>
       </button>
     );
@@ -1016,7 +1020,7 @@ export const WorkPlanPage: React.FC = () => {
       </div>
 
       {/* SCROLLABLE BODY: Chức năng cuộn mượt mà toàn bộ nội dung - bỏ margin/padding dư thừa */}
-      <div className="flex-1 overflow-y-auto min-h-0 bg-slate-50 p-0 sm:p-1 space-y-1.5 custom-scrollbar">
+      <div className="flex-1 overflow-y-auto min-h-0 bg-slate-50 p-0 custom-scrollbar">
 
         {/* Proactive Alert Banner - Thiết kế gọn gàng chuẩn ERP */}
         {(stats.overdue > 0 || stats.dueSoon > 0 || stats.dueToday > 0) && (
@@ -1070,101 +1074,177 @@ export const WorkPlanPage: React.FC = () => {
           </div>
         )}
 
-        {/* KPI Summary Stat Cards - Thiết kế phẳng, tối giản chuẩn ERP doanh nghiệp */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 bg-white p-2.5 rounded-lg border border-slate-200">
+        {/* KPI Summary Stat Cards - Compact Flat Design */}
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 bg-white p-2 rounded-xl border border-slate-200 shadow-2xs">
           {/* Card: Quá hạn */}
           <button
             type="button"
             onClick={() => setStatusFilter(statusFilter === 'overdue' ? 'all' : 'overdue')}
-            className={`p-2.5 rounded-md border text-left transition-colors cursor-pointer ${
+            className={`p-2 rounded-lg border text-left transition-colors cursor-pointer ${
               statusFilter === 'overdue'
                 ? 'bg-rose-50 border-rose-400'
                 : 'bg-slate-50/60 hover:bg-slate-100/80 border-slate-200'
             }`}
           >
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-slate-600 uppercase tracking-tight">Quá hạn</span>
-              <span className="material-symbols-outlined text-rose-600 text-base">warning</span>
+              <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-tight">Quá hạn</span>
+              <span className="material-symbols-outlined text-rose-600 text-sm">warning</span>
             </div>
-            <div className="text-xl sm:text-2xl font-bold text-rose-600 mt-1">{stats.overdue}</div>
-            <div className="text-[10px] text-slate-500 mt-0.5">Cần xử lý gấp</div>
+            <div className="text-lg font-bold text-rose-600 mt-0.5 font-mono">{stats.overdue}</div>
+            <div className="text-[9.5px] text-slate-400">Cần xử lý gấp</div>
           </button>
 
           {/* Card: Hạn hôm nay */}
           <button
             type="button"
             onClick={() => setStatusFilter(statusFilter === 'due_today' ? 'all' : 'due_today')}
-            className={`p-2.5 rounded-md border text-left transition-colors cursor-pointer ${
+            className={`p-2 rounded-lg border text-left transition-colors cursor-pointer ${
               statusFilter === 'due_today'
                 ? 'bg-amber-50 border-amber-400'
                 : 'bg-slate-50/60 hover:bg-slate-100/80 border-slate-200'
             }`}
           >
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-slate-600 uppercase tracking-tight">Hạn hôm nay</span>
-              <span className="material-symbols-outlined text-amber-600 text-base">today</span>
+              <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-tight">Hạn hôm nay</span>
+              <span className="material-symbols-outlined text-amber-600 text-sm">today</span>
             </div>
-            <div className="text-xl sm:text-2xl font-bold text-amber-600 mt-1">{stats.dueToday}</div>
-            <div className="text-[10px] text-slate-500 mt-0.5">Trong ngày</div>
+            <div className="text-lg font-bold text-amber-600 mt-0.5 font-mono">{stats.dueToday}</div>
+            <div className="text-[9.5px] text-slate-400">Trong ngày</div>
           </button>
 
           {/* Card: Sắp đến hạn */}
           <button
             type="button"
             onClick={() => setStatusFilter(statusFilter === 'due_soon' ? 'all' : 'due_soon')}
-            className={`p-2.5 rounded-md border text-left transition-colors cursor-pointer ${
+            className={`p-2 rounded-lg border text-left transition-colors cursor-pointer ${
               statusFilter === 'due_soon'
                 ? 'bg-sky-50 border-sky-400'
                 : 'bg-slate-50/60 hover:bg-slate-100/80 border-slate-200'
             }`}
           >
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-slate-600 uppercase tracking-tight">Sắp đến hạn</span>
-              <span className="material-symbols-outlined text-primary text-base">alarm</span>
+              <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-tight">Sắp đến hạn</span>
+              <span className="material-symbols-outlined text-primary text-sm">alarm</span>
             </div>
-            <div className="text-xl sm:text-2xl font-bold text-primary mt-1">{stats.dueSoon}</div>
-            <div className="text-[10px] text-slate-500 mt-0.5">Trong ≤ {formatAlertConfigLabel(alertConfig)}</div>
+            <div className="text-lg font-bold text-primary mt-0.5 font-mono">{stats.dueSoon}</div>
+            <div className="text-[9.5px] text-slate-400">≤ {formatAlertConfigLabel(alertConfig)}</div>
           </button>
 
           {/* Card: Kế hoạch tương lai */}
           <button
             type="button"
             onClick={() => setStatusFilter(statusFilter === 'in_progress' ? 'all' : 'in_progress')}
-            className={`p-2.5 rounded-md border text-left transition-colors cursor-pointer ${
+            className={`p-2 rounded-lg border text-left transition-colors cursor-pointer ${
               statusFilter === 'in_progress'
                 ? 'bg-blue-50 border-blue-400'
                 : 'bg-slate-50/60 hover:bg-slate-100/80 border-slate-200'
             }`}
           >
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-slate-600 uppercase tracking-tight">Đang triển khai</span>
-              <span className="material-symbols-outlined text-slate-500 text-base">pending_actions</span>
+              <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-tight">Đang triển khai</span>
+              <span className="material-symbols-outlined text-slate-500 text-sm">pending_actions</span>
             </div>
-            <div className="text-xl sm:text-2xl font-bold text-slate-800 mt-1">{stats.upcoming}</div>
-            <div className="text-[10px] text-slate-500 mt-0.5">Kế hoạch tới</div>
+            <div className="text-lg font-bold text-slate-800 mt-0.5 font-mono">{stats.upcoming}</div>
+            <div className="text-[9.5px] text-slate-400">Kế hoạch tới</div>
           </button>
 
           {/* Card: Đã hoàn thành */}
           <button
             type="button"
             onClick={() => setStatusFilter(statusFilter === 'completed' ? 'all' : 'completed')}
-            className={`p-2.5 rounded-md border text-left transition-colors cursor-pointer col-span-2 sm:col-span-1 ${
+            className={`p-2 rounded-lg border text-left transition-colors cursor-pointer col-span-2 sm:col-span-1 ${
               statusFilter === 'completed'
                 ? 'bg-emerald-50 border-emerald-400'
                 : 'bg-slate-50/60 hover:bg-slate-100/80 border-slate-200'
             }`}
           >
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-slate-600 uppercase tracking-tight">Đã hoàn thành</span>
-              <span className="material-symbols-outlined text-emerald-600 text-base">task_alt</span>
+              <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-tight">Đã hoàn thành</span>
+              <span className="material-symbols-outlined text-emerald-600 text-sm">task_alt</span>
             </div>
-            <div className="text-xl sm:text-2xl font-bold text-emerald-600 mt-1">{stats.completed}</div>
-            <div className="text-[10px] text-slate-500 mt-0.5">Đã hoàn tất</div>
+            <div className="text-lg font-bold text-emerald-600 mt-0.5 font-mono">{stats.completed}</div>
+            <div className="text-[9.5px] text-slate-400">Đã hoàn tất</div>
           </button>
         </div>
 
-        {/* Filter Bar */}
-        <div className="bg-white rounded-lg p-2 border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-2">
+        {/* MOBILE SUB-TOOLBAR FILTERS (Master Spec Redesign) */}
+        <div className="md:hidden bg-white border border-slate-200 rounded-xl p-2 shadow-2xs space-y-2">
+          {/* Row 1: Search Input + Lên kế hoạch Button */}
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1 min-w-0">
+              <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">
+                search
+              </span>
+              <input
+                type="text"
+                placeholder="Tìm kế hoạch, công việc..."
+                value={searchKeyword}
+                onChange={(e) => setSearchKeyword(e.target.value)}
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-2 h-8 text-[11px] font-medium focus:outline-none focus:border-primary focus:bg-white transition-all"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => openAddModal()}
+              className="h-8 px-3 rounded-lg bg-[#00236F] text-white text-[11px] font-bold shadow-2xs flex items-center gap-1 shrink-0 active:scale-95 transition-all cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-sm">add_task</span>
+              <span>Lên kế hoạch</span>
+            </button>
+          </div>
+
+          {/* Row 2: 100% Responsive Grid Selects - No Horizontal Overflow */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 w-full">
+            <CustomSelect
+              value={selectedProject}
+              onChange={(e) => setSelectedProject(e.target.value)}
+              searchable={true}
+              placeholder="Tất cả dự án"
+              className="w-full h-8 text-[11px] bg-slate-50 border border-slate-200 rounded-lg font-semibold text-slate-700 px-2 cursor-pointer"
+            >
+              <option value="all">Tất cả dự án</option>
+              <option value="KE_HOACH_CONG_TY">Kế hoạch chung công ty</option>
+              {projects.map((p) => (
+                <option key={p.id} value={p.code}>
+                  [{p.code}] {p.name}
+                </option>
+              ))}
+            </CustomSelect>
+
+            <CustomSelect
+              value={selectedAssignee}
+              onChange={(e) => setSelectedAssignee(e.target.value)}
+              searchable={true}
+              placeholder="Tất cả phụ trách"
+              className="w-full h-8 text-[11px] bg-slate-50 border border-slate-200 rounded-lg font-semibold text-slate-700 px-2 cursor-pointer"
+            >
+              <option value="all">Tất cả phụ trách</option>
+              <option value="me">Việc của tôi</option>
+              {engineers.map((eng) => (
+                <option key={eng.id} value={eng.id}>
+                  {eng.name}
+                </option>
+              ))}
+            </CustomSelect>
+
+            <CustomSelect
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="w-full h-8 text-[11px] bg-slate-50 border border-slate-200 rounded-lg font-semibold text-slate-700 px-2 col-span-2 sm:col-span-1 cursor-pointer"
+            >
+              <option value="all">Tất cả trạng thái</option>
+              <option value="overdue">Quá hạn</option>
+              <option value="due_today">Hạn hôm nay</option>
+              <option value="due_soon">Sắp đến hạn</option>
+              <option value="in_progress">Đang triển khai</option>
+              <option value="completed">Đã hoàn thành</option>
+            </CustomSelect>
+          </div>
+        </div>
+
+        {/* Desktop Filter Bar */}
+        <div className="hidden md:flex bg-white rounded-lg p-2 border border-slate-200 shadow-xs flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[280px]">
             {/* Search Input */}
             <div className="relative min-w-[200px] flex-1 max-w-xs">
@@ -1805,13 +1885,24 @@ export const WorkPlanPage: React.FC = () => {
                   >
                     <div className="flex-1 min-w-0">
                       <div className="text-xs font-bold text-slate-800 truncate">{task.name}</div>
-                      <div className="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5">
-                        <span className="truncate">{task.projectName || task.projectCode}</span>
+                      <div className="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5 flex-wrap">
+                        <span className="truncate">{task.projectName || task.projectCode || 'Kế hoạch chung'}</span>
                         <span>•</span>
-                        <span>{task.assignedEngineerName || 'Chưa giao'}</span>
+                        <span>{task.assignedEngineerName ? String(task.assignedEngineerName).split('|')[0] : 'Chưa giao'}</span>
+                        {task.dueDate && (
+                          <>
+                            <span>•</span>
+                            <span className="text-slate-600 font-medium">Hạn: {formatDateVN(task.dueDate)}</span>
+                          </>
+                        )}
                       </div>
                     </div>
-                    {getPriorityBadge(task.priority)}
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${task.isDone ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-blue-700'}`}>
+                        {task.isDone ? 'Hoàn thành' : (task.status || 'Đang làm')}
+                      </span>
+                      {getPriorityBadge(task.priority)}
+                    </div>
                   </div>
                 ))}
             </div>
@@ -1862,7 +1953,7 @@ export const WorkPlanPage: React.FC = () => {
                 <div className="text-slate-400 font-bold mb-1">Người phụ trách</div>
                 <div className="font-bold text-slate-800 flex items-center gap-1.5">
                   <span className="material-symbols-outlined text-base text-primary">person</span>
-                  <span>{selectedTaskDetail.assignedEngineerName || 'Chưa phân công'}</span>
+                  <span>{selectedTaskDetail.assignedEngineerName ? String(selectedTaskDetail.assignedEngineerName).split('|')[0] : 'Chưa phân công'}</span>
                 </div>
               </div>
 

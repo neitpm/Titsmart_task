@@ -1290,7 +1290,7 @@ export const ProjectManagementPage: React.FC = () => {
       <LoadingSpinner loading={loading} message={loadingMessage} />
       <Toast show={toastState.show} message={toastState.message} type={toastState.type} />
 
-      <header className="border-b border-slate-200 bg-white px-3 py-2.5 flex items-center justify-between gap-2 relative z-10 shrink-0 no-drag-region electron-no-drag" style={{ WebkitAppRegion: 'no-drag' } as any}>
+      <header className="md:hidden border-b border-slate-200 bg-white px-3 py-2.5 flex items-center justify-between gap-2 relative z-10 shrink-0 no-drag-region electron-no-drag" style={{ WebkitAppRegion: 'no-drag' } as any}>
         <div className="flex items-center gap-1.5 min-w-0">
           <MobileMenuTrigger />
           <span className="page-title text-sm md:text-base font-extrabold text-slate-900 shrink-0">
@@ -1367,7 +1367,7 @@ export const ProjectManagementPage: React.FC = () => {
               setPendingProjectTasks([]);
               setIsNewProjectModalOpen(true);
             }}
-            className="h-[36px] w-[36px] bg-[#2563EB] text-white rounded-[4px] flex items-center justify-center shrink-0 cursor-pointer active:scale-95 shadow-2xs"
+            className="h-[36px] w-[36px] bg-[#00236F] text-white rounded-[4px] flex items-center justify-center shrink-0 cursor-pointer active:scale-95 shadow-2xs"
             title="Tạo dự án mới"
           >
             <span className="material-symbols-outlined text-lg">add</span>
@@ -1467,7 +1467,7 @@ export const ProjectManagementPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsMobileFilterSheetOpen(false)}
-                className="flex-1 py-2.5 rounded-[4px] bg-[#2563EB] text-white font-bold text-xs shadow-2xs cursor-pointer"
+                className="flex-1 py-2.5 rounded-[4px] bg-[#00236F] text-white font-bold text-xs shadow-2xs cursor-pointer"
               >
                 Áp dụng
               </button>
@@ -1477,7 +1477,21 @@ export const ProjectManagementPage: React.FC = () => {
       )}
 
       {/* DESKTOP FILTER TOOLBAR */}
-      <section className="hidden md:flex border-b border-slate-200 bg-white px-3 py-2 items-center justify-between gap-2 relative z-10 shrink-0">
+      <section className="hidden md:flex border-b border-slate-200 bg-white px-3 py-2 items-center justify-between gap-2 relative z-10 shrink-0 flex-wrap pr-14 sm:pr-16">
+        <div className="flex items-center gap-1.5 min-w-0 shrink-0">
+          <span className="page-title text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0">
+            Tất cả dự án
+          </span>
+          <span className="material-symbols-outlined text-slate-400 text-[13px] shrink-0 select-none">
+            arrow_forward_ios
+          </span>
+          <h1 className="text-sm md:text-base font-bold text-slate-700 shrink-0">
+            {statusFilter === 'active' ? 'Đang triển khai' : statusFilter === 'completed' ? 'Hoàn thành' : 'Tất cả'}
+            <span className="ml-1.5 text-xs font-bold text-slate-500">
+              ({statusFilter === 'active' ? counts.active : statusFilter === 'completed' ? counts.completed : counts.all})
+            </span>
+          </h1>
+        </div>
         {/* Nhóm bộ lọc: Phân loại + Ưu tiên + Ngày */}
         <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap min-w-0 w-full sm:w-auto">
 
@@ -2478,7 +2492,7 @@ export const ProjectManagementPage: React.FC = () => {
                               </div>
                               {project.location && (
                                 <div className="text-[10px] text-slate-400 truncate max-w-[280px]">
-                                  📍 {project.location}
+                                  {project.location}
                                 </div>
                               )}
                             </td>

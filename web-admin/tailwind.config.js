@@ -35,7 +35,7 @@ export default {
         "outline-variant": "#c5c5d3",
         "primary-fixed-dim": "#b6c4ff",
         "on-primary-container": "#90a8ff",
-        "primary": "#00236f",
+        "primary": "#002060",
         "background": "#f8f9ff",
         "inverse-primary": "#b6c4ff",
         "surface-dim": "#cbdbf5",

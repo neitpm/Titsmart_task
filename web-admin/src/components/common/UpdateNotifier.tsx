@@ -187,8 +187,10 @@ export const UpdateNotifier: React.FC = () => {
       } catch (_) {
         window.location.href = downloadUrl;
       }
-      setIsRestarting(false);
-      setIsUpdatingApp(false);
+      setTimeout(() => {
+        setIsRestarting(false);
+        setIsUpdatingApp(false);
+      }, 3000);
       return;
     }
 

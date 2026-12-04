@@ -7,6 +7,7 @@ import { exportToStyledExcel } from '../utils/excelExportUtils';
 import { useRealtimeStore } from '../services/realtimeStore';
 import { useAuthStore } from '../services/authStore';
 import { Toast } from '../components/common/Toast';
+import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { Modal } from '../components/common/Modal';
 import { RoleLevelConfigModal } from '../components/common/RoleLevelConfigModal';
 import { useRoleLevelStore, CustomRoleLevel } from '../services/roleLevelStore';
@@ -854,7 +855,8 @@ export const PersonnelPage: React.FC = () => {
     <div className="flex flex-col flex-1 min-h-full bg-slate-50 relative overflow-hidden">
       <section className="border-b border-slate-200 bg-white pl-3 pr-16 md:pr-20 py-2.5 md:py-0 md:h-12 shadow-sm">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between h-full">
-          <div className="flex items-center justify-between w-full md:w-auto h-8 md:h-auto mb-1 md:mb-0">
+          <div className="flex items-center gap-2">
+            <MobileMenuTrigger />
             <h2 className="page-title text-base md:text-lg font-extrabold text-slate-900 border-l-4 border-primary pl-2 uppercase tracking-wide">
               Nhân sự
             </h2>

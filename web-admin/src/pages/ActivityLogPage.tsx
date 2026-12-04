@@ -425,7 +425,7 @@ export const ActivityLogPage: React.FC = () => {
                     : actionInfo.color.includes('red')
                       ? 'border-l-4 border-l-rose-500'
                       : actionInfo.color.includes('primary') || actionInfo.color.includes('blue')
-                        ? 'border-l-4 border-l-[#2563EB]'
+                        ? 'border-l-4 border-l-[#00236F]'
                         : 'border-l-4 border-l-slate-400';
 
                   return (

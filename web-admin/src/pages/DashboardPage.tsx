@@ -7,6 +7,7 @@ import { isUserMemberOfProject } from '../utils/projectMemberUtils';
 import { isTaskSectionHeaderItem, isTaskActuallyDone, getTaskEffectiveProgress } from '../types';
 import { PersonnelCostSummaryCard } from '../components/dashboard/PersonnelCostSummaryCard';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
+import { CustomSelect } from '../components/common/CustomSelect';
 import { calculateProjectFinancialPerformance } from '../utils/financialPerformanceUtils';
 import { 
   ResponsiveContainer, 
@@ -185,6 +186,7 @@ export const DashboardPage: React.FC = () => {
   const topMetrics = useMemo(() => {
     const totalProjects = displayEnhancedProjects.length;
     const activeProjects = displayEnhancedProjects.filter(p => p.status !== 'completed' && p.status !== 'on_hold').length;
+    const completedProjects = displayEnhancedProjects.filter(p => p.status === 'completed').length;
     const totalContractValue = displayEnhancedProjects.reduce((sum, p) => sum + (p.contractValue || 0), 0);
     const totalActualCost = displayEnhancedProjects.reduce((sum, p) => sum + (p.totalCost || 0), 0);
     const costPercent = totalContractValue > 0 ? Math.round((totalActualCost / totalContractValue) * 100) : 0;
@@ -242,6 +244,7 @@ export const DashboardPage: React.FC = () => {
     return {
       totalProjects,
       activeProjects,
+      completedProjects,
       totalContractValue,
       totalActualCost,
       costPercent,
@@ -877,45 +880,28 @@ export const DashboardPage: React.FC = () => {
         {/* MOBILE DASHBOARD SCREEN (Enterprise Jira / Linear Data Style) */}
         <div className="md:hidden w-full bg-white text-[#1E293B] font-sans pb-12">
 
-          {/* BLOCK 1: PROJECT FILTER STRIP */}
-          <div className="pt-3">
-            <div className="flex items-center gap-2 overflow-x-auto px-4 pb-2 custom-scrollbar">
-              <button
-                type="button"
-                onClick={() => setSelectedProjects([])}
-                className={`h-8 px-3 rounded-[4px] border text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                  selectedProjects.length === 0
-                    ? 'bg-[#2563EB] text-white border-[#2563EB]'
-                    : 'bg-white text-[#1E293B] border-[#CBD5E1]'
-                }`}
-              >
-                Tất cả
-              </button>
-              {enhancedProjects.map((p) => {
-                const isSelected = selectedProjects.includes(p.code);
-                return (
-                  <button
-                    key={p.code}
-                    type="button"
-                    onClick={() => {
-                      if (isSelected) {
-                        setSelectedProjects(selectedProjects.filter(c => c !== p.code));
-                      } else {
-                        setSelectedProjects([p.code]);
-                      }
-                    }}
-                    className={`h-8 px-3 rounded-[4px] border text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                      isSelected
-                        ? 'bg-[#2563EB] text-white border-[#2563EB]'
-                        : 'bg-white text-[#1E293B] border-[#CBD5E1]'
-                    }`}
-                  >
-                    {p.code ? `${p.code} - ${p.name}` : p.name}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="px-4 py-2 text-[12px] font-medium text-[#64748B] border-b border-[#E2E8F0]">
+          {/* BLOCK 1: PROJECT FILTER SELECT (100% Width - No Horizontal Overflow) */}
+          <div className="pt-3 px-4 space-y-2">
+            <CustomSelect
+              value={selectedProjects.length === 1 ? selectedProjects[0] : 'all'}
+              onChange={(e) => {
+                const val = e.target.value;
+                if (val === 'all') setSelectedProjects([]);
+                else setSelectedProjects([val]);
+              }}
+              searchable={true}
+              placeholder="Tất cả dự án"
+              className="w-full h-[38px] text-xs font-bold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-3 cursor-pointer"
+            >
+              <option value="all">Toàn bộ dự án ({enhancedProjects.length})</option>
+              {enhancedProjects.map((p) => (
+                <option key={p.code} value={p.code}>
+                  [{p.code}] {p.name}
+                </option>
+              ))}
+            </CustomSelect>
+
+            <div className="text-[12px] font-medium text-[#64748B] border-b border-[#E2E8F0] pb-2">
               {topMetrics.activeProjects} dự án đang triển khai
             </div>
           </div>
@@ -1097,7 +1083,7 @@ export const DashboardPage: React.FC = () => {
             </div>
             <div className="text-xl font-black text-slate-900 truncate">{topMetrics.totalProjects}</div>
             <div className="mt-1 text-[10px] font-semibold text-slate-500 truncate">
-              <span className="text-slate-800 font-bold">{topMetrics.activeProjects}</span> đang triển khai
+              <span className="text-slate-800 font-bold">{topMetrics.activeProjects}</span> đang làm • <span className="text-emerald-700 font-bold">{topMetrics.completedProjects}</span> hoàn thành
             </div>
           </div>
 
@@ -1123,9 +1109,9 @@ export const DashboardPage: React.FC = () => {
               <div className="flex h-7 w-7 items-center justify-center rounded-md bg-emerald-50 text-emerald-700 shrink-0">
                 <span className="material-symbols-outlined text-[17px]">trending_up</span>
               </div>
-              <h3 className="text-[11px] font-bold text-slate-600 uppercase tracking-tight truncate">Lợi nhuận tạm tính</h3>
+              <h3 className="text-[11px] font-bold text-slate-600 uppercase tracking-tight leading-tight">Lợi nhuận tạm tính</h3>
             </div>
-            <div className={`text-base sm:text-lg font-black truncate ${financialOverview.totalEstimatedProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`} title={formatCurrency(financialOverview.totalEstimatedProfit)}>
+            <div className={`text-sm sm:text-base font-black break-words ${financialOverview.totalEstimatedProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`} title={formatCurrency(financialOverview.totalEstimatedProfit)}>
               {formatCurrency(financialOverview.totalEstimatedProfit)}
             </div>
             <div className="mt-1 text-[10px] font-semibold text-slate-500 truncate">

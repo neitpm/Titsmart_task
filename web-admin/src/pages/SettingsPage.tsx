@@ -182,6 +182,13 @@ export const SettingsPage: React.FC = () => {
     return 'account';
   });
   const [isConfirmLogoutOpen, setIsConfirmLogoutOpen] = useState(false);
+  const [isDarkMode, setIsDarkMode] = useState(() => typeof document !== 'undefined' && document.documentElement.classList.contains('dark'));
+  const [pushNotif, setPushNotif] = useState(true);
+  const [attendanceReminder, setAttendanceReminder] = useState(true);
+  const [taskNotif, setTaskNotif] = useState(true);
+  const [cacheSize, setCacheSize] = useState('12.4 MB');
+  const [showReportBugModal, setShowReportBugModal] = useState(false);
+  const [bugDescription, setBugDescription] = useState('');
 
   const handleLogout = async () => {
     setIsConfirmLogoutOpen(false);
@@ -657,16 +664,20 @@ export const SettingsPage: React.FC = () => {
               className="p-3.5 flex items-center justify-between gap-3 active:bg-slate-50 transition-colors cursor-pointer"
             >
               <div className="flex items-center gap-3 min-w-0 flex-1">
-                <div className="w-12 h-12 rounded-full bg-primary text-white font-bold text-base flex items-center justify-center uppercase shrink-0 border border-slate-200 shadow-2xs">
-                  {user?.avatar ? (
-                    <img src={user.avatar} alt="" className="w-full h-full object-cover rounded-full" />
+                <div className="w-12 h-12 rounded-2xl bg-[#002060] text-white font-bold text-base flex items-center justify-center uppercase shrink-0 border border-slate-200 shadow-2xs overflow-hidden">
+                  {(currentEngineer?.avatar || user?.avatar) ? (
+                    <img src={currentEngineer?.avatar || user?.avatar} alt="" className="w-full h-full object-cover" />
                   ) : (
-                    user?.name ? user.name.charAt(0) : 'U'
+                    (currentEngineer?.name || user?.name) ? (currentEngineer?.name || user?.name)!.charAt(0) : 'U'
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h4 className="text-sm font-extrabold text-slate-900 truncate leading-snug">{user?.name || 'Kỹ sư công trình'}</h4>
-                  <p className="text-xs text-slate-500 font-medium truncate">{user?.title || user?.role || 'Nhân sự TITSMART'}</p>
+                  <h4 className="text-sm font-extrabold text-slate-900 truncate leading-snug">
+                    {currentEngineer?.name || user?.name || 'Kỹ sư công trình'}
+                  </h4>
+                  <p className="text-xs text-slate-500 font-medium truncate">
+                    {currentEngineer?.title || currentEngineer?.role || user?.title || user?.role || 'Nhân sự TITSMART'}
+                  </p>
                 </div>
               </div>
               <span className="material-symbols-outlined text-slate-400 text-lg shrink-0">chevron_right</span>
@@ -708,11 +719,26 @@ export const SettingsPage: React.FC = () => {
                 <span className="material-symbols-outlined text-indigo-600 text-lg">dark_mode</span>
                 <span>Chế độ tối (Dark Mode)</span>
               </div>
-              <input type="checkbox" className="w-5 h-5 rounded accent-primary cursor-pointer" />
+              <input
+                type="checkbox"
+                checked={isDarkMode}
+                onChange={(e) => {
+                  const val = e.target.checked;
+                  setIsDarkMode(val);
+                  if (val) document.documentElement.classList.add('dark');
+                  else document.documentElement.classList.remove('dark');
+                  localStorage.setItem('titsmart_dark_mode', val ? 'true' : 'false');
+                  triggerToast(val ? 'Đã bật giao diện Tối!' : 'Đã chuyển về giao diện Sáng!', 'info');
+                }}
+                className="w-5 h-5 rounded accent-primary cursor-pointer"
+              />
             </div>
 
             {/* Ngôn ngữ */}
-            <div className="p-3.5 flex items-center justify-between gap-3">
+            <div
+              onClick={() => triggerToast('Ngôn ngữ ứng dụng: Tiếng Việt (Mặc định)', 'info')}
+              className="p-3.5 flex items-center justify-between gap-3 active:bg-slate-50 transition-colors cursor-pointer"
+            >
               <div className="flex items-center gap-2.5">
                 <span className="material-symbols-outlined text-blue-600 text-lg">language</span>
                 <span>Ngôn ngữ</span>
@@ -721,7 +747,10 @@ export const SettingsPage: React.FC = () => {
             </div>
 
             {/* Kích thước chữ */}
-            <div className="p-3.5 flex items-center justify-between gap-3">
+            <div
+              onClick={() => triggerToast('Kích thước chữ: Vừa (Mặc định)', 'info')}
+              className="p-3.5 flex items-center justify-between gap-3 active:bg-slate-50 transition-colors cursor-pointer"
+            >
               <div className="flex items-center gap-2.5">
                 <span className="material-symbols-outlined text-teal-600 text-lg">format_size</span>
                 <span>Kích thước chữ</span>
@@ -741,7 +770,15 @@ export const SettingsPage: React.FC = () => {
                 <span className="material-symbols-outlined text-amber-600 text-lg">notifications_active</span>
                 <span>Thông báo đẩy (Push Notifications)</span>
               </div>
-              <input type="checkbox" defaultChecked className="w-5 h-5 rounded accent-primary cursor-pointer" />
+              <input
+                type="checkbox"
+                checked={pushNotif}
+                onChange={(e) => {
+                  setPushNotif(e.target.checked);
+                  triggerToast(e.target.checked ? 'Đã bật Thông báo đẩy!' : 'Đã tắt Thông báo đẩy!', 'info');
+                }}
+                className="w-5 h-5 rounded accent-primary cursor-pointer"
+              />
             </div>
 
             {/* Nhắc nhở chấm công */}
@@ -750,7 +787,15 @@ export const SettingsPage: React.FC = () => {
                 <span className="material-symbols-outlined text-emerald-600 text-lg">alarm</span>
                 <span>Nhắc nhở chấm công tự động</span>
               </div>
-              <input type="checkbox" defaultChecked className="w-5 h-5 rounded accent-primary cursor-pointer" />
+              <input
+                type="checkbox"
+                checked={attendanceReminder}
+                onChange={(e) => {
+                  setAttendanceReminder(e.target.checked);
+                  triggerToast(e.target.checked ? 'Đã bật Nhắc nhở chấm công!' : 'Đã tắt Nhắc nhở chấm công!', 'info');
+                }}
+                className="w-5 h-5 rounded accent-primary cursor-pointer"
+              />
             </div>
 
             {/* Việc mới được giao */}
@@ -759,7 +804,15 @@ export const SettingsPage: React.FC = () => {
                 <span className="material-symbols-outlined text-blue-600 text-lg">task</span>
                 <span>Thông báo công việc mới</span>
               </div>
-              <input type="checkbox" defaultChecked className="w-5 h-5 rounded accent-primary cursor-pointer" />
+              <input
+                type="checkbox"
+                checked={taskNotif}
+                onChange={(e) => {
+                  setTaskNotif(e.target.checked);
+                  triggerToast(e.target.checked ? 'Đã bật Thông báo việc mới!' : 'Đã tắt Thông báo việc mới!', 'info');
+                }}
+                className="w-5 h-5 rounded accent-primary cursor-pointer"
+              />
             </div>
           </div>
         </div>
@@ -786,7 +839,8 @@ export const SettingsPage: React.FC = () => {
             {/* Xóa cache */}
             <div
               onClick={() => {
-                triggerToast('Đã xóa bộ nhớ đệm cache hệ thống!', 'success');
+                setCacheSize('0 KB');
+                triggerToast('Đã dọn dẹp bộ nhớ đệm cache hệ thống!', 'success');
               }}
               className="p-3.5 flex items-center justify-between gap-3 active:bg-slate-50 transition-colors cursor-pointer"
             >
@@ -794,7 +848,7 @@ export const SettingsPage: React.FC = () => {
                 <span className="material-symbols-outlined text-slate-500 text-lg">cleaning_services</span>
                 <span>Xóa bộ nhớ đệm (Cache)</span>
               </div>
-              <span className="text-xs font-mono text-slate-400">12.4 MB</span>
+              <span className="text-xs font-mono text-slate-400">{cacheSize}</span>
             </div>
 
             {/* Phiên bản */}
@@ -803,7 +857,7 @@ export const SettingsPage: React.FC = () => {
                 <span className="material-symbols-outlined text-slate-400 text-lg">info</span>
                 <span>Phiên bản ứng dụng</span>
               </div>
-              <span className="text-xs font-mono font-bold text-primary">v3.9.27</span>
+              <span className="text-xs font-mono font-bold text-primary">v3.9.31</span>
             </div>
           </div>
         </div>

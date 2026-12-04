@@ -54,6 +54,7 @@ export const TaskAssignmentPage: React.FC = () => {
     }
   }, []);
 
+  const [staffOverviewPeriod, setStaffOverviewPeriod] = useState<'today' | 'month' | 'quarter' | 'year' | 'all'>('all');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -1324,28 +1325,38 @@ export const TaskAssignmentPage: React.FC = () => {
                 </div>
               </div>
             }
-            actionTitle="Công việc cần xử lý ngay"
-            actionItems={allActionableTasks
-              .filter((t) => !isTaskActuallyDone(t))
-              .slice(0, 6)
-              .map((t) => ({
-                id: String(t.id),
-                title: t.name || 'Công việc không tên',
-                subtitle: `${t.projectCode ? `[${t.projectCode}] ` : ''}Phụ trách: ${String(t.assignedEngineerName || (t as any).assigneeName || 'Chưa giao').split('|')[0]}${t.dueDate ? ` • Hạn: ${t.dueDate}` : ''}`,
-                badge: t.dueDate && String(t.dueDate).slice(0, 10) < todayStr ? 'Quá hạn' : String(t.status) === 'pending' ? 'Chờ nhận' : 'Đang làm',
-                badgeTone: t.dueDate && String(t.dueDate).slice(0, 10) < todayStr ? 'danger' : String(t.status) === 'pending' ? 'info' : 'warning',
-                onClick: () => setActiveTab(t.projectCode ? 'project_tasks' : 'direct'),
-              }))}
-            emptyActionText="Không có công việc nào đang tồn đọng"
           />
           {/* Bảng theo dõi công việc theo từng nhân sự cấp dưới */}
-          <div className="px-3 pt-1">
-            <div className="bg-white border border-slate-200 rounded-md overflow-hidden">
-              <div className="px-3.5 py-2 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+          <div>
+            <div className="bg-white border-t border-slate-200 overflow-hidden">
+              <div className="px-3.5 py-2 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
                   Theo dõi công việc theo nhân sự ({engineers.length})
                 </span>
-                <span className="text-[11px] text-slate-400">Nhấp vào nhân sự để lọc chi tiết</span>
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span className="text-slate-500 font-bold uppercase tracking-wide mr-1">KỲ THỐNG KÊ:</span>
+                  {[
+                    { key: 'today', label: 'Hôm nay' },
+                    { key: 'month', label: 'Tháng này' },
+                    { key: 'quarter', label: 'Quý này' },
+                    { key: 'year', label: 'Năm nay' },
+                    { key: 'all', label: 'Tất cả' },
+                  ].map((p) => (
+                    <button
+                      key={p.key}
+                      type="button"
+                      onClick={() => setStaffOverviewPeriod(p.key as any)}
+                      className={`px-2.5 py-1 rounded text-[11px] font-semibold transition-all cursor-pointer border ${
+                        staffOverviewPeriod === p.key
+                          ? 'bg-[#002060] text-white border-[#002060]'
+                          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                  <span className="text-slate-400 hidden md:inline ml-1">• Nhấp vào nhân sự để lọc chi tiết</span>
+                </div>
               </div>
               <div className="overflow-x-auto max-h-72 overflow-y-auto">
                 <table className="w-full text-left border-collapse text-xs">
@@ -1363,11 +1374,29 @@ export const TaskAssignmentPage: React.FC = () => {
                   <tbody className="divide-y divide-slate-100">
                     {engineers
                       .map((eng) => {
-                        const engTasks = allActionableTasks.filter((t) => isUserTaskAssignee(eng as any, t, engineers));
+                        const engTasks = allActionableTasks.filter((t) => {
+                          if (!isUserTaskAssignee(eng as any, t, engineers)) return false;
+                          if (staffOverviewPeriod !== 'all') {
+                            const taskDateStr = String(t.dueDate || (t as any).createdAt || (t as any).startDate || '').slice(0, 10);
+                            if (!taskDateStr) return false;
+                            const now = new Date();
+                            const todayYmd = now.toISOString().slice(0, 10);
+                            if (staffOverviewPeriod === 'today' && taskDateStr !== todayYmd) return false;
+                            if (staffOverviewPeriod === 'month' && taskDateStr.slice(0, 7) !== todayYmd.slice(0, 7)) return false;
+                            if (staffOverviewPeriod === 'quarter') {
+                              const q = Math.floor(now.getMonth() / 3);
+                              const d = new Date(taskDateStr);
+                              if (d.getFullYear() !== now.getFullYear() || Math.floor(d.getMonth() / 3) !== q) return false;
+                            }
+                            if (staffOverviewPeriod === 'year' && taskDateStr.slice(0, 4) !== todayYmd.slice(0, 4)) return false;
+                          }
+                          return true;
+                        });
                         const total = engTasks.length;
                         const pending = engTasks.filter((t) => !isTaskActuallyDone(t) && t.status === 'Chờ nhận việc').length;
                         const doing = engTasks.filter((t) => !isTaskActuallyDone(t) && (t.status === 'Đang làm' || t.status === 'Chờ nghiệm thu')).length;
-                        const overdue = engTasks.filter((t) => !isTaskActuallyDone(t) && t.dueDate && String(t.dueDate).slice(0, 10) < todayIso).length;
+                        const todayYmd = new Date().toISOString().slice(0, 10);
+                        const overdue = engTasks.filter((t) => !isTaskActuallyDone(t) && t.dueDate && String(t.dueDate).slice(0, 10) < todayYmd).length;
                         const done = engTasks.filter((t) => isTaskActuallyDone(t)).length;
                         const pct = total > 0 ? Math.round((done / total) * 100) : 0;
                         return { eng, total, pending, doing, overdue, done, pct };
