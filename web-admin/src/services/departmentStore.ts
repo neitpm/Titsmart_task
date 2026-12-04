@@ -352,16 +352,41 @@ export const useDepartmentStore = create<DepartmentState>((set, get) => ({
         }
 
         // Cập nhật thông tin phòng ban trực tiếp vào bảng engineers
-        await supabase
+        const targetDeptCode = get().departments.find(d => d.id === params.toDepartmentId)?.code || '';
+        const { error: engErr } = await supabase
           .from('engineers')
           .update({
             department_id: params.toDepartmentId,
-            department_code: get().departments.find(d => d.id === params.toDepartmentId)?.code || '',
+            department_code: targetDeptCode,
             department_name: params.toDepartmentName,
             updated_at: new Date().toISOString()
           })
           .eq('id', params.engineerId);
+
+        if (engErr) {
+          throw new Error(engErr.message || 'Không thể cập nhật phòng ban cho nhân sự');
+        }
       }
+    } catch (err: any) {
+      throw err;
+    }
+
+    // Đồng bộ ngay vào realtimeStore để giao diện cập nhật tức thì
+    try {
+      const { useRealtimeStore } = await import('./realtimeStore');
+      const targetDeptCode = get().departments.find(d => d.id === params.toDepartmentId)?.code || '';
+      useRealtimeStore.setState((state) => ({
+        engineers: state.engineers.map((e) =>
+          e.id === params.engineerId
+            ? {
+                ...e,
+                departmentId: params.toDepartmentId,
+                departmentCode: targetDeptCode,
+                departmentName: params.toDepartmentName,
+              }
+            : e
+        ),
+      }));
     } catch {}
 
     const updatedHistory = [newRecord, ...get().transferHistory];
