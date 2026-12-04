@@ -225,13 +225,14 @@ export const DashboardPage: React.FC = () => {
       if (!l || !l.checkInTime) return false;
       const logDate = String(l.checkInTime).slice(0, 10);
       if (logDate !== todayStr) return false;
-      if (selectedProjectCode !== 'all') {
-        const targetProj = projects.find(p => p.code === selectedProjectCode || p.id === selectedProjectCode);
+      if (selectedProjects.length > 0) {
+        const selectedUpper = new Set(selectedProjects.map(c => c.toUpperCase()));
+        const targetProjs = projects.filter(p => selectedProjects.includes(p.code) || selectedProjects.includes(p.id));
         const logProj = String(l.projectCode || (l as any).projectId || l.projectName || '').trim().toUpperCase();
-        const matchCode = l.projectCode && l.projectCode.toUpperCase() === selectedProjectCode.toUpperCase();
-        const matchId = targetProj && ((l as any).projectId === targetProj.id || l.projectCode === targetProj.id);
-        const matchName = targetProj && l.projectName && l.projectName.trim().toUpperCase() === (targetProj.name || '').trim().toUpperCase();
-        if (!matchCode && !matchId && !matchName && logProj !== selectedProjectCode.toUpperCase()) return false;
+        const matchCode = l.projectCode && selectedUpper.has(l.projectCode.toUpperCase());
+        const matchId = targetProjs.some(tp => (l as any).projectId === tp.id || l.projectCode === tp.id);
+        const matchName = targetProjs.some(tp => l.projectName && l.projectName.trim().toUpperCase() === (tp.name || '').trim().toUpperCase());
+        if (!matchCode && !matchId && !matchName && !selectedUpper.has(logProj)) return false;
       }
       return true;
     });
