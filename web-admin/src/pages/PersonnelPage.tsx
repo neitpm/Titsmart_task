@@ -2188,45 +2188,30 @@ export const PersonnelPage: React.FC = () => {
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-1">
                 {/* Tabs trạng thái + Bộ lọc thời gian */}
                 <div className="flex flex-wrap items-center gap-2 overflow-x-auto custom-scrollbar">
-                  {/* Bộ lọc Thời gian nhanh: Tất cả | Hôm nay | Tháng này | Quý này | Tùy chọn */}
-                  <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200 shrink-0">
-                    {[
-                      { id: 'all', label: 'Tất cả' },
-                      { id: 'today', label: 'Hôm nay' },
-                      { id: 'this_month', label: 'Tháng này' },
-                      { id: 'this_quarter', label: 'Quý này' },
-                      { id: 'custom', label: 'Tùy chọn' },
-                    ].map(p => (
-                      <button
-                        key={p.id}
-                        type="button"
-                        onClick={() => setKpiPeriodType(p.id as any)}
-                        className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all whitespace-nowrap cursor-pointer ${
-                          kpiPeriodType === p.id
-                            ? 'bg-white text-primary shadow-xs ring-1 ring-slate-200/80'
-                            : 'text-slate-600 hover:text-slate-900'
-                        }`}
-                      >
-                        {p.label}
-                      </button>
-                    ))}
-                    {kpiPeriodType === 'custom' && (
-                      <div className="flex items-center gap-1 bg-white border border-slate-200 rounded px-1.5 py-0.5 text-[10px] ml-1">
-                        <input
-                          type="date"
-                          value={kpiCustomStart}
-                          onChange={(e) => setKpiCustomStart(e.target.value)}
-                          className="border-0 p-0 text-[10px] outline-none bg-transparent cursor-pointer"
-                        />
+                  {/* Bộ lọc khoảng ngày */}
+                  <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs shrink-0">
+                    <span className="text-slate-500 font-bold text-[11px]">Ngày:</span>
+                    <div className="flex items-center gap-1 text-[11px]">
+                      <input
+                        type="date"
+                        value={kpiCustomStart}
+                        onChange={(e) => {
+                          setKpiCustomStart(e.target.value);
+                          setKpiPeriodType(e.target.value || kpiCustomEnd ? 'custom' : 'all');
+                        }}
+                        className="border-0 p-0 text-[11px] outline-none bg-transparent cursor-pointer"
+                      />
                         <span className="text-slate-400">→</span>
                         <input
                           type="date"
                           value={kpiCustomEnd}
-                          onChange={(e) => setKpiCustomEnd(e.target.value)}
-                          className="border-0 p-0 text-[10px] outline-none bg-transparent cursor-pointer"
+                          onChange={(e) => {
+                            setKpiCustomEnd(e.target.value);
+                            setKpiPeriodType(kpiCustomStart || e.target.value ? 'custom' : 'all');
+                          }}
+                          className="border-0 p-0 text-[11px] outline-none bg-transparent cursor-pointer"
                         />
                       </div>
-                    )}
                   </div>
 
                   {/* Tabs phân loại trạng thái: Tất cả (n) | Đang làm (n) | Đã xong (n) | Chưa xong (n) | Quá hạn (n) */}

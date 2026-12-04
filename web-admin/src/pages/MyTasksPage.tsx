@@ -707,9 +707,92 @@ export const MyTasksPage: React.FC = () => {
                     )}
                   </div>
 
-                  {/* Task Cards Grid for this project */}
+                  {/* Desktop Compact Table for this project */}
                   {!isCollapsed && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4 gap-3.5 w-full">
+                    <div className="hidden md:block bg-white border border-slate-200 overflow-x-auto">
+                      <table className="w-full text-xs text-left border-collapse">
+                        <thead className="bg-slate-50 text-slate-600 font-bold uppercase text-[10px] border-b border-slate-200 whitespace-nowrap">
+                          <tr>
+                            <th className="py-2 px-3 text-center w-10">STT</th>
+                            <th className="py-2 px-3">Công việc</th>
+                            <th className="py-2 px-3 w-36">Người giao</th>
+                            <th className="py-2 px-3 w-36">Người nhận</th>
+                            <th className="py-2 px-3 w-28 text-right">Khối lượng</th>
+                            <th className="py-2 px-3 w-32 text-center">Trạng thái</th>
+                            <th className="py-2 px-3 w-44 text-right">Thao tác</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {group.tasks.map((t, idx) => {
+                            const isWaiting = t.status === 'Chờ nhận việc' || t.status === 'Chưa làm';
+                            const isDoing = t.status === 'Đang làm';
+                            const isCompleted = t.status === 'Hoàn thành';
+                            const isAssignee = isUserTaskAssignee(user, t, engineers);
+                            const assigneeLabel = t.assignedEngineerName ? String(t.assignedEngineerName).split('|')[0] : 'Chưa nhận';
+                            const assignerLabel = t.assignerName ? String(t.assignerName).split('|')[0] : 'Quản lý';
+                            return (
+                              <tr key={t.id} className="hover:bg-slate-50/80 transition-colors">
+                                <td className="py-2 px-3 text-center text-slate-400 font-mono">{idx + 1}</td>
+                                <td className="py-2 px-3">
+                                  <div className="font-bold text-slate-800 line-clamp-2">{t.name}</div>
+                                  {t.category && <div className="text-[10px] text-slate-400 uppercase mt-0.5">{t.category}</div>}
+                                </td>
+                                <td className="py-2 px-3 text-slate-600 truncate max-w-[140px]">{assignerLabel}</td>
+                                <td className="py-2 px-3 font-medium text-slate-700 truncate max-w-[140px]">{assigneeLabel}</td>
+                                <td className="py-2 px-3 text-right font-mono text-slate-600 whitespace-nowrap">
+                                  {t.volume ? `${t.volume} ${t.unit || ''}` : '—'}
+                                </td>
+                                <td className="py-2 px-3 text-center whitespace-nowrap">
+                                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                                    isCompleted ? 'bg-emerald-50 text-emerald-700' :
+                                    isDoing ? 'bg-blue-50 text-blue-700' :
+                                    isWaiting ? 'bg-slate-100 text-slate-700' :
+                                    'bg-amber-50 text-amber-700'
+                                  }`}>
+                                    {t.status}
+                                  </span>
+                                </td>
+                                <td className="py-2 px-3 text-right whitespace-nowrap">
+                                  <div className="inline-flex items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => setDiscussionTask(t)}
+                                      className="px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-semibold cursor-pointer"
+                                      title="Xem trao đổi / Thắc mắc"
+                                    >
+                                      Trao đổi
+                                    </button>
+                                    {isAssignee && isWaiting && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleAcceptTask(t)}
+                                        className="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer"
+                                      >
+                                        Nhận việc
+                                      </button>
+                                    )}
+                                    {isAssignee && isDoing && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleOpenReportModal(t)}
+                                        className="px-2 py-1 rounded bg-[#002060] hover:bg-blue-900 text-white text-[11px] font-bold cursor-pointer"
+                                      >
+                                        Báo cáo
+                                      </button>
+                                    )}
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+
+                  {/* Mobile Task Cards Grid for this project */}
+                  {!isCollapsed && (
+                    <div className="md:hidden grid grid-cols-1 gap-3.5 w-full">
                       {group.tasks.map((t) => {
                 const p = projects.find(proj => proj.code === t.projectCode);
                 const isWaiting = t.status === 'Chờ nhận việc' || t.status === 'Chưa làm';

@@ -1980,15 +1980,6 @@ export const ProjectManagementPage: React.FC = () => {
                             <span className="material-symbols-outlined text-[16px]">delete</span>
                           </button>)}
                       </div>
-                      {/* Bộ điều khiển modal cho nút chuông; không ẩn bằng display:none vì modal cần được render */}
-                      <AuditInfoCell
-                          updatedBy={project.updatedBy}
-                          updatedAt={project.updatedAt}
-                          projectCode={project.code}
-                          forceOpen={notifOpenProjectId === project.id}
-                          onForceOpenHandled={() => setNotifOpenProjectId(null)}
-                          hideTrigger
-                      />
                     </div>
                   );
                 })}
@@ -3240,6 +3231,21 @@ export const ProjectManagementPage: React.FC = () => {
           <div className="flex justify-end gap-2 pt-2"><button type="button" onClick={() => { setIsNewProjectModalOpen(false); setPendingProjectTasks([]); }} className="px-4 py-2 border border-slate-200 rounded-lg font-semibold text-slate-600 hover:bg-slate-100">{TEXT.cancel}</button><button type="submit" disabled={loading}  className="px-5 py-2 bg-primary text-white rounded-lg font-bold hover:opacity-90 disabled:opacity-50">{TEXT.create}</button></div>
         </form>
       </Modal>
+
+      {(() => {
+        const notifProj = notifOpenProjectId ? projects.find(p => p.id === notifOpenProjectId) : null;
+        if (!notifProj) return null;
+        return (
+          <AuditInfoCell
+            updatedBy={notifProj.updatedBy}
+            updatedAt={notifProj.updatedAt}
+            projectCode={notifProj.code}
+            forceOpen={true}
+            onForceOpenHandled={() => setNotifOpenProjectId(null)}
+            hideTrigger
+          />
+        );
+      })()}
     </div>
   );
 };

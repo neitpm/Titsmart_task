@@ -3604,6 +3604,7 @@ export const ProjectCostPlanPage: React.FC = () => {
           size="full"
           defaultMaximized={true}
           icon="receipt_long"
+          zIndexClass="z-[9999]"
         >
           <div className="flex flex-col flex-1 h-full min-h-0 bg-slate-50 p-2 sm:p-3 rounded-lg border border-slate-200 gap-2">
             {(() => {

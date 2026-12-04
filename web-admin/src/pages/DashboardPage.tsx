@@ -114,6 +114,10 @@ export const DashboardPage: React.FC = () => {
     return raw.split('|')[0].trim();
   };
 
+  const [showModule1, setShowModule1] = useState(true);
+  const [showModule2, setShowModule2] = useState(true);
+  const [showProfitTable, setShowProfitTable] = useState(true);
+
   const formatCurrency = (val: number) => {
     return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val);
   };
@@ -875,7 +879,7 @@ export const DashboardPage: React.FC = () => {
       </section>
 
       {/* MAIN CONTENT AREA */}
-      <div className="flex-1 overflow-y-auto overflow-x-hidden p-0 space-y-2 w-full min-w-0 max-w-full">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden p-0 space-y-0 w-full min-w-0 max-w-full">
 
         {/* MOBILE DASHBOARD SCREEN (Enterprise Jira / Linear Data Style) */}
         <div className="md:hidden w-full bg-white text-[#1E293B] font-sans pb-12">
@@ -1071,7 +1075,7 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* TOP SUMMARY KPI CARDS (Desktop Only) */}
-        <div className="hidden md:grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-2 w-full min-w-0">
+        <div className="hidden md:grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-0 w-full min-w-0">
           
           {/* Card 1: Tổng dự án */}
           <div onClick={() => navigate('/projects')} className="bg-white rounded-lg p-3 border border-slate-200 shadow-2xs hover:shadow-xs hover:border-slate-300 transition-all cursor-pointer flex flex-col justify-between min-w-0 group">
@@ -1207,16 +1211,6 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
 
-        {/* BẢNG DASHBOARD THEO DÕI TỒN QUỸ & CHI PHÍ THEO NHÂN SỰ */}
-        <div id="personnel-cost-summary">
-          <PersonnelCostSummaryCard
-            expenses={expenses}
-            projects={projects}
-            selectedProjectCodes={selectedProjects.length > 0 ? selectedProjects : undefined}
-          />
-        </div>
-
-
         {displayEnhancedProjects.length === 0 ? (
           <div className="text-center py-16 bg-white border border-dashed border-slate-300 rounded-xl">
             <span className="material-symbols-outlined text-5xl text-slate-300">folder_open</span>
@@ -1229,8 +1223,14 @@ export const DashboardPage: React.FC = () => {
             {/* MODULE 1: DỰ ÁN & TIẾN ĐỘ THI CÔNG (Tab: Tất cả dự án) */}
             {/* ======================================================== */}
             <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+              <div
+                onClick={() => setShowModule1(v => !v)}
+                className="flex items-center justify-between border-b border-slate-100 pb-2 cursor-pointer select-none"
+              >
                 <div className="flex items-center gap-2">
+                  <span className="material-symbols-outlined text-slate-500 text-lg">
+                    {showModule1 ? 'keyboard_arrow_down' : 'keyboard_arrow_right'}
+                  </span>
                   <span className="flex h-6 w-6 items-center justify-center rounded-md bg-blue-50 text-blue-600">
                     <span className="material-symbols-outlined text-base">cell_tower</span>
                   </span>
@@ -1253,6 +1253,7 @@ export const DashboardPage: React.FC = () => {
                 </div>
               </div>
 
+              {showModule1 && (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
                 {/* 1.1 Đường cong S-Curve */}
                 <ChartBox title="Đường cong tiến độ S-Curve (Kế hoạch vs Thực tế luỹ kế %)">
@@ -1287,14 +1288,21 @@ export const DashboardPage: React.FC = () => {
                   </ResponsiveContainer>
                 </ChartBox>
               </div>
+              )}
             </div>
 
             {/* ======================================================== */}
             {/* MODULE 2: TÀI CHÍNH & DÒNG TIỀN DOANH NGHIỆP */}
             {/* ======================================================== */}
             <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+              <div
+                onClick={() => setShowModule2(v => !v)}
+                className="flex items-center justify-between border-b border-slate-100 pb-2 cursor-pointer select-none"
+              >
                 <div className="flex items-center gap-2">
+                  <span className="material-symbols-outlined text-slate-500 text-lg">
+                    {showModule2 ? 'keyboard_arrow_down' : 'keyboard_arrow_right'}
+                  </span>
                   <span className="flex h-6 w-6 items-center justify-center rounded-md bg-emerald-50 text-emerald-600">
                     <span className="material-symbols-outlined text-base">payments</span>
                   </span>
@@ -1307,6 +1315,7 @@ export const DashboardPage: React.FC = () => {
                 </div>
               </div>
 
+              {showModule2 && (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
                 {/* 2.1 P&L So sánh */}
                 <ChartBox title="Doanh thu vs Giá vốn P&L Dự án">
@@ -1368,6 +1377,74 @@ export const DashboardPage: React.FC = () => {
                   </ResponsiveContainer>
                 </ChartBox>
               </div>
+              )}
+            </div>
+
+            {/* BẢNG TỔNG HỢP DOANH THU & LỢI NHUẬN THEO DỰ ÁN */}
+            <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs space-y-3">
+              <div
+                onClick={() => setShowProfitTable(v => !v)}
+                className="flex items-center justify-between border-b border-slate-100 pb-2 cursor-pointer select-none"
+              >
+                <div className="flex items-center gap-2">
+                  <span className="material-symbols-outlined text-slate-500 text-lg">
+                    {showProfitTable ? 'keyboard_arrow_down' : 'keyboard_arrow_right'}
+                  </span>
+                  <span className="flex h-6 w-6 items-center justify-center rounded-md bg-blue-50 text-blue-700">
+                    <span className="material-symbols-outlined text-base">table_chart</span>
+                  </span>
+                  <h2 className="text-xs font-bold text-slate-900 uppercase tracking-tight">
+                    Bảng Tổng Hợp Doanh Thu & Lợi Nhuận Theo Dự Án
+                  </h2>
+                </div>
+                <span className="text-xs text-slate-500 font-semibold">
+                  {projectPnLData.length} dự án có phát sinh
+                </span>
+              </div>
+              {showProfitTable && (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs text-left border-collapse">
+                    <thead className="bg-slate-50 text-slate-600 font-bold uppercase text-[10px] border-b border-slate-200">
+                      <tr>
+                        <th className="py-2 px-3 text-center w-10">STT</th>
+                        <th className="py-2 px-3">Dự án</th>
+                        <th className="py-2 px-3 text-right">Doanh thu (VNĐ)</th>
+                        <th className="py-2 px-3 text-right">Giá vốn / Chi phí (VNĐ)</th>
+                        <th className="py-2 px-3 text-right">Lợi nhuận tạm tính (VNĐ)</th>
+                        <th className="py-2 px-3 text-right">Biên lãi (%)</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {projectPnLData.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="py-6 text-center text-slate-400">Chưa có dữ liệu doanh thu / chi phí</td>
+                        </tr>
+                      ) : (
+                        projectPnLData.map((row: any, idx: number) => {
+                          const rev = Number(row['Doanh thu'] || 0) * 1_000_000;
+                          const cost = Number(row['Giá vốn thực tế'] || 0) * 1_000_000;
+                          const profit = rev - cost;
+                          const margin = rev > 0 ? Math.round((profit / rev) * 100) : 0;
+                          return (
+                            <tr key={row.name || idx} className="hover:bg-slate-50/80">
+                              <td className="py-2 px-3 text-center text-slate-400 font-mono">{idx + 1}</td>
+                              <td className="py-2 px-3 font-bold text-slate-800">{row.fullName || row.name}</td>
+                              <td className="py-2 px-3 text-right font-mono text-blue-700 font-semibold">{formatCurrency(rev)}</td>
+                              <td className="py-2 px-3 text-right font-mono text-rose-600 font-semibold">{formatCurrency(cost)}</td>
+                              <td className={`py-2 px-3 text-right font-mono font-bold ${profit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                                {formatCurrency(profit)}
+                              </td>
+                              <td className={`py-2 px-3 text-right font-mono font-bold ${margin >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                                {margin}%
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
 
             {/* ======================================================== */}
@@ -1449,6 +1526,73 @@ export const DashboardPage: React.FC = () => {
                   </ResponsiveContainer>
                 </ChartBox>
               </div>
+            </div>
+
+            {/* BẢNG TỔNG HỢP DOANH THU & LỢI NHUẬN THEO DỰ ÁN */}
+            <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs space-y-3">
+              <div
+                onClick={() => setShowProfitTable(v => !v)}
+                className="flex items-center justify-between border-b border-slate-100 pb-2 cursor-pointer select-none"
+              >
+                <div className="flex items-center gap-2">
+                  <span className="material-symbols-outlined text-slate-500 text-lg">
+                    {showProfitTable ? 'keyboard_arrow_down' : 'keyboard_arrow_right'}
+                  </span>
+                  <span className="flex h-6 w-6 items-center justify-center rounded-md bg-blue-50 text-blue-700">
+                    <span className="material-symbols-outlined text-base">table_chart</span>
+                  </span>
+                  <h2 className="text-xs font-bold text-slate-900 uppercase tracking-tight">
+                    Bảng Tổng Hợp Doanh Thu & Lợi Nhuận Theo Dự Án
+                  </h2>
+                </div>
+                <span className="text-xs text-slate-500 font-semibold">
+                  {projectPnLData.length} dự án có phát sinh
+                </span>
+              </div>
+              {showProfitTable && (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs text-left border-collapse">
+                    <thead className="bg-slate-50 text-slate-600 font-bold uppercase text-[10px] border-b border-slate-200">
+                      <tr>
+                        <th className="py-2 px-3 text-center w-10">STT</th>
+                        <th className="py-2 px-3">Dự án</th>
+                        <th className="py-2 px-3 text-right">Doanh thu (VNĐ)</th>
+                        <th className="py-2 px-3 text-right">Giá vốn / Chi phí (VNĐ)</th>
+                        <th className="py-2 px-3 text-right">Lợi nhuận tạm tính (VNĐ)</th>
+                        <th className="py-2 px-3 text-right">Biên lãi (%)</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {projectPnLData.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="py-6 text-center text-slate-400">Chưa có dữ liệu doanh thu / chi phí</td>
+                        </tr>
+                      ) : (
+                        projectPnLData.map((row: any, idx: number) => {
+                          const rev = Number(row['Doanh thu'] || 0) * 1_000_000;
+                          const cost = Number(row['Giá vốn thực tế'] || 0) * 1_000_000;
+                          const profit = rev - cost;
+                          const margin = rev > 0 ? Math.round((profit / rev) * 100) : 0;
+                          return (
+                            <tr key={row.name || idx} className="hover:bg-slate-50/80">
+                              <td className="py-2 px-3 text-center text-slate-400 font-mono">{idx + 1}</td>
+                              <td className="py-2 px-3 font-bold text-slate-800">{row.fullName || row.name}</td>
+                              <td className="py-2 px-3 text-right font-mono text-blue-700 font-semibold">{formatCurrency(rev)}</td>
+                              <td className="py-2 px-3 text-right font-mono text-rose-600 font-semibold">{formatCurrency(cost)}</td>
+                              <td className={`py-2 px-3 text-right font-mono font-bold ${profit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                                {formatCurrency(profit)}
+                              </td>
+                              <td className={`py-2 px-3 text-right font-mono font-bold ${margin >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                                {margin}%
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
 
             {/* ======================================================== */}
@@ -1610,8 +1754,84 @@ export const DashboardPage: React.FC = () => {
               </div>
             </div>
 
+            {/* BẢNG TỔNG HỢP DOANH THU & LỢI NHUẬN THEO DỰ ÁN */}
+            <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs space-y-3">
+              <div
+                onClick={() => setShowProfitTable(v => !v)}
+                className="flex items-center justify-between border-b border-slate-100 pb-2 cursor-pointer select-none"
+              >
+                <div className="flex items-center gap-2">
+                  <span className="material-symbols-outlined text-slate-500 text-lg">
+                    {showProfitTable ? 'keyboard_arrow_down' : 'keyboard_arrow_right'}
+                  </span>
+                  <span className="flex h-6 w-6 items-center justify-center rounded-md bg-blue-50 text-blue-700">
+                    <span className="material-symbols-outlined text-base">table_chart</span>
+                  </span>
+                  <h2 className="text-xs font-bold text-slate-900 uppercase tracking-tight">
+                    Bảng Tổng Hợp Doanh Thu & Lợi Nhuận Theo Dự Án
+                  </h2>
+                </div>
+                <span className="text-xs text-slate-500 font-semibold">
+                  {projectPnLData.length} dự án có phát sinh
+                </span>
+              </div>
+              {showProfitTable && (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs text-left border-collapse">
+                    <thead className="bg-slate-50 text-slate-600 font-bold uppercase text-[10px] border-b border-slate-200">
+                      <tr>
+                        <th className="py-2 px-3 text-center w-10">STT</th>
+                        <th className="py-2 px-3">Dự án</th>
+                        <th className="py-2 px-3 text-right">Doanh thu (VNĐ)</th>
+                        <th className="py-2 px-3 text-right">Giá vốn / Chi phí (VNĐ)</th>
+                        <th className="py-2 px-3 text-right">Lợi nhuận tạm tính (VNĐ)</th>
+                        <th className="py-2 px-3 text-right">Biên lãi (%)</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {projectPnLData.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="py-6 text-center text-slate-400">Chưa có dữ liệu doanh thu / chi phí</td>
+                        </tr>
+                      ) : (
+                        projectPnLData.map((row: any, idx: number) => {
+                          const rev = Number(row['Doanh thu'] || 0) * 1_000_000;
+                          const cost = Number(row['Giá vốn thực tế'] || 0) * 1_000_000;
+                          const profit = rev - cost;
+                          const margin = rev > 0 ? Math.round((profit / rev) * 100) : 0;
+                          return (
+                            <tr key={row.name || idx} className="hover:bg-slate-50/80">
+                              <td className="py-2 px-3 text-center text-slate-400 font-mono">{idx + 1}</td>
+                              <td className="py-2 px-3 font-bold text-slate-800">{row.fullName || row.name}</td>
+                              <td className="py-2 px-3 text-right font-mono text-blue-700 font-semibold">{formatCurrency(rev)}</td>
+                              <td className="py-2 px-3 text-right font-mono text-rose-600 font-semibold">{formatCurrency(cost)}</td>
+                              <td className={`py-2 px-3 text-right font-mono font-bold ${profit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                                {formatCurrency(profit)}
+                              </td>
+                              <td className={`py-2 px-3 text-right font-mono font-bold ${margin >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                                {margin}%
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
           </div>
         )}
+
+        {/* BẢNG DASHBOARD THEO DÕI TỒN QUỸ & CHI PHÍ THEO NHÂN SỰ (Đưa xuống dưới cùng) */}
+        <div id="personnel-cost-summary">
+          <PersonnelCostSummaryCard
+            expenses={expenses}
+            projects={projects}
+            selectedProjectCodes={selectedProjects.length > 0 ? selectedProjects : undefined}
+          />
+        </div>
       </div>
     </div>
   );
