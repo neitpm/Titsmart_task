@@ -612,13 +612,13 @@ export const EmailPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={async () => {
-                    const redirectUri = `${window.location.origin}/email`;
-                    const res = await getGmailOAuthUrl(redirectUri);
+                    const res = await getGmailOAuthUrl('');
                     if (res.error || !res.url) {
                       setStatusMsg({ type: 'err', text: res.error || 'Không tạo được link đăng nhập Google.' });
                       return;
                     }
-                    window.location.href = res.url;
+                    window.open(res.url, '_blank', 'noopener,noreferrer');
+                    setStatusMsg({ type: 'ok', text: 'Đã mở trình duyệt để đăng nhập Google. Sau khi hoàn tất, hãy đóng hộp thoại này và bấm "Đồng bộ hộp thư".' });
                   }}
                   className="w-full py-2 px-3 bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 rounded font-bold flex items-center justify-center gap-2 cursor-pointer"
                 >
