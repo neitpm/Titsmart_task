@@ -950,10 +950,18 @@ button, a, input, select, textarea, [role="button"] {
 /* Ẩn thanh cuộn ngang trên toàn hệ thống (đã hỗ trợ giữ chuột trái kéo ngang) */
 html body *::-webkit-scrollbar:horizontal,
 .always-visible-scrollbar::-webkit-scrollbar:horizontal,
-.custom-scrollbar::-webkit-scrollbar:horizontal {
+.custom-scrollbar::-webkit-scrollbar:horizontal,
+.table-scrollbar::-webkit-scrollbar:horizontal,
+.table-hscroll::-webkit-scrollbar:horizontal,
+.overflow-x-auto::-webkit-scrollbar:horizontal {
   height: 0 !important;
   display: none !important;
 }
-.always-visible-scrollbar {
-  scrollbar-width: none !important;
+html body *,
+.always-visible-scrollbar,
+.custom-scrollbar,
+.table-scrollbar,
+.table-hscroll,
+.overflow-x-auto {
+  scrollbar-width: auto !important;
 }

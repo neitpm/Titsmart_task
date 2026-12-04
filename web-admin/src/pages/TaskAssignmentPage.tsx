@@ -744,6 +744,7 @@ export const TaskAssignmentPage: React.FC = () => {
 
   // Trạng thái thu gọn / mở rộng nhóm dự án
   const [collapsedProjects, setCollapsedProjects] = useState<Record<string, boolean>>({});
+  const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({});
   const toggleCollapseProject = (pCode: string) => {
     setCollapsedProjects(prev => ({ ...prev, [pCode]: !prev[pCode] }));
   };
@@ -2148,19 +2149,76 @@ export const TaskAssignmentPage: React.FC = () => {
                           </td>
                         </tr>
 
-                        {/* Danh sách công việc thuộc nhóm dự án */}
-                        {!isCollapsed && group.tasks.map((t, tIdx) => {
-                          const p = projects.find(proj => proj.code === t.projectCode);
-                          const isChecked = selectedTaskIds.includes(t.id);
-                          const isTargetTask = isHighlightActive && (
-                            (highlightedTaskId && t.id === highlightedTaskId) ||
-                            (highlightKeyword && (
-                              t.name?.toLowerCase().includes(highlightKeyword) ||
-                              t.sectionName?.toLowerCase().includes(highlightKeyword)
-                            ))
-                          );
+                        {/* Danh sách công việc thuộc nhóm dự án (phân cấp theo đầu mục) */}
+                        {!isCollapsed && (() => {
+                          const compareStt = (aStt?: string, bStt?: string) => {
+                            const pa = (aStt || '').trim().split('.');
+                            const pb = (bStt || '').trim().split('.');
+                            const len = Math.max(pa.length, pb.length);
+                            for (let i = 0; i < len; i++) {
+                              const sa = pa[i] || '';
+                              const sb = pb[i] || '';
+                              const na = Number(sa);
+                              const nb = Number(sb);
+                              if (!isNaN(na) && !isNaN(nb) && sa !== '' && sb !== '') {
+                                if (na !== nb) return na - nb;
+                              } else if (sa !== sb) {
+                                return sa.localeCompare(sb, 'vi');
+                              }
+                            }
+                            return 0;
+                          };
 
-                          return (
+                          const sortedTasks = [...group.tasks].sort((a, b) => compareStt(a.stt, b.stt));
+                          const sectionBuckets: Array<{ sectionKey: string; sectionTitle: string; items: typeof sortedTasks }> = [];
+                          const bucketMap = new Map<string, typeof sortedTasks>();
+
+                          sortedTasks.forEach((t) => {
+                            const title = (t.sectionName && t.sectionName !== t.name) ? t.sectionName : 'Công việc chung';
+                            const key = `${group.project.code}::${title}`;
+                            if (!bucketMap.has(key)) {
+                              const arr: typeof sortedTasks = [];
+                              bucketMap.set(key, arr);
+                              sectionBuckets.push({ sectionKey: key, sectionTitle: title, items: arr });
+                            }
+                            bucketMap.get(key)!.push(t);
+                          });
+
+                          return sectionBuckets.map((bucket) => {
+                            const isSecCollapsed = Boolean(collapsedSections[bucket.sectionKey]);
+                            return (
+                              <React.Fragment key={bucket.sectionKey}>
+                                <tr
+                                  className="bg-[#eef4fc] hover:bg-blue-100/70 border-y border-blue-200/70 cursor-pointer transition-colors"
+                                  onClick={() => setCollapsedSections((prev) => ({ ...prev, [bucket.sectionKey]: !prev[bucket.sectionKey] }))}
+                                >
+                                  <td colSpan={projectFilterStatus === 'unassigned' ? 10 : 9} className="py-2 px-4">
+                                    <div className="flex items-center justify-between gap-2">
+                                      <div className="flex items-center gap-1.5 min-w-0">
+                                        <span className="material-symbols-outlined text-[16px] text-[#002060] shrink-0">
+                                          {isSecCollapsed ? 'chevron_right' : 'expand_more'}
+                                        </span>
+                                        <span className="material-symbols-outlined text-[16px] text-[#002060] shrink-0">folder_open</span>
+                                        <span className="text-[12px] font-bold text-[#002060] truncate">{bucket.sectionTitle}</span>
+                                      </div>
+                                      <span className="text-[10.5px] font-bold text-blue-700 bg-white/80 border border-blue-200 px-2 py-0.5 rounded-full shrink-0">
+                                        {bucket.items.length} mục
+                                      </span>
+                                    </div>
+                                  </td>
+                                </tr>
+                                {!isSecCollapsed && bucket.items.map((t) => {
+                                  const p = projects.find(proj => proj.code === t.projectCode);
+                                  const isChecked = selectedTaskIds.includes(t.id);
+                                  const isTargetTask = isHighlightActive && (
+                                    (highlightedTaskId && t.id === highlightedTaskId) ||
+                                    (highlightKeyword && (
+                                      t.name?.toLowerCase().includes(highlightKeyword) ||
+                                      t.sectionName?.toLowerCase().includes(highlightKeyword)
+                                    ))
+                                  );
+
+                                  return (
                             <tr 
                               key={t.id} 
                               className={`transition-colors cursor-pointer group ${
@@ -2185,22 +2243,34 @@ export const TaskAssignmentPage: React.FC = () => {
                                 </td>
                               )}
                               <td className="py-2.5 px-4 border-r border-slate-200">
-                                <div className="flex items-center justify-between gap-2">
-                                  <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                                    <span className="font-bold text-slate-900 group-hover:text-primary transition-colors text-xs">{t.name}</span>
-                                    {!isTaskReadyForAssignment(t, materialPlans).ready && (
-                                      <span className="text-[9.5px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1 py-0.2 rounded shrink-0 whitespace-nowrap" title={isTaskReadyForAssignment(t, materialPlans).reason}>
-                                        Chưa đủ ĐK giao
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="flex items-start gap-2 min-w-0">
+                                    {t.stt && (
+                                      <span className="font-mono font-bold text-primary bg-blue-50 border border-blue-100 px-1.5 py-0.5 rounded text-[11px] shrink-0 mt-0.5">
+                                        {t.stt}
                                       </span>
                                     )}
+                                    <div className="min-w-0">
+                                      <div className="flex items-center gap-1.5 flex-wrap">
+                                        <span className="font-bold text-slate-900 group-hover:text-primary transition-colors text-xs leading-snug">{t.name}</span>
+                                        {!isTaskReadyForAssignment(t, materialPlans).ready && (
+                                          <span className="text-[9.5px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1 py-0.2 rounded shrink-0 whitespace-nowrap" title={isTaskReadyForAssignment(t, materialPlans).reason}>
+                                            Chưa đủ ĐK giao
+                                          </span>
+                                        )}
+                                      </div>
+                                      {t.sectionName && t.sectionName !== t.name && (
+                                        <div className="text-[10.5px] text-slate-500 mt-0.5 font-medium flex items-center gap-1">
+                                          <span className="text-slate-400">↳</span>
+                                          <span className="truncate">{t.sectionName}</span>
+                                        </div>
+                                      )}
+                                    </div>
                                   </div>
-                                  <span className="material-symbols-outlined text-[15px] text-slate-300 group-hover:text-primary transition-colors shrink-0" title="Đi đến dự án">
+                                  <span className="material-symbols-outlined text-[15px] text-slate-300 group-hover:text-primary transition-colors shrink-0 mt-0.5" title="Đi đến dự án">
                                     arrow_forward
                                   </span>
                                 </div>
-                                {t.sectionName && t.sectionName !== t.name && (
-                                  <div className="text-[10px] text-slate-400 mt-0.5 font-medium">{t.sectionName}</div>
-                                )}
                                 {t.status === 'Có thắc mắc' && (() => {
                                   const latestDisc = getLatestDiscussion(t.notes, t.issue);
                                   return (
@@ -2352,8 +2422,12 @@ export const TaskAssignmentPage: React.FC = () => {
                                 </div>
                               </td>
                             </tr>
-                          );
-                        })}
+                                  );
+                                })}
+                              </React.Fragment>
+                            );
+                          });
+                        })()}
                       </React.Fragment>
                     );
                   })
