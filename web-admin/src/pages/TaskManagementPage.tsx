@@ -720,6 +720,7 @@ const hasSyncedRef = useRef(false);
   const [sliderProgressVal, setSliderProgressVal] = useState<number>(0);
   const tablePaginationMode = useUIStore(s => s.tablePaginationMode);
   const tablePageSize = useUIStore(s => s.tablePageSize);
+  const appViewMode = useUIStore(s => s.appViewMode);
 
   const [taskPage, setTaskPage] = useState(1);
   const [visibleLimit, setVisibleLimit] = useState(tablePageSize || 25);
@@ -3247,6 +3248,62 @@ const hasSyncedRef = useRef(false);
           }}
           className="hidden md:block w-full overflow-x-auto overflow-y-auto flex-1 table-scrollbar custom-scrollbar"
         >
+          {appViewMode === 'kanban' ? (
+            <div className="p-3 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50/70 min-h-[400px]">
+              {[
+                { key: 'todo', title: 'Chưa làm', match: (t: Task) => !isTaskActuallyDone(t) && t.status !== 'Đang làm' && t.status !== 'Chờ nghiệm thu' && t.status !== 'Chờ nhận việc' },
+                { key: 'pending', title: 'Chờ nhận việc', match: (t: Task) => !isTaskActuallyDone(t) && t.status === 'Chờ nhận việc' },
+                { key: 'doing', title: 'Đang làm / Chờ NT', match: (t: Task) => !isTaskActuallyDone(t) && (t.status === 'Đang làm' || t.status === 'Chờ nghiệm thu') },
+                { key: 'done', title: 'Hoàn thành', match: (t: Task) => isTaskActuallyDone(t) },
+              ].map(col => {
+                const colTasks = groupedTasks.filter(t => !t.isSectionHeader && col.match(t));
+                return (
+                  <div key={col.key} className="bg-white rounded-lg border border-slate-200 flex flex-col max-h-[70vh]">
+                    <div className="px-3 py-2 border-b border-slate-100 flex items-center justify-between bg-slate-50 rounded-t-lg">
+                      <span className="text-xs font-bold text-slate-700">{col.title}</span>
+                      <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">{colTasks.length}</span>
+                    </div>
+                    <div className="p-2 space-y-2 overflow-y-auto flex-1">
+                      {colTasks.map(t => (
+                        <div
+                          key={t.id}
+                          onClick={() => setDiscussionTask(t)}
+                          className="p-2.5 rounded border border-slate-200 hover:border-primary bg-white cursor-pointer transition-colors"
+                        >
+                          <div className="flex items-center justify-between gap-2 mb-1">
+                            <span className="text-[10px] font-bold text-slate-400 font-mono">{t.stt || '—'}</span>
+                            <span className="text-[10px] font-bold text-primary">{Math.round((t.progress || 0) * 100)}%</span>
+                          </div>
+                          <div className="text-xs font-semibold text-slate-800 line-clamp-2 mb-1.5">{t.name}</div>
+                          <div className="text-[10px] text-slate-500 truncate">{cleanStaffName(t.assignedEngineerName) || 'Chưa giao'}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (appViewMode === 'grid' || appViewMode === 'compact_grid') ? (
+            <div className={`p-3 grid gap-3 ${appViewMode === 'compact_grid' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'}`}>
+              {groupedTasks.filter(t => !t.isSectionHeader).map(t => (
+                <div
+                  key={t.id}
+                  onClick={() => setDiscussionTask(t)}
+                  className="p-3 rounded-lg border border-slate-200 bg-white hover:border-primary cursor-pointer transition-colors"
+                >
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <span className="text-[11px] font-bold text-slate-400 font-mono">{t.stt || '—'}</span>
+                    <span className="text-[11px] font-bold text-primary">{Math.round((t.progress || 0) * 100)}%</span>
+                  </div>
+                  <div className="text-xs font-bold text-slate-800 line-clamp-2 mb-2">{t.name}</div>
+                  <div className="flex items-center justify-between text-[11px] text-slate-500">
+                    <span className="truncate">{cleanStaffName(t.assignedEngineerName) || 'Chưa giao'}</span>
+                    <span className="shrink-0">{t.constrStatus || t.status || 'Chưa làm'}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
           <table className="min-w-[1350px] w-full text-left border-collapse text-[11px] table-fixed" style={{ "--stt-width": `${maxSttWidth}px` } as React.CSSProperties}>
             <colgroup>
               <col style={{ width: colWidths.col_stt }} />
@@ -3788,6 +3845,7 @@ const hasSyncedRef = useRef(false);
               )}
             </tbody>
           </table>
+          )}
         </div>
 
         {/* Clean Footer */}

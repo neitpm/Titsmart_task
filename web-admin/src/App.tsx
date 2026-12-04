@@ -65,6 +65,57 @@ export const App: React.FC = () => {
   useEffect(() => {
     document.documentElement.setAttribute('data-horizontal-scrollbar', showTableHorizontalScrollbar ? 'always' : 'auto');
   }, [showTableHorizontalScrollbar]);
+
+  // Kéo chuột trái để cuộn ngang cho toàn bộ bảng/vùng cuộn ngang trong ứng dụng
+  useEffect(() => {
+    let activeContainer: HTMLElement | null = null;
+    let startX = 0;
+    let startScrollLeft = 0;
+    let hasMoved = false;
+
+    const onMouseDown = (e: MouseEvent) => {
+      if (e.button !== 0) return;
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      if (target.closest('input, textarea, select, button, a, [contenteditable="true"], [data-col-resize], .cursor-col-resize')) return;
+
+      let el: HTMLElement | null = target;
+      while (el && el !== document.body) {
+        const style = window.getComputedStyle(el);
+        const canScrollX = (style.overflowX === 'auto' || style.overflowX === 'scroll') && el.scrollWidth > el.clientWidth + 2;
+        if (canScrollX) {
+          activeContainer = el;
+          startX = e.pageX;
+          startScrollLeft = el.scrollLeft;
+          hasMoved = false;
+          break;
+        }
+        el = el.parentElement;
+      }
+    };
+
+    const onMouseMove = (e: MouseEvent) => {
+      if (!activeContainer) return;
+      const dx = e.pageX - startX;
+      if (!hasMoved && Math.abs(dx) < 5) return;
+      hasMoved = true;
+      activeContainer.scrollLeft = startScrollLeft - dx;
+    };
+
+    const onMouseUp = () => {
+      activeContainer = null;
+      hasMoved = false;
+    };
+
+    document.addEventListener('mousedown', onMouseDown);
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+    return () => {
+      document.removeEventListener('mousedown', onMouseDown);
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+    };
+  }, []);
   const [loginStyle, setLoginStyle] = useState<'default' | 'variant'>(() => (localStorage.getItem('titsmart_login_style') as 'default' | 'variant') || 'default');
   const fetchProjects = useRealtimeStore(s => s.fetchProjects);
   const fetchTasks = useRealtimeStore(s => s.fetchTasks);

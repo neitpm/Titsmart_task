@@ -17,6 +17,7 @@ import { FileViewerItem } from '@/components/common/FileViewerItem';
 import { AuditInfoCell } from '@/components/common/AuditInfoCell';
 import { Modal } from '@/components/common/Modal';
 import { StandardFilterToolbar } from '@/components/common/StandardFilterToolbar';
+import { useUIStore } from '@/services/uiStore';
 
 interface DocumentFlowTableProps {
   flow: DocumentFlow;
@@ -44,6 +45,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
   onClassify
 }) => {
   const isUnclassified = flow === 'unclassified';
+  const appViewMode = useUIStore(s => s.appViewMode);
   // Bộ lọc
   const [searchTerm, setSearchTerm] = useState('');
   const [filterSubType, setFilterSubType] = useState('all');
@@ -300,6 +302,25 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
   return (
     <div className="flex flex-col h-full w-full">
       {/* Toolbar chuẩn hóa theo phong cách toàn hệ thống */}
+      {/* Tóm tắt cảnh báo hạn & tổng tiền nằm gọn phía trên thanh lọc */}
+      <div className="px-3 py-1.5 bg-slate-50 border-b border-slate-200 flex items-center justify-end gap-2.5 text-xs text-slate-600 font-medium whitespace-nowrap flex-wrap">
+        {stats.overdueCount > 0 && (
+          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 whitespace-nowrap shrink-0">
+            🔴 {stats.overdueCount} quá hạn
+          </span>
+        )}
+        {stats.warningCount > 0 && (
+          <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 whitespace-nowrap shrink-0">
+            🔔 {stats.warningCount} sắp đến hạn
+          </span>
+        )}
+        <div className="flex items-center gap-2 whitespace-nowrap shrink-0">
+          <span>Tổng: <b className="text-slate-900 font-mono">{formatCurrency(stats.totalValue)}</b></span>
+          {!isUnclassified && <span>| {paidHeader}: <b className="text-emerald-700 font-mono">{formatCurrency(stats.totalPaid)}</b></span>}
+          {!isUnclassified && <span>| {remainHeader}: <b className="text-amber-700 font-mono">{formatCurrency(stats.totalRemain)}</b></span>}
+        </div>
+      </div>
+
       <StandardFilterToolbar
         totalCount={filteredDocs.length}
         totalCountLabel="hồ sơ"
@@ -326,26 +347,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
           setFilterHasFiles('all');
           setFilterCreator('all');
         } : undefined}
-      >
-        {/* Tóm tắt cảnh báo hạn & tổng tiền nằm gọn cùng toolbar, không tạo thêm dòng trống */}
-        <div className="flex items-center gap-3 text-xs text-slate-600 font-medium">
-          {stats.overdueCount > 0 && (
-            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">
-              🔴 {stats.overdueCount} quá hạn
-            </span>
-          )}
-          {stats.warningCount > 0 && (
-            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">
-              🔔 {stats.warningCount} sắp đến hạn
-            </span>
-          )}
-          <div className="flex items-center gap-2">
-            <span>Tổng: <b className="text-slate-900 font-mono">{formatCurrency(stats.totalValue)}</b></span>
-            {!isUnclassified && <span>| {paidHeader}: <b className="text-emerald-700 font-mono">{formatCurrency(stats.totalPaid)}</b></span>}
-            {!isUnclassified && <span>| {remainHeader}: <b className="text-amber-700 font-mono">{formatCurrency(stats.totalRemain)}</b></span>}
-          </div>
-        </div>
-      </StandardFilterToolbar>
+      />
 
       {/* 2. Bảng dữ liệu có thanh cuộn ngang có tay kéo và kéo giãn độ rộng cột */}
       <div className="bg-white flex-1 overflow-hidden flex flex-col">
@@ -461,6 +463,53 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
 
         {/* DESKTOP DOCUMENT TABLE */}
         <div className="hidden md:block overflow-x-auto table-scrollbar custom-scrollbar w-full flex-1">
+          {appViewMode === 'kanban' ? (
+            <div className="p-3 grid grid-cols-1 md:grid-cols-3 gap-3 bg-slate-50/70 min-h-[400px]">
+              {[
+                { key: 'draft', title: 'Chưa trình / Chưa ký', match: (d: DocumentTrack) => !d.status || String(d.status).toLowerCase().includes('chưa') || String(d.status).toLowerCase().includes('mới') },
+                { key: 'pending', title: 'Đang trình / Chờ duyệt', match: (d: DocumentTrack) => String(d.status || '').toLowerCase().includes('chờ') || String(d.status || '').toLowerCase().includes('đang') },
+                { key: 'done', title: 'Đã ký / Hoàn tất', match: (d: DocumentTrack) => String(d.status || '').toLowerCase().includes('đã') || String(d.status || '').toLowerCase().includes('hoàn') },
+              ].map(col => {
+                const colDocs = filteredDocs.filter(col.match);
+                return (
+                  <div key={col.key} className="bg-white rounded-lg border border-slate-200 flex flex-col max-h-[70vh]">
+                    <div className="px-3 py-2 border-b border-slate-100 flex items-center justify-between bg-slate-50 rounded-t-lg">
+                      <span className="text-xs font-bold text-slate-700">{col.title}</span>
+                      <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">{colDocs.length}</span>
+                    </div>
+                    <div className="p-2 space-y-2 overflow-y-auto flex-1">
+                      {colDocs.map(doc => (
+                        <div key={doc.id} onClick={() => onViewDetail(doc)} className="p-2.5 rounded border border-slate-200 hover:border-primary bg-white cursor-pointer transition-colors">
+                          <div className="flex items-center justify-between gap-2 mb-1">
+                            <span className="text-[10px] font-bold text-slate-400 font-mono">{doc.docNumber || doc.docCode || '—'}</span>
+                            <span className="text-[10px] font-bold text-slate-700 font-mono">{formatCurrency(doc.totalValue || 0)}</span>
+                          </div>
+                          <div className="text-xs font-semibold text-slate-800 line-clamp-2 mb-1">{doc.docName || 'Chưa có tên'}</div>
+                          <div className="text-[10px] text-slate-500 truncate">{doc.partnerName || 'Chưa có đối tác'}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (appViewMode === 'grid' || appViewMode === 'compact_grid') ? (
+            <div className={`p-3 grid gap-3 ${appViewMode === 'compact_grid' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'}`}>
+              {filteredDocs.map(doc => (
+                <div key={doc.id} onClick={() => onViewDetail(doc)} className="p-3 rounded-lg border border-slate-200 bg-white hover:border-primary cursor-pointer transition-colors">
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <span className="text-[11px] font-bold text-slate-400 font-mono">{doc.docNumber || doc.docCode || '—'}</span>
+                    <span className="text-[11px] font-bold text-primary font-mono">{formatCurrency(doc.totalValue || 0)}</span>
+                  </div>
+                  <div className="text-xs font-bold text-slate-800 line-clamp-2 mb-2">{doc.docName || 'Chưa có tên'}</div>
+                  <div className="flex items-center justify-between text-[11px] text-slate-500">
+                    <span className="truncate">{doc.partnerName || '—'}</span>
+                    <span className="shrink-0 font-semibold">{doc.status || 'Chưa trình'}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
           <table className="w-full text-xs text-left border-collapse min-w-[1300px]">
             <thead className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 uppercase text-[11px]">
               <tr>
@@ -771,6 +820,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
               )}
             </tbody>
           </table>
+          )}
         </div>
       </div>
 

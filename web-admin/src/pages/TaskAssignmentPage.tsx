@@ -1331,13 +1331,72 @@ export const TaskAssignmentPage: React.FC = () => {
               .map((t) => ({
                 id: String(t.id),
                 title: t.name || 'Công việc không tên',
-                subtitle: `${t.projectCode ? `[${t.projectCode}] ` : ''}Phụ trách: ${t.assignedEngineerName || (t as any).assigneeName || 'Chưa giao'}${t.dueDate ? ` • Hạn: ${t.dueDate}` : ''}`,
+                subtitle: `${t.projectCode ? `[${t.projectCode}] ` : ''}Phụ trách: ${String(t.assignedEngineerName || (t as any).assigneeName || 'Chưa giao').split('|')[0]}${t.dueDate ? ` • Hạn: ${t.dueDate}` : ''}`,
                 badge: t.dueDate && String(t.dueDate).slice(0, 10) < todayStr ? 'Quá hạn' : String(t.status) === 'pending' ? 'Chờ nhận' : 'Đang làm',
                 badgeTone: t.dueDate && String(t.dueDate).slice(0, 10) < todayStr ? 'danger' : String(t.status) === 'pending' ? 'info' : 'warning',
                 onClick: () => setActiveTab(t.projectCode ? 'project_tasks' : 'direct'),
               }))}
             emptyActionText="Không có công việc nào đang tồn đọng"
           />
+          {/* Bảng theo dõi công việc theo từng nhân sự cấp dưới */}
+          <div className="px-3 pt-1">
+            <div className="bg-white border border-slate-200 rounded-md overflow-hidden">
+              <div className="px-3.5 py-2 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                  Theo dõi công việc theo nhân sự ({engineers.length})
+                </span>
+                <span className="text-[11px] text-slate-400">Nhấp vào nhân sự để lọc chi tiết</span>
+              </div>
+              <div className="overflow-x-auto max-h-72 overflow-y-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="bg-slate-50/80 text-[10px] font-bold uppercase text-slate-500 border-b border-slate-200 sticky top-0">
+                    <tr>
+                      <th className="py-2 px-3">Nhân sự</th>
+                      <th className="py-2 px-3 text-center">Tổng việc</th>
+                      <th className="py-2 px-3 text-center">Chờ nhận</th>
+                      <th className="py-2 px-3 text-center">Đang làm</th>
+                      <th className="py-2 px-3 text-center">Quá hạn</th>
+                      <th className="py-2 px-3 text-center">Hoàn thành</th>
+                      <th className="py-2 px-3 text-right">Tỷ lệ</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {engineers
+                      .map((eng) => {
+                        const engTasks = allActionableTasks.filter((t) => isUserTaskAssignee(eng as any, t, engineers));
+                        const total = engTasks.length;
+                        const pending = engTasks.filter((t) => !isTaskActuallyDone(t) && t.status === 'Chờ nhận việc').length;
+                        const doing = engTasks.filter((t) => !isTaskActuallyDone(t) && (t.status === 'Đang làm' || t.status === 'Chờ nghiệm thu')).length;
+                        const overdue = engTasks.filter((t) => !isTaskActuallyDone(t) && t.dueDate && String(t.dueDate).slice(0, 10) < todayIso).length;
+                        const done = engTasks.filter((t) => isTaskActuallyDone(t)).length;
+                        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+                        return { eng, total, pending, doing, overdue, done, pct };
+                      })
+                      .filter((row) => row.total > 0)
+                      .sort((a, b) => b.total - a.total)
+                      .map(({ eng, total, pending, doing, overdue, done, pct }) => (
+                        <tr
+                          key={eng.id}
+                          onClick={() => {
+                            setProjectFilterAssignee(eng.id);
+                            setActiveTab('project_tasks');
+                          }}
+                          className="hover:bg-blue-50/50 cursor-pointer transition-colors"
+                        >
+                          <td className="py-2 px-3 font-semibold text-slate-800">{eng.name}</td>
+                          <td className="py-2 px-3 text-center font-bold text-slate-700">{total}</td>
+                          <td className="py-2 px-3 text-center font-semibold text-blue-600">{pending}</td>
+                          <td className="py-2 px-3 text-center font-semibold text-amber-600">{doing}</td>
+                          <td className="py-2 px-3 text-center font-bold text-rose-600">{overdue}</td>
+                          <td className="py-2 px-3 text-center font-bold text-emerald-600">{done}</td>
+                          <td className="py-2 px-3 text-right font-mono font-bold text-slate-700">{pct}%</td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
           <div className="p-3 grid grid-cols-1 sm:grid-cols-3 gap-2">
             <button
               type="button"

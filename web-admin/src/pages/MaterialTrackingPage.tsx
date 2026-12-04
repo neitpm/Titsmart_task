@@ -5,6 +5,7 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import * as XLSX from 'xlsx';
 import { exportToStyledExcel } from '../utils/excelExportUtils';
 import { useRealtimeStore } from '../services/realtimeStore';
+import { useUIStore } from '../services/uiStore';
 import { Modal } from '../components/common/Modal';
 import { ConfirmModal } from '../components/common/ConfirmModal';
 import { Toast } from '../components/common/Toast';
@@ -88,6 +89,7 @@ const constructionBadgeClass = (status: string) => {
 };
 
 export const MaterialTrackingPage: React.FC = () => {
+  const appViewMode = useUIStore(s => s.appViewMode);
   const { projectId } = useParams();
   const [portalNode, setPortalNode] = useState<HTMLElement | null>(null);
   useEffect(() => { setPortalNode(document.getElementById('project-header-actions')); }, []);
@@ -2080,6 +2082,23 @@ export const MaterialTrackingPage: React.FC = () => {
               </div>
             </div>
             <PullToRefresh onRefresh={async () => { await fetchMaterials(projectId); }} className="overflow-auto table-scrollbar custom-scrollbar flex-1 pb-16 md:pb-0">
+              {(appViewMode === 'grid' || appViewMode === 'compact_grid') ? (
+                <div className={`p-3 grid gap-3 ${appViewMode === 'compact_grid' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'}`}>
+                  {filteredMaterials.map((m: any) => (
+                    <div key={m.id} className="p-3 rounded-lg border border-slate-200 bg-white">
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <span className="text-[11px] font-bold text-slate-400 font-mono">{m.code || '—'}</span>
+                        <span className="text-[11px] font-bold text-primary">Tồn: {m.quantityInStock ?? 0} {m.unit || ''}</span>
+                      </div>
+                      <div className="text-xs font-bold text-slate-800 line-clamp-2 mb-2">{m.name}</div>
+                      <div className="flex items-center justify-between text-[11px] text-slate-500">
+                        <span>Nhập: {m.totalImport ?? 0}</span>
+                        <span>Xuất: {m.totalExport ?? 0}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
               <table className="w-full text-left border-collapse table-fixed min-w-[1100px]">
                 <colgroup>
                   {!projectId && <col style={{ width: colWidths.col_project }} />}
@@ -2242,6 +2261,7 @@ export const MaterialTrackingPage: React.FC = () => {
                   {filteredMaterials.length === 0 && <tr><td colSpan={13} className="p-8 text-center text-slate-500">Không có vật tư nào.</td></tr>}
                 </tbody>
               </table>
+              )}
             </PullToRefresh>
           </>
         )}

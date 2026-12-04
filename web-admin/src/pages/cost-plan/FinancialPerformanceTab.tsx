@@ -398,34 +398,32 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
             onClick={() => setActiveViewMode('OVERVIEW')}
             className={`px-3 py-1.5 text-xs font-bold rounded-lg transition flex items-center gap-1.5 cursor-pointer ${
               activeViewMode === 'OVERVIEW'
-                ? 'bg-primary text-white shadow-2xs'
-                : 'text-slate-600 hover:bg-slate-100'
+                ? 'border-b-2 border-primary text-primary'
+                : 'border-b-2 border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
-            <span className="material-symbols-outlined text-[17px]">analytics</span>
             <span>Báo cáo Tổng hợp P&L</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveViewMode('BREAKDOWN')}
-            className={`px-3 py-1.5 text-xs font-bold rounded-lg transition flex items-center gap-1.5 cursor-pointer ${
+            className={`px-3 py-2 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
               activeViewMode === 'BREAKDOWN'
-                ? 'bg-primary text-white shadow-2xs'
-                : 'text-slate-600 hover:bg-slate-100'
+                ? 'border-b-2 border-primary text-primary'
+                : 'border-b-2 border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
-            <span className="material-symbols-outlined text-[17px]">pie_chart</span>
             <span>Cơ cấu Chi phí & Kế hoạch</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveViewMode('CASHFLOW')}
-            className={`px-3 py-1.5 text-xs font-bold rounded-lg transition flex items-center gap-1.5 cursor-pointer ${
+            className={`px-3 py-2 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
               activeViewMode === 'CASHFLOW'
-                ? 'bg-primary text-white shadow-2xs'
-                : 'text-slate-600 hover:bg-slate-100'
+                ? 'border-b-2 border-primary text-primary'
+                : 'border-b-2 border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
             <span className="material-symbols-outlined text-[17px]">account_balance_wallet</span>

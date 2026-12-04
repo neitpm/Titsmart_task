@@ -587,6 +587,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
 
   const tablePaginationMode = useUIStore(s => s.tablePaginationMode);
   const tablePageSize = useUIStore(s => s.tablePageSize);
+  const appViewMode = useUIStore(s => s.appViewMode);
 
   const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set());
   const [tablePage, setTablePage] = useState(1);
@@ -2284,6 +2285,54 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
           }
         }}
       >
+        {appViewMode === 'kanban' ? (
+          <div className="p-3 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50/70 min-h-[400px]">
+            {[
+              { key: 'none', title: 'Chưa đặt hàng', match: (p: any) => !p.orderedStatus || p.orderedStatus === 'Chưa đặt hàng' },
+              { key: 'ordering', title: 'Đang đặt hàng', match: (p: any) => p.orderedStatus === 'Đang đặt hàng' },
+              { key: 'ordered', title: 'Đã đặt / Đang giao', match: (p: any) => p.orderedStatus === 'Đã đặt hàng' || p.orderedStatus === 'Đang giao' || p.orderedStatus === 'Đang giao hàng' },
+              { key: 'done', title: 'Đã có hàng', match: (p: any) => p.orderedStatus === 'Đã có hàng' || p.orderedStatus === 'Đã nhận đủ' },
+            ].map(col => {
+              const colItems = data.filter((p: any) => !p.isSectionHeader && col.match(p));
+              return (
+                <div key={col.key} className="bg-white rounded-lg border border-slate-200 flex flex-col max-h-[70vh]">
+                  <div className="px-3 py-2 border-b border-slate-100 flex items-center justify-between bg-slate-50 rounded-t-lg">
+                    <span className="text-xs font-bold text-slate-700">{col.title}</span>
+                    <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">{colItems.length}</span>
+                  </div>
+                  <div className="p-2 space-y-2 overflow-y-auto flex-1">
+                    {colItems.map((p: any) => (
+                      <div key={p.id} className="p-2.5 rounded border border-slate-200 bg-white">
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                          <span className="text-[10px] font-bold text-slate-400 font-mono">{p.stt || '—'}</span>
+                          <span className="text-[10px] font-bold text-primary">{p.contractVolume || 0} {p.unit || ''}</span>
+                        </div>
+                        <div className="text-xs font-semibold text-slate-800 line-clamp-2 mb-1">{p.jobContent || '—'}</div>
+                        <div className="text-[10px] text-slate-500 truncate">{p.supplier || 'Chưa có NCC'}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (appViewMode === 'grid' || appViewMode === 'compact_grid') ? (
+          <div className={`p-3 grid gap-3 ${appViewMode === 'compact_grid' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'}`}>
+            {data.filter((p: any) => !p.isSectionHeader).map((p: any) => (
+              <div key={p.id} className="p-3 rounded-lg border border-slate-200 bg-white">
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <span className="text-[11px] font-bold text-slate-400 font-mono">{p.stt || '—'}</span>
+                  <span className="text-[11px] font-bold text-primary">{p.contractVolume || 0} {p.unit || ''}</span>
+                </div>
+                <div className="text-xs font-bold text-slate-800 line-clamp-2 mb-2">{p.jobContent || '—'}</div>
+                <div className="flex items-center justify-between text-[11px] text-slate-500">
+                  <span className="truncate">{p.supplier || '—'}</span>
+                  <span className="shrink-0 font-semibold">{p.orderedStatus || 'Chưa đặt hàng'}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
         <table className={`w-full table-fixed border-collapse text-left text-xs ${subTab === 'FINANCE' ? 'min-w-[2150px]' : subTab === 'DOCS' ? 'min-w-[950px]' : 'min-w-[1050px] md:min-w-[1150px]'}`} style={{ "--stt-width": `${maxSttWidth}px` } as React.CSSProperties}>
           <colgroup>
             <col style={{ width: "var(--stt-width)" }} />
@@ -3205,6 +3254,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
             </tfoot>
           )}
         </table>
+        )}
       </div>
 
       {/* Pagination Controls */}

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { useRealtimeStore } from '../services/realtimeStore';
+import { useUIStore } from '../services/uiStore';
 import { CustomSelect } from '@/components/common/CustomSelect';
 
 const cleanText = (value?: string) => {
@@ -46,6 +47,7 @@ export const IssueResolutionPage: React.FC = () => {
   const issues = useRealtimeStore(state => state.issues);
   const addDirective = useRealtimeStore(state => state.addDirective);
   const updateIssueStatus = useRealtimeStore(state => state.updateIssueStatus);
+  const appViewMode = useUIStore(s => s.appViewMode);
 
   const [selectedIssueId, setSelectedIssueId] = useState<string>(issues[0]?.id || '');
   const [directiveText, setDirectiveText] = useState('');
@@ -322,7 +324,7 @@ export const IssueResolutionPage: React.FC = () => {
               <div
                 key={issue.id}
                 onClick={() => setSelectedIssueId(issue.id)}
-                className={`p-3.5 hover:bg-slate-50 transition-colors cursor-pointer border-l-4 ${
+                className={`${appViewMode === 'compact_grid' || appViewMode === 'table' ? 'p-2.5' : 'p-3.5'} hover:bg-slate-50 transition-colors cursor-pointer border-l-4 ${
                   issue.priority === 'CRITICAL' ? 'border-red-500' : issue.priority === 'WARNING' ? 'border-amber-500' : 'border-blue-500'
                 } ${isSelected ? 'bg-blue-50/60' : 'bg-white'}`}
               >

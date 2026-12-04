@@ -219,12 +219,21 @@ export const DashboardPage: React.FC = () => {
 
     const activeEngineers = engineers.filter(e => !e.isLocked && !(e as any).is_locked).length;
 
-    // Chấm công hôm nay
+    // Chấm công hôm nay (lọc theo dự án nếu đang chọn 1 dự án cụ thể)
     const todayStr = new Date().toISOString().split('T')[0];
     const todayLogs = attendanceTodayLogs.filter(l => {
       if (!l || !l.checkInTime) return false;
       const logDate = String(l.checkInTime).slice(0, 10);
-      return logDate === todayStr;
+      if (logDate !== todayStr) return false;
+      if (selectedProjectCode !== 'all') {
+        const targetProj = projects.find(p => p.code === selectedProjectCode || p.id === selectedProjectCode);
+        const logProj = String(l.projectCode || (l as any).projectId || l.projectName || '').trim().toUpperCase();
+        const matchCode = l.projectCode && l.projectCode.toUpperCase() === selectedProjectCode.toUpperCase();
+        const matchId = targetProj && ((l as any).projectId === targetProj.id || l.projectCode === targetProj.id);
+        const matchName = targetProj && l.projectName && l.projectName.trim().toUpperCase() === (targetProj.name || '').trim().toUpperCase();
+        if (!matchCode && !matchId && !matchName && logProj !== selectedProjectCode.toUpperCase()) return false;
+      }
+      return true;
     });
     const uniqueCheckedInUsers = new Set(todayLogs.map(l => l.userId || l.userName).filter(Boolean));
     const attendanceTodayCount = uniqueCheckedInUsers.size;
