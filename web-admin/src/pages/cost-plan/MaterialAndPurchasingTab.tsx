@@ -2,7 +2,7 @@ import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { useRealtimeStore } from '../../services/realtimeStore';
 import { ProjectMaterialPlan, ProjectPurchasing, getStatusColorStyle, getTextColorStyle, PURCHASE_STATUS_OPTIONS, CONSTRUCTION_STATUS_OPTIONS } from '../../types';
 import { CustomSelect } from '@/components/common/CustomSelect';
-import { compareTaskStt, formatSectionTitle } from '../../utils/taskTreeUtils';
+import { compareTaskStt, formatSectionTitle, stripSectionSttPrefix } from '../../utils/taskTreeUtils';
 import { decodeModels, encodeModels, ModelEntry } from './DocumentCertificateTab';
 import { FastDocModal } from './FastDocModal';
 import { DocumentCertificateTab } from './DocumentCertificateTab';
@@ -2606,7 +2606,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                             </button>
                             <span className="material-symbols-outlined text-[13px] sm:text-[15px] flex-shrink-0">{isCollapsed ? 'folder' : 'folder_open'}</span>
                             <span className="flex-1 min-w-0 cursor-pointer hover:underline truncate md:whitespace-normal md:overflow-visible break-words leading-tight text-[11px] sm:text-xs" onClick={(e) => { e.stopPropagation(); onEditMaterial?.(plan); }} title={plan.jobContent || plan.name || plan.content}>
-                              {formatSectionTitle(plan.stt, plan.jobContent || plan.name || plan.content)}
+                              {stripSectionSttPrefix(plan.stt, plan.jobContent || plan.name || plan.content)}
                             </span>
                             <div className="absolute right-1 top-1/2 -translate-y-1/2 hidden group-hover:flex items-center gap-0.5 bg-[#eff6ff]/95 backdrop-blur-xs pl-1.5 py-0.5 shadow-[-6px_0_10px_-2px_#eff6ff] z-20">
                               {onAddSubtask && subTab !== 'FINANCE' && (

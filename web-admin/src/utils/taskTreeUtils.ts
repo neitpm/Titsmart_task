@@ -120,3 +120,18 @@ export const formatSectionTitle = (stt?: string, name?: string): string => {
 
   return `${cleanStt} - ${cleanName}`;
 };
+
+/**
+ * Loại bỏ tiền tố STT bị lặp ở đầu tên đầu mục khi bảng đã có cột STT riêng.
+ * Ví dụ: stt="A", name="A - HỆ THỐNG PCCC" -> "HỆ THỐNG PCCC".
+ */
+export const stripSectionSttPrefix = (stt?: string, name?: string): string => {
+  const cleanName = String(name || '').trim();
+  const cleanStt = String(stt || '').trim();
+  if (!cleanStt || !cleanName) return cleanName;
+
+  const escapedStt = cleanStt.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const leadingSttRegex = new RegExp(`^${escapedStt}\\s*[\\.\\-\\:]\\s*`, 'i');
+  const stripped = cleanName.replace(leadingSttRegex, '').trim();
+  return stripped || cleanName;
+};
