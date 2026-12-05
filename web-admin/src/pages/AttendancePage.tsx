@@ -488,6 +488,8 @@ export const AttendancePage: React.FC = () => {
       setMainTab('overview');
     } else if (tabParam === 'attendance') {
       setMainTab('attendance');
+      const subParam = searchParams.get('sub');
+      setAttendanceSubTab(subParam === 'logs' ? 'logs' : 'timesheet');
     }
 
     if ((viewParam === 'all' || viewParam === 'tat-ca') && canViewAll) {
