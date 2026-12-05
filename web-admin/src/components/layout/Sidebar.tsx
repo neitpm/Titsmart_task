@@ -644,7 +644,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
         children: attendanceSubItems
       },
       { 
-        label: 'Hộp thư (Email)', 
+        label: 'Hộp thư', 
         path: '/email', 
         icon: 'mail',
       },

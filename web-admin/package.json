@@ -1,7 +1,7 @@
 {
   "name": "buildcore-pro-web-admin",
   "private": true,
-  "version": "3.9.47",
+  "version": "3.9.48",
   "description": "TITSMART Project Manager",
   "type": "module",
   "main": "dist-electron/main.js",
@@ -15,6 +15,7 @@
     "build": "tsc && vite build --mode production",
     "build:mobile": "vite build --config vite.config.mobile.ts --mode production && npx cap sync",
     "build:mobile:local": "vite build --config vite.config.mobile.ts --mode development && npx cap sync",
+    "dev:android:local": "npm run build:mobile:local && npx cap open android",
     "preview": "vite preview",
     "build:electron": "vite build --mode production && electron-builder",
     "publish:win": "vite build --mode production && electron-builder --win --publish always"

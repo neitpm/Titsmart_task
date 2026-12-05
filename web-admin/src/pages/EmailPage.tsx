@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import DOMPurify from 'dompurify';
+import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import {
   deleteEmailAccount,
   disconnectMyEmailAccount,
@@ -78,6 +79,7 @@ export const EmailPage: React.FC = () => {
   };
 
   const [isWaitingOAuth, setIsWaitingOAuth] = useState(false);
+  const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
 
   useEffect(() => {
     if (!isWaitingOAuth) return;
@@ -109,6 +111,8 @@ export const EmailPage: React.FC = () => {
       window.removeEventListener('focus', onFocus);
     };
   }, [isWaitingOAuth, accounts.length, account?.id, activeFolder]);
+
+  useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const oauthCode = params.get('code');
     if (oauthCode) {
@@ -259,15 +263,19 @@ export const EmailPage: React.FC = () => {
   };
 
   return (
-    <div className="h-[calc(100vh-56px)] flex flex-col bg-slate-50 overflow-hidden">
-      {/* Top Bar */}
-      <div className="bg-white border-b border-slate-200 px-5 py-3 flex items-center justify-between gap-3 shrink-0">
-        <div className="flex items-center gap-2.5">
-          <div className="w-1 h-5 bg-[#002060] rounded" />
-          <h1 className="text-sm font-black text-slate-900 uppercase tracking-tight">HỘP THƯ EMAIL</h1>
-          <span className="text-xs text-slate-400">|</span>
-          {accounts.length > 0 ? (
-            <div className="flex items-center gap-1.5">
+    <div className="h-full flex flex-col bg-slate-50 overflow-hidden">
+      {/* MOBILE EMAIL VIEW (Master Spec Redesign) */}
+      <div className="md:hidden flex-1 flex flex-col min-h-0 bg-slate-50 overflow-hidden">
+
+        {/* Mobile Header Bar */}
+        <div className="bg-white border-b border-slate-200 px-3 py-2 flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <MobileMenuTrigger />
+            <h1 className="text-xs font-black text-slate-900 uppercase tracking-tight truncate">HỘP THƯ EMAIL</h1>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            {accounts.length > 0 && (
               <select
                 value={account?.id || ''}
                 onChange={async (e) => {
@@ -276,7 +284,7 @@ export const EmailPage: React.FC = () => {
                   await setActiveEmailAccount(nextId);
                   await loadAccountAndEmails(activeFolder);
                 }}
-                className="px-2 py-1 bg-slate-50 border border-slate-200 rounded text-xs font-semibold text-slate-700 focus:outline-none focus:border-primary cursor-pointer"
+                className="px-2 py-1 bg-slate-50 border border-slate-200 rounded text-[11px] font-bold text-slate-700 cursor-pointer max-w-[120px] truncate"
               >
                 {accounts.map((acc) => (
                   <option key={acc.id} value={acc.id}>
@@ -284,6 +292,265 @@ export const EmailPage: React.FC = () => {
                   </option>
                 ))}
               </select>
+            )}
+
+            <button
+              type="button"
+              disabled={syncing}
+              onClick={() => void handleSyncInbox()}
+              className="w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-700 flex items-center justify-center cursor-pointer active:scale-95 transition-all shrink-0"
+              title="Đồng bộ hòm thư"
+            >
+              <span className={`material-symbols-outlined text-base ${syncing ? 'animate-spin text-primary' : ''}`}>sync</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (!account) {
+                  setStatusMsg({ type: 'err', text: 'Vui lòng cấu hình Gmail trước khi gửi thư.' });
+                  setIsSettingsOpen(true);
+                  return;
+                }
+                setIsComposeOpen(true);
+              }}
+              className="w-8 h-8 rounded-lg bg-[#002060] text-white flex items-center justify-center cursor-pointer active:scale-95 transition-all shrink-0"
+              title="Soạn thư mới"
+            >
+              <span className="material-symbols-outlined text-base">edit_square</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Folder Sub-nav Tabs */}
+        <div className="bg-white border-b border-slate-200 px-2 py-1 flex items-center gap-1 overflow-x-auto no-scrollbar shrink-0">
+          {FOLDERS.map((f) => {
+            const active = activeFolder === f.key;
+            return (
+              <button
+                key={f.key}
+                type="button"
+                onClick={() => {
+                  setActiveFolder(f.key);
+                  setSelectedEmail(null);
+                }}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  active ? 'bg-[#002060] text-white' : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                <span>{f.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* If Mobile Detail Email is open */}
+        {selectedEmail ? (
+          <div className="flex-1 overflow-y-auto bg-white p-4 space-y-4 custom-scrollbar">
+            {/* Back Button */}
+            <button
+              type="button"
+              onClick={() => setSelectedEmail(null)}
+              className="flex items-center gap-1 text-xs font-bold text-[#002060] hover:underline cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-base">arrow_back</span>
+              <span>Quay lại danh sách thư</span>
+            </button>
+
+            {/* Email Header */}
+            <div className="border-b border-slate-200 pb-3 space-y-2">
+              <h2 className="text-sm font-extrabold text-slate-900 leading-snug">
+                {selectedEmail.subject || '(Không có tiêu đề)'}
+              </h2>
+              <div className="flex items-center justify-between text-xs text-slate-600">
+                <span className="font-semibold text-slate-900">
+                  {selectedEmail.from_name || selectedEmail.from_email}
+                </span>
+                <span className="text-[10.5px] font-mono text-slate-400">
+                  {new Date(selectedEmail.sent_at).toLocaleString('vi-VN')}
+                </span>
+              </div>
+              <div className="text-[11px] text-slate-500 font-mono">
+                Đến: {selectedEmail.to_emails.join(', ')}
+              </div>
+            </div>
+
+            {/* Action Buttons: Reply / Forward / Delete */}
+            <div className="flex items-center gap-2 pt-1 border-b border-slate-100 pb-3">
+              <button
+                type="button"
+                onClick={() => openReply(selectedEmail, false)}
+                className="flex-1 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center gap-1 cursor-pointer active:scale-95"
+              >
+                <span className="material-symbols-outlined text-sm">reply</span>
+                <span>Trả lời</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => openForward(selectedEmail)}
+                className="flex-1 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center gap-1 cursor-pointer active:scale-95"
+              >
+                <span className="material-symbols-outlined text-sm">forward</span>
+                <span>Chuyển tiếp</span>
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  await moveEmailToFolder(selectedEmail.id, 'trash');
+                  setSelectedEmail(null);
+                  await loadAccountAndEmails(activeFolder);
+                }}
+                className="py-1.5 px-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-bold text-xs flex items-center justify-center gap-1 cursor-pointer active:scale-95"
+              >
+                <span className="material-symbols-outlined text-sm">delete</span>
+              </button>
+            </div>
+
+            {/* Email Body Content */}
+            <div className="text-xs text-slate-800 leading-relaxed font-sans prose prose-sm max-w-none">
+              {selectedEmail.body_html ? (
+                <div
+                  dangerouslySetInnerHTML={{
+                    __html: DOMPurify.sanitize(selectedEmail.body_html),
+                  }}
+                />
+              ) : (
+                <p className="whitespace-pre-wrap">{selectedEmail.body_text}</p>
+              )}
+            </div>
+          </div>
+        ) : (
+          /* Mobile Email List View */
+          <div className="flex-1 flex flex-col min-h-0 bg-slate-50">
+            {/* Mobile Search & Unread Filter */}
+            <div className="p-2.5 bg-white border-b border-slate-200 space-y-2 shrink-0">
+              <div className="relative">
+                <span className="material-symbols-outlined text-sm text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2">
+                  search
+                </span>
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Tìm tiêu đề, người gửi/nhận..."
+                  className="w-full pl-8 pr-3 h-8 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium focus:outline-none focus:border-primary focus:bg-white transition-all"
+                />
+              </div>
+
+              <div className="flex items-center gap-1.5 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setFilterUnread(false)}
+                  className={`px-3 py-0.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                    !filterUnread ? 'bg-[#002060] text-white' : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  Tất cả ({filteredEmails.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFilterUnread(true)}
+                  className={`px-3 py-0.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                    filterUnread ? 'bg-[#002060] text-white' : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  Chưa đọc
+                </button>
+              </div>
+            </div>
+
+            {/* Email List Items */}
+            <div className="flex-1 overflow-y-auto divide-y divide-slate-100 bg-white custom-scrollbar pb-16">
+              {loading && <div className="p-8 text-center text-xs text-slate-400">Đang tải thư...</div>}
+              {!loading && filteredEmails.length === 0 && (
+                <div className="p-12 text-center text-slate-400 text-xs italic">
+                  Chưa có thư nào trong mục này.
+                </div>
+              )}
+              {!loading &&
+                filteredEmails.map((em) => {
+                  const senderName = activeFolder === 'sent' ? `Đến: ${em.to_emails.join(', ')}` : em.from_name || em.from_email;
+
+                  return (
+                    <div
+                      key={em.id}
+                      onClick={() => void handleSelectEmail(em)}
+                      className={`p-3 space-y-1 active:bg-slate-50 transition-colors cursor-pointer border-l-3 ${
+                        !em.is_read ? 'border-l-[#002060] bg-blue-50/20' : 'border-l-transparent'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0 flex-1">
+                          <div className="w-6 h-6 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px] flex items-center justify-center uppercase shrink-0">
+                            {senderName ? senderName.charAt(0) : 'E'}
+                          </div>
+                          <h4 className={`text-xs truncate ${!em.is_read ? 'font-black text-slate-900' : 'font-bold text-slate-700'}`}>
+                            {senderName}
+                          </h4>
+                        </div>
+                        <span className="text-[10px] font-mono text-slate-400 shrink-0">
+                          {new Date(em.sent_at).toLocaleDateString('vi-VN')}
+                        </span>
+                      </div>
+
+                      <div className={`text-xs truncate ${!em.is_read ? 'font-bold text-slate-900' : 'font-semibold text-slate-800'}`}>
+                        {em.subject || '(Không có tiêu đề)'}
+                      </div>
+
+                      <div className="text-[11px] text-slate-500 truncate leading-snug">
+                        {em.body_text}
+                      </div>
+                    </div>
+                  );
+                })}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* DESKTOP 3-COLUMN VIEW */}
+      <div className="hidden md:flex flex-col flex-1 min-h-0 overflow-hidden">
+        {/* Top Bar */}
+        <div className="bg-white border-b border-slate-200 pl-5 pr-14 py-2.5 flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-2.5">
+            <div className="w-1 h-5 bg-[#002060] rounded" />
+            <h1 className="text-sm font-black text-slate-900 uppercase tracking-tight">HỘP THƯ EMAIL</h1>
+            <span className="text-xs text-slate-400">|</span>
+            {accounts.length > 0 ? (
+              <div className="flex items-center gap-1.5 relative">
+                <button
+                  type="button"
+                  onClick={() => setIsAccountMenuOpen((v) => !v)}
+                  className="px-2.5 py-1 bg-white border border-slate-200 hover:border-slate-300 rounded text-xs font-semibold text-slate-700 flex items-center gap-1.5 cursor-pointer"
+                >
+                  <span className="truncate max-w-[220px]">{account?.email}</span>
+                  <span className="material-symbols-outlined text-[15px] text-slate-400">expand_more</span>
+                </button>
+                {isAccountMenuOpen && (
+                  <div className="absolute left-0 top-full mt-1 w-64 bg-white border border-slate-200 rounded shadow-lg z-40 py-1">
+                    {accounts.map((acc) => {
+                      const isCurrent = acc.id === account?.id;
+                      return (
+                        <button
+                          key={acc.id}
+                          type="button"
+                          onClick={async () => {
+                            setIsAccountMenuOpen(false);
+                            if (isCurrent) return;
+                            await setActiveEmailAccount(acc.id);
+                            await loadAccountAndEmails(activeFolder);
+                          }}
+                          className={`w-full px-3 py-1.5 text-left text-xs flex items-center justify-between gap-2 cursor-pointer ${
+                            isCurrent ? 'bg-blue-50 text-[#002060] font-bold' : 'text-slate-700 hover:bg-slate-50'
+                          }`}
+                        >
+                          <span className="truncate">{acc.email}</span>
+                          {isCurrent && <span className="material-symbols-outlined text-[15px] text-[#002060]">check</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               <button
                 type="button"
                 onClick={() => {
@@ -522,6 +789,7 @@ export const EmailPage: React.FC = () => {
             </div>
           )}
         </div>
+      </div>
       </div>
 
       {/* Compose Modal */}
