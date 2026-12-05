@@ -278,6 +278,7 @@ export const PersonnelPage: React.FC = () => {
 
   // Overview Modal state
   const [viewingOverviewPerson, setViewingOverviewPerson] = useState<any | null>(null);
+  const [isPersonnelFilterSheetOpen, setIsPersonnelFilterSheetOpen] = useState(false);
   const [fundRequests, setFundRequests] = useState<any[]>(() => {
     try {
       const saved = localStorage.getItem('titsmart_fund_requests');
@@ -862,8 +863,8 @@ export const PersonnelPage: React.FC = () => {
             </h2>
           </div>
 
-          <div className="flex items-center gap-2 justify-between md:justify-end w-full md:w-auto pt-0.5 md:pt-0 flex-wrap">
-            {/* Search Input (Mobile + Desktop) */}
+          <div className="hidden md:flex items-center gap-2 justify-between md:justify-end w-full md:w-auto pt-0.5 md:pt-0 flex-wrap">
+            {/* Search Input (Desktop Only) */}
             {activeTab === 'list' && (
               <div className="relative flex-1 min-w-[120px] md:w-56 md:flex-initial">
                 <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">search</span>
@@ -884,7 +885,7 @@ export const PersonnelPage: React.FC = () => {
               }
             </span>
 
-            {/* Menu Gộp Nhập / Xuất file (Icon-only on Mobile) */}
+            {/* Menu Gộp Nhập / Xuất file */}
             <ImportExportDropdown
               onExportExcel={handleExportExcel}
               onExportCsv={handleExportExcel}
@@ -984,8 +985,55 @@ export const PersonnelPage: React.FC = () => {
 
       {activeTab === 'list' && (
         <div className="flex-1 w-full max-w-full overflow-hidden flex flex-col">
-          {/* THANH BỘ LỌC PHÒNG BAN & TRẠNG THÁI */}
-          <div className="bg-white border-b border-slate-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+          {/* MOBILE PERSONNEL SUB-TOOLBAR (Single Compact Row) */}
+          <div className="md:hidden bg-white border-b border-slate-200 p-2 flex items-center gap-2 shrink-0">
+            <div className="relative flex-1 min-w-0">
+              <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">
+                search
+              </span>
+              <input
+                type="text"
+                placeholder="Tìm tên, mã, SĐT, email..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-2 h-8 text-[11px] font-medium focus:outline-none focus:border-primary focus:bg-white transition-all"
+              />
+            </div>
+
+            {/* Filter Trigger Button */}
+            <button
+              type="button"
+              onClick={() => setIsPersonnelFilterSheetOpen(true)}
+              className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer active:scale-95 transition-all shadow-2xs relative"
+              title="Bộ lọc nhân sự"
+            >
+              <span className="material-symbols-outlined text-sm">tune</span>
+              <span>Lọc</span>
+              {(selectedDepartmentFilter !== 'all' || filter !== 'all') && (
+                <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0 absolute top-1 right-1" />
+              )}
+            </button>
+
+            <ImportExportDropdown
+              onExportExcel={handleExportExcel}
+              onExportCsv={handleExportExcel}
+              onExportPdf={() => window.print()}
+              onExportWord={handleExportExcel}
+            />
+
+            {(hasPermission(user, 'MANAGE_USERS') || hasPermission(user, 'EDIT_USERS')) && (
+              <button
+                onClick={openCreateModal}
+                title="Thêm nhân sự"
+                className="h-8 w-8 bg-[#002060] text-white rounded-lg text-xs font-bold flex items-center justify-center shadow-2xs shrink-0 active:scale-95 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[18px]">add</span>
+              </button>
+            )}
+          </div>
+
+          {/* DESKTOP BỘ LỌC PHÒNG BAN & TRẠNG THÁI (Hidden on Mobile) */}
+          <div className="hidden md:flex bg-white border-b border-slate-200 px-3 py-2 flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex flex-wrap items-center gap-2">
               <div className="flex items-center gap-1.5 font-bold text-slate-500">
                 <span className="material-symbols-outlined text-[16px]">filter_list</span>
@@ -2542,6 +2590,105 @@ export const PersonnelPage: React.FC = () => {
         onClose={() => setHistoryPerson(null)}
         engineer={historyPerson}
       />
+
+      {/* MOBILE PERSONNEL FILTER BOTTOM SHEET */}
+      {isPersonnelFilterSheetOpen && (
+        <div className="fixed inset-0 z-50 md:hidden flex flex-col justify-end">
+          <div
+            className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs"
+            onClick={() => setIsPersonnelFilterSheetOpen(false)}
+          />
+          <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-2xl z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+              <div className="flex items-center gap-1.5 font-bold text-sm text-slate-900">
+                <span className="material-symbols-outlined text-primary text-base">tune</span>
+                <span>Bộ lọc Danh sách Nhân sự</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsPersonnelFilterSheetOpen(false)}
+                className="p-1 text-slate-400 hover:text-slate-600"
+              >
+                <span className="material-symbols-outlined text-lg">close</span>
+              </button>
+            </div>
+
+            {/* Filter 1: Phòng ban */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Phòng ban trực thuộc</label>
+              <CustomSelect
+                value={selectedDepartmentFilter}
+                onChange={(e) => setSelectedDepartmentFilter(e.target.value)}
+                searchable={true}
+                className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-xl cursor-pointer"
+              >
+                <option value="all">Toàn bộ Phòng ban ({engineers.length})</option>
+                {departments.map((dept) => {
+                  const count = people.filter(p =>
+                    p.departmentId === dept.id ||
+                    p.departmentCode?.toUpperCase() === dept.code.toUpperCase() ||
+                    (p.departmentName && p.departmentName.toLowerCase() === dept.name.toLowerCase()) ||
+                    ((p as any).department && (p as any).department.toLowerCase() === dept.name.toLowerCase())
+                  ).length;
+                  return (
+                    <option key={dept.id} value={dept.id}>
+                      {dept.name} ({count}) {dept.status === 'INACTIVE' ? '- Ngừng dùng' : ''}
+                    </option>
+                  );
+                })}
+              </CustomSelect>
+            </div>
+
+            {/* Filter 2: Trạng thái Nhân sự */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Trạng thái nhân sự</label>
+              <div className="grid grid-cols-3 gap-1.5">
+                {[
+                  { key: 'all', label: `Tất cả (${engineers.length})` },
+                  { key: 'active', label: 'Đang làm việc' },
+                  { key: 'locked', label: 'Đã khóa' },
+                ].map((st) => (
+                  <button
+                    key={st.key}
+                    type="button"
+                    onClick={() => setFilter(st.key as any)}
+                    className={`py-2 px-2.5 rounded-lg text-xs font-bold border text-center transition-all cursor-pointer ${
+                      filter === st.key
+                        ? 'bg-[#002060] text-white border-[#002060] shadow-2xs'
+                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {st.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedDepartmentFilter('all');
+                  setFilter('all');
+                  setSearchTerm('');
+                  setIsPersonnelFilterSheetOpen(false);
+                }}
+                className="flex-1 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 font-bold text-xs cursor-pointer"
+              >
+                Xóa bộ lọc
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsPersonnelFilterSheetOpen(false)}
+                className="flex-1 py-2.5 rounded-xl bg-[#002060] text-white font-bold text-xs shadow-2xs cursor-pointer"
+              >
+                Áp dụng
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <Toast show={toastState.show} message={toastState.message} type={toastState.type} />
     </div>

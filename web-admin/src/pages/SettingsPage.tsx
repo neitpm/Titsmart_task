@@ -190,6 +190,57 @@ export const SettingsPage: React.FC = () => {
   const [showReportBugModal, setShowReportBugModal] = useState(false);
   const [bugDescription, setBugDescription] = useState('');
 
+  // Language & Font size interactive state
+  const [language, setLanguage] = useState<'vi' | 'en'>(() => {
+    return (localStorage.getItem('titsmart_language') as 'vi' | 'en') || 'vi';
+  });
+  const [fontSize, setFontSize] = useState<'small' | 'medium' | 'large'>(() => {
+    return (localStorage.getItem('titsmart_font_size') as any) || 'medium';
+  });
+  const [showLanguageModal, setShowLanguageModal] = useState(false);
+  const [showFontSizeModal, setShowFontSizeModal] = useState(false);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (fontSize === 'small') {
+      root.style.fontSize = '14px';
+    } else if (fontSize === 'large') {
+      root.style.fontSize = '18px';
+    } else {
+      root.style.fontSize = '16px';
+    }
+    localStorage.setItem('titsmart_font_size', fontSize);
+  }, [fontSize]);
+
+  const handleSelectLanguage = (lang: 'vi' | 'en') => {
+    setLanguage(lang);
+    localStorage.setItem('titsmart_language', lang);
+    setShowLanguageModal(false);
+    triggerToast(lang === 'vi' ? 'Đã đổi ngôn ngữ sang Tiếng Việt' : 'Language set to English', 'success');
+  };
+
+  const handleSelectFontSize = (size: 'small' | 'medium' | 'large') => {
+    setFontSize(size);
+    setShowFontSizeModal(false);
+    const label = size === 'small' ? 'Nhỏ' : size === 'large' ? 'Lớn' : 'Vừa (Chuẩn)';
+    triggerToast(`Đã đổi kích thước chữ thành: ${label}`, 'success');
+  };
+
+  const handleClearCache = () => {
+    try {
+      setCacheSize('0.0 MB');
+      sessionStorage.clear();
+      Object.keys(localStorage).forEach((key) => {
+        if (key.startsWith('titsmart_cache_') || key.startsWith('blob_')) {
+          localStorage.removeItem(key);
+        }
+      });
+      triggerToast('Đã xóa bộ nhớ đệm (Cache) thành công!', 'success');
+    } catch {
+      triggerToast('Lỗi khi xóa bộ nhớ đệm!', 'warning');
+    }
+  };
+
   const handleLogout = async () => {
     setIsConfirmLogoutOpen(false);
     await logout();
@@ -736,26 +787,32 @@ export const SettingsPage: React.FC = () => {
 
             {/* Ngôn ngữ */}
             <div
-              onClick={() => triggerToast('Ngôn ngữ ứng dụng: Tiếng Việt (Mặc định)', 'info')}
+              onClick={() => setShowLanguageModal(true)}
               className="p-3.5 flex items-center justify-between gap-3 active:bg-slate-50 transition-colors cursor-pointer"
             >
               <div className="flex items-center gap-2.5">
                 <span className="material-symbols-outlined text-blue-600 text-lg">language</span>
                 <span>Ngôn ngữ</span>
               </div>
-              <span className="text-xs font-bold text-primary">Tiếng Việt</span>
+              <span className="text-xs font-bold text-primary flex items-center gap-1">
+                <span>{language === 'vi' ? 'Tiếng Việt' : 'English'}</span>
+                <span className="material-symbols-outlined text-slate-400 text-base">chevron_right</span>
+              </span>
             </div>
 
             {/* Kích thước chữ */}
             <div
-              onClick={() => triggerToast('Kích thước chữ: Vừa (Mặc định)', 'info')}
+              onClick={() => setShowFontSizeModal(true)}
               className="p-3.5 flex items-center justify-between gap-3 active:bg-slate-50 transition-colors cursor-pointer"
             >
               <div className="flex items-center gap-2.5">
                 <span className="material-symbols-outlined text-teal-600 text-lg">format_size</span>
                 <span>Kích thước chữ</span>
               </div>
-              <span className="text-xs font-bold text-slate-500">Vừa (Chuẩn)</span>
+              <span className="text-xs font-bold text-slate-500 flex items-center gap-1">
+                <span>{fontSize === 'small' ? 'Nhỏ' : fontSize === 'large' ? 'Lớn' : 'Vừa (Chuẩn)'}</span>
+                <span className="material-symbols-outlined text-slate-400 text-base">chevron_right</span>
+              </span>
             </div>
           </div>
         </div>
@@ -775,7 +832,7 @@ export const SettingsPage: React.FC = () => {
                 checked={pushNotif}
                 onChange={(e) => {
                   setPushNotif(e.target.checked);
-                  triggerToast(e.target.checked ? 'Đã bật Thông báo đẩy!' : 'Đã tắt Thông báo đẩy!', 'info');
+                  handleTogglePushNotifications(e.target.checked);
                 }}
                 className="w-5 h-5 rounded accent-primary cursor-pointer"
               />
@@ -838,10 +895,7 @@ export const SettingsPage: React.FC = () => {
 
             {/* Xóa cache */}
             <div
-              onClick={() => {
-                setCacheSize('0 KB');
-                triggerToast('Đã dọn dẹp bộ nhớ đệm cache hệ thống!', 'success');
-              }}
+              onClick={handleClearCache}
               className="p-3.5 flex items-center justify-between gap-3 active:bg-slate-50 transition-colors cursor-pointer"
             >
               <div className="flex items-center gap-2.5">
@@ -2439,6 +2493,79 @@ export const SettingsPage: React.FC = () => {
           </div>
         </div>
       </Modal>
+
+      {/* LANGUAGE SELECTOR MODAL */}
+      {showLanguageModal && (
+        <Modal
+          isOpen={showLanguageModal}
+          onClose={() => setShowLanguageModal(false)}
+          title="Chọn ngôn ngữ hiển thị"
+          icon="language"
+          size="sm"
+        >
+          <div className="p-4 space-y-2">
+            {[
+              { code: 'vi', name: 'Tiếng Việt (Mặc định)', flag: '🇻🇳' },
+              { code: 'en', name: 'English (Mỹ / Quốc tế)', flag: '🇺🇸' },
+            ].map((item) => (
+              <div
+                key={item.code}
+                onClick={() => handleSelectLanguage(item.code as any)}
+                className={`p-3 rounded-xl border flex items-center justify-between cursor-pointer transition-all ${
+                  language === item.code
+                    ? 'bg-blue-50/80 border-primary text-primary font-bold shadow-2xs'
+                    : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold'
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <span className="text-xl">{item.flag}</span>
+                  <span className="text-xs">{item.name}</span>
+                </div>
+                {language === item.code && (
+                  <span className="material-symbols-outlined text-primary text-base font-bold">check</span>
+                )}
+              </div>
+            ))}
+          </div>
+        </Modal>
+      )}
+
+      {/* FONT SIZE SELECTOR MODAL */}
+      {showFontSizeModal && (
+        <Modal
+          isOpen={showFontSizeModal}
+          onClose={() => setShowFontSizeModal(false)}
+          title="Chọn kích thước chữ"
+          icon="format_size"
+          size="sm"
+        >
+          <div className="p-4 space-y-2">
+            {[
+              { key: 'small', label: 'Nhỏ', desc: 'Hiển thị nhiều thông tin hơn' },
+              { key: 'medium', label: 'Vừa (Chuẩn)', desc: 'Mặc định cân bằng của TITSmart' },
+              { key: 'large', label: 'Lớn', desc: 'Dễ đọc, chữ to rõ nét' },
+            ].map((item) => (
+              <div
+                key={item.key}
+                onClick={() => handleSelectFontSize(item.key as any)}
+                className={`p-3 rounded-xl border flex items-center justify-between cursor-pointer transition-all ${
+                  fontSize === item.key
+                    ? 'bg-teal-50/80 border-teal-600 text-teal-800 font-bold shadow-2xs'
+                    : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold'
+                }`}
+              >
+                <div>
+                  <div className="text-xs font-bold">{item.label}</div>
+                  <div className="text-[10.5px] text-slate-400 font-normal">{item.desc}</div>
+                </div>
+                {fontSize === item.key && (
+                  <span className="material-symbols-outlined text-teal-600 text-base font-bold">check</span>
+                )}
+              </div>
+            ))}
+          </div>
+        </Modal>
+      )}
 
       {/* Toast */}
       <Toast

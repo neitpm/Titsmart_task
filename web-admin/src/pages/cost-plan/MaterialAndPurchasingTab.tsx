@@ -1534,6 +1534,10 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
             if (isMajorSection(prev)) break;
             if (String(prev.stt || '').trim() === parentStt) return prev.id;
           }
+          const synthParent = missingParents.find(
+            (mp) => (mp.projectCode || '') === (item.projectCode || '') && String(mp.stt || '').trim() === parentStt
+          );
+          if (synthParent && map.has(synthParent.id)) return synthParent.id;
         }
       }
 
