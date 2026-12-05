@@ -120,6 +120,29 @@ export async function saveMyEmailAccount(payload: {
   return { data: data as EmailAccount, error: null };
 }
 
+async function extractEdgeFunctionError(error: any, fallback: string): Promise<string> {
+  try {
+    const res = error?.context;
+    if (res && typeof res.text === 'function') {
+      const raw = await (typeof res.clone === 'function' ? res.clone() : res).text();
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          const msg = parsed?.error || parsed?.message || parsed?.msg;
+          if (msg) return String(msg);
+        } catch {
+          const status = res.status ? ` (HTTP ${res.status})` : '';
+          return `${raw.slice(0, 200)}${status}`;
+        }
+      }
+      if (res.status) {
+        return `Lỗi máy chủ Edge Function (HTTP ${res.status})`;
+      }
+    }
+  } catch {}
+  return error?.message || fallback;
+}
+
 export async function testEmailConnection(params: {
   email: string;
   appPassword: string;
@@ -136,11 +159,7 @@ export async function testEmailConnection(params: {
     },
   });
   if (error) {
-    try {
-      const ctx = await (error as any).context?.json?.();
-      if (ctx?.error) return { success: false, message: ctx.error };
-    } catch {}
-    return { success: false, message: error.message || 'Lỗi kết nối' };
+    return { success: false, message: await extractEdgeFunctionError(error, 'Lỗi kết nối') };
   }
   if (data?.error) return { success: false, message: data.error };
   return { success: true, message: data?.message || 'Kết nối thành công!' };
@@ -162,11 +181,7 @@ export async function sendEmailViaFunction(params: {
     body: { action: 'send', ...params },
   });
   if (error) {
-    try {
-      const ctx = await (error as any).context?.json?.();
-      if (ctx?.error) return { success: false, error: ctx.error };
-    } catch {}
-    return { success: false, error: error.message };
+    return { success: false, error: await extractEdgeFunctionError(error, 'Thao tác thất bại') };
   }
   if (data?.error) return { success: false, error: data.error };
   return { success: true, email: data?.email };
@@ -198,11 +213,7 @@ export async function syncMyInbox(limit = 20): Promise<{ success: boolean; synce
     body: { limit },
   });
   if (error) {
-    try {
-      const ctx = await (error as any).context?.json?.();
-      if (ctx?.error) return { success: false, error: ctx.error };
-    } catch {}
-    return { success: false, error: error.message };
+    return { success: false, error: await extractEdgeFunctionError(error, 'Thao tác thất bại') };
   }
   if (data?.error) return { success: false, error: data.error };
   return { success: true, syncedCount: data?.syncedCount ?? 0 };

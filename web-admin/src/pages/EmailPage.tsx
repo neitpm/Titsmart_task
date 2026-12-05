@@ -81,6 +81,7 @@ export const EmailPage: React.FC = () => {
   const [isWaitingOAuth, setIsWaitingOAuth] = useState(false);
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
   const [errorModalMsg, setErrorModalMsg] = useState<string | null>(null);
+  const [deleteConfirmAccount, setDeleteConfirmAccount] = useState<{ id: string; email: string } | null>(null);
 
   useEffect(() => {
     if (!isWaitingOAuth) return;
@@ -569,11 +570,7 @@ export const EmailPage: React.FC = () => {
               {account && (
                 <button
                   type="button"
-                  onClick={async () => {
-                    if (!confirm(`Xóa tài khoản ${account.email} khỏi phần mềm?`)) return;
-                    await deleteEmailAccount(account.id);
-                    await loadAccountAndEmails(activeFolder);
-                  }}
+                  onClick={() => setDeleteConfirmAccount({ id: account.id, email: account.email })}
                   className="px-2 py-1 bg-white border border-slate-200 hover:bg-red-50 hover:text-red-600 text-slate-500 rounded text-[11px] font-semibold cursor-pointer"
                   title="Xóa tài khoản đang chọn"
                 >
@@ -992,27 +989,68 @@ export const EmailPage: React.FC = () => {
         </div>
       )}
 
-      {/* In-app Error Modal */}
-      {errorModalMsg && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-md shadow-xl w-full max-w-md overflow-hidden border border-slate-200">
-            <div className="px-5 py-3 bg-white border-b border-slate-200 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="w-1 h-4 bg-red-600 rounded" />
-                <span className="text-xs font-black text-slate-900 uppercase tracking-wide">Thông báo lỗi</span>
+      {/* In-app Delete Account Confirm Modal */}
+      {deleteConfirmAccount && (
+        <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200/80">
+            <div className="px-5 py-3.5 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <span className="material-symbols-outlined text-[20px] text-rose-600">delete_forever</span>
+                <span className="text-sm font-bold text-slate-800">Xác nhận xóa tài khoản</span>
               </div>
-              <button type="button" onClick={() => setErrorModalMsg(null)} className="text-slate-400 hover:text-slate-700 cursor-pointer">
+              <button type="button" onClick={() => setDeleteConfirmAccount(null)} className="text-slate-400 hover:text-slate-700 cursor-pointer p-1 rounded-lg hover:bg-slate-200/60 transition-colors">
                 <span className="material-symbols-outlined text-[18px]">close</span>
               </button>
             </div>
-            <div className="p-4 text-xs text-slate-700 leading-relaxed">
+            <div className="p-5 text-[13px] text-slate-700 leading-relaxed">
+              Bạn có chắc chắn muốn xóa tài khoản <strong className="text-slate-900">{deleteConfirmAccount.email}</strong> khỏi phần mềm?
+            </div>
+            <div className="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDeleteConfirmAccount(null)}
+                className="px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg text-xs font-bold hover:bg-slate-100 transition-colors cursor-pointer"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const targetId = deleteConfirmAccount.id;
+                  setDeleteConfirmAccount(null);
+                  await deleteEmailAccount(targetId);
+                  await loadAccountAndEmails(activeFolder);
+                }}
+                className="px-4 py-2 bg-rose-600 text-white rounded-lg text-xs font-bold hover:bg-rose-700 transition-colors cursor-pointer"
+              >
+                Xóa tài khoản
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* In-app Error Modal */}
+      {errorModalMsg && (
+        <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200/80">
+            <div className="px-5 py-3.5 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <span className="material-symbols-outlined text-[20px] text-rose-600">error</span>
+                <span className="text-sm font-bold text-slate-800">Thông báo lỗi</span>
+              </div>
+              <button type="button" onClick={() => setErrorModalMsg(null)} className="text-slate-400 hover:text-slate-700 cursor-pointer p-1 rounded-lg hover:bg-slate-200/60 transition-colors">
+                <span className="material-symbols-outlined text-[18px]">close</span>
+              </button>
+            </div>
+            <div className="p-5 text-[13px] text-slate-700 leading-relaxed whitespace-pre-wrap break-words">
               {errorModalMsg}
             </div>
-            <div className="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex justify-end">
+            <div className="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
               <button
                 type="button"
                 onClick={() => setErrorModalMsg(null)}
-                className="px-4 py-1.5 bg-[#002060] text-white rounded text-xs font-bold hover:opacity-90 cursor-pointer"
+                className="px-4 py-2 bg-[#002060] text-white rounded-lg text-xs font-bold hover:bg-[#00184a] transition-colors cursor-pointer"
               >
                 Đóng
               </button>

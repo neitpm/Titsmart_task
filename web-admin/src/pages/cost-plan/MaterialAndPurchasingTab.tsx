@@ -1592,7 +1592,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
     const flattenTree = (nodes: any[], currentDepth: number = 0, prefix: string = '', visited = new Set<string>()) => {
       if (currentDepth > 15) return; // Safety guard against OOM crash
 
-      [...nodes].sort((a, b) => {
+      const sortedNodes = [...nodes].sort((a, b) => {
         const sttCompare = compareTaskStt(a.stt, b.stt);
         if (sttCompare !== 0) return sttCompare;
         const orderTagValue = (notes?: string): number | null => {
@@ -1609,7 +1609,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
         return String(a.id).localeCompare(String(b.id));
       });
 
-      nodes.forEach((node, idx) => {
+      sortedNodes.forEach((node, idx) => {
         if (!node || !node.id || visited.has(node.id)) return;
         visited.add(node.id);
 
