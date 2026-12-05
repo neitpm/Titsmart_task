@@ -1535,8 +1535,17 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       return (item.parentId && item.parentId !== item.id) ? item.parentId : undefined;
     };
 
-    fullTasks.forEach((t) => {
-      const resolvedParentId = resolveParentIdGlobal(t);
+    const hierarchyResolved = assignHierarchyParents(
+      fullTasks.map((t) => ({
+        ...t,
+        stt: t.stt || '',
+        name: t.jobContent || t.content || (t as any).name || '',
+        isSection: isParentRow(t),
+      }))
+    );
+
+    hierarchyResolved.forEach((t) => {
+      const resolvedParentId = t.parentId || resolveParentIdGlobal(t);
       if (resolvedParentId && map.has(resolvedParentId)) {
         map.get(resolvedParentId)!.children.push(map.get(t.id));
       } else {
@@ -1598,14 +1607,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
     };
 
     flattenTree(roots, 0, '');
-    return assignHierarchyParents(
-      flattened.map((item) => ({
-        ...item,
-        stt: item.stt || item.computedStt,
-        name: item.jobContent || item.content || (item as any).name || '',
-        isSection: item.isSec,
-      }))
-    );
+    return flattened;
   }, [filteredData]);
 
   const maxSttWidth = React.useMemo(() => {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, ReactNode } from 'react';
+import React, { useState, ReactNode } from 'react';
 import { CustomSelect } from './CustomSelect';
 
 export interface FilterSelectOption {
@@ -65,6 +65,8 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
   children,
   className = '',
 }) => {
+  const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
+
   // Kiểm tra xem có điều kiện lọc nào đang khác mặc định không
   const hasActiveFilters =
     selectFilters.some((f) => f.value && f.value !== 'all' && f.value !== '') ||
@@ -75,8 +77,34 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
     <div
       className={`bg-white border-b border-slate-200 px-2 py-1.5 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-1.5 text-xs select-none ${className}`}
     >
-      {/* KHU VỰC BÊN TRÁI: CÁC BỘ LỌC NGHIỆP VỤ & NGÀY THÁNG (THANH CUỘN NGANG PHẲNG TRÊN MOBILE) */}
-      <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar flex-nowrap py-0.5 shrink min-w-0">
+      {/* MOBILE SINGLE-ROW TOOLBAR TRIGGER */}
+      <div className="md:hidden flex items-center justify-between gap-2 shrink-0 w-full">
+        {/* Total Count */}
+        {typeof totalCount === 'number' && (
+          <span className="px-2 py-0.5 bg-slate-100 rounded text-[11px] font-bold text-slate-600 whitespace-nowrap">
+            {totalCount} {totalCountLabel}
+          </span>
+        )}
+
+        {/* Filter Sheet Trigger Button */}
+        <button
+          type="button"
+          onClick={() => setIsFilterSheetOpen(true)}
+          className="h-8 px-3 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer active:scale-95 transition-all shadow-2xs ml-auto"
+        >
+          <span className="material-symbols-outlined text-sm">tune</span>
+          <span>Lọc</span>
+          {hasActiveFilters && (
+            <span className="w-1.5 h-1.5 rounded-full bg-[#002060] shrink-0" />
+          )}
+        </button>
+
+        {actionButtons}
+        {importExportComponent}
+      </div>
+
+      {/* DESKTOP FILTER BAR */}
+      <div className="hidden md:flex items-center gap-1.5 overflow-x-auto custom-scrollbar flex-nowrap py-0.5 shrink min-w-0">
         {/* Biểu tượng Lọc + Tổng số kết quả */}
         <div className="flex items-center gap-1 text-slate-500 shrink-0 font-medium mr-0.5">
           <span className="material-symbols-outlined text-[16px] text-slate-400">filter_list</span>
@@ -121,7 +149,7 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
           );
         })}
 
-        {/* Bộ lọc khoảng ngày (nếu có) */}
+        {/* Bộ lọc khoảng ngày */}
         {dateRange && (
           <div className="flex items-center gap-1 shrink-0">
             <span className="hidden sm:inline text-slate-500 font-medium whitespace-nowrap text-[11px]">
@@ -147,7 +175,7 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
           </div>
         )}
 
-        {/* Nút Xóa bộ lọc (khi có bộ lọc được kích hoạt) */}
+        {/* Nút Xóa bộ lọc */}
         {hasActiveFilters && onResetFilters && (
           <button
             type="button"
@@ -165,7 +193,6 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
 
       {/* KHU VỰC BÊN PHẢI: TÌM KIẾM NHANH + NÚT THAO TÁC + IMPORT/EXPORT */}
       <div className="hidden md:flex items-center gap-1.5 md:ml-auto shrink-0 flex-nowrap justify-end">
-        {/* Ô tìm kiếm nhanh */}
         {onSearchChange && (
           <div className="relative w-36 sm:w-44 lg:w-48 h-8 flex items-center shrink-0">
             <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[16px]">
@@ -190,12 +217,107 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
           </div>
         )}
 
-        {/* Các nút hành động riêng */}
         {actionButtons}
-
-        {/* Dropdown Nhập / Xuất file */}
         {importExportComponent}
       </div>
+
+      {/* MOBILE FILTER BOTTOM SHEET */}
+      {isFilterSheetOpen && (
+        <div className="fixed inset-0 z-50 md:hidden flex flex-col justify-end">
+          <div
+            className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs"
+            onClick={() => setIsFilterSheetOpen(false)}
+          />
+          <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-2xl z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+              <div className="flex items-center gap-1.5 font-bold text-sm text-slate-900">
+                <span className="material-symbols-outlined text-primary text-base">tune</span>
+                <span>Bộ lọc danh sách</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsFilterSheetOpen(false)}
+                className="p-1 text-slate-400 hover:text-slate-600"
+              >
+                <span className="material-symbols-outlined text-lg">close</span>
+              </button>
+            </div>
+
+            {/* Render all selectFilters */}
+            {selectFilters.map((filter) => {
+              const formattedOptions: FilterSelectOption[] = filter.options.map((opt) =>
+                typeof opt === 'string'
+                  ? { value: opt, label: opt === 'all' ? 'Tất cả' : opt }
+                  : opt
+              );
+
+              return (
+                <div key={filter.id} className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
+                    {filter.label}
+                  </label>
+                  <CustomSelect
+                    value={filter.value}
+                    onChange={(e) => filter.onChange(e.target.value)}
+                    className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-xl cursor-pointer"
+                  >
+                    {formattedOptions.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </CustomSelect>
+                </div>
+              );
+            })}
+
+            {/* Render Date Range */}
+            {dateRange && (
+              <div className="space-y-1.5 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                <label className="text-xs font-bold text-slate-600 block">{dateRange.label}</label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="date"
+                    value={dateRange.fromDate}
+                    onChange={(e) => dateRange.onFromChange(e.target.value)}
+                    className="flex-1 bg-white border border-slate-200 rounded-lg p-2 text-xs font-semibold text-slate-800"
+                  />
+                  <span className="text-slate-400 font-bold">→</span>
+                  <input
+                    type="date"
+                    value={dateRange.toDate}
+                    onChange={(e) => dateRange.onToChange(e.target.value)}
+                    className="flex-1 bg-white border border-slate-200 rounded-lg p-2 text-xs font-semibold text-slate-800"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Action Buttons */}
+            <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
+              {onResetFilters && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onResetFilters();
+                    setIsFilterSheetOpen(false);
+                  }}
+                  className="flex-1 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 font-bold text-xs cursor-pointer"
+                >
+                  Xóa bộ lọc
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setIsFilterSheetOpen(false)}
+                className="flex-1 py-2.5 rounded-xl bg-[#002060] text-white font-bold text-xs shadow-2xs cursor-pointer"
+              >
+                Áp dụng
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

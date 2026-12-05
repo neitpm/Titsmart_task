@@ -228,6 +228,7 @@ export const WorkPlanPage: React.FC = () => {
   const [selectedAssignee, setSelectedAssignee] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'overdue' | 'due_today' | 'due_soon' | 'in_progress' | 'completed'>('all');
   const [searchKeyword, setSearchKeyword] = useState<string>('');
+  const [isWorkPlanFilterSheetOpen, setIsWorkPlanFilterSheetOpen] = useState<boolean>(false);
 
   // Toast
   const [toastState, setToastState] = useState({
@@ -1228,80 +1229,44 @@ export const WorkPlanPage: React.FC = () => {
           </button>
         </div>
 
-        {/* MOBILE SUB-TOOLBAR FILTERS (Master Spec Redesign) */}
-        <div className="md:hidden bg-white border border-slate-200 rounded p-2 shadow-2xs space-y-2">
-          {/* Row 1: Search Input + Lên kế hoạch Button */}
-          <div className="flex items-center gap-2">
-            <div className="relative flex-1 min-w-0">
-              <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">
-                search
-              </span>
-              <input
-                type="text"
-                placeholder="Tìm kế hoạch, công việc..."
-                value={searchKeyword}
-                onChange={(e) => setSearchKeyword(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded pl-8 pr-2 h-8 text-[11px] font-medium focus:outline-none focus:border-primary focus:bg-white transition-all"
-              />
-            </div>
-
-            <button
-              type="button"
-              onClick={() => openAddModal()}
-              className="h-8 px-3 rounded bg-[#00236F] text-white text-[11px] font-bold shadow-2xs flex items-center gap-1 shrink-0 active:scale-95 transition-all cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-sm">add_task</span>
-              <span>Lên kế hoạch</span>
-            </button>
+        {/* MOBILE SUB-TOOLBAR FILTERS (Single Row - 3 Items: Search + Filter + Lên kế hoạch) */}
+        <div className="md:hidden bg-white border border-slate-200 rounded p-2 shadow-2xs flex items-center gap-2">
+          {/* Item 1: Search Input */}
+          <div className="relative flex-1 min-w-0">
+            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">
+              search
+            </span>
+            <input
+              type="text"
+              placeholder="Tìm kế hoạch, công việc..."
+              value={searchKeyword}
+              onChange={(e) => setSearchKeyword(e.target.value)}
+              className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-2 h-8 text-[11px] font-medium focus:outline-none focus:border-primary focus:bg-white transition-all"
+            />
           </div>
 
-          {/* Row 2: 100% Responsive Grid Selects - No Horizontal Overflow */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 w-full">
-            <CustomSelect
-              value={selectedProject}
-              onChange={(e) => setSelectedProject(e.target.value)}
-              searchable={true}
-              placeholder="Tất cả dự án"
-              className="w-full h-8 text-[11px] bg-slate-50 border border-slate-200 rounded font-semibold text-slate-700 px-2 cursor-pointer"
-            >
-              <option value="all">Tất cả dự án</option>
-              <option value="KE_HOACH_CONG_TY">Kế hoạch chung công ty</option>
-              {projects.map((p) => (
-                <option key={p.id} value={p.code}>
-                  [{p.code}] {p.name}
-                </option>
-              ))}
-            </CustomSelect>
+          {/* Item 2: Filter Button Trigger */}
+          <button
+            type="button"
+            onClick={() => setIsWorkPlanFilterSheetOpen(true)}
+            className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer active:scale-95 transition-all shadow-2xs"
+          >
+            <span className="material-symbols-outlined text-sm">tune</span>
+            <span>Lọc</span>
+            {(selectedProject !== 'all' || selectedAssignee !== 'all' || statusFilter !== 'all') && (
+              <span className="w-1.5 h-1.5 rounded-full bg-[#002060] shrink-0" />
+            )}
+          </button>
 
-            <CustomSelect
-              value={selectedAssignee}
-              onChange={(e) => setSelectedAssignee(e.target.value)}
-              searchable={true}
-              placeholder="Tất cả phụ trách"
-              className="w-full h-8 text-[11px] bg-slate-50 border border-slate-200 rounded font-semibold text-slate-700 px-2 cursor-pointer"
-            >
-              <option value="all">Tất cả phụ trách</option>
-              <option value="me">Việc của tôi</option>
-              {engineers.map((eng) => (
-                <option key={eng.id} value={eng.id}>
-                  {eng.name}
-                </option>
-              ))}
-            </CustomSelect>
-
-            <CustomSelect
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full h-8 text-[11px] bg-slate-50 border border-slate-200 rounded font-semibold text-slate-700 px-2 col-span-2 sm:col-span-1 cursor-pointer"
-            >
-              <option value="all">Tất cả trạng thái</option>
-              <option value="overdue">Quá hạn</option>
-              <option value="due_today">Hạn hôm nay</option>
-              <option value="due_soon">Sắp đến hạn</option>
-              <option value="in_progress">Đang triển khai</option>
-              <option value="completed">Đã hoàn thành</option>
-            </CustomSelect>
-          </div>
+          {/* Item 3: Lên kế hoạch Button */}
+          <button
+            type="button"
+            onClick={() => openAddModal()}
+            className="h-8 px-2.5 rounded-lg bg-[#002060] text-white text-[11px] font-bold shadow-2xs flex items-center gap-1 shrink-0 active:scale-95 transition-all cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-sm">add_task</span>
+            <span>Lên kế hoạch</span>
+          </button>
         </div>
 
         {/* Desktop Filter Bar */}
@@ -2120,6 +2085,117 @@ export const WorkPlanPage: React.FC = () => {
             </div>
           </div>
         </Modal>
+      )}
+
+      {/* MOBILE WORK PLAN FILTER BOTTOM SHEET */}
+      {isWorkPlanFilterSheetOpen && (
+        <div className="fixed inset-0 z-50 md:hidden flex flex-col justify-end">
+          <div
+            className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs"
+            onClick={() => setIsWorkPlanFilterSheetOpen(false)}
+          />
+          <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-2xl z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+              <div className="flex items-center gap-1.5 font-bold text-sm text-slate-900">
+                <span className="material-symbols-outlined text-primary text-base">tune</span>
+                <span>Bộ lọc Kế hoạch công việc</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsWorkPlanFilterSheetOpen(false)}
+                className="p-1 text-slate-400 hover:text-slate-600"
+              >
+                <span className="material-symbols-outlined text-lg">close</span>
+              </button>
+            </div>
+
+            {/* Filter 1: Chọn Dự án */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Dự án</label>
+              <CustomSelect
+                value={selectedProject}
+                onChange={(e) => setSelectedProject(e.target.value)}
+                searchable={true}
+                className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-xl cursor-pointer"
+              >
+                <option value="all">Tất cả dự án ({projects.length})</option>
+                <option value="KE_HOACH_CONG_TY">Kế hoạch chung công ty</option>
+                {projects.map((p) => (
+                  <option key={p.id} value={p.code}>[{p.code}] {p.name}</option>
+                ))}
+              </CustomSelect>
+            </div>
+
+            {/* Filter 2: Chọn Người phụ trách */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Người phụ trách / Nhân sự</label>
+              <CustomSelect
+                value={selectedAssignee}
+                onChange={(e) => setSelectedAssignee(e.target.value)}
+                searchable={true}
+                className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-xl cursor-pointer"
+              >
+                <option value="all">Tất cả phụ trách ({engineers.length})</option>
+                <option value="me">Việc của tôi</option>
+                {engineers.map((eng) => (
+                  <option key={eng.id} value={eng.id}>{eng.name}</option>
+                ))}
+              </CustomSelect>
+            </div>
+
+            {/* Filter 3: Trạng thái công việc */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Trạng thái kế hoạch</label>
+              <div className="grid grid-cols-2 gap-1.5">
+                {[
+                  { key: 'all', label: `Tất cả (${stats.total})` },
+                  { key: 'overdue', label: `Quá hạn (${stats.overdue})` },
+                  { key: 'due_today', label: `Hạn hôm nay (${stats.dueToday})` },
+                  { key: 'due_soon', label: `Sắp đến hạn (${stats.dueSoon})` },
+                  { key: 'in_progress', label: `Đang triển khai (${stats.upcoming})` },
+                  { key: 'completed', label: `Đã hoàn thành (${stats.completed})` },
+                ].map((st) => (
+                  <button
+                    key={st.key}
+                    type="button"
+                    onClick={() => setStatusFilter(st.key as any)}
+                    className={`py-2 px-2.5 rounded-lg text-xs font-bold border text-center transition-all cursor-pointer ${
+                      statusFilter === st.key
+                        ? 'bg-[#002060] text-white border-[#002060] shadow-2xs'
+                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {st.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedProject('all');
+                  setSelectedAssignee('all');
+                  setStatusFilter('all');
+                  setSearchKeyword('');
+                  setIsWorkPlanFilterSheetOpen(false);
+                }}
+                className="flex-1 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 font-bold text-xs cursor-pointer"
+              >
+                Xóa bộ lọc
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsWorkPlanFilterSheetOpen(false)}
+                className="flex-1 py-2.5 rounded-xl bg-[#002060] text-white font-bold text-xs shadow-2xs cursor-pointer"
+              >
+                Áp dụng
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
