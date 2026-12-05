@@ -3,6 +3,7 @@ import { useRealtimeStore } from '../../services/realtimeStore';
 import { ProjectMaterialPlan, ProjectPurchasing, getStatusColorStyle, getTextColorStyle, PURCHASE_STATUS_OPTIONS, CONSTRUCTION_STATUS_OPTIONS } from '../../types';
 import { CustomSelect } from '@/components/common/CustomSelect';
 import { compareTaskStt, formatSectionTitle } from '../../utils/taskTreeUtils';
+import { assignHierarchyParents } from '../../utils/sttHierarchy';
 import { decodeModels, encodeModels, ModelEntry } from './DocumentCertificateTab';
 import { FastDocModal } from './FastDocModal';
 import { DocumentCertificateTab } from './DocumentCertificateTab';
@@ -1597,7 +1598,14 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
     };
 
     flattenTree(roots, 0, '');
-    return flattened;
+    return assignHierarchyParents(
+      flattened.map((item) => ({
+        ...item,
+        stt: item.stt || item.computedStt,
+        name: item.jobContent || item.content || (item as any).name || '',
+        isSection: item.isSec,
+      }))
+    );
   }, [filteredData]);
 
   const maxSttWidth = React.useMemo(() => {

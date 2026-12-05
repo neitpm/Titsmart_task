@@ -812,8 +812,8 @@ export const WorkPlanPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Right Controls: Cài đặt cảnh báo và Chuyển đổi Tháng/Tuần/Lộ trình */}
-        <div className="flex items-center gap-2 flex-wrap md:flex-nowrap justify-between md:justify-end w-full md:w-auto">
+        {/* Right Controls: Cài đặt cảnh báo và Chuyển đổi Tháng/Tuần/Lộ trình (Desktop Only) */}
+        <div className="hidden md:flex items-center gap-2 flex-wrap md:flex-nowrap justify-between md:justify-end w-full md:w-auto">
           {/* Cài đặt cảnh báo thời hạn */}
           <div className="relative">
             <button
@@ -1017,6 +1017,75 @@ export const WorkPlanPage: React.FC = () => {
           </button>
 
         </div>
+      </div>
+
+      {/* MOBILE COMPACT SUB-NAV & CONTROLS (Master Spec Redesign) */}
+      <div className="md:hidden bg-white border-b border-slate-200 px-3 py-1.5 flex items-center justify-between gap-2 shrink-0">
+        {/* Scope Tabs: Cá nhân | Dự án */}
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => { setPlanScope('personal'); setSelectedProject('all'); }}
+            className={`px-2 py-1 border-b-2 text-xs font-bold transition-colors cursor-pointer ${
+              planScope === 'personal' ? 'border-[#002060] text-[#002060]' : 'border-transparent text-slate-500'
+            }`}
+          >
+            Cá nhân
+          </button>
+          {canViewSharedPlans && (
+            <button
+              type="button"
+              onClick={() => setPlanScope('project')}
+              className={`px-2 py-1 border-b-2 text-xs font-bold transition-colors cursor-pointer ${
+                planScope === 'project' ? 'border-[#002060] text-[#002060]' : 'border-transparent text-slate-500'
+              }`}
+            >
+              Dự án
+            </button>
+          )}
+        </div>
+
+        {/* View Switcher: Tháng | Tuần | Lộ trình */}
+        <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-bold">
+          <button
+            type="button"
+            onClick={() => handleSetViewMode('month')}
+            className={`px-2 py-0.5 rounded transition-all ${
+              viewMode === 'month' ? 'bg-white text-[#002060] shadow-2xs' : 'text-slate-600'
+            }`}
+          >
+            Tháng
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSetViewMode('week')}
+            className={`px-2 py-0.5 rounded transition-all ${
+              viewMode === 'week' ? 'bg-white text-[#002060] shadow-2xs' : 'text-slate-600'
+            }`}
+          >
+            Tuần
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSetViewMode('agenda')}
+            className={`px-2 py-0.5 rounded transition-all ${
+              viewMode === 'agenda' ? 'bg-white text-[#002060] shadow-2xs' : 'text-slate-600'
+            }`}
+          >
+            Lộ trình
+          </button>
+        </div>
+
+        {/* Action Button: + Tạo mới */}
+        <button
+          type="button"
+          onClick={() => openAddModal()}
+          className="h-8 px-2.5 rounded-lg bg-[#002060] text-white font-bold text-xs shadow-2xs flex items-center gap-1 active:scale-95 transition-all cursor-pointer shrink-0"
+          title="Lên kế hoạch mới"
+        >
+          <span className="material-symbols-outlined text-sm">add_task</span>
+          <span>Tạo mới</span>
+        </button>
       </div>
 
       {/* SCROLLABLE BODY: Chức năng cuộn mượt mà toàn bộ nội dung - bỏ margin/padding dư thừa */}

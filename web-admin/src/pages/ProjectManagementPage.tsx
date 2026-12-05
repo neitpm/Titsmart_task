@@ -2585,11 +2585,11 @@ export const ProjectManagementPage: React.FC = () => {
                                     e.stopPropagation();
                                     setOpenActionMenuProjectId(openActionMenuProjectId === project.id ? null : project.id);
                                   }}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-white border border-slate-200 hover:border-slate-300 rounded text-[11px] font-semibold text-slate-700 cursor-pointer"
+                                  className="relative w-[84px] inline-flex items-center justify-between gap-1 px-2.5 py-1 bg-white border border-slate-200 hover:border-slate-300 rounded text-[11px] font-semibold text-slate-700 cursor-pointer"
                                 >
                                   <span>Thao tác</span>
                                   {Boolean((project as any).unreadNotifCount && (project as any).unreadNotifCount > 0) && (
-                                    <span className="min-w-[16px] h-[16px] px-1 inline-flex items-center justify-center text-[9px] font-bold bg-rose-600 text-white rounded-full leading-none">
+                                    <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-[16px] px-1 inline-flex items-center justify-center text-[9px] font-bold bg-rose-600 text-white rounded-full leading-none shadow-2xs">
                                       {(project as any).unreadNotifCount > 99 ? '99+' : (project as any).unreadNotifCount}
                                     </span>
                                   )}

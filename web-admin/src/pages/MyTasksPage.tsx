@@ -38,6 +38,7 @@ export const MyTasksPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'in_progress' | 'review' | 'completed' | 'overdue'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [filterProjectCode, setFilterProjectCode] = useState('all');
+  const [isMobileFilterSheetOpen, setIsMobileFilterSheetOpen] = useState(false);
 
   const [highlightTaskId, setHighlightTaskId] = useState<string | null>(null);
   const [highlightKeyword, setHighlightKeyword] = useState<string | null>(null);
@@ -545,7 +546,7 @@ export const MyTasksPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 w-full md:w-auto shrink-0 flex-wrap sm:flex-nowrap">
+        <div className="hidden md:flex items-center gap-2 w-full md:w-auto shrink-0 flex-wrap sm:flex-nowrap">
           {/* Search box */}
           <div className="relative w-full sm:w-60 md:w-72 lg:w-80 shrink-0">
             <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">search</span>
@@ -585,8 +586,37 @@ export const MyTasksPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Sub-tab Filter Chips */}
-      <div className="bg-slate-50 border-b border-slate-200 px-3 md:px-6 py-1.5 flex items-center gap-1.5 overflow-x-auto custom-scrollbar shrink-0">
+      {/* MOBILE SUB-TOOLBAR FILTERS (Single Row - All Filters Grouped Into Bottom Sheet) */}
+      <div className="md:hidden bg-white border-b border-slate-200 p-2 flex items-center gap-2 shrink-0">
+        <div className="relative flex-1 min-w-0">
+          <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">
+            search
+          </span>
+          <input
+            type="text"
+            placeholder="Tìm công việc, người giao..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-2 h-8 text-[11px] font-medium focus:outline-none focus:border-primary focus:bg-white transition-all"
+          />
+        </div>
+
+        {/* Filter Trigger Button (Mobile Only) */}
+        <button
+          type="button"
+          onClick={() => setIsMobileFilterSheetOpen(true)}
+          className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer active:scale-95 transition-all shadow-2xs"
+        >
+          <span className="material-symbols-outlined text-sm">tune</span>
+          <span>Lọc</span>
+          {(filterProjectCode !== 'all' || statusFilter !== 'all') && (
+            <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
+          )}
+        </button>
+      </div>
+
+      {/* Desktop Sub-tab Filter Chips */}
+      <div className="hidden md:flex bg-slate-50 border-b border-slate-200 px-3 md:px-6 py-1.5 items-center gap-1.5 overflow-x-auto custom-scrollbar shrink-0">
         <div className="inline-flex items-center bg-slate-200/70 p-0.5 rounded-lg gap-0.5 shrink-0">
           {[
             { key: 'all', label: 'Tất cả', count: stats.all },
@@ -1075,6 +1105,99 @@ export const MyTasksPage: React.FC = () => {
       )}
 
       <Toast show={toastState.show} message={toastState.message} type={toastState.type} />
+
+      {/* MOBILE TASK FILTER BOTTOM SHEET */}
+      {isMobileFilterSheetOpen && (
+        <div className="fixed inset-0 z-50 md:hidden flex flex-col justify-end">
+          <div
+            className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs"
+            onClick={() => setIsMobileFilterSheetOpen(false)}
+          />
+          <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-2xl z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+              <div className="flex items-center gap-1.5 font-bold text-sm text-slate-900">
+                <span className="material-symbols-outlined text-primary text-base">tune</span>
+                <span>Bộ lọc Việc của tôi</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsMobileFilterSheetOpen(false)}
+                className="p-1 text-slate-400 hover:text-slate-600"
+              >
+                <span className="material-symbols-outlined text-lg">close</span>
+              </button>
+            </div>
+
+            {/* Filter 1: Trạng thái công việc */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Trạng thái công việc</label>
+              <div className="grid grid-cols-2 gap-1.5">
+                {[
+                  { key: 'all', label: `Tất cả (${stats.all})` },
+                  { key: 'pending', label: `Chờ nhận (${stats.pending})` },
+                  { key: 'in_progress', label: `Đang làm (${stats.inProgress})` },
+                  { key: 'review', label: `Chờ nghiệm thu (${stats.review})` },
+                  { key: 'completed', label: `Hoàn thành (${stats.completed})` },
+                ].map((st) => (
+                  <button
+                    key={st.key}
+                    type="button"
+                    onClick={() => setStatusFilter(st.key as any)}
+                    className={`py-2 px-2.5 rounded-lg text-xs font-bold border text-center transition-all cursor-pointer ${
+                      statusFilter === st.key
+                        ? 'bg-[#002060] text-white border-[#002060] shadow-2xs'
+                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {st.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Filter 2: Chọn Dự án */}
+            {category === 'project' && (
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Dự án</label>
+                <CustomSelect
+                  value={filterProjectCode}
+                  onChange={(e) => setFilterProjectCode(e.target.value)}
+                  searchable={true}
+                  className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-xl cursor-pointer"
+                >
+                  <option value="all">Toàn bộ Dự án ({myProjects.length})</option>
+                  {myProjects.map(p => (
+                    <option key={p.id} value={p.code}>[{p.code}] {p.name}</option>
+                  ))}
+                </CustomSelect>
+              </div>
+            )}
+
+            {/* Action Buttons */}
+            <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusFilter('all');
+                  setFilterProjectCode('all');
+                  setSearchQuery('');
+                  setIsMobileFilterSheetOpen(false);
+                }}
+                className="flex-1 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 font-bold text-xs cursor-pointer"
+              >
+                Xóa bộ lọc
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsMobileFilterSheetOpen(false)}
+                className="flex-1 py-2.5 rounded-xl bg-[#002060] text-white font-bold text-xs shadow-2xs cursor-pointer"
+              >
+                Áp dụng
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
