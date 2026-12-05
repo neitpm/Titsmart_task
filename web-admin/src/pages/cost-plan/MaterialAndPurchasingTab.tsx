@@ -1536,33 +1536,28 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
     };
 
     const allTasks = useRealtimeStore.getState().tasks;
-    const taskOrderMap = new Map<string, number>();
+    const taskById = new Map<string, any>();
+    const taskByKey = new Map<string, any>();
     allTasks.forEach((tk) => {
+      taskById.set(tk.id, tk);
       if (tk.projectCode) {
         const k = `${tk.projectCode}|${(tk.stt || '').trim()}|${(tk.name || '').trim().toLowerCase()}`;
-        if (!taskOrderMap.has(k)) taskOrderMap.set(k, tk.orderIndex ?? 0);
+        if (!taskByKey.has(k)) taskByKey.set(k, tk);
       }
     });
 
-    const orderedTasks = [...fullTasks].sort((a: any, b: any) => {
-      const ka = `${a.projectCode || ''}|${(a.stt || '').trim()}|${(a.jobContent || a.content || a.name || '').trim().toLowerCase()}`;
-      const kb = `${b.projectCode || ''}|${(b.stt || '').trim()}|${(b.jobContent || b.content || b.name || '').trim().toLowerCase()}`;
-      const oa = taskOrderMap.get(ka) ?? a.orderIndex ?? 0;
-      const ob = taskOrderMap.get(kb) ?? b.orderIndex ?? 0;
-      if (oa !== ob) return oa - ob;
-      return new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime();
+    const matIdByTaskId = new Map<string, string>();
+    fullTasks.forEach((m: any) => {
+      const k = `${m.projectCode || ''}|${(m.stt || '').trim()}|${(m.jobContent || m.content || m.name || '').trim().toLowerCase()}`;
+      const matchedTask = taskByKey.get(k);
+      if (matchedTask) matIdByTaskId.set(matchedTask.id, m.id);
     });
-    const hierarchyResolved = assignHierarchyParents(
-      orderedTasks.map((t) => ({
-        ...t,
-        stt: t.stt || '',
-        name: t.jobContent || t.content || (t as any).name || '',
-        isSection: isParentRow(t),
-      }))
-    );
 
-    hierarchyResolved.forEach((t) => {
-      const resolvedParentId = t.parentId || resolveParentIdGlobal(t);
+    fullTasks.forEach((t: any) => {
+      const k = `${t.projectCode || ''}|${(t.stt || '').trim()}|${(t.jobContent || t.content || t.name || '').trim().toLowerCase()}`;
+      const matchedTask = taskByKey.get(k);
+      const taskParentMatId = matchedTask?.parentId ? matIdByTaskId.get(matchedTask.parentId) : undefined;
+      const resolvedParentId = taskParentMatId || resolveParentIdGlobal(t);
       if (resolvedParentId && map.has(resolvedParentId)) {
         map.get(resolvedParentId)!.children.push(map.get(t.id));
       } else {
