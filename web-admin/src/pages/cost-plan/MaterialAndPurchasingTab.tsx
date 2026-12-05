@@ -1535,8 +1535,9 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       return (item.parentId && item.parentId !== item.id) ? item.parentId : undefined;
     };
 
+    const orderedTasks = [...fullTasks].sort((a: any, b: any) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0));
     const hierarchyResolved = assignHierarchyParents(
-      fullTasks.map((t) => ({
+      orderedTasks.map((t) => ({
         ...t,
         stt: t.stt || '',
         name: t.jobContent || t.content || (t as any).name || '',

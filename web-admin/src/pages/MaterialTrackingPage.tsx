@@ -440,6 +440,7 @@ export const MaterialTrackingPage: React.FC = () => {
   const [filterCategory, setFilterCategory] = useState('');
   const [filterName, setFilterName] = useState('');
   const [filterUnit, setFilterUnit] = useState('');
+  const [filterStockStatus, setFilterStockStatus] = useState<'ALL' | 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   // Đồng bộ & Khôi phục lại toàn bộ danh mục vật tư từ Nhật ký nhập kho (Recreate missing materials from import transactions)
   const handleSyncCodeFromImportLogs = async () => {
@@ -1517,6 +1518,7 @@ export const MaterialTrackingPage: React.FC = () => {
 
   // History Modal State
   const [historyMaterial, setHistoryMaterial] = useState<Material | null>(null);
+  const [isMaterialFilterSheetOpen, setIsMaterialFilterSheetOpen] = useState(false);
 
   return (
     <div className="flex flex-col flex-1 h-full bg-slate-50 relative overflow-hidden">
@@ -1557,6 +1559,19 @@ export const MaterialTrackingPage: React.FC = () => {
                   className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white transition-all h-8"
                 />
               </div>
+
+              {/* Filter Trigger Button (Mobile Only) */}
+              <button
+                type="button"
+                onClick={() => setIsMaterialFilterSheetOpen(true)}
+                className="h-8 px-2 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer active:scale-95 transition-all shadow-2xs"
+              >
+                <span className="material-symbols-outlined text-sm">tune</span>
+                <span>Lọc</span>
+                {(filterProject || filterCategory || filterStockStatus !== 'ALL') && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
+                )}
+              </button>
 
               <input 
                 type="file" 
@@ -1757,13 +1772,13 @@ export const MaterialTrackingPage: React.FC = () => {
 
       {/* MOBILE INVENTORY CARDS VIEW (Master Spec Redesign) */}
       <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-2 space-y-2.5 pb-20 custom-scrollbar">
-        {/* Underline Sub-tabs for Mobile */}
-        <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-xl p-1 shadow-2xs h-[44px] overflow-x-auto custom-scrollbar">
+        {/* Compact Underline Sub-tabs for Mobile */}
+        <div className="flex items-center gap-1 bg-slate-100 border border-slate-200 rounded-lg p-0.5 h-8 overflow-x-auto no-scrollbar shrink-0">
           <button
             type="button"
             onClick={() => setActiveTab('OVERVIEW')}
-            className={`px-3 h-full rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
-              activeTab === 'OVERVIEW' ? 'bg-primary text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+            className={`px-2.5 h-7 rounded-md text-[11px] font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+              activeTab === 'OVERVIEW' ? 'bg-[#002060] text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             Tồn kho
@@ -1771,8 +1786,8 @@ export const MaterialTrackingPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('IMPORT')}
-            className={`px-3 h-full rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
-              activeTab === 'IMPORT' ? 'bg-primary text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+            className={`px-2.5 h-7 rounded-md text-[11px] font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+              activeTab === 'IMPORT' ? 'bg-[#002060] text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             Nhập kho
@@ -1780,8 +1795,8 @@ export const MaterialTrackingPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('EXPORT')}
-            className={`px-3 h-full rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
-              activeTab === 'EXPORT' ? 'bg-primary text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+            className={`px-2.5 h-7 rounded-md text-[11px] font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+              activeTab === 'EXPORT' ? 'bg-[#002060] text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             Xuất kho
@@ -1789,8 +1804,8 @@ export const MaterialTrackingPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('ASSETS')}
-            className={`px-3 h-full rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
-              activeTab === 'ASSETS' ? 'bg-primary text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+            className={`px-2.5 h-7 rounded-md text-[11px] font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+              activeTab === 'ASSETS' ? 'bg-[#002060] text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             Cấp phát tài sản
@@ -2454,6 +2469,113 @@ export const MaterialTrackingPage: React.FC = () => {
         })()}
       </div>
       </section></div>
+
+      {/* MOBILE MATERIAL FILTER BOTTOM SHEET */}
+      {isMaterialFilterSheetOpen && (
+        <div className="fixed inset-0 z-50 md:hidden flex flex-col justify-end">
+          <div
+            className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs"
+            onClick={() => setIsMaterialFilterSheetOpen(false)}
+          />
+          <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-2xl z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+              <div className="flex items-center gap-1.5 font-bold text-sm text-slate-900">
+                <span className="material-symbols-outlined text-primary text-base">tune</span>
+                <span>Bộ lọc Tổng kho Vật tư</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsMaterialFilterSheetOpen(false)}
+                className="p-1 text-slate-400 hover:text-slate-600"
+              >
+                <span className="material-symbols-outlined text-lg">close</span>
+              </button>
+            </div>
+
+            {/* Filter 1: Chọn Kho / Dự án */}
+            {!projectId && (
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Dự án / Kho</label>
+                <CustomSelect
+                  value={filterProject}
+                  onChange={(e) => setFilterProject(e.target.value)}
+                  className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-xl cursor-pointer"
+                >
+                  <option value="">Toàn bộ Dự án & Kho ({projects.length})</option>
+                  {projects.map((p) => (
+                    <option key={p.id} value={p.code}>[{p.code}] {p.name}</option>
+                  ))}
+                </CustomSelect>
+              </div>
+            )}
+
+            {/* Filter 2: Chọn Phân loại Vật tư */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Phân loại Vật tư</label>
+              <CustomSelect
+                value={filterCategory}
+                onChange={(e) => setFilterCategory(e.target.value)}
+                className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-xl cursor-pointer"
+              >
+                <option value="">Tất cả Phân loại ({uniqueCategories.length})</option>
+                {uniqueCategories.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </CustomSelect>
+            </div>
+
+            {/* Filter 3: Trạng thái Tồn kho */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Trạng thái Tồn kho</label>
+              <div className="grid grid-cols-2 gap-1.5">
+                {[
+                  { key: 'ALL', label: 'Tất cả' },
+                  { key: 'IN_STOCK', label: 'Còn hàng' },
+                  { key: 'LOW_STOCK', label: 'Sắp hết' },
+                  { key: 'OUT_OF_STOCK', label: 'Đã hết hàng' },
+                ].map((st) => (
+                  <button
+                    key={st.key}
+                    type="button"
+                    onClick={() => setFilterStockStatus(st.key as any)}
+                    className={`py-2 px-2.5 rounded-lg text-xs font-bold border text-center transition-all cursor-pointer ${
+                      filterStockStatus === st.key
+                        ? 'bg-[#002060] text-white border-[#002060] shadow-2xs'
+                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {st.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => {
+                  setFilterProject('');
+                  setFilterCategory('');
+                  setFilterStockStatus('ALL');
+                  setSearchQuery('');
+                  setIsMaterialFilterSheetOpen(false);
+                }}
+                className="flex-1 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 font-bold text-xs cursor-pointer"
+              >
+                Xóa bộ lọc
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsMaterialFilterSheetOpen(false)}
+                className="flex-1 py-2.5 rounded-xl bg-[#002060] text-white font-bold text-xs shadow-2xs cursor-pointer"
+              >
+                Áp dụng
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* MODAL CẬP NHẬT VẬT TƯ */}
       <Modal isOpen={!!editingMaterial} onClose={() => setEditingMaterial(null)} title="Cập nhật Thông tin Vật tư">
