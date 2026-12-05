@@ -6,6 +6,13 @@ export default {
   ],
   darkMode: "class",
   theme: {
+    screens: {
+      'sm': '640px',
+      'md': '1025px', // Shift md from 768px to 1025px so all iPad and tablet models (<= 1024px) use the mobile touch-first UI
+      'lg': '1280px',
+      'xl': '1536px',
+      '2xl': '1920px',
+    },
     extend: {
       colors: {
         "on-primary-fixed-variant": "#264191",

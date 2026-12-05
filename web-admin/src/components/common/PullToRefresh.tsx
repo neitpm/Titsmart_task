@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 
 const checkIsMobile = () => {
   if (typeof window === 'undefined') return false;
-  const isSmallScreen = window.innerWidth < 768;
+  const isSmallScreen = window.innerWidth <= 1024;
   const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
   const isMobileUA = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || '');
   return isSmallScreen || (isTouch && isMobileUA);

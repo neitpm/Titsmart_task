@@ -22,7 +22,7 @@ export const FileViewerItem: React.FC<FileViewerItemProps> = ({ url, index }) =>
 
   // Detect mobile device to use Canvas reader on Mobile and native Chrome viewer on Desktop
   const isMobileDevice = typeof window !== 'undefined' && (
-    window.innerWidth < 768 ||
+    window.innerWidth <= 1024 ||
     /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
   );
 
