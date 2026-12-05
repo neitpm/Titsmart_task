@@ -1541,22 +1541,15 @@ export const MaterialTrackingPage: React.FC = () => {
               <span className="material-symbols-outlined text-slate-400 text-[13px] shrink-0 select-none">
                 arrow_forward_ios
               </span>
-              {/* Mobile Interactive Tab Title Dropdown */}
-              <select
-                value={activeTab}
-                onChange={(e) => setActiveTab(e.target.value as any)}
-                className="text-xs sm:text-sm font-extrabold text-[#002060] bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg px-2 py-0.5 cursor-pointer outline-none transition-colors"
-              >
-                <option value="OVERVIEW">Tồn kho</option>
-                <option value="IMPORT">Nhập kho</option>
-                <option value="EXPORT">Xuất kho</option>
-                <option value="ASSETS">Cấp phát tài sản</option>
-              </select>
+              <h2 className="text-sm md:text-base font-bold text-slate-700 shrink-0">
+                {activeTab === 'OVERVIEW' ? 'Tồn kho' : activeTab === 'IMPORT' ? 'Nhập kho' : activeTab === 'EXPORT' ? 'Xuất kho' : 'Cấp phát tài sản'}
+              </h2>
             </div>
           </header>
 
           {/* Mobile Search & Single Row Action Bar */}
           <section className="md:hidden border-b border-slate-200 bg-white px-2.5 py-1.5 relative z-20 shrink-0">
+            {/* Single Row: Search + Filter + Actions */}
             <div className="flex items-center gap-1.5 justify-between w-full">
               <div className="relative flex-1 min-w-0">
                 <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">search</span>
@@ -2460,6 +2453,32 @@ export const MaterialTrackingPage: React.FC = () => {
               >
                 <span className="material-symbols-outlined text-lg">close</span>
               </button>
+            </div>
+
+            {/* Filter 0: Chế độ xem kho */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Chế độ xem kho</label>
+              <div className="grid grid-cols-2 gap-1.5">
+                {[
+                  { key: 'OVERVIEW', label: 'Tồn kho' },
+                  { key: 'IMPORT', label: 'Nhập kho' },
+                  { key: 'EXPORT', label: 'Xuất kho' },
+                  { key: 'ASSETS', label: 'Cấp phát tài sản' },
+                ].map((tb) => (
+                  <button
+                    key={tb.key}
+                    type="button"
+                    onClick={() => setActiveTab(tb.key as any)}
+                    className={`py-2 px-2.5 rounded-lg text-xs font-bold border text-center transition-all cursor-pointer ${
+                      activeTab === tb.key
+                        ? 'bg-[#002060] text-white border-[#002060] shadow-2xs'
+                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {tb.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             {/* Filter 1: Chọn Kho / Dự án */}

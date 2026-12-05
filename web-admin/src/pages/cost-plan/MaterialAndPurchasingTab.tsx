@@ -1535,9 +1535,21 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       return (item.parentId && item.parentId !== item.id) ? item.parentId : undefined;
     };
 
+    const allTasks = useRealtimeStore.getState().tasks;
+    const taskOrderMap = new Map<string, number>();
+    allTasks.forEach((tk) => {
+      if (tk.projectCode) {
+        const k = `${tk.projectCode}|${(tk.stt || '').trim()}|${(tk.name || '').trim().toLowerCase()}`;
+        if (!taskOrderMap.has(k)) taskOrderMap.set(k, tk.orderIndex ?? 0);
+      }
+    });
+
     const orderedTasks = [...fullTasks].sort((a: any, b: any) => {
-      const idxDiff = (a.orderIndex ?? 0) - (b.orderIndex ?? 0);
-      if (idxDiff !== 0) return idxDiff;
+      const ka = `${a.projectCode || ''}|${(a.stt || '').trim()}|${(a.jobContent || a.content || a.name || '').trim().toLowerCase()}`;
+      const kb = `${b.projectCode || ''}|${(b.stt || '').trim()}|${(b.jobContent || b.content || b.name || '').trim().toLowerCase()}`;
+      const oa = taskOrderMap.get(ka) ?? a.orderIndex ?? 0;
+      const ob = taskOrderMap.get(kb) ?? b.orderIndex ?? 0;
+      if (oa !== ob) return oa - ob;
       return new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime();
     });
     const hierarchyResolved = assignHierarchyParents(
