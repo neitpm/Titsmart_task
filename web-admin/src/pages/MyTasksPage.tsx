@@ -540,7 +540,7 @@ export const MyTasksPage: React.FC = () => {
             <h1 className="text-sm md:text-base font-bold text-slate-700 shrink-0">
               {assignmentScope === 'following' 
                 ? 'Công việc liên quan' 
-                : (category === 'direct' ? 'Phát sinh' : (isAdmin ? 'Công việc được giao' : 'Dự án'))}
+                : (category === 'direct' ? 'Phát sinh' : 'Việc của tôi')}
             </h1>
           </div>
         </div>

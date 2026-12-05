@@ -1557,8 +1557,8 @@ export const TaskAssignmentPage: React.FC = () => {
             emptyActionText="Không có công việc phát sinh nào đang tồn đọng"
           />
           
-          {/* Thanh Filter Nhân sự & Thời gian (Ngày / Tháng / Quý) */}
-          <div className="border-b border-slate-200/80 bg-slate-50/70 px-3 sm:px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+          {/* Thanh Filter Nhân sự & Thời gian (Desktop Only) */}
+          <div className="hidden md:flex border-b border-slate-200/80 bg-slate-50/70 px-3 sm:px-4 py-1.5 flex-wrap items-center justify-between gap-2 shrink-0">
             <EmployeePeriodToolbar
               engineers={engineers}
               selectedEmployeeId={filterEmployeeId}
@@ -1574,8 +1574,8 @@ export const TaskAssignmentPage: React.FC = () => {
             />
           </div>
 
-          {/* Thanh Filter & Search & Nút Giao việc */}
-          <div className="border-b border-slate-200 bg-white px-3 sm:px-4 py-2 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 shrink-0">
+          {/* Thanh Filter & Search & Nút Giao việc (Desktop Only) */}
+          <div className="hidden md:flex border-b border-slate-200 bg-white px-3 sm:px-4 py-2 flex-col sm:flex-row justify-between items-start sm:items-center gap-2 shrink-0">
             {/* Filter Status Chips */}
             <div className="flex items-center gap-1 overflow-x-auto custom-scrollbar w-full sm:w-auto pb-1 sm:pb-0">
               <button
@@ -1670,8 +1670,100 @@ export const TaskAssignmentPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Bảng Danh sách Công việc Đã giao Trực tiếp tràn viền edge-to-edge */}
-          <div className="flex-1 overflow-auto custom-scrollbar bg-white" onScroll={handleDirectTableScroll}>
+          {/* MOBILE DIRECT TASK SUB-TOOLBAR FILTERS */}
+          <div className="md:hidden bg-white border-b border-slate-200 p-2 flex items-center gap-2 shrink-0">
+            <div className="relative flex-1 min-w-0">
+              <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">
+                search
+              </span>
+              <input
+                type="text"
+                value={directSearch}
+                onChange={(e) => setDirectSearch(e.target.value)}
+                placeholder="Tìm việc phát sinh..."
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-2 h-8 text-[11px] font-medium focus:outline-none focus:border-primary focus:bg-white transition-all"
+              />
+            </div>
+
+            {/* Filter Trigger Button */}
+            <button
+              type="button"
+              onClick={() => setIsTaskFilterSheetOpen(true)}
+              className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer active:scale-95 transition-all shadow-2xs"
+            >
+              <span className="material-symbols-outlined text-sm">tune</span>
+              <span>Lọc</span>
+              {(filterEmployeeId !== 'all' || directFilterStatus !== 'all') && (
+                <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsDirectModalOpen(true)}
+              className="h-8 px-2.5 rounded-lg bg-[#002060] text-white text-[11px] font-bold shadow-2xs flex items-center gap-1 shrink-0 active:scale-95 transition-all cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-sm">add</span>
+              <span>Giao việc</span>
+            </button>
+          </div>
+
+          {/* MOBILE DIRECT TASK CARDS LIST VIEW (100% Width) */}
+          <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-2 space-y-2.5 custom-scrollbar pb-16">
+            {directDisplayedTasks.length === 0 ? (
+              <div className="py-12 text-center text-slate-400 text-xs italic bg-white rounded-xl border border-slate-200">
+                Không có công việc phát sinh nào phù hợp.
+              </div>
+            ) : (
+              directDisplayedTasks.map((t) => {
+                const isDone = isTaskActuallyDone(t);
+                const proj = projects.find(p => p.code === t.projectCode);
+
+                return (
+                  <div
+                    key={t.id}
+                    onClick={() => setDiscussionTask(t)}
+                    className="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs space-y-2 active:scale-98 transition-all cursor-pointer relative"
+                  >
+                    {/* Row 1: Name + Status Badge */}
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <h4 className="text-xs font-bold text-slate-900 leading-snug line-clamp-2">{t.name}</h4>
+                        <span className="text-[10.5px] text-slate-500 font-medium block truncate mt-0.5">
+                          📁 Dự án: <b>{proj?.name || t.projectName || t.projectCode || 'Chưa gán dự án'}</b>
+                        </span>
+                      </div>
+
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold border shrink-0 ${
+                        isDone
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : t.status === 'Đang làm'
+                            ? 'bg-blue-50 text-blue-700 border-blue-200'
+                            : 'bg-amber-50 text-amber-700 border-amber-200'
+                      }`}>
+                        {t.status || 'Chờ nhận việc'}
+                      </span>
+                    </div>
+
+                    {/* Row 2: Assignee + Due Date */}
+                    <div className="flex items-center justify-between text-[11px] text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-100 font-mono">
+                      <span>👤 Người nhận: <b>{t.assignedEngineerName?.split('|')[0] || 'Chưa giao'}</b></span>
+                      <span>📅 Hạn: <b>{t.dueDate ? formatDateVN(t.dueDate) : '—'}</b></span>
+                    </div>
+
+                    {/* Row 3: Action Buttons */}
+                    <div className="flex items-center justify-between pt-0.5 text-[10.5px]">
+                      <span className="text-slate-400">Ưu tiên: <b>{t.priority === 'High' ? 'Cao' : 'Chuẩn'}</b></span>
+                      <span className="font-bold text-primary">Bấm để trao đổi →</span>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* DESKTOP DIRECT TASK TABLE */}
+          <div className="hidden md:flex flex-1 overflow-auto custom-scrollbar bg-white" onScroll={handleDirectTableScroll}>
             <table className="w-full text-left border-collapse text-xs min-w-[950px]">
               <thead className="bg-slate-50 text-slate-500 font-bold text-[11px] uppercase sticky top-0 z-10 shadow-[0_1px_0_0_#e2e8f0]">
                 <tr>
@@ -1921,8 +2013,8 @@ export const TaskAssignmentPage: React.FC = () => {
         /* GIAO DIỆN BẢNG CÔNG VIỆC DỰ ÁN (SUB-TABS & EDGE-TO-EDGE) */
         <div className="flex-1 overflow-hidden flex flex-col bg-white">
           
-          {/* Thanh Filter Nhân sự & Thời gian (Ngày / Tháng / Quý) */}
-          <div className="border-b border-slate-200/80 bg-slate-50/70 px-3 sm:px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+          {/* Thanh Filter Nhân sự & Thời gian (Desktop Only) */}
+          <div className="hidden md:flex border-b border-slate-200/80 bg-slate-50/70 px-3 sm:px-4 py-1.5 flex-wrap items-center justify-between gap-2 shrink-0">
             <EmployeePeriodToolbar
               engineers={engineers}
               selectedEmployeeId={filterEmployeeId}
@@ -1938,8 +2030,8 @@ export const TaskAssignmentPage: React.FC = () => {
             />
           </div>
 
-          {/* Thanh Filter & Search & Action đồng bộ */}
-          <div className="border-b border-slate-200 bg-white px-3 sm:px-4 py-2 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 shrink-0">
+          {/* Thanh Filter & Search & Action đồng bộ (Desktop Only) */}
+          <div className="hidden md:flex border-b border-slate-200 bg-white px-3 sm:px-4 py-2 flex-col sm:flex-row justify-between items-start sm:items-center gap-2 shrink-0">
             {/* Filter Status Chips */}
             <div className="flex items-center gap-1 overflow-x-auto custom-scrollbar w-full sm:w-auto pb-1 sm:pb-0">
               <button
@@ -2009,7 +2101,57 @@ export const TaskAssignmentPage: React.FC = () => {
               )}
             </div>
 
-            {/* MOBILE SUB-TOOLBAR FILTERS (Single Row - All Filters Grouped Into Bottom Sheet) */}
+            {/* Desktop Actions */}
+            <div className="flex items-center gap-2 w-full sm:w-auto shrink-0 flex-wrap sm:flex-nowrap">
+              {projectFilterStatus === 'unassigned' && (
+                <button
+                  disabled={selectedTaskIds.length === 0}
+                  onClick={() => setIsModalOpen(true)}
+                  className={`flex items-center gap-1.5 px-3 py-1 rounded text-xs font-bold shadow-xs transition-all whitespace-nowrap shrink-0 ${
+                    selectedTaskIds.length > 0 ? 'bg-primary text-white hover:bg-primary/90 cursor-pointer' : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[15px]">send</span>
+                  Giao {selectedTaskIds.length > 0 ? selectedTaskIds.length : ''} việc
+                </button>
+              )}
+
+              <CustomSelect
+                value={filterProjectCode}
+                onChange={(e) => setFilterProjectCode(e.target.value)}
+                searchable={true}
+                className="w-full sm:w-[190px] md:w-[210px] h-[32px] text-xs font-semibold bg-white shrink-0"
+              >
+                <option value="all">-- Tất cả Dự án --</option>
+                {projects.map(p => {
+                  const prio = p.priority === 'urgent' ? '[Cấp 1] ' : (p.priority === 'high' ? '[Cấp 2] ' : '');
+                  return <option key={p.id} value={p.code}>{prio}{p.name}</option>;
+                })}
+              </CustomSelect>
+
+              <div className="relative w-full sm:w-60 md:w-72 lg:w-80 shrink-0">
+                <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[15px]">search</span>
+                <input
+                  type="text"
+                  value={projectSearch}
+                  onChange={(e) => setProjectSearch(e.target.value)}
+                  placeholder="Tìm việc dự án..."
+                  className="w-full pl-8 pr-7 py-1 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-white h-[32px] font-medium"
+                />
+                {projectSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setProjectSearch('')}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[14px]">close</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+            {/* MOBILE SUB-TOOLBAR FILTERS (Single Row Only) */}
             <div className="md:hidden bg-white border-b border-slate-200 p-2 flex items-center gap-2 shrink-0">
               <div className="relative flex-1 min-w-0">
                 <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">
@@ -2024,7 +2166,7 @@ export const TaskAssignmentPage: React.FC = () => {
                 />
               </div>
 
-              {/* Filter Trigger Button (Mobile Only) */}
+              {/* Filter Trigger Button */}
               <button
                 type="button"
                 onClick={() => setIsTaskFilterSheetOpen(true)}
@@ -2032,7 +2174,7 @@ export const TaskAssignmentPage: React.FC = () => {
               >
                 <span className="material-symbols-outlined text-sm">tune</span>
                 <span>Lọc</span>
-                {(filterProjectCode !== 'all' || projectFilterStatus !== 'all' || filterEmployeeId !== 'all') && (
+                {(filterProjectCode !== 'all' || filterEmployeeId !== 'all' || projectFilterStatus !== 'all') && (
                   <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
                 )}
               </button>
@@ -2099,7 +2241,6 @@ export const TaskAssignmentPage: React.FC = () => {
                 )}
               </div>
             </div>
-          </div>
 
           {/* MOBILE TASK LIST CARDS (100% Width - Master Spec Redesign) */}
           <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-2 space-y-2.5 custom-scrollbar pb-16">

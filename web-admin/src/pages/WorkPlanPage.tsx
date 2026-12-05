@@ -1066,8 +1066,8 @@ export const WorkPlanPage: React.FC = () => {
           </div>
         )}
 
-        {/* KPI Summary Stat Cards - Compact Flat Design */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 bg-white p-2 rounded border border-slate-200 shadow-2xs">
+        {/* KPI Summary Stat Strip - Flush Edge-to-Edge */}
+        <div className="grid grid-cols-2 sm:grid-cols-5 bg-white border-b border-slate-200 divide-x divide-slate-200">
           {/* Card: Quá hạn */}
           <button
             type="button"
