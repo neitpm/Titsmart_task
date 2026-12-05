@@ -2828,10 +2828,6 @@ export const ProjectManagementPage: React.FC = () => {
                 </label>
               </div>
             )}
-                  Hủy bỏ
-                </button>
-              </div>
-            )}
           </div>
           <div>
             <label className="block font-bold text-slate-700 mb-1">Tên Dự án / Công trình mới *</label>
