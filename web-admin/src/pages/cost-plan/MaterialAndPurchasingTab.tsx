@@ -3,7 +3,6 @@ import { useRealtimeStore } from '../../services/realtimeStore';
 import { ProjectMaterialPlan, ProjectPurchasing, getStatusColorStyle, getTextColorStyle, PURCHASE_STATUS_OPTIONS, CONSTRUCTION_STATUS_OPTIONS } from '../../types';
 import { CustomSelect } from '@/components/common/CustomSelect';
 import { compareTaskStt, formatSectionTitle } from '../../utils/taskTreeUtils';
-import { assignHierarchyParents } from '../../utils/sttHierarchy';
 import { decodeModels, encodeModels, ModelEntry } from './DocumentCertificateTab';
 import { FastDocModal } from './FastDocModal';
 import { DocumentCertificateTab } from './DocumentCertificateTab';
@@ -1498,66 +1497,84 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       if (t.stt) sttToItemMap.set(`${t.projectCode || ''}:::${String(t.stt).trim()}`, t);
     });
 
-    // Resolve parent globally
-    const resolveParentIdGlobal = (item: any) => {
-      // 1. If valid parentId exists, trust it!
-      if (item.parentId && item.parentId !== item.id && map.has(item.parentId)) return item.parentId;
+    // Resolve parent: dùng đúng logic của tab Tiến độ (TaskManagementPage) để hai tab luôn đồng bộ
+    const orderTagOf = (notes?: string): number => {
+      const m = String(notes || '').match(/\[order:([\d.]+)\]/);
+      return m ? parseFloat(m[1]) : -1; // dòng tổng hợp (không có thẻ) đứng đầu như bên Tiến độ
+    };
+    const orderedFull = [...fullTasks]
+      .map((t, i) => ({ t, i }))
+      .sort((a, b) => {
+        const d = orderTagOf(a.t.notes) - orderTagOf(b.t.notes);
+        return d !== 0 ? d : a.i - b.i;
+      })
+      .map((x) => x.t);
 
-      // 2. If STT is dotted (e.g. 1.1, 2.1), look for parent with matching STT in preceding items
-      if (item.stt && String(item.stt).includes('.')) {
-        const parts = String(item.stt).split('.');
-        parts.pop();
-        const parentStt = parts.join('.');
-        const orderTagValue = (notes?: string): number | null => {
-          const m = String(notes || '').match(/\[order:([\d.]+)\]/);
-          return m ? parseFloat(m[1]) : null;
-        };
-        const myOrder = orderTagValue(item.notes);
-        const candidates = fullTasks.filter(t =>
-          (t.projectCode || '') === (item.projectCode || '') &&
-          t.id !== item.id &&
-          String(t.stt || '').trim() === parentStt &&
-          map.has(t.id) &&
-          (myOrder === null || (orderTagValue(t.notes) ?? 0) <= myOrder)
-        );
-        if (candidates.length > 0) return candidates[candidates.length - 1].id;
+    const isMajorSection = (node: any) => {
+      const stt = String(node?.stt || '').trim();
+      const romanRegex = /^(I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII|XIII|XIV|XV|XVI|XVII|XVIII|XIX|XX)$/i;
+      return /^[A-Z]{1,2}$/i.test(stt) || romanRegex.test(stt);
+    };
+
+    const resolveParentIdGlobal = (item: any, idx: number) => {
+      // 0. Mục lớn (A, B, I, II...) luôn là gốc
+      if (isMajorSection(item)) return undefined;
+
+      const stt = String(item.stt || '').trim();
+
+      // 1. STT có dấu chấm: tìm ngược lên dòng cha gần nhất trong cùng dự án, không vượt qua mục lớn
+      if (stt.includes('.')) {
+        const parts = stt.split('.');
+        while (parts.length > 1) {
+          parts.pop();
+          const parentStt = parts.join('.');
+          for (let j = idx - 1; j >= 0; j--) {
+            const prev = orderedFull[j];
+            if ((prev.projectCode || '') !== (item.projectCode || '')) continue;
+            if (isMajorSection(prev)) break;
+            if (String(prev.stt || '').trim() === parentStt) return prev.id;
+          }
+        }
       }
-      if (!isParentRow(item) && item.sectionName && String(item.sectionName).trim().length > 0) {
-        const secHeader = fullTasks.find(x => 
+
+      // 2. parentId lưu sẵn nếu hợp lệ và không mâu thuẫn
+      if (item.parentId && item.parentId !== item.id && map.has(item.parentId)) {
+        const parent = map.get(item.parentId);
+        if ((parent?.projectCode || '') === (item.projectCode || '')) {
+          if (isMajorSection(parent)) return item.parentId;
+          const isItemInt = /^\d+$/.test(stt);
+          const isParentInt = /^\d+$/.test(String(parent?.stt || '').trim());
+          if (!(isItemInt && isParentInt && stt !== String(parent?.stt || '').trim())) {
+            return item.parentId;
+          }
+        }
+      }
+
+      // 3. Khớp sectionName với một dòng tiêu đề cùng dự án
+      if (item.sectionName && String(item.sectionName).trim().length > 0) {
+        const secName = String(item.sectionName).trim().toLowerCase();
+        const secHeader = orderedFull.find((x: any) =>
           (x.projectCode || '') === (item.projectCode || '') &&
           x.id !== item.id &&
           isParentRow(x) &&
-          ((x.jobContent || x.name || '').trim().toLowerCase() === item.sectionName.trim().toLowerCase() ||
-           (x.sectionName || '').trim().toLowerCase() === item.sectionName.trim().toLowerCase())
+          (String(x.jobContent || x.name || '').trim().toLowerCase() === secName ||
+            String(x.sectionName || '').trim().toLowerCase() === secName ||
+            (x.stt && secName.startsWith(String(x.stt).trim().toLowerCase() + ' -')) ||
+            (x.stt && secName.startsWith(String(x.stt).trim().toLowerCase() + '.')))
         );
         if (secHeader && map.has(secHeader.id)) return secHeader.id;
       }
-      return (item.parentId && item.parentId !== item.id) ? item.parentId : undefined;
+
+      // 4. Dự phòng: mục lớn gần nhất phía trước trong cùng dự án
+      for (let j = idx - 1; j >= 0; j--) {
+        const prev = orderedFull[j];
+        if ((prev.projectCode || '') === (item.projectCode || '') && isMajorSection(prev)) return prev.id;
+      }
+      return undefined;
     };
 
-    const allTasks = useRealtimeStore.getState().tasks;
-    const taskById = new Map<string, any>();
-    const taskByKey = new Map<string, any>();
-    allTasks.forEach((tk) => {
-      taskById.set(tk.id, tk);
-      if (tk.projectCode) {
-        const k = `${tk.projectCode}|${(tk.stt || '').trim()}|${(tk.name || '').trim().toLowerCase()}`;
-        if (!taskByKey.has(k)) taskByKey.set(k, tk);
-      }
-    });
-
-    const matIdByTaskId = new Map<string, string>();
-    fullTasks.forEach((m: any) => {
-      const k = `${m.projectCode || ''}|${(m.stt || '').trim()}|${(m.jobContent || m.content || m.name || '').trim().toLowerCase()}`;
-      const matchedTask = taskByKey.get(k);
-      if (matchedTask) matIdByTaskId.set(matchedTask.id, m.id);
-    });
-
-    fullTasks.forEach((t: any) => {
-      const k = `${t.projectCode || ''}|${(t.stt || '').trim()}|${(t.jobContent || t.content || t.name || '').trim().toLowerCase()}`;
-      const matchedTask = taskByKey.get(k);
-      const taskParentMatId = matchedTask?.parentId ? matIdByTaskId.get(matchedTask.parentId) : undefined;
-      const resolvedParentId = taskParentMatId || resolveParentIdGlobal(t);
+    orderedFull.forEach((t: any, idx: number) => {
+      const resolvedParentId = resolveParentIdGlobal(t, idx);
       if (resolvedParentId && map.has(resolvedParentId)) {
         map.get(resolvedParentId)!.children.push(map.get(t.id));
       } else {
@@ -1572,6 +1589,8 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       if (currentDepth > 15) return; // Safety guard against OOM crash
 
       [...nodes].sort((a, b) => {
+        const sttCompare = compareTaskStt(a.stt, b.stt);
+        if (sttCompare !== 0) return sttCompare;
         const orderTagValue = (notes?: string): number | null => {
           const m = String(notes || '').match(/\[order:([\d.]+)\]/);
           return m ? parseFloat(m[1]) : null;
@@ -1581,8 +1600,6 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
         if (orderA !== null && orderB !== null && orderA !== orderB) {
           return orderA - orderB;
         }
-        const sttCompare = compareTaskStt(a.stt, b.stt);
-        if (sttCompare !== 0) return sttCompare;
         const nameComp = (a.jobContent || a.name || '').localeCompare(b.jobContent || b.name || '', 'vi', { numeric: true, sensitivity: 'base' });
         if (nameComp !== 0) return nameComp;
         return String(a.id).localeCompare(String(b.id));

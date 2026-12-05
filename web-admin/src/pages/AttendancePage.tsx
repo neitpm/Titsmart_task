@@ -211,6 +211,7 @@ export const AttendancePage: React.FC = () => {
   const [filterDateTo, setFilterDateTo] = useState('');
   const [filterUser, setFilterUser] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [isAttendanceFilterSheetOpen, setIsAttendanceFilterSheetOpen] = useState(false);
   const [checkInImage, setCheckInImage] = useState<string | null>(null);
   const [viewImage, setViewImage] = useState<string | null>(null);
   const [showCheckInModal, setShowCheckInModal] = useState(false);
@@ -1854,14 +1855,17 @@ export const AttendancePage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0 ml-auto">
-          {canViewAll && mainTab === 'attendance' && attendanceSubTab === 'timesheet' && (
+          {mainTab === 'attendance' && (
             <button
               type="button"
-              onClick={() => setShowConfigModal(true)}
-              className="w-8 h-8 flex items-center justify-center bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg border border-indigo-200 shadow-2xs cursor-pointer"
-              title="Cài đặt chấm công"
+              onClick={() => setIsAttendanceFilterSheetOpen(true)}
+              className="w-8 h-8 flex items-center justify-center bg-white border border-slate-200 text-slate-800 rounded-lg shadow-2xs cursor-pointer active:scale-95 transition-all shrink-0"
+              title="Bộ lọc chấm công"
             >
               <span className="material-symbols-outlined text-lg">tune</span>
+              {(filterUser || selectedProject || filterDateFrom || filterDateTo) && (
+                <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0 absolute top-1 right-1" />
+              )}
             </button>
           )}
 
@@ -4247,6 +4251,108 @@ export const AttendancePage: React.FC = () => {
         confirmText="Xóa đơn"
         icon="delete"
       />
+
+      {/* MOBILE ATTENDANCE FILTER BOTTOM SHEET */}
+      {isAttendanceFilterSheetOpen && (
+        <div className="fixed inset-0 z-50 md:hidden flex flex-col justify-end">
+          <div
+            className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs"
+            onClick={() => setIsAttendanceFilterSheetOpen(false)}
+          />
+          <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-2xl z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+              <div className="flex items-center gap-1.5 font-bold text-sm text-slate-900">
+                <span className="material-symbols-outlined text-primary text-base">tune</span>
+                <span>Bộ lọc Bảng chấm công & Lương</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsAttendanceFilterSheetOpen(false)}
+                className="p-1 text-slate-400 hover:text-slate-600"
+              >
+                <span className="material-symbols-outlined text-lg">close</span>
+              </button>
+            </div>
+
+            {/* Filter 1: Lọc Nhân viên */}
+            {canViewAll && (
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Nhân sự / Người dùng</label>
+                <CustomSelect
+                  value={filterUser}
+                  onChange={(e) => setFilterUser(e.target.value)}
+                  className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-xl cursor-pointer"
+                >
+                  <option value="">Tất cả Nhân sự ({engineers.length})</option>
+                  {engineers.map((eng) => (
+                    <option key={eng.id} value={eng.name}>{eng.name}</option>
+                  ))}
+                </CustomSelect>
+              </div>
+            )}
+
+            {/* Filter 2: Lọc Dự án */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Dự án / Công trình</label>
+              <CustomSelect
+                value={selectedProject}
+                onChange={(e) => setSelectedProject(e.target.value)}
+                className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-xl cursor-pointer"
+              >
+                <option value="">Tất cả Dự án ({projects.length})</option>
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id}>[{p.code || 'DA'}] {p.name}</option>
+                ))}
+              </CustomSelect>
+            </div>
+
+            {/* Filter 3: Dải ngày */}
+            <div className="space-y-1.5 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+              <label className="text-xs font-bold text-slate-600 block">Khoảng thời gian chấm công</label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="date"
+                  value={filterDateFrom}
+                  onChange={(e) => setFilterDateFrom(e.target.value)}
+                  className="flex-1 bg-white border border-slate-200 rounded-lg p-2 text-xs font-semibold text-slate-800"
+                />
+                <span className="text-slate-400 font-bold">→</span>
+                <input
+                  type="date"
+                  value={filterDateTo}
+                  onChange={(e) => setFilterDateTo(e.target.value)}
+                  className="flex-1 bg-white border border-slate-200 rounded-lg p-2 text-xs font-semibold text-slate-800"
+                />
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => {
+                  setFilterUser('');
+                  setSelectedProject('');
+                  setFilterDateFrom('');
+                  setFilterDateTo('');
+                  setSearchQuery('');
+                  setIsAttendanceFilterSheetOpen(false);
+                }}
+                className="flex-1 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 font-bold text-xs cursor-pointer"
+              >
+                Xóa bộ lọc
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsAttendanceFilterSheetOpen(false)}
+                className="flex-1 py-2.5 rounded-xl bg-[#002060] text-white font-bold text-xs shadow-2xs cursor-pointer"
+              >
+                Áp dụng
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <Toast
         show={toast.show}
