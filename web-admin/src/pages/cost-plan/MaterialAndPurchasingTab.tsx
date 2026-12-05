@@ -1544,20 +1544,28 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       // 1.5. Nếu STT có dấu chấm (vd: 2.1, 3.2), ưu tiên ghép vào dòng cha có STT tiền tố tương ứng (vd: 2, 3) trước khi dùng parentId lưu sẵn
       if (stt.includes('.')) {
         const parentStt = stt.slice(0, stt.lastIndexOf('.')).trim();
+        const itemSec = String(item.sectionName || '').trim().toLowerCase();
+        if (itemSec) {
+          const matchedBySec = orderedFull.find((x: any) =>
+            (x.projectCode || '') === (item.projectCode || '') &&
+            x.id !== item.id &&
+            isParentRow(x) &&
+            String(x.stt || '').trim() === parentStt &&
+            map.has(x.id) &&
+            (String(x.jobContent || x.name || '').trim().toLowerCase().includes(itemSec) ||
+              itemSec.includes(String(x.jobContent || x.name || '').trim().toLowerCase()) ||
+              String(x.sectionName || '').trim().toLowerCase() === itemSec)
+          );
+          if (matchedBySec) return matchedBySec.id;
+        }
         for (let j = idx - 1; j >= 0; j--) {
           const prev = orderedFull[j];
-          if ((prev.projectCode || '') === (item.projectCode || '') && prev.id !== item.id && isParentRow(prev) && String(prev.stt || '').trim() === parentStt && map.has(prev.id)) {
+          if ((prev.projectCode || '') !== (item.projectCode || '')) continue;
+          if (isMajorSection(prev)) break;
+          if (prev.id !== item.id && isParentRow(prev) && String(prev.stt || '').trim() === parentStt && map.has(prev.id)) {
             return prev.id;
           }
         }
-        const anyParent = orderedFull.find((x: any) =>
-          (x.projectCode || '') === (item.projectCode || '') &&
-          x.id !== item.id &&
-          isParentRow(x) &&
-          String(x.stt || '').trim() === parentStt &&
-          map.has(x.id)
-        );
-        if (anyParent) return anyParent.id;
       }
 
       // 2. parentId lưu sẵn nếu hợp lệ và không mâu thuẫn
