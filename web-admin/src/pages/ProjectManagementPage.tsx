@@ -917,6 +917,7 @@ export const ProjectManagementPage: React.FC = () => {
   const [editProjNotes, setEditProjNotes] = useState('');
   const [editSelectedEngineerIds, setEditSelectedEngineerIds] = useState<string[]>([]);
   const [editPendingProjectTasks, setEditPendingProjectTasks] = useState<NonNullable<WebOcrExtractedData['tableTasks']>>([]);
+  const [replaceAllTasksOnEdit, setReplaceAllTasksOnEdit] = useState(false);
 
   const applyImportedProjectToEdit = (data: WebOcrExtractedData) => {
     const projectName = data.projectName || getImportedFieldValue(data, ['cong trinh', 'ten cong trinh', 'du an', 'goi thau']);
@@ -1072,6 +1073,18 @@ export const ProjectManagementPage: React.FC = () => {
       if (editPendingProjectTasks.length > 0) {
         const code = projectToEdit.code || projectToEdit.id;
         const projName = editProjName.trim() || projectToEdit.name;
+        if (replaceAllTasksOnEdit) {
+          const { supabase } = await import('../lib/supabase');
+          if (supabase) {
+            await supabase.from('tasks').delete().eq('project_code', code);
+            await supabase.from('material_plans').delete().eq('project_code', code);
+          }
+          useRealtimeStore.setState((state) => ({
+            tasks: state.tasks.filter((t) => t.projectCode !== code),
+            materialPlans: state.materialPlans.filter((m) => m.projectCode !== code),
+          }));
+          setReplaceAllTasksOnEdit(false);
+        }
         let orderCounter = 0;
         let currentMainSectionId: string | undefined = undefined;
         let currentSubSectionId: string | undefined = undefined;
@@ -2360,7 +2373,6 @@ export const ProjectManagementPage: React.FC = () => {
                   <table className="w-full text-left border-collapse text-xs min-w-[1200px] table-fixed">
                     <colgroup>
                       <col style={{ width: colWidths.col_stt }} />
-                      <col style={{ width: colWidths.col_code }} />
                       <col style={{ width: colWidths.col_priority }} />
                       <col style={{ width: colWidths.col_title }} />
                       <col style={{ width: colWidths.col_type }} />
@@ -2377,10 +2389,6 @@ export const ProjectManagementPage: React.FC = () => {
                         <th className="py-2.5 px-3 text-center border-r border-slate-200 relative group/th">
                           <span>STT</span>
                           <ColumnResizeHandle colKey="col_stt" onResizeStart={startColResize} />
-                        </th>
-                        <th className="py-2.5 px-3 border-r border-slate-200 relative group/th">
-                          <span>Mã DA</span>
-                          <ColumnResizeHandle colKey="col_code" onResizeStart={startColResize} />
                         </th>
                         <th className="py-2.5 px-3 text-center border-r border-slate-200 relative group/th">
                           <span>Ưu tiên</span>
@@ -2443,9 +2451,6 @@ export const ProjectManagementPage: React.FC = () => {
                           >
                             <td className="py-2.5 px-3 text-center font-mono font-bold text-slate-500 border-r border-slate-200">
                               {String(globalIdx + 1).padStart(2, '0')}
-                            </td>
-                            <td className="py-2.5 px-3 border-r border-slate-200 font-mono text-[11px] font-bold text-slate-600 truncate max-w-[120px]">
-                              {project.code || '—'}
                             </td>
                             <td className="py-2.5 px-3 text-center border-r border-slate-200" onClick={(e) => e.stopPropagation()}>
                               <div className="relative inline-block">
@@ -2793,7 +2798,7 @@ export const ProjectManagementPage: React.FC = () => {
         </div>
       </Modal>
 
-      <Modal isOpen={Boolean(projectToEdit)} onClose={() => { setProjectToEdit(null); setEditPendingProjectTasks([]); }} title="Cập nhật dự án">
+      <Modal isOpen={Boolean(projectToEdit)} onClose={() => { setProjectToEdit(null); setEditPendingProjectTasks([]); }} title="Cập nhật dự án" size="xl">
         <form onSubmit={async (e) => { e.preventDefault(); if (loading || isSubmittingRef.current) return; isSubmittingRef.current = true; setLoading(true); try { await handleEditProject(e); } finally { isSubmittingRef.current = false; setLoading(false); } }} className="space-y-4">
           <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-3">
             <OcrUploadPanel onExtracted={applyImportedProjectToEdit} />
@@ -2801,13 +2806,28 @@ export const ProjectManagementPage: React.FC = () => {
               Có thể nhập file phụ lục (Excel, PDF, DOCX, Ảnh) để cập nhật thông tin dự án và đồng bộ các đầu mục công việc, vật tư, mua sắm vào dự án.
             </p>
             {editPendingProjectTasks.length > 0 && (
-              <div className="mt-2 flex items-center justify-between rounded-lg bg-blue-50 px-3 py-2 text-xs text-primary border border-blue-200 font-semibold">
-                <span>✓ Đã trích xuất {editPendingProjectTasks.length} đầu mục từ phụ lục. Nhấn "Lưu thay đổi" để đồng bộ ngay.</span>
-                <button
-                  type="button"
-                  onClick={() => setEditPendingProjectTasks([])}
-                  className="text-xs font-bold text-rose-600 hover:underline ml-2"
-                >
+              <div className="mt-2 rounded-lg bg-blue-50 px-3 py-2 text-xs text-primary border border-blue-200 font-semibold space-y-2">
+                <div className="flex items-center justify-between">
+                  <span>✓ Đã trích xuất {editPendingProjectTasks.length} đầu mục từ phụ lục. Nhấn "Lưu thay đổi" để đồng bộ ngay.</span>
+                  <button
+                    type="button"
+                    onClick={() => { setEditPendingProjectTasks([]); setReplaceAllTasksOnEdit(false); }}
+                    className="text-xs font-bold text-rose-600 hover:underline ml-2"
+                  >
+                    Hủy
+                  </button>
+                </div>
+                <label className="flex items-center gap-2 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={replaceAllTasksOnEdit}
+                    onChange={(e) => setReplaceAllTasksOnEdit(e.target.checked)}
+                    className="w-3.5 h-3.5 accent-amber-600 cursor-pointer"
+                  />
+                  <span>Thay thế toàn bộ phụ lục cũ (xóa hết đầu mục & vật tư hiện tại của dự án trước khi nhập mới)</span>
+                </label>
+              </div>
+            )}
                   Hủy bỏ
                 </button>
               </div>

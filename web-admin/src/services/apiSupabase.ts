@@ -140,8 +140,7 @@ export const ensureAuthSession = async (): Promise<boolean> => {
     // Thực hiện đăng xuất người dùng ra màn hình đăng nhập
     const raw = localStorage.getItem('titsmart_auth_session') || localStorage.getItem('titsmart_user_session');
     if (raw) {
-      console.warn('[ensureAuthSession] Phiên đăng nhập hết hạn hoặc không có token hợp lệ. Tự động đăng xuất.');
-      await handleSessionExpired('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+      console.warn('[ensureAuthSession] Không lấy được session từ Supabase, giữ nguyên phiên cục bộ.');
       return false;
     }
 

@@ -80,6 +80,7 @@ export const EmailPage: React.FC = () => {
 
   const [isWaitingOAuth, setIsWaitingOAuth] = useState(false);
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
+  const [errorModalMsg, setErrorModalMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isWaitingOAuth) return;
@@ -156,7 +157,7 @@ export const EmailPage: React.FC = () => {
     const res = await syncMyInbox(25);
     setSyncing(false);
     if (!res.success) {
-      alert(res.error || 'Đồng bộ hộp thư thất bại.');
+      setErrorModalMsg(res.error || 'Đồng bộ hộp thư thất bại.');
       return;
     }
     await loadAccountAndEmails(activeFolder);
@@ -235,7 +236,7 @@ export const EmailPage: React.FC = () => {
     e.preventDefault();
     const toList = toInput.split(',').map((s) => s.trim()).filter(Boolean);
     if (toList.length === 0) {
-      alert('Vui lòng nhập ít nhất 1 địa chỉ người nhận.');
+      setErrorModalMsg('Vui lòng nhập ít nhất 1 địa chỉ người nhận.');
       return;
     }
     setSending(true);
@@ -249,7 +250,7 @@ export const EmailPage: React.FC = () => {
     });
     setSending(false);
     if (!res.success) {
-      alert(res.error || 'Gửi email thất bại.');
+      setErrorModalMsg(res.error || 'Gửi email thất bại.');
       return;
     }
     setIsComposeOpen(false);
@@ -988,6 +989,35 @@ export const EmailPage: React.FC = () => {
               </div>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* In-app Error Modal */}
+      {errorModalMsg && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-md shadow-xl w-full max-w-md overflow-hidden border border-slate-200">
+            <div className="px-5 py-3 bg-white border-b border-slate-200 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-1 h-4 bg-red-600 rounded" />
+                <span className="text-xs font-black text-slate-900 uppercase tracking-wide">Thông báo lỗi</span>
+              </div>
+              <button type="button" onClick={() => setErrorModalMsg(null)} className="text-slate-400 hover:text-slate-700 cursor-pointer">
+                <span className="material-symbols-outlined text-[18px]">close</span>
+              </button>
+            </div>
+            <div className="p-4 text-xs text-slate-700 leading-relaxed">
+              {errorModalMsg}
+            </div>
+            <div className="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setErrorModalMsg(null)}
+                className="px-4 py-1.5 bg-[#002060] text-white rounded text-xs font-bold hover:opacity-90 cursor-pointer"
+              >
+                Đóng
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

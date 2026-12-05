@@ -1685,7 +1685,9 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
     deleteTask: async (id) => {
       try {
         const taskToDelete = get().tasks.find(t => t.id === id);
-        await api.tasks.delete(id, taskToDelete?.notes);
+        if (!id.startsWith('synth_section_')) {
+          await api.tasks.delete(id, taskToDelete?.notes);
+        }
         set((state) => {
           const nextTasks = state.tasks.filter((t) => t.id !== id);
           const projectCode = taskToDelete?.projectCode;
