@@ -1805,82 +1805,29 @@ export const AttendancePage: React.FC = () => {
         </div>
       </header>
 
-      {/* MOBILE ATTENDANCE SUB-NAV (Hiển thị đầy đủ 4 tab con: Bảng chấm công | Nhật ký vào/ra | Xin nghỉ | Bù công) */}
-      <div className="md:hidden flex items-center justify-between px-3 py-1.5 bg-slate-50 border-b border-slate-200 shrink-0 gap-2 overflow-x-auto custom-scrollbar">
-        <div className="flex items-center gap-1 bg-white p-0.5 rounded-lg border border-slate-200 text-xs shadow-2xs overflow-x-auto shrink-0 custom-scrollbar">
-          <button
-            type="button"
-            onClick={() => { setMainTab('attendance'); setAttendanceSubTab('timesheet'); }}
-            className={`px-2.5 py-1 rounded-md font-bold text-xs transition-all whitespace-nowrap cursor-pointer ${
-              mainTab === 'attendance' && attendanceSubTab === 'timesheet'
-                ? 'bg-primary text-white shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Bảng chấm công
-          </button>
-          <button
-            type="button"
-            onClick={() => { setMainTab('attendance'); setAttendanceSubTab('logs'); }}
-            className={`px-2.5 py-1 rounded-md font-bold text-xs transition-all whitespace-nowrap cursor-pointer ${
-              mainTab === 'attendance' && attendanceSubTab === 'logs'
-                ? 'bg-primary text-white shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Nhật ký vào/ra
-          </button>
-          <button
-            type="button"
-            onClick={() => setMainTab('leave')}
-            className={`px-2.5 py-1 rounded-md font-bold text-xs transition-all whitespace-nowrap cursor-pointer ${
-              mainTab === 'leave'
-                ? 'bg-primary text-white shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Xin nghỉ
-          </button>
-          <button
-            type="button"
-            onClick={() => setMainTab('adjustment')}
-            className={`px-2.5 py-1 rounded-md font-bold text-xs transition-all whitespace-nowrap cursor-pointer ${
-              mainTab === 'adjustment'
-                ? 'bg-primary text-white shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Bù công
-          </button>
-        </div>
+      {/* MOBILE ATTENDANCE COMPACT ACTION BAR (Single Row) */}
+      <div className="md:hidden flex items-center justify-between px-3 py-1.5 bg-white border-b border-slate-200 shrink-0 gap-2">
+        <button
+          type="button"
+          onClick={() => setShowCheckInModal(true)}
+          className="flex-1 h-9 bg-[#002060] hover:bg-blue-900 text-white font-extrabold text-xs rounded-lg shadow-2xs flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer"
+        >
+          <span className="material-symbols-outlined text-lg">fingerprint</span>
+          <span>Chấm công</span>
+        </button>
 
-        <div className="flex items-center gap-1.5 shrink-0 ml-auto">
-          {mainTab === 'attendance' && (
-            <button
-              type="button"
-              onClick={() => setIsAttendanceFilterSheetOpen(true)}
-              className="w-8 h-8 flex items-center justify-center bg-white border border-slate-200 text-slate-800 rounded-lg shadow-2xs cursor-pointer active:scale-95 transition-all shrink-0"
-              title="Bộ lọc chấm công"
-            >
-              <span className="material-symbols-outlined text-lg">tune</span>
-              {(filterUser || selectedProject || filterDateFrom || filterDateTo) && (
-                <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0 absolute top-1 right-1" />
-              )}
-            </button>
+        <button
+          type="button"
+          onClick={() => setIsAttendanceFilterSheetOpen(true)}
+          className="h-9 px-3 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer active:scale-95 transition-all shadow-2xs relative"
+          title="Bộ lọc chấm công"
+        >
+          <span className="material-symbols-outlined text-sm">tune</span>
+          <span>Lọc</span>
+          {(filterUser || selectedProject || filterDateFrom || filterDateTo) && (
+            <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0 absolute top-1 right-1" />
           )}
-
-          {mainTab === 'attendance' && attendanceSubTab === 'timesheet' && (
-            <button
-              type="button"
-              onClick={() => setShowCheckInModal(true)}
-              className="px-2.5 py-1 bg-[#00236F] text-white font-bold text-xs rounded-lg shadow-2xs active:scale-95 transition-all cursor-pointer whitespace-nowrap flex items-center gap-1 shrink-0"
-              title="Chấm công ngay"
-            >
-              <span className="material-symbols-outlined text-[16px]">fingerprint</span>
-              <span>Chấm công</span>
-            </button>
-          )}
-        </div>
+        </button>
       </div>
 
       {/* DESKTOP TOOLBAR (Chỉ hiển thị trên Desktop >= 768px) */}
@@ -2366,18 +2313,6 @@ export const AttendancePage: React.FC = () => {
         attendanceSubTab === 'timesheet' ? (
           /* BẢNG CHẤM CÔNG & LƯƠNG TRỰC TIẾP TRONG TAB CHẤM CÔNG */
           <div className="flex-1 w-full max-w-full overflow-y-auto bg-slate-50 flex flex-col">
-            {/* MOBILE PROMINENT CHECK-IN BUTTON BAR */}
-            <div className="md:hidden p-3 bg-white border-b border-slate-200 shrink-0">
-              <button
-                type="button"
-                onClick={() => setShowCheckInModal(true)}
-                className="w-full h-10 bg-[#00236F] hover:bg-blue-900 text-white font-bold text-xs rounded-lg shadow-2xs flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-lg">fingerprint</span>
-                <span>Chấm công</span>
-              </button>
-            </div>
-
             <PullToRefresh
               onRefresh={async () => {
                 await Promise.all([fetchLogs(true), fetchLeaves(true), fetchAdjustments()]);
@@ -4272,6 +4207,37 @@ export const AttendancePage: React.FC = () => {
               >
                 <span className="material-symbols-outlined text-lg">close</span>
               </button>
+            </div>
+
+            {/* Filter 0: Chế độ xem Chấm công */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Mục quản lý</label>
+              <div className="grid grid-cols-2 gap-1.5">
+                {[
+                  { key: 'timesheet', main: 'attendance', label: 'Bảng chấm công' },
+                  { key: 'logs', main: 'attendance', label: 'Nhật ký vào/ra' },
+                  { key: 'leave', main: 'leave', label: 'Xin nghỉ phép' },
+                  { key: 'adjustment', main: 'adjustment', label: 'Bù công' },
+                ].map((st) => (
+                  <button
+                    key={st.label}
+                    type="button"
+                    onClick={() => {
+                      setMainTab(st.main as any);
+                      if (st.main === 'attendance') setAttendanceSubTab(st.key as any);
+                    }}
+                    className={`py-2 px-2.5 rounded-lg text-xs font-bold border text-center transition-all cursor-pointer ${
+                      (st.main === 'leave' && mainTab === 'leave') ||
+                      (st.main === 'adjustment' && mainTab === 'adjustment') ||
+                      (mainTab === 'attendance' && attendanceSubTab === st.key)
+                        ? 'bg-[#002060] text-white border-[#002060] shadow-2xs'
+                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {st.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             {/* Filter 1: Lọc Nhân viên */}

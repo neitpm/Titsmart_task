@@ -236,32 +236,73 @@ export const FieldLogsTaskTable: React.FC<FieldLogsTaskTableProps> = ({ selected
       return false;
     };
 
-    const resolveParentId = (item: any) => {
-      if (item.parentId && map.has(item.parentId)) return item.parentId;
-      if (item.stt && item.stt.includes('.')) {
-        const parts = item.stt.split('.');
+    const orderTagOf = (notes?: string): number => {
+      const m = String(notes || '').match(/\[order:([\d.]+)\]/);
+      return m ? parseFloat(m[1]) : -1;
+    };
+    const orderedFull = [...fullTasks]
+      .map((t, i) => ({ t, i }))
+      .sort((a, b) => {
+        const d = orderTagOf(a.t.notes) - orderTagOf(b.t.notes);
+        return d !== 0 ? d : a.i - b.i;
+      })
+      .map((x) => x.t);
+
+    const isMajorSection = (node: any) => {
+      const stt = String(node?.stt || '').trim();
+      const romanRegex = /^(I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII|XIII|XIV|XV|XVI|XVII|XVIII|XIX|XX)$/i;
+      return /^[A-Z]{1,2}$/i.test(stt) || romanRegex.test(stt);
+    };
+
+    const resolveParentId = (item: any, idx: number) => {
+      if (isMajorSection(item)) return undefined;
+      const stt = String(item.stt || '').trim();
+      if (stt.includes('.')) {
+        const parts = stt.split('.');
         while (parts.length > 1) {
           parts.pop();
           const parentStt = parts.join('.');
-          const parentItem = fullTasks.find((r) => r.stt === parentStt && (r.sectionName === item.sectionName || isTaskSectionHeader(r)));
-          if (parentItem && map.has(parentItem.id)) return parentItem.id;
+          for (let j = idx - 1; j >= 0; j--) {
+            const prev = orderedFull[j];
+            if ((prev.projectCode || '') !== (item.projectCode || '')) continue;
+            if (isMajorSection(prev)) break;
+            if (String(prev.stt || '').trim() === parentStt) return prev.id;
+          }
+        }
+      }
+      if (item.parentId && item.parentId !== item.id && map.has(item.parentId)) {
+        const parent = map.get(item.parentId);
+        if ((parent?.projectCode || '') === (item.projectCode || '')) {
+          if (isMajorSection(parent)) return item.parentId;
+          const isItemInt = /^\d+$/.test(stt);
+          const isParentInt = /^\d+$/.test(String(parent?.stt || '').trim());
+          if (!(isItemInt && isParentInt && stt !== String(parent?.stt || '').trim())) {
+            return item.parentId;
+          }
         }
       }
       if (!isTaskSectionHeader(item) && item.sectionName && item.sectionName.trim().length > 0) {
-        const secHeader = fullTasks.find(x => 
+        const secName = item.sectionName.trim().toLowerCase();
+        const secHeader = orderedFull.find((x) =>
           (x.projectCode || '') === (item.projectCode || '') &&
           x.id !== item.id &&
           isTaskSectionHeader(x) &&
-          (x.name?.trim().toLowerCase() === item.sectionName.trim().toLowerCase() ||
-           x.sectionName?.trim().toLowerCase() === item.sectionName.trim().toLowerCase())
+          (x.name?.trim().toLowerCase() === secName ||
+            x.sectionName?.trim().toLowerCase() === secName ||
+            (x.stt && secName.startsWith(x.stt.trim().toLowerCase() + ' -')) ||
+            (x.stt && secName.startsWith(x.stt.trim().toLowerCase() + '.')))
         );
         if (secHeader && map.has(secHeader.id)) return secHeader.id;
       }
-      return item.parentId;
+      for (let j = idx - 1; j >= 0; j--) {
+        const prev = orderedFull[j];
+        if ((prev.projectCode || '') === (item.projectCode || '') && isMajorSection(prev)) return prev.id;
+      }
+      return undefined;
     };
 
-    fullTasks.forEach((t) => {
-      const resolvedParentId = resolveParentId(t);
+    orderedFull.forEach((t, idx) => {
+      const resolvedParentId = resolveParentId(t, idx);
       if (resolvedParentId && map.has(resolvedParentId)) {
         map.get(resolvedParentId)!.children.push(map.get(t.id));
       } else {
