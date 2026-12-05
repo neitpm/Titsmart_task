@@ -51,6 +51,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
   // Bộ lọc
   const [searchTerm, setSearchTerm] = useState('');
   const [filterSubType, setFilterSubType] = useState('all');
+  const [openActionMenuDocId, setOpenActionMenuDocId] = useState<string | null>(null);
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterDueCategory, setFilterDueCategory] = useState<'all' | 'no_due' | 'warning' | 'overdue' | 'completed'>('all');
   const [filterDateFrom, setFilterDateFrom] = useState('');
@@ -498,7 +499,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
             </div>
           ) : (
           <table className="w-full text-xs text-left border-collapse min-w-[2100px]">
-            <thead className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 uppercase text-[11px] whitespace-nowrap">
+            <thead className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 uppercase text-[11px] whitespace-nowrap sticky top-0 z-20 shadow-2xs">
               <tr>
                 <th style={{ width: colWidths.col_stt }} className="p-2.5 text-center relative">
                   STT
@@ -752,52 +753,89 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
 
                       {/* Thao tác */}
                       <td className="p-2.5 text-center">
-                        <div className="flex items-center justify-center gap-1">
-                          {/* Nút Xem chi tiết 4 tab: Tổng quan, Đợt chi, Checklist, Phiên bản */}
+                        <div className="relative inline-block">
                           <button
                             type="button"
-                            onClick={() => onViewDetail ? onViewDetail(doc) : onEdit(doc)}
-                            className="p-1 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded cursor-pointer transition"
-                            title="Xem chi tiết, các đợt thanh toán, checklist & lịch sử phiên bản"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setOpenActionMenuDocId(openActionMenuDocId === doc.id ? null : doc.id);
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-white border border-slate-200 hover:border-slate-300 rounded text-[11px] font-semibold text-slate-700 cursor-pointer"
                           >
-                            <span className="material-symbols-outlined text-[17px]">visibility</span>
+                            <span>Thao tác</span>
+                            <span className="material-symbols-outlined text-[14px] text-slate-400">expand_more</span>
                           </button>
-                          {isUnclassified ? (
-                            isAllowedToManage && onClassify && (
-                              <div className="flex items-center gap-1">
+                          {openActionMenuDocId === doc.id && (
+                            <div
+                              onClick={(e) => e.stopPropagation()}
+                              className="absolute right-0 top-full mt-1 z-30 w-44 bg-white rounded shadow-lg border border-slate-200 py-1 text-left"
+                            >
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenActionMenuDocId(null);
+                                  if (onViewDetail) onViewDetail(doc);
+                                  else onEdit(doc);
+                                }}
+                                className="w-full px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+                              >
+                                <span className="material-symbols-outlined text-[15px] text-blue-600">visibility</span>
+                                <span>Xem chi tiết</span>
+                              </button>
+                              {isUnclassified ? (
+                                isAllowedToManage && onClassify && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setOpenActionMenuDocId(null);
+                                        onClassify(doc, 'input');
+                                      }}
+                                      className="w-full px-3 py-1.5 text-xs text-rose-700 hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
+                                    >
+                                      <span className="material-symbols-outlined text-[15px]">south_west</span>
+                                      <span>Chuyển sang Đầu vào</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setOpenActionMenuDocId(null);
+                                        onClassify(doc, 'output');
+                                      }}
+                                      className="w-full px-3 py-1.5 text-xs text-emerald-700 hover:bg-emerald-50 flex items-center gap-2 cursor-pointer"
+                                    >
+                                      <span className="material-symbols-outlined text-[15px]">north_east</span>
+                                      <span>Chuyển sang Đầu ra</span>
+                                    </button>
+                                  </>
+                                )
+                              ) : (
                                 <button
                                   type="button"
-                                  onClick={() => onClassify(doc, 'input')}
-                                  className="px-1.5 py-1 text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded hover:bg-rose-100 cursor-pointer"
-                                  title="Xác nhận là Hồ sơ đầu vào / phải trả"
-                                >Vào</button>
+                                  onClick={() => {
+                                    setOpenActionMenuDocId(null);
+                                    onEdit(doc);
+                                  }}
+                                  className="w-full px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+                                >
+                                  <span className="material-symbols-outlined text-[15px] text-slate-600">edit</span>
+                                  <span>Chỉnh sửa hồ sơ</span>
+                                </button>
+                              )}
+                              {isAllowedToManage && (
                                 <button
                                   type="button"
-                                  onClick={() => onClassify(doc, 'output')}
-                                  className="px-1.5 py-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded hover:bg-emerald-100 cursor-pointer"
-                                  title="Xác nhận là Hồ sơ đầu ra / phải thu"
-                                >Ra</button>
-                              </div>
-                            )
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => onEdit(doc)}
-                              className="p-1 text-slate-500 hover:text-primary hover:bg-slate-100 rounded cursor-pointer transition"
-                              title="Chỉnh sửa thông tin hồ sơ"
-                            >
-                              <span className="material-symbols-outlined text-[17px]">edit</span>
-                            </button>
-                          )}
-                          {isAllowedToManage && (
-                            <button
-                              type="button"
-                              onClick={() => onDelete(doc)}
-                              className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded cursor-pointer transition"
-                              title="Xóa hồ sơ"
-                            >
-                              <span className="material-symbols-outlined text-[17px]">delete</span>
-                            </button>
+                                  onClick={() => {
+                                    setOpenActionMenuDocId(null);
+                                    onDelete(doc);
+                                  }}
+                                  className="w-full px-3 py-1.5 text-xs text-rose-600 hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
+                                >
+                                  <span className="material-symbols-outlined text-[15px]">delete</span>
+                                  <span>Xóa hồ sơ</span>
+                                </button>
+                              )}
+                            </div>
                           )}
                         </div>
                       </td>

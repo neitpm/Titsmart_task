@@ -45,6 +45,8 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
 
   // Trạng thái bảo mật ẩn/hiện số tiền lương
   const [showSalaryAmounts, setShowSalaryAmounts] = useState<boolean>(true);
+  const [openMonthMenu, setOpenMonthMenu] = useState<boolean>(false);
+  const [openYearMenu, setOpenYearMenu] = useState<boolean>(false);
 
   // Dữ liệu bảng lương đã lưu từ cloud
   const [savedPayrolls, setSavedPayrolls] = useState<MonthlyPayrollItem[]>([]);
@@ -205,25 +207,61 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
           <div className="flex items-center gap-1.5 bg-slate-100 p-0.5 rounded-md border border-slate-200 text-xs">
             <span className="material-symbols-outlined text-[17px] text-primary ml-1">calendar_month</span>
             <span className="font-bold text-slate-700">Tháng:</span>
-            <select
-              value={selectedMonth}
-              onChange={e => setSelectedMonth(Number(e.target.value))}
-              className="bg-white border border-slate-200 rounded px-2 py-0.5 font-bold text-primary focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer text-xs"
-            >
-              {Array.from({ length: 12 }, (_, i) => i + 1).map(m => (
-                <option key={m} value={m}>Tháng {m}</option>
-              ))}
-            </select>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => { setOpenMonthMenu(v => !v); setOpenYearMenu(false); }}
+                className="bg-white border border-slate-200 hover:border-slate-300 rounded px-2 py-0.5 font-bold text-primary flex items-center gap-1 cursor-pointer text-xs"
+              >
+                <span>Tháng {selectedMonth}</span>
+                <span className="material-symbols-outlined text-[14px] text-slate-400">expand_more</span>
+              </button>
+              {openMonthMenu && (
+                <div className="absolute left-0 top-full mt-1 w-28 max-h-60 overflow-y-auto bg-white border border-slate-200 rounded shadow-lg z-40 py-1">
+                  {Array.from({ length: 12 }, (_, i) => i + 1).map(m => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => { setSelectedMonth(m); setOpenMonthMenu(false); }}
+                      className={`w-full px-3 py-1.5 text-left text-xs flex items-center justify-between cursor-pointer ${
+                        selectedMonth === m ? 'bg-blue-50 text-[#002060] font-bold' : 'text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      <span>Tháng {m}</span>
+                      {selectedMonth === m && <span className="material-symbols-outlined text-[14px]">check</span>}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
 
-            <select
-              value={selectedYear}
-              onChange={e => setSelectedYear(Number(e.target.value))}
-              className="bg-white border border-slate-200 rounded px-2 py-0.5 font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer text-xs"
-            >
-              {[2024, 2025, 2026, 2027].map(y => (
-                <option key={y} value={y}>Năm {y}</option>
-              ))}
-            </select>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => { setOpenYearMenu(v => !v); setOpenMonthMenu(false); }}
+                className="bg-white border border-slate-200 hover:border-slate-300 rounded px-2 py-0.5 font-bold text-slate-800 flex items-center gap-1 cursor-pointer text-xs"
+              >
+                <span>Năm {selectedYear}</span>
+                <span className="material-symbols-outlined text-[14px] text-slate-400">expand_more</span>
+              </button>
+              {openYearMenu && (
+                <div className="absolute left-0 top-full mt-1 w-28 bg-white border border-slate-200 rounded shadow-lg z-40 py-1">
+                  {[2024, 2025, 2026, 2027].map(y => (
+                    <button
+                      key={y}
+                      type="button"
+                      onClick={() => { setSelectedYear(y); setOpenYearMenu(false); }}
+                      className={`w-full px-3 py-1.5 text-left text-xs flex items-center justify-between cursor-pointer ${
+                        selectedYear === y ? 'bg-blue-50 text-[#002060] font-bold' : 'text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      <span>Năm {y}</span>
+                      {selectedYear === y && <span className="material-symbols-outlined text-[14px]">check</span>}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
           <button

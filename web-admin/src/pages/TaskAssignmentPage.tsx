@@ -517,6 +517,7 @@ export const TaskAssignmentPage: React.FC = () => {
     }
   };
 
+  const [isTaskFilterSheetOpen, setIsTaskFilterSheetOpen] = useState(false);
   const [taskToDelete, setTaskToDelete] = useState<{ id: string; name: string } | null>(null);
 
   const handleDeleteDirectTask = (taskId: string, taskName: string) => {
@@ -2008,8 +2009,50 @@ export const TaskAssignmentPage: React.FC = () => {
               )}
             </div>
 
-            {/* Actions & Filters: Giao việc button (if unassigned), Project Dropdown, Search */}
-            <div className="flex items-center gap-2 w-full sm:w-auto shrink-0 flex-wrap sm:flex-nowrap">
+            {/* MOBILE SUB-TOOLBAR FILTERS (Single Row - All Filters Grouped Into Bottom Sheet) */}
+            <div className="md:hidden bg-white border-b border-slate-200 p-2 flex items-center gap-2 shrink-0">
+              <div className="relative flex-1 min-w-0">
+                <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">
+                  search
+                </span>
+                <input
+                  type="text"
+                  value={projectSearch}
+                  onChange={(e) => setProjectSearch(e.target.value)}
+                  placeholder="Tìm việc dự án..."
+                  className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-2 h-8 text-[11px] font-medium focus:outline-none focus:border-primary focus:bg-white transition-all"
+                />
+              </div>
+
+              {/* Filter Trigger Button (Mobile Only) */}
+              <button
+                type="button"
+                onClick={() => setIsTaskFilterSheetOpen(true)}
+                className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer active:scale-95 transition-all shadow-2xs"
+              >
+                <span className="material-symbols-outlined text-sm">tune</span>
+                <span>Lọc</span>
+                {(filterProjectCode !== 'all' || projectFilterStatus !== 'all' || filterEmployeeId !== 'all') && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
+                )}
+              </button>
+
+              {projectFilterStatus === 'unassigned' && (
+                <button
+                  disabled={selectedTaskIds.length === 0}
+                  onClick={() => setIsModalOpen(true)}
+                  className={`h-8 px-2.5 rounded-lg text-[11px] font-bold shadow-2xs flex items-center gap-1 shrink-0 transition-all ${
+                    selectedTaskIds.length > 0 ? 'bg-[#002060] text-white cursor-pointer active:scale-95' : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-sm">send</span>
+                  <span>Giao {selectedTaskIds.length > 0 ? selectedTaskIds.length : ''} việc</span>
+                </button>
+              )}
+            </div>
+
+            {/* DESKTOP TOOLBAR */}
+            <div className="hidden md:flex items-center gap-2 w-full sm:w-auto shrink-0 flex-wrap sm:flex-nowrap">
               {projectFilterStatus === 'unassigned' && (
                 <button 
                   disabled={selectedTaskIds.length === 0}
@@ -2058,8 +2101,78 @@ export const TaskAssignmentPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Bảng Danh sách Công việc Dự án tràn viền edge-to-edge */}
-          <div className="flex-1 overflow-auto custom-scrollbar bg-white" onScroll={handleProjectTableScroll}>
+          {/* MOBILE TASK LIST CARDS (100% Width - Master Spec Redesign) */}
+          <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-2 space-y-2.5 custom-scrollbar pb-16">
+            {projectDisplayedTasks.length === 0 ? (
+              <div className="py-12 text-center text-slate-400 text-xs italic bg-white rounded-xl border border-slate-200">
+                Không có công việc dự án nào phù hợp.
+              </div>
+            ) : (
+              projectDisplayedTasks.map((t) => {
+                const p = projects.find(proj => proj.code === t.projectCode);
+                const isChecked = selectedTaskIds.includes(t.id);
+                const isDone = isTaskActuallyDone(t);
+
+                return (
+                  <div
+                    key={t.id}
+                    onClick={() => handleRowClick(t, p?.code || t.projectCode)}
+                    className="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs space-y-2 active:scale-98 transition-all cursor-pointer relative"
+                  >
+                    {/* Row 1: Checkbox + Name + Status Badge */}
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-start gap-2 min-w-0 flex-1">
+                        {projectFilterStatus === 'unassigned' && (
+                          <input
+                            type="checkbox"
+                            className="w-4 h-4 accent-primary cursor-pointer mt-0.5 shrink-0"
+                            checked={isChecked}
+                            onChange={(e) => {
+                              e.stopPropagation();
+                              handleToggleTask(t.id);
+                            }}
+                          />
+                        )}
+                        <div className="min-w-0">
+                          <h4 className="text-xs font-bold text-slate-900 leading-snug line-clamp-2">{t.name}</h4>
+                          {t.sectionName && (
+                            <span className="text-[10.5px] text-slate-500 font-medium block truncate">
+                              ↳ {t.sectionName}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold border shrink-0 ${
+                        isDone
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : t.status === 'Đang làm'
+                            ? 'bg-blue-50 text-blue-700 border-blue-200'
+                            : 'bg-amber-50 text-amber-700 border-amber-200'
+                      }`}>
+                        {t.status || 'Chờ làm'}
+                      </span>
+                    </div>
+
+                    {/* Row 2: Project + Assignee */}
+                    <div className="flex items-center justify-between text-[11px] text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-100 font-mono">
+                      <span>📁 Dự án: <b>{p?.name || t.projectCode || 'VP'}</b></span>
+                      <span>👤 {(t as any).assigneeName || (t as any).assignedTo || 'Chưa giao'}</span>
+                    </div>
+
+                    {/* Row 3: Due Date */}
+                    <div className="flex items-center justify-between text-[10.5px] text-slate-500 pt-0.5">
+                      <span className="font-mono">📅 Hạn: <b>{t.dueDate ? formatDateVN(t.dueDate) : '—'}</b></span>
+                      <span className="font-bold text-primary">Xem chi tiết →</span>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* DESKTOP TABLE VIEW */}
+          <div className="hidden md:flex flex-1 overflow-auto custom-scrollbar bg-white" onScroll={handleProjectTableScroll}>
             <table className="w-full text-left border-collapse text-xs min-w-[900px]">
               <thead className="bg-slate-50 text-slate-500 font-bold text-[11px] uppercase sticky top-0 z-10 shadow-[0_1px_0_0_#e2e8f0]">
                 <tr>
@@ -2199,7 +2312,13 @@ export const TaskAssignmentPage: React.FC = () => {
                                           {isSecCollapsed ? 'chevron_right' : 'expand_more'}
                                         </span>
                                         <span className="material-symbols-outlined text-[16px] text-[#002060] shrink-0">folder_open</span>
-                                        <span className="text-[12px] font-bold text-[#002060] truncate">{bucket.sectionTitle}</span>
+                                        <span className="text-[12px] font-bold text-[#002060] truncate">
+                                          {(() => {
+                                            const firstStt = (bucket.items[0]?.stt || '').trim();
+                                            const secStt = firstStt.includes('.') ? firstStt.split('.').slice(0, -1).join('.') : '';
+                                            return secStt ? `${secStt} - ${bucket.sectionTitle}` : bucket.sectionTitle;
+                                          })()}
+                                        </span>
                                       </div>
                                       <span className="text-[10.5px] font-bold text-blue-700 bg-white/80 border border-blue-200 px-2 py-0.5 rounded-full shrink-0">
                                         {bucket.items.length} mục
@@ -3043,6 +3162,115 @@ export const TaskAssignmentPage: React.FC = () => {
         onAccept={handleAcceptTask}
         onAcceptTask={handleAcceptTask}
       />
+
+      {/* MOBILE TASK FILTER BOTTOM SHEET */}
+      {isTaskFilterSheetOpen && (
+        <div className="fixed inset-0 z-50 md:hidden flex flex-col justify-end">
+          <div
+            className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs"
+            onClick={() => setIsTaskFilterSheetOpen(false)}
+          />
+          <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-2xl z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+              <div className="flex items-center gap-1.5 font-bold text-sm text-slate-900">
+                <span className="material-symbols-outlined text-primary text-base">tune</span>
+                <span>Bộ lọc danh sách công việc</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsTaskFilterSheetOpen(false)}
+                className="p-1 text-slate-400 hover:text-slate-600"
+              >
+                <span className="material-symbols-outlined text-lg">close</span>
+              </button>
+            </div>
+
+            {/* Filter 1: Trạng thái công việc */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Trạng thái công việc</label>
+              <div className="grid grid-cols-2 gap-1.5">
+                {[
+                  { id: 'all', label: `Tất cả (${projectKpiStats.total})` },
+                  { id: 'unassigned', label: `Cần phân công (${projectKpiStats.unassigned})` },
+                  { id: 'pending', label: `Chờ nhận (${projectKpiStats.pending})` },
+                  { id: 'in_progress', label: `Đang làm (${projectKpiStats.inProgress})` },
+                  { id: 'review', label: `Chờ nghiệm thu (${projectKpiStats.review})` },
+                  { id: 'completed', label: `Hoàn thành (${projectKpiStats.completed})` },
+                ].map((st) => (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => setProjectFilterStatus(st.id as any)}
+                    className={`py-2 px-2.5 rounded-lg text-xs font-bold border text-center transition-all cursor-pointer ${
+                      projectFilterStatus === st.id
+                        ? 'bg-[#002060] text-white border-[#002060] shadow-2xs'
+                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {st.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Filter 2: Chọn Dự án */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Dự án</label>
+              <CustomSelect
+                value={filterProjectCode}
+                onChange={(e) => setFilterProjectCode(e.target.value)}
+                searchable={true}
+                className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-xl cursor-pointer"
+              >
+                <option value="all">Toàn bộ Dự án ({projects.length})</option>
+                {projects.map(p => (
+                  <option key={p.id} value={p.code}>[{p.code}] {p.name}</option>
+                ))}
+              </CustomSelect>
+            </div>
+
+            {/* Filter 3: Chọn Nhân viên */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Người phụ trách / Nhân sự</label>
+              <CustomSelect
+                value={filterEmployeeId}
+                onChange={(e) => setFilterEmployeeId(e.target.value)}
+                searchable={true}
+                className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-xl cursor-pointer"
+              >
+                <option value="all">Tất cả Nhân viên ({engineers.length})</option>
+                {engineers.map(eng => (
+                  <option key={eng.id} value={eng.id}>{eng.name}</option>
+                ))}
+              </CustomSelect>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => {
+                  setProjectFilterStatus('all');
+                  setFilterProjectCode('all');
+                  setFilterEmployeeId('all');
+                  setProjectSearch('');
+                  setIsTaskFilterSheetOpen(false);
+                }}
+                className="flex-1 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 font-bold text-xs cursor-pointer"
+              >
+                Xóa bộ lọc
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsTaskFilterSheetOpen(false)}
+                className="flex-1 py-2.5 rounded-xl bg-[#002060] text-white font-bold text-xs shadow-2xs cursor-pointer"
+              >
+                Áp dụng
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <ConfirmModal
         isOpen={!!taskToDelete}

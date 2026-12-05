@@ -833,7 +833,7 @@ export const WorkPlanPage: React.FC = () => {
 
             {/* Alert setting popover */}
             {showAlertSetting && (
-              <div className="absolute right-0 top-full mt-2 w-[340px] max-w-[95vw] bg-white rounded-xl shadow-2xl border border-slate-200 p-3.5 z-50 animate-in fade-in zoom-in-95 duration-150">
+              <div className="absolute right-0 top-full mt-2 w-[340px] max-w-[95vw] bg-white rounded shadow-2xl border border-slate-200 p-3.5 z-50 animate-in fade-in zoom-in-95 duration-150">
                 <div className="text-xs font-bold text-slate-800 mb-2 flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
                     <span className="material-symbols-outlined text-amber-500 text-base">notifications_active</span>
@@ -852,7 +852,7 @@ export const WorkPlanPage: React.FC = () => {
                 </p>
 
                 {/* Tùy biến Ngày - Giờ - Phút */}
-                <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200 mb-3">
+                <div className="bg-slate-50 p-2.5 rounded border border-slate-200 mb-3">
                   <div className="text-[11px] font-semibold text-slate-700 mb-2 flex items-center justify-between">
                     <span>Tùy chỉnh thời gian trước hạn:</span>
                     <span className="text-primary font-bold">{formatAlertConfigLabel(tempConfig)}</span>
@@ -944,14 +944,14 @@ export const WorkPlanPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowAlertSetting(false)}
-                    className="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer text-center"
+                    className="flex-1 py-1.5 px-3 rounded text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer text-center"
                   >
                     Hủy
                   </button>
                   <button
                     type="button"
                     onClick={handleSaveAlertConfig}
-                    className="flex-1 py-1.5 px-3 rounded-lg text-xs font-bold text-white bg-primary hover:bg-primary/90 shadow-xs transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                    className="flex-1 py-1.5 px-3 rounded text-xs font-bold text-white bg-primary hover:bg-primary/90 shadow-xs transition-colors flex items-center justify-center gap-1 cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-sm">check</span>
                     Lưu cài đặt
@@ -1024,32 +1024,24 @@ export const WorkPlanPage: React.FC = () => {
 
         {/* Proactive Alert Banner - Thiết kế gọn gàng chuẩn ERP */}
         {(stats.overdue > 0 || stats.dueSoon > 0 || stats.dueToday > 0) && (
-          <div className="bg-white border-l-4 border-l-amber-500 border border-slate-200 rounded-md p-2.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 shadow-2xs">
-            <div className="flex items-center gap-2.5">
-              <span className="material-symbols-outlined text-amber-600 text-xl shrink-0">alarm</span>
-              <div>
-                <div className="text-xs font-bold text-slate-800 flex items-center gap-2 flex-wrap">
-                  <span>Cảnh báo thời hạn:</span>
-                  {stats.overdue > 0 && (
-                    <span className="px-1.5 py-0.2 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold">
-                      {stats.overdue} Quá hạn
-                    </span>
-                  )}
-                  {stats.dueToday > 0 && (
-                    <span className="px-1.5 py-0.2 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold">
-                      {stats.dueToday} Đến hạn hôm nay
-                    </span>
-                  )}
-                  {stats.dueSoon > 0 && (
-                    <span className="px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 border border-slate-300 text-[10px] font-bold">
-                      {stats.dueSoon} Sắp đến hạn (≤ {formatAlertConfigLabel(alertConfig)})
-                    </span>
-                  )}
-                </div>
-                <div className="text-[11px] text-slate-500 mt-0.5">
-                  Vui lòng kiểm tra tiến độ các công việc quá hạn hoặc sắp đến hạn để kịp thời xử lý.
-                </div>
-              </div>
+          <div className="bg-amber-50/60 border-b border-amber-200 px-4 py-1.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-2 flex-wrap text-xs font-semibold text-slate-800">
+              <span>Cảnh báo thời hạn:</span>
+              {stats.overdue > 0 && (
+                <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-semibold">
+                  {stats.overdue} Quá hạn
+                </span>
+              )}
+              {stats.dueToday > 0 && (
+                <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-semibold">
+                  {stats.dueToday} Đến hạn hôm nay
+                </span>
+              )}
+              {stats.dueSoon > 0 && (
+                <span className="px-1.5 py-0.5 rounded bg-white text-slate-700 border border-slate-200 text-[11px] font-semibold">
+                  {stats.dueSoon} Sắp đến hạn (≤ {formatAlertConfigLabel(alertConfig)})
+                </span>
+              )}
             </div>
             <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
               {stats.overdue > 0 && (
@@ -1075,12 +1067,12 @@ export const WorkPlanPage: React.FC = () => {
         )}
 
         {/* KPI Summary Stat Cards - Compact Flat Design */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 bg-white p-2 rounded-xl border border-slate-200 shadow-2xs">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 bg-white p-2 rounded border border-slate-200 shadow-2xs">
           {/* Card: Quá hạn */}
           <button
             type="button"
             onClick={() => setStatusFilter(statusFilter === 'overdue' ? 'all' : 'overdue')}
-            className={`p-2 rounded-lg border text-left transition-colors cursor-pointer ${
+            className={`p-2 rounded border text-left transition-colors cursor-pointer ${
               statusFilter === 'overdue'
                 ? 'bg-rose-50 border-rose-400'
                 : 'bg-slate-50/60 hover:bg-slate-100/80 border-slate-200'
@@ -1098,7 +1090,7 @@ export const WorkPlanPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setStatusFilter(statusFilter === 'due_today' ? 'all' : 'due_today')}
-            className={`p-2 rounded-lg border text-left transition-colors cursor-pointer ${
+            className={`p-2 rounded border text-left transition-colors cursor-pointer ${
               statusFilter === 'due_today'
                 ? 'bg-amber-50 border-amber-400'
                 : 'bg-slate-50/60 hover:bg-slate-100/80 border-slate-200'
@@ -1116,7 +1108,7 @@ export const WorkPlanPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setStatusFilter(statusFilter === 'due_soon' ? 'all' : 'due_soon')}
-            className={`p-2 rounded-lg border text-left transition-colors cursor-pointer ${
+            className={`p-2 rounded border text-left transition-colors cursor-pointer ${
               statusFilter === 'due_soon'
                 ? 'bg-sky-50 border-sky-400'
                 : 'bg-slate-50/60 hover:bg-slate-100/80 border-slate-200'
@@ -1134,7 +1126,7 @@ export const WorkPlanPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setStatusFilter(statusFilter === 'in_progress' ? 'all' : 'in_progress')}
-            className={`p-2 rounded-lg border text-left transition-colors cursor-pointer ${
+            className={`p-2 rounded border text-left transition-colors cursor-pointer ${
               statusFilter === 'in_progress'
                 ? 'bg-blue-50 border-blue-400'
                 : 'bg-slate-50/60 hover:bg-slate-100/80 border-slate-200'
@@ -1152,7 +1144,7 @@ export const WorkPlanPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setStatusFilter(statusFilter === 'completed' ? 'all' : 'completed')}
-            className={`p-2 rounded-lg border text-left transition-colors cursor-pointer col-span-2 sm:col-span-1 ${
+            className={`p-2 rounded border text-left transition-colors cursor-pointer col-span-2 sm:col-span-1 ${
               statusFilter === 'completed'
                 ? 'bg-emerald-50 border-emerald-400'
                 : 'bg-slate-50/60 hover:bg-slate-100/80 border-slate-200'
@@ -1168,7 +1160,7 @@ export const WorkPlanPage: React.FC = () => {
         </div>
 
         {/* MOBILE SUB-TOOLBAR FILTERS (Master Spec Redesign) */}
-        <div className="md:hidden bg-white border border-slate-200 rounded-xl p-2 shadow-2xs space-y-2">
+        <div className="md:hidden bg-white border border-slate-200 rounded p-2 shadow-2xs space-y-2">
           {/* Row 1: Search Input + Lên kế hoạch Button */}
           <div className="flex items-center gap-2">
             <div className="relative flex-1 min-w-0">
@@ -1180,14 +1172,14 @@ export const WorkPlanPage: React.FC = () => {
                 placeholder="Tìm kế hoạch, công việc..."
                 value={searchKeyword}
                 onChange={(e) => setSearchKeyword(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-2 h-8 text-[11px] font-medium focus:outline-none focus:border-primary focus:bg-white transition-all"
+                className="w-full bg-slate-50 border border-slate-200 rounded pl-8 pr-2 h-8 text-[11px] font-medium focus:outline-none focus:border-primary focus:bg-white transition-all"
               />
             </div>
 
             <button
               type="button"
               onClick={() => openAddModal()}
-              className="h-8 px-3 rounded-lg bg-[#00236F] text-white text-[11px] font-bold shadow-2xs flex items-center gap-1 shrink-0 active:scale-95 transition-all cursor-pointer"
+              className="h-8 px-3 rounded bg-[#00236F] text-white text-[11px] font-bold shadow-2xs flex items-center gap-1 shrink-0 active:scale-95 transition-all cursor-pointer"
             >
               <span className="material-symbols-outlined text-sm">add_task</span>
               <span>Lên kế hoạch</span>
@@ -1201,7 +1193,7 @@ export const WorkPlanPage: React.FC = () => {
               onChange={(e) => setSelectedProject(e.target.value)}
               searchable={true}
               placeholder="Tất cả dự án"
-              className="w-full h-8 text-[11px] bg-slate-50 border border-slate-200 rounded-lg font-semibold text-slate-700 px-2 cursor-pointer"
+              className="w-full h-8 text-[11px] bg-slate-50 border border-slate-200 rounded font-semibold text-slate-700 px-2 cursor-pointer"
             >
               <option value="all">Tất cả dự án</option>
               <option value="KE_HOACH_CONG_TY">Kế hoạch chung công ty</option>
@@ -1217,7 +1209,7 @@ export const WorkPlanPage: React.FC = () => {
               onChange={(e) => setSelectedAssignee(e.target.value)}
               searchable={true}
               placeholder="Tất cả phụ trách"
-              className="w-full h-8 text-[11px] bg-slate-50 border border-slate-200 rounded-lg font-semibold text-slate-700 px-2 cursor-pointer"
+              className="w-full h-8 text-[11px] bg-slate-50 border border-slate-200 rounded font-semibold text-slate-700 px-2 cursor-pointer"
             >
               <option value="all">Tất cả phụ trách</option>
               <option value="me">Việc của tôi</option>
@@ -1231,7 +1223,7 @@ export const WorkPlanPage: React.FC = () => {
             <CustomSelect
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full h-8 text-[11px] bg-slate-50 border border-slate-200 rounded-lg font-semibold text-slate-700 px-2 col-span-2 sm:col-span-1 cursor-pointer"
+              className="w-full h-8 text-[11px] bg-slate-50 border border-slate-200 rounded font-semibold text-slate-700 px-2 col-span-2 sm:col-span-1 cursor-pointer"
             >
               <option value="all">Tất cả trạng thái</option>
               <option value="overdue">Quá hạn</option>
@@ -1244,7 +1236,7 @@ export const WorkPlanPage: React.FC = () => {
         </div>
 
         {/* Desktop Filter Bar */}
-        <div className="hidden md:flex bg-white rounded-lg p-2 border border-slate-200 shadow-xs flex-wrap items-center justify-between gap-2">
+        <div className="hidden md:flex bg-white rounded p-2 border border-slate-200 shadow-xs flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[280px]">
             {/* Search Input */}
             <div className="relative min-w-[200px] flex-1 max-w-xs">
@@ -1299,10 +1291,10 @@ export const WorkPlanPage: React.FC = () => {
             </div>
 
             {/* Filter: Trạng thái */}
-            <select
+            <CustomSelect
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as any)}
-              className="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-md font-bold text-slate-700 focus:outline-none focus:border-primary cursor-pointer"
+              className="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded font-bold text-slate-700 focus:outline-none focus:border-primary cursor-pointer"
             >
               <option value="all">Tất cả trạng thái</option>
               <option value="overdue">Quá hạn</option>
@@ -1310,7 +1302,7 @@ export const WorkPlanPage: React.FC = () => {
               <option value="due_soon">Sắp đến hạn (≤ {formatAlertConfigLabel(alertConfig)})</option>
               <option value="in_progress">Đang thực hiện</option>
               <option value="completed">Đã hoàn thành</option>
-            </select>
+            </CustomSelect>
 
             {/* Reset Filter Button */}
             {(selectedProject !== 'all' || selectedAssignee !== 'all' || statusFilter !== 'all' || searchKeyword) && (
@@ -1371,7 +1363,7 @@ export const WorkPlanPage: React.FC = () => {
 
         {/* View Mode 1: Lịch Tháng (Month View) */}
         {viewMode === 'month' && (
-          <div className="bg-white rounded-lg border border-slate-200 shadow-xs overflow-hidden flex flex-col">
+          <div className="bg-white rounded border border-slate-200 shadow-xs overflow-hidden flex flex-col">
             {/* Weekday Header */}
             <div className="grid grid-cols-7 border-b border-slate-200 bg-slate-50 text-center font-bold text-xs text-slate-600 py-2.5 select-none">
               <div className="text-slate-700">Thứ 2</div>
@@ -1453,7 +1445,7 @@ export const WorkPlanPage: React.FC = () => {
 
         {/* View Mode 2: Lịch Tuần (Week View) */}
         {viewMode === 'week' && (
-          <div className="bg-white rounded-lg border border-slate-200 shadow-xs overflow-hidden">
+          <div className="bg-white rounded border border-slate-200 shadow-xs overflow-hidden">
             <div className="grid grid-cols-1 md:grid-cols-7 divide-y md:divide-y-0 md:divide-x divide-slate-200">
               {weekDays.map((col) => (
                 <div
@@ -1561,7 +1553,7 @@ export const WorkPlanPage: React.FC = () => {
         {viewMode === 'agenda' && (
           <div className="space-y-1.5">
             {agendaGroups.length === 0 ? (
-              <div className="bg-white rounded-lg p-8 text-center border border-slate-200 shadow-xs">
+              <div className="bg-white rounded p-8 text-center border border-slate-200 shadow-xs">
                 <span className="material-symbols-outlined text-4xl text-slate-300">event_busy</span>
                 <p className="text-sm font-bold text-slate-600 mt-2">Không tìm thấy công việc nào phù hợp</p>
                 <p className="text-xs text-slate-400 mt-1">Thử thay đổi bộ lọc hoặc thêm kế hoạch mới</p>
@@ -1884,7 +1876,7 @@ export const WorkPlanPage: React.FC = () => {
                 }, {} as Record<string, typeof dayTasks>);
 
                 return Object.entries(grouped).map(([projName, projTasks]) => (
-                  <div key={projName} className="border border-slate-200 rounded-lg overflow-hidden bg-white">
+                  <div key={projName} className="border border-slate-200 rounded overflow-hidden bg-white">
                     <div className="px-3 py-1.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
                       <span className="text-[11px] font-bold text-[#002060] truncate">{projName}</span>
                       <span className="text-[10px] font-bold text-slate-500 bg-white border border-slate-200 px-1.5 py-0.5 rounded shrink-0">
@@ -1946,7 +1938,7 @@ export const WorkPlanPage: React.FC = () => {
         >
           <div className="space-y-4 py-2">
             {/* Header info */}
-            <div className="bg-slate-50 p-3 rounded-lg border border-slate-200">
+            <div className="bg-slate-50 p-3 rounded border border-slate-200">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <span className="text-xs font-bold px-2 py-0.5 rounded bg-blue-100 text-primary">
                   {selectedTaskDetail.projectName || selectedTaskDetail.projectCode}
