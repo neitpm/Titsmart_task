@@ -1535,7 +1535,11 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       return (item.parentId && item.parentId !== item.id) ? item.parentId : undefined;
     };
 
-    const orderedTasks = [...fullTasks].sort((a: any, b: any) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0));
+    const orderedTasks = [...fullTasks].sort((a: any, b: any) => {
+      const idxDiff = (a.orderIndex ?? 0) - (b.orderIndex ?? 0);
+      if (idxDiff !== 0) return idxDiff;
+      return new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime();
+    });
     const hierarchyResolved = assignHierarchyParents(
       orderedTasks.map((t) => ({
         ...t,

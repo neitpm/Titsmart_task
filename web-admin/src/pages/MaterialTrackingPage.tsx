@@ -1541,14 +1541,23 @@ export const MaterialTrackingPage: React.FC = () => {
               <span className="material-symbols-outlined text-slate-400 text-[13px] shrink-0 select-none">
                 arrow_forward_ios
               </span>
-              <h2 className="text-sm md:text-base font-bold text-slate-700 shrink-0">
-                {activeTab === 'OVERVIEW' ? 'Tổng quan' : activeTab === 'IMPORT' ? 'Nhập kho' : activeTab === 'EXPORT' ? 'Xuất kho' : 'Tồn kho'}
-              </h2>
+              {/* Mobile Interactive Tab Title Dropdown */}
+              <select
+                value={activeTab}
+                onChange={(e) => setActiveTab(e.target.value as any)}
+                className="text-xs sm:text-sm font-extrabold text-[#002060] bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg px-2 py-0.5 cursor-pointer outline-none transition-colors"
+              >
+                <option value="OVERVIEW">Tồn kho</option>
+                <option value="IMPORT">Nhập kho</option>
+                <option value="EXPORT">Xuất kho</option>
+                <option value="ASSETS">Cấp phát tài sản</option>
+              </select>
             </div>
           </header>
-          {/* Mobile Search & Action Bar */}
-          <section className="md:hidden border-b border-slate-200 bg-white px-3 py-2 flex items-center justify-between gap-2 relative z-20 shrink-0">
-            <div className="flex items-center gap-2 justify-between w-full">
+
+          {/* Mobile Search & Single Row Action Bar */}
+          <section className="md:hidden border-b border-slate-200 bg-white px-2.5 py-1.5 relative z-20 shrink-0">
+            <div className="flex items-center gap-1.5 justify-between w-full">
               <div className="relative flex-1 min-w-0">
                 <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">search</span>
                 <input
@@ -1556,7 +1565,7 @@ export const MaterialTrackingPage: React.FC = () => {
                   placeholder="Tìm vật tư..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white transition-all h-8"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white transition-all h-8 font-medium"
                 />
               </div>
 
@@ -1638,8 +1647,8 @@ export const MaterialTrackingPage: React.FC = () => {
       <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden pb-[60px] md:pb-0">
         <section className="bg-white flex flex-col flex-1 min-w-0 min-h-0">
 
-        {/* TABS & FILTERS */}
-        <div ref={stickyHeaderRef} className="flex flex-col border-b border-slate-200 bg-white z-20">
+        {/* TABS & FILTERS (Desktop Only) */}
+        <div ref={stickyHeaderRef} className="hidden md:flex flex-col border-b border-slate-200 bg-white z-20">
           {/* MOBILE ACTION & SEARCH BAR (Chỉ hiển thị khi đang ở trong tab Kho của Dự án, vì trang Tổng kho độc lập đã có ở Header trên cùng) */}
           {projectId && (
             <div className="md:hidden flex items-center gap-1.5 p-2 border-t border-slate-100 bg-white">
@@ -1772,45 +1781,6 @@ export const MaterialTrackingPage: React.FC = () => {
 
       {/* MOBILE INVENTORY CARDS VIEW (Master Spec Redesign) */}
       <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-2 space-y-2.5 pb-20 custom-scrollbar">
-        {/* Compact Underline Sub-tabs for Mobile */}
-        <div className="flex items-center gap-1 bg-slate-100 border border-slate-200 rounded-lg p-0.5 h-8 overflow-x-auto no-scrollbar shrink-0">
-          <button
-            type="button"
-            onClick={() => setActiveTab('OVERVIEW')}
-            className={`px-2.5 h-7 rounded-md text-[11px] font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
-              activeTab === 'OVERVIEW' ? 'bg-[#002060] text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Tồn kho
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('IMPORT')}
-            className={`px-2.5 h-7 rounded-md text-[11px] font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
-              activeTab === 'IMPORT' ? 'bg-[#002060] text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Nhập kho
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('EXPORT')}
-            className={`px-2.5 h-7 rounded-md text-[11px] font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
-              activeTab === 'EXPORT' ? 'bg-[#002060] text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Xuất kho
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('ASSETS')}
-            className={`px-2.5 h-7 rounded-md text-[11px] font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
-              activeTab === 'ASSETS' ? 'bg-[#002060] text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Cấp phát tài sản
-          </button>
-        </div>
 
         {activeTab === 'OVERVIEW' ? (
           filteredMaterials.length === 0 ? (
