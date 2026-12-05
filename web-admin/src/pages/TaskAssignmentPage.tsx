@@ -2193,56 +2193,7 @@ export const TaskAssignmentPage: React.FC = () => {
               )}
             </div>
 
-            {/* DESKTOP TOOLBAR */}
-            <div className="hidden md:flex items-center gap-2 w-full sm:w-auto shrink-0 flex-wrap sm:flex-nowrap">
-              {projectFilterStatus === 'unassigned' && (
-                <button 
-                  disabled={selectedTaskIds.length === 0}
-                  onClick={() => setIsModalOpen(true)}
-                  className={`flex items-center gap-1.5 px-3 py-1 rounded text-xs font-bold shadow-xs transition-all whitespace-nowrap shrink-0 ${
-                    selectedTaskIds.length > 0 ? 'bg-primary text-white hover:bg-primary/90 cursor-pointer' : 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[15px]">send</span>
-                  Giao {selectedTaskIds.length > 0 ? selectedTaskIds.length : ''} việc
-                </button>
-              )}
-
-              <CustomSelect 
-                value={filterProjectCode} 
-                onChange={(e) => setFilterProjectCode(e.target.value)}
-                searchable={true}
-                className="w-full sm:w-[190px] md:w-[210px] h-[32px] text-xs font-semibold bg-white shrink-0"
-              >
-                <option value="all">-- Tất cả Dự án --</option>
-                {projects.map(p => {
-                  const prio = p.priority === 'urgent' ? '[Cấp 1] ' : (p.priority === 'high' ? '[Cấp 2] ' : '');
-                  return <option key={p.id} value={p.code}>{prio}{p.name}</option>;
-                })}
-              </CustomSelect>
-
-              <div className="relative w-full sm:w-60 md:w-72 lg:w-80 shrink-0">
-                <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[15px]">search</span>
-                <input
-                  type="text"
-                  value={projectSearch}
-                  onChange={(e) => setProjectSearch(e.target.value)}
-                  placeholder="Tìm việc dự án..."
-                  className="w-full pl-8 pr-7 py-1 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-white h-[32px] font-medium"
-                />
-                {projectSearch && (
-                  <button
-                    type="button"
-                    onClick={() => setProjectSearch('')}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                  >
-                    <span className="material-symbols-outlined text-[14px]">close</span>
-                  </button>
-                )}
-              </div>
-            </div>
-
-          {/* MOBILE TASK LIST CARDS (100% Width - Master Spec Redesign) */}
+            {/* MOBILE TASK LIST CARDS (100% Width - Master Spec Redesign) */}
           <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-2 space-y-2.5 custom-scrollbar pb-16">
             {projectDisplayedTasks.length === 0 ? (
               <div className="py-12 text-center text-slate-400 text-xs italic bg-white rounded-xl border border-slate-200">

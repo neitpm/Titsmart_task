@@ -1541,20 +1541,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
         }
       }
 
-      // 2. parentId lưu sẵn nếu hợp lệ và không mâu thuẫn
-      if (item.parentId && item.parentId !== item.id && map.has(item.parentId)) {
-        const parent = map.get(item.parentId);
-        if ((parent?.projectCode || '') === (item.projectCode || '')) {
-          if (isMajorSection(parent)) return item.parentId;
-          const isItemInt = /^\d+$/.test(stt);
-          const isParentInt = /^\d+$/.test(String(parent?.stt || '').trim());
-          if (!(isItemInt && isParentInt && stt !== String(parent?.stt || '').trim())) {
-            return item.parentId;
-          }
-        }
-      }
-
-      // 2.5. Nếu STT có dấu chấm (vd: 2.1, 3.2), ưu tiên ghép vào dòng cha có STT tiền tố tương ứng (vd: 2, 3)
+      // 1.5. Nếu STT có dấu chấm (vd: 2.1, 3.2), ưu tiên ghép vào dòng cha có STT tiền tố tương ứng (vd: 2, 3) trước khi dùng parentId lưu sẵn
       if (stt.includes('.')) {
         const parentStt = stt.slice(0, stt.lastIndexOf('.')).trim();
         for (let j = idx - 1; j >= 0; j--) {
@@ -1570,6 +1557,19 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
           map.has(x.id)
         );
         if (anyParent) return anyParent.id;
+      }
+
+      // 2. parentId lưu sẵn nếu hợp lệ và không mâu thuẫn
+      if (item.parentId && item.parentId !== item.id && map.has(item.parentId)) {
+        const parent = map.get(item.parentId);
+        if ((parent?.projectCode || '') === (item.projectCode || '')) {
+          if (isMajorSection(parent)) return item.parentId;
+          const isItemInt = /^\d+$/.test(stt);
+          const isParentInt = /^\d+$/.test(String(parent?.stt || '').trim());
+          if (!(isItemInt && isParentInt && stt !== String(parent?.stt || '').trim())) {
+            return item.parentId;
+          }
+        }
       }
 
       // 3. Khớp sectionName với một dòng tiêu đề cùng dự án
