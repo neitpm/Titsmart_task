@@ -96,7 +96,7 @@ export const ImportExportDropdown: React.FC<ImportExportDropdownProps> = ({
         title={buttonLabel}
       >
         <span className="material-symbols-outlined text-[16px] text-slate-600">swap_vert</span>
-        {buttonLabel && <span className="inline">{buttonLabel}</span>}
+        {buttonLabel && <span className="hidden md:inline">{buttonLabel}</span>}
         <span className="material-symbols-outlined text-xs">expand_more</span>
       </button>
 

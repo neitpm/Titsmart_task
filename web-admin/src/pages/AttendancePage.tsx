@@ -1806,20 +1806,29 @@ export const AttendancePage: React.FC = () => {
       </header>
 
       {/* MOBILE ATTENDANCE COMPACT ACTION BAR (Single Row) */}
-      <div className="md:hidden flex items-center justify-between px-3 py-1.5 bg-white border-b border-slate-200 shrink-0 gap-2">
-        <button
-          type="button"
-          onClick={() => setShowCheckInModal(true)}
-          className="flex-1 h-9 bg-[#002060] hover:bg-blue-900 text-white font-extrabold text-xs rounded-lg shadow-2xs flex items-center justify-center gap-1.5 active:scale-95 transition-all cursor-pointer"
-        >
-          <span className="material-symbols-outlined text-lg">fingerprint</span>
-          <span>Chấm công</span>
-        </button>
+      <div className="md:hidden flex items-center justify-between px-2.5 py-1.5 bg-white border-b border-slate-200 shrink-0 gap-2">
+        <div className="relative flex-1 min-w-0">
+          <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">
+            search
+          </span>
+          <input
+            type="text"
+            placeholder="Tìm kiếm..."
+            value={mainTab === 'leave' ? leaveSearchQuery : (mainTab === 'adjustment' ? adjSearchQuery : searchQuery)}
+            onChange={(e) => {
+              const val = e.target.value;
+              if (mainTab === 'leave') setLeaveSearchQuery(val);
+              else if (mainTab === 'adjustment') setAdjSearchQuery(val);
+              else setSearchQuery(val);
+            }}
+            className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-2 h-8 text-[11px] font-medium focus:outline-none focus:border-primary focus:bg-white transition-all"
+          />
+        </div>
 
         <button
           type="button"
           onClick={() => setIsAttendanceFilterSheetOpen(true)}
-          className="h-9 px-3 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer active:scale-95 transition-all shadow-2xs relative"
+          className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer active:scale-95 transition-all shadow-2xs relative"
           title="Bộ lọc chấm công"
         >
           <span className="material-symbols-outlined text-sm">tune</span>
@@ -1828,6 +1837,28 @@ export const AttendancePage: React.FC = () => {
             <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0 absolute top-1 right-1" />
           )}
         </button>
+
+        {mainTab === 'leave' && (
+          <button
+            type="button"
+            onClick={() => { setShowLeaveModal(true); setModalError(null); }}
+            className="w-8 h-8 flex items-center justify-center bg-[#002060] text-white font-bold rounded-lg shadow-2xs transition-all shrink-0 active:scale-95 cursor-pointer"
+            title="Tạo đơn xin nghỉ"
+          >
+            <span className="material-symbols-outlined text-base">add</span>
+          </button>
+        )}
+
+        {mainTab === 'adjustment' && (
+          <button
+            type="button"
+            onClick={() => { setShowAdjModal(true); setModalError(null); }}
+            className="w-8 h-8 flex items-center justify-center bg-[#002060] text-white font-bold rounded-lg shadow-2xs transition-all shrink-0 active:scale-95 cursor-pointer"
+            title="Gửi yêu cầu chấm công bù"
+          >
+            <span className="material-symbols-outlined text-base">add</span>
+          </button>
+        )}
       </div>
 
       {/* DESKTOP TOOLBAR (Chỉ hiển thị trên Desktop >= 768px) */}
@@ -2333,57 +2364,6 @@ export const AttendancePage: React.FC = () => {
           </div>
         ) : (
           <div className="flex-1 w-full max-w-full overflow-hidden flex flex-col bg-slate-50">
-            {/* Check-in / Check-out & Search Bar (Mobile only) */}
-          <div className="bg-white border-b border-slate-200 shadow-xs shrink-0 md:hidden">
-            <div className="px-3 py-2 sm:px-4 sm:py-2 flex items-center justify-between gap-2">
-              {canViewAll ? (
-                <div className="inline-flex md:hidden items-center gap-0.5 bg-slate-100 rounded-lg p-0.5 border border-slate-200 text-xs font-bold shrink-0">
-                  <button
-                    onClick={() => setTab('my')}
-                    className={`px-2 py-0.5 sm:px-2.5 sm:py-0.5 rounded-md text-[10px] sm:text-xs transition-all ${tab === 'my' ? 'bg-white text-primary shadow-xs font-black' : 'text-slate-500 hover:text-slate-800'}`}
-                  >Của tôi</button>
-                  <button
-                    onClick={() => setTab('all')}
-                    className={`px-2 py-0.5 sm:px-2.5 sm:py-0.5 rounded-md text-[10px] sm:text-xs transition-all ${tab === 'all' ? 'bg-white text-primary shadow-xs font-black' : 'text-slate-500 hover:text-slate-800'}`}
-                  >Tất cả</button>
-                </div>
-              ) : <div />}
-
-              {canViewAll && (
-                <button
-                  type="button"
-                  onClick={() => setShowConfigModal(true)}
-                  className="flex items-center justify-center p-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold rounded-lg border border-indigo-200 transition-colors shrink-0 h-8 cursor-pointer active:scale-95"
-                  title="Cài đặt hình thức chấm công"
-                >
-                  <span className="material-symbols-outlined text-[16px]">tune</span>
-                </button>
-              )}
-            </div>
-
-            {/* Mobile Search Filter */}
-            <div className="px-3 pb-2 flex items-center gap-2">
-              <div className="flex-1 relative items-center min-w-0">
-                <span className="material-symbols-outlined absolute left-2.5 text-slate-400 text-sm pointer-events-none">search</span>
-                <input
-                  type="text"
-                  placeholder="Tìm kiếm..."
-                  value={searchQuery}
-                  onChange={e => setSearchQuery(e.target.value)}
-                  className="w-full pl-8 pr-7 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:ring-1 focus:ring-primary focus:outline-none h-8 transition-colors"
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery('')}
-                    className="absolute right-2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                  >
-                    <span className="material-symbols-outlined text-xs">close</span>
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
 
           {/* Attendance Table Area */}
           <div className="flex-1 overflow-hidden flex flex-col bg-white">
@@ -2539,66 +2519,6 @@ export const AttendancePage: React.FC = () => {
       ) : mainTab === 'leave' ? (
         /* Tab Xin nghỉ phép */
         <div className="flex-1 w-full max-w-full overflow-hidden flex flex-col bg-slate-50">
-          {/* Mobile-only Toolbar Bar (On Desktop, controls are neatly in the top header) */}
-          <div className="md:hidden px-3 py-2 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0 shadow-xs relative z-10">
-            {canViewAll ? (
-              <div className="inline-flex items-center gap-0.5 bg-slate-100 rounded-lg p-0.5 border border-slate-200 text-xs font-bold shrink-0">
-                <button
-                  onClick={() => setTab('my')}
-                  className={`px-2 py-0.5 rounded-md text-[10px] transition-all ${tab === 'my' ? 'bg-white text-primary shadow-xs font-black' : 'text-slate-500 hover:text-slate-800'}`}
-                >Của tôi</button>
-                <button
-                  onClick={() => setTab('all')}
-                  className={`px-2 py-0.5 rounded-md text-[10px] transition-all ${tab === 'all' ? 'bg-white text-primary shadow-xs font-black' : 'text-slate-500 hover:text-slate-800'}`}
-                >Tất cả</button>
-              </div>
-            ) : null}
-
-
-
-            {/* Mobile Search Bar in Leave Tab */}
-            <div className="flex-1 relative flex items-center min-w-0">
-              <span className="material-symbols-outlined absolute left-2.5 text-slate-400 text-sm pointer-events-none">search</span>
-              <input
-                type="text"
-                placeholder="Tìm kiếm..."
-                value={leaveSearchQuery}
-                onChange={e => setLeaveSearchQuery(e.target.value)}
-                className="w-full pl-8 pr-7 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:ring-1 focus:ring-primary focus:outline-none h-8 transition-colors"
-              />
-              {leaveSearchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setLeaveSearchQuery('')}
-                  className="absolute right-2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-xs">close</span>
-                </button>
-              )}
-            </div>
-
-            <div className="flex items-center gap-1.5 shrink-0">
-              {leaves.length > 0 && (
-                <ImportExportDropdown
-                  onExportExcel={() => handleExportLeavesExcel('xlsx')}
-                  onExportCsv={() => handleExportLeavesExcel('csv')}
-                  onExportPdf={() => window.print()}
-                  onExportWord={() => handleExportLeavesExcel('docx')}
-                  buttonLabel=""
-                  buttonClassName="!h-8 !px-2"
-                />
-              )}
-
-              {/* Add Leave Button (Mobile only: icon-only) */}
-              <button
-                onClick={() => { setShowLeaveModal(true); setModalError(null); }}
-                className="w-8 h-8 flex items-center justify-center bg-primary hover:bg-blue-800 text-white font-bold rounded-lg shadow-xs transition-all shrink-0 active:scale-95 cursor-pointer"
-                title="Tạo đơn xin nghỉ"
-              >
-                <span className="material-symbols-outlined text-[19px]">add</span>
-              </button>
-            </div>
-          </div>
 
           <PullToRefresh
             onRefresh={async () => {
@@ -3053,50 +2973,6 @@ export const AttendancePage: React.FC = () => {
       ) : mainTab === 'adjustment' ? (
         /* Tab Chấm công bù */
         <div className="flex-1 w-full max-w-full overflow-hidden flex flex-col bg-slate-50">
-          {/* Mobile-only Toolbar Bar */}
-          <div className="md:hidden px-3 py-2 border-b border-slate-200 bg-white flex items-center justify-between gap-2 shrink-0 shadow-xs relative z-10">
-            {canViewAll ? (
-              <div className="inline-flex items-center gap-0.5 bg-slate-100 rounded-lg p-0.5 border border-slate-200 text-xs font-bold shrink-0">
-                <button
-                  onClick={() => setTab('my')}
-                  className={`px-2 py-0.5 rounded-md text-[10px] transition-all ${tab === 'my' ? 'bg-white text-primary shadow-xs font-black' : 'text-slate-500 hover:text-slate-800'}`}
-                >Của tôi</button>
-                <button
-                  onClick={() => setTab('all')}
-                  className={`px-2 py-0.5 rounded-md text-[10px] transition-all ${tab === 'all' ? 'bg-white text-primary shadow-xs font-black' : 'text-slate-500 hover:text-slate-800'}`}
-                >Tất cả</button>
-              </div>
-            ) : null}
-
-            {/* Mobile Search Bar in Adjustment Tab */}
-            <div className="flex-1 relative flex items-center min-w-0">
-              <span className="material-symbols-outlined absolute left-2.5 text-slate-400 text-sm pointer-events-none">search</span>
-              <input
-                type="text"
-                placeholder="Tìm kiếm bù công..."
-                value={adjSearchQuery}
-                onChange={e => setAdjSearchQuery(e.target.value)}
-                className="w-full pl-8 pr-7 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:ring-1 focus:ring-primary focus:outline-none h-8 transition-colors"
-              />
-              {adjSearchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setAdjSearchQuery('')}
-                  className="absolute right-2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-xs">close</span>
-                </button>
-              )}
-            </div>
-
-            <button
-              onClick={() => setShowAdjModal(true)}
-              className="w-8 h-8 flex items-center justify-center bg-primary hover:bg-blue-800 text-white font-bold rounded-lg shadow-xs transition-all shrink-0 active:scale-95 cursor-pointer"
-              title="Tạo yêu cầu chấm công bù"
-            >
-              <span className="material-symbols-outlined text-[19px]">add</span>
-            </button>
-          </div>
 
 
 

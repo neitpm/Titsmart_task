@@ -877,11 +877,14 @@ export const PersonnelPage: React.FC = () => {
               </div>
             )}
 
-            <span className="h-8 md:h-[34px] px-3 md:px-3 rounded-lg flex items-center bg-blue-50 text-primary text-xs font-bold border border-blue-100 shrink-0">
-              {engineers.filter(e => e.role !== 'Quản trị viên' && e.username !== 'admin').length} nhân sự
+            <span className="h-8 md:h-[34px] px-2.5 md:px-3 rounded-lg flex items-center bg-blue-50 text-primary text-xs font-bold border border-blue-100 shrink-0">
+              {activeTab === 'department'
+                ? `${departments.length} phòng ban`
+                : `${engineers.filter(e => e.role !== 'Quản trị viên' && e.username !== 'admin').length} nhân sự`
+              }
             </span>
 
-            {/* Menu Gộp Nhập / Xuất file */}
+            {/* Menu Gộp Nhập / Xuất file (Icon-only on Mobile) */}
             <ImportExportDropdown
               onExportExcel={handleExportExcel}
               onExportCsv={handleExportExcel}
@@ -889,11 +892,11 @@ export const PersonnelPage: React.FC = () => {
               onExportWord={handleExportExcel}
             />
 
-            {(hasPermission(user, 'MANAGE_USERS') || hasPermission(user, 'EDIT_USERS')) && (
+            {activeTab !== 'department' && (hasPermission(user, 'MANAGE_USERS') || hasPermission(user, 'EDIT_USERS')) && (
               <button
                 onClick={openCreateModal}
                 title="Thêm nhân sự"
-                className="bg-primary text-white h-8 md:h-[34px] w-8 md:w-auto px-0 md:px-3.5 rounded-lg text-xs font-bold hover:opacity-90 flex items-center justify-center gap-1.5 shadow-xs shrink-0 cursor-pointer"
+                className="bg-primary text-white h-8 md:h-[34px] w-8 md:w-auto px-2 md:px-3.5 rounded-lg text-xs font-bold hover:opacity-90 flex items-center justify-center gap-1.5 shadow-xs shrink-0 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[14px]">add</span>
                 <span className="hidden md:inline">Thêm nhân sự</span>

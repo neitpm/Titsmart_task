@@ -26,6 +26,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
   const [managerFilter, setManagerFilter] = useState<string>('ALL');
+  const [isDeptFilterSheetOpen, setIsDeptFilterSheetOpen] = useState(false);
 
   // Chế độ xem: 4 tùy chọn theo đúng chuẩn TITSMART (Dạng thẻ, Thẻ thu gọn, Bảng gọn, Bảng chi tiết, Bảng Kanban)
   const viewMode = useUIStore((s) => s.appViewMode);
@@ -227,8 +228,47 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
 
   return (
     <div className={`flex flex-col flex-1 w-full bg-slate-50 ${isInline ? 'h-full' : 'h-[75vh] max-h-[750px] rounded-lg border border-slate-200'}`}>
-      {/* Bộ lọc chuẩn 1 hàng: tìm kiếm, trạng thái, trưởng phòng, combobox chế độ xem, nút thêm */}
-      <div className="px-3.5 py-2.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-2.5 shrink-0 text-xs">
+      {/* MOBILE COMPACT SINGLE-ROW TOOLBAR */}
+      <div className="md:hidden px-2.5 py-1.5 bg-white border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+        <div className="relative flex-1 min-w-0">
+          <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">
+            search
+          </span>
+          <input
+            type="text"
+            placeholder="Tìm mã, tên phòng, trưởng phòng..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-2 h-8 text-[11px] font-medium focus:outline-none focus:border-primary focus:bg-white transition-all"
+          />
+        </div>
+
+        {/* Filter Trigger Button */}
+        <button
+          type="button"
+          onClick={() => setIsDeptFilterSheetOpen(true)}
+          className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer active:scale-95 transition-all shadow-2xs relative"
+          title="Bộ lọc phòng ban"
+        >
+          <span className="material-symbols-outlined text-sm">tune</span>
+          <span>Lọc</span>
+          {(statusFilter !== 'ALL' || managerFilter !== 'ALL') && (
+            <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0 absolute top-1 right-1" />
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={handleOpenCreate}
+          className="h-8 px-2.5 bg-[#002060] text-white font-bold text-xs rounded-lg shadow-2xs flex items-center gap-1 shrink-0 active:scale-95 transition-all cursor-pointer"
+        >
+          <span className="material-symbols-outlined text-sm">add</span>
+          <span>Thêm phòng</span>
+        </button>
+      </div>
+
+      {/* DESKTOP TOOLBAR (Hidden on Mobile) */}
+      <div className="hidden md:flex px-3.5 py-2.5 bg-white border-b border-slate-200 items-center justify-between gap-2.5 shrink-0 text-xs">
         <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[280px]">
           {/* Ô tìm kiếm */}
           <div className="relative flex-1 min-w-[180px] max-w-sm">
@@ -941,6 +981,96 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
             </div>
           </div>
         </Modal>
+      )}
+
+      {/* MOBILE DEPARTMENT FILTER BOTTOM SHEET */}
+      {isDeptFilterSheetOpen && (
+        <div className="fixed inset-0 z-50 md:hidden flex flex-col justify-end">
+          <div
+            className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs"
+            onClick={() => setIsDeptFilterSheetOpen(false)}
+          />
+          <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-2xl z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+              <div className="flex items-center gap-1.5 font-bold text-sm text-slate-900">
+                <span className="material-symbols-outlined text-primary text-base">tune</span>
+                <span>Bộ lọc Cơ cấu Phòng ban</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsDeptFilterSheetOpen(false)}
+                className="p-1 text-slate-400 hover:text-slate-600"
+              >
+                <span className="material-symbols-outlined text-lg">close</span>
+              </button>
+            </div>
+
+            {/* Filter 1: Trạng thái phòng ban */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Trạng thái phòng ban</label>
+              <div className="grid grid-cols-3 gap-1.5">
+                {[
+                  { key: 'ALL', label: `Tất cả (${departments.length})` },
+                  { key: 'ACTIVE', label: 'Hoạt động' },
+                  { key: 'INACTIVE', label: 'Ngừng dùng' },
+                ].map((st) => (
+                  <button
+                    key={st.key}
+                    type="button"
+                    onClick={() => setStatusFilter(st.key as any)}
+                    className={`py-2 px-2 rounded-lg text-xs font-bold border text-center transition-all cursor-pointer ${
+                      statusFilter === st.key
+                        ? 'bg-[#002060] text-white border-[#002060] shadow-2xs'
+                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {st.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Filter 2: Trưởng phòng */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Trưởng phòng phụ trách</label>
+              <CustomSelect
+                value={managerFilter}
+                onChange={(e) => setManagerFilter(e.target.value)}
+                searchable={true}
+                className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-xl cursor-pointer"
+              >
+                <option value="ALL">-- Tất cả trưởng phòng --</option>
+                <option value="UNASSIGNED">Chưa bổ nhiệm</option>
+                {departmentManagers.map((m) => (
+                  <option key={m.id} value={m.id}>{m.name}</option>
+                ))}
+              </CustomSelect>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusFilter('ALL');
+                  setManagerFilter('ALL');
+                  setSearchQuery('');
+                  setIsDeptFilterSheetOpen(false);
+                }}
+                className="flex-1 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 font-bold text-xs cursor-pointer"
+              >
+                Xóa bộ lọc
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsDeptFilterSheetOpen(false)}
+                className="flex-1 py-2.5 rounded-xl bg-[#002060] text-white font-bold text-xs shadow-2xs cursor-pointer"
+              >
+                Áp dụng
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -2455,9 +2455,27 @@ export const TaskAssignmentPage: React.FC = () => {
                                         <span className="material-symbols-outlined text-[16px] text-[#002060] shrink-0">folder_open</span>
                                         <span className="text-[12px] font-bold text-[#002060] truncate">
                                           {(() => {
-                                            const firstStt = (bucket.items[0]?.stt || '').trim();
+                                            const firstTask = bucket.items[0];
+                                            const firstStt = (firstTask?.stt || '').trim();
                                             const secStt = firstStt.includes('.') ? firstStt.split('.').slice(0, -1).join('.') : '';
-                                            return secStt ? `${secStt} - ${bucket.sectionTitle}` : bucket.sectionTitle;
+                                            const secLabel = secStt ? `${secStt} - ${bucket.sectionTitle}` : bucket.sectionTitle;
+                                            if (firstTask?.parentId) {
+                                              const chain: string[] = [];
+                                              let curId: string | undefined = firstTask.parentId;
+                                              const seen = new Set<string>();
+                                              while (curId && !seen.has(curId)) {
+                                                seen.add(curId);
+                                                const pTask = tasks.find((x) => x.id === curId);
+                                                if (!pTask) break;
+                                                const pTitle = pTask.stt && !String(pTask.name || '').startsWith(pTask.stt)
+                                                  ? `${pTask.stt} - ${pTask.name}`
+                                                  : (pTask.name || pTask.stt || '');
+                                                if (pTitle) chain.unshift(pTitle);
+                                                curId = pTask.parentId;
+                                              }
+                                              if (chain.length > 0) return chain.join('  ›  ');
+                                            }
+                                            return secLabel;
                                           })()}
                                         </span>
                                       </div>
@@ -2519,12 +2537,6 @@ export const TaskAssignmentPage: React.FC = () => {
                                           </span>
                                         )}
                                       </div>
-                                      {t.sectionName && t.sectionName !== t.name && (
-                                        <div className="text-[10.5px] text-slate-500 mt-0.5 font-medium flex items-center gap-1">
-                                          <span className="text-slate-400">↳</span>
-                                          <span className="truncate">{t.sectionName}</span>
-                                        </div>
-                                      )}
                                     </div>
                                   </div>
                                   <span className="material-symbols-outlined text-[15px] text-slate-300 group-hover:text-primary transition-colors shrink-0 mt-0.5" title="Đi đến dự án">
