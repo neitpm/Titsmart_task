@@ -161,7 +161,13 @@ export async function sendEmailViaFunction(params: {
   const { data, error } = await supabase.functions.invoke('send-email', {
     body: { action: 'send', ...params },
   });
-  if (error) return { success: false, error: error.message };
+  if (error) {
+    try {
+      const ctx = await (error as any).context?.json?.();
+      if (ctx?.error) return { success: false, error: ctx.error };
+    } catch {}
+    return { success: false, error: error.message };
+  }
   if (data?.error) return { success: false, error: data.error };
   return { success: true, email: data?.email };
 }
@@ -191,7 +197,13 @@ export async function syncMyInbox(limit = 20): Promise<{ success: boolean; synce
   const { data, error } = await supabase.functions.invoke('sync-emails', {
     body: { limit },
   });
-  if (error) return { success: false, error: error.message };
+  if (error) {
+    try {
+      const ctx = await (error as any).context?.json?.();
+      if (ctx?.error) return { success: false, error: ctx.error };
+    } catch {}
+    return { success: false, error: error.message };
+  }
   if (data?.error) return { success: false, error: data.error };
   return { success: true, syncedCount: data?.syncedCount ?? 0 };
 }

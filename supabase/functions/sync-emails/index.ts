@@ -77,6 +77,111 @@ serve(async (req) => {
       }
     }
 
+    let syncedCount = 0;
+
+    if (acc.auth_type === 'oauth') {
+      // Use Gmail REST API directly (fast & 100% reliable on Deno Edge Runtime)
+      const listRes = await fetch(
+        `https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=${Math.min(Number(limit) || 20, 30)}&labelIds=INBOX`,
+        { headers: { Authorization: `Bearer ${oauthAccessToken}` } }
+      );
+      const listData = await listRes.json();
+      if (!listRes.ok) {
+        return new Response(JSON.stringify({ error: listData?.error?.message || 'Lỗi gọi Gmail API' }), {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+
+      const decodeBase64Url = (str?: string) => {
+        if (!str) return '';
+        const base64 = str.replace(/-/g, '+').replace(/_/g, '/');
+        const bin = atob(base64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new TextDecoder('utf-8').decode(bytes);
+      };
+
+      const extractBody = (payload: any): { text: string; html: string } => {
+        if (!payload) return { text: '', html: '' };
+        if (payload.mimeType === 'text/plain' && payload.body?.data) {
+          return { text: decodeBase64Url(payload.body.data), html: '' };
+        }
+        if (payload.mimeType === 'text/html' && payload.body?.data) {
+          return { text: '', html: decodeBase64Url(payload.body.data) };
+        }
+        let text = '';
+        let html = '';
+        for (const part of payload.parts || []) {
+          const res = extractBody(part);
+          if (res.text && !text) text = res.text;
+          if (res.html && !html) html = res.html;
+        }
+        return { text, html };
+      };
+
+      for (const m of listData.messages || []) {
+        const messageId = `gmail-${m.id}`;
+        const { data: existing } = await supabase
+          .from('emails')
+          .select('id')
+          .eq('user_id', user.id)
+          .eq('message_id', messageId)
+          .maybeSingle();
+        if (existing) continue;
+
+        const msgRes = await fetch(
+          `https://gmail.googleapis.com/gmail/v1/users/me/messages/${m.id}?format=full`,
+          { headers: { Authorization: `Bearer ${oauthAccessToken}` } }
+        );
+        if (!msgRes.ok) continue;
+        const msgData = await msgRes.json();
+        const headers = msgData.payload?.headers || [];
+        const getHeader = (name: string) =>
+          headers.find((h: any) => h.name?.toLowerCase() === name.toLowerCase())?.value || '';
+
+        const fromRaw = getHeader('From');
+        const fromMatch = fromRaw.match(/^(?:"?([^"]*)"?\s)?<?([^<>]+@[^<>]+)>?$/);
+        const fromName = fromMatch?.[1]?.trim() || fromRaw;
+        const fromEmail = fromMatch?.[2]?.trim() || fromRaw;
+        const toRaw = getHeader('To');
+        const ccRaw = getHeader('Cc');
+        const subject = getHeader('Subject') || '(Không có tiêu đề)';
+        const dateStr = getHeader('Date');
+        const { text, html } = extractBody(msgData.payload);
+        const isRead = !(msgData.labelIds || []).includes('UNREAD');
+
+        const { error: insertErr } = await supabase.from('emails').insert({
+          account_id: acc.id,
+          user_id: user.id,
+          folder: 'inbox',
+          message_id: messageId,
+          from_email: fromEmail,
+          from_name: fromName,
+          to_emails: toRaw ? toRaw.split(',').map((s: string) => s.trim()).filter(Boolean) : [],
+          cc_emails: ccRaw ? ccRaw.split(',').map((s: string) => s.trim()).filter(Boolean) : [],
+          bcc_emails: [],
+          subject,
+          body_text: text || msgData.snippet || '',
+          body_html: html || '',
+          attachments: [],
+          is_read: isRead,
+          sent_at: dateStr ? new Date(dateStr).toISOString() : new Date(Number(msgData.internalDate || Date.now())).toISOString(),
+        });
+        if (!insertErr) syncedCount++;
+      }
+
+      await supabase
+        .from('email_accounts')
+        .update({ last_synced_at: new Date().toISOString() })
+        .eq('id', acc.id);
+
+      return new Response(JSON.stringify({ success: true, syncedCount }), {
+        status: 200,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     const client = new ImapFlow({
       host: acc.imap_host || 'imap.gmail.com',
       port: Number(acc.imap_port || 993),
