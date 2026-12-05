@@ -1532,7 +1532,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
             const prev = orderedFull[j];
             if ((prev.projectCode || '') !== (item.projectCode || '')) continue;
             if (isMajorSection(prev)) break;
-            if (String(prev.stt || '').trim() === parentStt) return prev.id;
+            if (isParentRow(prev) && String(prev.stt || '').trim() === parentStt) return prev.id;
           }
           const synthParent = missingParents.find(
             (mp) => (mp.projectCode || '') === (item.projectCode || '') && String(mp.stt || '').trim() === parentStt
