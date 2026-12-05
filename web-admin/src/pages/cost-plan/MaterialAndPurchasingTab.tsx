@@ -1546,13 +1546,14 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
         const parentStt = stt.slice(0, stt.lastIndexOf('.')).trim();
         for (let j = idx - 1; j >= 0; j--) {
           const prev = orderedFull[j];
-          if ((prev.projectCode || '') === (item.projectCode || '') && prev.id !== item.id && String(prev.stt || '').trim() === parentStt && map.has(prev.id)) {
+          if ((prev.projectCode || '') === (item.projectCode || '') && prev.id !== item.id && isParentRow(prev) && String(prev.stt || '').trim() === parentStt && map.has(prev.id)) {
             return prev.id;
           }
         }
         const anyParent = orderedFull.find((x: any) =>
           (x.projectCode || '') === (item.projectCode || '') &&
           x.id !== item.id &&
+          isParentRow(x) &&
           String(x.stt || '').trim() === parentStt &&
           map.has(x.id)
         );
