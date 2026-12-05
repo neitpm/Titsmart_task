@@ -2813,7 +2813,7 @@ const hasSyncedRef = useRef(false);
             />
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0 self-start">
             <button
               onClick={openNewSectionModal}
               title="Thêm đầu mục"
@@ -2988,7 +2988,7 @@ const hasSyncedRef = useRef(false);
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0 self-start">
             <button
               onClick={openNewSectionModal}
               title="Thêm đầu mục"

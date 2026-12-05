@@ -200,7 +200,7 @@ serve(async (req) => {
 
     await client.connect();
     const lock = await client.getMailboxLock('INBOX');
-    let syncedCount = 0;
+    syncedCount = 0;
 
     try {
       const total = client.mailbox?.exists || 0;

@@ -1554,6 +1554,24 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
         }
       }
 
+      // 2.5. Nếu STT có dấu chấm (vd: 2.1, 3.2), ưu tiên ghép vào dòng cha có STT tiền tố tương ứng (vd: 2, 3)
+      if (stt.includes('.')) {
+        const parentStt = stt.slice(0, stt.lastIndexOf('.')).trim();
+        for (let j = idx - 1; j >= 0; j--) {
+          const prev = orderedFull[j];
+          if ((prev.projectCode || '') === (item.projectCode || '') && prev.id !== item.id && String(prev.stt || '').trim() === parentStt && map.has(prev.id)) {
+            return prev.id;
+          }
+        }
+        const anyParent = orderedFull.find((x: any) =>
+          (x.projectCode || '') === (item.projectCode || '') &&
+          x.id !== item.id &&
+          String(x.stt || '').trim() === parentStt &&
+          map.has(x.id)
+        );
+        if (anyParent) return anyParent.id;
+      }
+
       // 3. Khớp sectionName với một dòng tiêu đề cùng dự án
       if (item.sectionName && String(item.sectionName).trim().length > 0) {
         const secName = String(item.sectionName).trim().toLowerCase();
