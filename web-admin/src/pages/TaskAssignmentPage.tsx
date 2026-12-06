@@ -13,6 +13,13 @@ import { appendTaskDiscussion, parseTaskDiscussions, getLatestDiscussion, stripD
 import { getEngineersForProject } from '../utils/projectMemberUtils';
 import { deleteStorageFiles, uploadAttachment } from '../utils/fileUploadHelper';
 import { Toast } from '../components/common/Toast';
+
+const formatDateVN = (val?: string): string => {
+  if (!val) return '—';
+  const d = new Date(val);
+  if (Number.isNaN(d.getTime())) return val;
+  return d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+};
 import { isUserTaskAssignee, isUserTaskAssigner, isUserTaskFollower, getTaskFollowerNames, isTaskReadyForAssignment, getTaskDiscussionSenderRole, canUserApproveTask } from '../utils/taskPermission';
 import { EmployeePeriodToolbar } from '../components/tasks/EmployeePeriodToolbar';
 import { TimePeriodType, getDateRangeForPeriod, isTaskInPeriod, isTaskAssignedToPerson, getTaskTimeBounds } from '../utils/taskPeriodFilter';
