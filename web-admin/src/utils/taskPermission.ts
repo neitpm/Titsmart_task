@@ -409,15 +409,15 @@ export const canUserApproveTask = (
   const isWaiting = task.status === 'Chờ nghiệm thu' || task.constrStatus === 'Chờ nghiệm thu';
   if (!isWaiting) return false;
 
-  // 3. Người làm việc (Assignee): TUYỆT ĐỐI KHÔNG ĐƯỢC TỰ NGHIỆM THU công việc của chính mình
+  // 3. Người có cấp bậc cao nhất luôn có quyền nghiệm thu
+  if (isHighestLevelPerson(user) || isDirector(user)) {
+    return true;
+  }
+
+  // 4. Người làm việc (Assignee) thông thường: KHÔNG ĐƯỢC TỰ NGHIỆM THU công việc của chính mình
   const isAssignee = isUserTaskAssignee(user, task, engineers);
   if (isAssignee) {
     return false;
-  }
-
-  // 4. Người có cấp bậc cao nhất luôn có quyền nghiệm thu (nếu không phải là người trực tiếp làm việc)
-  if (isHighestLevelPerson(user) || isDirector(user)) {
-    return true;
   }
 
   // 5. Người trực tiếp giao việc có quyền nghiệm thu (nếu không phải là người trực tiếp làm việc)
