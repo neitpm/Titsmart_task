@@ -881,6 +881,8 @@ export const ProjectCostPlanPage: React.FC = () => {
           let currentSectionName = 'Mục chung';
 
           let currentMainSectionId: string | undefined = undefined;
+          let currentLetterStt = '';
+          let currentRomanStt = '';
           let currentSubSectionId: string | undefined = undefined;
           const sttIdMap = new Map<string, string>();
 
@@ -966,6 +968,17 @@ export const ProjectCostPlanPage: React.FC = () => {
               }
 
               let effectiveStt = stt;
+              if (isLetterSection && !isRoman && hasNoVolumeAndUnit) {
+                currentLetterStt = cleanStt;
+                currentRomanStt = '';
+                effectiveStt = cleanStt;
+              } else if (isRoman && hasNoVolumeAndUnit) {
+                currentRomanStt = cleanStt;
+                effectiveStt = currentLetterStt ? `${currentLetterStt}.${cleanStt}` : cleanStt;
+              } else if (cleanStt) {
+                const prefixParts = [currentLetterStt, currentRomanStt].filter(Boolean);
+                effectiveStt = prefixParts.length > 0 ? `${prefixParts.join('.')}.${cleanStt}` : cleanStt;
+              }
               if (isSection) {
                 currentSectionSupplyScope = "unknown";
                 currentSectionName = `${stt ? stt + '. ' : ''}${content}`;
