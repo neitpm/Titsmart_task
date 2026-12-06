@@ -75,8 +75,8 @@ const isParentRow = (plan: any) => {
   if ((vol === 0 || !vol) && (unitVal === '' || unitVal === '-')) {
     // Top-level without dot (e.g. 33, 34)
     if (!stt.includes('.')) return true;
-    // Sub-level with single dot (e.g. 33.1, 1.1)
-    if (/^\d+\.\d+$/.test(stt)) return true;
+    // Sub-level with single dot (e.g. A.1, A.I, I.1, 33.1, 1.1)
+    if (/^([A-Z]{1,2}|[IVXLCDM]+|\d+)\.([IVXLCDM]+|\d+)$/i.test(stt)) return true;
     // Uppercase text header
     if (text === text.toUpperCase() && /[A-ZÀ-Ỹ]/.test(text)) return true;
   }
