@@ -692,6 +692,8 @@ export const ProjectManagementPage: React.FC = () => {
 
       const importedTasks: Task[] = [];
 
+      let currentLetterStt = '';
+      let currentRomanStt = '';
       tasksWithIds.forEach((item, index) => {
 
         const sttVal = (item.stt || '').trim();
@@ -700,6 +702,16 @@ export const ProjectManagementPage: React.FC = () => {
         const romanRegex = /^(I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII|XIII|XIV|XV|XVI|XVII|XVIII|XIX|XX)$/i;
         const isRoman = romanRegex.test(sttVal);
         const isLetter = !isRoman && /^[A-Z]{1,2}$/i.test(sttVal);
+        if (isSection && isLetter) {
+          currentLetterStt = sttVal;
+          currentRomanStt = '';
+        } else if (isSection && isRoman) {
+          currentRomanStt = sttVal;
+          item.stt = currentLetterStt ? `${currentLetterStt}.${sttVal}` : sttVal;
+        } else if (sttVal) {
+          const prefixParts = [currentLetterStt, currentRomanStt].filter(Boolean);
+          if (prefixParts.length > 0) item.stt = `${prefixParts.join('.')}.${sttVal}`;
+        }
         const isPart = sttVal.toUpperCase().startsWith('PHẦN') || item.name.toUpperCase().startsWith('PHẦN ');
         const hasLetterMainSection = tasksWithIds.some((it) => {
           const s = (it.stt || '').trim();
@@ -1106,6 +1118,8 @@ export const ProjectManagementPage: React.FC = () => {
         const existingTaskKeys = new Set(tasks.filter((task) => task.projectCode === code).map((task) => `${task.parentId || 'root'}|${task.stt.trim()}|${task.name.trim().toLowerCase()}`));
         const importedTasks: Task[] = [];
 
+        let currentLetterStt = '';
+        let currentRomanStt = '';
         tasksWithIds.forEach((item) => {
           const sttVal = (item.stt || '').trim();
           const isSection = item.isSectionHeader;
@@ -1113,6 +1127,16 @@ export const ProjectManagementPage: React.FC = () => {
           const romanRegex = /^(I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII|XIII|XIV|XV|XVI|XVII|XVIII|XIX|XX)$/i;
           const isRoman = romanRegex.test(sttVal);
           const isLetter = !isRoman && /^[A-Z]{1,2}$/i.test(sttVal);
+          if (isSection && isLetter) {
+            currentLetterStt = sttVal;
+            currentRomanStt = '';
+          } else if (isSection && isRoman) {
+            currentRomanStt = sttVal;
+            item.stt = currentLetterStt ? `${currentLetterStt}.${sttVal}` : sttVal;
+          } else if (sttVal) {
+            const prefixParts = [currentLetterStt, currentRomanStt].filter(Boolean);
+            if (prefixParts.length > 0) item.stt = `${prefixParts.join('.')}.${sttVal}`;
+          }
           const isPart = sttVal.toUpperCase().startsWith('PHẦN') || item.name.toUpperCase().startsWith('PHẦN ');
           const hasLetterMainSection = tasksWithIds.some((it) => {
             const s = (it.stt || '').trim();
