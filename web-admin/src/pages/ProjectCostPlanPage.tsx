@@ -2954,9 +2954,6 @@ export const ProjectCostPlanPage: React.FC = () => {
               setNewPlanData(prev => ({ ...prev, stt: '', jobContent: '' }));
             }}
             onExportExcel={handleExportExcel}
-            onImportClick={() => {
-              if (fileInputRef.current) fileInputRef.current.click();
-            }}
           />
         )}
 
@@ -3047,12 +3044,8 @@ export const ProjectCostPlanPage: React.FC = () => {
                   />
                 </div>
 
-                {/* Menu Gộp Nhập / Xuất file */}
+                {/* Menu Xuất file */}
                 <ImportExportDropdown
-                  onImportClick={() => {
-                    if (fileInputRef.current) fileInputRef.current.click();
-                  }}
-                  importLabel="Nhập từ file"
                   onExportExcel={handleExportExcel}
                   onExportCsv={handleExportExcel}
                   onExportPdf={() => window.print()}

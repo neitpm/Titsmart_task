@@ -2822,8 +2822,6 @@ const hasSyncedRef = useRef(false);
               <span className="material-symbols-outlined text-base">add</span>
             </button>
             <ImportExportDropdown
-              onImportClick={() => fileInputRef.current?.click()}
-              importLabel="Nhập từ file"
               onExportExcel={() => handleExportFile('xlsx')}
               onExportCsv={() => handleExportFile('csv')}
               onExportPdf={() => handleExportFile('pdf')}
@@ -2998,8 +2996,6 @@ const hasSyncedRef = useRef(false);
               <span>Thêm đầu mục</span>
             </button>
             <ImportExportDropdown
-              onImportClick={() => fileInputRef.current?.click()}
-              importLabel="Nhập từ file"
               onExportExcel={() => handleExportFile('xlsx')}
               onExportCsv={() => handleExportFile('csv')}
               onExportPdf={() => handleExportFile('pdf')}
