@@ -1566,6 +1566,16 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
             return prev.id;
           }
         }
+        // Nếu parentStt đã có tiền tố chữ/La Mã (vd: A.5, I.2) thì tìm toàn cục trong cùng dự án (duy nhất, không thể nhầm sang C.5)
+        if (/^[A-Z]/i.test(parentStt)) {
+          const exactScopedParent = orderedFull.find((x: any) =>
+            (x.projectCode || '') === (item.projectCode || '') &&
+            x.id !== item.id &&
+            String(x.stt || '').trim() === parentStt &&
+            map.has(x.id)
+          );
+          if (exactScopedParent) return exactScopedParent.id;
+        }
       }
 
       // 2. parentId lưu sẵn nếu hợp lệ và không mâu thuẫn
