@@ -166,32 +166,23 @@ export const AttendancePage: React.FC = () => {
   }, [latestNotif]);
   const isAdmin = user?.role === 'admin' || user?.role === 'Quản trị viên' || user?.role === 'pm';
 
-  // Cho phép Quản lý (Cấp 2), Người duyệt (APPROVE_LEAVE_STEP1/FINAL) và Admin xem 'Tất cả' để duyệt
+  // Cho phép người có quyền cao nhất (Cấp 1 / Admin), Kế toán hoặc người được cấp quyền xem/quản lý chấm công
   const canViewAll = React.useMemo(() => {
     if (!user) return false;
     const roleStr = String(user.role || '').toLowerCase();
     const titleStr = String((user as any).title || '').toLowerCase();
-    const usernameStr = String(user.username || '').toLowerCase();
     const perms = Array.isArray(user.permissions) ? user.permissions : [];
+    const isAccountant =
+      roleStr.includes('kế toán') ||
+      titleStr.includes('kế toán') ||
+      roleStr.includes('accountant') ||
+      titleStr.includes('accountant');
 
     return (
       isAdmin ||
       getUserRankLevel(user) === 1 ||
       isTechnicalAdminUser(user) ||
-      usernameStr === 'admin' ||
-      roleStr === 'admin' ||
-      roleStr.includes('quản trị') ||
-      roleStr.includes('giám đốc') ||
-      roleStr.includes('trưởng') ||
-      roleStr.includes('chỉ huy') ||
-      roleStr.includes('manager') ||
-      roleStr.includes('pm') ||
-      titleStr.includes('quản lý') ||
-      titleStr.includes('trưởng') ||
-      titleStr.includes('chỉ huy') ||
-      titleStr.includes('giám đốc') ||
-      perms.includes('APPROVE_LEAVE_STEP1' as any) ||
-      perms.includes('APPROVE_LEAVE_FINAL' as any) ||
+      isAccountant ||
       perms.includes('VIEW_ALL_ATTENDANCE' as any) ||
       perms.includes('MANAGE_ATTENDANCE' as any)
     );
