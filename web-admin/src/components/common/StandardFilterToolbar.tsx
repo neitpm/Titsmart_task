@@ -1,4 +1,8 @@
-import React, { useState, ReactNode } from 'react';
+import React, { useState, useRef, useEffect, useId, ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { useLocation } from 'react-router-dom';
+
+let activeHeaderPortalId: string | null = null;
 import { CustomSelect } from './CustomSelect';
 
 export interface FilterSelectOption {
@@ -66,6 +70,18 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
   className = '',
 }) => {
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  const portalId = useId();
+  const { pathname } = useLocation(); // Re-render on route/tab change to sync Keep-Alive visibility
+  const [, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+    return () => {
+      if (activeHeaderPortalId === portalId) {
+        activeHeaderPortalId = null;
+      }
+    };
+  }, [portalId]);
 
   // Kiểm tra xem có điều kiện lọc nào đang khác mặc định không
   const hasActiveFilters =
@@ -75,6 +91,7 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
 
   return (
     <div
+      ref={toolbarRef}
       className={`bg-white border-b border-slate-200 px-2 py-1.5 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-1.5 text-xs select-none ${className}`}
     >
       {/* MOBILE SINGLE-ROW TOOLBAR TRIGGER */}
@@ -217,8 +234,31 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
           </div>
         )}
 
-        {actionButtons}
-        {importExportComponent}
+        {(() => {
+          const headerEl = typeof document !== 'undefined' ? document.getElementById('project-header-actions') : null;
+          const isToolbarVisible = !pathname.includes('/tasks') && Boolean(toolbarRef.current && toolbarRef.current.offsetParent !== null);
+          if (!isToolbarVisible && activeHeaderPortalId === portalId) {
+            activeHeaderPortalId = null;
+          }
+          if (headerEl && isToolbarVisible && (actionButtons || importExportComponent)) {
+            if (activeHeaderPortalId === null || activeHeaderPortalId === portalId) {
+              activeHeaderPortalId = portalId;
+              return createPortal(
+                <div data-toolbar-portal={portalId} className="hidden md:flex items-center gap-1.5">
+                  {actionButtons}
+                  {importExportComponent}
+                </div>,
+                headerEl
+              );
+            }
+          }
+          return (
+            <>
+              {actionButtons}
+              {importExportComponent}
+            </>
+          );
+        })()}
       </div>
 
       {/* MOBILE FILTER BOTTOM SHEET */}

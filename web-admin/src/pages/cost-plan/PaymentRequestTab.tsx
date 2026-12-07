@@ -713,7 +713,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
           <button
             type="button"
             onClick={() => setIsCreateModalOpen(true)}
-            className="flex items-center gap-1.5 bg-primary hover:bg-primary/90 text-white font-bold px-3 py-1.5 rounded-md text-xs transition-colors shadow-2xs cursor-pointer h-8 shrink-0"
+            className="flex items-center gap-1.5 bg-primary hover:bg-primary/90 text-white font-bold px-3 py-1.5 rounded text-xs transition-colors shadow-2xs cursor-pointer h-8 shrink-0"
           >
             <span className="material-symbols-outlined text-[16px]">add</span>
             <span>Tạo yêu cầu</span>

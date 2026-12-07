@@ -21,11 +21,12 @@ export const ImportExportDropdown: React.FC<ImportExportDropdownProps> = ({
   onExportCsv,
   onExportPdf,
   onExportWord,
-  buttonLabel = 'Nhập / Xuất file',
+  buttonLabel,
   className = '',
   buttonClassName = '',
   disabled = false,
 }) => {
+  const resolvedLabel = buttonLabel ?? (onImportClick ? 'Nhập / Xuất file' : 'Xuất file');
   const [isOpen, setIsOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -93,10 +94,10 @@ export const ImportExportDropdown: React.FC<ImportExportDropdownProps> = ({
         className={`flex items-center justify-center gap-1 border border-slate-200 bg-white text-slate-700 px-2.5 h-[34px] rounded-lg text-xs font-bold hover:bg-slate-50 active:scale-95 transition-all shadow-xs whitespace-nowrap cursor-pointer shrink-0 no-drag-region electron-no-drag ${
           disabled ? 'opacity-50 cursor-not-allowed' : ''
         } ${buttonClassName}`}
-        title={buttonLabel}
+        title={resolvedLabel}
       >
         <span className="material-symbols-outlined text-[16px] text-slate-600">swap_vert</span>
-        {buttonLabel && <span className="hidden md:inline">{buttonLabel}</span>}
+        {resolvedLabel && <span className="hidden md:inline">{resolvedLabel}</span>}
         <span className="material-symbols-outlined text-xs">expand_more</span>
       </button>
 

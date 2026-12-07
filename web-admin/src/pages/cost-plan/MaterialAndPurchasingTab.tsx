@@ -2041,9 +2041,8 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
             </>
           }
           importExportComponent={
-            (onExportExcel || onImportClick) ? (
+            onExportExcel ? (
               <ImportExportDropdown
-                onImportClick={onImportClick}
                 onExportExcel={onExportExcel}
                 onExportCsv={onExportExcel}
                 onExportPdf={() => window.print()}

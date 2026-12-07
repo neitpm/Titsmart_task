@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useNavigate, useSearchParams, useParams } from 'react-router-dom';
+import { createPortal } from 'react-dom';
+import { useNavigate, useSearchParams, useParams, useLocation } from 'react-router-dom';
 import * as XLSX from 'xlsx';
 import { exportToStyledExcel } from '../utils/excelExportUtils';
 import jsPDF from 'jspdf';
@@ -2986,23 +2987,33 @@ const hasSyncedRef = useRef(false);
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0 self-start">
-            <button
-              onClick={openNewSectionModal}
-              title="Thêm đầu mục"
-              className="flex items-center justify-center gap-1 bg-primary text-white px-2.5 py-1 rounded-lg text-[11px] font-bold hover:opacity-90 active:scale-95 shadow-xs whitespace-nowrap h-7"
-            >
-              <span className="material-symbols-outlined text-base">add</span>
-              <span>Thêm đầu mục</span>
-            </button>
-            <ImportExportDropdown
-              onExportExcel={() => handleExportFile('xlsx')}
-              onExportCsv={() => handleExportFile('csv')}
-              onExportPdf={() => handleExportFile('pdf')}
-              onExportWord={() => handleExportFile('docx')}
-              buttonClassName="!h-7 !px-2.5"
-            />
-          </div>
+          {(() => {
+            const actionContent = (
+              <div className="flex items-center gap-1.5 shrink-0 self-start">
+                <button
+                  onClick={openNewSectionModal}
+                  title="Thêm đầu mục"
+                  className="flex items-center justify-center gap-1 bg-primary text-white px-2.5 py-1 rounded text-[11px] font-bold hover:opacity-90 active:scale-95 shadow-xs whitespace-nowrap h-7"
+                >
+                  <span className="material-symbols-outlined text-base">add</span>
+                  <span>Thêm đầu mục</span>
+                </button>
+                <ImportExportDropdown
+                  onExportExcel={() => handleExportFile('xlsx')}
+                  onExportCsv={() => handleExportFile('csv')}
+                  onExportPdf={() => handleExportFile('pdf')}
+                  onExportWord={() => handleExportFile('docx')}
+                  buttonClassName="!h-7 !px-2.5"
+                />
+              </div>
+            );
+            const headerEl = typeof document !== 'undefined' ? document.getElementById('project-header-actions') : null;
+            const isTabActive = typeof window !== 'undefined' && (window.location.pathname.includes('/tasks') || window.location.hash.includes('/tasks'));
+            if (headerEl && isTabActive) {
+              return createPortal(actionContent, headerEl);
+            }
+            return actionContent;
+          })()}
         </div>
       </div>
       {/* Main Data View */}

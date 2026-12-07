@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import * as XLSX from 'xlsx';
 import { exportToStyledExcel } from '../utils/excelExportUtils';
 import { cleanNotes } from '../utils/cleanNotesUtils';
@@ -3044,14 +3045,17 @@ export const ProjectCostPlanPage: React.FC = () => {
                   />
                 </div>
 
-                {/* Menu Xuất file */}
-                <ImportExportDropdown
-                  onExportExcel={handleExportExcel}
-                  onExportCsv={handleExportExcel}
-                  onExportPdf={() => window.print()}
-                  onExportWord={handleExportExcel}
-                  buttonClassName="!h-8 !px-2 sm:!px-2.5"
-                />
+                {(() => {
+                  const expenseActions = (
+                    <div className="hidden md:flex items-center gap-1.5 shrink-0">
+                      {/* Menu Xuất file */}
+                      <ImportExportDropdown
+                        onExportExcel={handleExportExcel}
+                        onExportCsv={handleExportExcel}
+                        onExportPdf={() => window.print()}
+                        onExportWord={handleExportExcel}
+                        buttonClassName="!h-8 !px-2 sm:!px-2.5"
+                      />
 
                 {/* Nút Xem danh sách Yêu cầu cấp quỹ (kèm badge chờ duyệt) */}
                 <button
@@ -3182,6 +3186,15 @@ export const ProjectCostPlanPage: React.FC = () => {
                     </div>
                   )}
                 </div>
+                    </div>
+                  );
+                  const headerEl = typeof document !== 'undefined' ? document.getElementById('project-header-actions') : null;
+                  const isExpenseActive = activeTab === 'EXPENSE' && typeof window !== 'undefined' && !window.location.pathname.includes('/tasks') && !window.location.hash.includes('/tasks');
+                  if (headerEl && isExpenseActive) {
+                    return createPortal(expenseActions, headerEl);
+                  }
+                  return expenseActions;
+                })()}
               </div>
             </div>
 
