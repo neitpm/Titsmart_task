@@ -176,7 +176,8 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
 
   // Tùy chọn subtype & status dựa theo flow
   const subTypeOptions = flow === 'input' ? INPUT_SUBTYPES : (flow === 'output' ? OUTPUT_SUBTYPES : UNCLASSIFIED_SUBTYPES);
-  const statusOptions = flow === 'input' ? INPUT_STATUSES : (flow === 'output' ? OUTPUT_STATUSES : UNCLASSIFIED_STATUSES);
+  const baseStatusOptions = flow === 'input' ? INPUT_STATUSES : (flow === 'output' ? OUTPUT_STATUSES : UNCLASSIFIED_STATUSES);
+  const statusOptions = Array.from(new Set([...baseStatusOptions, 'Chờ duyệt', 'Đã duyệt', 'Hoàn thành']));
 
   // Tự động tính tiền VAT và Tổng tiền khi đổi trước thuế hoặc % VAT
   const handleBeforeTaxChange = (val: number) => {
@@ -430,10 +431,11 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
               <div className="flex items-center gap-1.5 bg-blue-50/80 border border-blue-200/90 px-2 py-1 rounded-md text-[11px]">
                 <span className="material-symbols-outlined text-blue-600 text-[15px]">content_copy</span>
                 <span className="font-semibold text-blue-800 whitespace-nowrap">Sao chép từ hồ sơ cũ:</span>
-                <select
+                <CustomSelect
+                  searchable
                   value={selectedTemplateId}
                   onChange={e => handleSelectTemplate(e.target.value)}
-                  className="bg-white border border-blue-300 rounded px-2 py-0.5 text-slate-800 font-medium focus:ring-1 focus:ring-blue-500 max-w-[260px] truncate"
+                  className="bg-white border border-blue-300 rounded px-2 py-0.5 text-slate-800 font-medium focus:ring-1 focus:ring-blue-500 w-[260px] text-[11px]"
                 >
                   <option value="">-- Chọn hồ sơ mẫu để điền nhanh --</option>
                   {templateDocuments.slice(0, 30).map(d => (
@@ -441,7 +443,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
                       [{d.contractNo || 'N/A'}] {d.company ? `${d.company} - ` : ''}{d.contractName}
                     </option>
                   ))}
-                </select>
+                </CustomSelect>
               </div>
             )}
           </div>
@@ -457,9 +459,9 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
                 <CustomSelect
                   value={projectCode}
                   onChange={e => setProjectCode(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:ring-1 focus:ring-primary"
+                  className="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:ring-1 focus:ring-primary text-xs"
                 >
-                  <option value="COMPANY">🏢 Công ty / Chung</option>
+                  <option value="COMPANY">Công ty / Chung</option>
                   {projects.map(p => (
                     <option key={p.id} value={p.code}>
                       [{p.code}] {p.name}
@@ -672,7 +674,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
 
             <div>
               <label className="block font-bold text-blue-900 mb-1">
-                Tổng tiền (gồm VAT) <span className="text-[11px] font-normal text-slate-500">(nhập sau nếu chưa rõ)</span>
+                Tổng tiền (gồm VAT)
               </label>
               <input
                 type="number"

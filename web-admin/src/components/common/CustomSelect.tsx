@@ -63,11 +63,20 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
       }
     };
 
+    const handleExternalScroll = (event: Event) => {
+      if (dropdownRef.current && dropdownRef.current.contains(event.target as Node)) {
+        return;
+      }
+      setIsOpen(false);
+    };
+
     if (isOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('mousedown', handleClickOutside, true);
+      window.addEventListener('scroll', handleExternalScroll, true);
     }
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('mousedown', handleClickOutside, true);
+      window.removeEventListener('scroll', handleExternalScroll, true);
     };
   }, [isOpen]);
 
@@ -148,7 +157,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
     t.startsWith('text-2xl') || 
     t.startsWith('text-[')
   );
-  const fontSizeClass = fontSizeToken || '';
+  const fontSizeClass = fontSizeToken || 'text-xs';
 
   const innerClassName = tokens.filter(t => 
     !t.startsWith('flex-') && 
