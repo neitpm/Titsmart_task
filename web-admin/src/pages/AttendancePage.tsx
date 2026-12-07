@@ -176,6 +176,8 @@ export const AttendancePage: React.FC = () => {
 
     return (
       isAdmin ||
+      getUserRankLevel(user) === 1 ||
+      isTechnicalAdminUser(user) ||
       usernameStr === 'admin' ||
       roleStr === 'admin' ||
       roleStr.includes('quản trị') ||
@@ -2367,6 +2369,7 @@ export const AttendancePage: React.FC = () => {
                 adjustments={adjustments}
                 showToast={showToast}
                 isAdmin={isAdmin}
+                canViewAll={canViewAll}
                 onRefresh={async () => {
                   await Promise.all([fetchLogs(true), fetchLeaves(true), fetchAdjustments()]);
                 }}
@@ -2549,7 +2552,7 @@ export const AttendancePage: React.FC = () => {
                         onChange={e => setLeaveSelectedUser(e.target.value)}
                         className="px-2 py-0.5 border border-slate-200 rounded-lg text-xs font-bold bg-slate-50 outline-none h-7"
                       >
-                        <option value="me">👤 {user?.name}</option>
+                        <option value="me">{user?.name} (Cá nhân)</option>
                         {engineers.map(e => (
                           <option key={e.id} value={e.id}>{e.name}</option>
                         ))}

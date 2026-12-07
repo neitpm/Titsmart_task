@@ -14,6 +14,7 @@ import {
 import { DigitalSignatureModal } from './DigitalSignatureModal';
 import { PayrollDisputeModal } from './PayrollDisputeModal';
 import { PayrollSlipViewModal } from './PayrollSlipViewModal';
+import { CustomSelect } from '../common/CustomSelect';
 
 interface MonthlyPayrollTabProps {
   logs: any[];
@@ -21,6 +22,7 @@ interface MonthlyPayrollTabProps {
   adjustments: AttendanceAdjustmentRequest[];
   showToast: (msg: string, type: 'success' | 'error' | 'warning' | 'info') => void;
   isAdmin: boolean;
+  canViewAll?: boolean;
   onRefresh?: () => Promise<void> | void;
 }
 
@@ -30,8 +32,10 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
   adjustments,
   showToast,
   isAdmin,
+  canViewAll = false,
   onRefresh,
 }) => {
+  const hasViewAllPermission = Boolean(canViewAll || isAdmin);
   const { user } = useAuthStore();
   const engineers = useRealtimeStore(state => state.engineers);
 
@@ -42,6 +46,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
 
   // Chế độ xem: 'my' (Cá nhân tôi) | 'all' (Toàn bộ nhân sự - Admin)
   const [viewScope, setViewScope] = useState<'my' | 'all'>('my');
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>('me');
 
   // Trạng thái bảo mật ẩn/hiện số tiền lương
   const [showSalaryAmounts, setShowSalaryAmounts] = useState<boolean>(true);
@@ -107,13 +112,29 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
     );
   }, [engineers, user]);
 
-  // Tính toán bảng lương cá nhân cho user hiện tại
+  // Kỹ sư/nhân sự được chọn để xem bảng chấm công
+  const selectedEngineer = useMemo(() => {
+    if (selectedEmployeeId === 'me' || !selectedEmployeeId) return currentEngineer;
+    return engineers.find(e => e.id === selectedEmployeeId || (e as any).username === selectedEmployeeId);
+  }, [engineers, selectedEmployeeId, currentEngineer]);
+
+  const activeUserObj = useMemo(() => {
+    if (selectedEmployeeId === 'me' || !selectedEngineer) return user;
+    return {
+      id: selectedEngineer.id,
+      name: selectedEngineer.name,
+      username: selectedEngineer.username,
+      title: selectedEngineer.title,
+    };
+  }, [user, selectedEngineer, selectedEmployeeId]);
+
+  // Tính toán bảng lương cá nhân cho user/nhân sự đang chọn
   const myPayrollItem = useMemo(() => {
-    if (!user) return null;
-    const existing = savedPayrolls.find(p => String(p.userId) === String(user.id));
+    if (!activeUserObj) return null;
+    const existing = savedPayrolls.find(p => String(p.userId) === String(activeUserObj.id));
     return generateMonthlyPayrollDraft({
-      user: { id: user.id, name: user.name || user.username || 'User', username: user.username, title: user.title },
-      engineer: currentEngineer,
+      user: { id: activeUserObj.id, name: activeUserObj.name || activeUserObj.username || 'User', username: activeUserObj.username, title: activeUserObj.title },
+      engineer: selectedEngineer,
       month: selectedMonth,
       year: selectedYear,
       logs,
@@ -121,25 +142,25 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
       adjustments,
       existingPayroll: existing,
     });
-  }, [user, currentEngineer, selectedMonth, selectedYear, logs, leaves, adjustments, savedPayrolls]);
+  }, [activeUserObj, selectedEngineer, selectedMonth, selectedYear, logs, leaves, adjustments, savedPayrolls]);
 
-  // Tính toán chi tiết chấm công từng ngày trong tháng của user
+  // Tính toán chi tiết chấm công từng ngày trong tháng của user/nhân sự đang chọn
   const myTimesheet = useMemo<UserMonthlyTimesheetCalculation | null>(() => {
-    if (!user) return null;
+    if (!activeUserObj) return null;
     return calculateUserMonthlyAttendance({
-      userId: user.id,
-      userName: user.name || user.username || 'User',
+      userId: activeUserObj.id,
+      userName: activeUserObj.name || activeUserObj.username || 'User',
       month: selectedMonth,
       year: selectedYear,
       logs,
       leaves,
       adjustments,
     });
-  }, [user, selectedMonth, selectedYear, logs, leaves, adjustments]);
+  }, [activeUserObj, selectedMonth, selectedYear, logs, leaves, adjustments]);
 
-  // Danh sách bảng lương của toàn bộ nhân viên (Dành cho Admin)
+  // Danh sách bảng lương của toàn bộ nhân viên (Dành cho người có quyền xem tất cả)
   const allEmployeesPayroll = useMemo(() => {
-    if (!isAdmin) return [];
+    if (!hasViewAllPermission) return [];
 
     // Danh sách hợp nhất tất cả nhân viên từ danh mục engineers
     const activeEngineers = engineers.filter(e => e.name && e.name.trim());
@@ -160,7 +181,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
         existingPayroll: existing,
       });
     });
-  }, [isAdmin, engineers, savedPayrolls, selectedMonth, selectedYear, logs, leaves, adjustments]);
+  }, [hasViewAllPermission, engineers, savedPayrolls, selectedMonth, selectedYear, logs, leaves, adjustments]);
 
   // Thống kê tiến độ ký của toàn công ty
   const adminStats = useMemo(() => {
@@ -295,33 +316,58 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
           )}
         </div>
 
-        {/* Chuyển đổi giữa Chế độ cá nhân & Chế độ quản trị (Admin) */}
-        {isAdmin && (
-          <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-md border border-slate-200 text-xs">
+        {/* Chuyển đổi giữa Chế độ cá nhân & Chế độ xem toàn bộ nhân sự */}
+        {hasViewAllPermission && (
+          <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-[10px]">
             <button
               type="button"
-              onClick={() => setViewScope('my')}
-              className={`flex items-center gap-1 px-3 py-1 rounded font-bold transition-all cursor-pointer ${
-                viewScope === 'my'
-                  ? 'bg-white text-primary shadow-xs'
+              onClick={() => { setViewScope('my'); setSelectedEmployeeId('me'); }}
+              className={`px-2 py-0.5 rounded-md font-semibold transition-all cursor-pointer ${
+                viewScope === 'my' && selectedEmployeeId === 'me'
+                  ? 'bg-white text-primary shadow-xs font-bold'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <span className="material-symbols-outlined text-[15px]">person</span>
-              Bảng lương của tôi
+              Của tôi
             </button>
             <button
               type="button"
               onClick={() => setViewScope('all')}
-              className={`flex items-center gap-1 px-3 py-1 rounded font-bold transition-all cursor-pointer ${
+              className={`px-2 py-0.5 rounded-md font-semibold transition-all cursor-pointer ${
                 viewScope === 'all'
-                  ? 'bg-primary text-white shadow-xs'
+                  ? 'bg-primary text-white shadow-xs font-bold'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <span className="material-symbols-outlined text-[15px]">group</span>
-              Toàn bộ nhân sự ({adminStats.signed}/{adminStats.total} đã ký)
+              Tất cả ({adminStats.total})
             </button>
+
+            {/* Selector chọn nhân sự cụ thể */}
+            {(viewScope === 'all' || selectedEmployeeId !== 'me') && (
+              <div className="min-w-[110px] max-w-[170px]">
+                <CustomSelect
+                  value={viewScope === 'all' ? 'all' : selectedEmployeeId}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === 'all') {
+                      setViewScope('all');
+                    } else {
+                      setSelectedEmployeeId(val);
+                      setViewScope('my');
+                    }
+                  }}
+                  searchable={true}
+                  className="!text-[10px] !font-medium text-slate-800 bg-white border border-slate-200 !h-6 rounded-md !px-1.5"
+                >
+                  <option value="all">Tất cả nhân sự ({adminStats.total})</option>
+                  {engineers.map((eng) => (
+                    <option key={eng.id} value={eng.id}>
+                      {eng.name} ({eng.title || 'NV'})
+                    </option>
+                  ))}
+                </CustomSelect>
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -684,7 +730,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
       )}
 
       {/* ===================== VIEW 2: QUẢN TRỊ VIÊN XEM TOÀN BỘ NHÂN SỰ ===================== */}
-      {viewScope === 'all' && isAdmin && (
+      {viewScope === 'all' && hasViewAllPermission && (
         <div className="w-full flex flex-col">
           {/* STATS BARS DÀNH CHO ADMIN */}
           <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 border-b border-slate-200 bg-white">
@@ -839,10 +885,13 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                       <td className="p-3 text-center">
                         <button
                           type="button"
-                          onClick={() => setViewingSlipItem(item)}
-                          className="px-2.5 py-1 bg-slate-100 hover:bg-primary hover:text-white text-slate-700 rounded-md text-[11px] font-bold transition cursor-pointer"
+                          onClick={() => {
+                            setSelectedEmployeeId(item.userId);
+                            setViewScope('my');
+                          }}
+                          className="px-2.5 py-1 bg-blue-50 hover:bg-primary hover:text-white text-primary rounded-md text-[11px] font-bold transition cursor-pointer"
                         >
-                          Chi tiết
+                          Bảng chấm công
                         </button>
                       </td>
                     </tr>
