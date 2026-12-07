@@ -371,7 +371,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
   const openAddModal = (targetDate?: string) => {
     const target = targetDate || todayStr;
     setFormName('');
-    setFormAssigneeId('');
+    setFormAssigneeIds([]);
     setFormStartDate(target);
     setFormDueDate(target);
     setFormPriority('Medium');

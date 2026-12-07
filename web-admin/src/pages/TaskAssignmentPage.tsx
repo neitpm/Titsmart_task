@@ -2385,8 +2385,20 @@ export const TaskAssignmentPage: React.FC = () => {
                           const sectionBuckets: Array<{ sectionKey: string; sectionTitle: string; items: typeof sortedTasks }> = [];
                           const bucketMap = new Map<string, typeof sortedTasks>();
 
+                          const projectHeaders = tasks.filter(
+                            (x) => x.projectCode === group.project.code && (isTaskSectionHeaderItem(x) || x.isSectionHeader)
+                          );
                           sortedTasks.forEach((t) => {
-                            const title = (t.sectionName && t.sectionName !== t.name) ? t.sectionName : 'Công việc chung';
+                            let title = (t.sectionName && t.sectionName !== t.name) ? t.sectionName : 'Công việc chung';
+                            const sttStr = String(t.stt || '').trim();
+                            if (sttStr.includes('.')) {
+                              const parentStt = sttStr.slice(0, sttStr.lastIndexOf('.')).trim();
+                              const matchedHeader = projectHeaders.find((h) => String(h.stt || '').trim() === parentStt);
+                              if (matchedHeader) {
+                                const hName = String(matchedHeader.name || '').trim();
+                                title = matchedHeader.stt && !hName.startsWith(matchedHeader.stt) ? `${matchedHeader.stt} - ${hName}` : hName;
+                              }
+                            }
                             const key = `${group.project.code}::${title}`;
                             if (!bucketMap.has(key)) {
                               const arr: typeof sortedTasks = [];
