@@ -192,7 +192,7 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
       </div>
 
       {/* KHU VỰC BÊN PHẢI: TÌM KIẾM NHANH + NÚT THAO TÁC + IMPORT/EXPORT */}
-      <div className="hidden md:flex items-center gap-1.5 md:ml-auto shrink-0 flex-nowrap justify-end">
+      <div className="hidden md:flex items-center gap-1.5 md:ml-auto shrink-0 flex-nowrap justify-end self-start">
         {onSearchChange && (
           <div className="relative w-36 sm:w-44 lg:w-48 h-8 flex items-center shrink-0">
             <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[16px]">
