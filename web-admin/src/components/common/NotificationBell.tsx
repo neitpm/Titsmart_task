@@ -161,6 +161,15 @@ export const isNotificationForUser = (notification: any, user: any, engineers: a
     (normName && normalizeStr(senderNameStr) === normName)
   ));
 
+  // 0.5 CHAT MENTION (@tag): chỉ người được nhắc tên mới nhận (`chat_mention:::id:::tên`)
+  if (typeStr.startsWith('chat_mention')) {
+    const parts = typeStr.split(':::');
+    const targetIds = (parts[1] || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+    const targetNames = (parts[2] || '').split(',').map(s => s.trim()).filter(Boolean);
+    if (isSenderById || isSenderByName) return false;
+    return Boolean(targetIds.some(tId => isMatchingId(tId)) || targetNames.some(tName => isMatchingName(tName)));
+  }
+
   // ─── 1. TASK-RELATED NOTIFICATIONS: STRICT RECIPIENT FILTERING ───
   const isTaskNotification = 
     typeStr.startsWith('task_') ||

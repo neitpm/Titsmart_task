@@ -72,6 +72,7 @@ export const ChatWidget: React.FC = () => {
   const directMessages = useRealtimeStore(s => s.directMessages);
   const fetchDirectMessages = useRealtimeStore(s => s.fetchDirectMessages);
   const sendDirectMessage = useRealtimeStore(s => s.sendDirectMessage);
+  const addNotification = useRealtimeStore(s => s.addNotification);
   const markDirectMessageRead = useRealtimeStore(s => s.markDirectMessageRead);
   const fetchEngineers = useRealtimeStore(s => s.fetchEngineers);
   const fetchProjects = useRealtimeStore(s => s.fetchProjects);
@@ -79,6 +80,8 @@ export const ChatWidget: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [selectedTarget, setSelectedTarget] = useState<{ type: 'user' | 'project'; id: string; name: string; avatar?: string } | null>(null);
   const [inputText, setInputText] = useState('');
+  const [mentionQuery, setMentionQuery] = useState<string | null>(null);
+  const [mentionedUsers, setMentionedUsers] = useState<Array<{ id: string; username?: string; name: string }>>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [selectedFile, setSelectedFile] = useState<{ url: string; type: 'image' | 'file'; name: string } | null>(null);
   // Mobile: show contact list panel or message panel
@@ -499,10 +502,30 @@ export const ChatWidget: React.FC = () => {
     };
 
     setInputText('');
+    setMentionQuery(null);
+    const taggedTargets = [...mentionedUsers];
+    setMentionedUsers([]);
     setSelectedFile(null);
 
     try {
       await sendDirectMessage(msgData);
+      // Gửi thông báo nhắc tên (@mention) giống Zalo
+      const notifiedIds = new Set<string>();
+      const allCandidates = [...taggedTargets, ...engineers.filter(eng => content.includes(`@${eng.name}`))];
+      allCandidates.forEach((u: any) => {
+        const uid = u.id || u.username;
+        if (!uid || notifiedIds.has(uid) || uid === currentUser.id || u.username === currentUser.username) return;
+        if (!content.includes(`@${u.name}`)) return;
+        notifiedIds.add(uid);
+        addNotification({
+          title: `${currentUser.name || currentUser.username} đã nhắc đến bạn`,
+          message: `Trong ${selectedTarget.type === 'project' ? `nhóm ${(selectedTarget as any).name || selectedTarget.id}` : 'tin nhắn'}: "${content.slice(0, 120)}"`,
+          type: `chat_mention:::${u.id}:::${u.name}`,
+          icon: 'alternate_email',
+          senderId: currentUser.id,
+          senderName: currentUser.name || currentUser.username,
+        });
+      });
       isNearBottomRef.current = true;
       setTimeout(() => scrollToBottom(true, 'smooth'), 60);
     } catch (err) {
@@ -861,6 +884,41 @@ export const ChatWidget: React.FC = () => {
                     </>
                   )}
 
+                  {/* Mention (@tag) Popup */}
+                  {mentionQuery !== null && (() => {
+                    const q = mentionQuery.toLowerCase();
+                    const candidates = engineers.filter(eng =>
+                      (eng.id !== currentUser?.id && eng.username !== currentUser?.username) &&
+                      (eng.name?.toLowerCase().includes(q) || eng.username?.toLowerCase().includes(q))
+                    ).slice(0, 8);
+                    if (candidates.length === 0) return null;
+                    return (
+                      <div className="absolute bottom-full left-2 right-2 mb-1 z-50 bg-white rounded-lg shadow-xl border border-slate-200 max-h-48 overflow-y-auto py-1">
+                        {candidates.map(eng => (
+                          <button
+                            key={eng.id}
+                            type="button"
+                            onClick={() => {
+                              setInputText(prev => prev.replace(/(?:^|\s)@([^\s@]*)$/, (match, _p1) => {
+                                const leadingSpace = match.startsWith(' ') ? ' ' : '';
+                                return `${leadingSpace}@${eng.name} `;
+                              }));
+                              setMentionedUsers(prev => prev.some(u => u.id === eng.id) ? prev : [...prev, { id: eng.id, username: eng.username, name: eng.name }]);
+                              setMentionQuery(null);
+                            }}
+                            className="w-full px-3 py-1.5 text-left text-xs hover:bg-blue-50 flex items-center gap-2 cursor-pointer"
+                          >
+                            <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-800 font-bold flex items-center justify-center text-[10px] shrink-0">
+                              {(eng.name || '?').charAt(0).toUpperCase()}
+                            </span>
+                            <span className="font-semibold text-slate-800 truncate">{eng.name}</span>
+                            {eng.position && <span className="text-[10px] text-slate-400 truncate ml-auto">{eng.position}</span>}
+                          </button>
+                        ))}
+                      </div>
+                    );
+                  })()}
+
                   <div className="flex items-center gap-1.5">
                     {/* Native Inputs */}
                     <input type="file" ref={cameraInputRef} onChange={handleFileUpload} className="hidden" accept="image/*" capture="environment" />
@@ -879,7 +937,12 @@ export const ChatWidget: React.FC = () => {
                     <input
                       type="text"
                       value={inputText}
-                      onChange={e => setInputText(e.target.value)}
+                      onChange={e => {
+                        const val = e.target.value;
+                        setInputText(val);
+                        const m = val.match(/(?:^|\s)@([^\s@]*)$/);
+                        setMentionQuery(m ? m[1] : null);
+                      }}
                       onPaste={handlePaste}
                       placeholder="Nhập tin nhắn..."
                       className="flex-1 px-3 py-1.5 text-[13px] bg-slate-100 border border-slate-200 rounded focus:bg-white focus:border-blue-900 outline-none transition-all"
@@ -1162,7 +1225,42 @@ export const ChatWidget: React.FC = () => {
                         </>
                       )}
 
-                      <div className="flex items-center gap-1.5">
+                      {/* Mention (@tag) Popup */}
+                  {mentionQuery !== null && (() => {
+                    const q = mentionQuery.toLowerCase();
+                    const candidates = engineers.filter(eng =>
+                      (eng.id !== currentUser?.id && eng.username !== currentUser?.username) &&
+                      (eng.name?.toLowerCase().includes(q) || eng.username?.toLowerCase().includes(q))
+                    ).slice(0, 8);
+                    if (candidates.length === 0) return null;
+                    return (
+                      <div className="absolute bottom-full left-2 right-2 mb-1 z-50 bg-white rounded-lg shadow-xl border border-slate-200 max-h-48 overflow-y-auto py-1">
+                        {candidates.map(eng => (
+                          <button
+                            key={eng.id}
+                            type="button"
+                            onClick={() => {
+                              setInputText(prev => prev.replace(/(?:^|\s)@([^\s@]*)$/, (match, _p1) => {
+                                const leadingSpace = match.startsWith(' ') ? ' ' : '';
+                                return `${leadingSpace}@${eng.name} `;
+                              }));
+                              setMentionedUsers(prev => prev.some(u => u.id === eng.id) ? prev : [...prev, { id: eng.id, username: eng.username, name: eng.name }]);
+                              setMentionQuery(null);
+                            }}
+                            className="w-full px-3 py-1.5 text-left text-xs hover:bg-blue-50 flex items-center gap-2 cursor-pointer"
+                          >
+                            <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-800 font-bold flex items-center justify-center text-[10px] shrink-0">
+                              {(eng.name || '?').charAt(0).toUpperCase()}
+                            </span>
+                            <span className="font-semibold text-slate-800 truncate">{eng.name}</span>
+                            {eng.position && <span className="text-[10px] text-slate-400 truncate ml-auto">{eng.position}</span>}
+                          </button>
+                        ))}
+                      </div>
+                    );
+                  })()}
+
+                  <div className="flex items-center gap-1.5">
                         {/* Native Inputs */}
                         <input type="file" ref={cameraInputRef} onChange={handleFileUpload} className="hidden" accept="image/*" capture="environment" />
                         <input type="file" ref={imageInputRef} onChange={handleFileUpload} className="hidden" accept="image/*" />
@@ -1180,7 +1278,12 @@ export const ChatWidget: React.FC = () => {
                         <input
                           type="text"
                           value={inputText}
-                          onChange={e => setInputText(e.target.value)}
+                          onChange={e => {
+                            const val = e.target.value;
+                            setInputText(val);
+                            const m = val.match(/(?:^|\s)@([^\s@]*)$/);
+                            setMentionQuery(m ? m[1] : null);
+                          }}
                           onPaste={handlePaste}
                           placeholder="Nhập tin nhắn..."
                           className="flex-1 px-3 py-1.5 text-[13px] bg-slate-100 border border-slate-200 rounded focus:bg-white focus:border-blue-900 outline-none transition-all"
