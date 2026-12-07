@@ -1838,6 +1838,17 @@ export const AttendancePage: React.FC = () => {
           )}
         </button>
 
+        {mainTab === 'attendance' && (
+          <button
+            type="button"
+            onClick={() => setShowCheckInModal(true)}
+            className="w-8 h-8 flex items-center justify-center bg-[#002060] text-white rounded-lg shadow-2xs shrink-0 active:scale-95 transition-all cursor-pointer"
+            title="Chấm công ngay"
+          >
+            <span className="material-symbols-outlined text-[18px]">fingerprint</span>
+          </button>
+        )}
+
         {mainTab === 'leave' && (
           <button
             type="button"
