@@ -219,7 +219,10 @@ const isTotalOrNoiseRow = (name: string) => {
          lookup.includes('gia tri hop dong') || 
          lookup.includes('bang chu') ||
          lookup.includes('tien thue') ||
-         /\bthue\b/.test(lookup) || 
+         lookup.includes('thue vat') ||
+         lookup.includes('thue gtgt') ||
+         lookup === 'thue' ||
+         lookup.startsWith('thue ') ||
          lookup.includes('chiet khau') || 
          /^[\d\s.,]+$/.test(lookup) || 
          lookup === 'stt' ||
