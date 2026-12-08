@@ -8,6 +8,7 @@ export interface GoodsReceiptItemData {
   unit: string;
   orderedQuantity: number;
   receivedQuantity: number;
+  selected: boolean;
   specs: string;
   note: string;
 }
@@ -45,6 +46,7 @@ export const ConfirmGoodsReceiptModal: React.FC<ConfirmGoodsReceiptModalProps> =
           unit: item.unit,
           orderedQuantity: Number(item.quantity || 0),
           receivedQuantity: Number(item.quantity || 0),
+          selected: true,
           specs: '',
           note: '',
         }))
@@ -78,33 +80,51 @@ export const ConfirmGoodsReceiptModal: React.FC<ConfirmGoodsReceiptModalProps> =
       title={`Xác nhận đã nhận hàng & Nhập kho [${request.code}]`}
       maxWidth="4xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs text-slate-700 flex flex-wrap gap-4 justify-between">
+      <form onSubmit={handleSubmit} className="space-y-3">
+        <div className="bg-slate-50 border border-slate-200 rounded px-3 py-2 text-xs text-slate-700 flex flex-wrap gap-4 justify-between">
           <div>
             <span className="text-slate-500">Dự án:</span>{' '}
             <span className="font-bold text-slate-900">{request.projectName || request.projectCode}</span>
           </div>
           <div>
-            <span className="text-slate-500">Trạng thái sau xác nhận:</span>{' '}
-            <span className="font-bold text-emerald-700">Đã có hàng (Nhập Kho dự án & Kho chung)</span>
+            <span className="text-slate-500">Người đề xuất:</span>{' '}
+            <span className="font-semibold text-slate-800">{request.creatorName}</span>
           </div>
         </div>
 
-        <div className="border border-slate-200 rounded-lg overflow-hidden">
+        <div className="border border-slate-200 rounded overflow-hidden">
           <table className="w-full text-xs text-left">
-            <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+            <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
               <tr>
-                <th className="p-2.5 w-10 text-center">STT</th>
-                <th className="p-2.5">Tên vật tư / Thiết bị</th>
-                <th className="p-2.5 w-16 text-center">ĐVT</th>
-                <th className="p-2.5 w-24 text-center">SL Thực nhận *</th>
-                <th className="p-2.5 w-56">Thông số kỹ thuật / Model / Serial</th>
-                <th className="p-2.5 w-40">Ghi chú</th>
+                <th className="px-2 py-2 w-10 text-center">Nhận</th>
+                <th className="px-2 py-2 w-10 text-center">STT</th>
+                <th className="px-2.5 py-2">Tên vật tư / Thiết bị</th>
+                <th className="px-2 py-2 w-14 text-center">ĐVT</th>
+                <th className="px-2 py-2 w-24 text-center">SL Nhận *</th>
+                <th className="px-2.5 py-2 w-52">Thông số / Model / Serial</th>
+                <th className="px-2.5 py-2 w-36">Ghi chú</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {items.map((item, idx) => (
-                <tr key={item.id || idx} className="hover:bg-slate-50/50">
+                <tr key={item.id || idx} className={`hover:bg-slate-50/50 ${!item.selected ? 'opacity-50' : ''}`}>
+                  <td className="p-2.5 text-center">
+                    <input
+                      type="checkbox"
+                      checked={item.selected}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        setItems((prev) =>
+                          prev.map((it, i) =>
+                            i === idx
+                              ? { ...it, selected: checked, receivedQuantity: checked ? it.orderedQuantity : 0 }
+                              : it
+                          )
+                        );
+                      }}
+                      className="w-4 h-4 accent-primary cursor-pointer"
+                    />
+                  </td>
                   <td className="p-2.5 text-center text-slate-500">{idx + 1}</td>
                   <td className="p-2.5 font-medium text-slate-800">{item.name}</td>
                   <td className="p-2.5 text-center text-slate-600">{item.unit}</td>

@@ -457,7 +457,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
         case 'APPROVED':
           return 'Đang đặt hàng';
         case 'ORDERED':
-          return 'Đã đặt hàng';
+          return 'Đang giao hàng';
         case 'REJECTED':
           return 'Chưa đặt hàng';
         default:
@@ -474,7 +474,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
         case 'APPROVED':
           return 'Đã duyệt mua';
         case 'ORDERED':
-          return 'Đã đặt hàng';
+          return 'Đang giao hàng';
         case 'REJECTED':
           return 'Bị từ chối';
         default:
@@ -1165,11 +1165,19 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
 
   const handleConfirmGoodsReceipt = async (req: PurchaseRequest, receiptData: GoodsReceiptConfirmationData) => {
     try {
+      const receivedItems = receiptData.items.filter(it => it.selected && Number(it.receivedQuantity || 0) > 0);
+      if (receivedItems.length === 0) {
+        showToast?.('Vui lòng chọn ít nhất 1 vật tư có số lượng thực nhận > 0', 'warning');
+        return;
+      }
+      const allReceived = receiptData.items.every(it => it.selected && Number(it.receivedQuantity || 0) > 0);
+      const nextReqStatus = allReceived ? 'RECEIVED' : 'ORDERED';
+
       await apiSupabase.purchaseRequests.update(
         req.id,
-        { status: 'RECEIVED' },
+        { status: nextReqStatus },
         {
-          action: 'Xác nhận đã nhận hàng & nhập kho',
+          action: allReceived ? 'Xác nhận đã nhận đủ hàng & nhập kho' : `Xác nhận nhận trước ${receivedItems.length}/${receiptData.items.length} mục hàng`,
           actorId: user?.id || '',
           actorName: user?.name || user?.username || 'Người nhận hàng',
           actorRole: (user as any)?.title || user?.role || 'Nhân sự',
@@ -1178,7 +1186,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
         }
       );
 
-      for (const item of receiptData.items) {
+      for (const item of receivedItems) {
         if (item.id) {
           try {
             await apiSupabase.materialPlans.update(item.id, {
@@ -1263,7 +1271,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
 
             // 1. Cập nhật vào Kế hoạch vật tư (Tiến độ hàng hóa)
             const materialUpdatePayload: Partial<ProjectMaterialPlan> = {
-              orderedStatus: 'Đã đặt hàng',
+              orderedStatus: 'Đang giao hàng',
               orderedVolume: actualVolume
             };
             if (expDate) {
@@ -1277,7 +1285,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
             );
             if (pRecord && onUpdatePurchasing) {
               const pUpdates: Partial<ProjectPurchasing> = {
-                orderStatus: 'Đã đặt hàng',
+                orderStatus: 'Đang giao hàng',
                 volumeOrder: actualVolume
               };
               // Tính lại thành tiền bán nếu có đơn giá
