@@ -14,6 +14,7 @@ import { ImportExportDropdown } from '../../components/common/ImportExportDropdo
 import { PurchaseRequestModal } from '../../components/purchasing/PurchaseRequestModal';
 import { PurchaseRequestListModal } from '../../components/purchasing/PurchaseRequestListModal';
 import { PurchaseOrderConfirmationData } from '../../components/purchasing/ConfirmPurchaseOrderModal';
+import { GoodsReceiptConfirmationData } from '../../components/purchasing/ConfirmGoodsReceiptModal';
 import { api } from '../../services/apiSupabase';
 import { useAuthStore } from '../../services/authStore';
 import { PurchaseRequest } from '../../types';
@@ -1159,6 +1160,70 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       showToast(`Đã từ chối đơn yêu cầu mua hàng ${req.code}!`, 'warning');
     } catch (err: any) {
       showToast('Lỗi khi từ chối yêu cầu: ' + err.message, 'error');
+    }
+  };
+
+  const handleConfirmGoodsReceipt = async (req: PurchaseRequest, receiptData: GoodsReceiptConfirmationData) => {
+    try {
+      await apiSupabase.purchaseRequests.update(
+        req.id,
+        { status: 'RECEIVED' },
+        {
+          action: 'Xác nhận đã nhận hàng & nhập kho',
+          actorId: user?.id || '',
+          actorName: user?.name || user?.username || 'Người nhận hàng',
+          actorRole: (user as any)?.title || user?.role || 'Nhân sự',
+          timestamp: new Date().toISOString(),
+          note: receiptData.receiverNote || `Đã nhận hàng ngày ${receiptData.receivedDate}`
+        }
+      );
+
+      for (const item of receiptData.items) {
+        if (item.id) {
+          try {
+            await apiSupabase.materialPlans.update(item.id, {
+              purchaseStatus: 'Đã có hàng',
+              notes: [item.specs, item.note].filter(Boolean).join(' | ') || undefined
+            } as any);
+          } catch (_) {}
+        }
+        const qty = Number(item.receivedQuantity || 0);
+        if (qty > 0) {
+          const basePayload = {
+            name: item.name,
+            unit: item.unit || 'Cái',
+            totalImport: qty,
+            totalExport: 0,
+            stock: qty,
+            status: 'Đã có hàng',
+            notes: [item.specs, item.note, `Từ YCMH: ${req.code}`].filter(Boolean).join(' | '),
+          };
+          // Nhập vào Kho dự án
+          try {
+            await apiSupabase.materials.create({
+              ...basePayload,
+              code: `${req.code}-${item.id?.slice(0, 6) || 'VT'}`,
+              projectCode: req.projectCode,
+              projectName: req.projectName || req.projectCode,
+            } as any);
+          } catch (_) {}
+          // Nhập vào Kho chung
+          try {
+            await apiSupabase.materials.create({
+              ...basePayload,
+              code: `KC-${req.code}-${item.id?.slice(0, 6) || 'VT'}`,
+              projectCode: 'KHO_CHUNG',
+              projectName: 'Kho chung công ty',
+            } as any);
+          } catch (_) {}
+        }
+      }
+
+      await fetchPurchaseRequests();
+      showToast?.('Đã xác nhận nhận hàng, cập nhật trạng thái "Đã có hàng" và nhập Kho dự án + Kho chung!', 'success');
+    } catch (err) {
+      console.error('handleConfirmGoodsReceipt error:', err);
+      showToast?.('Lỗi khi xác nhận nhận hàng & nhập kho', 'error');
     }
   };
 
@@ -3428,6 +3493,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
           onApproveByReviewer={handleApprovePurchaseByReviewer}
           onReject={handleRejectPurchase}
           onMarkOrdered={handleMarkPurchaseOrdered}
+          onConfirmReceipt={handleConfirmGoodsReceipt}
         />
       )}
     </div>

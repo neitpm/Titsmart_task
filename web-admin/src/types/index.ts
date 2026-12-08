@@ -1310,7 +1310,8 @@ export type PurchaseRequestStatus =
   | 'PENDING_CHECK'              // Chờ người kiểm tra xác nhận
   | 'CHECKED_WAITING_APPROVAL'   // Đã kiểm tra - Chờ Lãnh đạo duyệt
   | 'APPROVED'                   // Lãnh đạo đã duyệt - Chuyển bộ phận mua hàng
-  | 'ORDERED'                    // Đã tiến hành đặt hàng
+  | 'ORDERED'                    // Đang giao hàng
+  | 'RECEIVED'                   // Đã nhận hàng & nhập kho
   | 'REJECTED';                  // Bị từ chối
 
 export interface PurchaseRequestItem {

@@ -3,6 +3,7 @@ import { Modal } from '../common/Modal';
 import { PurchaseRequest, PurchaseRequestStatus } from '../../types';
 import { isHighestLevelPerson } from '../../utils/taskPermission';
 import { ConfirmPurchaseOrderModal, PurchaseOrderConfirmationData } from './ConfirmPurchaseOrderModal';
+import { ConfirmGoodsReceiptModal, GoodsReceiptConfirmationData } from './ConfirmGoodsReceiptModal';
 
 const formatDate = (iso?: string) => {
   if (!iso) return '-';
@@ -24,6 +25,7 @@ interface PurchaseRequestListModalProps {
   onApproveByReviewer: (req: PurchaseRequest, note?: string) => Promise<void>;
   onReject: (req: PurchaseRequest, note?: string) => Promise<void>;
   onMarkOrdered?: (req: PurchaseRequest, confirmationData?: PurchaseOrderConfirmationData) => Promise<void>;
+  onConfirmReceipt?: (req: PurchaseRequest, receiptData: GoodsReceiptConfirmationData) => Promise<void>;
   onRefresh?: () => void;
   loading?: boolean;
 }
@@ -32,7 +34,8 @@ const STATUS_CONFIG: Record<PurchaseRequestStatus, { label: string; badge: strin
   PENDING_CHECK: { label: 'Chờ kiểm tra', badge: 'bg-amber-50 text-amber-700 border-amber-200', icon: 'schedule' },
   CHECKED_WAITING_APPROVAL: { label: 'Chờ duyệt', badge: 'bg-blue-50 text-blue-700 border-blue-200', icon: 'hourglass_top' },
   APPROVED: { label: 'Đã duyệt mua', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200', icon: 'verified' },
-  ORDERED: { label: 'Đã đặt hàng', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200', icon: 'local_shipping' },
+  ORDERED: { label: 'Đang giao hàng', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200', icon: 'local_shipping' },
+  RECEIVED: { label: 'Đã có hàng', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200', icon: 'inventory_2' },
   REJECTED: { label: 'Từ chối', badge: 'bg-rose-50 text-rose-700 border-rose-200', icon: 'cancel' },
 };
 
@@ -45,11 +48,13 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
   onApproveByReviewer,
   onReject,
   onMarkOrdered,
+  onConfirmReceipt,
   onRefresh,
   loading = false,
 }) => {
   const [selectedReq, setSelectedReq] = useState<PurchaseRequest | null>(null);
   const [orderConfirmingReq, setOrderConfirmingReq] = useState<PurchaseRequest | null>(null);
+  const [receiptConfirmingReq, setReceiptConfirmingReq] = useState<PurchaseRequest | null>(null);
   const [actionNote, setActionNote] = useState('');
   const [processingId, setProcessingId] = useState<string | null>(null);
 
@@ -238,6 +243,18 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                               Đã đặt hàng
                             </button>
                           )}
+                          {req.status === 'ORDERED' && onConfirmReceipt && (
+                            <button
+                              type="button"
+                              disabled={isProcessing}
+                              onClick={() => setReceiptConfirmingReq(req)}
+                              className="px-2 py-1 text-[11px] font-bold text-white bg-primary hover:bg-blue-800 rounded flex items-center gap-1 shadow-xs transition-colors cursor-pointer"
+                              title="Xác nhận đã nhận hàng & nhập kho"
+                            >
+                              <span className="material-symbols-outlined text-[14px]">inventory_2</span>
+                              Nhận hàng
+                            </button>
+                          )}
                           {(eligibleCheck || eligibleApprove) && (
                             <button
                               type="button"
@@ -267,6 +284,19 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
           onClose={() => setOrderConfirmingReq(null)}
           request={orderConfirmingReq}
           onConfirm={handleConfirmOrderWithVolumes}
+        />
+      )}
+
+      {/* Modal xác nhận đã nhận hàng & nhập thông số vào kho dự án + kho chung */}
+      {receiptConfirmingReq && onConfirmReceipt && (
+        <ConfirmGoodsReceiptModal
+          isOpen={!!receiptConfirmingReq}
+          onClose={() => setReceiptConfirmingReq(null)}
+          request={receiptConfirmingReq}
+          onConfirm={async (data) => {
+            await onConfirmReceipt(receiptConfirmingReq, data);
+            setReceiptConfirmingReq(null);
+          }}
         />
       )}
     </Modal>
