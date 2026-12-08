@@ -50,19 +50,58 @@ const ALL_PERMISSION_GROUPS: {
       { key: 'VIEW_MATERIALS', label: 'Xem danh sách vật tư' },
       { key: 'IMPORT_MATERIALS', label: 'Nhập Excel vật tư' },
       { key: 'EDIT_MATERIALS', label: 'Sửa/Xóa vật tư' },
-      { key: 'UPDATE_MATERIAL_STATUS', label: 'Cập nhật trạng thái' },
+      { key: 'UPDATE_MATERIAL_STATUS', label: 'Cập nhật trạng thái vật tư' },
       { key: 'MANAGE_INVENTORY', label: 'Nhập/Xuất/Chuyển kho' },
+      { key: 'VIEW_INVENTORY_LOGS', label: 'Xem lịch sử kho' },
     ]
   },
   {
-    title: 'Tài chính & Hợp đồng',
+    title: 'Tổng quan & Dự án',
     items: [
-      { key: 'VIEW_FINANCE', label: 'Xem bảng giá' },
+      { key: 'VIEW_DASHBOARD', label: 'Xem Dashboard tổng quan' },
+      { key: 'VIEW_DASHBOARD_CASHFLOW', label: 'Xem biểu đồ dòng tiền (Cash Flow)' },
+      { key: 'VIEW_DASHBOARD_PERSONNEL_COST', label: 'Xem chi phí nhân sự tổng hợp' },
+      { key: 'VIEW_PROJECTS', label: 'Xem danh sách dự án' },
+      { key: 'CREATE_PROJECTS', label: 'Tạo mới dự án' },
+      { key: 'EDIT_PROJECTS', label: 'Chỉnh sửa dự án' },
+      { key: 'DELETE_PROJECTS', label: 'Xóa dự án' },
+      { key: 'VIEW_WORK_PLAN', label: 'Xem kế hoạch công việc' },
+      { key: 'MANAGE_WORK_PLAN', label: 'Lập/Sửa kế hoạch công việc' },
+    ]
+  },
+  {
+    title: 'Công việc, Hiện trường & Sự cố',
+    items: [
+      { key: 'VIEW_TASKS', label: 'Xem công việc được giao' },
+      { key: 'VIEW_ALL_TASKS', label: 'Xem công việc toàn công ty' },
+      { key: 'ASSIGN_TASKS', label: 'Giao việc cho nhân sự' },
+      { key: 'EDIT_TASKS', label: 'Thêm/Sửa công việc' },
+      { key: 'DELETE_TASKS', label: 'Xóa công việc' },
+      { key: 'IMPORT_TASKS', label: 'Nhập Excel công việc' },
+      { key: 'UPDATE_TASK_PROGRESS', label: 'Cập nhật tiến độ công việc' },
+      { key: 'APPROVE_TASKS', label: 'Duyệt/Nghiệm thu công việc' },
+      { key: 'COMMENT_TASKS', label: 'Thảo luận/Bình luận công việc' },
+      { key: 'VIEW_FIELD_LOGS', label: 'Xem nhật ký hiện trường' },
+      { key: 'MANAGE_FIELD_LOGS', label: 'Tạo/Sửa/Xóa nhật ký hiện trường' },
+      { key: 'VIEW_ISSUES', label: 'Xem danh sách sự cố' },
+      { key: 'CREATE_ISSUES', label: 'Báo cáo sự cố mới' },
+      { key: 'RESOLVE_ISSUES', label: 'Xử lý/Đóng sự cố' },
+    ]
+  },
+  {
+    title: 'Tài chính, Thu-Chi & Mua sắm',
+    items: [
+      { key: 'VIEW_FINANCE', label: 'Xem bảng giá & tổng quan tài chính' },
       { key: 'EDIT_PRICES', label: 'Cập nhật giá, VAT' },
+      { key: 'VIEW_FINANCIAL_PERFORMANCE', label: 'Xem hiệu quả tài chính (Lãi/Lỗ)' },
       { key: 'VIEW_PAYMENTS', label: 'Xem Kế hoạch thanh toán' },
       { key: 'EDIT_PAYMENTS', label: 'Cập nhật thanh toán' },
       { key: 'VIEW_EXPENSES', label: 'Xem chi phí công trình' },
       { key: 'EDIT_EXPENSES', label: 'Quản lý chi phí công trình' },
+      { key: 'VIEW_OFFICE_COSTS', label: 'Xem chi phí văn phòng' },
+      { key: 'MANAGE_OFFICE_COSTS', label: 'Quản lý chi phí văn phòng' },
+      { key: 'CREATE_PURCHASE_REQUEST', label: 'Tạo yêu cầu mua hàng' },
+      { key: 'APPROVE_PURCHASE_ORDER', label: 'Xác nhận/Duyệt đơn đặt hàng' },
       { key: 'CHECK_FUND_REQUEST', label: 'Kiểm tra yêu cầu cấp quỹ' },
       { key: 'APPROVE_FUND_REQUEST', label: 'Duyệt yêu cầu cấp quỹ (Lãnh đạo)' },
       { key: 'PROCESS_FUND_TRANSFER', label: 'Xử lý chuyển khoản cấp quỹ (Kế toán)' },
@@ -70,17 +109,31 @@ const ALL_PERMISSION_GROUPS: {
     ]
   },
   {
-    title: 'Nhân sự & Hệ thống',
+    title: 'Nhân sự, Chấm công & Tiền lương',
     items: [
       { key: 'VIEW_USERS', label: 'Xem nhân sự' },
       { key: 'EDIT_USERS', label: 'Chỉnh sửa nhân sự' },
-      { key: 'MANAGE_USERS', label: 'Quản lý nhân sự' },
-      { key: 'MANAGE_PERMISSIONS', label: 'Cấp quyền hệ thống' },
-      { key: 'MANAGE_PAYROLL', label: 'Bảng chấm công' },
+      { key: 'MANAGE_USERS', label: 'Quản lý tài khoản nhân sự' },
+      { key: 'MANAGE_DEPARTMENTS', label: 'Quản lý & điều chuyển phòng ban' },
+      { key: 'VIEW_ALL_ATTENDANCE', label: 'Xem bảng chấm công tất cả nhân sự' },
+      { key: 'MANAGE_ATTENDANCE', label: 'Cấu hình & quản lý chấm công' },
       { key: 'APPROVE_LEAVE_STEP1', label: 'Duyệt phép Cấp 1' },
       { key: 'APPROVE_LEAVE_FINAL', label: 'Duyệt phép Cấp 2 (Ban GĐ)' },
+      { key: 'APPROVE_ATTENDANCE_ADJUSTMENT', label: 'Duyệt điều chỉnh / bù công' },
+      { key: 'MANAGE_PAYROLL', label: 'Quản lý & tính bảng lương' },
+      { key: 'SIGN_PAYROLL', label: 'Ký số xác nhận bảng lương' },
+    ]
+  },
+  {
+    title: 'Giao tiếp & Hệ thống',
+    items: [
+      { key: 'USE_EMAIL', label: 'Sử dụng Email nội bộ' },
+      { key: 'USE_CHAT', label: 'Sử dụng Chat nội bộ' },
       { key: 'EXPORT_DATA', label: 'Xuất báo cáo (Excel/PDF)' },
       { key: 'VIEW_ACTIVITY_LOG', label: 'Xem lịch sử hoạt động' },
+      { key: 'MANAGE_PERMISSIONS', label: 'Cấp quyền hệ thống' },
+      { key: 'MANAGE_SETTINGS', label: 'Cấu hình hệ thống & cấp bậc' },
+      { key: 'MANAGE_COMPANY_PORTAL', label: 'Quản trị cổng công ty' },
     ]
   },
   {

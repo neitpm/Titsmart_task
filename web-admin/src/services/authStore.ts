@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { Preferences } from '@capacitor/preferences';
 import { Permission, SYSTEM_PERMISSIONS, BUSINESS_PERMISSIONS } from '../types';
 
 export const getDefaultPermissions = (role: string): Permission[] => {
@@ -312,7 +313,16 @@ export const saveSession = (user: AuthUser | null) => {
     }
   } catch (_) {}
 
-  // 3. LocalStorage & SessionStorage multi-key persistence
+  // 3. Capacitor Native Preferences persistence (survives Android/iOS app updates)
+  try {
+    if (!user) {
+      Preferences.remove({ key: 'titsmart_auth_user' }).catch(() => {});
+    } else {
+      Preferences.set({ key: 'titsmart_auth_user', value: JSON.stringify(user) }).catch(() => {});
+    }
+  } catch (_) {}
+
+  // 4. LocalStorage & SessionStorage multi-key persistence
   if (!user) {
     AUTH_KEYS.forEach(k => {
       try { localStorage.removeItem(k); } catch (_) {}
@@ -831,4 +841,20 @@ if (typeof window !== 'undefined') {
   } catch (authListenerErr) {
     console.warn('[Supabase Auth] Failed to setup onAuthStateChange listener:', authListenerErr);
   }
+}
+
+// Khôi phục phiên đăng nhập từ Capacitor Native Preferences nếu WebView bị xóa localStorage sau khi cập nhật app
+if (typeof window !== 'undefined' && !useAuthStore.getState().user) {
+  Preferences.get({ key: 'titsmart_auth_user' })
+    .then(({ value }) => {
+      if (!value) return;
+      const current = useAuthStore.getState();
+      if (current.user || current.isLoggingOut) return;
+      const parsed = JSON.parse(value) as AuthUser;
+      if (parsed && (parsed.id || parsed.username || parsed.email)) {
+        saveSession(parsed);
+        useAuthStore.setState({ user: parsed });
+      }
+    })
+    .catch(() => {});
 }

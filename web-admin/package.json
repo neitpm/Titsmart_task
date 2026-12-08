@@ -1,7 +1,7 @@
 {
   "name": "buildcore-pro-web-admin",
   "private": true,
-  "version": "3.9.89",
+  "version": "3.9.90",
   "description": "TITSMART Project Manager",
   "type": "module",
   "main": "dist-electron/main.js",
@@ -28,6 +28,7 @@
     "@capacitor/geolocation": "^6.1.1",
     "@capacitor/ios": "^6.2.0",
     "@capacitor/local-notifications": "^6.1.3",
+    "@capacitor/preferences": "^6.0.4",
     "@supabase/supabase-js": "^2.114.0",
     "@tanstack/react-query": "^5.28.9",
     "@types/uuid": "^10.0.0",
