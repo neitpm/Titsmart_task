@@ -2934,7 +2934,7 @@ export const api = {
         return (data || []).map(row => {
           try {
             const payload = typeof row.action === 'string' ? JSON.parse(row.action) : row.action;
-            return { id: row.id, ...payload };
+            return { ...payload, id: row.id };
           } catch { return null; }
         }).filter(Boolean);
       } catch (err) {
@@ -3164,7 +3164,7 @@ export const api = {
         return (data || []).map(row => {
           try {
             const payload = typeof row.action === 'string' ? JSON.parse(row.action) : row.action;
-            return { id: row.id, ...payload };
+            return { ...payload, id: row.id };
           } catch { return null; }
         }).filter(Boolean);
       } catch (err) {
@@ -3322,7 +3322,7 @@ export const api = {
         return (data || []).map(row => {
           try {
             const payload = typeof row.action === 'string' ? JSON.parse(row.action) : row.action;
-            return { id: row.id, ...payload };
+            return { ...payload, id: row.id };
           } catch { return null; }
         }).filter(Boolean);
       } catch (err) {
@@ -3911,7 +3911,7 @@ export const api = {
         const list: any = (data || []).map(row => {
           try {
             const payload = typeof row.action === 'string' ? JSON.parse(row.action) : row.action;
-            return { id: row.id, ...payload };
+            return { ...payload, id: row.id };
           } catch { return null; }
         }).filter(Boolean);
 
@@ -4100,7 +4100,7 @@ export const api = {
         const list: any = (data || []).map(row => {
           try {
             const payload = typeof row.action === 'string' ? JSON.parse(row.action) : row.action;
-            return { id: row.id, ...payload };
+            return { ...payload, id: row.id };
           } catch { return null; }
         }).filter(Boolean);
 
@@ -4277,7 +4277,7 @@ export const api = {
         const list: any = (data || []).map(row => {
           try {
             const payload = typeof row.action === 'string' ? JSON.parse(row.action) : row.action;
-            return { id: row.id, ...payload };
+            return { ...payload, id: row.id };
           } catch { return null; }
         }).filter(Boolean);
 
