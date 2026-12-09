@@ -3,7 +3,7 @@ import { Modal } from './Modal';
 import { api } from '../../services/apiSupabase';
 import { useAuthStore } from '../../services/authStore';
 import { useRealtimeStore } from '../../services/realtimeStore';
-import { getUserRankLevel, isTechnicalAdminUser } from '../../utils/rankUtils';
+import { getUserRankLevel, isTechnicalAdminUser } from '../../utils/taskPermission';
 
 export type ApprovalCategory = 'ALL' | 'PURCHASE' | 'LEAVE' | 'ADJUSTMENT' | 'TASK';
 
@@ -326,8 +326,8 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
           </div>
         </div>
 
-        {/* Bảng danh sách */}
-        <div className="border border-slate-200 rounded overflow-x-auto max-h-[60vh]">
+        {/* BẢNG DANH SÁCH (DESKTOP) */}
+        <div className="hidden md:block border border-slate-200 rounded overflow-x-auto max-h-[60vh]">
           <table className="w-full text-xs text-left">
             <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200 sticky top-0">
               <tr>
@@ -399,6 +399,72 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* DANH SÁCH THẺ DI ĐỘNG (MOBILE CARDS) */}
+        <div className="md:hidden space-y-2.5 max-h-[60vh] overflow-y-auto p-1 custom-scrollbar">
+          {loading && displayedItems.length === 0 ? (
+            <div className="p-8 text-center text-slate-400 text-xs">Đang tải danh sách cần duyệt...</div>
+          ) : displayedItems.length === 0 ? (
+            <div className="p-8 text-center text-slate-400 italic text-xs bg-slate-50 rounded-xl border border-slate-200">
+              <span className="material-symbols-outlined text-3xl text-slate-300 block mb-1">verified_user</span>
+              <span>{activeTab === 'pending' ? 'Không có yêu cầu nào đang chờ bạn duyệt.' : 'Chưa có lịch sử xử lý.'}</span>
+            </div>
+          ) : (
+            displayedItems.map((item) => (
+              <div key={item.id} className="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs space-y-2 relative">
+                {/* Row 1: Category Badge + Status Badge */}
+                <div className="flex items-center justify-between gap-2">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-[#002060] border border-blue-200">
+                    {item.categoryLabel}
+                  </span>
+                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                    item.isPending
+                      ? 'bg-amber-50 text-amber-700 border-amber-200'
+                      : item.statusLabel === 'Từ chối'
+                      ? 'bg-rose-50 text-rose-700 border-rose-200'
+                      : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  }`}>
+                    {item.statusLabel}
+                  </span>
+                </div>
+
+                {/* Row 2: Title & Code */}
+                <div>
+                  <div className="text-[11px] font-mono font-bold text-slate-400">{item.code}</div>
+                  <h4 className="text-xs font-bold text-slate-900 leading-snug mt-0.5">{item.title}</h4>
+                </div>
+
+                {/* Row 3: Meta Info */}
+                <div className="grid grid-cols-2 gap-1.5 text-[11px] text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-100 font-medium">
+                  <div>📌 <strong>Dự án:</strong> {item.project}</div>
+                  <div>👤 <strong>Gửi bởi:</strong> {item.requester}</div>
+                </div>
+
+                {/* Row 4: Mobile Action Buttons */}
+                {activeTab === 'pending' && (
+                  <div className="flex items-center gap-2 pt-1 border-t border-slate-100">
+                    <button
+                      type="button"
+                      disabled={processingId === item.id}
+                      onClick={() => handleAction(item, true)}
+                      className="flex-1 py-1.5 rounded-lg bg-[#002060] text-white font-bold text-xs shadow-2xs active:scale-95 transition-all cursor-pointer disabled:opacity-50"
+                    >
+                      Duyệt ngay
+                    </button>
+                    <button
+                      type="button"
+                      disabled={processingId === item.id}
+                      onClick={() => handleAction(item, false)}
+                      className="flex-1 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 font-bold text-xs active:scale-95 transition-all cursor-pointer disabled:opacity-50"
+                    >
+                      Từ chối
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))
+          )}
         </div>
       </div>
     </Modal>
