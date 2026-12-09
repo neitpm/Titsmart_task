@@ -2397,6 +2397,13 @@ export const TaskAssignmentPage: React.FC = () => {
                               if (matchedHeader) {
                                 const hName = String(matchedHeader.name || '').trim();
                                 title = matchedHeader.stt && !hName.startsWith(matchedHeader.stt) ? `${matchedHeader.stt} - ${hName}` : hName;
+                              } else {
+                                // Nếu sectionName bị lệch tiền tố STT (vd: task A.1.1 nhưng sectionName là E.1), dùng parentStt
+                                const itemRoot = sttStr.split('.')[0].toLowerCase();
+                                const titleRoot = title.trim().split(/[\s.-]/)[0].toLowerCase();
+                                if (itemRoot && titleRoot && itemRoot !== titleRoot && /^[a-z0-9]+$/i.test(titleRoot)) {
+                                  title = `Mục ${parentStt}`;
+                                }
                               }
                             }
                             const key = `${group.project.code}::${title}`;
@@ -2407,6 +2414,10 @@ export const TaskAssignmentPage: React.FC = () => {
                             }
                             bucketMap.get(key)!.push(t);
                           });
+
+                          sectionBuckets.sort((a, b) =>
+                            a.sectionTitle.localeCompare(b.sectionTitle, 'vi', { numeric: true, sensitivity: 'base' })
+                          );
 
                           return sectionBuckets.map((bucket) => {
                             const isSecCollapsed = Boolean(collapsedSections[bucket.sectionKey]);

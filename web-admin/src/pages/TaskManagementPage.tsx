@@ -2610,10 +2610,15 @@ const hasSyncedRef = useRef(false);
         if (secHeader && map.has(secHeader.id)) return secHeader.id;
       }
 
-      // 4. Fallback to nearest preceding Major Section in same project
+      // 4. Fallback to nearest preceding Major Section in same project (matching STT root prefix if present)
+      const itemRootPrefix = String(item.stt || '').trim().split('.')[0].toLowerCase();
       for (let j = idx - 1; j >= 0; j--) {
         const prev = fullTasks[j];
         if ((prev.projectCode || '') === (item.projectCode || '') && isMajorSection(prev)) {
+          const prevRootPrefix = String(prev.stt || '').trim().split('.')[0].toLowerCase();
+          if (itemRootPrefix && prevRootPrefix && itemRootPrefix !== prevRootPrefix) {
+            continue;
+          }
           return prev.id;
         }
       }

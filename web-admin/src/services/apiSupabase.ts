@@ -1374,7 +1374,7 @@ export const api = {
         'code', 'name', 'english_name', 'project_code', 'project_name',
         'volume', 'initial_stock', 'current_stock', 'total_import', 'total_export',
         'unit', 'unit_price', 'status', 'constr_status', 'supplier', 'specs', 'category', 'notes',
-        'created_at', 'updated_at', 'updated_by'
+        'created_at'
       ];
       const sanitizedPayload: any = {};
       for (const key of Object.keys(payload)) {
@@ -1466,7 +1466,7 @@ export const api = {
         'code', 'name', 'english_name', 'project_code', 'project_name',
         'volume', 'initial_stock', 'current_stock', 'total_import', 'total_export',
         'unit', 'unit_price', 'status', 'constr_status', 'supplier', 'specs', 'category', 'notes',
-        'created_at', 'updated_at', 'updated_by'
+        'created_at'
       ];
       const sanitizedPayload: any = {};
       for (const key of Object.keys(payload)) {

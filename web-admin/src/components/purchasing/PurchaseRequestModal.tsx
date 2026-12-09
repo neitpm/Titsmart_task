@@ -58,25 +58,26 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
 
   const selectedChecker = engineers.find(e => e.id === checkerId);
   const isCheckerHighest = isHighestLevelPerson(selectedChecker);
+  const isCreatorHighest = isHighestLevelPerson(currentUser);
   const highestLeader = getHighestRankLeader(engineers);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!checkerId && !isCheckerHighest) {
+    if (!checkerId && !isCheckerHighest && !isCreatorHighest) {
       alert('Vui lòng chọn Người kiểm tra!');
       return;
     }
-    if (!reviewerId && !isCheckerHighest) {
+    if (!reviewerId && !isCheckerHighest && !isCreatorHighest) {
       alert('Vui lòng chọn Lãnh đạo phê duyệt!');
       return;
     }
-    if (checkerId && reviewerId && checkerId === reviewerId && !isCheckerHighest) {
+    if (checkerId && reviewerId && checkerId === reviewerId && !isCheckerHighest && !isCreatorHighest) {
       alert('Người kiểm tra và Người duyệt cuối cùng không được là cùng một người!');
       return;
     }
 
     const checker = engineers.find(e => e.id === checkerId);
-    const reviewer = engineers.find(e => e.id === reviewerId) || (isCheckerHighest ? selectedChecker : highestLeader);
+    const reviewer = engineers.find(e => e.id === reviewerId) || (isCheckerHighest ? selectedChecker : (isCreatorHighest ? currentUser : highestLeader));
 
     const items: PurchaseRequestItem[] = selectedItems.map(p => {
       const planQty = Number(p.contractVolume || 0);

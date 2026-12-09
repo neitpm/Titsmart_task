@@ -9,6 +9,7 @@ export interface GoodsReceiptItemData {
   orderedQuantity: number;
   receivedQuantity: number;
   selected: boolean;
+  alreadyReceived: boolean;
   specs: string;
   note: string;
 }
@@ -40,16 +41,20 @@ export const ConfirmGoodsReceiptModal: React.FC<ConfirmGoodsReceiptModalProps> =
   useEffect(() => {
     if (isOpen && request) {
       setItems(
-        (request.items || []).map((item) => ({
-          id: item.id,
-          name: item.name,
-          unit: item.unit,
-          orderedQuantity: Number(item.quantity || 0),
-          receivedQuantity: Number(item.quantity || 0),
-          selected: true,
-          specs: '',
-          note: '',
-        }))
+        (request.items || []).map((item) => {
+          const alreadyReceived = item.currentStatus === 'Đã có hàng';
+          return {
+            id: item.id,
+            name: item.name,
+            unit: item.unit,
+            orderedQuantity: Number(item.quantity || 0),
+            receivedQuantity: alreadyReceived ? 0 : Number(item.quantity || 0),
+            selected: !alreadyReceived,
+            alreadyReceived,
+            specs: '',
+            note: '',
+          };
+        })
       );
       setReceivedDate(new Date().toISOString().split('T')[0]);
       setReceiverNote('');
@@ -109,21 +114,27 @@ export const ConfirmGoodsReceiptModal: React.FC<ConfirmGoodsReceiptModalProps> =
               {items.map((item, idx) => (
                 <tr key={item.id || idx} className={`hover:bg-slate-50/50 ${!item.selected ? 'opacity-50' : ''}`}>
                   <td className="p-2.5 text-center">
-                    <input
-                      type="checkbox"
-                      checked={item.selected}
-                      onChange={(e) => {
-                        const checked = e.target.checked;
-                        setItems((prev) =>
-                          prev.map((it, i) =>
-                            i === idx
-                              ? { ...it, selected: checked, receivedQuantity: checked ? it.orderedQuantity : 0 }
-                              : it
-                          )
-                        );
-                      }}
-                      className="w-4 h-4 accent-primary cursor-pointer"
-                    />
+                    {item.alreadyReceived ? (
+                      <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-1.5 py-0.5">
+                        Đã nhận
+                      </span>
+                    ) : (
+                      <input
+                        type="checkbox"
+                        checked={item.selected}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          setItems((prev) =>
+                            prev.map((it, i) =>
+                              i === idx
+                                ? { ...it, selected: checked, receivedQuantity: checked ? it.orderedQuantity : 0 }
+                                : it
+                            )
+                          );
+                        }}
+                        className="w-4 h-4 accent-primary cursor-pointer"
+                      />
+                    )}
                   </td>
                   <td className="p-2.5 text-center text-slate-500">{idx + 1}</td>
                   <td className="p-2.5 font-medium text-slate-800">{item.name}</td>

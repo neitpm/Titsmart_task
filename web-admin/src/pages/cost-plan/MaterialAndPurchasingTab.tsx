@@ -458,6 +458,8 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
           return 'Đang đặt hàng';
         case 'ORDERED':
           return 'Đang giao hàng';
+        case 'RECEIVED':
+          return 'Đã có hàng';
         case 'REJECTED':
           return 'Chưa đặt hàng';
         default:
@@ -475,6 +477,8 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
           return 'Đã duyệt mua';
         case 'ORDERED':
           return 'Đang giao hàng';
+        case 'RECEIVED':
+          return 'Đã có hàng';
         case 'REJECTED':
           return 'Bị từ chối';
         default:
@@ -495,7 +499,12 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       const label = getRequestStatusLabel(req.status);
 
       req.items.forEach(it => {
-        const info = { request: req, itemStatus: computedOrderStatus, statusLabel: label };
+        const isItemReceived = it.currentStatus === 'Đã có hàng';
+        const info = {
+          request: req,
+          itemStatus: isItemReceived ? 'Đã có hàng' : computedOrderStatus,
+          statusLabel: isItemReceived ? 'Đã có hàng' : label,
+        };
         if (it.id) {
           map.set(it.id, info);
         }
@@ -1170,12 +1179,16 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
         showToast?.('Vui lòng chọn ít nhất 1 vật tư có số lượng thực nhận > 0', 'warning');
         return;
       }
-      const allReceived = receiptData.items.every(it => it.selected && Number(it.receivedQuantity || 0) > 0);
+      const receivedIds = new Set(receivedItems.map(it => it.id));
+      const updatedItems = (req.items || []).map(it =>
+        receivedIds.has(it.id) ? { ...it, currentStatus: 'Đã có hàng' } : it
+      );
+      const allReceived = updatedItems.every(it => it.currentStatus === 'Đã có hàng');
       const nextReqStatus = allReceived ? 'RECEIVED' : 'ORDERED';
 
-      await apiSupabase.purchaseRequests.update(
+      await api.purchaseRequests.update(
         req.id,
-        { status: nextReqStatus },
+        { status: nextReqStatus, items: updatedItems },
         {
           action: allReceived ? 'Xác nhận đã nhận đủ hàng & nhập kho' : `Xác nhận nhận trước ${receivedItems.length}/${receiptData.items.length} mục hàng`,
           actorId: user?.id || '',
@@ -1189,49 +1202,88 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       for (const item of receivedItems) {
         if (item.id) {
           try {
-            await apiSupabase.materialPlans.update(item.id, {
+            await api.materialPlans.update(item.id, {
               purchaseStatus: 'Đã có hàng',
+              orderedStatus: 'Đã có hàng',
+              orderStatus: 'Đã có hàng',
               notes: [item.specs, item.note].filter(Boolean).join(' | ') || undefined
             } as any);
           } catch (_) {}
         }
         const qty = Number(item.receivedQuantity || 0);
         if (qty > 0) {
+          const uniq = `${item.id?.slice(0, 6) || 'VT'}-${Date.now().toString().slice(-4)}`;
+          const companyId = (user as any)?.companyId || (user as any)?.company_id || '00000000-0000-0000-0000-000000000001';
           const basePayload = {
             name: item.name,
             unit: item.unit || 'Cái',
+            initialStock: 0,
             totalImport: qty,
             totalExport: 0,
-            stock: qty,
+            currentStock: qty,
             status: 'Đã có hàng',
-            notes: [item.specs, item.note, `Từ YCMH: ${req.code}`].filter(Boolean).join(' | '),
+            specs: item.specs || '',
+            companyId,
+            notes: [item.note, `Từ YCMH: ${req.code}`].filter(Boolean).join(' | '),
           };
-          // Nhập vào Kho dự án
+          const { useRealtimeStore } = await import('../../services/realtimeStore');
+          const store = useRealtimeStore.getState();
+
+          // Nhập vào Kho dự án + ghi giao dịch Nhập kho
           try {
-            await apiSupabase.materials.create({
+            const projMat = await store.addMaterial({
               ...basePayload,
-              code: `${req.code}-${item.id?.slice(0, 6) || 'VT'}`,
+              code: `${req.code}-${uniq}`,
               projectCode: req.projectCode,
               projectName: req.projectName || req.projectCode,
             } as any);
-          } catch (_) {}
-          // Nhập vào Kho chung
-          try {
-            await apiSupabase.materials.create({
-              ...basePayload,
-              code: `KC-${req.code}-${item.id?.slice(0, 6) || 'VT'}`,
-              projectCode: 'KHO_CHUNG',
-              projectName: 'Kho chung công ty',
+            await store.addInventoryTransaction({
+              materialId: (projMat as any)?.id || '',
+              materialCode: `${req.code}-${uniq}`,
+              materialName: item.name,
+              type: 'IMPORT',
+              quantity: qty,
+              unit: item.unit || 'Cái',
+              date: receiptData.receivedDate,
+              companyId,
+              notes: [item.specs, item.note, `Nhập từ YCMH: ${req.code}`].filter(Boolean).join(' | '),
             } as any);
-          } catch (_) {}
+          } catch (err) { console.error('Project warehouse import error:', err); }
+          // Nhập vào Kho chung (COMPANY) + ghi giao dịch Nhập kho
+          try {
+            const compMat = await store.addMaterial({
+              ...basePayload,
+              code: `KC-${req.code}-${uniq}`,
+              projectCode: 'COMPANY',
+              projectName: 'Kho Tổng (Kho Công Ty)',
+            } as any);
+            await store.addInventoryTransaction({
+              materialId: (compMat as any)?.id || '',
+              materialCode: `KC-${req.code}-${uniq}`,
+              materialName: item.name,
+              type: 'IMPORT',
+              quantity: qty,
+              unit: item.unit || 'Cái',
+              date: receiptData.receivedDate,
+              companyId,
+              notes: [item.specs, item.note, `Nhập từ YCMH: ${req.code}`].filter(Boolean).join(' | '),
+            } as any);
+          } catch (err) { console.error('Company warehouse import error:', err); }
         }
       }
 
       await fetchPurchaseRequests();
+      try {
+        const { useRealtimeStore } = await import('../../services/realtimeStore');
+        await Promise.all([
+          useRealtimeStore.getState().fetchMaterials(),
+          useRealtimeStore.getState().fetchTasks(),
+        ]);
+      } catch (_) {}
       showToast?.('Đã xác nhận nhận hàng, cập nhật trạng thái "Đã có hàng" và nhập Kho dự án + Kho chung!', 'success');
-    } catch (err) {
+    } catch (err: any) {
       console.error('handleConfirmGoodsReceipt error:', err);
-      showToast?.('Lỗi khi xác nhận nhận hàng & nhập kho', 'error');
+      showToast?.(`Lỗi khi xác nhận nhận hàng & nhập kho: ${err?.message || err?.details || 'Không rõ nguyên nhân'}`, 'error');
     }
   };
 
@@ -2994,9 +3046,6 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                             <span className="material-symbols-outlined text-[11px] text-amber-600">receipt_long</span>
                                             <span className="truncate">{autoStatus}</span>
                                           </div>
-                                          <span className="text-[9px] font-normal opacity-75 truncate scale-95">
-                                            {linkedPR.request.code} ({linkedPR.statusLabel})
-                                          </span>
                                         </div>
                                       );
                                     }
