@@ -1421,8 +1421,8 @@ export const DashboardPage: React.FC = () => {
                         </tr>
                       ) : (
                         projectPnLData.map((row: any, idx: number) => {
-                          const rev = Number(row['Doanh thu'] || 0) * 1_000_000;
-                          const cost = Number(row['Giá vốn thực tế'] || 0) * 1_000_000;
+                          const rev = Number(row['Doanh thu'] || 0);
+                          const cost = Number(row['Giá vốn thực tế'] || 0);
                           const profit = rev - cost;
                           const margin = rev > 0 ? Math.round((profit / rev) * 100) : 0;
                           return (

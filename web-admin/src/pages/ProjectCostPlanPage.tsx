@@ -2734,7 +2734,12 @@ export const ProjectCostPlanPage: React.FC = () => {
       });
       sheetName = "VatTuVaMuaHang";
     } else if (activeTab === 'EXPENSE') {
-      data = currentProjExpenses.map((e, index) => ({
+      const sortedExpenses = [...currentProjExpenses].sort((a, b) => {
+        const timeA = a.date ? new Date(a.date).getTime() : 0;
+        const timeB = b.date ? new Date(b.date).getTime() : 0;
+        return timeB - timeA;
+      });
+      data = sortedExpenses.map((e, index) => ({
         'STT': e.stt || (index + 1),
         'Ngày': e.date || '',
         'Người chi': e.spenderName || '',
@@ -2862,42 +2867,6 @@ export const ProjectCostPlanPage: React.FC = () => {
 
       {/* TAB CONTENTS */}
       <div className="bg-white border-b border-slate-200 shadow-2xs overflow-hidden flex-1 flex flex-col">
-        {/* MOBILE SUB-NAVIGATION BAR FOR COST PLAN */}
-        <div className="md:hidden flex items-center gap-1 overflow-x-auto custom-scrollbar px-2 h-[44px] bg-white border-b border-[#E2E8F0] shrink-0 select-none">
-          {[
-            { key: 'OVERVIEW', label: 'Tổng quan', icon: 'dashboard' },
-            { key: 'TECH', label: 'Đặt hàng', icon: 'list_alt' },
-            { key: 'DOCS', label: 'Chứng từ', icon: 'description' },
-            ...(user?.role !== 'engineer' ? [{ key: 'FINANCE', label: 'Thanh toán', icon: 'payments' }] : []),
-            { key: 'EXPENSE', label: 'Sổ chi phí', icon: 'receipt_long' },
-            { key: 'PAYMENT_REQUEST', label: 'Yêu cầu chi', icon: 'request_quote' },
-            ...(user?.role !== 'engineer' ? [{ key: 'PROFIT', label: 'Hiệu quả', icon: 'trending_up' }] : [])
-          ].map(tab => {
-            const isActive = activeTab === tab.key || (tab.key === 'PROFIT' && activeTab === 'FINANCIAL_PERFORMANCE');
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => {
-                  setActiveTab(tab.key);
-                  setSearchParams(prev => {
-                    const next = new URLSearchParams(prev);
-                    next.set('tab', tab.key);
-                    return next;
-                  });
-                }}
-                className={`h-[44px] px-3 flex items-center gap-1 text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
-                  isActive
-                    ? 'text-[#2563EB] border-b-2 border-b-[#2563EB]'
-                    : 'text-[#64748B] hover:text-[#1E293B]'
-                }`}
-              >
-                <span className="material-symbols-outlined text-[15px]">{tab.icon}</span>
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
 
         {/* OVERVIEW TAB */}
         {activeTab === 'OVERVIEW' && (
@@ -2973,6 +2942,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                 engineers={engineers}
                 selectedProjectCode={selectedProject}
                 onSelectProjectCode={(code) => setSelectedProject(code)}
+                onOpenFundRequestModal={() => setFundRequestOpen(true)}
                 autoOpenCreateModal={searchParams.get('create') === 'true'}
                 onCloseCreateModal={() => {
                   setSearchParams(prev => {

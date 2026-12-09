@@ -349,6 +349,31 @@ export const EmailPage: React.FC = () => {
               <span className="material-symbols-outlined text-base">edit_square</span>
             </button>
           </div>
+          {totalEmailPages > 1 && (
+            <div className="px-3 py-2 border-t border-slate-200 bg-white flex items-center justify-between text-xs shrink-0">
+              <button
+                type="button"
+                disabled={emailPage <= 1}
+                onClick={() => setEmailPage(p => Math.max(1, p - 1))}
+                className="px-2.5 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold flex items-center gap-0.5 disabled:opacity-40 cursor-pointer transition-colors"
+              >
+                <span className="material-symbols-outlined text-[15px]">chevron_left</span>
+                Trước
+              </button>
+              <span className="px-2.5 py-0.5 rounded-full bg-[#002060] text-white font-bold text-[11px]">
+                {emailPage} / {totalEmailPages}
+              </span>
+              <button
+                type="button"
+                disabled={emailPage >= totalEmailPages}
+                onClick={() => setEmailPage(p => Math.min(totalEmailPages, p + 1))}
+                className="px-2.5 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold flex items-center gap-0.5 disabled:opacity-40 cursor-pointer transition-colors"
+              >
+                Sau
+                <span className="material-symbols-outlined text-[15px]">chevron_right</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Mobile Folder Sub-nav Tabs */}
@@ -730,6 +755,31 @@ export const EmailPage: React.FC = () => {
                 );
               })}
           </div>
+          {totalEmailPages > 1 && (
+            <div className="px-3 py-2 border-t border-slate-200 bg-white flex items-center justify-between text-xs shrink-0">
+              <button
+                type="button"
+                disabled={emailPage <= 1}
+                onClick={() => setEmailPage(p => Math.max(1, p - 1))}
+                className="px-2.5 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold flex items-center gap-0.5 disabled:opacity-40 cursor-pointer transition-colors"
+              >
+                <span className="material-symbols-outlined text-[15px]">chevron_left</span>
+                Trước
+              </button>
+              <span className="px-2.5 py-0.5 rounded-full bg-[#002060] text-white font-bold text-[11px]">
+                {emailPage} / {totalEmailPages}
+              </span>
+              <button
+                type="button"
+                disabled={emailPage >= totalEmailPages}
+                onClick={() => setEmailPage(p => Math.min(totalEmailPages, p + 1))}
+                className="px-2.5 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold flex items-center gap-0.5 disabled:opacity-40 cursor-pointer transition-colors"
+              >
+                Sau
+                <span className="material-symbols-outlined text-[15px]">chevron_right</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Col 3: Detail */}
@@ -1087,6 +1137,31 @@ export const EmailPage: React.FC = () => {
               </button>
             </div>
           </div>
+          {totalEmailPages > 1 && (
+            <div className="px-3 py-2 border-t border-slate-200 bg-white flex items-center justify-between text-xs shrink-0">
+              <button
+                type="button"
+                disabled={emailPage <= 1}
+                onClick={() => setEmailPage(p => Math.max(1, p - 1))}
+                className="px-2.5 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold flex items-center gap-0.5 disabled:opacity-40 cursor-pointer transition-colors"
+              >
+                <span className="material-symbols-outlined text-[15px]">chevron_left</span>
+                Trước
+              </button>
+              <span className="px-2.5 py-0.5 rounded-full bg-[#002060] text-white font-bold text-[11px]">
+                {emailPage} / {totalEmailPages}
+              </span>
+              <button
+                type="button"
+                disabled={emailPage >= totalEmailPages}
+                onClick={() => setEmailPage(p => Math.min(totalEmailPages, p + 1))}
+                className="px-2.5 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold flex items-center gap-0.5 disabled:opacity-40 cursor-pointer transition-colors"
+              >
+                Sau
+                <span className="material-symbols-outlined text-[15px]">chevron_right</span>
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -1116,6 +1191,31 @@ export const EmailPage: React.FC = () => {
               </button>
             </div>
           </div>
+          {totalEmailPages > 1 && (
+            <div className="px-3 py-2 border-t border-slate-200 bg-white flex items-center justify-between text-xs shrink-0">
+              <button
+                type="button"
+                disabled={emailPage <= 1}
+                onClick={() => setEmailPage(p => Math.max(1, p - 1))}
+                className="px-2.5 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold flex items-center gap-0.5 disabled:opacity-40 cursor-pointer transition-colors"
+              >
+                <span className="material-symbols-outlined text-[15px]">chevron_left</span>
+                Trước
+              </button>
+              <span className="px-2.5 py-0.5 rounded-full bg-[#002060] text-white font-bold text-[11px]">
+                {emailPage} / {totalEmailPages}
+              </span>
+              <button
+                type="button"
+                disabled={emailPage >= totalEmailPages}
+                onClick={() => setEmailPage(p => Math.min(totalEmailPages, p + 1))}
+                className="px-2.5 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold flex items-center gap-0.5 disabled:opacity-40 cursor-pointer transition-colors"
+              >
+                Sau
+                <span className="material-symbols-outlined text-[15px]">chevron_right</span>
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>
