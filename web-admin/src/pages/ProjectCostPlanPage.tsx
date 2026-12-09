@@ -3508,7 +3508,6 @@ export const ProjectCostPlanPage: React.FC = () => {
               )
             )}
           </div>
-          </div>
           </>
         )}
       </div>
