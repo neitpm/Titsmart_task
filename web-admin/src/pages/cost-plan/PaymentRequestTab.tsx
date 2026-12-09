@@ -29,6 +29,7 @@ interface PaymentRequestTabProps {
   onSelectProjectCode?: (code: string) => void;
   onRequestCreatedOrUpdated?: () => void;
   onCreateExpenseFromPayment?: (payment: PaymentRequest) => void;
+  onOpenFundRequestModal?: () => void;
   autoOpenCreateModal?: boolean;
   onCloseCreateModal?: () => void;
 }
@@ -170,6 +171,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
   onSelectProjectCode,
   onRequestCreatedOrUpdated,
   onCreateExpenseFromPayment,
+  onOpenFundRequestModal,
   autoOpenCreateModal = false,
   onCloseCreateModal
 }) => {
@@ -177,6 +179,8 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
   const triggerToast = (message: string, type: 'success' | 'info' | 'warning' | 'error' = 'success') => {
     setToast({ message, type: type === 'error' ? 'warning' : type });
   };
+
+  const [isCreateTypeSheetOpen, setIsCreateTypeSheetOpen] = useState(false);
 
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
   const [loading, setLoading] = useState(false);
@@ -712,11 +716,12 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
         actionButtons={
           <button
             type="button"
-            onClick={() => setIsCreateModalOpen(true)}
-            className="flex items-center gap-1.5 bg-primary hover:bg-primary/90 text-white font-bold px-3 py-1.5 rounded text-xs transition-colors shadow-2xs cursor-pointer h-8 shrink-0"
+            onClick={() => setIsCreateTypeSheetOpen(true)}
+            className="flex items-center gap-1.5 bg-[#002060] hover:bg-blue-900 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition-all shadow-2xs cursor-pointer h-8 shrink-0 active:scale-95"
           >
             <span className="material-symbols-outlined text-[16px]">add</span>
-            <span>Tạo yêu cầu</span>
+            <span className="hidden sm:inline">Tạo yêu cầu</span>
+            <span className="sm:hidden">Yêu cầu</span>
           </button>
         }
       >
@@ -845,13 +850,13 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
         )}
       </div>
 
-      {/* FAB FOR MOBILE (Tạo yêu cầu chi) */}
+      {/* FAB FOR MOBILE (Tạo yêu cầu chi / cấp quỹ) */}
       <div className="md:hidden fixed bottom-4 right-4 z-40">
         <button
           type="button"
-          onClick={() => setIsCreateModalOpen(true)}
-          className="w-12 h-12 rounded-2xl bg-primary text-white shadow-xl flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
-          title="Tạo yêu cầu chi mới"
+          onClick={() => setIsCreateTypeSheetOpen(true)}
+          className="w-12 h-12 rounded-2xl bg-[#002060] text-white shadow-xl flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
+          title="Tạo yêu cầu mới"
         >
           <span className="material-symbols-outlined text-2xl">add</span>
         </button>
@@ -1315,6 +1320,91 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
           </div>
         </div>
       </Modal>
+
+      {/* ── 8. BOTTOM SHEET CHỌN LOẠI YÊU CẦU CHI / CẤP QUỸ ── */}
+      {isCreateTypeSheetOpen && (
+        <div className="fixed inset-0 z-50 flex flex-col justify-end">
+          <div
+            className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs"
+            onClick={() => setIsCreateTypeSheetOpen(false)}
+          />
+          <div className="relative bg-white rounded-t-2xl p-4 space-y-3.5 shadow-2xl z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+              <div className="flex items-center gap-1.5 font-bold text-sm text-slate-900">
+                <span className="material-symbols-outlined text-primary text-base">post_add</span>
+                <span>Tạo Yêu Cầu Mới</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsCreateTypeSheetOpen(false)}
+                className="p-1 text-slate-400 hover:text-slate-600"
+              >
+                <span className="material-symbols-outlined text-lg">close</span>
+              </button>
+            </div>
+
+            <div className="space-y-2 pt-1">
+              {/* Option 1: Tạo Yêu Cầu Cấp Quỹ */}
+              <div
+                onClick={() => {
+                  setIsCreateTypeSheetOpen(false);
+                  if (onOpenFundRequestModal) {
+                    onOpenFundRequestModal();
+                  } else {
+                    triggerToast('Đang mở form Yêu cầu Cấp quỹ...', 'info');
+                  }
+                }}
+                className="p-3.5 rounded-xl border border-blue-200 bg-blue-50/60 hover:bg-blue-100/70 transition-all cursor-pointer flex items-center gap-3 group active:scale-98"
+              >
+                <div className="w-10 h-10 rounded-xl bg-[#002060] text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <span className="material-symbols-outlined text-xl">account_balance_wallet</span>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h4 className="text-xs font-bold text-blue-900 group-hover:text-primary">
+                    1. Yêu cầu Cấp quỹ Dự án / Công trình
+                  </h4>
+                  <p className="text-[11px] text-slate-500 font-medium leading-tight mt-0.5">
+                    Xin cấp quỹ tạm ứng/hoạt động cho Chỉ huy trưởng, Quản lý công trình
+                  </p>
+                </div>
+                <span className="material-symbols-outlined text-blue-400 text-lg">chevron_right</span>
+              </div>
+
+              {/* Option 2: Tạo Yêu Cầu Thanh Toán */}
+              <div
+                onClick={() => {
+                  setIsCreateTypeSheetOpen(false);
+                  setIsCreateModalOpen(true);
+                }}
+                className="p-3.5 rounded-xl border border-indigo-200 bg-indigo-50/60 hover:bg-indigo-100/70 transition-all cursor-pointer flex items-center gap-3 group active:scale-98"
+              >
+                <div className="w-10 h-10 rounded-xl bg-indigo-700 text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <span className="material-symbols-outlined text-xl">payments</span>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h4 className="text-xs font-bold text-indigo-900 group-hover:text-indigo-950">
+                    2. Yêu cầu Thanh toán / Chi tiền NCC
+                  </h4>
+                  <p className="text-[11px] text-slate-500 font-medium leading-tight mt-0.5">
+                    Thanh toán hóa đơn Nhà cung cấp, Thợ phụ, Hoàn ứng nhân viên
+                  </p>
+                </div>
+                <span className="material-symbols-outlined text-indigo-400 text-lg">chevron_right</span>
+              </div>
+            </div>
+
+            <div className="pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setIsCreateTypeSheetOpen(false)}
+                className="w-full py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 font-bold text-xs cursor-pointer"
+              >
+                Hủy bỏ
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Toast */}
       {toast && <Toast show={true} message={toast.message} type={toast.type} onClose={() => setToast(null)} />}

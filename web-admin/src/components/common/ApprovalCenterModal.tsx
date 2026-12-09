@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { Modal } from './Modal';
 import { api } from '../../services/apiSupabase';
 import { useAuthStore } from '../../services/authStore';
 import { useRealtimeStore } from '../../services/realtimeStore';
 import { getUserRankLevel, isTechnicalAdminUser } from '../../utils/taskPermission';
 
-export type ApprovalCategory = 'ALL' | 'PURCHASE' | 'LEAVE' | 'ADJUSTMENT' | 'TASK';
+export type ApprovalCategory = 'ALL' | 'PURCHASE' | 'FUND' | 'PAYMENT' | 'LEAVE' | 'ADJUSTMENT';
 
 interface ApprovalItem {
   id: string;
@@ -29,6 +30,7 @@ interface ApprovalCenterModalProps {
 
 export const useHasApprovalPermission = () => {
   const user = useAuthStore((s) => s.user);
+  const projects = useRealtimeStore((s) => s.projects);
   return useMemo(() => {
     if (!user) return false;
     const perms = Array.isArray(user.permissions) ? user.permissions : [];
@@ -45,8 +47,7 @@ export const useHasApprovalPermission = () => {
       perms.includes('APPROVE_ATTENDANCE_ADJUSTMENT' as any) ||
       perms.includes('CHECK_FUND_REQUEST' as any) ||
       perms.includes('APPROVE_FUND_REQUEST' as any) ||
-      perms.includes('PROCESS_FUND_TRANSFER' as any) ||
-      perms.includes('APPROVE_TASKS' as any)
+      perms.includes('PROCESS_FUND_TRANSFER' as any)
     );
   }, [user]);
 };
@@ -57,6 +58,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
   onCountChange,
 }) => {
   const user = useAuthStore((s) => s.user);
+  const projects = useRealtimeStore((s) => s.projects);
   const tasks = useRealtimeStore((s) => s.tasks);
   const updateTask = useRealtimeStore((s) => s.updateTask);
 
@@ -68,6 +70,8 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
   const [leaves, setLeaves] = useState<any[]>([]);
   const [adjustments, setAdjustments] = useState<any[]>([]);
   const [purchaseRequests, setPurchaseRequests] = useState<any[]>([]);
+  const [fundRequests, setFundRequests] = useState<any[]>([]);
+  const [paymentRequests, setPaymentRequests] = useState<any[]>([]);
 
   const perms = useMemo(() => (Array.isArray(user?.permissions) ? user!.permissions : []), [user]);
   const isHighest = useMemo(() => {
@@ -83,21 +87,26 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
   const canApproveLeave1 = isHighest || perms.includes('APPROVE_LEAVE_STEP1' as any);
   const canApproveLeave2 = isHighest || perms.includes('APPROVE_LEAVE_FINAL' as any);
   const canApproveAdj = isHighest || perms.includes('APPROVE_ATTENDANCE_ADJUSTMENT' as any) || canApproveLeave1 || canApproveLeave2;
-  const canApproveTasks = isHighest || perms.includes('APPROVE_TASKS' as any);
 
   const loadAll = async () => {
     if (!user) return;
     setLoading(true);
     try {
       const attApi = api.attendance as any;
-      const [lv, adj, pr] = await Promise.all([
+      const fundApi = (api as any).fundRequests;
+      const payApi = (api as any).paymentRequests;
+      const [lv, adj, pr, fr, py] = await Promise.all([
         (canApproveLeave1 || canApproveLeave2) && attApi.getLeaveRequests ? attApi.getLeaveRequests().catch(() => []) : Promise.resolve([]),
         canApproveAdj && attApi.getAdjustments ? attApi.getAdjustments().catch(() => []) : Promise.resolve([]),
         (api.purchaseRequests.getAll as any)(1, 200).catch(() => []),
+        fundApi?.getAll ? fundApi.getAll(1, 200).catch(() => []) : Promise.resolve([]),
+        payApi?.getAll ? payApi.getAll(1, 200).catch(() => []) : Promise.resolve([]),
       ]);
       setLeaves(Array.isArray(lv) ? lv : []);
       setAdjustments(Array.isArray(adj) ? adj : []);
       setPurchaseRequests(Array.isArray(pr) ? pr : []);
+      setFundRequests(Array.isArray(fr) ? fr : []);
+      setPaymentRequests(Array.isArray(py) ? py : []);
     } finally {
       setLoading(false);
     }
@@ -165,13 +174,15 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       const isDone = (pr.status === 'APPROVED' || pr.status === 'ORDERED' || pr.status === 'RECEIVED' || pr.status === 'REJECTED') &&
         (pr.checkerId === user.id || pr.reviewerId === user.id || isHighest);
       if (!isPending && !isDone) return;
+      const projObj = projects.find((p) => p.code === pr.projectCode);
+      const projDisplayName = projObj?.name || (pr.projectName && pr.projectName !== pr.projectCode ? pr.projectName : pr.projectCode) || '-';
       list.push({
         id: `pr-${pr.id}`,
         category: 'PURCHASE',
         categoryLabel: 'Mua hàng',
         code: pr.code || 'YCMH',
         title: `${(pr.items || []).length} mục vật tư — ${pr.reason || ''}`,
-        project: pr.projectName || pr.projectCode || '-',
+        project: projDisplayName,
         requester: pr.creatorName || '-',
         createdAt: pr.createdAt || '',
         statusLabel: isCheckPending ? 'Chờ kiểm tra' : isReviewPending ? 'Chờ lãnh đạo duyệt' : pr.status === 'REJECTED' ? 'Từ chối' : 'Đã duyệt',
@@ -180,29 +191,61 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       });
     });
 
-    // 4. Nghiệm thu công việc
-    if (canApproveTasks) {
-      tasks.forEach((t) => {
-        if (t.status === 'Chờ nghiệm thu') {
-          list.push({
-            id: `task-${t.id}`,
-            category: 'TASK',
-            categoryLabel: 'Nghiệm thu',
-            code: t.stt || t.code || 'CV',
-            title: t.name || 'Công việc',
-            project: t.projectCode || '-',
-            requester: (t as any).assigneeName || (t as any).assignee || '-',
-            createdAt: (t as any).updatedAt || (t as any).createdAt || '',
-            statusLabel: 'Chờ nghiệm thu',
-            isPending: true,
-            raw: t,
-          });
-        }
+    // 4. Yêu cầu cấp quỹ
+    fundRequests.forEach((fr) => {
+      const st = String(fr.status || '');
+      const isCheck = st === 'PENDING_CHECK' && (fr.checkerId === user.id || perms.includes('CHECK_FUND_REQUEST' as any) || isHighest);
+      const isApprove = st === 'CHECKED_WAITING_APPROVAL' && (fr.approverId === user.id || perms.includes('APPROVE_FUND_REQUEST' as any) || isHighest);
+      const isTransfer = st === 'APPROVED_WAITING_TRANSFER' && (fr.accountantId === user.id || perms.includes('PROCESS_FUND_TRANSFER' as any) || isHighest);
+      const isPending = isCheck || isApprove || isTransfer;
+      const isDone = (st === 'COMPLETED' || st === 'TRANSFERRED' || st === 'REJECTED') &&
+        (fr.checkerId === user.id || fr.approverId === user.id || fr.accountantId === user.id || isHighest);
+      if (!isPending && !isDone) return;
+      const projObj = projects.find((p) => p.code === fr.projectCode);
+      const projDisplayName = projObj?.name || fr.projectName || fr.projectCode || '-';
+      list.push({
+        id: `fund-${fr.id}`,
+        category: 'FUND',
+        categoryLabel: 'Cấp quỹ',
+        code: fr.code || 'CQ',
+        title: `${Number(fr.amount || 0).toLocaleString('vi-VN')} đ — ${fr.purpose || fr.note || 'Yêu cầu cấp quỹ'}`,
+        project: projDisplayName,
+        requester: fr.requesterName || fr.creatorName || '-',
+        createdAt: fr.createdAt || fr.neededDate || '',
+        statusLabel: isCheck ? 'Chờ kiểm tra' : isApprove ? 'Chờ duyệt' : isTransfer ? 'Chờ chuyển khoản' : st === 'REJECTED' ? 'Từ chối' : 'Đã hoàn tất',
+        isPending,
+        raw: fr,
       });
-    }
+    });
+
+    // 5. Yêu cầu thanh toán
+    paymentRequests.forEach((py) => {
+      const st = String(py.status || '');
+      const isAccPending = st === 'PENDING_ACCOUNTANT_APPROVAL' && (isHighest || perms.includes('APPROVE_PAYMENT_REQUEST' as any) || String((user as any).department || '').toLowerCase().includes('kế toán'));
+      const isDelPending = st === 'PENDING_DELEGATE_APPROVAL' && (isHighest || perms.includes('APPROVE_PAYMENT_REQUEST' as any));
+      const isPending = (isAccPending || isDelPending) && py.creatorId !== user.id;
+      const isDone = st === 'APPROVED' || st === 'PAID' || st === 'COMPLETED' || st === 'REJECTED';
+      if (!isPending && !isDone) return;
+      const projObj = projects.find((p) => p.code === py.projectCode);
+      const projDisplayName = projObj?.name || py.projectName || py.projectCode || '-';
+      const totalAmt = Number(py.totalAmount || py.amount || 0);
+      list.push({
+        id: `payment-${py.id}`,
+        category: 'PAYMENT',
+        categoryLabel: 'Thanh toán',
+        code: py.code || 'YCTT',
+        title: `${totalAmt.toLocaleString('vi-VN')} đ — ${py.recipientName || py.title || py.description || 'Yêu cầu thanh toán'}`,
+        project: projDisplayName,
+        requester: py.creatorName || py.requesterName || '-',
+        createdAt: py.createdAt || '',
+        statusLabel: st === 'PENDING_DELEGATE_APPROVAL' ? 'Chờ duyệt thay' : isPending ? 'Chờ duyệt' : st === 'REJECTED' ? 'Từ chối' : st === 'PAID' || st === 'COMPLETED' ? 'Đã chi' : 'Đã duyệt',
+        isPending,
+        raw: py,
+      });
+    });
 
     return list.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
-  }, [user, leaves, adjustments, purchaseRequests, tasks, canApproveLeave1, canApproveLeave2, canApproveAdj, canApproveTasks, isHighest]);
+  }, [user, projects, leaves, adjustments, purchaseRequests, fundRequests, paymentRequests, canApproveLeave1, canApproveLeave2, canApproveAdj, isHighest, perms]);
 
   const pendingItems = useMemo(() => items.filter((i) => i.isPending), [items]);
   const doneItems = useMemo(() => items.filter((i) => !i.isPending), [items]);
@@ -255,8 +298,45 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
             note: approve ? 'Đã duyệt' : 'Từ chối',
           }
         );
-      } else if (item.category === 'TASK') {
-        await updateTask(item.raw.id, { status: approve ? 'Hoàn thành' : 'Đang làm' });
+      } else if (item.category === 'FUND') {
+        const fr = item.raw;
+        const st = String(fr.status || '');
+        const nextStatus = !approve
+          ? 'REJECTED'
+          : st === 'PENDING_CHECK' && !isHighest
+          ? 'CHECKED_WAITING_APPROVAL'
+          : st === 'CHECKED_WAITING_APPROVAL'
+          ? 'APPROVED_WAITING_TRANSFER'
+          : 'COMPLETED';
+        await (api as any).fundRequests?.update?.(fr.id, { status: nextStatus });
+      } else if (item.category === 'PAYMENT') {
+        const py = item.raw;
+        const isDelegate = String(py.status || '') === 'PENDING_DELEGATE_APPROVAL';
+        await (api as any).paymentRequests?.update?.(
+          py.id,
+          approve
+            ? {
+                status: 'APPROVED',
+                approverId: user.id,
+                approverName: actorName,
+                approverTitle: (user as any).title || user.role,
+                approvedAt: nowIso,
+                ...(isDelegate ? { delegateApproverId: user.id, delegateApproverName: actorName, delegateApprovedAt: nowIso } : {}),
+              }
+            : {
+                status: 'REJECTED',
+                rejectReason: 'Từ chối từ Trung tâm Phê duyệt',
+                rejectedBy: actorName,
+                rejectedAt: nowIso,
+              },
+          {
+            action: approve ? (isDelegate ? 'Cấp trên duyệt thay' : 'Duyệt yêu cầu thanh toán') : 'Từ chối yêu cầu thanh toán',
+            actorId: user.id,
+            actorName,
+            actorRole: (user as any).title || user.role || 'Người duyệt',
+            timestamp: nowIso,
+          }
+        );
       }
       await loadAll();
     } catch (err) {
@@ -267,7 +347,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Trung tâm Phê duyệt" size="2xl">
+    <Modal isOpen={isOpen} onClose={onClose} title="Trung tâm Phê duyệt" size="xl">
       <div className="space-y-3">
         {/* Tabs chính + Bộ lọc loại */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
@@ -297,9 +377,10 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
               [
                 { key: 'ALL', label: 'Tất cả' },
                 { key: 'PURCHASE', label: 'Mua hàng' },
+                { key: 'FUND', label: 'Cấp quỹ' },
+                { key: 'PAYMENT', label: 'Thanh toán' },
                 { key: 'LEAVE', label: 'Nghỉ phép' },
                 { key: 'ADJUSTMENT', label: 'Bù công' },
-                { key: 'TASK', label: 'Nghiệm thu' },
               ] as const
             ).map((f) => (
               <button
@@ -359,8 +440,8 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     <td className="px-2.5 py-2 text-center text-slate-500">{idx + 1}</td>
                     <td className="px-2.5 py-2 font-bold text-slate-700">{item.categoryLabel}</td>
                     <td className="px-2.5 py-2 font-mono font-bold text-[#002060]">{item.code}</td>
-                    <td className="px-2.5 py-2 text-slate-800 max-w-xs truncate" title={item.title}>{item.title}</td>
-                    <td className="px-2.5 py-2 text-slate-600 truncate max-w-[140px]" title={item.project}>{item.project}</td>
+                    <td className="px-2.5 py-2 text-slate-800 whitespace-normal break-words">{item.title}</td>
+                    <td className="px-2.5 py-2 text-slate-700 whitespace-normal break-words">{item.project}</td>
                     <td className="px-2.5 py-2 text-slate-700 font-medium">{item.requester}</td>
                     <td className="px-2.5 py-2 text-center">
                       <span className={`px-2 py-0.5 rounded border text-[10px] font-bold ${
@@ -476,30 +557,109 @@ export const ApprovalCenterButton: React.FC = () => {
   const hasPermission = useHasApprovalPermission();
   const [isOpen, setIsOpen] = useState(false);
   const [pendingCount, setPendingCount] = useState(0);
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(() => {
+    try {
+      const saved = localStorage.getItem('titsmart_approval_btn_pos');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+  const dragRef = React.useRef<{ startX: number; startY: number; origX: number; origY: number; moved: boolean } | null>(null);
+  const [winSize, setWinSize] = useState(() => ({
+    w: typeof window !== 'undefined' ? window.innerWidth : 1200,
+    h: typeof window !== 'undefined' ? window.innerHeight : 800,
+  }));
+
+  useEffect(() => {
+    const onResize = () => {
+      setWinSize({ w: window.innerWidth, h: window.innerHeight });
+      setPos(null);
+      try { localStorage.removeItem('titsmart_approval_btn_pos'); } catch {}
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   if (!hasPermission) return null;
+
+  const displayPos = pos
+    ? {
+        x: Math.max(8, Math.min(Math.max(8, winSize.w - 56), pos.x)),
+        y: Math.max(8, Math.min(Math.max(8, winSize.h - 56), pos.y)),
+      }
+    : null;
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    dragRef.current = {
+      startX: e.clientX,
+      startY: e.clientY,
+      origX: rect.left,
+      origY: rect.top,
+      moved: false,
+    };
+    const onMove = (ev: PointerEvent) => {
+      if (!dragRef.current) return;
+      const dx = ev.clientX - dragRef.current.startX;
+      const dy = ev.clientY - dragRef.current.startY;
+      if (Math.abs(dx) > 5 || Math.abs(dy) > 5) dragRef.current.moved = true;
+      if (dragRef.current.moved) {
+        const nextX = Math.max(8, Math.min(window.innerWidth - 56, dragRef.current.origX + dx));
+        const nextY = Math.max(8, Math.min(window.innerHeight - 56, dragRef.current.origY + dy));
+        setPos({ x: nextX, y: nextY });
+      }
+    };
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      if (dragRef.current?.moved) {
+        setPos((cur) => {
+          if (cur) {
+            try { localStorage.setItem('titsmart_approval_btn_pos', JSON.stringify(cur)); } catch {}
+          }
+          return cur;
+        });
+      }
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  };
 
   return (
     <>
       <button
         type="button"
-        onClick={() => setIsOpen(true)}
-        className="fixed top-2.5 right-14 z-40 h-8 px-2.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors"
-        title="Trung tâm Phê duyệt"
+        onPointerDown={handlePointerDown}
+        onClick={() => {
+          if (dragRef.current?.moved) return;
+          setIsOpen(true);
+        }}
+        onDoubleClick={() => {
+          setPos(null);
+          try { localStorage.removeItem('titsmart_approval_btn_pos'); } catch {}
+        }}
+        style={displayPos ? { position: 'fixed', left: `${displayPos.x}px`, top: `${displayPos.y}px` } : undefined}
+        className={`fixed z-[9989] w-11 h-11 sm:w-12 sm:h-12 rounded-full sm:rounded-xl bg-blue-900 text-white shadow-xl flex items-center justify-center hover:bg-blue-800 hover:scale-105 active:scale-95 transition-[background-color,transform] duration-200 cursor-grab active:cursor-grabbing select-none overflow-visible border-2 border-white/20 ${displayPos ? '' : 'bottom-24 right-3 sm:right-5'}`}
+        title="Trung tâm Phê duyệt (giữ chuột để kéo vị trí)"
       >
-        <span className="material-symbols-outlined text-[16px]">fact_check</span>
-        <span className="hidden sm:inline">Phê duyệt</span>
+        <span className="material-symbols-outlined text-[20px] sm:text-[22px] pointer-events-none">fact_check</span>
         {pendingCount > 0 && (
-          <span className="px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[10px] font-bold">
-            {pendingCount}
+          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] sm:min-w-[20px] sm:h-[20px] px-1 rounded-full bg-red-500 text-white text-[9px] sm:text-[10px] font-bold leading-none flex items-center justify-center border-2 border-white pointer-events-none z-20 shadow-md">
+            {pendingCount > 9 ? '9+' : pendingCount}
           </span>
         )}
       </button>
-      <ApprovalCenterModal
-        isOpen={isOpen}
-        onClose={() => setIsOpen(false)}
-        onCountChange={setPendingCount}
-      />
+      {typeof document !== 'undefined'
+        ? createPortal(
+            <ApprovalCenterModal
+              isOpen={isOpen}
+              onClose={() => setIsOpen(false)}
+              onCountChange={setPendingCount}
+            />,
+            document.body
+          )
+        : null}
     </>
   );
 };

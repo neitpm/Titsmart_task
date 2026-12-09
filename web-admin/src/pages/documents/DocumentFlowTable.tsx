@@ -380,7 +380,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                   </div>
 
                   {/* Row 2: Số HĐ & Phân loại */}
-                  <div className="flex items-center justify-between text-[11px] text-slate-600 bg-slate-50 p-1.5 rounded-lg border border-slate-100 font-mono">
+                  <div className="flex items-center justify-between text-[11px] text-slate-600 bg-slate-50 p-1.5 rounded-lg border border-slate-100 font-sans tabular-nums">
                     <span>Số HĐ: <b>{doc.contractNo || doc.code || '—'}</b></span>
                     <span className="text-slate-400">|</span>
                     <span className="truncate max-w-[120px]"><b>{doc.subType || doc.company || 'Dự án'}</b></span>
@@ -388,10 +388,10 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
 
                   {/* Row 3: Giá trị HĐ & Hạn nhận/ký */}
                   <div className="flex items-center justify-between text-xs pt-0.5">
-                    <div className="font-mono font-black text-slate-900">
+                    <div className="font-sans tabular-nums font-black text-slate-900">
                       💰 {formatCurrency(val)}
                     </div>
-                    <div className="text-[10.5px] text-slate-500 font-mono">
+                    <div className="text-[10.5px] text-slate-500 font-sans tabular-nums">
                       📅 {formatDateDisplay(doc.expectedDate || doc.dueDate || doc.sendDate)}
                     </div>
                   </div>
@@ -469,8 +469,8 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                       {colDocs.map(doc => (
                         <div key={doc.id} onClick={() => onViewDetail(doc)} className="p-2.5 rounded border border-slate-200 hover:border-primary bg-white cursor-pointer transition-colors">
                           <div className="flex items-center justify-between gap-2 mb-1">
-                            <span className="text-[10px] font-bold text-slate-400 font-mono">{doc.docNumber || doc.docCode || '—'}</span>
-                            <span className="text-[10px] font-bold text-slate-700 font-mono">{formatCurrency(doc.totalValue || 0)}</span>
+                            <span className="text-[10px] font-bold text-slate-400 font-sans tabular-nums">{doc.docNumber || doc.docCode || '—'}</span>
+                            <span className="text-[10px] font-bold text-slate-700 font-sans tabular-nums">{formatCurrency(doc.totalValue || 0)}</span>
                           </div>
                           <div className="text-xs font-semibold text-slate-800 line-clamp-2 mb-1">{doc.docName || 'Chưa có tên'}</div>
                           <div className="text-[10px] text-slate-500 truncate">{doc.partnerName || 'Chưa có đối tác'}</div>
@@ -486,8 +486,8 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
               {filteredDocs.map(doc => (
                 <div key={doc.id} onClick={() => onViewDetail(doc)} className="p-3 rounded-lg border border-slate-200 bg-white hover:border-primary cursor-pointer transition-colors">
                   <div className="flex items-center justify-between gap-2 mb-1">
-                    <span className="text-[11px] font-bold text-slate-400 font-mono">{doc.docNumber || doc.docCode || '—'}</span>
-                    <span className="text-[11px] font-bold text-primary font-mono">{formatCurrency(doc.totalValue || 0)}</span>
+                    <span className="text-[11px] font-bold text-slate-400 font-sans tabular-nums">{doc.docNumber || doc.docCode || '—'}</span>
+                    <span className="text-[11px] font-bold text-primary font-sans tabular-nums">{formatCurrency(doc.totalValue || 0)}</span>
                   </div>
                   <div className="text-xs font-bold text-slate-800 line-clamp-2 mb-2">{doc.docName || 'Chưa có tên'}</div>
                   <div className="flex items-center justify-between text-[11px] text-slate-500">
@@ -536,7 +536,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                   <ColumnResizeHandle colKey="col_pre_tax" onResizeStart={startResize} />
                 </th>
                 <th style={{ width: colWidths.col_vat }} className="p-2.5 text-right relative">
-                  Thuế & VAT
+                  VAT
                   <ColumnResizeHandle colKey="col_vat" onResizeStart={startResize} />
                 </th>
                 <th style={{ width: colWidths.col_total }} className="p-2.5 text-right relative">
@@ -600,12 +600,12 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                   return (
                     <tr key={doc.id} className="hover:bg-blue-50/40 transition-colors">
                       {/* # STT */}
-                      <td className="p-2.5 text-center text-slate-400 font-mono">
+                      <td className="p-2.5 text-center text-slate-400 font-sans tabular-nums">
                         {idx + 1}
                       </td>
 
                       {/* Mã hồ sơ */}
-                      <td className="p-2.5 font-mono font-bold text-slate-800">
+                      <td className="p-2.5 font-sans tabular-nums font-bold text-slate-800">
                         {doc.contractNo || '-'}
                       </td>
 
@@ -642,28 +642,28 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                       )}
 
                       {/* Số HĐ / Chứng từ */}
-                      <td className="p-2.5 font-mono text-slate-700">
+                      <td className="p-2.5 font-sans tabular-nums text-slate-700">
                         {doc.invoiceNo || '-'}
                       </td>
 
                       {/* Trước VAT */}
-                      <td className="p-2.5 text-right font-mono text-slate-700">
+                      <td className="p-2.5 text-right font-sans tabular-nums text-slate-700">
                         {formatCurrency(doc.beforeTaxAmount ?? (doc.contractValue ? Math.round(doc.contractValue / (1 + (doc.vatRate ?? 10) / 100)) : 0))}
                       </td>
 
                       {/* Thuế & Tiền VAT */}
-                      <td className="p-2.5 text-right font-mono text-slate-600 text-[11px]">
+                      <td className="p-2.5 text-right font-sans tabular-nums text-slate-600 text-[11px]">
                         <div>{formatCurrency(doc.vatAmount ?? Math.max(0, val - (doc.beforeTaxAmount || 0)))}</div>
                         <div className="text-[10px] text-slate-400">({doc.vatRate ?? 10}%)</div>
                       </td>
 
                       {/* Tổng tiền sau VAT */}
-                      <td className="p-2.5 text-right font-mono font-bold text-slate-900">
+                      <td className="p-2.5 text-right font-sans tabular-nums font-bold text-slate-900">
                         {formatCurrency(val)}
                       </td>
 
                       {/* Đã thanh toán / Đã thu */}
-                      <td className="p-2.5 text-right font-mono font-semibold">
+                      <td className="p-2.5 text-right font-sans tabular-nums font-semibold">
                         <div className="text-emerald-700 font-bold">
                           {formatCurrency(paid)}
                         </div>
@@ -681,12 +681,12 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                       </td>
 
                       {/* Còn phải trả / Còn phải thu */}
-                      <td className={`p-2.5 text-right font-mono font-bold ${remain > 0 ? 'text-amber-800' : 'text-slate-400'}`}>
+                      <td className={`p-2.5 text-right font-sans tabular-nums font-bold ${remain > 0 ? 'text-amber-800' : 'text-slate-400'}`}>
                         {formatCurrency(remain)}
                       </td>
 
                       {/* Ngày lập */}
-                      <td className="p-2.5 text-center font-mono text-slate-600">
+                      <td className="p-2.5 text-center font-sans tabular-nums text-slate-600">
                         {formatDateDisplay(doc.sendDate)}
                       </td>
 
@@ -694,7 +694,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                       <td className="p-2.5 text-center">
                         {dueInfo.hasDueDate ? (
                           <div className="flex flex-col items-center">
-                            <span className="font-mono text-[11px] text-slate-800">
+                            <span className="font-sans tabular-nums text-[11px] text-slate-800">
                               {formatDateDisplay(doc.dueDate)}
                             </span>
                             <span className={`px-1.5 py-0.5 rounded text-[10px] border ${dueInfo.badgeClass}`}>
@@ -702,14 +702,12 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                             </span>
                           </div>
                         ) : (
-                          <span className="px-2 py-0.5 rounded text-[10px] text-slate-400 bg-slate-100 border border-slate-200">
-                            Chưa xác định hạn
-                          </span>
+                          <span className="text-slate-300">-</span>
                         )}
                       </td>
 
                       {/* Ngày thực tế */}
-                      <td className="p-2.5 text-center font-mono text-slate-600">
+                      <td className="p-2.5 text-center font-sans tabular-nums text-slate-600">
                         {formatDateDisplay(doc.actualPaymentDate)}
                       </td>
 

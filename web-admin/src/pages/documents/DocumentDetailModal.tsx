@@ -892,52 +892,76 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
 
         {/* ==================== TAB 3: CHỨNG TỪ & CHỮ KÝ (CHECKLIST) ==================== */}
         {activeTab === 'checklist' && (
-          <div className="space-y-3">
-            <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 flex items-center justify-between">
-              <div>
-                <div className="font-bold text-slate-800">
-                  Danh mục kiểm soát chứng từ bắt buộc (Checklist)
-                </div>
-                <div className="text-[11px] text-slate-500">
-                  Quy trình chuẩn: Chưa có → Đã tải lên → Chờ kiểm tra → Hợp lệ / Yêu cầu bổ sung
-                </div>
+          <div className="space-y-2.5">
+            <div className="bg-slate-50 px-3 py-2 rounded border border-slate-200 flex items-center justify-between">
+              <div className="font-bold text-slate-800 text-xs">
+                Danh mục kiểm soát chứng từ bắt buộc (Checklist)
               </div>
-              <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-white border border-slate-200 text-slate-700">
+              <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-white border border-slate-200 text-slate-700">
                 {checklist.filter(c => c.status === 'HOP_LE').length} / {checklist.length} Hợp lệ
               </span>
             </div>
 
-            <div className="divide-y divide-slate-100 bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
+            <div className="divide-y divide-slate-100 bg-white border border-slate-200 rounded overflow-hidden">
               {checklist.map((item, idx) => (
-                <div key={item.id} className="p-3.5 flex flex-wrap items-center justify-between gap-3 hover:bg-slate-50 transition">
+                <div key={item.id} className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 hover:bg-slate-50/70">
                   <div className="min-w-0 pr-2">
                     <div className="flex items-center gap-2">
-                      <span className={`w-2 h-2 rounded-full ${
-                        item.status === 'HOP_LE'
-                          ? 'bg-emerald-500'
-                          : (item.status === 'YEU_CAU_BO_SUNG' ? 'bg-rose-500' : 'bg-amber-400')
-                      }`} />
-                      <span className="font-bold text-slate-900 text-xs">{item.title}</span>
+                      <span className="font-semibold text-slate-800 text-xs">{idx + 1}. {item.title}</span>
                       {item.isRequired && (
                         <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
                           Bắt buộc
                         </span>
                       )}
+                      {(item as any).fileUrl && (
+                        <a
+                          href={(item as any).fileUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-[11px] text-blue-600 hover:underline font-semibold flex items-center gap-0.5"
+                        >
+                          <span className="material-symbols-outlined text-[13px]">attach_file</span>
+                          Xem file
+                        </a>
+                      )}
                     </div>
                     {item.feedbackNote && (
-                      <div className="text-[11px] text-rose-700 mt-1 pl-4">
-                        Ghi chú/Phản hồi: <b>{item.feedbackNote}</b>
+                      <div className="text-[11px] text-rose-700 mt-0.5">
+                        Ghi chú: <b>{item.feedbackNote}</b>
                       </div>
                     )}
                     {item.checkedBy && (
-                      <div className="text-[10px] text-slate-400 mt-0.5 pl-4">
+                      <div className="text-[10px] text-slate-400 mt-0.5">
                         Kiểm tra bởi: {item.checkedBy} lúc {formatDateDisplay(item.checkedAt)}
                       </div>
                     )}
                   </div>
 
-                  {/* Cụm đổi trạng thái */}
-                  <div className="flex items-center gap-2 shrink-0">
+                  {/* Cụm tải file + đổi trạng thái */}
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <label className="px-2 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-semibold flex items-center gap-1 cursor-pointer">
+                      <span className="material-symbols-outlined text-[14px]">upload_file</span>
+                      Tải lên
+                      <input
+                        type="file"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          try {
+                            const ext = file.name.split('.').pop() || 'dat';
+                            const path = `documents/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
+                            const { supabase } = await import('../../services/apiSupabase');
+                            const { error: upErr } = await supabase.storage.from('titsmart-images').upload(path, file);
+                            if (upErr) throw upErr;
+                            const { data: pub } = supabase.storage.from('titsmart-images').getPublicUrl(path);
+                            await handleUpdateChecklistItem(idx, 'DA_TAI_LEN', pub?.publicUrl);
+                          } catch (err) {
+                            console.error('Upload checklist file error:', err);
+                          }
+                        }}
+                      />
+                    </label>
                     <CustomSelect
                       value={item.status}
                       onChange={e => {

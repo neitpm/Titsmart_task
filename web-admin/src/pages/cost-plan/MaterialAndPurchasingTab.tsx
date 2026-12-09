@@ -2114,22 +2114,6 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                       Hủy
                     </button>
                   )}
-
-                  {/* Nút Xem danh sách Yêu cầu mua hàng (kèm badge chờ duyệt) */}
-                  <button
-                    type="button"
-                    onClick={() => setIsPurchaseRequestListModalOpen(true)}
-                    className="flex items-center gap-1.5 h-8 px-2 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 text-xs font-bold transition-all shadow-xs shrink-0 cursor-pointer"
-                    title="Xem danh sách đơn yêu cầu mua hàng"
-                  >
-                    <span className="material-symbols-outlined text-[15px] text-amber-600">receipt_long</span>
-                    <span className="hidden sm:inline">Duyệt mua hàng</span>
-                    {purchaseRequests.filter(r => (!selectedProject || r.projectCode === selectedProject) && (r.status === 'PENDING_CHECK' || r.status === 'CHECKED_WAITING_APPROVAL')).length > 0 && (
-                      <span className="w-4 h-4 rounded-full bg-amber-600 text-white text-[10px] flex items-center justify-center font-bold">
-                        {purchaseRequests.filter(r => (!selectedProject || r.projectCode === selectedProject) && (r.status === 'PENDING_CHECK' || r.status === 'CHECKED_WAITING_APPROVAL')).length}
-                      </span>
-                    )}
-                  </button>
                 </div>
               )}
 

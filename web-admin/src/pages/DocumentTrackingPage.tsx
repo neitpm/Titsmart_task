@@ -378,7 +378,7 @@ export const DocumentTrackingPage: React.FC = () => {
                 <option value="COMPANY">Hồ sơ Văn phòng / Chung</option>
                 {projects.map(p => (
                   <option key={p.id} value={p.code}>
-                    [{p.code}] {p.name}
+                    {p.name}
                   </option>
                 ))}
               </CustomSelect>
