@@ -406,7 +406,6 @@ export const App: React.FC = () => {
       />
       {/* Floating widgets rendered at root level to avoid z-index stacking context and overflow issues from Layout */}
       {user && <NotificationBell />}
-      {user && <ApprovalCenterButton />}
       <ChatWidget />
 
       <React.Suspense

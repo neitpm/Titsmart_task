@@ -147,3 +147,6 @@ ALTER TABLE IF EXISTS tasks ADD COLUMN IF NOT EXISTS updated_by TEXT;
 
 -- 7. LÀM TƯƠI SCHEMA CACHE CỦA POSTGREST SUPABASE
 NOTIFY pgrst, 'reload schema';
+
+-- Bổ sung cột phân loại luồng hồ sơ (input / output / unclassified)
+ALTER TABLE IF EXISTS document_tracks ADD COLUMN IF NOT EXISTS flow_type text;
