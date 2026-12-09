@@ -186,9 +186,6 @@ export const DocumentTrackingPage: React.FC = () => {
       const actor = user?.name || user?.username || 'Người dùng';
       await updateDocumentTrack(doc.id, {
         flowType: targetFlow,
-        flowClassificationReason: reason,
-        flowClassifiedAt: new Date().toISOString(),
-        flowClassifiedBy: actor,
         side: targetFlow === 'input' ? 'Bên trả' : 'Bên nhận'
       });
       logActivity(

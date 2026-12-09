@@ -137,6 +137,9 @@ export const EmailPage: React.FC = () => {
     void loadAccountAndEmails(activeFolder);
   }, [activeFolder]);
 
+  const EMAIL_PAGE_SIZE = 30;
+  const [emailPage, setEmailPage] = useState(1);
+
   const filteredEmails = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return emails.filter((e) => {
@@ -158,7 +161,7 @@ export const EmailPage: React.FC = () => {
       return;
     }
     setSyncing(true);
-    const res = await syncMyInbox(25);
+    const res = await syncMyInbox(200);
     setSyncing(false);
     if (!res.success) {
       setErrorModalMsg(res.error || 'Đồng bộ hộp thư thất bại.');
@@ -166,6 +169,17 @@ export const EmailPage: React.FC = () => {
     }
     await loadAccountAndEmails(activeFolder);
   };
+
+  const totalEmailPages = Math.max(1, Math.ceil(filteredEmails.length / EMAIL_PAGE_SIZE));
+  const paginatedEmails = useMemo(() => {
+    const safePage = Math.min(emailPage, totalEmailPages);
+    const start = (safePage - 1) * EMAIL_PAGE_SIZE;
+    return filteredEmails.slice(start, start + EMAIL_PAGE_SIZE);
+  }, [filteredEmails, emailPage, totalEmailPages]);
+
+  useEffect(() => {
+    setEmailPage(1);
+  }, [activeFolder, filterUnread, searchQuery]);
 
   const handleSelectEmail = async (em: EmailRecord) => {
     setSelectedEmail(em);
@@ -483,7 +497,7 @@ export const EmailPage: React.FC = () => {
                 </div>
               )}
               {!loading &&
-                filteredEmails.map((em) => {
+                paginatedEmails.map((em) => {
                   const senderName = activeFolder === 'sent' ? `Đến: ${em.to_emails.join(', ')}` : em.from_name || em.from_email;
 
                   return (
@@ -692,7 +706,7 @@ export const EmailPage: React.FC = () => {
               <div className="p-6 text-center text-xs text-slate-400">Chưa có thư nào trong mục này.</div>
             )}
             {!loading &&
-              filteredEmails.map((em) => {
+              paginatedEmails.map((em) => {
                 const isSel = selectedEmail?.id === em.id;
                 return (
                   <div

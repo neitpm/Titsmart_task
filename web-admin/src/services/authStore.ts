@@ -807,40 +807,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
 
 // Lắng nghe trạng thái Supabase Auth & tự động logout khi phiên hết hạn hoặc refresh token lỗi
 if (typeof window !== 'undefined') {
-  try {
-    supabase.auth.onAuthStateChange(async (event, session) => {
-      // Tránh đá người dùng ra ngoài khi rớt mạng tạm thời hoặc máy vừa wake-up
-      if (event === 'SIGNED_OUT') {
-        if (typeof navigator !== 'undefined' && !navigator.onLine) {
-          console.warn('[Supabase Auth] Bỏ qua SIGNED_OUT khi đang mất mạng.');
-          return;
-        }
-        // Kiểm tra lại session sau 1.5s để chắc chắn không phải lỗi mạng/refresh tạm thời
-        await new Promise(resolve => setTimeout(resolve, 1500));
-        const { data } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }));
-        if (data?.session) {
-          return;
-        }
-        const currentUser = useAuthStore.getState().user;
-        if (currentUser) {
-          saveSession(null);
-          useAuthStore.setState({ user: null });
-          if (window.location.pathname !== '/login' && !window.location.hash.startsWith('#/login')) {
-            if (window.location.protocol === 'file:') {
-              window.location.hash = '#/login?reason=session_expired';
-            } else {
-              window.location.href = '/login?reason=session_expired';
-            }
-          }
-        }
-      } else if (event === 'TOKEN_REFRESHED' && !session) {
-        // Không tự động đá ra khi refresh token lỗi tạm thời
-        console.warn('[Supabase Auth] TOKEN_REFRESHED without session — keeping local session.');
-      }
-    });
-  } catch (authListenerErr) {
-    console.warn('[Supabase Auth] Failed to setup onAuthStateChange listener:', authListenerErr);
-  }
+  // Đã bỏ kiểm tra Supabase Auth Token (onAuthStateChange) để giữ phiên đăng nhập bình thường
 }
 
 // Khôi phục phiên đăng nhập từ Capacitor Native Preferences nếu WebView bị xóa localStorage sau khi cập nhật app

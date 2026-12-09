@@ -36,7 +36,7 @@ serve(async (req) => {
       });
     }
 
-    const { limit = 20 } = await req.json().catch(() => ({}));
+    const { limit = 200 } = await req.json().catch(() => ({}));
 
     const { data: acc, error: accErr } = await supabase
       .from('email_accounts')
@@ -82,7 +82,7 @@ serve(async (req) => {
     if (acc.auth_type === 'oauth') {
       // Use Gmail REST API directly (fast & 100% reliable on Deno Edge Runtime)
       const listRes = await fetch(
-        `https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=${Math.min(Number(limit) || 20, 30)}&labelIds=INBOX`,
+        `https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=${Math.min(Number(limit) || 200, 500)}&labelIds=INBOX`,
         { headers: { Authorization: `Bearer ${oauthAccessToken}` } }
       );
       const listData = await listRes.json();
