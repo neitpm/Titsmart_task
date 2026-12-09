@@ -35,6 +35,7 @@ import { App as CapApp } from '@capacitor/app';
 import { UpdateNotifier } from './components/common/UpdateNotifier';
 import { GlobalNotificationToast } from './components/common/GlobalNotificationToast';
 import { NotificationBell } from './components/common/NotificationBell';
+import { ApprovalCenterButton } from './components/common/ApprovalCenterModal';
 import { ChatWidget } from './components/common/ChatWidget';
 import { LogoutBlockingModal } from './components/common/LogoutBlockingModal';
 import { BrandingBlockingModal } from './components/common/BrandingBlockingModal';
@@ -405,6 +406,7 @@ export const App: React.FC = () => {
       />
       {/* Floating widgets rendered at root level to avoid z-index stacking context and overflow issues from Layout */}
       {user && <NotificationBell />}
+      {user && <ApprovalCenterButton />}
       <ChatWidget />
 
       <React.Suspense
