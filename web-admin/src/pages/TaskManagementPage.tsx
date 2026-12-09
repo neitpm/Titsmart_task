@@ -2586,7 +2586,10 @@ const hasSyncedRef = useRef(false);
       // 2. Explicit parent task if valid and not conflicting
       if (item.parentId && item.parentId !== item.id && map.has(item.parentId)) {
         const parent = map.get(item.parentId);
-        if ((parent?.projectCode || '') === (item.projectCode || '')) {
+        const itemRoot = stt.split('.')[0].toLowerCase();
+        const parentRoot = String(parent?.stt || '').trim().split('.')[0].toLowerCase();
+        const hasPrefixConflict = Boolean(itemRoot && parentRoot && itemRoot !== parentRoot);
+        if ((parent?.projectCode || '') === (item.projectCode || '') && !hasPrefixConflict) {
           if (isMajorSection(parent)) return item.parentId;
           const isItemInt = /^\d+$/.test(stt);
           const isParentInt = /^\d+$/.test(String(parent?.stt || '').trim());
@@ -2598,15 +2601,18 @@ const hasSyncedRef = useRef(false);
 
       // 3. Match sectionName to an explicit section header in the same project
       if (item.sectionName && item.sectionName.trim().length > 0) {
-        const secHeader = fullTasks.find(x => 
-          (x.projectCode || '') === (item.projectCode || '') &&
-          x.id !== item.id &&
-          isTaskSectionHeader(x) &&
-          (x.name?.trim().toLowerCase() === item.sectionName.trim().toLowerCase() ||
-           x.sectionName?.trim().toLowerCase() === item.sectionName.trim().toLowerCase() ||
-           (x.stt && item.sectionName.trim().toLowerCase().startsWith(x.stt.trim().toLowerCase() + ' -')) ||
-           (x.stt && item.sectionName.trim().toLowerCase().startsWith(x.stt.trim().toLowerCase() + '.')))
-        );
+        const itemRoot = stt.split('.')[0].toLowerCase();
+        const secHeader = fullTasks.find(x => {
+          if ((x.projectCode || '') !== (item.projectCode || '') || x.id === item.id || !isTaskSectionHeader(x)) return false;
+          const secRoot = String(x.stt || '').trim().split('.')[0].toLowerCase();
+          if (itemRoot && secRoot && itemRoot !== secRoot) return false;
+          return (
+            x.name?.trim().toLowerCase() === item.sectionName.trim().toLowerCase() ||
+            x.sectionName?.trim().toLowerCase() === item.sectionName.trim().toLowerCase() ||
+            (x.stt && item.sectionName.trim().toLowerCase().startsWith(x.stt.trim().toLowerCase() + ' -')) ||
+            (x.stt && item.sectionName.trim().toLowerCase().startsWith(x.stt.trim().toLowerCase() + '.'))
+          );
+        });
         if (secHeader && map.has(secHeader.id)) return secHeader.id;
       }
 
