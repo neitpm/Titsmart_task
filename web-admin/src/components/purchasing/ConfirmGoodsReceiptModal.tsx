@@ -46,7 +46,7 @@ export const ConfirmGoodsReceiptModal: React.FC<ConfirmGoodsReceiptModalProps> =
           return {
             id: item.id,
             name: item.name,
-            unit: item.unit,
+            unit: item.unit || 'Cái',
             orderedQuantity: Number(item.quantity || 0),
             receivedQuantity: alreadyReceived ? 0 : Number(item.quantity || 0),
             selected: !alreadyReceived,
@@ -83,7 +83,7 @@ export const ConfirmGoodsReceiptModal: React.FC<ConfirmGoodsReceiptModalProps> =
       isOpen={isOpen}
       onClose={onClose}
       title={`Xác nhận đã nhận hàng & Nhập kho [${request.code}]`}
-      maxWidth="4xl"
+      size="2xl"
     >
       <form onSubmit={handleSubmit} className="space-y-3">
         <div className="bg-slate-50 border border-slate-200 rounded px-3 py-2 text-xs text-slate-700 flex flex-wrap gap-4 justify-between">

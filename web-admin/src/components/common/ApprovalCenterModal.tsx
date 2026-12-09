@@ -89,10 +89,11 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
     if (!user) return;
     setLoading(true);
     try {
+      const attApi = api.attendance as any;
       const [lv, adj, pr] = await Promise.all([
-        (canApproveLeave1 || canApproveLeave2) ? api.attendance.getLeaveRequests().catch(() => []) : Promise.resolve([]),
-        canApproveAdj ? api.attendance.getAdjustments().catch(() => []) : Promise.resolve([]),
-        api.purchaseRequests.getAll(1, 200).catch(() => []),
+        (canApproveLeave1 || canApproveLeave2) && attApi.getLeaveRequests ? attApi.getLeaveRequests().catch(() => []) : Promise.resolve([]),
+        canApproveAdj && attApi.getAdjustments ? attApi.getAdjustments().catch(() => []) : Promise.resolve([]),
+        (api.purchaseRequests.getAll as any)(1, 200).catch(() => []),
       ]);
       setLeaves(Array.isArray(lv) ? lv : []);
       setAdjustments(Array.isArray(adj) ? adj : []);
@@ -231,10 +232,10 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
           : (st === 'PENDING' || st === 'CHỜ DUYỆT') && !canApproveLeave2
           ? 'STEP1_APPROVED'
           : 'APPROVED';
-        await api.attendance.updateLeaveRequest(l.id, { status: nextStatus, reviewedBy: actorName, reviewedAt: nowIso } as any);
+        await (api.attendance as any).updateLeaveRequest?.(l.id, { status: nextStatus, reviewedBy: actorName, reviewedAt: nowIso });
       } else if (item.category === 'ADJUSTMENT') {
         const a = item.raw;
-        await api.attendance.updateAdjustment(a.id, { status: approve ? 'APPROVED' : 'REJECTED', reviewedBy: actorName, reviewedAt: nowIso } as any);
+        await (api.attendance as any).updateAdjustment?.(a.id, { status: approve ? 'APPROVED' : 'REJECTED', reviewedBy: actorName, reviewedAt: nowIso });
       } else if (item.category === 'PURCHASE') {
         const pr = item.raw;
         const nextStatus = !approve
@@ -266,7 +267,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Trung tâm Phê duyệt" maxWidth="5xl">
+    <Modal isOpen={isOpen} onClose={onClose} title="Trung tâm Phê duyệt" size="2xl">
       <div className="space-y-3">
         {/* Tabs chính + Bộ lọc loại */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
