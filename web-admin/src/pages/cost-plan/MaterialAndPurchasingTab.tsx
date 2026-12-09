@@ -1229,7 +1229,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
           const { useRealtimeStore } = await import('../../services/realtimeStore');
           const store = useRealtimeStore.getState();
 
-          // Nhập vào Kho dự án + ghi giao dịch Nhập kho
+          // Nhập vào Kho dự án + ghi giao dịch Nhập kho (Tổng kho sẽ tự hiển thị theo dự án)
           try {
             const projMat = await store.addMaterial({
               ...basePayload,
@@ -1249,26 +1249,6 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
               notes: [item.specs, item.note, `Nhập từ YCMH: ${req.code}`].filter(Boolean).join(' | '),
             } as any);
           } catch (err) { console.error('Project warehouse import error:', err); }
-          // Nhập vào Kho chung (COMPANY) + ghi giao dịch Nhập kho
-          try {
-            const compMat = await store.addMaterial({
-              ...basePayload,
-              code: `KC-${req.code}-${uniq}`,
-              projectCode: 'COMPANY',
-              projectName: 'Kho Tổng (Kho Công Ty)',
-            } as any);
-            await store.addInventoryTransaction({
-              materialId: (compMat as any)?.id || '',
-              materialCode: `KC-${req.code}-${uniq}`,
-              materialName: item.name,
-              type: 'IMPORT',
-              quantity: qty,
-              unit: item.unit || 'Cái',
-              date: receiptData.receivedDate,
-              companyId,
-              notes: [item.specs, item.note, `Nhập từ YCMH: ${req.code}`].filter(Boolean).join(' | '),
-            } as any);
-          } catch (err) { console.error('Company warehouse import error:', err); }
         }
       }
 
@@ -2833,15 +2813,27 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                           />
                         ) : (
                           <div className="flex items-center justify-center gap-1">
-                            {subTab === 'TECH' && isPurchasingMode && (
-                              <input
-                                type="checkbox"
-                                checked={selectedIds.has(plan.id)}
-                                onChange={(e) => { e.stopPropagation(); toggleSelectRow(plan.id); }}
-                                className="w-3.5 h-3.5 rounded border-slate-300 text-primary cursor-pointer flex-shrink-0"
-                                title="Tích chọn để yêu cầu mua hàng"
-                              />
-                            )}
+                            {subTab === 'TECH' && isPurchasingMode && (() => {
+                              const linkedPR = getLinkedPurchaseRequestInfo(plan);
+                              const curStatus = linkedPR ? linkedPR.itemStatus : (pRecord?.purchaseStatus || '');
+                              const isLockedForPurchase = Boolean(
+                                linkedPR ||
+                                curStatus === 'Đã có hàng' ||
+                                curStatus === 'Đang đặt hàng' ||
+                                curStatus === 'Đang giao hàng' ||
+                                curStatus === 'Đang xem xét'
+                              );
+                              return (
+                                <input
+                                  type="checkbox"
+                                  disabled={isLockedForPurchase}
+                                  checked={!isLockedForPurchase && selectedIds.has(plan.id)}
+                                  onChange={(e) => { e.stopPropagation(); if (!isLockedForPurchase) toggleSelectRow(plan.id); }}
+                                  className={`w-3.5 h-3.5 rounded border-slate-300 text-primary flex-shrink-0 ${isLockedForPurchase ? 'opacity-35 cursor-not-allowed' : 'cursor-pointer'}`}
+                                  title={isLockedForPurchase ? `Đã ở trạng thái "${curStatus}", không thể tích chọn mua thêm` : 'Tích chọn để yêu cầu mua hàng'}
+                                />
+                              );
+                            })()}
                             <span onClick={() => startEditing(plan.id, 'stt', plan.stt)} className="cursor-pointer hover:bg-slate-200/50 px-0.5 py-0 rounded flex-1 whitespace-nowrap tracking-tighter text-center" title={String(depth > 0 ? plan.computedStt : plan.stt)}>{depth > 0 ? plan.computedStt : plan.stt}</span>
                           </div>
                         )}
