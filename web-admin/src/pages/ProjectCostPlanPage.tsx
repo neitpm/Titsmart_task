@@ -3237,6 +3237,7 @@ export const ProjectCostPlanPage: React.FC = () => {
               )}
             </div>
           </div>
+          </div>
 
           {/* KHỐI TỔNG QUAN TỒN QUỸ & TỔNG CHI PHÍ (Desktop Only) */}
             <div className="hidden md:block shrink-0 w-full overflow-x-auto border-b border-slate-200 bg-slate-50/50">
