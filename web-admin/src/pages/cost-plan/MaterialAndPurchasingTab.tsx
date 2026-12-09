@@ -2798,10 +2798,8 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                         ) : (
                           <div className="flex items-center justify-center gap-1">
                             {subTab === 'TECH' && isPurchasingMode && (() => {
-                              const linkedPR = getLinkedPurchaseRequestInfo(plan);
-                              const curStatus = linkedPR ? linkedPR.itemStatus : (pRecord?.purchaseStatus || '');
+                              const curStatus = (pRecord as any)?.purchaseStatus || '';
                               const isLockedForPurchase = Boolean(
-                                linkedPR ||
                                 curStatus === 'Đã có hàng' ||
                                 curStatus === 'Đang đặt hàng' ||
                                 curStatus === 'Đang giao hàng' ||
