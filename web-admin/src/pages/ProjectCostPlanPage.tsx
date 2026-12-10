@@ -3043,7 +3043,10 @@ export const ProjectCostPlanPage: React.FC = () => {
                     <span className="material-symbols-outlined text-[14px]">expand_more</span>
                   </button>
                   {showExpenseActionMenu && (
-                    <div className="absolute right-0 top-full mt-1.5 z-[99999] w-52 rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl animate-in fade-in zoom-in duration-100 no-drag-region electron-no-drag">
+                    <div
+                      onMouseDown={(e) => e.stopPropagation()}
+                      className="absolute right-0 top-full mt-1.5 z-[99999] w-52 rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl animate-in fade-in zoom-in duration-100 no-drag-region electron-no-drag"
+                    >
                       <button
                         type="button"
                         onClick={(e) => {
@@ -3146,7 +3149,10 @@ export const ProjectCostPlanPage: React.FC = () => {
                   <span className="material-symbols-outlined text-xs">expand_more</span>
                 </button>
                 {showExpenseActionMenu && (
-                  <div className="absolute right-0 top-full mt-1 z-[99999] w-52 rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl animate-in fade-in zoom-in duration-100">
+                  <div
+                    onMouseDown={(e) => e.stopPropagation()}
+                    className="absolute right-0 top-full mt-1 z-[99999] w-52 rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl animate-in fade-in zoom-in duration-100"
+                  >
                     <button
                       type="button"
                       onClick={(e) => {
