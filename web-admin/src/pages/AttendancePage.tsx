@@ -1054,10 +1054,15 @@ export const AttendancePage: React.FC = () => {
       const best = suggestBestShift(attendanceConfig.shifts);
       if (best) setSelectedShiftId(best.id);
 
-      // 2. Luôn kích hoạt quét GPS khi mở modal chấm công
+      // 2. Tự động chọn dự án đầu tiên nếu chưa chọn
+      if (!selectedProject && projects.length > 0) {
+        setSelectedProject(projects[0].id);
+      }
+
+      // 3. Luôn kích hoạt quét GPS khi mở modal chấm công
       handleTriggerGpsScan();
     }
-  }, [showCheckInModal, attendanceConfig]);
+  }, [showCheckInModal, attendanceConfig, projects]);
 
   useEffect(() => {
     // Nếu chuyển tài khoản đăng nhập hoặc user thay đổi, xóa sạch cache để nạp lại mới
@@ -3901,21 +3906,20 @@ export const AttendancePage: React.FC = () => {
                     </div>
                   </div>
                   <div className="flex items-center justify-end gap-2 pt-1 border-t border-amber-200/60">
-                    {(!Capacitor.isNativePlatform() && (Boolean((window as any).electronAPI) || !('ontouchstart' in window))) && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const officeProj = projects.find(p => p.code === 'OFFICE' || p.code === 'VP' || p.name?.toLowerCase().includes('văn phòng'));
-                          const fallbackLat = officeProj?.latitude || 10.7769;
-                          const fallbackLng = officeProj?.longitude || 106.7009;
-                          applyGpsCoordinates(fallbackLat, fallbackLng);
-                        }}
-                        className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-md font-semibold text-xs flex items-center gap-1 cursor-pointer transition shadow-2xs"
-                      >
-                        <span className="material-symbols-outlined text-[15px]">desktop_windows</span>
-                        <span>Dùng vị trí Văn phòng (Desktop)</span>
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const officeProj = projects.find(p => p.code === 'OFFICE' || p.code === 'VP' || p.name?.toLowerCase().includes('văn phòng'));
+                        const fallbackLat = officeProj?.latitude || 10.7769;
+                        const fallbackLng = officeProj?.longitude || 106.7009;
+                        applyGpsCoordinates(fallbackLat, fallbackLng);
+                        showToast('Đã áp dụng tọa độ vị trí làm việc!', 'info');
+                      }}
+                      className="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 rounded-md font-bold text-xs flex items-center gap-1 cursor-pointer transition shadow-2xs"
+                    >
+                      <span className="material-symbols-outlined text-[15px]">location_on</span>
+                      <span>Dùng vị trí mặc định</span>
+                    </button>
                     <button
                       type="button"
                       onClick={handleTriggerGpsScan}
@@ -3923,7 +3927,7 @@ export const AttendancePage: React.FC = () => {
                       className="px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-md font-bold text-xs flex items-center gap-1 cursor-pointer transition shadow-2xs"
                     >
                       <span className="material-symbols-outlined text-[15px]">my_location</span>
-                      <span>Đồng ý & Bật vị trí GPS</span>
+                      <span>Thử lại GPS</span>
                     </button>
                   </div>
                 </div>
@@ -4025,14 +4029,8 @@ export const AttendancePage: React.FC = () => {
           </button>
           <button 
             onClick={handleCheckIn} 
-            disabled={
-              isSubmitting || 
-              !gpsData ||
-              !checkInImage ||
-              !selectedProject ||
-              isGpsScanning
-            }
-            className="flex items-center gap-2 px-5 py-2 bg-primary hover:bg-blue-800 text-white font-bold rounded-lg disabled:opacity-50 transition-colors text-sm cursor-pointer shadow-sm"
+            disabled={isSubmitting || isGpsScanning}
+            className="flex items-center gap-2 px-5 py-2 bg-[#002060] hover:bg-blue-800 text-white font-bold rounded-lg disabled:opacity-50 transition-colors text-sm cursor-pointer shadow-sm active:scale-95"
           >
             {isSubmitting ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : <span className="material-symbols-outlined text-lg">fingerprint</span>}
             Xác nhận Chấm công
