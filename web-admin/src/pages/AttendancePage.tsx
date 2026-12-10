@@ -932,7 +932,7 @@ export const AttendancePage: React.FC = () => {
 
         const position = await Geolocation.getCurrentPosition({
           enableHighAccuracy: true,
-          timeout: 20000,
+          timeout: 6000,
           maximumAge: 30000
         });
 
@@ -946,7 +946,7 @@ export const AttendancePage: React.FC = () => {
         try {
           const fallbackPos = await Geolocation.getCurrentPosition({
             enableHighAccuracy: false,
-            timeout: 20000,
+            timeout: 6000,
             maximumAge: 60000
           });
           if (fallbackPos?.coords) {
