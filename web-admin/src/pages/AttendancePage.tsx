@@ -468,6 +468,7 @@ export const AttendancePage: React.FC = () => {
       ))
     );
 
+    if (!l || !user) return false;
     const isDesignatedStep1 = Boolean(l.step1ReviewerId && (user.id === l.step1ReviewerId || user.name === l.step1ReviewerName));
     const isDesignatedStep2 = Boolean(l.step2ReviewerId && (user.id === l.step2ReviewerId || user.name === l.step2ReviewerName));
 

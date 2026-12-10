@@ -527,11 +527,15 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       const label = getRequestStatusLabel(req.status);
 
       req.items.forEach(it => {
-        const isItemReceived = it.currentStatus === 'Đã có hàng';
+        const itemCur = (it as any).currentStatus;
+        const resolvedStatus =
+          itemCur === 'Đã có hàng' || itemCur === 'Đang đặt hàng' || itemCur === 'Đang giao hàng'
+            ? itemCur
+            : computedOrderStatus;
         const info = {
           request: req,
-          itemStatus: isItemReceived ? 'Đã có hàng' : computedOrderStatus,
-          statusLabel: isItemReceived ? 'Đã có hàng' : label,
+          itemStatus: resolvedStatus,
+          statusLabel: resolvedStatus === 'Đã có hàng' ? 'Đã có hàng' : resolvedStatus === 'Đang đặt hàng' ? 'Đã duyệt mua' : label,
         };
         if (it.id) {
           map.set(it.id, info);
@@ -1065,11 +1069,14 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       }
 
       if (addNotification) {
+        const projObj = (useRealtimeStore.getState().projects || []).find(p => p.code === selectedProject || p.id === selectedProject);
+        const projTitle = projObj?.name || selectedProject || 'Dự án';
         await addNotification({
-          title: `Yêu cầu mua hàng mới: ${selectedProject || 'Dự án'}`,
+          title: `Yêu cầu mua hàng mới: ${projTitle}`,
           message: `${user?.name || user?.username} đã lập yêu cầu mua hàng ${created.code} (${targetItems.length} mục vật tư). Cần bạn kiểm tra phê duyệt.`,
           type: 'material_update',
-          link: `/projects/${encodeURIComponent(selectedProject || '')}/cost-plan?tab=TECH&highlight=${encodeURIComponent(created.code)}`,
+          icon: 'shopping_cart',
+          link: `/projects/${encodeURIComponent(projObj?.id || selectedProject || '')}/cost-plan?tab=TECH&highlight=${encodeURIComponent(created.code)}`,
         });
       }
 
@@ -1244,6 +1251,11 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
         if (qty > 0) {
           const uniq = `${item.id?.slice(0, 6) || 'VT'}-${Date.now().toString().slice(-4)}`;
           const companyId = (user as any)?.companyId || (user as any)?.company_id || '00000000-0000-0000-0000-000000000001';
+          const pPlan = data.find(d => d.id === item.id) as any;
+          const pPurch = purchasingData.find(p => p.materialPlanId === item.id) as any;
+          const unitPrice = Number(pPurch?.unitPrice || pPlan?.unitPrice || 0);
+          const totalAmount = qty * unitPrice;
+          const supplierName = pPurch?.supplier || pPlan?.supplier || '';
           const basePayload = {
             name: item.name,
             unit: item.unit || 'Cái',
@@ -1253,6 +1265,8 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
             currentStock: qty,
             status: 'Đã có hàng',
             specs: item.specs || '',
+            unitPrice,
+            supplier: supplierName,
             companyId,
             notes: [item.note, `Từ YCMH: ${req.code}`].filter(Boolean).join(' | '),
           };
@@ -1274,6 +1288,10 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
               type: 'IMPORT',
               quantity: qty,
               unit: item.unit || 'Cái',
+              unitPrice,
+              totalAmount,
+              supplier: supplierName,
+              specs: item.specs || '',
               date: receiptData.receivedDate,
               companyId,
               notes: [item.specs, item.note, `Nhập từ YCMH: ${req.code}`].filter(Boolean).join(' | '),
@@ -1305,8 +1323,34 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
         ? `Đã đặt hàng NCC - Ghi chú: ${confirmData.supplierNote}` 
         : 'Đã hoàn tất đặt hàng với nhà cung cấp';
 
+      // Tạo map khối lượng thực mua và ngày có hàng theo từng item
+      const itemConfirmMap = new Map<string, { selected?: boolean; actualVolume: number; expectedDate?: string; supplierNote?: string; docType?: string; attachmentUrl?: string; attachmentName?: string }>();
+      if (confirmData?.items && confirmData.items.length > 0) {
+        confirmData.items.forEach(ci => {
+          itemConfirmMap.set(ci.id, ci);
+        });
+      }
+
+      const updatedReqItems = (req.items || []).map(it => {
+        const ci = itemConfirmMap.get(it.id);
+        if (ci && ci.selected === false) {
+          return { ...it, currentStatus: (it as any).currentStatus || 'Đang đặt hàng' };
+        }
+        return {
+          ...it,
+          currentStatus: 'Đang giao hàng',
+          actualVolume: ci?.actualVolume ?? it.quantity,
+          expectedDate: ci?.expectedDate || (it as any).expectedDate,
+          supplierNote: ci?.supplierNote || (it as any).supplierNote,
+          docType: ci?.docType || (it as any).docType,
+          attachmentUrl: ci?.attachmentUrl || (it as any).attachmentUrl,
+          attachmentName: ci?.attachmentName || (it as any).attachmentName,
+        };
+      });
+
       const updated = await api.purchaseRequests.update(req.id, {
-        status: 'ORDERED'
+        status: 'ORDERED',
+        items: updatedReqItems,
       }, {
         action: 'Đã đặt hàng với nhà cung cấp',
         actorId: user?.id,
@@ -1316,19 +1360,12 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
         note: updatedAuditNote
       });
 
-      // Tạo map khối lượng thực mua và ngày có hàng theo từng item
-      const itemConfirmMap = new Map<string, { actualVolume: number; expectedDate?: string }>();
-      if (confirmData?.items && confirmData.items.length > 0) {
-        confirmData.items.forEach(ci => {
-          itemConfirmMap.set(ci.id, ci);
-        });
-      }
-
-      // Cập nhật trạng thái vật tư thành "Đã đặt hàng" và đồng bộ KHỐI LƯỢNG THỰC MUA vào tiến độ hàng hóa
+      // Cập nhật trạng thái vật tư thành "Đang giao hàng" và đồng bộ KHỐI LƯỢNG THỰC MUA vào tiến độ hàng hóa
       if (req.items && req.items.length > 0) {
         for (const item of req.items) {
           if (item.id) {
             const confirmedItem = itemConfirmMap.get(item.id);
+            if (confirmedItem && confirmedItem.selected === false) continue;
             const actualVolume = confirmedItem ? confirmedItem.actualVolume : Number(item.quantity || 0);
             const expDate = confirmedItem?.expectedDate || confirmData?.expectedDate || req.neededDate;
 
@@ -2127,7 +2164,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                     </span>
                     <span className="inline">
                       {!isPurchasingMode
-                        ? 'Yêu cầu mua hàng'
+                        ? 'Tạo phiếu mua hàng'
                         : (selectedIds.size > 0 ? `Xác nhận mua hàng (${selectedIds.size})` : 'Chọn mua hàng...')}
                     </span>
                   </button>
@@ -2143,6 +2180,23 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                       title="Hủy chế độ chọn mua hàng"
                     >
                       Hủy
+                    </button>
+                  )}
+
+                  {!isPurchasingMode && (
+                    <button
+                      type="button"
+                      onClick={() => setIsPurchaseRequestListModalOpen(true)}
+                      className="flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-xs shrink-0 whitespace-nowrap cursor-pointer"
+                      title="Quản lý các phiếu mua hàng"
+                    >
+                      <span className="material-symbols-outlined text-[16px] text-primary">receipt_long</span>
+                      <span>Phiếu mua hàng</span>
+                      {purchaseRequests.length > 0 && (
+                        <span className="px-1.5 py-0.2 rounded-full bg-blue-50 text-primary border border-blue-200 text-[10px] font-bold">
+                          {purchaseRequests.length}
+                        </span>
+                      )}
                     </button>
                   )}
                 </div>
@@ -2835,10 +2889,16 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                         ) : (
                           <div className="flex items-center justify-center gap-1">
                             {subTab === 'TECH' && isPurchasingMode && (() => {
-                              const curStatus = (pRecord as any)?.purchaseStatus || '';
+                              const curStatus = (pRecord as any)?.orderedStatus || (pRecord as any)?.orderStatus || (pRecord as any)?.purchaseStatus || '';
+                              const hasActivePR = purchaseRequests.some(
+                                pr => pr.status !== 'REJECTED' && (pr.items || []).some(it => it.id === plan.id)
+                              );
                               const isLockedForPurchase = Boolean(
+                                hasActivePR ||
                                 curStatus === 'Đã có hàng' ||
+                                curStatus === 'Đã đặt hàng' ||
                                 curStatus === 'Đang đặt hàng' ||
+                                curStatus === 'Đang giao' ||
                                 curStatus === 'Đang giao hàng' ||
                                 curStatus === 'Đang xem xét' ||
                                 curStatus === 'Chờ duyệt'

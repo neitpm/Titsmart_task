@@ -42,7 +42,7 @@ export const ConfirmGoodsReceiptModal: React.FC<ConfirmGoodsReceiptModalProps> =
     if (isOpen && request) {
       setItems(
         (request.items || []).map((item) => {
-          const alreadyReceived = item.currentStatus === 'Đã có hàng';
+          const alreadyReceived = item.currentStatus === 'Đã có hàng' || item.currentStatus === 'Đang đặt hàng';
           return {
             id: item.id,
             name: item.name,

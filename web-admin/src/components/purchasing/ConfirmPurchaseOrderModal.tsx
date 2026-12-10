@@ -11,6 +11,7 @@ export interface PurchaseOrderConfirmationData {
   items: {
     id: string;
     name?: string;
+    selected?: boolean;
     actualVolume: number;
     expectedDate?: string;
     supplierNote?: string;
@@ -37,6 +38,15 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
   const [itemExpectedDates, setItemExpectedDates] = useState<Record<string, string>>({});
   const [itemNotes, setItemNotes] = useState<Record<string, string>>({});
   const [itemDocs, setItemDocs] = useState<Record<string, { docType: string; attachmentUrl: string; attachmentName: string }>>({});
+  const [selectedMap, setSelectedMap] = useState<Record<string, boolean>>(() => {
+    const init: Record<string, boolean> = {};
+    (request.items || []).forEach(it => {
+      const st = (it as any).currentStatus || '';
+      const canOrder = st === 'Đang đặt hàng' || (!st && request.status === 'APPROVED');
+      init[it.id] = canOrder;
+    });
+    return init;
+  });
   const [uploadingItemId, setUploadingItemId] = useState<string | null>(null);
   const [volumes, setVolumes] = useState<Record<string, number>>(() => {
     const init: Record<string, number> = {};
@@ -56,6 +66,7 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
         return {
           id: item.id,
           name: item.name,
+          selected: selectedMap[item.id] !== false,
           actualVolume: volumes[item.id] !== undefined ? volumes[item.id] : Number(item.quantity || 1),
           expectedDate: itemExpectedDates[item.id] || defaultExpectedDate,
           supplierNote: (itemNotes[item.id] || '').trim() || undefined,
@@ -118,6 +129,7 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
             <table className="w-full text-xs text-left">
               <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
                 <tr>
+                  <th className="py-2 px-1.5 text-center w-8">Chọn</th>
                   <th className="py-2 px-1.5 text-center w-9">STT</th>
                   <th className="py-2 px-2 min-w-[130px]">Tên vật tư / Thiết bị</th>
                   <th className="py-2 px-1.5 text-center w-11">ĐVT</th>
@@ -137,8 +149,21 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
                   const actualQty = volumes[item.id] !== undefined ? volumes[item.id] : reqQty;
                   const diffFromReq = actualQty - reqQty;
 
+                  const st = (item as any).currentStatus || '';
+                  const canOrder = st === 'Đang đặt hàng' || (!st && request.status === 'APPROVED');
+
                   return (
-                    <tr key={item.id} className="hover:bg-slate-50">
+                    <tr key={item.id} className={canOrder ? 'hover:bg-slate-50' : 'bg-slate-50/60 opacity-50 pointer-events-none select-none'}>
+                      <td className="py-2 px-1.5 text-center">
+                        <input
+                          type="checkbox"
+                          disabled={!canOrder}
+                          checked={canOrder && selectedMap[item.id] !== false}
+                          onChange={(e) => canOrder && setSelectedMap(prev => ({ ...prev, [item.id]: e.target.checked }))}
+                          title={!canOrder ? 'Mục này chưa được kiểm tra/duyệt hoặc đã đặt hàng' : 'Chọn đặt hàng'}
+                          className={`w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 ${canOrder ? 'cursor-pointer' : 'cursor-not-allowed opacity-40'}`}
+                        />
+                      </td>
                       <td className="py-2 px-2.5 text-center font-mono font-bold text-slate-400">{idx + 1}</td>
                       <td className="py-2 px-2.5 font-medium text-slate-800">{item.name}</td>
                       <td className="py-2 px-2.5 text-center font-semibold text-slate-600">{item.unit || '-'}</td>
