@@ -162,6 +162,7 @@ export const AttendancePage: React.FC = () => {
   const canViewAll = isHighestLevelPerson(user) || (user?.permissions || []).includes('VIEW_ALL_ATTENDANCE' as any);
   const [reviewAdj, setReviewAdj] = useState<any>(null);
   const [reviewAdjStep, setReviewAdjStep] = useState<'step1' | 'step2'>('step1');
+  const [deleteAdjId, setDeleteAdjId] = useState<string | null>(null);
   const [overviewDateFrom, setOverviewDateFrom] = useState('');
   const [overviewDateTo, setOverviewDateTo] = useState('');
   const [filterDateFrom, setFilterDateFrom] = useState('');
