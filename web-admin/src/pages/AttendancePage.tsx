@@ -164,6 +164,8 @@ export const AttendancePage: React.FC = () => {
   const [reviewAdjStep, setReviewAdjStep] = useState<'step1' | 'step2'>('step1');
   const [deleteAdjId, setDeleteAdjId] = useState<string | null>(null);
   const [isGpsScanning, setIsGpsScanning] = useState(false);
+  const [gpsData, setGpsData] = useState<any>(null);
+  const [gpsError, setGpsError] = useState<string | null>(null);
   const [overviewDateFrom, setOverviewDateFrom] = useState('');
   const [overviewDateTo, setOverviewDateTo] = useState('');
   const [filterDateFrom, setFilterDateFrom] = useState('');
