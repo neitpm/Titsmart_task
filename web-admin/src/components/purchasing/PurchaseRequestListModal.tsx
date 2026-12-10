@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Modal } from '../common/Modal';
 import { PurchaseRequest, PurchaseRequestStatus } from '../../types';
 import { isHighestLevelPerson } from '../../utils/taskPermission';
+import { api } from '../../services/apiSupabase';
 import { ConfirmPurchaseOrderModal, PurchaseOrderConfirmationData } from './ConfirmPurchaseOrderModal';
 import { ConfirmGoodsReceiptModal, GoodsReceiptConfirmationData } from './ConfirmGoodsReceiptModal';
 
@@ -100,6 +101,26 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
     setProcessingId(orderConfirmingReq.id);
     try {
       await onMarkOrdered(orderConfirmingReq, confirmData);
+      for (const item of confirmData.items) {
+        if (item.attachmentUrl) {
+          try {
+            await (api as any).documentTracks?.create?.({
+              projectCode: orderConfirmingReq.projectCode || '',
+              projectName: orderConfirmingReq.projectName || orderConfirmingReq.projectCode || '',
+              flowType: 'input',
+              direction: 'IN',
+              category: 'Hồ sơ đầu vào',
+              docType: item.docType || 'Đơn đặt hàng (PO)',
+              docName: `${item.docType || 'Hồ sơ'} - ${item.name || orderConfirmingReq.code}${item.attachmentName ? ` (${item.attachmentName})` : ''}`,
+              docNumber: orderConfirmingReq.code,
+              fileUrl: item.attachmentUrl,
+              notes: item.supplierNote || confirmData.supplierNote || `Tự động đồng bộ từ đặt hàng ${orderConfirmingReq.code}`,
+            });
+          } catch (docErr) {
+            console.warn('Không thể đồng bộ hồ sơ đặt hàng sang tab Hồ sơ:', docErr);
+          }
+        }
+      }
       setOrderConfirmingReq(null);
     } catch (err: any) {
       alert(err.message || 'Lỗi khi xác nhận đặt hàng!');
@@ -203,7 +224,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                         {req.neededDate ? formatDate(req.neededDate) : '-'}
                       </td>
                       <td className="py-2 px-2.5 text-center">
-                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${cfg.badge}`}>
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold border whitespace-nowrap ${cfg.badge}`}>
                           <span className="material-symbols-outlined text-[13px]">{cfg.icon}</span>
                           <span>{cfg.label}</span>
                         </span>

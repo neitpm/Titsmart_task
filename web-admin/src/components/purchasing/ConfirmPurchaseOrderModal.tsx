@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Modal } from '../common/Modal';
+import { CustomSelect } from '../common/CustomSelect';
 import { PurchaseRequest, PurchaseRequestItem } from '../../types';
+import { uploadFileToStorage } from '../../utils/fileUploadHelper';
 
 export interface PurchaseOrderConfirmationData {
   requestId: string;
@@ -8,8 +10,13 @@ export interface PurchaseOrderConfirmationData {
   supplierNote?: string;
   items: {
     id: string;
+    name?: string;
     actualVolume: number;
     expectedDate?: string;
+    supplierNote?: string;
+    docType?: string;
+    attachmentUrl?: string;
+    attachmentName?: string;
   }[];
 }
 
@@ -26,10 +33,11 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
   request,
   onConfirm
 }) => {
-  const [expectedDate, setExpectedDate] = useState(() => {
-    return request.neededDate || new Date().toISOString().split('T')[0];
-  });
-  const [supplierNote, setSupplierNote] = useState('');
+  const defaultExpectedDate = request.neededDate || new Date().toISOString().split('T')[0];
+  const [itemExpectedDates, setItemExpectedDates] = useState<Record<string, string>>({});
+  const [itemNotes, setItemNotes] = useState<Record<string, string>>({});
+  const [itemDocs, setItemDocs] = useState<Record<string, { docType: string; attachmentUrl: string; attachmentName: string }>>({});
+  const [uploadingItemId, setUploadingItemId] = useState<string | null>(null);
   const [volumes, setVolumes] = useState<Record<string, number>>(() => {
     const init: Record<string, number> = {};
     (request.items || []).forEach(item => {
@@ -43,16 +51,23 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
     e.preventDefault();
     setSubmitting(true);
     try {
-      const items = (request.items || []).map(item => ({
-        id: item.id,
-        actualVolume: volumes[item.id] !== undefined ? volumes[item.id] : Number(item.quantity || 1),
-        expectedDate
-      }));
+      const items = (request.items || []).map(item => {
+        const doc = itemDocs[item.id];
+        return {
+          id: item.id,
+          name: item.name,
+          actualVolume: volumes[item.id] !== undefined ? volumes[item.id] : Number(item.quantity || 1),
+          expectedDate: itemExpectedDates[item.id] || defaultExpectedDate,
+          supplierNote: (itemNotes[item.id] || '').trim() || undefined,
+          docType: doc?.attachmentUrl ? (doc.docType || 'Đơn đặt hàng (PO)') : undefined,
+          attachmentUrl: doc?.attachmentUrl || undefined,
+          attachmentName: doc?.attachmentName || undefined,
+        };
+      });
 
       await onConfirm({
         requestId: request.id,
-        expectedDate,
-        supplierNote: supplierNote.trim(),
+        expectedDate: defaultExpectedDate,
         items
       });
       onClose();
@@ -68,12 +83,12 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
       isOpen={isOpen}
       onClose={onClose}
       title={`Xác nhận Đặt hàng & Khối lượng thực mua [${request.code}]`}
-      size="xl"
+      size="2xl"
       icon="local_shipping"
     >
-      <form onSubmit={handleSubmit} className="p-4 space-y-4">
+      <form onSubmit={handleSubmit} className="p-3 space-y-2.5">
         {/* Banner thông tin đơn yêu cầu */}
-        <div className="p-3 bg-indigo-50/70 border border-indigo-200 rounded-lg flex flex-wrap items-center justify-between gap-2 text-xs text-indigo-950">
+        <div className="px-2.5 py-1.5 bg-indigo-50/70 border border-indigo-200 rounded-lg flex flex-wrap items-center justify-between gap-2 text-[11px] text-indigo-950">
           <div>
             <span className="text-slate-500 font-semibold">Dự án: </span>
             <span className="font-bold">{request.projectName || request.projectCode}</span>
@@ -103,13 +118,16 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
             <table className="w-full text-xs text-left">
               <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
                 <tr>
-                  <th className="py-2 px-2.5 text-center w-10">STT</th>
-                  <th className="py-2 px-2.5 min-w-[150px]">Tên vật tư / Thiết bị</th>
-                  <th className="py-2 px-2.5 text-center w-14">ĐVT</th>
-                  <th className="py-2 px-2.5 text-right w-24">KL Kế hoạch</th>
-                  <th className="py-2 px-2.5 text-right w-24">KL Đề xuất</th>
-                  <th className="py-2 px-2.5 text-right w-32">KL Mua thực tế *</th>
-                  <th className="py-2 px-2.5 text-center w-24">So với ĐX</th>
+                  <th className="py-2 px-1.5 text-center w-9">STT</th>
+                  <th className="py-2 px-2 min-w-[130px]">Tên vật tư / Thiết bị</th>
+                  <th className="py-2 px-1.5 text-center w-11">ĐVT</th>
+                  <th className="py-2 px-1.5 text-right w-16">KL KH</th>
+                  <th className="py-2 px-1.5 text-right w-16">KL ĐX</th>
+                  <th className="py-2 px-1.5 text-right w-24">KL Mua *</th>
+                  <th className="py-2 px-1.5 text-center w-16">So ĐX</th>
+                  <th className="py-2 px-1.5 w-32">Ngày có hàng</th>
+                  <th className="py-2 px-1.5 min-w-[135px]">NCC / Ghi chú</th>
+                  <th className="py-2 px-1.5 min-w-[185px]">Hồ sơ đính kèm</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -141,7 +159,7 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
                             const val = parseFloat(e.target.value) || 0;
                             setVolumes(prev => ({ ...prev, [item.id]: val }));
                           }}
-                          className="w-24 px-2 py-1 border border-indigo-300 rounded text-right font-mono font-bold text-indigo-900 bg-indigo-50/30 focus:ring-1 focus:ring-indigo-500 outline-none"
+                          className="w-20 px-1.5 py-1 border border-indigo-300 rounded text-right font-mono font-bold text-indigo-900 bg-indigo-50/30 focus:ring-1 focus:ring-indigo-500 outline-none"
                         />
                       </td>
                       <td className="py-2 px-2.5 text-center">
@@ -159,39 +177,84 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
                           </span>
                         )}
                       </td>
+                      <td className="py-2 px-2.5">
+                        <input
+                          type="date"
+                          value={itemExpectedDates[item.id] ?? defaultExpectedDate}
+                          onChange={(e) => setItemExpectedDates(prev => ({ ...prev, [item.id]: e.target.value }))}
+                          className="w-full border border-slate-300 rounded px-1.5 py-1 text-[11px] focus:ring-1 focus:ring-primary outline-none"
+                        />
+                      </td>
+                      <td className="py-2 px-2.5">
+                        <input
+                          type="text"
+                          placeholder="NCC / Số HĐ / Ghi chú..."
+                          value={itemNotes[item.id] || ''}
+                          onChange={(e) => setItemNotes(prev => ({ ...prev, [item.id]: e.target.value }))}
+                          className="w-full border border-slate-300 rounded px-2 py-1 text-[11px] focus:ring-1 focus:ring-primary outline-none"
+                        />
+                      </td>
+                      <td className="py-2 px-2.5">
+                        {(() => {
+                          const doc = itemDocs[item.id] || { docType: 'Đơn đặt hàng (PO)', attachmentUrl: '', attachmentName: '' };
+                          const isUp = uploadingItemId === item.id;
+                          return (
+                            <div className="flex items-center gap-1.5">
+                              <CustomSelect
+                                value={doc.docType}
+                                onChange={(e) => setItemDocs(prev => ({ ...prev, [item.id]: { ...doc, docType: e.target.value } }))}
+                                className="border border-slate-300 rounded px-1.5 py-1 text-[11px] bg-white outline-none focus:ring-1 focus:ring-primary w-[105px]"
+                              >
+                                <option value="Đơn đặt hàng (PO)">PO</option>
+                                <option value="Báo giá NCC">Báo giá</option>
+                                <option value="Hợp đồng mua bán">Hợp đồng</option>
+                                <option value="Hóa đơn GTGT">Hóa đơn</option>
+                                <option value="Chứng chỉ CO/CQ/PCCC">CO/CQ/PCCC</option>
+                              </CustomSelect>
+                              <label className="flex-1 flex items-center gap-1 px-2 py-1 border border-dashed border-slate-300 rounded bg-white hover:bg-blue-50/40 text-[11px] text-slate-700 cursor-pointer min-w-0">
+                                <span className="material-symbols-outlined text-[14px] text-primary shrink-0">upload_file</span>
+                                <span className="truncate">{isUp ? 'Đang tải...' : (doc.attachmentName || 'Chọn file')}</span>
+                                <input
+                                  type="file"
+                                  className="hidden"
+                                  disabled={isUp}
+                                  onChange={async (e) => {
+                                    const file = e.target.files?.[0];
+                                    if (!file) return;
+                                    setUploadingItemId(item.id);
+                                    try {
+                                      const url = await uploadFileToStorage(file, 'purchasing-docs');
+                                      setItemDocs(prev => ({
+                                        ...prev,
+                                        [item.id]: { ...doc, attachmentUrl: url, attachmentName: file.name },
+                                      }));
+                                    } catch (err: any) {
+                                      alert(err?.message || 'Lỗi tải file hồ sơ');
+                                    } finally {
+                                      setUploadingItemId(null);
+                                    }
+                                  }}
+                                />
+                              </label>
+                              {doc.attachmentUrl && (
+                                <button
+                                  type="button"
+                                  onClick={() => setItemDocs(prev => ({ ...prev, [item.id]: { ...doc, attachmentUrl: '', attachmentName: '' } }))}
+                                  className="p-1 text-rose-500 hover:bg-rose-50 rounded cursor-pointer shrink-0"
+                                  title="Xóa file"
+                                >
+                                  <span className="material-symbols-outlined text-[14px]">close</span>
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })()}
+                      </td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
-          </div>
-        </div>
-
-        {/* Thông tin tiến độ giao hàng & Nhà cung cấp */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
-              Ngày dự kiến có hàng / Giao đến công trường
-            </label>
-            <input
-              type="date"
-              value={expectedDate}
-              onChange={(e) => setExpectedDate(e.target.value)}
-              className="w-full border border-slate-300 rounded-lg p-2 text-xs focus:ring-1 focus:ring-primary outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
-              Nhà cung cấp / Số HĐ mua / Ghi chú
-            </label>
-            <input
-              type="text"
-              placeholder="VD: Cty TNHH Thiết bị ABC - HĐ số 12/2026..."
-              value={supplierNote}
-              onChange={(e) => setSupplierNote(e.target.value)}
-              className="w-full border border-slate-300 rounded-lg p-2 text-xs focus:ring-1 focus:ring-primary outline-none"
-            />
           </div>
         </div>
 
@@ -203,7 +266,7 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
             disabled={submitting}
             className="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 cursor-pointer"
           >
-            Hủy bỏ
+            Hủy
           </button>
           <button
             type="submit"
@@ -211,7 +274,7 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
             className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50"
           >
             <span className="material-symbols-outlined text-[16px]">check_circle</span>
-            <span>{submitting ? 'Đang cập nhật...' : 'Xác nhận & Cập nhật Tiến độ hàng hóa'}</span>
+            <span>{submitting ? 'Đang cập nhật...' : 'Xác nhận'}</span>
           </button>
         </div>
       </form>

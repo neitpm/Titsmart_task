@@ -336,6 +336,19 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
             note: approve ? 'Đã duyệt' : 'Từ chối',
           }
         );
+        try {
+          window.dispatchEvent(new CustomEvent('titsmart-purchasing-updated'));
+          supabase.channel(`purchasing-rt-${pr.projectCode || 'all'}`).send({
+            type: 'broadcast',
+            event: 'purchasing_updated',
+            payload: { project: pr.projectCode, ts: Date.now() },
+          });
+          supabase.channel('purchasing-rt-all').send({
+            type: 'broadcast',
+            event: 'purchasing_updated',
+            payload: { project: pr.projectCode, ts: Date.now() },
+          });
+        } catch {}
       } else if (item.category === 'FUND') {
         const fr = item.raw;
         const st = String(fr.status || '');
@@ -385,7 +398,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Trung tâm Phê duyệt" size="xl">
+    <Modal isOpen={isOpen} onClose={onClose} title="Trung tâm Phê duyệt" size="2xl">
       <div className="space-y-3">
         {/* Tabs chính + Bộ lọc loại */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
@@ -502,7 +515,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     <td className="px-2.5 py-2 text-slate-700 whitespace-normal break-words">{item.project}</td>
                     <td className="px-2.5 py-2 text-slate-700 font-medium">{item.requester}</td>
                     <td className="px-2.5 py-2 text-center">
-                      <span className={`px-2 py-0.5 rounded border text-[10px] font-bold ${
+                      <span className={`inline-block whitespace-nowrap px-2 py-0.5 rounded border text-[10px] font-bold ${
                         item.isPending
                           ? 'bg-amber-50 text-amber-700 border-amber-200'
                           : item.statusLabel === 'Từ chối'
@@ -519,17 +532,22 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                             type="button"
                             disabled={processingId === item.id}
                             onClick={() => handleAction(item, true)}
-                            className="px-2 py-1 rounded bg-[#002060] hover:bg-blue-900 text-white font-bold text-[11px] cursor-pointer disabled:opacity-50"
+                            className="px-2 py-1 rounded bg-[#002060] hover:bg-blue-900 text-white font-bold text-[11px] cursor-pointer disabled:opacity-50 whitespace-nowrap"
                           >
-                            Duyệt
+                            {item.statusLabel === 'Chờ kiểm tra'
+                              ? 'Xác nhận KT'
+                              : item.statusLabel === 'Chờ chuyển khoản'
+                              ? 'Xác nhận CK'
+                              : 'Duyệt'}
                           </button>
                           <button
                             type="button"
                             disabled={processingId === item.id}
                             onClick={() => handleAction(item, false)}
-                            className="px-2 py-1 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px] cursor-pointer disabled:opacity-50"
+                            title="Từ chối"
+                            className="p-1 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 flex items-center justify-center cursor-pointer disabled:opacity-50"
                           >
-                            Từ chối
+                            <span className="material-symbols-outlined text-[15px]">close</span>
                           </button>
                         </div>
                       </td>
@@ -590,7 +608,11 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                       onClick={() => handleAction(item, true)}
                       className="flex-1 py-1.5 rounded-lg bg-[#002060] text-white font-bold text-xs shadow-2xs active:scale-95 transition-all cursor-pointer disabled:opacity-50"
                     >
-                      Duyệt ngay
+                      {item.statusLabel === 'Chờ kiểm tra'
+                        ? 'Xác nhận KT'
+                        : item.statusLabel === 'Chờ chuyển khoản'
+                        ? 'Xác nhận CK'
+                        : 'Duyệt ngay'}
                     </button>
                     <button
                       type="button"
@@ -636,6 +658,17 @@ export const ApprovalCenterButton: React.FC = () => {
       try { localStorage.removeItem('titsmart_approval_btn_pos'); } catch {}
     };
     window.addEventListener('resize', onResize);
+
+    // Nếu vị trí lưu cũ bị trùng đè vào vị trí nút Chat, tự động reset về vị trí mặc định
+    if (pos && typeof window !== 'undefined') {
+      const chatX = window.innerWidth - 65;
+      const chatY = window.innerHeight - 110;
+      if (Math.abs(pos.x - chatX) < 55 && Math.abs(pos.y - chatY) < 55) {
+        setPos(null);
+        try { localStorage.removeItem('titsmart_approval_btn_pos'); } catch {}
+      }
+    }
+
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
@@ -649,6 +682,7 @@ export const ApprovalCenterButton: React.FC = () => {
     : null;
 
   const handlePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
     const rect = e.currentTarget.getBoundingClientRect();
     dragRef.current = {
       startX: e.clientX,
@@ -661,7 +695,7 @@ export const ApprovalCenterButton: React.FC = () => {
       if (!dragRef.current) return;
       const dx = ev.clientX - dragRef.current.startX;
       const dy = ev.clientY - dragRef.current.startY;
-      if (Math.abs(dx) > 5 || Math.abs(dy) > 5) dragRef.current.moved = true;
+      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) dragRef.current.moved = true;
       if (dragRef.current.moved) {
         const nextX = Math.max(8, Math.min(window.innerWidth - 56, dragRef.current.origX + dx));
         const nextY = Math.max(8, Math.min(window.innerHeight - 56, dragRef.current.origY + dy));
@@ -684,22 +718,74 @@ export const ApprovalCenterButton: React.FC = () => {
     window.addEventListener('pointerup', onUp);
   };
 
+  const handleTouchStart = (e: React.TouchEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    if (e.touches.length !== 1) return;
+    const touch = e.touches[0];
+    const rect = e.currentTarget.getBoundingClientRect();
+
+    dragRef.current = {
+      startX: touch.clientX,
+      startY: touch.clientY,
+      origX: rect.left,
+      origY: rect.top,
+      moved: false,
+    };
+
+    const handleTouchMove = (ev: TouchEvent) => {
+      if (!dragRef.current || ev.touches.length !== 1) return;
+      const t = ev.touches[0];
+      const dx = t.clientX - dragRef.current.startX;
+      const dy = t.clientY - dragRef.current.startY;
+      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+        dragRef.current.moved = true;
+        if (ev.cancelable) ev.preventDefault();
+      }
+      if (dragRef.current.moved) {
+        const nextX = Math.max(8, Math.min(window.innerWidth - 56, dragRef.current.origX + dx));
+        const nextY = Math.max(8, Math.min(window.innerHeight - 56, dragRef.current.origY + dy));
+        setPos({ x: nextX, y: nextY });
+      }
+    };
+
+    const handleTouchEnd = () => {
+      window.removeEventListener('touchmove', handleTouchMove);
+      window.removeEventListener('touchend', handleTouchEnd);
+      window.removeEventListener('touchcancel', handleTouchEnd);
+      if (dragRef.current?.moved) {
+        setPos((cur) => {
+          if (cur) {
+            try { localStorage.setItem('titsmart_approval_btn_pos', JSON.stringify(cur)); } catch {}
+          }
+          return cur;
+        });
+      }
+    };
+
+    window.addEventListener('touchmove', handleTouchMove, { passive: false });
+    window.addEventListener('touchend', handleTouchEnd);
+    window.addEventListener('touchcancel', handleTouchEnd);
+  };
+
   return (
     <>
       <button
         type="button"
         onPointerDown={handlePointerDown}
-        onClick={() => {
+        onTouchStart={handleTouchStart}
+        onClick={(e) => {
+          e.stopPropagation();
           if (dragRef.current?.moved) return;
           setIsOpen(true);
         }}
-        onDoubleClick={() => {
+        onDoubleClick={(e) => {
+          e.stopPropagation();
           setPos(null);
           try { localStorage.removeItem('titsmart_approval_btn_pos'); } catch {}
         }}
         style={displayPos ? { position: 'fixed', left: `${displayPos.x}px`, top: `${displayPos.y}px` } : undefined}
-        className={`fixed z-[9989] w-11 h-11 sm:w-12 sm:h-12 rounded-full sm:rounded-xl bg-blue-900 text-white shadow-xl flex items-center justify-center hover:bg-blue-800 hover:scale-105 active:scale-95 transition-[background-color,transform] duration-200 cursor-grab active:cursor-grabbing select-none overflow-visible border-2 border-white/20 ${displayPos ? '' : 'bottom-24 right-3 sm:right-5'}`}
-        title="Trung tâm Phê duyệt (giữ chuột để kéo vị trí)"
+        className={`fixed z-[9989] w-11 h-11 sm:w-12 sm:h-12 rounded-full sm:rounded-xl bg-blue-900 text-white shadow-xl flex items-center justify-center hover:bg-blue-800 hover:scale-105 active:scale-95 transition-[background-color,transform] duration-200 cursor-grab active:cursor-grabbing select-none overflow-visible border-2 border-white/20 ${displayPos ? '' : 'bottom-[calc(env(safe-area-inset-bottom,0px)+145px)] sm:bottom-24 right-3 sm:right-5'}`}
+        title="Trung tâm Phê duyệt (Chạm & vuốt để kéo vị trí, nhấp đúp để đặt lại vị trí)"
       >
         <span className="material-symbols-outlined text-[20px] sm:text-[22px] pointer-events-none">fact_check</span>
         {pendingCount > 0 && (
