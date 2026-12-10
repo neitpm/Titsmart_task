@@ -397,11 +397,27 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       .channel(`purchasing-rt-${selectedProject || 'all'}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'purchase_requests' }, () => fetchPurchaseRequests())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'project_purchasing' }, () => fetchPurchaseRequests())
+      .on('broadcast', { event: 'purchasing_updated' }, () => fetchPurchaseRequests())
       .subscribe();
     return () => {
       supabase.removeChannel(channel);
     };
   }, [selectedProject]);
+
+  const broadcastPurchasingUpdate = () => {
+    try {
+      supabase.channel(`purchasing-rt-${selectedProject || 'all'}`).send({
+        type: 'broadcast',
+        event: 'purchasing_updated',
+        payload: { project: selectedProject, ts: Date.now() },
+      });
+      supabase.channel(`materials-rt-${selectedProject || 'all'}`).send({
+        type: 'broadcast',
+        event: 'inventory_updated',
+        payload: { project: selectedProject, ts: Date.now() },
+      });
+    } catch {}
+  };
   const [filterParent, setFilterParent] = useState('all');
   const [filterUnit, setFilterUnit] = useState('all');
   const [filterProgress, setFilterProgress] = useState('all');
@@ -462,7 +478,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
         case 'PENDING_CHECK':
           return 'Đang xem xét';
         case 'CHECKED_WAITING_APPROVAL':
-          return 'Đang đặt hàng';
+          return 'Chờ duyệt';
         case 'APPROVED':
           return 'Đang đặt hàng';
         case 'ORDERED':
@@ -1054,6 +1070,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       }
 
       setPurchaseRequests(prev => [created, ...prev]);
+      broadcastPurchasingUpdate();
       setSelectedIds(new Set());
       setIsPurchasingMode(false);
       showToast(`Đã gửi yêu cầu mua hàng ${created.code} thành công! Đang chờ kiểm tra và phê duyệt.`, 'success');
@@ -1262,6 +1279,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       }
 
       await fetchPurchaseRequests();
+      broadcastPurchasingUpdate();
       try {
         const { useRealtimeStore } = await import('../../services/realtimeStore');
         await Promise.all([
@@ -2659,8 +2677,6 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                   <th style={{ width: 90, borderRight: '1px solid #94a3b8', borderBottom: '1px solid #94a3b8' }} className="bg-slate-50 bg-clip-padding px-1.5 py-1.5 text-center leading-tight">ĐƠN GIÁ BÁN</th>
                   <th style={{ width: 50, borderRight: '1px solid #94a3b8', borderBottom: '1px solid #94a3b8' }} className="bg-slate-50 bg-clip-padding px-1.5 py-1.5 text-center leading-tight">VAT %</th>
                   <th style={{ width: 100, borderRight: '1px solid #94a3b8', borderBottom: '1px solid #94a3b8' }} className="bg-slate-50 bg-clip-padding px-1.5 py-1.5 text-center leading-tight">THÀNH TIỀN BÁN</th>
-                  <th style={{ width: 65, borderRight: '1px solid #94a3b8', borderBottom: '1px solid #94a3b8' }} className="bg-slate-50 bg-clip-padding px-1.5 py-1.5 text-center leading-tight">% TẠM ỨNG</th>
-                  <th style={{ width: 110, borderRight: '1px solid #94a3b8', borderBottom: '1px solid #94a3b8' }} className="bg-slate-50 bg-clip-padding px-1.5 py-1.5 text-center leading-tight">CHI PHÍ (GIÁ VỐN) (đ)</th>
                   <th style={{ width: 140, borderRight: '1px solid #94a3b8', borderBottom: '1px solid #94a3b8' }} className="bg-slate-50 bg-clip-padding px-1.5 py-1.5 text-center leading-tight">NHÀ CUNG CẤP (GIÁ VỐN)</th>
                   <th style={{ width: 120, borderRight: '1px solid #94a3b8', borderBottom: '1px solid #94a3b8' }} className="bg-slate-50 bg-clip-padding px-1.5 py-1.5 text-center leading-tight">ĐÃ THANH TOÁN (GIÁ VỐN) (đ)</th>
                   <th style={{ width: 95, borderRight: '1px solid #94a3b8', borderBottom: '1px solid #94a3b8' }} className="bg-slate-50 bg-clip-padding px-1.5 py-1.5 text-center leading-tight">NGÀY THANH TOÁN</th>
@@ -2812,7 +2828,8 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                 curStatus === 'Đã có hàng' ||
                                 curStatus === 'Đang đặt hàng' ||
                                 curStatus === 'Đang giao hàng' ||
-                                curStatus === 'Đang xem xét'
+                                curStatus === 'Đang xem xét' ||
+                                curStatus === 'Chờ duyệt'
                               );
                               return (
                                 <input
@@ -3147,38 +3164,6 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                   return showNumber(effectiveTotal) || '-';
                                 })()}
                               </td>
-                              {/* % TẠM ỨNG */}
-                              <td className="p-0 align-middle text-center font-mono text-slate-600 border-r border-slate-200 leading-tight">
-                                {editingCell?.id === plan.id && editingCell?.field === 'prepayPercent' && editingCell?.isPurchasing ? (
-                                  <input
-                                    type="number" step="any"
-                                    value={tempValue}
-                                    onChange={(e) => setTempValue(e.target.value)}
-                                    onBlur={() => saveEditing(plan, pRecord)}
-                                    onKeyDown={(e) => { if (e.key === 'Enter') saveEditing(plan, pRecord); if (e.key === 'Escape') setEditingCell(null); }}
-                                    autoFocus
-                                    className="w-full text-center bg-white text-slate-900 font-semibold focus:outline-primary text-xs px-1.5 py-1.5 h-[28px] box-border outline-none border-none rounded"
-                                  />
-                                ) : (
-                                  <span onClick={() => pRecord && startEditing(plan.id, 'prepayPercent', pRecord.prepayPercent, true)} className="cursor-pointer hover:bg-slate-100 flex items-center min-h-[32px] w-full justify-center px-1.5 py-1.5 whitespace-nowrap overflow-hidden text-ellipsis" title={showNumber(pRecord?.prepayPercent)}>{showPercent(pRecord?.prepayPercent)}</span>
-                                )}
-                              </td>
-                              {/* CHI PHÍ (GIÁ VỐN) */}
-                              <td className="p-0 align-middle text-right font-mono text-slate-600 border-r border-slate-200 leading-tight">
-                                {editingCell?.id === plan.id && editingCell?.field === 'prepayAmount' && editingCell?.isPurchasing ? (
-                                  <input
-                                    type="number" step="any"
-                                    value={tempValue}
-                                    onChange={(e) => setTempValue(e.target.value)}
-                                    onBlur={() => saveEditing(plan, pRecord)}
-                                    onKeyDown={(e) => { if (e.key === 'Enter') saveEditing(plan, pRecord); if (e.key === 'Escape') setEditingCell(null); }}
-                                    autoFocus
-                                    className="w-full text-right bg-white text-slate-900 font-semibold focus:outline-primary text-xs px-1.5 py-1.5 h-[28px] box-border outline-none border-none rounded"
-                                  />
-                                ) : (
-                                  <span onClick={() => pRecord && startEditing(plan.id, 'prepayAmount', pRecord.prepayAmount, true)} className="cursor-pointer hover:bg-slate-100 flex items-center min-h-[32px] w-full justify-end px-1.5 py-1.5" title={showNumber(pRecord?.prepayAmount)}>{showNumber(pRecord?.prepayAmount) || '-'}</span>
-                                )}
-                              </td>
                               {/* NHÀ CUNG CẤP (GIÁ VỐN) */}
                               <td className="p-0 align-middle text-center text-xs text-slate-700 border-r border-slate-200 leading-tight">
                                 {editingCell?.id === plan.id && editingCell?.field === 'supplier' && editingCell?.isPurchasing ? (
@@ -3419,8 +3404,6 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                 <td className="border-r border-slate-300 p-1 text-right font-mono font-black text-slate-900 px-1.5">{showNumber(totals.sell) || '0'}</td>
                 <td className="border-r border-slate-300 p-1 text-center">-</td>
                 <td className="border-r border-slate-300 p-1 text-right font-mono font-black text-slate-900 px-1.5">{showNumber(totals.cost) || '0'}</td>
-                <td className="border-r border-slate-300 p-1 text-center">-</td>
-                <td className="border-r border-slate-300 p-1 text-right font-mono font-black text-blue-700 px-1.5">{showNumber(totals.costPaid) || '0'}</td>
                 <td className="border-r border-slate-300 p-1 text-center">-</td>
                 <td className="border-r border-slate-300 p-1 text-center">-</td>
                 <td className="border-r border-slate-300 p-1 text-center">-</td>

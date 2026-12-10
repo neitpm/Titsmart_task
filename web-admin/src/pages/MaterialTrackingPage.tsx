@@ -123,6 +123,7 @@ export const MaterialTrackingPage: React.FC = () => {
       .channel(`materials-rt-${projectId || 'all'}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'inventory_transactions' }, () => fetchMaterials(projectId))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'materials' }, () => fetchMaterials(projectId))
+      .on('broadcast', { event: 'inventory_updated' }, () => fetchMaterials(projectId))
       .subscribe();
     return () => {
       supabase.removeChannel(channel);

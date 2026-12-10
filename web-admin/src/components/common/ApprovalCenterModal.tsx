@@ -305,10 +305,18 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
           : (st === 'PENDING' || st === 'CHỜ DUYỆT') && !canApproveLeave2
           ? 'STEP1_APPROVED'
           : 'APPROVED';
-        await (api as any).leaves?.update?.(l.id, { status: nextStatus, reviewedBy: actorName, reviewedAt: nowIso });
+        await (api as any).leaves?.review?.(l.id, {
+          status: nextStatus,
+          reviewerId: user.id,
+          reviewerName: actorName,
+        });
       } else if (item.category === 'ADJUSTMENT') {
         const a = item.raw;
-        await (api as any).adjustments?.update?.(a.id, { status: approve ? 'APPROVED' : 'REJECTED', reviewedBy: actorName, reviewedAt: nowIso });
+        await (api as any).adjustments?.review?.(a.id, {
+          status: approve ? 'APPROVED' : 'REJECTED',
+          reviewerId: user.id,
+          reviewerName: actorName,
+        });
       } else if (item.category === 'PURCHASE') {
         const pr = item.raw;
         const nextStatus = !approve
