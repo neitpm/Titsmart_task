@@ -160,6 +160,7 @@ export const AttendancePage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [tab, setTab] = useState<'my' | 'all'>('my');
   const canViewAll = isHighestLevelPerson(user) || (user?.permissions || []).includes('VIEW_ALL_ATTENDANCE' as any);
+  const [reviewAdj, setReviewAdj] = useState<any>(null);
   const [overviewDateFrom, setOverviewDateFrom] = useState('');
   const [overviewDateTo, setOverviewDateTo] = useState('');
   const [filterDateFrom, setFilterDateFrom] = useState('');
