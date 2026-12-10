@@ -194,12 +194,12 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
     // 4. Yêu cầu cấp quỹ
     fundRequests.forEach((fr) => {
       const st = String(fr.status || '');
-      const isCheck = st === 'PENDING_CHECK' && (fr.checkerId === user.id || perms.includes('CHECK_FUND_REQUEST' as any) || isHighest);
+      const isCheck = (st === 'PENDING_CHECK' || st === 'PENDING') && (fr.checkerId === user.id || perms.includes('CHECK_FUND_REQUEST' as any) || isHighest);
       const isApprove = st === 'CHECKED_WAITING_APPROVAL' && (fr.approverId === user.id || perms.includes('APPROVE_FUND_REQUEST' as any) || isHighest);
-      const isTransfer = st === 'APPROVED_WAITING_TRANSFER' && (fr.accountantId === user.id || perms.includes('PROCESS_FUND_TRANSFER' as any) || isHighest);
+      const isTransfer = (st === 'APPROVED_WAITING_TRANSFER' || st === 'APPROVED_WAITING_ACCOUNTING' || st === 'ACCOUNTING_PROCESSING') && (fr.accountantId === user.id || perms.includes('PROCESS_FUND_TRANSFER' as any) || isHighest);
       const isPending = isCheck || isApprove || isTransfer;
-      const isDone = (st === 'COMPLETED' || st === 'TRANSFERRED' || st === 'REJECTED') &&
-        (fr.checkerId === user.id || fr.approverId === user.id || fr.accountantId === user.id || isHighest);
+      const isDone = (st === 'COMPLETED' || st === 'TRANSFERRED' || st === 'TRANSFERRED_WAITING_CONFIRMATION' || st === 'REJECTED' || st === 'REJECTED_BY_CHECKER') &&
+        (fr.checkerId === user.id || fr.approverId === user.id || fr.accountantId === user.id || perms.includes('CHECK_FUND_REQUEST' as any) || perms.includes('APPROVE_FUND_REQUEST' as any) || perms.includes('PROCESS_FUND_TRANSFER' as any) || isHighest);
       if (!isPending && !isDone) return;
       const projObj = projects.find((p) => p.code === fr.projectCode);
       const projDisplayName = projObj?.name || fr.projectName || fr.projectCode || '-';
