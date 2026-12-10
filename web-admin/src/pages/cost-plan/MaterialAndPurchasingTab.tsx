@@ -16,6 +16,7 @@ import { PurchaseRequestListModal } from '../../components/purchasing/PurchaseRe
 import { PurchaseOrderConfirmationData } from '../../components/purchasing/ConfirmPurchaseOrderModal';
 import { GoodsReceiptConfirmationData } from '../../components/purchasing/ConfirmGoodsReceiptModal';
 import { api } from '../../services/apiSupabase';
+import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../services/authStore';
 import { PurchaseRequest } from '../../types';
 import { useTableColumnResize } from '../../services/useTableColumnResize';
@@ -392,6 +393,14 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
 
   useEffect(() => {
     fetchPurchaseRequests();
+    const channel = supabase
+      .channel(`purchasing-rt-${selectedProject || 'all'}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'purchase_requests' }, () => fetchPurchaseRequests())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'project_purchasing' }, () => fetchPurchaseRequests())
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [selectedProject]);
   const [filterParent, setFilterParent] = useState('all');
   const [filterUnit, setFilterUnit] = useState('all');

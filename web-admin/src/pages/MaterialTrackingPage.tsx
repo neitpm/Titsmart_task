@@ -5,6 +5,7 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import * as XLSX from 'xlsx';
 import { exportToStyledExcel } from '../utils/excelExportUtils';
 import { useRealtimeStore } from '../services/realtimeStore';
+import { supabase } from '../lib/supabase';
 import { useUIStore } from '../services/uiStore';
 import { Modal } from '../components/common/Modal';
 import { ConfirmModal } from '../components/common/ConfirmModal';
@@ -118,6 +119,14 @@ export const MaterialTrackingPage: React.FC = () => {
   useEffect(() => {
     fetchMaterials(projectId);
     fetchEngineers();
+    const channel = supabase
+      .channel(`materials-rt-${projectId || 'all'}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'inventory_transactions' }, () => fetchMaterials(projectId))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'materials' }, () => fetchMaterials(projectId))
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [projectId, fetchMaterials, fetchEngineers]);
 
   const [toastState, setToastState] = useState({ show: false, message: '', type: 'success' as 'success' | 'info' | 'warning' });

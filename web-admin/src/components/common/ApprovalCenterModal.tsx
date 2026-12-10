@@ -65,6 +65,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
 
   const [activeTab, setActiveTab] = useState<'pending' | 'done'>('pending');
   const [category, setCategory] = useState<ApprovalCategory>('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const [processingId, setProcessingId] = useState<string | null>(null);
 
@@ -275,9 +276,19 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
 
   const displayedItems = useMemo(() => {
     const base = activeTab === 'pending' ? pendingItems : doneItems;
-    if (category === 'ALL') return base;
-    return base.filter((i) => i.category === category);
-  }, [activeTab, pendingItems, doneItems, category]);
+    const byCat = category === 'ALL' ? base : base.filter((i) => i.category === category);
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return byCat;
+    return byCat.filter(
+      (i) =>
+        i.code.toLowerCase().includes(q) ||
+        i.title.toLowerCase().includes(q) ||
+        i.project.toLowerCase().includes(q) ||
+        i.requester.toLowerCase().includes(q) ||
+        i.categoryLabel.toLowerCase().includes(q) ||
+        i.statusLabel.toLowerCase().includes(q)
+    );
+  }, [activeTab, pendingItems, doneItems, category, searchQuery]);
 
   const handleAction = async (item: ApprovalItem, approve: boolean) => {
     if (!user) return;
@@ -392,6 +403,26 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-1 text-[11px]">
+            <div className="relative mr-1">
+              <span className="material-symbols-outlined text-[14px] text-slate-400 absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Tìm mã, nội dung, dự án, người gửi..."
+                className="h-7 pl-7 pr-6 w-48 sm:w-56 rounded border border-slate-200 bg-white text-[11px] text-slate-700 placeholder:text-slate-400 focus:outline-none focus:border-blue-400"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                  title="Xóa tìm kiếm"
+                >
+                  <span className="material-symbols-outlined text-[13px]">close</span>
+                </button>
+              )}
+            </div>
             {(
               [
                 { key: 'ALL', label: 'Tất cả' },
