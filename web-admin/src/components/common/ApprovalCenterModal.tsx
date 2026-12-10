@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Modal } from './Modal';
 import { api } from '../../services/apiSupabase';
+import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../services/authStore';
 import { useRealtimeStore } from '../../services/realtimeStore';
 import { getUserRankLevel, isTechnicalAdminUser } from '../../utils/taskPermission';
@@ -92,12 +93,13 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
     if (!user) return;
     setLoading(true);
     try {
-      const attApi = api.attendance as any;
+      const leavesApi = (api as any).leaves;
+      const adjApi = (api as any).adjustments;
       const fundApi = (api as any).fundRequests;
       const payApi = (api as any).paymentRequests;
       const [lv, adj, pr, fr, py] = await Promise.all([
-        (canApproveLeave1 || canApproveLeave2) && attApi.getLeaveRequests ? attApi.getLeaveRequests().catch(() => []) : Promise.resolve([]),
-        canApproveAdj && attApi.getAdjustments ? attApi.getAdjustments().catch(() => []) : Promise.resolve([]),
+        (canApproveLeave1 || canApproveLeave2) && leavesApi?.getAll ? leavesApi.getAll().catch(() => []) : Promise.resolve([]),
+        canApproveAdj && adjApi?.getAll ? adjApi.getAll().catch(() => []) : Promise.resolve([]),
         (api.purchaseRequests.getAll as any)(1, 200).catch(() => []),
         fundApi?.getAll ? fundApi.getAll(1, 200).catch(() => []) : Promise.resolve([]),
         payApi?.getAll ? payApi.getAll(1, 200).catch(() => []) : Promise.resolve([]),
@@ -117,6 +119,23 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       loadAll();
     }
   }, [isOpen]);
+
+  // Realtime đồng bộ tự động khi có thay đổi từ các bảng phê duyệt
+  useEffect(() => {
+    if (!user) return;
+    loadAll();
+    const channel = supabase
+      .channel(`approval-center-rt-${user.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'purchase_requests' }, () => loadAll())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'fund_requests' }, () => loadAll())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'payment_requests' }, () => loadAll())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'leave_requests' }, () => loadAll())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'attendance_adjustments' }, () => loadAll())
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user?.id]);
 
   const items: ApprovalItem[] = useMemo(() => {
     if (!user) return [];
@@ -275,10 +294,10 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
           : (st === 'PENDING' || st === 'CHỜ DUYỆT') && !canApproveLeave2
           ? 'STEP1_APPROVED'
           : 'APPROVED';
-        await (api.attendance as any).updateLeaveRequest?.(l.id, { status: nextStatus, reviewedBy: actorName, reviewedAt: nowIso });
+        await (api as any).leaves?.update?.(l.id, { status: nextStatus, reviewedBy: actorName, reviewedAt: nowIso });
       } else if (item.category === 'ADJUSTMENT') {
         const a = item.raw;
-        await (api.attendance as any).updateAdjustment?.(a.id, { status: approve ? 'APPROVED' : 'REJECTED', reviewedBy: actorName, reviewedAt: nowIso });
+        await (api as any).adjustments?.update?.(a.id, { status: approve ? 'APPROVED' : 'REJECTED', reviewedBy: actorName, reviewedAt: nowIso });
       } else if (item.category === 'PURCHASE') {
         const pr = item.raw;
         const nextStatus = !approve
