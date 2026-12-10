@@ -166,6 +166,7 @@ export const AttendancePage: React.FC = () => {
   const [isGpsScanning, setIsGpsScanning] = useState(false);
   const [gpsData, setGpsData] = useState<any>(null);
   const [gpsError, setGpsError] = useState<string | null>(null);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
   const [overviewDateFrom, setOverviewDateFrom] = useState('');
   const [overviewDateTo, setOverviewDateTo] = useState('');
   const [filterDateFrom, setFilterDateFrom] = useState('');
