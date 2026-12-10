@@ -1561,8 +1561,8 @@ export const ProjectCostPlanPage: React.FC = () => {
   // Đồng bộ tab từ URL searchParams nếu có thay đổi
   useEffect(() => {
     const tabParam = searchParams.get('tab');
-    if (tabParam && ['TECH', 'DOCS', 'FINANCE', 'EXPENSE', 'PAYMENT_REQUEST', 'PROFIT', 'FINANCIAL_PERFORMANCE'].includes(tabParam)) {
-      setActiveTab(tabParam === 'FINANCIAL_PERFORMANCE' ? 'PROFIT' : tabParam);
+    if (tabParam && ['OVERVIEW', 'TECH', 'ORDER', 'DOCS', 'FINANCE', 'EXPENSE', 'PAYMENT_REQUEST', 'PROFIT', 'FINANCIAL_PERFORMANCE'].includes(tabParam)) {
+      setActiveTab(tabParam === 'FINANCIAL_PERFORMANCE' ? 'PROFIT' : (tabParam === 'ORDER' ? 'TECH' : tabParam));
     } else if (!tabParam) {
       setActiveTab('TECH');
     }

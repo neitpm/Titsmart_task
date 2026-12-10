@@ -201,6 +201,11 @@ function blobToBase64(blob: Blob): Promise<string> {
   });
 }
 
+export async function uploadFileToStorage(file: File, folder = 'attachments'): Promise<string> {
+  const res = await uploadAttachment(file, folder);
+  return res.url;
+}
+
 /**
  * Phân tích chuỗi invoiceUrl (có thể là URL đơn, mảng JSON stringified, hoặc phân cách bằng dấu phẩy)
  * thành mảng danh sách URL chuẩn.

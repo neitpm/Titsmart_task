@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Modal } from '../common/Modal';
 import { CustomSelect } from '../common/CustomSelect';
 import { PurchaseRequest, PurchaseRequestItem } from '../../types';
-import { uploadFileToStorage } from '../../utils/fileUploadHelper';
+import { uploadAttachment } from '../../utils/fileUploadHelper';
 
 export interface PurchaseOrderConfirmationData {
   requestId: string;
@@ -223,7 +223,8 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
                                     if (!file) return;
                                     setUploadingItemId(item.id);
                                     try {
-                                      const url = await uploadFileToStorage(file, 'purchasing-docs');
+                                      const res = await uploadAttachment(file, 'purchasing-docs');
+                                      const url = res.url;
                                       setItemDocs(prev => ({
                                         ...prev,
                                         [item.id]: { ...doc, attachmentUrl: url, attachmentName: file.name },

@@ -147,46 +147,7 @@ export const AttendancePage: React.FC = () => {
   const lastHandledNotifIdRef = useRef<string | null>(null);
   const latestNotif = notifications[0];
 
-  // Tự động đồng bộ và nạp lại đơn từ tức thì khi nhận được thông báo liên quan đến nghỉ phép / chấm công
-  useEffect(() => {
-    if (!latestNotif || latestNotif.id === lastHandledNotifIdRef.current) return;
-    lastHandledNotifIdRef.current = latestNotif.id;
-
-    const type = String(latestNotif.type || '').toLowerCase();
-    const title = String(latestNotif.title || '').toLowerCase();
-    const link = String(latestNotif.link || '').toLowerCase();
-
-    if (type.includes('leave') || title.includes('nghỉ phép') || link.includes('tab=leave')) {
-      fetchLeaves(false);
-    }
-    if (type.includes('adj') || title.includes('chấm công') || link.includes('adjustment')) {
-      fetchAdjustments();
-      fetchLogs(false);
-    }
-  }, [latestNotif]);
   const isAdmin = user?.role === 'admin' || user?.role === 'Quản trị viên' || user?.role === 'pm';
-
-  // Cho phép người có quyền cao nhất (Cấp 1 / Admin), Kế toán hoặc người được cấp quyền xem/quản lý chấm công
-  const canViewAll = React.useMemo(() => {
-    if (!user) return false;
-    const roleStr = String(user.role || '').toLowerCase();
-    const titleStr = String((user as any).title || '').toLowerCase();
-    const perms = Array.isArray(user.permissions) ? user.permissions : [];
-    const isAccountant =
-      roleStr.includes('kế toán') ||
-      titleStr.includes('kế toán') ||
-      roleStr.includes('accountant') ||
-      titleStr.includes('accountant');
-
-    return (
-      isAdmin ||
-      getUserRankLevel(user) === 1 ||
-      isTechnicalAdminUser(user) ||
-      isAccountant ||
-      perms.includes('VIEW_ALL_ATTENDANCE' as any) ||
-      perms.includes('MANAGE_ATTENDANCE' as any)
-    );
-  }, [user, isAdmin]);
 
   const [mainTab, setMainTab] = useState<'overview' | 'attendance' | 'leave' | 'adjustment' | 'payroll'>('attendance');
   const [attendanceSubTab, setAttendanceSubTab] = useState<'timesheet' | 'logs'>('timesheet');
@@ -208,38 +169,10 @@ export const AttendancePage: React.FC = () => {
   const [checkInImage, setCheckInImage] = useState<string | null>(null);
   const [viewImage, setViewImage] = useState<string | null>(null);
   const [showCheckInModal, setShowCheckInModal] = useState(false);
-  
+
   // Cấu hình hình thức chấm công (Admin Setup)
   const [attendanceConfig, setAttendanceConfig] = useState<AttendanceConfig>(DEFAULT_ATTENDANCE_CONFIG);
   const [showConfigModal, setShowConfigModal] = useState(false);
-
-  // Chế độ xem theo chuẩn appViewMode chung và toolbar
-  const appViewMode = useUIStore(s => s.appViewMode);
-  const setAppViewMode = useUIStore(s => s.setAppViewMode);
-  const supportedAttendanceModes: AppViewMode[] = ['grid', 'compact_grid', 'table', 'table_detailed', 'kanban'];
-  const viewMode = resolveViewMode(appViewMode, supportedAttendanceModes);
-
-  // State chấm công theo ca
-  const [selectedShiftId, setSelectedShiftId] = useState<string>('');
-
-  // State hình thức / địa điểm làm việc (văn phòng / công trình / công tác)
-  const [workLocationType, setWorkLocationType] = useState<WorkLocationType>('office');
-
-  // State chấm công định vị GPS
-  const [gpsData, setGpsData] = useState<{
-    lat: number;
-    lng: number;
-    distanceMeters: number;
-    locationName: string;
-    isWithinRadius: boolean;
-  } | null>(null);
-  const [isGpsScanning, setIsGpsScanning] = useState(false);
-  const [gpsError, setGpsError] = useState<string | null>(null);
-  const [deleteId, setDeleteId] = useState<string | null>(null);
-  const [deleteLeaveId, setDeleteLeaveId] = useState<string | null>(null);
-  const [showExportMenu, setShowExportMenu] = useState(false);
-  const [showLeaveExportMenu, setShowLeaveExportMenu] = useState(false);
-  const [showAdjExportMenu, setShowAdjExportMenu] = useState(false);
 
   // State cho Xin nghỉ phép (khởi tạo từ cache)
   const [leaves, setLeaves] = useState<LeaveRequest[]>(cachedLeaves);
@@ -278,11 +211,160 @@ export const AttendancePage: React.FC = () => {
   const [adjStep1ReviewerId, setAdjStep1ReviewerId] = useState('');
   const [adjStep2ReviewerId, setAdjStep2ReviewerId] = useState('');
   const [adjFollowerIds, setAdjFollowerIds] = useState<string[]>([]);
-  const [reviewAdj, setReviewAdj] = useState<AttendanceAdjustmentRequest | null>(null);
-  const [reviewAdjStep, setReviewAdjStep] = useState<1 | 2>(1);
-  const [reviewAdjNote, setReviewAdjNote] = useState('');
-  const [deleteAdjId, setDeleteAdjId] = useState<string | null>(null);
 
+  const fetchLogs = async (forceShowSpinner = false) => {
+    if (forceShowSpinner || (!hasFetchedAttendanceData && cachedLogs.length === 0)) {
+      setLoading(true);
+    }
+    try {
+      if (cachedLogs.length === 0) {
+        const local = localStorage.getItem('titsmart_attendance_logs');
+        if (local) {
+          try {
+            const parsed = JSON.parse(local);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              cachedLogs = parsed;
+              setLogs(parsed);
+            }
+          } catch {}
+        }
+      }
+
+      const data = await api.attendance.getAll();
+      if (Array.isArray(data)) {
+        cachedLogs = data;
+        setLogs(data);
+        try {
+          localStorage.setItem('titsmart_attendance_logs', JSON.stringify(data.slice(0, 100)));
+        } catch {}
+      }
+    } catch (e) {
+      console.error('Failed to fetch attendance logs', e);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchLeaves = async (forceShowSpinner = false) => {
+    if (forceShowSpinner || (!hasFetchedAttendanceData && cachedLeaves.length === 0)) {
+      setLeavesLoading(true);
+    }
+    try {
+      if (cachedLeaves.length === 0) {
+        const local = localStorage.getItem('titsmart_leave_requests');
+        if (local) {
+          try {
+            const parsed = JSON.parse(local);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              cachedLeaves = parsed;
+              setLeaves(parsed);
+            }
+          } catch {}
+        }
+      }
+
+      const data = await api.leaves.getAll();
+      if (Array.isArray(data)) {
+        cachedLeaves = data;
+        setLeaves(data);
+        try {
+          localStorage.setItem('titsmart_leave_requests', JSON.stringify(data.slice(0, 100)));
+        } catch {}
+      }
+      hasFetchedAttendanceData = true;
+    } catch (e) {
+      console.error('Failed to fetch leave requests', e);
+    } finally {
+      setLeavesLoading(false);
+    }
+  };
+
+  const fetchAdjustments = async () => {
+    try {
+      const raw = localStorage.getItem('titsmart_attendance_adjustments');
+      let localList: AttendanceAdjustmentRequest[] = [];
+      if (raw) {
+        try {
+          localList = JSON.parse(raw);
+          if (localList.length > 0 && adjustments.length === 0) {
+            setAdjustments(localList);
+            cachedAdjustments = localList;
+          }
+        } catch { /* ignore */ }
+      }
+
+      const remote = await api.adjustments.getAll();
+      if (remote && remote.length > 0) {
+        cachedAdjustments = remote;
+        setAdjustments(remote);
+        localStorage.setItem('titsmart_attendance_adjustments', JSON.stringify(remote));
+      } else if (localList.length > 0) {
+        for (const item of localList) {
+          try {
+            await api.adjustments.create(item);
+          } catch (mErr) {
+            console.warn('[Adjustments] Migration failed for item:', item, mErr);
+          }
+        }
+        const synced = await api.adjustments.getAll();
+        if (synced && synced.length > 0) {
+          cachedAdjustments = synced;
+          setAdjustments(synced);
+          localStorage.setItem('titsmart_attendance_adjustments', JSON.stringify(synced));
+        }
+      } else {
+        cachedAdjustments = [];
+        setAdjustments([]);
+        localStorage.setItem('titsmart_attendance_adjustments', JSON.stringify([]));
+      }
+    } catch (e) {
+      console.error('Failed to fetch adjustments', e);
+    }
+  };
+
+  const saveAdjustments = (data: AttendanceAdjustmentRequest[]) => {
+    cachedAdjustments = data;
+    setAdjustments(data);
+    localStorage.setItem('titsmart_attendance_adjustments', JSON.stringify(data));
+  };
+
+  const fetchAttendanceConfig = async () => {
+    try {
+      const cfg = await api.attendance.getConfig();
+      setAttendanceConfig(cfg);
+    } catch (e) {
+      console.warn('[AttendanceConfig] Lỗi tải cấu hình:', e);
+    }
+  };
+
+  const handleSaveAttendanceConfig = async (newConfig: AttendanceConfig) => {
+    try {
+      const saved = await api.attendance.saveConfig(newConfig, user?.name || user?.username || 'Admin');
+      setAttendanceConfig(saved);
+      setShowConfigModal(false);
+      triggerToast('Đã lưu cấu hình hình thức chấm công!', 'success');
+    } catch (err: any) {
+      triggerToast(err?.message || 'Lỗi khi lưu cấu hình', 'error');
+    }
+  };
+
+  // Tự động đồng bộ và nạp lại đơn từ tức thì khi nhận được thông báo liên quan đến nghỉ phép / chấm công
+  useEffect(() => {
+    if (!latestNotif || latestNotif.id === lastHandledNotifIdRef.current) return;
+    lastHandledNotifIdRef.current = latestNotif.id;
+
+    const type = String(latestNotif.type || '').toLowerCase();
+    const title = String(latestNotif.title || '').toLowerCase();
+    const link = String(latestNotif.link || '').toLowerCase();
+
+    if (type.includes('leave') || title.includes('nghỉ phép') || link.includes('tab=leave')) {
+      fetchLeaves(false);
+    }
+    if (type.includes('adj') || title.includes('chấm công') || link.includes('adjustment')) {
+      fetchAdjustments();
+      fetchLogs(false);
+    }
+  }, [latestNotif]);
   // Column widths for Attendance Logs Table
   const defaultAttendanceColWidths = React.useMemo(() => ({
     col_user: 160,
@@ -730,146 +812,6 @@ export const AttendancePage: React.FC = () => {
     }
     return list;
   }, [adjustments, tab, user, adjSearchQuery, adjFilterDateFrom, adjFilterDateTo, adjTypeFilter, canViewAll]);
-
-  const fetchLogs = async (forceShowSpinner = false) => {
-    if (forceShowSpinner || (!hasFetchedAttendanceData && cachedLogs.length === 0)) {
-      setLoading(true);
-    }
-    try {
-      // 1. Đọc cache localStorage nếu có để phản hồi tức thì
-      if (cachedLogs.length === 0) {
-        const local = localStorage.getItem('titsmart_attendance_logs');
-        if (local) {
-          try {
-            const parsed = JSON.parse(local);
-            if (Array.isArray(parsed) && parsed.length > 0) {
-              cachedLogs = parsed;
-              setLogs(parsed);
-            }
-          } catch {}
-        }
-      }
-
-      const data = await api.attendance.getAll();
-      if (Array.isArray(data)) {
-        cachedLogs = data;
-        setLogs(data);
-        try {
-          localStorage.setItem('titsmart_attendance_logs', JSON.stringify(data.slice(0, 100)));
-        } catch {}
-      }
-    } catch (e) {
-      console.error('Failed to fetch attendance logs', e);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchLeaves = async (forceShowSpinner = false) => {
-    if (forceShowSpinner || (!hasFetchedAttendanceData && cachedLeaves.length === 0)) {
-      setLeavesLoading(true);
-    }
-    try {
-      if (cachedLeaves.length === 0) {
-        const local = localStorage.getItem('titsmart_leave_requests');
-        if (local) {
-          try {
-            const parsed = JSON.parse(local);
-            if (Array.isArray(parsed) && parsed.length > 0) {
-              cachedLeaves = parsed;
-              setLeaves(parsed);
-            }
-          } catch {}
-        }
-      }
-
-      const data = await api.leaves.getAll();
-      if (Array.isArray(data)) {
-        cachedLeaves = data;
-        setLeaves(data);
-        try {
-          localStorage.setItem('titsmart_leave_requests', JSON.stringify(data.slice(0, 100)));
-        } catch {}
-      }
-      hasFetchedAttendanceData = true;
-    } catch (e) {
-      console.error('Failed to fetch leave requests', e);
-    } finally {
-      setLeavesLoading(false);
-    }
-  };
-
-  const fetchAdjustments = async () => {
-    try {
-      // 1. Lấy cache tạm thời để UI phản hồi tức thì
-      const raw = localStorage.getItem('titsmart_attendance_adjustments');
-      let localList: AttendanceAdjustmentRequest[] = [];
-      if (raw) {
-        try {
-          localList = JSON.parse(raw);
-          if (localList.length > 0 && adjustments.length === 0) {
-            setAdjustments(localList);
-            cachedAdjustments = localList;
-          }
-        } catch { /* ignore */ }
-      }
-
-      // 2. Fetch từ Supabase (Cloud) để đồng bộ trên mọi thiết bị (Desktop + Mobile)
-      const remote = await api.adjustments.getAll();
-      if (remote && remote.length > 0) {
-        cachedAdjustments = remote;
-        setAdjustments(remote);
-        localStorage.setItem('titsmart_attendance_adjustments', JSON.stringify(remote));
-      } else if (localList.length > 0) {
-        // Migration: Nếu Supabase chưa có nhưng máy Desktop có sẵn dữ liệu cũ, đồng bộ lên Supabase
-        for (const item of localList) {
-          try {
-            await api.adjustments.create(item);
-          } catch (mErr) {
-            console.warn('[Adjustments] Migration failed for item:', item, mErr);
-          }
-        }
-        const synced = await api.adjustments.getAll();
-        if (synced && synced.length > 0) {
-          cachedAdjustments = synced;
-          setAdjustments(synced);
-          localStorage.setItem('titsmart_attendance_adjustments', JSON.stringify(synced));
-        }
-      } else {
-        cachedAdjustments = [];
-        setAdjustments([]);
-        localStorage.setItem('titsmart_attendance_adjustments', JSON.stringify([]));
-      }
-    } catch (e) {
-      console.error('Failed to fetch adjustments', e);
-    }
-  };
-
-  const saveAdjustments = (data: AttendanceAdjustmentRequest[]) => {
-    cachedAdjustments = data;
-    setAdjustments(data);
-    localStorage.setItem('titsmart_attendance_adjustments', JSON.stringify(data));
-  };
-
-  const fetchAttendanceConfig = async () => {
-    try {
-      const cfg = await api.attendance.getConfig();
-      setAttendanceConfig(cfg);
-    } catch (e) {
-      console.warn('[AttendanceConfig] Lỗi tải cấu hình:', e);
-    }
-  };
-
-  const handleSaveAttendanceConfig = async (newConfig: AttendanceConfig) => {
-    try {
-      const saved = await api.attendance.saveConfig(newConfig, user?.name || user?.username || 'Admin');
-      setAttendanceConfig(saved);
-      showToast('Đã lưu cấu hình hình thức chấm công thành công!', 'success');
-    } catch (e: any) {
-      showToast('Lỗi lưu cấu hình: ' + (e.message || 'Không thể lưu'), 'error');
-      throw e;
-    }
-  };
 
   const applyGpsCoordinates = (lat: number, lng: number) => {
     // Ưu tiên đối chiếu với dự án Văn phòng (OFFICE) hoặc dự án đầu tiên có tọa độ
