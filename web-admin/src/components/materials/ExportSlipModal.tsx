@@ -78,6 +78,16 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
     [projects, selectedProjCode]
   );
 
+  const filteredMaterials = useMemo(() => {
+    if (!selectedProjCode) return materials;
+    return materials.filter(
+      (m) =>
+        m.projectCode === selectedProjCode ||
+        (selectedProj?.code && m.projectCode === selectedProj.code) ||
+        (selectedProj?.id && m.projectCode === selectedProj.id)
+    );
+  }, [materials, selectedProjCode, selectedProj]);
+
   const handleSelectMaterial = (rowId: string, matId: string, listType: 'goods' | 'equipment') => {
     const mat = materials.find((m) => m.id === matId);
     const updater = (prev: ExportSlipItem[]) =>
@@ -472,7 +482,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                           className="w-full border border-slate-200 rounded px-1.5 py-1 bg-white"
                         >
                           <option value="">-- Chọn từ kho hoặc nhập tay --</option>
-                          {materials.map((m) => (
+                          {filteredMaterials.map((m) => (
                             <option key={m.id} value={m.id}>
                               {m.name} (Tồn: {m.currentStock ?? 0} {m.unit})
                             </option>
@@ -583,7 +593,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                           className="w-full border border-slate-200 rounded px-1.5 py-1 bg-white"
                         >
                           <option value="">-- Chọn từ kho hoặc nhập tay --</option>
-                          {materials.map((m) => (
+                          {filteredMaterials.map((m) => (
                             <option key={m.id} value={m.id}>
                               {m.name} (Tồn: {m.currentStock ?? 0} {m.unit})
                             </option>
