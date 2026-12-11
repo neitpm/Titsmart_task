@@ -1333,8 +1333,8 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
 
       const updatedReqItems = (req.items || []).map(it => {
         const ci = itemConfirmMap.get(it.id);
-        if (ci && ci.selected === false) {
-          return { ...it, currentStatus: (it as any).currentStatus || 'Đang đặt hàng' };
+        if ((confirmData?.items && confirmData.items.length > 0 && !ci) || (ci && ci.selected === false)) {
+          return { ...it, currentStatus: (it as any).currentStatus || 'Chưa đặt hàng' };
         }
         return {
           ...it,
@@ -1365,7 +1365,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
         for (const item of req.items) {
           if (item.id) {
             const confirmedItem = itemConfirmMap.get(item.id);
-            if (confirmedItem && confirmedItem.selected === false) continue;
+            if ((confirmData?.items && confirmData.items.length > 0 && !confirmedItem) || (confirmedItem && confirmedItem.selected === false)) continue;
             const actualVolume = confirmedItem ? confirmedItem.actualVolume : Number(item.quantity || 0);
             const expDate = confirmedItem?.expectedDate || confirmData?.expectedDate || req.neededDate;
 

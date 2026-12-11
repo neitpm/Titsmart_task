@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { Modal } from '../common/Modal';
+import { AuditInfoCell } from '../common/AuditInfoCell';
 import { PurchaseRequest, PurchaseRequestStatus } from '../../types';
 import { isHighestLevelPerson } from '../../utils/taskPermission';
 import { api } from '../../services/apiSupabase';
 import { useRealtimeStore } from '../../services/realtimeStore';
+import { pushToUsers } from '../../services/notificationDispatchService';
 import { ConfirmPurchaseOrderModal, PurchaseOrderConfirmationData } from './ConfirmPurchaseOrderModal';
 import { ConfirmGoodsReceiptModal, GoodsReceiptConfirmationData } from './ConfirmGoodsReceiptModal';
 
@@ -404,19 +406,17 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                             {st}
                           </span>
                         </td>
-                        <td className="py-2 px-2.5 text-[11px] text-slate-600">
-                          {(it as any).updatedBy ? (
-                            <div>
-                              <div className="font-semibold text-slate-700">{(it as any).updatedBy}</div>
-                              {(it as any).updatedAt && <div className="text-[10px] text-slate-400">{formatDate((it as any).updatedAt)}</div>}
-                            </div>
-                          ) : (
-                            <span className="text-slate-400">-</span>
-                          )}
+                        <td className="py-2 px-2.5 text-[11px] text-slate-600" onClick={(e) => e.stopPropagation()}>
+                          <AuditInfoCell
+                            updatedBy={(it as any).updatedBy || (detailReq as any).updatedBy || (detailReq.status === 'CHECKED_WAITING_APPROVAL' ? detailReq.checkerName : undefined)}
+                            updatedAt={(it as any).updatedAt || detailReq.updatedAt}
+                            projectCode={detailReq.projectCode}
+                            itemTitle={it.materialName}
+                          />
                         </td>
                         <td className="py-2 px-2.5 text-center" onClick={(e) => e.stopPropagation()}>
                           <div className="flex items-center justify-center gap-1">
-                            {(canCheck(detailReq) || ((isHighestLevelPerson(currentUser) || detailReq.checkerId === currentUser?.id) && st === 'Chưa đặt hàng')) && !['Chờ duyệt', 'Đang đặt hàng', 'Đang giao hàng', 'Đã có hàng', 'Từ chối'].includes(st) && (
+                            {(canCheck(detailReq) || ((isHighestLevelPerson(currentUser) || detailReq.checkerId === currentUser?.id) && st === 'Chưa đặt hàng')) && !['Chờ duyệt', 'Đã duyệt', 'Đang đặt hàng', 'Đang giao hàng', 'Đã có hàng', 'Từ chối'].includes(st) && !['Chờ duyệt', 'Đã duyệt', 'CHECKED_WAITING_APPROVAL', 'PENDING_APPROVAL', 'APPROVED', 'ORDERED', 'DELIVERED', 'REJECTED'].includes(detailReq.status || '') && !(detailReq as any).checkedAt && (
                               <button
                                 type="button"
                                 onClick={async () => {
@@ -427,6 +427,17 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                   );
                                   await (api as any).purchaseRequests?.update?.(detailReq.id, { items: nextItems });
                                   setDetailReq({ ...detailReq, items: nextItems });
+                                  const actor = currentUser?.name || currentUser?.username || 'KT';
+                                  const targets = Array.from(new Set([detailReq.requesterId, detailReq.requesterName, detailReq.reviewerId, detailReq.reviewerName].filter(Boolean))) as string[];
+                                  const msg = `${actor} đã xác nhận kiểm tra "${it.materialName}" trong phiếu [${detailReq.code}]`;
+                                  useRealtimeStore.getState().addNotification({
+                                    title: 'Cập nhật phiếu mua hàng',
+                                    message: msg,
+                                    type: 'info',
+                                    targetUserIds: targets,
+                                    link: `/projects/${detailReq.projectCode || ''}/cost-plan`,
+                                  } as any);
+                                  pushToUsers(targets, 'Cập nhật phiếu mua hàng', msg, { projectCode: detailReq.projectCode, requestId: detailReq.id });
                                   await onRefresh?.();
                                   window.dispatchEvent(new CustomEvent('titsmart-purchasing-updated'));
                                 }}
@@ -446,6 +457,17 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                   );
                                   await (api as any).purchaseRequests?.update?.(detailReq.id, { items: nextItems });
                                   setDetailReq({ ...detailReq, items: nextItems });
+                                  const actor = currentUser?.name || currentUser?.username || 'Duyệt';
+                                  const targets = Array.from(new Set([detailReq.requesterId, detailReq.requesterName, detailReq.checkerId, detailReq.checkerName].filter(Boolean))) as string[];
+                                  const msg = `${actor} đã duyệt mua "${it.materialName}" trong phiếu [${detailReq.code}]`;
+                                  useRealtimeStore.getState().addNotification({
+                                    title: 'Duyệt phiếu mua hàng',
+                                    message: msg,
+                                    type: 'success',
+                                    targetUserIds: targets,
+                                    link: `/projects/${detailReq.projectCode || ''}/cost-plan`,
+                                  } as any);
+                                  pushToUsers(targets, 'Duyệt phiếu mua hàng', msg, { projectCode: detailReq.projectCode, requestId: detailReq.id });
                                   await onRefresh?.();
                                   window.dispatchEvent(new CustomEvent('titsmart-purchasing-updated'));
                                 }}

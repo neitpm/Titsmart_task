@@ -134,6 +134,7 @@ export const MaterialTrackingPage: React.FC = () => {
   const [toastState, setToastState] = useState({ show: false, message: '', type: 'success' as 'success' | 'info' | 'warning' });
   const [loading, setLoading] = useState(false);
   const [isExportSlipOpen, setIsExportSlipOpen] = useState(false);
+  const [openActionMenuId, setOpenActionMenuId] = useState<string | null>(null);
   const isSubmittingRef = useRef(false);
   const [loadingMessage, setLoadingMessage] = useState('');
 
@@ -1582,9 +1583,33 @@ export const MaterialTrackingPage: React.FC = () => {
                 arrow_forward_ios
               </span>
               <h2 className="text-sm md:text-base font-bold text-slate-700 shrink-0">
-                {activeTab === 'OVERVIEW' ? 'Tồn kho' : activeTab === 'IMPORT' ? 'Nhập kho' : activeTab === 'EXPORT' ? 'Xuất kho' : 'Cấp phát tài sản'}
+                {['overview', 'stock'].includes(String(activeTab).toLowerCase()) ? 'Tồn kho' : String(activeTab).toLowerCase() === 'import' ? 'Nhập kho' : String(activeTab).toLowerCase() === 'export' ? 'Xuất kho' : 'Cấp phát tài sản'}
               </h2>
             </div>
+            {String(activeTab).toLowerCase() === 'import' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setTransactionType('IMPORT');
+                  setIsTransactionModalOpen(true);
+                }}
+                className="mr-12 px-3 py-1.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+              >
+                <span className="material-symbols-outlined text-[16px]">input</span>
+                Nhập kho
+              </button>
+            )}
+            {String(activeTab).toLowerCase() === 'export' && (
+              <button
+                type="button"
+                onClick={() => setIsExportSlipOpen(true)}
+                className="mr-12 px-3 py-1.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+                title="Lập & In Phiếu Xuất Kho (PXK-NB)"
+              >
+                <span className="material-symbols-outlined text-[16px]">outbox</span>
+                Xuất kho
+              </button>
+            )}
           </header>
 
           {/* Mobile Search & Single Row Action Bar */}
@@ -1800,17 +1825,6 @@ export const MaterialTrackingPage: React.FC = () => {
 
             {/* Ô tìm kiếm vật tư nằm góc phải */}
             <div className="flex items-center gap-2 shrink-0 ml-auto">
-              {String(activeTab).toLowerCase() === 'export' && (
-                <button
-                  type="button"
-                  onClick={() => setIsExportSlipOpen(true)}
-                  className="flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-xs cursor-pointer whitespace-nowrap"
-                  title="Lập & In Phiếu Xuất Kho (PXK-NB)"
-                >
-                  <span className="material-symbols-outlined text-[15px]">outbox</span>
-                  <span>Phiếu xuất kho</span>
-                </button>
-              )}
               <div className="relative w-48 lg:w-56">
                 <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">search</span>
                 <input
@@ -2227,45 +2241,67 @@ export const MaterialTrackingPage: React.FC = () => {
                         <td className="p-2 md:p-3.5 text-right font-mono font-bold text-emerald-700">{stockValue > 0 ? stockValue.toLocaleString('vi-VN') : '0'}</td>
                         <td className="p-2 md:p-3.5 text-slate-600 text-xs max-w-xs truncate" title={material.notes || ''}>{material.notes || '-'}</td>
                         <td className="p-2 md:p-3.5 text-center" onClick={(event) => event.stopPropagation()}>
-                          <div className="flex justify-center gap-1.5">
-                            <button type="button" onClick={() => setHistoryMaterial(material)} className="inline-flex items-center justify-center w-7 h-7 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors" title="Xem lịch sử nhập/xuất">
-                              <span className="material-symbols-outlined text-[15px]">history</span>
-                            </button>
-                            <button type="button" onClick={() => openEditMaterial(material)} className="inline-flex items-center justify-center w-7 h-7 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 transition-colors" title="Chỉnh sửa">
-                              <span className="material-symbols-outlined text-[15px]">edit</span>
-                            </button>
+                          <div className="relative inline-block text-left">
                             <button
                               type="button"
-                              onClick={() => {
-                                setMergeSourceMaterial(material);
-                                setMergeTargetMaterialId('');
-                                setIsMergeModalOpen(true);
-                              }}
-                              className="inline-flex items-center justify-center w-7 h-7 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-colors"
-                              title="Gộp vật tư này vào vật tư khác (xóa trùng lặp)"
+                              onClick={() => setOpenActionMenuId((prev) => (prev === material.id ? null : material.id))}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
                             >
-                              <span className="material-symbols-outlined text-[15px]">call_merge</span>
+                              <span>Thao tác</span>
+                              <span className="material-symbols-outlined text-[15px]">expand_more</span>
                             </button>
-                            <button type="button" onClick={() => {
-                              setConfirmConfig({
-                                isOpen: true,
-                                title: 'Xóa vật tư',
-                                message: `Bạn có chắc chắn muốn xóa vật tư "${material.name}" (${material.code})? Tất cả dữ liệu liên quan sẽ bị xóa!`,
-                                icon: 'danger',
-                                isDestructive: true,
-                                confirmText: 'Xóa ngay',
-                                onConfirm: async () => {
-                                  try {
-                                    await deleteMaterial(material.id);
-                                    triggerToast(`Đã xóa vật tư "${material.name}"`, 'success');
-                                  } catch (error: any) {
-                                    triggerToast(error.message || 'Lỗi khi xóa vật tư!', 'warning');
-                                  }
-                                }
-                              });
-                            }} className="inline-flex items-center justify-center w-7 h-7 rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 transition-colors" title="Xóa">
-                              <span className="material-symbols-outlined text-[15px]">delete</span>
-                            </button>
+                            {openActionMenuId === material.id && (
+                              <div className="absolute right-0 mt-1 w-44 bg-white border border-slate-200 rounded-lg shadow-lg py-1 z-50 text-left">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenActionMenuId(null);
+                                    setHistoryMaterial(material);
+                                  }}
+                                  className="w-full px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 flex items-center gap-2 cursor-pointer"
+                                >
+                                  <span className="material-symbols-outlined text-[15px]">history</span>
+                                  Xem lịch sử nhập/xuất
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenActionMenuId(null);
+                                    openEditMaterial(material);
+                                  }}
+                                  className="w-full px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+                                >
+                                  <span className="material-symbols-outlined text-[15px]">edit</span>
+                                  Chỉnh sửa
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenActionMenuId(null);
+                                    setConfirmConfig({
+                                      isOpen: true,
+                                      title: 'Xóa vật tư',
+                                      message: `Bạn có chắc chắn muốn xóa vật tư "${material.name}" (${material.code})? Tất cả dữ liệu liên quan sẽ bị xóa!`,
+                                      icon: 'danger',
+                                      isDestructive: true,
+                                      confirmText: 'Xóa ngay',
+                                      onConfirm: async () => {
+                                        try {
+                                          await deleteMaterial(material.id);
+                                          triggerToast(`Đã xóa vật tư "${material.name}"`, 'success');
+                                        } catch (error: any) {
+                                          triggerToast(error.message || 'Lỗi khi xóa vật tư!', 'warning');
+                                        }
+                                      }
+                                    });
+                                  }}
+                                  className="w-full px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 flex items-center gap-2 cursor-pointer"
+                                >
+                                  <span className="material-symbols-outlined text-[15px]">delete</span>
+                                  Xóa
+                                </button>
+                              </div>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -2748,103 +2784,106 @@ export const MaterialTrackingPage: React.FC = () => {
       {/* MODAL GIAO DỊCH NHẬP/XUẤT KHO */}
       <Modal size="xl" isOpen={isTransactionModalOpen} onClose={() => setIsTransactionModalOpen(false)} title={transactionType === 'IMPORT' ? 'Tạo Phiếu Nhập Kho' : 'Tạo Phiếu Xuất Kho'}>
         <form onSubmit={handleSubmitTransaction} className="space-y-3 text-xs">
-          {/* 1. Lọc theo Kho / Dự án */}
-          <div>
-            <label className="block font-bold text-slate-700 mb-1">Lọc theo Kho / Dự án</label>
-            <CustomSelect
-              value={txFilterProject}
-              onChange={(e) => {
-                setTxFilterProject(e.target.value);
-                setTxMaterialId('');
-              }}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white font-medium"
-            >
-              <option value="all">-- Tất cả Kho & Dự án --</option>
-              <option value="COMPANY">Kho Tổng (Kho Công Ty)</option>
-              {projects.map(p => (
-                <option key={p.code} value={p.code}>Dự án: {p.name}</option>
-              ))}
-            </CustomSelect>
-          </div>
-
-          {/* 2. Chọn Vật tư */}
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className="block font-bold text-slate-700">Chọn Vật tư *</label>
-              <button 
-                type="button" 
-                onClick={(e) => {
-                  e.preventDefault();
-                  setIsTransactionModalOpen(false);
-                  setIsPlaceOrderModalOpen(true);
-                }} 
-                className="text-xs text-primary font-bold hover:underline flex items-center gap-0.5"
-                title="Tạo mã vật tư mới vào danh mục kho"
+          {/* 1. Kho / Dự án & Chọn Vật tư */}
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+            <div className="md:col-span-5">
+              <label className="block font-semibold text-slate-700 mb-1">Kho / Dự án</label>
+              <CustomSelect
+                value={txFilterProject}
+                onChange={(e) => {
+                  setTxFilterProject(e.target.value);
+                  setTxMaterialId('');
+                }}
+                className="w-full px-2.5 py-1.5 border border-slate-300 rounded bg-white font-medium outline-none focus:border-[#002060]"
               >
-                <span className="material-symbols-outlined text-[14px]">add_circle</span>
-                Thêm vật tư mới
-              </button>
+                <option value="all">-- Tất cả Kho & Dự án --</option>
+                <option value="COMPANY">Kho Tổng (Kho Công Ty)</option>
+                {projects.map(p => (
+                  <option key={p.code} value={p.code}>{p.name}</option>
+                ))}
+              </CustomSelect>
             </div>
-            <CustomSelect 
-              required 
-              searchable 
-              value={txMaterialId} 
-              onChange={(e) => {
-                const selectedId = e.target.value;
-                setTxMaterialId(selectedId);
-                const mat = materials.find(m => m.id === selectedId);
-                if (mat?.unitPrice !== undefined) {
-                  setTxUnitPrice(mat.unitPrice || 0);
-                }
-              }} 
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white"
-            >
-              <option value="">-- Chọn vật tư --</option>
-              {materials
-                .filter(m => {
-                  if (txFilterProject === 'all') return true;
-                  if (txFilterProject === 'COMPANY') return m.projectCode === 'COMPANY' || !m.projectCode || m.projectCode === 'all';
-                  return m.projectCode === txFilterProject;
-                })
-                .map(m => {
-                  const isCompany = m.projectCode === 'COMPANY' || !m.projectCode || m.projectCode === 'all';
-                  const locationLabel = isCompany ? 'Kho Tổng' : (m.projectName || m.projectCode);
-                  const stockVal = m.currentStock !== undefined ? m.currentStock : (m.initialStock || 0);
-                  return (
-                    <option key={m.id} value={m.id}>
-                      [{m.code}] {m.name} {m.specs ? `- ${m.specs}` : ''} ({locationLabel}) - Tồn: {stockVal.toLocaleString('vi-VN')} {m.unit}
-                    </option>
-                  );
-                })}
-            </CustomSelect>
+
+            <div className="md:col-span-7">
+              <div className="flex items-center justify-between mb-1">
+                <label className="block font-semibold text-slate-700">Vật tư / Thiết bị *</label>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setIsTransactionModalOpen(false);
+                    setIsPlaceOrderModalOpen(true);
+                  }}
+                  className="text-[11px] text-[#002060] font-semibold hover:underline flex items-center gap-0.5 cursor-pointer"
+                  title="Tạo mã vật tư mới vào danh mục kho"
+                >
+                  <span className="material-symbols-outlined text-[13px]">add_circle</span>
+                  Thêm vật tư mới
+                </button>
+              </div>
+              <CustomSelect
+                required
+                searchable
+                value={txMaterialId}
+                onChange={(e) => {
+                  const selectedId = e.target.value;
+                  setTxMaterialId(selectedId);
+                  const mat = materials.find(m => m.id === selectedId);
+                  if (mat?.unitPrice !== undefined) {
+                    setTxUnitPrice(mat.unitPrice || 0);
+                  }
+                }}
+                className="w-full px-2.5 py-1.5 border border-slate-300 rounded bg-white outline-none focus:border-[#002060]"
+              >
+                <option value="">-- Chọn vật tư --</option>
+                {materials
+                  .filter(m => {
+                    if (txFilterProject === 'all') return true;
+                    if (txFilterProject === 'COMPANY') return m.projectCode === 'COMPANY' || !m.projectCode || m.projectCode === 'all';
+                    return m.projectCode === txFilterProject;
+                  })
+                  .map(m => {
+                    const isCompany = m.projectCode === 'COMPANY' || !m.projectCode || m.projectCode === 'all';
+                    const locationLabel = isCompany ? 'Kho Tổng' : (m.projectName || m.projectCode);
+                    const stockVal = m.currentStock !== undefined ? m.currentStock : (m.initialStock || 0);
+                    return (
+                      <option key={m.id} value={m.id}>
+                        [{m.code}] {m.name} {m.specs ? `- ${m.specs}` : ''} ({locationLabel}) - Tồn: {stockVal.toLocaleString('vi-VN')} {m.unit}
+                      </option>
+                    );
+                  })}
+              </CustomSelect>
+            </div>
           </div>
 
-          {/* 3. Ngày, Số lượng & Đơn giá */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {/* 2. Ngày, Số lượng, Đơn giá & Thành tiền */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <div>
-              <label className="block font-bold text-slate-700 mb-1">Ngày {transactionType === 'IMPORT' ? 'nhập' : 'xuất'} *</label>
-              <input type="date" required value={txDate} onChange={(e) => setTxDate(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white" />
+              <label className="block font-semibold text-slate-700 mb-1">Ngày {transactionType === 'IMPORT' ? 'nhập' : 'xuất'} *</label>
+              <input type="date" required value={txDate} onChange={(e) => setTxDate(e.target.value)} className="w-full px-2.5 py-1.5 border border-slate-300 rounded bg-white outline-none focus:border-[#002060]" />
             </div>
             <div>
-              <label className="block font-bold text-slate-700 mb-1">Số lượng *</label>
-              <input type="number" step="any" required min="0.001" value={txQuantity} onChange={(e) => setTxQuantity(Number(e.target.value))} className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white font-medium" />
+              <label className="block font-semibold text-slate-700 mb-1">Số lượng *</label>
+              <input type="number" step="any" required min="0.001" value={txQuantity} onChange={(e) => setTxQuantity(Number(e.target.value))} className="w-full px-2.5 py-1.5 border border-slate-300 rounded bg-white font-medium outline-none focus:border-[#002060]" />
             </div>
             <div>
-              <label className="block font-bold text-slate-700 mb-1">Đơn giá (đ)</label>
-              <input type="number" step="any" min="0" value={txUnitPrice || ''} placeholder="0" onChange={(e) => setTxUnitPrice(Number(e.target.value))} className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white font-mono" />
+              <label className="block font-semibold text-slate-700 mb-1">Đơn giá (đ)</label>
+              <input type="number" step="any" min="0" value={txUnitPrice || ''} placeholder="0" onChange={(e) => setTxUnitPrice(Number(e.target.value))} className="w-full px-2.5 py-1.5 border border-slate-300 rounded bg-white font-mono outline-none focus:border-[#002060]" />
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Thành tiền (đ)</label>
+              <input
+                type="text"
+                readOnly
+                value={`${(Number(txQuantity || 0) * Number(txUnitPrice || 0)).toLocaleString('vi-VN')} đ`}
+                className="w-full px-2.5 py-1.5 border border-slate-200 rounded bg-slate-50 font-mono font-bold text-slate-800 text-right outline-none"
+              />
             </div>
           </div>
 
-          {/* Hiển thị Thành tiền tính tự động */}
-          <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-emerald-50/70 border border-emerald-200 text-xs">
-            <span className="font-semibold text-emerald-800">Thành tiền tạm tính:</span>
-            <span className="font-mono font-extrabold text-sm text-emerald-900">
-              {(Number(txQuantity || 0) * Number(txUnitPrice || 0)).toLocaleString('vi-VN')} đ
-            </span>
-          </div>
           <div>
-            <label className="block font-bold text-slate-700 mb-1">{transactionType === 'IMPORT' ? 'Nguồn nhập hàng' : 'Dự án / Nơi xuất đến'} *</label>
-            <input type="text" required placeholder={transactionType === 'IMPORT' ? "VD: Nhà cung cấp A, Dự án B trả về..." : "VD: Dự án Phước Tân..."} value={txSourceOrProject} onChange={(e) => setTxSourceOrProject(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white" />
+            <label className="block font-semibold text-slate-700 mb-1">{transactionType === 'IMPORT' ? 'Nguồn nhập hàng' : 'Dự án / Nơi xuất đến'} *</label>
+            <input type="text" required placeholder={transactionType === 'IMPORT' ? "VD: Nhà cung cấp A, Dự án B trả về..." : "VD: Dự án Phước Tân..."} value={txSourceOrProject} onChange={(e) => setTxSourceOrProject(e.target.value)} className="w-full px-2.5 py-1.5 border border-slate-300 rounded bg-white outline-none focus:border-[#002060]" />
           </div>
           {transactionType === 'EXPORT' && (
             <div className="space-y-3 p-3 bg-slate-50 border border-slate-200 rounded-lg">
@@ -2926,7 +2965,7 @@ export const MaterialTrackingPage: React.FC = () => {
           </div>
           <div className="pt-3 flex justify-end gap-2 border-t border-slate-100">
             <button type="button" onClick={() => setIsTransactionModalOpen(false)} className="px-4 py-1.5 border border-slate-200 rounded-lg font-semibold text-slate-600 hover:bg-slate-100">Hủy</button>
-            <button type="submit" disabled={loading} className={`px-5 py-1.5 text-white disabled:opacity-50 rounded-lg font-bold hover:opacity-90 ${transactionType === 'IMPORT' ? 'bg-emerald-600' : 'bg-amber-500'}`}>
+            <button type="submit" disabled={loading} className="px-5 py-1.5 bg-[#002060] hover:bg-blue-900 text-white disabled:opacity-50 rounded-lg font-bold cursor-pointer">
               Lưu {transactionType === 'IMPORT' ? 'Nhập Kho' : 'Xuất Kho'}
             </button>
           </div>

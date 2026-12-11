@@ -666,13 +666,13 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
             <table className="w-full border-collapse border border-slate-400 text-[11px]">
               <thead>
                 <tr className="bg-[#1b365d] text-white text-center font-bold">
-                  <th className="border border-slate-400 py-1.5 px-1.5 w-10">STT</th>
+                  <th className="border border-slate-400 py-1.5 px-1.5 w-10 whitespace-nowrap">STT</th>
                   <th className="border border-slate-400 py-1.5 px-2">Nội dung hàng hóa / thiết bị</th>
-                  <th className="border border-slate-400 py-1.5 px-2 w-28">Mã vật tư</th>
-                  <th className="border border-slate-400 py-1.5 px-1.5 w-14">ĐVT</th>
-                  <th className="border border-slate-400 py-1.5 px-1.5 w-16">Số lượng</th>
-                  <th className="border border-slate-400 py-1.5 px-2 w-28">Serial Number</th>
-                  <th className="border border-slate-400 py-1.5 px-2 w-36">Ghi chú / Tình trạng thiết bị</th>
+                  <th className="border border-slate-400 py-1.5 px-2 w-36 whitespace-nowrap">Mã vật tư</th>
+                  <th className="border border-slate-400 py-1.5 px-1.5 w-12 whitespace-nowrap">ĐVT</th>
+                  <th className="border border-slate-400 py-1.5 px-1.5 w-16 whitespace-nowrap">Số lượng</th>
+                  <th className="border border-slate-400 py-1.5 px-2 w-28 whitespace-nowrap">Serial Number</th>
+                  <th className="border border-slate-400 py-1.5 px-2 w-44 whitespace-nowrap">Ghi chú / Tình trạng thiết bị</th>
                 </tr>
               </thead>
               <tbody>
