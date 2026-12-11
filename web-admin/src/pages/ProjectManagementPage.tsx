@@ -2124,7 +2124,7 @@ export const ProjectManagementPage: React.FC = () => {
                         </span>
                         {project.managerName && (
                           <span className="truncate font-medium text-slate-600 shrink-0 max-w-[110px]" title={`Quản lý: ${project.managerName}`}>
-                            👤 {project.managerName}
+                            {project.managerName}
                           </span>
                         )}
                       </div>
@@ -2551,7 +2551,7 @@ export const ProjectManagementPage: React.FC = () => {
                             <td className="py-2.5 px-3 border-r border-slate-200 text-slate-700">
                               {project.managerName ? (
                                 <span className="font-semibold text-slate-800 text-[11px] truncate block" title={project.managerName}>
-                                  👤 {project.managerName}
+                                  {project.managerName}
                                 </span>
                               ) : (
                                 <span className="text-slate-400 italic text-[11px]">Chưa gán</span>
@@ -2764,7 +2764,7 @@ export const ProjectManagementPage: React.FC = () => {
                                     </span>
                                     {project.managerName && (
                                       <span className="truncate text-slate-600 font-medium shrink-0 max-w-[100px]" title={project.managerName}>
-                                        👤 {project.managerName}
+                                        {project.managerName}
                                       </span>
                                     )}
                                   </div>

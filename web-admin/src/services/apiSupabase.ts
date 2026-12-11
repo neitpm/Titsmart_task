@@ -1212,15 +1212,26 @@ export const api = {
       }
 
       // Loại bỏ các trường không thuộc bảng inventory_transactions
-      const allowedKeys = ['id', 'type', 'date', 'material_id', 'material_code', 'material_name', 'specs', 'category', 'unit', 'quantity', 'unit_price', 'total_price', 'source_or_project', 'receiver_name', 'notes', 'created_at'];
+      const allowedKeys = ['id', 'company_id', 'type', 'date', 'material_id', 'material_code', 'material_name', 'specs', 'category', 'unit', 'quantity', 'unit_price', 'total_price', 'source_or_project', 'receiver_name', 'notes', 'created_at'];
       const sanitizedPayload: any = {};
       for (const key of Object.keys(payload)) {
-        if (allowedKeys.includes(key)) {
+        if (allowedKeys.includes(key) && payload[key] !== undefined) {
           sanitizedPayload[key] = payload[key];
         }
       }
 
-      const { data: result, error } = await supabase.from('inventory_transactions').insert(sanitizedPayload).select().single();
+      let { data: result, error } = await supabase.from('inventory_transactions').insert(sanitizedPayload).select().single();
+      if (error) {
+        // Fallback nếu DB thiếu một số cột mở rộng (PGRST204 / 42703)
+        const coreKeys = ['id', 'type', 'date', 'material_id', 'material_code', 'material_name', 'unit', 'quantity', 'source_or_project', 'notes', 'created_at'];
+        const corePayload: any = {};
+        for (const key of coreKeys) {
+          if (sanitizedPayload[key] !== undefined) corePayload[key] = sanitizedPayload[key];
+        }
+        const retry = await supabase.from('inventory_transactions').insert(corePayload).select().single();
+        result = retry.data;
+        error = retry.error;
+      }
       if (error) throw error;
       
       // Parse back asset fields into returned object
