@@ -17,6 +17,10 @@ try {
 }
 const { autoUpdater } = updatePkg;
 
+// Giữ kết nối Realtime & timer chạy tức thì ngay cả khi thu nhỏ cửa sổ xuống khay hệ thống
+app.commandLine.appendSwitch('disable-renderer-backgrounding');
+app.commandLine.appendSwitch('disable-background-timer-throttling');
+
 // ── Single Instance Lock (Tránh mở nhiều cửa sổ trùng lặp gây đơ/treo trắng màn hình) ─
 const gotTheLock = app.requestSingleInstanceLock();
 

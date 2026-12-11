@@ -1,4 +1,4 @@
-import { app as je, ipcMain as He, shell as Ln, Notification as ln, BrowserWindow as $n, nativeImage as qn, Tray as Xi, Menu as eo } from "electron";
+import { app as Oe, ipcMain as He, shell as Fn, Notification as ln, BrowserWindow as $n, nativeImage as qn, Tray as Xi, Menu as eo } from "electron";
 import Ke from "path";
 import Sr, { fileURLToPath as to } from "url";
 import nt from "fs";
@@ -453,28 +453,28 @@ Ar.exports;
       return h !== 0 ? s.words[o] = h | 0 : s.length--, s.strip();
     }
     var D = function(r, s, u) {
-      var l = r.words, d = s.words, m = u.words, w = 0, h, o, c, T = l[0] | 0, O = T & 8191, k = T >>> 13, I = l[1] | 0, F = I & 8191, q = I >>> 13, We = l[2] | 0, U = We & 8191, H = We >>> 13, Vr = l[3] | 0, G = Vr & 8191, V = Vr >>> 13, zr = l[4] | 0, z = zr & 8191, W = zr >>> 13, Wr = l[5] | 0, Z = Wr & 8191, J = Wr >>> 13, Zr = l[6] | 0, Y = Zr & 8191, Q = Zr >>> 13, Jr = l[7] | 0, X = Jr & 8191, ee = Jr >>> 13, Yr = l[8] | 0, te = Yr & 8191, re = Yr >>> 13, Qr = l[9] | 0, ne = Qr & 8191, ie = Qr >>> 13, Xr = d[0] | 0, oe = Xr & 8191, se = Xr >>> 13, en = d[1] | 0, ae = en & 8191, fe = en >>> 13, tn = d[2] | 0, ue = tn & 8191, le = tn >>> 13, rn = d[3] | 0, he = rn & 8191, ce = rn >>> 13, nn = d[4] | 0, de = nn & 8191, pe = nn >>> 13, on = d[5] | 0, ve = on & 8191, ge = on >>> 13, sn = d[6] | 0, me = sn & 8191, ye = sn >>> 13, an = d[7] | 0, we = an & 8191, be = an >>> 13, fn = d[8] | 0, Me = fn & 8191, _e = fn >>> 13, un = d[9] | 0, Ee = un & 8191, xe = un >>> 13;
+      var l = r.words, d = s.words, m = u.words, w = 0, h, o, c, T = l[0] | 0, O = T & 8191, k = T >>> 13, I = l[1] | 0, L = I & 8191, q = I >>> 13, We = l[2] | 0, U = We & 8191, H = We >>> 13, Vr = l[3] | 0, G = Vr & 8191, V = Vr >>> 13, zr = l[4] | 0, z = zr & 8191, W = zr >>> 13, Wr = l[5] | 0, Z = Wr & 8191, J = Wr >>> 13, Zr = l[6] | 0, Y = Zr & 8191, Q = Zr >>> 13, Jr = l[7] | 0, X = Jr & 8191, ee = Jr >>> 13, Yr = l[8] | 0, te = Yr & 8191, re = Yr >>> 13, Qr = l[9] | 0, ne = Qr & 8191, ie = Qr >>> 13, Xr = d[0] | 0, oe = Xr & 8191, se = Xr >>> 13, en = d[1] | 0, ae = en & 8191, fe = en >>> 13, tn = d[2] | 0, ue = tn & 8191, le = tn >>> 13, rn = d[3] | 0, he = rn & 8191, ce = rn >>> 13, nn = d[4] | 0, de = nn & 8191, pe = nn >>> 13, on = d[5] | 0, ve = on & 8191, ge = on >>> 13, sn = d[6] | 0, me = sn & 8191, ye = sn >>> 13, an = d[7] | 0, we = an & 8191, be = an >>> 13, fn = d[8] | 0, Me = fn & 8191, _e = fn >>> 13, un = d[9] | 0, Ee = un & 8191, xe = un >>> 13;
       u.negative = r.negative ^ s.negative, u.length = 19, h = Math.imul(O, oe), o = Math.imul(O, se), o = o + Math.imul(k, oe) | 0, c = Math.imul(k, se);
       var Gt = (w + h | 0) + ((o & 8191) << 13) | 0;
-      w = (c + (o >>> 13) | 0) + (Gt >>> 26) | 0, Gt &= 67108863, h = Math.imul(F, oe), o = Math.imul(F, se), o = o + Math.imul(q, oe) | 0, c = Math.imul(q, se), h = h + Math.imul(O, ae) | 0, o = o + Math.imul(O, fe) | 0, o = o + Math.imul(k, ae) | 0, c = c + Math.imul(k, fe) | 0;
+      w = (c + (o >>> 13) | 0) + (Gt >>> 26) | 0, Gt &= 67108863, h = Math.imul(L, oe), o = Math.imul(L, se), o = o + Math.imul(q, oe) | 0, c = Math.imul(q, se), h = h + Math.imul(O, ae) | 0, o = o + Math.imul(O, fe) | 0, o = o + Math.imul(k, ae) | 0, c = c + Math.imul(k, fe) | 0;
       var Vt = (w + h | 0) + ((o & 8191) << 13) | 0;
-      w = (c + (o >>> 13) | 0) + (Vt >>> 26) | 0, Vt &= 67108863, h = Math.imul(U, oe), o = Math.imul(U, se), o = o + Math.imul(H, oe) | 0, c = Math.imul(H, se), h = h + Math.imul(F, ae) | 0, o = o + Math.imul(F, fe) | 0, o = o + Math.imul(q, ae) | 0, c = c + Math.imul(q, fe) | 0, h = h + Math.imul(O, ue) | 0, o = o + Math.imul(O, le) | 0, o = o + Math.imul(k, ue) | 0, c = c + Math.imul(k, le) | 0;
+      w = (c + (o >>> 13) | 0) + (Vt >>> 26) | 0, Vt &= 67108863, h = Math.imul(U, oe), o = Math.imul(U, se), o = o + Math.imul(H, oe) | 0, c = Math.imul(H, se), h = h + Math.imul(L, ae) | 0, o = o + Math.imul(L, fe) | 0, o = o + Math.imul(q, ae) | 0, c = c + Math.imul(q, fe) | 0, h = h + Math.imul(O, ue) | 0, o = o + Math.imul(O, le) | 0, o = o + Math.imul(k, ue) | 0, c = c + Math.imul(k, le) | 0;
       var zt = (w + h | 0) + ((o & 8191) << 13) | 0;
-      w = (c + (o >>> 13) | 0) + (zt >>> 26) | 0, zt &= 67108863, h = Math.imul(G, oe), o = Math.imul(G, se), o = o + Math.imul(V, oe) | 0, c = Math.imul(V, se), h = h + Math.imul(U, ae) | 0, o = o + Math.imul(U, fe) | 0, o = o + Math.imul(H, ae) | 0, c = c + Math.imul(H, fe) | 0, h = h + Math.imul(F, ue) | 0, o = o + Math.imul(F, le) | 0, o = o + Math.imul(q, ue) | 0, c = c + Math.imul(q, le) | 0, h = h + Math.imul(O, he) | 0, o = o + Math.imul(O, ce) | 0, o = o + Math.imul(k, he) | 0, c = c + Math.imul(k, ce) | 0;
+      w = (c + (o >>> 13) | 0) + (zt >>> 26) | 0, zt &= 67108863, h = Math.imul(G, oe), o = Math.imul(G, se), o = o + Math.imul(V, oe) | 0, c = Math.imul(V, se), h = h + Math.imul(U, ae) | 0, o = o + Math.imul(U, fe) | 0, o = o + Math.imul(H, ae) | 0, c = c + Math.imul(H, fe) | 0, h = h + Math.imul(L, ue) | 0, o = o + Math.imul(L, le) | 0, o = o + Math.imul(q, ue) | 0, c = c + Math.imul(q, le) | 0, h = h + Math.imul(O, he) | 0, o = o + Math.imul(O, ce) | 0, o = o + Math.imul(k, he) | 0, c = c + Math.imul(k, ce) | 0;
       var Wt = (w + h | 0) + ((o & 8191) << 13) | 0;
-      w = (c + (o >>> 13) | 0) + (Wt >>> 26) | 0, Wt &= 67108863, h = Math.imul(z, oe), o = Math.imul(z, se), o = o + Math.imul(W, oe) | 0, c = Math.imul(W, se), h = h + Math.imul(G, ae) | 0, o = o + Math.imul(G, fe) | 0, o = o + Math.imul(V, ae) | 0, c = c + Math.imul(V, fe) | 0, h = h + Math.imul(U, ue) | 0, o = o + Math.imul(U, le) | 0, o = o + Math.imul(H, ue) | 0, c = c + Math.imul(H, le) | 0, h = h + Math.imul(F, he) | 0, o = o + Math.imul(F, ce) | 0, o = o + Math.imul(q, he) | 0, c = c + Math.imul(q, ce) | 0, h = h + Math.imul(O, de) | 0, o = o + Math.imul(O, pe) | 0, o = o + Math.imul(k, de) | 0, c = c + Math.imul(k, pe) | 0;
+      w = (c + (o >>> 13) | 0) + (Wt >>> 26) | 0, Wt &= 67108863, h = Math.imul(z, oe), o = Math.imul(z, se), o = o + Math.imul(W, oe) | 0, c = Math.imul(W, se), h = h + Math.imul(G, ae) | 0, o = o + Math.imul(G, fe) | 0, o = o + Math.imul(V, ae) | 0, c = c + Math.imul(V, fe) | 0, h = h + Math.imul(U, ue) | 0, o = o + Math.imul(U, le) | 0, o = o + Math.imul(H, ue) | 0, c = c + Math.imul(H, le) | 0, h = h + Math.imul(L, he) | 0, o = o + Math.imul(L, ce) | 0, o = o + Math.imul(q, he) | 0, c = c + Math.imul(q, ce) | 0, h = h + Math.imul(O, de) | 0, o = o + Math.imul(O, pe) | 0, o = o + Math.imul(k, de) | 0, c = c + Math.imul(k, pe) | 0;
       var Zt = (w + h | 0) + ((o & 8191) << 13) | 0;
-      w = (c + (o >>> 13) | 0) + (Zt >>> 26) | 0, Zt &= 67108863, h = Math.imul(Z, oe), o = Math.imul(Z, se), o = o + Math.imul(J, oe) | 0, c = Math.imul(J, se), h = h + Math.imul(z, ae) | 0, o = o + Math.imul(z, fe) | 0, o = o + Math.imul(W, ae) | 0, c = c + Math.imul(W, fe) | 0, h = h + Math.imul(G, ue) | 0, o = o + Math.imul(G, le) | 0, o = o + Math.imul(V, ue) | 0, c = c + Math.imul(V, le) | 0, h = h + Math.imul(U, he) | 0, o = o + Math.imul(U, ce) | 0, o = o + Math.imul(H, he) | 0, c = c + Math.imul(H, ce) | 0, h = h + Math.imul(F, de) | 0, o = o + Math.imul(F, pe) | 0, o = o + Math.imul(q, de) | 0, c = c + Math.imul(q, pe) | 0, h = h + Math.imul(O, ve) | 0, o = o + Math.imul(O, ge) | 0, o = o + Math.imul(k, ve) | 0, c = c + Math.imul(k, ge) | 0;
+      w = (c + (o >>> 13) | 0) + (Zt >>> 26) | 0, Zt &= 67108863, h = Math.imul(Z, oe), o = Math.imul(Z, se), o = o + Math.imul(J, oe) | 0, c = Math.imul(J, se), h = h + Math.imul(z, ae) | 0, o = o + Math.imul(z, fe) | 0, o = o + Math.imul(W, ae) | 0, c = c + Math.imul(W, fe) | 0, h = h + Math.imul(G, ue) | 0, o = o + Math.imul(G, le) | 0, o = o + Math.imul(V, ue) | 0, c = c + Math.imul(V, le) | 0, h = h + Math.imul(U, he) | 0, o = o + Math.imul(U, ce) | 0, o = o + Math.imul(H, he) | 0, c = c + Math.imul(H, ce) | 0, h = h + Math.imul(L, de) | 0, o = o + Math.imul(L, pe) | 0, o = o + Math.imul(q, de) | 0, c = c + Math.imul(q, pe) | 0, h = h + Math.imul(O, ve) | 0, o = o + Math.imul(O, ge) | 0, o = o + Math.imul(k, ve) | 0, c = c + Math.imul(k, ge) | 0;
       var Jt = (w + h | 0) + ((o & 8191) << 13) | 0;
-      w = (c + (o >>> 13) | 0) + (Jt >>> 26) | 0, Jt &= 67108863, h = Math.imul(Y, oe), o = Math.imul(Y, se), o = o + Math.imul(Q, oe) | 0, c = Math.imul(Q, se), h = h + Math.imul(Z, ae) | 0, o = o + Math.imul(Z, fe) | 0, o = o + Math.imul(J, ae) | 0, c = c + Math.imul(J, fe) | 0, h = h + Math.imul(z, ue) | 0, o = o + Math.imul(z, le) | 0, o = o + Math.imul(W, ue) | 0, c = c + Math.imul(W, le) | 0, h = h + Math.imul(G, he) | 0, o = o + Math.imul(G, ce) | 0, o = o + Math.imul(V, he) | 0, c = c + Math.imul(V, ce) | 0, h = h + Math.imul(U, de) | 0, o = o + Math.imul(U, pe) | 0, o = o + Math.imul(H, de) | 0, c = c + Math.imul(H, pe) | 0, h = h + Math.imul(F, ve) | 0, o = o + Math.imul(F, ge) | 0, o = o + Math.imul(q, ve) | 0, c = c + Math.imul(q, ge) | 0, h = h + Math.imul(O, me) | 0, o = o + Math.imul(O, ye) | 0, o = o + Math.imul(k, me) | 0, c = c + Math.imul(k, ye) | 0;
+      w = (c + (o >>> 13) | 0) + (Jt >>> 26) | 0, Jt &= 67108863, h = Math.imul(Y, oe), o = Math.imul(Y, se), o = o + Math.imul(Q, oe) | 0, c = Math.imul(Q, se), h = h + Math.imul(Z, ae) | 0, o = o + Math.imul(Z, fe) | 0, o = o + Math.imul(J, ae) | 0, c = c + Math.imul(J, fe) | 0, h = h + Math.imul(z, ue) | 0, o = o + Math.imul(z, le) | 0, o = o + Math.imul(W, ue) | 0, c = c + Math.imul(W, le) | 0, h = h + Math.imul(G, he) | 0, o = o + Math.imul(G, ce) | 0, o = o + Math.imul(V, he) | 0, c = c + Math.imul(V, ce) | 0, h = h + Math.imul(U, de) | 0, o = o + Math.imul(U, pe) | 0, o = o + Math.imul(H, de) | 0, c = c + Math.imul(H, pe) | 0, h = h + Math.imul(L, ve) | 0, o = o + Math.imul(L, ge) | 0, o = o + Math.imul(q, ve) | 0, c = c + Math.imul(q, ge) | 0, h = h + Math.imul(O, me) | 0, o = o + Math.imul(O, ye) | 0, o = o + Math.imul(k, me) | 0, c = c + Math.imul(k, ye) | 0;
       var Yt = (w + h | 0) + ((o & 8191) << 13) | 0;
-      w = (c + (o >>> 13) | 0) + (Yt >>> 26) | 0, Yt &= 67108863, h = Math.imul(X, oe), o = Math.imul(X, se), o = o + Math.imul(ee, oe) | 0, c = Math.imul(ee, se), h = h + Math.imul(Y, ae) | 0, o = o + Math.imul(Y, fe) | 0, o = o + Math.imul(Q, ae) | 0, c = c + Math.imul(Q, fe) | 0, h = h + Math.imul(Z, ue) | 0, o = o + Math.imul(Z, le) | 0, o = o + Math.imul(J, ue) | 0, c = c + Math.imul(J, le) | 0, h = h + Math.imul(z, he) | 0, o = o + Math.imul(z, ce) | 0, o = o + Math.imul(W, he) | 0, c = c + Math.imul(W, ce) | 0, h = h + Math.imul(G, de) | 0, o = o + Math.imul(G, pe) | 0, o = o + Math.imul(V, de) | 0, c = c + Math.imul(V, pe) | 0, h = h + Math.imul(U, ve) | 0, o = o + Math.imul(U, ge) | 0, o = o + Math.imul(H, ve) | 0, c = c + Math.imul(H, ge) | 0, h = h + Math.imul(F, me) | 0, o = o + Math.imul(F, ye) | 0, o = o + Math.imul(q, me) | 0, c = c + Math.imul(q, ye) | 0, h = h + Math.imul(O, we) | 0, o = o + Math.imul(O, be) | 0, o = o + Math.imul(k, we) | 0, c = c + Math.imul(k, be) | 0;
+      w = (c + (o >>> 13) | 0) + (Yt >>> 26) | 0, Yt &= 67108863, h = Math.imul(X, oe), o = Math.imul(X, se), o = o + Math.imul(ee, oe) | 0, c = Math.imul(ee, se), h = h + Math.imul(Y, ae) | 0, o = o + Math.imul(Y, fe) | 0, o = o + Math.imul(Q, ae) | 0, c = c + Math.imul(Q, fe) | 0, h = h + Math.imul(Z, ue) | 0, o = o + Math.imul(Z, le) | 0, o = o + Math.imul(J, ue) | 0, c = c + Math.imul(J, le) | 0, h = h + Math.imul(z, he) | 0, o = o + Math.imul(z, ce) | 0, o = o + Math.imul(W, he) | 0, c = c + Math.imul(W, ce) | 0, h = h + Math.imul(G, de) | 0, o = o + Math.imul(G, pe) | 0, o = o + Math.imul(V, de) | 0, c = c + Math.imul(V, pe) | 0, h = h + Math.imul(U, ve) | 0, o = o + Math.imul(U, ge) | 0, o = o + Math.imul(H, ve) | 0, c = c + Math.imul(H, ge) | 0, h = h + Math.imul(L, me) | 0, o = o + Math.imul(L, ye) | 0, o = o + Math.imul(q, me) | 0, c = c + Math.imul(q, ye) | 0, h = h + Math.imul(O, we) | 0, o = o + Math.imul(O, be) | 0, o = o + Math.imul(k, we) | 0, c = c + Math.imul(k, be) | 0;
       var Qt = (w + h | 0) + ((o & 8191) << 13) | 0;
-      w = (c + (o >>> 13) | 0) + (Qt >>> 26) | 0, Qt &= 67108863, h = Math.imul(te, oe), o = Math.imul(te, se), o = o + Math.imul(re, oe) | 0, c = Math.imul(re, se), h = h + Math.imul(X, ae) | 0, o = o + Math.imul(X, fe) | 0, o = o + Math.imul(ee, ae) | 0, c = c + Math.imul(ee, fe) | 0, h = h + Math.imul(Y, ue) | 0, o = o + Math.imul(Y, le) | 0, o = o + Math.imul(Q, ue) | 0, c = c + Math.imul(Q, le) | 0, h = h + Math.imul(Z, he) | 0, o = o + Math.imul(Z, ce) | 0, o = o + Math.imul(J, he) | 0, c = c + Math.imul(J, ce) | 0, h = h + Math.imul(z, de) | 0, o = o + Math.imul(z, pe) | 0, o = o + Math.imul(W, de) | 0, c = c + Math.imul(W, pe) | 0, h = h + Math.imul(G, ve) | 0, o = o + Math.imul(G, ge) | 0, o = o + Math.imul(V, ve) | 0, c = c + Math.imul(V, ge) | 0, h = h + Math.imul(U, me) | 0, o = o + Math.imul(U, ye) | 0, o = o + Math.imul(H, me) | 0, c = c + Math.imul(H, ye) | 0, h = h + Math.imul(F, we) | 0, o = o + Math.imul(F, be) | 0, o = o + Math.imul(q, we) | 0, c = c + Math.imul(q, be) | 0, h = h + Math.imul(O, Me) | 0, o = o + Math.imul(O, _e) | 0, o = o + Math.imul(k, Me) | 0, c = c + Math.imul(k, _e) | 0;
+      w = (c + (o >>> 13) | 0) + (Qt >>> 26) | 0, Qt &= 67108863, h = Math.imul(te, oe), o = Math.imul(te, se), o = o + Math.imul(re, oe) | 0, c = Math.imul(re, se), h = h + Math.imul(X, ae) | 0, o = o + Math.imul(X, fe) | 0, o = o + Math.imul(ee, ae) | 0, c = c + Math.imul(ee, fe) | 0, h = h + Math.imul(Y, ue) | 0, o = o + Math.imul(Y, le) | 0, o = o + Math.imul(Q, ue) | 0, c = c + Math.imul(Q, le) | 0, h = h + Math.imul(Z, he) | 0, o = o + Math.imul(Z, ce) | 0, o = o + Math.imul(J, he) | 0, c = c + Math.imul(J, ce) | 0, h = h + Math.imul(z, de) | 0, o = o + Math.imul(z, pe) | 0, o = o + Math.imul(W, de) | 0, c = c + Math.imul(W, pe) | 0, h = h + Math.imul(G, ve) | 0, o = o + Math.imul(G, ge) | 0, o = o + Math.imul(V, ve) | 0, c = c + Math.imul(V, ge) | 0, h = h + Math.imul(U, me) | 0, o = o + Math.imul(U, ye) | 0, o = o + Math.imul(H, me) | 0, c = c + Math.imul(H, ye) | 0, h = h + Math.imul(L, we) | 0, o = o + Math.imul(L, be) | 0, o = o + Math.imul(q, we) | 0, c = c + Math.imul(q, be) | 0, h = h + Math.imul(O, Me) | 0, o = o + Math.imul(O, _e) | 0, o = o + Math.imul(k, Me) | 0, c = c + Math.imul(k, _e) | 0;
       var Xt = (w + h | 0) + ((o & 8191) << 13) | 0;
-      w = (c + (o >>> 13) | 0) + (Xt >>> 26) | 0, Xt &= 67108863, h = Math.imul(ne, oe), o = Math.imul(ne, se), o = o + Math.imul(ie, oe) | 0, c = Math.imul(ie, se), h = h + Math.imul(te, ae) | 0, o = o + Math.imul(te, fe) | 0, o = o + Math.imul(re, ae) | 0, c = c + Math.imul(re, fe) | 0, h = h + Math.imul(X, ue) | 0, o = o + Math.imul(X, le) | 0, o = o + Math.imul(ee, ue) | 0, c = c + Math.imul(ee, le) | 0, h = h + Math.imul(Y, he) | 0, o = o + Math.imul(Y, ce) | 0, o = o + Math.imul(Q, he) | 0, c = c + Math.imul(Q, ce) | 0, h = h + Math.imul(Z, de) | 0, o = o + Math.imul(Z, pe) | 0, o = o + Math.imul(J, de) | 0, c = c + Math.imul(J, pe) | 0, h = h + Math.imul(z, ve) | 0, o = o + Math.imul(z, ge) | 0, o = o + Math.imul(W, ve) | 0, c = c + Math.imul(W, ge) | 0, h = h + Math.imul(G, me) | 0, o = o + Math.imul(G, ye) | 0, o = o + Math.imul(V, me) | 0, c = c + Math.imul(V, ye) | 0, h = h + Math.imul(U, we) | 0, o = o + Math.imul(U, be) | 0, o = o + Math.imul(H, we) | 0, c = c + Math.imul(H, be) | 0, h = h + Math.imul(F, Me) | 0, o = o + Math.imul(F, _e) | 0, o = o + Math.imul(q, Me) | 0, c = c + Math.imul(q, _e) | 0, h = h + Math.imul(O, Ee) | 0, o = o + Math.imul(O, xe) | 0, o = o + Math.imul(k, Ee) | 0, c = c + Math.imul(k, xe) | 0;
+      w = (c + (o >>> 13) | 0) + (Xt >>> 26) | 0, Xt &= 67108863, h = Math.imul(ne, oe), o = Math.imul(ne, se), o = o + Math.imul(ie, oe) | 0, c = Math.imul(ie, se), h = h + Math.imul(te, ae) | 0, o = o + Math.imul(te, fe) | 0, o = o + Math.imul(re, ae) | 0, c = c + Math.imul(re, fe) | 0, h = h + Math.imul(X, ue) | 0, o = o + Math.imul(X, le) | 0, o = o + Math.imul(ee, ue) | 0, c = c + Math.imul(ee, le) | 0, h = h + Math.imul(Y, he) | 0, o = o + Math.imul(Y, ce) | 0, o = o + Math.imul(Q, he) | 0, c = c + Math.imul(Q, ce) | 0, h = h + Math.imul(Z, de) | 0, o = o + Math.imul(Z, pe) | 0, o = o + Math.imul(J, de) | 0, c = c + Math.imul(J, pe) | 0, h = h + Math.imul(z, ve) | 0, o = o + Math.imul(z, ge) | 0, o = o + Math.imul(W, ve) | 0, c = c + Math.imul(W, ge) | 0, h = h + Math.imul(G, me) | 0, o = o + Math.imul(G, ye) | 0, o = o + Math.imul(V, me) | 0, c = c + Math.imul(V, ye) | 0, h = h + Math.imul(U, we) | 0, o = o + Math.imul(U, be) | 0, o = o + Math.imul(H, we) | 0, c = c + Math.imul(H, be) | 0, h = h + Math.imul(L, Me) | 0, o = o + Math.imul(L, _e) | 0, o = o + Math.imul(q, Me) | 0, c = c + Math.imul(q, _e) | 0, h = h + Math.imul(O, Ee) | 0, o = o + Math.imul(O, xe) | 0, o = o + Math.imul(k, Ee) | 0, c = c + Math.imul(k, xe) | 0;
       var er = (w + h | 0) + ((o & 8191) << 13) | 0;
-      w = (c + (o >>> 13) | 0) + (er >>> 26) | 0, er &= 67108863, h = Math.imul(ne, ae), o = Math.imul(ne, fe), o = o + Math.imul(ie, ae) | 0, c = Math.imul(ie, fe), h = h + Math.imul(te, ue) | 0, o = o + Math.imul(te, le) | 0, o = o + Math.imul(re, ue) | 0, c = c + Math.imul(re, le) | 0, h = h + Math.imul(X, he) | 0, o = o + Math.imul(X, ce) | 0, o = o + Math.imul(ee, he) | 0, c = c + Math.imul(ee, ce) | 0, h = h + Math.imul(Y, de) | 0, o = o + Math.imul(Y, pe) | 0, o = o + Math.imul(Q, de) | 0, c = c + Math.imul(Q, pe) | 0, h = h + Math.imul(Z, ve) | 0, o = o + Math.imul(Z, ge) | 0, o = o + Math.imul(J, ve) | 0, c = c + Math.imul(J, ge) | 0, h = h + Math.imul(z, me) | 0, o = o + Math.imul(z, ye) | 0, o = o + Math.imul(W, me) | 0, c = c + Math.imul(W, ye) | 0, h = h + Math.imul(G, we) | 0, o = o + Math.imul(G, be) | 0, o = o + Math.imul(V, we) | 0, c = c + Math.imul(V, be) | 0, h = h + Math.imul(U, Me) | 0, o = o + Math.imul(U, _e) | 0, o = o + Math.imul(H, Me) | 0, c = c + Math.imul(H, _e) | 0, h = h + Math.imul(F, Ee) | 0, o = o + Math.imul(F, xe) | 0, o = o + Math.imul(q, Ee) | 0, c = c + Math.imul(q, xe) | 0;
+      w = (c + (o >>> 13) | 0) + (er >>> 26) | 0, er &= 67108863, h = Math.imul(ne, ae), o = Math.imul(ne, fe), o = o + Math.imul(ie, ae) | 0, c = Math.imul(ie, fe), h = h + Math.imul(te, ue) | 0, o = o + Math.imul(te, le) | 0, o = o + Math.imul(re, ue) | 0, c = c + Math.imul(re, le) | 0, h = h + Math.imul(X, he) | 0, o = o + Math.imul(X, ce) | 0, o = o + Math.imul(ee, he) | 0, c = c + Math.imul(ee, ce) | 0, h = h + Math.imul(Y, de) | 0, o = o + Math.imul(Y, pe) | 0, o = o + Math.imul(Q, de) | 0, c = c + Math.imul(Q, pe) | 0, h = h + Math.imul(Z, ve) | 0, o = o + Math.imul(Z, ge) | 0, o = o + Math.imul(J, ve) | 0, c = c + Math.imul(J, ge) | 0, h = h + Math.imul(z, me) | 0, o = o + Math.imul(z, ye) | 0, o = o + Math.imul(W, me) | 0, c = c + Math.imul(W, ye) | 0, h = h + Math.imul(G, we) | 0, o = o + Math.imul(G, be) | 0, o = o + Math.imul(V, we) | 0, c = c + Math.imul(V, be) | 0, h = h + Math.imul(U, Me) | 0, o = o + Math.imul(U, _e) | 0, o = o + Math.imul(H, Me) | 0, c = c + Math.imul(H, _e) | 0, h = h + Math.imul(L, Ee) | 0, o = o + Math.imul(L, xe) | 0, o = o + Math.imul(q, Ee) | 0, c = c + Math.imul(q, xe) | 0;
       var tr = (w + h | 0) + ((o & 8191) << 13) | 0;
       w = (c + (o >>> 13) | 0) + (tr >>> 26) | 0, tr &= 67108863, h = Math.imul(ne, ue), o = Math.imul(ne, le), o = o + Math.imul(ie, ue) | 0, c = Math.imul(ie, le), h = h + Math.imul(te, he) | 0, o = o + Math.imul(te, ce) | 0, o = o + Math.imul(re, he) | 0, c = c + Math.imul(re, ce) | 0, h = h + Math.imul(X, de) | 0, o = o + Math.imul(X, pe) | 0, o = o + Math.imul(ee, de) | 0, c = c + Math.imul(ee, pe) | 0, h = h + Math.imul(Y, ve) | 0, o = o + Math.imul(Y, ge) | 0, o = o + Math.imul(Q, ve) | 0, c = c + Math.imul(Q, ge) | 0, h = h + Math.imul(Z, me) | 0, o = o + Math.imul(Z, ye) | 0, o = o + Math.imul(J, me) | 0, c = c + Math.imul(J, ye) | 0, h = h + Math.imul(z, we) | 0, o = o + Math.imul(z, be) | 0, o = o + Math.imul(W, we) | 0, c = c + Math.imul(W, be) | 0, h = h + Math.imul(G, Me) | 0, o = o + Math.imul(G, _e) | 0, o = o + Math.imul(V, Me) | 0, c = c + Math.imul(V, _e) | 0, h = h + Math.imul(U, Ee) | 0, o = o + Math.imul(U, xe) | 0, o = o + Math.imul(H, Ee) | 0, c = c + Math.imul(H, xe) | 0;
       var rr = (w + h | 0) + ((o & 8191) << 13) | 0;
@@ -536,8 +536,8 @@ Ar.exports;
       for (var w = 1; w < d; w <<= 1)
         for (var h = w << 1, o = Math.cos(2 * Math.PI / h), c = Math.sin(2 * Math.PI / h), T = 0; T < d; T += h)
           for (var O = o, k = c, I = 0; I < w; I++) {
-            var F = u[T + I], q = l[T + I], We = u[T + I + w], U = l[T + I + w], H = O * We - k * U;
-            U = O * U + k * We, We = H, u[T + I] = F + We, l[T + I] = q + U, u[T + I + w] = F - We, l[T + I + w] = q - U, I !== h && (H = o * O - c * k, k = o * k + c * O, O = H);
+            var L = u[T + I], q = l[T + I], We = u[T + I + w], U = l[T + I + w], H = O * We - k * U;
+            U = O * U + k * We, We = H, u[T + I] = L + We, l[T + I] = q + U, u[T + I + w] = L - We, l[T + I + w] = q - U, I !== h && (H = o * O - c * k, k = o * k + c * O, O = H);
           }
     }, A.prototype.guessLen13b = function(r, s) {
       var u = Math.max(s, r) | 1, l = u & 1, d = 0;
@@ -570,8 +570,8 @@ Ar.exports;
       var l = 2 * this.guessLen13b(r.length, s.length), d = this.makeRBT(l), m = this.stub(l), w = new Array(l), h = new Array(l), o = new Array(l), c = new Array(l), T = new Array(l), O = new Array(l), k = u.words;
       k.length = l, this.convert13b(r.words, r.length, w, l), this.convert13b(s.words, s.length, c, l), this.transform(w, m, h, o, l, d), this.transform(c, m, T, O, l, d);
       for (var I = 0; I < l; I++) {
-        var F = h[I] * T[I] - o[I] * O[I];
-        o[I] = h[I] * O[I] + o[I] * T[I], h[I] = F;
+        var L = h[I] * T[I] - o[I] * O[I];
+        o[I] = h[I] * O[I] + o[I] * T[I], h[I] = L;
       }
       return this.conjugate(h, o, l), this.transform(h, o, k, m, l, d), this.conjugate(k, m, l), this.normalize13b(k, l), u.negative = r.negative ^ s.negative, u.length = r.length + s.length, u.strip();
     }, a.prototype.mul = function(r) {
@@ -1010,14 +1010,14 @@ Ar.exports;
       }
       return r.words[r.length - 1] === 0 && (r.length--, r.words[r.length - 1] === 0 && r.length--), r;
     };
-    function Pe() {
+    function Ie() {
       R.call(
         this,
         "p224",
         "ffffffff ffffffff ffffffff ffffffff 00000000 00000000 00000001"
       );
     }
-    f(Pe, R);
+    f(Ie, R);
     function Be() {
       R.call(
         this,
@@ -1045,7 +1045,7 @@ Ar.exports;
       if (r === "k256")
         s = new Se();
       else if (r === "p224")
-        s = new Pe();
+        s = new Ie();
       else if (r === "p192")
         s = new Be();
       else if (r === "p25519")
@@ -1112,11 +1112,11 @@ Ar.exports;
       for (o = new a(2 * o * o).toRed(this); this.pow(o, h).cmp(w) !== 0; )
         o.redIAdd(w);
       for (var c = this.pow(o, l), T = this.pow(r, l.addn(1).iushrn(1)), O = this.pow(r, l), k = d; O.cmp(m) !== 0; ) {
-        for (var I = O, F = 0; I.cmp(m) !== 0; F++)
+        for (var I = O, L = 0; I.cmp(m) !== 0; L++)
           I = I.redSqr();
-        n(F < k);
-        var q = this.pow(c, new a(1).iushln(k - F - 1));
-        T = T.redMul(q), c = q.redSqr(), O = O.redMul(c), k = F;
+        n(L < k);
+        var q = this.pow(c, new a(1).iushln(k - L - 1));
+        T = T.redMul(q), c = q.redSqr(), O = O.redMul(c), k = L;
       }
       return T;
     }, j.prototype.invm = function(r) {
@@ -1201,13 +1201,13 @@ try {
 } catch {
   wr.exports = ao();
 }
-var Xe = wr.exports, Tt = mt, it = Tt.Buffer, Re = {}, De;
-for (De in Tt)
-  Tt.hasOwnProperty(De) && (De === "SlowBuffer" || De === "Buffer" || (Re[De] = Tt[De]));
-var ot = Re.Buffer = {};
-for (De in it)
-  it.hasOwnProperty(De) && (De === "allocUnsafe" || De === "allocUnsafeSlow" || (ot[De] = it[De]));
-Re.Buffer.prototype = it.prototype;
+var Xe = wr.exports, Tt = mt, it = Tt.Buffer, De = {}, Ne;
+for (Ne in Tt)
+  Tt.hasOwnProperty(Ne) && (Ne === "SlowBuffer" || Ne === "Buffer" || (De[Ne] = Tt[Ne]));
+var ot = De.Buffer = {};
+for (Ne in it)
+  it.hasOwnProperty(Ne) && (Ne === "allocUnsafe" || Ne === "allocUnsafeSlow" || (ot[Ne] = it[Ne]));
+De.Buffer.prototype = it.prototype;
 (!ot.from || ot.from === Uint8Array.from) && (ot.from = function(t, e, i) {
   if (typeof t == "number")
     throw new TypeError('The "value" argument must not be of type number. Received type ' + typeof t);
@@ -1223,17 +1223,17 @@ ot.alloc || (ot.alloc = function(t, e, i) {
   var n = it(t);
   return !e || e.length === 0 ? n.fill(0) : typeof i == "string" ? n.fill(e, i) : n.fill(e), n;
 });
-if (!Re.kStringMaxLength)
+if (!De.kStringMaxLength)
   try {
-    Re.kStringMaxLength = process.binding("buffer").kStringMaxLength;
+    De.kStringMaxLength = process.binding("buffer").kStringMaxLength;
   } catch {
   }
-Re.constants || (Re.constants = {
-  MAX_LENGTH: Re.kMaxLength
-}, Re.kStringMaxLength && (Re.constants.MAX_STRING_LENGTH = Re.kStringMaxLength));
-var Or = Re, Nt = {};
+De.constants || (De.constants = {
+  MAX_LENGTH: De.kMaxLength
+}, De.kStringMaxLength && (De.constants.MAX_STRING_LENGTH = De.kStringMaxLength));
+var Or = De, Nt = {};
 const fo = Xe;
-function Le(t) {
+function Fe(t) {
   this._reporterState = {
     obj: null,
     path: [],
@@ -1241,41 +1241,41 @@ function Le(t) {
     errors: []
   };
 }
-Nt.Reporter = Le;
-Le.prototype.isError = function(e) {
+Nt.Reporter = Fe;
+Fe.prototype.isError = function(e) {
   return e instanceof st;
 };
-Le.prototype.save = function() {
+Fe.prototype.save = function() {
   const e = this._reporterState;
   return { obj: e.obj, pathLen: e.path.length };
 };
-Le.prototype.restore = function(e) {
+Fe.prototype.restore = function(e) {
   const i = this._reporterState;
   i.obj = e.obj, i.path = i.path.slice(0, e.pathLen);
 };
-Le.prototype.enterKey = function(e) {
+Fe.prototype.enterKey = function(e) {
   return this._reporterState.path.push(e);
 };
-Le.prototype.exitKey = function(e) {
+Fe.prototype.exitKey = function(e) {
   const i = this._reporterState;
   i.path = i.path.slice(0, e - 1);
 };
-Le.prototype.leaveKey = function(e, i, n) {
+Fe.prototype.leaveKey = function(e, i, n) {
   const f = this._reporterState;
   this.exitKey(e), f.obj !== null && (f.obj[i] = n);
 };
-Le.prototype.path = function() {
+Fe.prototype.path = function() {
   return this._reporterState.path.join("/");
 };
-Le.prototype.enterObject = function() {
+Fe.prototype.enterObject = function() {
   const e = this._reporterState, i = e.obj;
   return e.obj = {}, i;
 };
-Le.prototype.leaveObject = function(e) {
+Fe.prototype.leaveObject = function(e) {
   const i = this._reporterState, n = i.obj;
   return i.obj = e, n;
 };
-Le.prototype.error = function(e) {
+Fe.prototype.error = function(e) {
   let i;
   const n = this._reporterState, f = e instanceof st;
   if (f ? i = e : i = new st(n.path.map(function(a) {
@@ -1284,7 +1284,7 @@ Le.prototype.error = function(e) {
     throw i;
   return f || n.errors.push(i), i;
 };
-Le.prototype.wrapResult = function(e) {
+Fe.prototype.wrapResult = function(e) {
   const i = this._reporterState;
   return i.options.partial ? {
     result: this.isError(e) ? null : e,
@@ -1306,38 +1306,38 @@ st.prototype.rethrow = function(e) {
 };
 var Ye = {};
 const uo = Xe, jt = Nt.Reporter, at = Or.Buffer;
-function Fe(t, e) {
+function Le(t, e) {
   if (jt.call(this, e), !at.isBuffer(t)) {
     this.error("Input not Buffer");
     return;
   }
   this.base = t, this.offset = 0, this.length = t.length;
 }
-uo(Fe, jt);
-Ye.DecoderBuffer = Fe;
-Fe.isDecoderBuffer = function(e) {
-  return e instanceof Fe ? !0 : typeof e == "object" && at.isBuffer(e.base) && e.constructor.name === "DecoderBuffer" && typeof e.offset == "number" && typeof e.length == "number" && typeof e.save == "function" && typeof e.restore == "function" && typeof e.isEmpty == "function" && typeof e.readUInt8 == "function" && typeof e.skip == "function" && typeof e.raw == "function";
+uo(Le, jt);
+Ye.DecoderBuffer = Le;
+Le.isDecoderBuffer = function(e) {
+  return e instanceof Le ? !0 : typeof e == "object" && at.isBuffer(e.base) && e.constructor.name === "DecoderBuffer" && typeof e.offset == "number" && typeof e.length == "number" && typeof e.save == "function" && typeof e.restore == "function" && typeof e.isEmpty == "function" && typeof e.readUInt8 == "function" && typeof e.skip == "function" && typeof e.raw == "function";
 };
-Fe.prototype.save = function() {
+Le.prototype.save = function() {
   return { offset: this.offset, reporter: jt.prototype.save.call(this) };
 };
-Fe.prototype.restore = function(e) {
-  const i = new Fe(this.base);
+Le.prototype.restore = function(e) {
+  const i = new Le(this.base);
   return i.offset = e.offset, i.length = this.offset, this.offset = e.offset, jt.prototype.restore.call(this, e.reporter), i;
 };
-Fe.prototype.isEmpty = function() {
+Le.prototype.isEmpty = function() {
   return this.offset === this.length;
 };
-Fe.prototype.readUInt8 = function(e) {
+Le.prototype.readUInt8 = function(e) {
   return this.offset + 1 <= this.length ? this.base.readUInt8(this.offset++, !0) : this.error(e || "DecoderBuffer overrun");
 };
-Fe.prototype.skip = function(e, i) {
+Le.prototype.skip = function(e, i) {
   if (!(this.offset + e <= this.length))
     return this.error(i || "DecoderBuffer overrun");
-  const n = new Fe(this.base);
+  const n = new Le(this.base);
   return n._reporterState = this._reporterState, n.offset = this.offset, n.length = this.offset + e, this.offset += e, n;
 };
-Fe.prototype.raw = function(e) {
+Le.prototype.raw = function(e) {
   return this.base.slice(e ? e.offset : this.offset, this.length);
 };
 function ft(t, e) {
@@ -1718,7 +1718,7 @@ $.prototype._isNumstr = function(e) {
 $.prototype._isPrintstr = function(e) {
   return /^[A-Za-z0-9 '()+,-./:=?]*$/.test(e);
 };
-var Ft = {};
+var Lt = {};
 (function(t) {
   function e(i) {
     const n = {};
@@ -1764,8 +1764,8 @@ var Ft = {};
     29: "charstr",
     30: "bmpstr"
   }, t.tagByName = e(t.tag);
-})(Ft);
-const yo = Xe, ze = Or.Buffer, Jn = kr, lr = Ft;
+})(Lt);
+const yo = Xe, ze = Or.Buffer, Jn = kr, lr = Lt;
 function Yn(t) {
   this.enc = "der", this.name = t.name, this.entity = t, this.tree = new Ue(), this.tree._init(t.body);
 }
@@ -1838,27 +1838,27 @@ Ue.prototype._encodeObjid = function(e, i, n) {
   }
   return this._createEncoderBuffer(a);
 };
-function Ie(t) {
+function Re(t) {
   return t < 10 ? "0" + t : t;
 }
 Ue.prototype._encodeTime = function(e, i) {
   let n;
   const f = new Date(e);
   return i === "gentime" ? n = [
-    Ie(f.getUTCFullYear()),
-    Ie(f.getUTCMonth() + 1),
-    Ie(f.getUTCDate()),
-    Ie(f.getUTCHours()),
-    Ie(f.getUTCMinutes()),
-    Ie(f.getUTCSeconds()),
+    Re(f.getUTCFullYear()),
+    Re(f.getUTCMonth() + 1),
+    Re(f.getUTCDate()),
+    Re(f.getUTCHours()),
+    Re(f.getUTCMinutes()),
+    Re(f.getUTCSeconds()),
     "Z"
   ].join("") : i === "utctime" ? n = [
-    Ie(f.getUTCFullYear() % 100),
-    Ie(f.getUTCMonth() + 1),
-    Ie(f.getUTCDate()),
-    Ie(f.getUTCHours()),
-    Ie(f.getUTCMinutes()),
-    Ie(f.getUTCSeconds()),
+    Re(f.getUTCFullYear() % 100),
+    Re(f.getUTCMonth() + 1),
+    Re(f.getUTCDate()),
+    Re(f.getUTCHours()),
+    Re(f.getUTCMinutes()),
+    Re(f.getUTCSeconds()),
     "Z"
   ].join("") : this.reporter.error("Encoding " + i + " time is not supported yet"), this._encodeStr(n, "octstr");
 };
@@ -1942,25 +1942,25 @@ Ir.prototype.encode = function(e, i) {
   e.der = Qn, e.pem = Mo;
 })(Tr);
 var Rr = {};
-const _o = Xe, Eo = Vn, dn = Ye.DecoderBuffer, Xn = kr, pn = Ft;
+const _o = Xe, Eo = Vn, dn = Ye.DecoderBuffer, Xn = kr, pn = Lt;
 function ei(t) {
-  this.enc = "der", this.name = t.name, this.entity = t, this.tree = new ke(), this.tree._init(t.body);
+  this.enc = "der", this.name = t.name, this.entity = t, this.tree = new Pe(), this.tree._init(t.body);
 }
 var ti = ei;
 ei.prototype.decode = function(e, i) {
   return dn.isDecoderBuffer(e) || (e = new dn(e, i)), this.tree._decode(e, i);
 };
-function ke(t) {
+function Pe(t) {
   Xn.call(this, "der", t);
 }
-_o(ke, Xn);
-ke.prototype._peekTag = function(e, i, n) {
+_o(Pe, Xn);
+Pe.prototype._peekTag = function(e, i, n) {
   if (e.isEmpty())
     return !1;
   const f = e.save(), a = Dr(e, 'Failed to peek tag: "' + i + '"');
   return e.isError(a) ? a : (e.restore(f), a.tag === i || a.tagStr === i || a.tagStr + "of" === i || n);
 };
-ke.prototype._decodeTag = function(e, i, n) {
+Pe.prototype._decodeTag = function(e, i, n) {
   const f = Dr(
     e,
     'Failed to decode tag of "' + i + '"'
@@ -1984,7 +1984,7 @@ ke.prototype._decodeTag = function(e, i, n) {
   );
   return e.isError(b) ? b : (a = e.offset - v.offset, e.restore(v), e.skip(a, 'Failed to match body of: "' + i + '"'));
 };
-ke.prototype._skipUntilEnd = function(e, i) {
+Pe.prototype._skipUntilEnd = function(e, i) {
   for (; ; ) {
     const n = Dr(e, i);
     if (e.isError(n))
@@ -1999,7 +1999,7 @@ ke.prototype._skipUntilEnd = function(e, i) {
       break;
   }
 };
-ke.prototype._decodeList = function(e, i, n, f) {
+Pe.prototype._decodeList = function(e, i, n, f) {
   const a = [];
   for (; !e.isEmpty(); ) {
     const v = this._peekTag(e, "end");
@@ -2012,7 +2012,7 @@ ke.prototype._decodeList = function(e, i, n, f) {
   }
   return a;
 };
-ke.prototype._decodeStr = function(e, i) {
+Pe.prototype._decodeStr = function(e, i) {
   if (i === "bitstr") {
     const n = e.readUInt8();
     return e.isError(n) ? n : { unused: n, data: e.raw() };
@@ -2038,7 +2038,7 @@ ke.prototype._decodeStr = function(e, i) {
     } else return /str$/.test(i) ? e.raw().toString() : e.error("Decoding of string type: " + i + " unsupported");
   }
 };
-ke.prototype._decodeObjid = function(e, i, n) {
+Pe.prototype._decodeObjid = function(e, i, n) {
   let f;
   const a = [];
   let v = 0, b = 0;
@@ -2052,7 +2052,7 @@ ke.prototype._decodeObjid = function(e, i, n) {
   }
   return f;
 };
-ke.prototype._decodeTime = function(e, i) {
+Pe.prototype._decodeTime = function(e, i) {
   const n = e.raw().toString();
   let f, a, v, b, g, E;
   if (i === "gentime")
@@ -2063,19 +2063,19 @@ ke.prototype._decodeTime = function(e, i) {
     return e.error("Decoding " + i + " time is not supported yet");
   return Date.UTC(f, a - 1, v, b, g, E, 0);
 };
-ke.prototype._decodeNull = function() {
+Pe.prototype._decodeNull = function() {
   return null;
 };
-ke.prototype._decodeBool = function(e) {
+Pe.prototype._decodeBool = function(e) {
   const i = e.readUInt8();
   return e.isError(i) ? i : i !== 0;
 };
-ke.prototype._decodeInt = function(e, i) {
+Pe.prototype._decodeInt = function(e, i) {
   const n = e.raw();
   let f = new Eo(n);
   return i && (f = i[f.toString(10)] || f), f;
 };
-ke.prototype._use = function(e, i) {
+Pe.prototype._use = function(e, i) {
   return typeof e == "function" && (e = e(i)), e._getDecoder("der").tree;
 };
 function Dr(t, e) {
@@ -2196,7 +2196,7 @@ var ii = {};
       const v = n[a];
       f[v] = a;
     }), f;
-  }, e.der = Ft;
+  }, e.der = Lt;
 })(ii);
 (function(t) {
   const e = t;
@@ -2233,7 +2233,7 @@ var Ze = {}, br = { exports: {} };
   };
 })(br, br.exports);
 var Mt = br.exports, kt = Mt.Buffer, Bo = Cr, Ao = lt;
-function Lt(t) {
+function Ft(t) {
   if (this.buffer = null, this.writable = !0, this.readable = !0, !t)
     return this.buffer = kt.alloc(0), this;
   if (typeof t.pipe == "function")
@@ -2244,14 +2244,14 @@ function Lt(t) {
     }).bind(this)), this;
   throw new TypeError("Unexpected data type (" + typeof t + ")");
 }
-Ao.inherits(Lt, Bo);
-Lt.prototype.write = function(e) {
+Ao.inherits(Ft, Bo);
+Ft.prototype.write = function(e) {
   this.buffer = kt.concat([this.buffer, kt.from(e)]), this.emit("data", e);
 };
-Lt.prototype.end = function(e) {
+Ft.prototype.end = function(e) {
   e && this.write(e), this.emit("end", e), this.emit("close"), this.writable = !1, this.readable = !1;
 };
-var oi = Lt;
+var oi = Ft;
 function hr(t) {
   var e = (t / 8 | 0) + (t % 8 === 0 ? 0 : 1);
   return e;
@@ -2326,11 +2326,11 @@ function jo(t, e) {
   var f = vn(t, 0, i), a = vn(t, i, t.length), v = i - f, b = i - a, g = 2 + v + 1 + 1 + b, E = g < It, M = Pt.allocUnsafe((E ? 2 : 3) + g), y = 0;
   return M[y++] = fi, E ? M[y++] = g : (M[y++] = It | 1, M[y++] = g & 255), M[y++] = Rt, M[y++] = v, f < 0 ? (M[y++] = 0, y += t.copy(M, y, 0, i)) : y += t.copy(M, y, f, i), M[y++] = Rt, M[y++] = b, a < 0 ? (M[y++] = 0, t.copy(M, y, i)) : t.copy(M, y, i + a), M;
 }
-var Fo = {
+var Lo = {
   derToJose: No,
   joseToDer: jo
 }, cr, gn;
-function Lo() {
+function Fo() {
   if (gn) return cr;
   gn = 1;
   var t = mt.Buffer, e = mt.SlowBuffer;
@@ -2352,12 +2352,12 @@ function Lo() {
     t.prototype.equal = n, e.prototype.equal = f;
   }, cr;
 }
-var ut = Mt.Buffer, Ne = Dt, li = Fo, mn = lt, $o = `"%s" is not a valid algorithm.
+var ut = Mt.Buffer, je = Dt, li = Lo, mn = lt, $o = `"%s" is not a valid algorithm.
   Supported algorithms are:
-  "HS256", "HS384", "HS512", "RS256", "RS384", "RS512", "PS256", "PS384", "PS512", "ES256", "ES384", "ES512" and "none".`, vt = "secret must be a string or buffer", et = "key must be a string or a buffer", qo = "key must be a string, a buffer or an object", Fr = typeof Ne.createPublicKey == "function";
-Fr && (et += " or a KeyObject", vt += "or a KeyObject");
+  "HS256", "HS384", "HS512", "RS256", "RS384", "RS512", "PS256", "PS384", "PS512", "ES256", "ES384", "ES512" and "none".`, vt = "secret must be a string or buffer", et = "key must be a string or a buffer", qo = "key must be a string, a buffer or an object", Lr = typeof je.createPublicKey == "function";
+Lr && (et += " or a KeyObject", vt += "or a KeyObject");
 function hi(t) {
-  if (!ut.isBuffer(t) && typeof t != "string" && (!Fr || typeof t != "object" || typeof t.type != "string" || typeof t.asymmetricKeyType != "string" || typeof t.export != "function"))
+  if (!ut.isBuffer(t) && typeof t != "string" && (!Lr || typeof t != "object" || typeof t.type != "string" || typeof t.asymmetricKeyType != "string" || typeof t.export != "function"))
     throw qe(et);
 }
 function ci(t) {
@@ -2368,11 +2368,11 @@ function Uo(t) {
   if (!ut.isBuffer(t)) {
     if (typeof t == "string")
       return t;
-    if (!Fr || typeof t != "object" || t.type !== "secret" || typeof t.export != "function")
+    if (!Lr || typeof t != "object" || t.type !== "secret" || typeof t.export != "function")
       throw qe(vt);
   }
 }
-function Lr(t) {
+function Fr(t) {
   return t.replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
 function di(t) {
@@ -2396,14 +2396,14 @@ function _t(t) {
 function pi(t) {
   return function(i, n) {
     Uo(n), i = _t(i);
-    var f = Ne.createHmac("sha" + t, n), a = (f.update(i), f.digest("base64"));
-    return Lr(a);
+    var f = je.createHmac("sha" + t, n), a = (f.update(i), f.digest("base64"));
+    return Fr(a);
   };
 }
-var dr, Ho = "timingSafeEqual" in Ne ? function(e, i) {
-  return e.byteLength !== i.byteLength ? !1 : Ne.timingSafeEqual(e, i);
+var dr, Ho = "timingSafeEqual" in je ? function(e, i) {
+  return e.byteLength !== i.byteLength ? !1 : je.timingSafeEqual(e, i);
 } : function(e, i) {
-  return dr || (dr = Lo()), dr(e, i);
+  return dr || (dr = Fo()), dr(e, i);
 };
 function Go(t) {
   return function(i, n, f) {
@@ -2414,36 +2414,36 @@ function Go(t) {
 function vi(t) {
   return function(i, n) {
     ci(n), i = _t(i);
-    var f = Ne.createSign("RSA-SHA" + t), a = (f.update(i), f.sign(n, "base64"));
-    return Lr(a);
+    var f = je.createSign("RSA-SHA" + t), a = (f.update(i), f.sign(n, "base64"));
+    return Fr(a);
   };
 }
 function gi(t) {
   return function(i, n, f) {
     hi(f), i = _t(i), n = di(n);
-    var a = Ne.createVerify("RSA-SHA" + t);
+    var a = je.createVerify("RSA-SHA" + t);
     return a.update(i), a.verify(f, n, "base64");
   };
 }
 function Vo(t) {
   return function(i, n) {
     ci(n), i = _t(i);
-    var f = Ne.createSign("RSA-SHA" + t), a = (f.update(i), f.sign({
+    var f = je.createSign("RSA-SHA" + t), a = (f.update(i), f.sign({
       key: n,
-      padding: Ne.constants.RSA_PKCS1_PSS_PADDING,
-      saltLength: Ne.constants.RSA_PSS_SALTLEN_DIGEST
+      padding: je.constants.RSA_PKCS1_PSS_PADDING,
+      saltLength: je.constants.RSA_PSS_SALTLEN_DIGEST
     }, "base64"));
-    return Lr(a);
+    return Fr(a);
   };
 }
 function zo(t) {
   return function(i, n, f) {
     hi(f), i = _t(i), n = di(n);
-    var a = Ne.createVerify("RSA-SHA" + t);
+    var a = je.createVerify("RSA-SHA" + t);
     return a.update(i), a.verify({
       key: f,
-      padding: Ne.constants.RSA_PKCS1_PSS_PADDING,
-      saltLength: Ne.constants.RSA_PSS_SALTLEN_DIGEST
+      padding: je.constants.RSA_PKCS1_PSS_PADDING,
+      saltLength: je.constants.RSA_PSS_SALTLEN_DIGEST
     }, n, "base64");
   };
 }
@@ -2779,39 +2779,39 @@ var Di = {
   validatePublicKey: Pi,
   validatePrivateKey: Ii,
   validateExpiration: Ri
-}, Ut = Dt, Ni = "aes-128-gcm", Kt = { aes128gcm: 1, aesgcm: 2 }, Qe = 16, Ge = 16, xs = 12, ji = 32, yt = "encrypt", wt = "decrypt", L;
-process.env.ECE_KEYLOG === "1" ? L = function(t, e) {
+}, Ut = Dt, Ni = "aes-128-gcm", Kt = { aes128gcm: 1, aesgcm: 2 }, Qe = 16, Ge = 16, xs = 12, ji = 32, yt = "encrypt", wt = "decrypt", F;
+process.env.ECE_KEYLOG === "1" ? F = function(t, e) {
   return console.warn(t + " [" + e.length + "]: " + e.toString("base64url")), e;
-} : L = function(t, e) {
+} : F = function(t, e) {
   return e;
 };
 function St(t) {
   return typeof t == "string" ? Buffer.from(t, "base64url") : t;
 }
-function Fi(t, e) {
+function Li(t, e) {
   var i = Ut.createHmac("sha256", t);
   return i.update(e), i.digest();
 }
-function Li(t, e) {
-  return L("salt", t), L("ikm", e), L("extract", Fi(t, e));
+function Fi(t, e) {
+  return F("salt", t), F("ikm", e), F("extract", Li(t, e));
 }
 function Mr(t, e, i) {
-  L("prk", t), L("info", e);
+  F("prk", t), F("info", e);
   var n = Buffer.alloc(0), f = Buffer.alloc(0);
   e = Buffer.from(e, "ascii");
   for (var a = 0, v = Buffer.alloc(1); n.length < i; )
-    v.writeUIntBE(++a, 0, 1), f = Fi(t, Buffer.concat([f, e, v])), n = Buffer.concat([n, f]);
-  return L("expand", n.slice(0, i));
+    v.writeUIntBE(++a, 0, 1), f = Li(t, Buffer.concat([f, e, v])), n = Buffer.concat([n, f]);
+  return F("expand", n.slice(0, i));
 }
 function $i(t, e, i, n) {
-  return Mr(Li(t, e), i, n);
+  return Mr(Fi(t, e), i, n);
 }
 function _r(t, e) {
   var i = Buffer.concat([
     Buffer.from("Content-Encoding: " + t + "\0", "ascii"),
     e
   ]);
-  return L("info " + t, i), i;
+  return F("info " + t, i), i;
 }
 function En(t) {
   var e = Buffer.concat([Buffer.alloc(2), t]);
@@ -2845,17 +2845,17 @@ function Cs(t, e) {
   } else t.dh ? i = Ss(t, e) : typeof t.keyid !== void 0 && (i.secret = t.keymap[t.keyid]);
   if (!i.secret)
     throw new Error("Unable to determine key");
-  return L("secret", i.secret), L("context", i.context), t.authSecret && (i.secret = $i(
+  return F("secret", i.secret), F("context", i.context), t.authSecret && (i.secret = $i(
     t.authSecret,
     i.secret,
     _r("auth", Buffer.alloc(0)),
     ji
-  ), L("authsecret", i.secret)), i;
+  ), F("authsecret", i.secret)), i;
 }
 function Bs(t, e) {
   if (!t.authSecret)
     throw new Error("No authentication secret for webpush");
-  L("authsecret", t.authSecret);
+  F("authsecret", t.authSecret);
   var i, n, f;
   if (e === yt)
     n = t.privateKey.getPublicKey(), i = f = t.dh;
@@ -2863,7 +2863,7 @@ function Bs(t, e) {
     i = n = t.keyid, f = t.privateKey.getPublicKey();
   else
     throw new Error("Unknown mode only " + yt + " and " + wt + " supported");
-  return L("remote pubkey", i), L("sender pubkey", n), L("receiver pubkey", f), L(
+  return F("remote pubkey", i), F("sender pubkey", n), F("receiver pubkey", f), F(
     "secret dh",
     $i(
       t.authSecret,
@@ -2883,7 +2883,7 @@ function As(t, e, i) {
   if (t.key) {
     if (t.key.length !== Ge)
       throw new Error("An explicit key must be " + Ge + " bytes");
-    return L("secret key", t.key);
+    return F("secret key", t.key);
   }
   if (!t.privateKey) {
     if (i)
@@ -2907,11 +2907,11 @@ function qi(t, e, i) {
     n = Buffer.from("Content-Encoding: aes128gcm\0"), f = Buffer.from("Content-Encoding: nonce\0"), a = As(t, e, i);
   else
     throw new Error("Unable to set context for mode " + t.version);
-  var b = Li(t.salt, a), g = {
+  var b = Fi(t.salt, a), g = {
     key: Mr(b, n, Ge),
     nonce: Mr(b, f, xs)
   };
-  return L("key", g.key), L("nonce base", g.nonce), g;
+  return F("key", g.key), F("nonce base", g.nonce), g;
 }
 function Ui(t) {
   var e = {};
@@ -2925,7 +2925,7 @@ function Ui(t) {
 }
 function Ki(t, e) {
   var i = Buffer.from(t), n = i.readUIntBE(i.length - 6, 6), f = ((n ^ e) & 16777215) + ((n / 16777216 ^ e / 16777216) & 16777215) * 16777216;
-  return i.writeUIntBE(f, i.length - 6, 6), L("nonce" + e, i), i;
+  return i.writeUIntBE(f, i.length - 6, 6), F("nonce" + e, i), i;
 }
 function Ts(t, e) {
   var i = t.readUIntBE(20, 1);
@@ -2935,7 +2935,7 @@ function Os(t, e) {
   var i = Kt[e], n = t.readUIntBE(0, i);
   if (n + i > t.length)
     throw new Error("padding exceeds block size");
-  L("padding", t.slice(0, i + n));
+  F("padding", t.slice(0, i + n));
   var f = Buffer.alloc(n);
   if (f.fill(0), f.compare(t.slice(i, i + n)) !== 0)
     throw new Error("invalid padding");
@@ -2956,11 +2956,11 @@ function ks(t, e) {
   throw new Error("all zero plaintext");
 }
 function Ps(t, e, i, n, f) {
-  L("decrypt", i);
+  F("decrypt", i);
   var a = Ki(t.nonce, e), v = Ut.createDecipheriv(Ni, t.key, a);
   v.setAuthTag(i.slice(i.length - Qe));
   var b = v.update(i.slice(0, i.length - Qe));
-  return b = Buffer.concat([b, v.final()]), L("decrypted", b), n.version !== "aes128gcm" ? Os(b, n.version) : ks(b, f);
+  return b = Buffer.concat([b, v.final()]), F("decrypted", b), n.version !== "aes128gcm" ? Os(b, n.version) : ks(b, f);
 }
 function Is(t, e, i) {
   var n = Ui(e);
@@ -2988,18 +2988,18 @@ function Is(t, e, i) {
   return b;
 }
 function Rs(t, e, i, n, f, a) {
-  L("encrypt", i), n = n || 0;
+  F("encrypt", i), n = n || 0;
   var v = Ki(t.nonce, e), b = Ut.createCipheriv(Ni, t.key, v), g = [], E = Kt[f.version], M = Buffer.alloc(n + E);
   if (M.fill(0), f.version !== "aes128gcm") {
-    if (M.writeUIntBE(n, 0, E), L("padding", M), g.push(b.update(M)), g.push(b.update(i)), !a && M.length + i.length < f.rs)
+    if (M.writeUIntBE(n, 0, E), F("padding", M), g.push(b.update(M)), g.push(b.update(i)), !a && M.length + i.length < f.rs)
       throw new Error("Unable to pad to record size");
   } else
-    g.push(b.update(i)), M.writeUIntBE(a ? 2 : 1, 0, 1), L("padding", M), g.push(b.update(M));
+    g.push(b.update(i)), M.writeUIntBE(a ? 2 : 1, 0, 1), F("padding", M), g.push(b.update(M));
   b.final();
   var y = b.getAuthTag();
   if (y.length !== Qe)
     throw new Error("invalid tag generated");
-  return g.push(y), L("encrypted", Buffer.concat(g));
+  return g.push(y), F("encrypted", Buffer.concat(g));
 }
 function Ds(t) {
   var e = Buffer.alloc(5), i = Buffer.from(t.keyid || []);
@@ -3036,11 +3036,11 @@ function Ns(t, e, i) {
 function js(t) {
   return typeof t == "function";
 }
-var Fs = {
+var Ls = {
   decrypt: Is,
   encrypt: Ns
 };
-const xn = Dt, Ls = Fs, $s = function(t, e, i, n) {
+const xn = Dt, Fs = Ls, $s = function(t, e, i, n) {
   if (!t)
     throw new Error("No user public key provided for encryption.");
   if (typeof t != "string")
@@ -3056,7 +3056,7 @@ const xn = Dt, Ls = Fs, $s = function(t, e, i, n) {
   if (typeof i != "string" && !Buffer.isBuffer(i))
     throw new Error("Payload must be either a string or a Node Buffer.");
   (typeof i == "string" || i instanceof String) && (i = Buffer.from(i));
-  const f = xn.createECDH("prime256v1"), a = f.generateKeys(), v = xn.randomBytes(16).toString("base64url"), b = Ls.encrypt(i, {
+  const f = xn.createECDH("prime256v1"), a = f.generateKeys(), v = xn.randomBytes(16).toString("base64url"), b = Fs.encrypt(i, {
     version: n,
     dh: t,
     privateKey: f,
@@ -3796,21 +3796,21 @@ function Ws() {
 `), A = S.shift();
         if (!A)
           return f.destroy(), v(new Error("No header received from proxy CONNECT response"));
-        const P = A.split(" "), R = +P[1], Se = P.slice(2).join(" "), Pe = {};
+        const P = A.split(" "), R = +P[1], Se = P.slice(2).join(" "), Ie = {};
         for (const Be of S) {
           if (!Be)
             continue;
           const $e = Be.indexOf(":");
           if ($e === -1)
             return f.destroy(), v(new Error(`Invalid header from proxy CONNECT response: "${Be}"`));
-          const j = Be.slice(0, $e).toLowerCase(), Ae = Be.slice($e + 1).trimStart(), p = Pe[j];
-          typeof p == "string" ? Pe[j] = [p, Ae] : Array.isArray(p) ? p.push(Ae) : Pe[j] = Ae;
+          const j = Be.slice(0, $e).toLowerCase(), Ae = Be.slice($e + 1).trimStart(), p = Ie[j];
+          typeof p == "string" ? Ie[j] = [p, Ae] : Array.isArray(p) ? p.push(Ae) : Ie[j] = Ae;
         }
-        i("got proxy server response: %o %o", A, Pe), M(), a({
+        i("got proxy server response: %o %o", A, Ie), M(), a({
           connect: {
             statusCode: R,
             statusText: Se,
-            headers: Pe
+            headers: Ie
           },
           buffered: D
         });
@@ -3871,14 +3871,14 @@ function Zs() {
         throw new TypeError('No "host" provided');
       let R;
       P.protocol === "https:" ? (y("Creating `tls.Socket`: %o", this.connectOpts), R = a.connect(_(this.connectOpts))) : (y("Creating `net.Socket`: %o", this.connectOpts), R = f.connect(this.connectOpts));
-      const Se = typeof this.proxyHeaders == "function" ? this.proxyHeaders() : { ...this.proxyHeaders }, Pe = f.isIPv6(A.host) ? `[${A.host}]` : A.host;
-      let Be = `CONNECT ${Pe}:${A.port} HTTP/1.1\r
+      const Se = typeof this.proxyHeaders == "function" ? this.proxyHeaders() : { ...this.proxyHeaders }, Ie = f.isIPv6(A.host) ? `[${A.host}]` : A.host;
+      let Be = `CONNECT ${Ie}:${A.port} HTTP/1.1\r
 `;
       if (P.username || P.password) {
         const r = `${decodeURIComponent(P.username)}:${decodeURIComponent(P.password)}`;
         Se["Proxy-Authorization"] = `Basic ${Buffer.from(r).toString("base64")}`;
       }
-      Se.Host = `${Pe}:${A.port}`, Se["Proxy-Connection"] || (Se["Proxy-Connection"] = this.keepAlive ? "Keep-Alive" : "close");
+      Se.Host = `${Ie}:${A.port}`, Se["Proxy-Connection"] || (Se["Proxy-Connection"] = this.keepAlive ? "Keep-Alive" : "close");
       for (const r of Object.keys(Se))
         Be += `${r}: ${Se[r]}\r
 `;
@@ -3911,7 +3911,7 @@ function Zs() {
   }
   return ct;
 }
-const Zi = Sr, Ji = Br, Js = Vi, Ot = Di, Ys = Hi, Oe = Ur, Qs = Ai, Nn = 2419200;
+const Zi = Sr, Ji = Br, Js = Vi, Ot = Di, Ys = Hi, ke = Ur, Qs = Ai, Nn = 2419200;
 let Er = "", xr;
 function Et() {
 }
@@ -3942,7 +3942,7 @@ Et.prototype.generateRequestDetails = function(t, e, i) {
     throw new Error("The subscription endpoint must be a string with a valid URL.");
   if (e && (typeof t != "object" || !t.keys || !t.keys.p256dh || !t.keys.auth))
     throw new Error("To send a message with a payload, the subscription must have 'auth' and 'p256dh' keys.");
-  let n = Er, f = xr, a = Nn, v = {}, b = Oe.supportedContentEncodings.AES_128_GCM, g = Oe.supportedUrgency.NORMAL, E, M, y, _;
+  let n = Er, f = xr, a = Nn, v = {}, b = ke.supportedContentEncodings.AES_128_GCM, g = ke.supportedUrgency.NORMAL, E, M, y, _;
   if (i) {
     const S = [
       "headers",
@@ -3972,12 +3972,12 @@ Et.prototype.generateRequestDetails = function(t, e, i) {
     if (i.gcmAPIKey && (n = i.gcmAPIKey), i.vapidDetails !== void 0 && (f = i.vapidDetails), i.TTL !== void 0 && (a = Number(i.TTL), a < 0))
       throw new Error("TTL should be a number and should be at least 0");
     if (i.contentEncoding)
-      if (i.contentEncoding === Oe.supportedContentEncodings.AES_128_GCM || i.contentEncoding === Oe.supportedContentEncodings.AES_GCM)
+      if (i.contentEncoding === ke.supportedContentEncodings.AES_128_GCM || i.contentEncoding === ke.supportedContentEncodings.AES_GCM)
         b = i.contentEncoding;
       else
         throw new Error("Unsupported content encoding specified.");
     if (i.urgency)
-      if (i.urgency === Oe.supportedUrgency.VERY_LOW || i.urgency === Oe.supportedUrgency.LOW || i.urgency === Oe.supportedUrgency.NORMAL || i.urgency === Oe.supportedUrgency.HIGH)
+      if (i.urgency === ke.supportedUrgency.VERY_LOW || i.urgency === ke.supportedUrgency.LOW || i.urgency === ke.supportedUrgency.NORMAL || i.urgency === ke.supportedUrgency.HIGH)
         g = i.urgency;
       else
         throw new Error("Unsupported urgency specified.");
@@ -4003,7 +4003,7 @@ Et.prototype.generateRequestDetails = function(t, e, i) {
   let C = null;
   if (e) {
     const S = Ys.encrypt(t.keys.p256dh, t.keys.auth, e, b);
-    x.headers["Content-Length"] = S.cipherText.length, x.headers["Content-Type"] = "application/octet-stream", b === Oe.supportedContentEncodings.AES_128_GCM ? x.headers["Content-Encoding"] = Oe.supportedContentEncodings.AES_128_GCM : b === Oe.supportedContentEncodings.AES_GCM && (x.headers["Content-Encoding"] = Oe.supportedContentEncodings.AES_GCM, x.headers.Encryption = "salt=" + S.salt, x.headers["Crypto-Key"] = "dh=" + S.localPublicKey.toString("base64url")), C = S.cipherText;
+    x.headers["Content-Length"] = S.cipherText.length, x.headers["Content-Type"] = "application/octet-stream", b === ke.supportedContentEncodings.AES_128_GCM ? x.headers["Content-Encoding"] = ke.supportedContentEncodings.AES_128_GCM : b === ke.supportedContentEncodings.AES_GCM && (x.headers["Content-Encoding"] = ke.supportedContentEncodings.AES_GCM, x.headers.Encryption = "salt=" + S.salt, x.headers["Crypto-Key"] = "dh=" + S.localPublicKey.toString("base64url")), C = S.cipherText;
   } else
     x.headers["Content-Length"] = 0;
   const D = t.endpoint.startsWith("https://android.googleapis.com/gcm/send"), B = t.endpoint.startsWith("https://fcm.googleapis.com/fcm/send");
@@ -4017,7 +4017,7 @@ Et.prototype.generateRequestDetails = function(t, e, i) {
       f.privateKey,
       b
     );
-    x.headers.Authorization = P.Authorization, b === Oe.supportedContentEncodings.AES_GCM && (x.headers["Crypto-Key"] ? x.headers["Crypto-Key"] += ";" + P["Crypto-Key"] : x.headers["Crypto-Key"] = P["Crypto-Key"]);
+    x.headers.Authorization = P.Authorization, b === ke.supportedContentEncodings.AES_GCM && (x.headers["Crypto-Key"] ? x.headers["Crypto-Key"] += ";" + P["Crypto-Key"] : x.headers["Crypto-Key"] = P["Crypto-Key"]);
   } else B && n && (x.headers.Authorization = "key=" + n);
   return x.headers.Urgency = g, E && (x.headers.Topic = E), x.body = C, x.endpoint = t.endpoint, M && (x.proxy = M), y && (x.agent = y), _ && (x.timeout = _), x;
 };
@@ -4082,11 +4082,14 @@ try {
 } catch (t) {
   console.debug("Lỗi setVapidDetails trong Electron:", t);
 }
-const { autoUpdater: Ce } = ro, Qi = je.requestSingleInstanceLock();
-Qi || je.quit();
+const { autoUpdater: Ce } = ro;
+Oe.commandLine.appendSwitch("disable-renderer-backgrounding");
+Oe.commandLine.appendSwitch("disable-background-timer-throttling");
+const Qi = Oe.requestSingleInstanceLock();
+Qi || Oe.quit();
 const oa = to(import.meta.url), rt = Ke.dirname(oa);
 let N = null, tt = null, Ht = !1;
-const Fn = process.env.VITE_DEV_SERVER_URL;
+const Ln = process.env.VITE_DEV_SERVER_URL;
 function Hr() {
   const t = [
     Ke.join(rt, "../public/favicon.ico"),
@@ -4126,7 +4129,7 @@ function sa() {
     {
       label: "Thoát hoàn toàn",
       click: () => {
-        Ht = !0, N && !N.isDestroyed() && N.destroy(), je.quit();
+        Ht = !0, N && !N.isDestroyed() && N.destroy(), Oe.quit();
       }
     }
   ]);
@@ -4162,11 +4165,11 @@ function Gr() {
     }
   }), N.once("ready-to-show", () => {
     N && !N.isDestroyed() && (N.show(), N.focus());
-  }), Fn ? (N.loadURL(Fn), N.webContents.openDevTools()) : N.loadFile(Ke.join(process.env.DIST || Ke.join(rt, "../dist"), "index.html")), N.webContents.setWindowOpenHandler(({ url: e }) => ((e.startsWith("http://") || e.startsWith("https://")) && Ln.openExternal(e), { action: "deny" })), N.on("close", (e) => {
+  }), Ln ? (N.loadURL(Ln), N.webContents.openDevTools()) : N.loadFile(Ke.join(process.env.DIST || Ke.join(rt, "../dist"), "index.html")), N.webContents.setWindowOpenHandler(({ url: e }) => ((e.startsWith("http://") || e.startsWith("https://")) && Fn.openExternal(e), { action: "deny" })), N.on("close", (e) => {
     !Ht && N && !N.isDestroyed() && (e.preventDefault(), N.webContents.send("app:request-close"));
   });
 }
-je.on("second-instance", () => {
+Oe.on("second-instance", () => {
   bt();
 });
 function Je(t, e) {
@@ -4177,7 +4180,7 @@ function aa(t) {
 `) : t ?? "";
 }
 function fa() {
-  je.isPackaged && (Ce.autoDownload = !0, Ce.autoInstallOnAppQuit = !0, Ce.disableDifferentialDownload = !0, Ce.disableWebInstaller = !0, Ce.on("checking-for-update", () => {
+  Oe.isPackaged && (Ce.autoDownload = !0, Ce.autoInstallOnAppQuit = !0, Ce.disableDifferentialDownload = !0, Ce.disableWebInstaller = !0, Ce.on("checking-for-update", () => {
     Je("update:status", { status: "checking" });
   }), Ce.on("update-available", (t) => {
     Je("update:status", {
@@ -4217,7 +4220,7 @@ function fa() {
 He.on("open-external", async (t, e) => {
   if (e && typeof e == "string")
     try {
-      await Ln.openExternal(e);
+      await Fn.openExternal(e);
     } catch (i) {
       console.error("Failed to open url:", i);
     }
@@ -4254,9 +4257,9 @@ He.on("app:send-web-push", async (t, { subscription: e, payload: i }) => {
   }
 });
 He.on("app:confirm-quit", () => {
-  Ht = !0, N && !N.isDestroyed() && N.destroy(), je.quit();
+  Ht = !0, N && !N.isDestroyed() && N.destroy(), Oe.quit();
 });
-const gt = Ke.join(je.getPath("userData"), "auth_session.json");
+const gt = Ke.join(Oe.getPath("userData"), "auth_session.json");
 He.on("session:save", (t, e) => {
   try {
     e ? nt.writeFileSync(gt, JSON.stringify(e), "utf-8") : nt.existsSync(gt) && nt.unlinkSync(gt);
@@ -4278,15 +4281,15 @@ He.on("session:load", (t) => {
   }
   t.returnValue = null;
 });
-je.on("before-quit", () => {
+Oe.on("before-quit", () => {
   Ht = !0;
 });
-je.on("window-all-closed", () => {
-  tt || process.platform !== "darwin" && (je.quit(), N = null);
+Oe.on("window-all-closed", () => {
+  tt || process.platform !== "darwin" && (Oe.quit(), N = null);
 });
-je.on("activate", () => {
+Oe.on("activate", () => {
   $n.getAllWindows().length === 0 ? Gr() : bt();
 });
-Qi && je.whenReady().then(() => {
+Qi && Oe.whenReady().then(() => {
   Gr(), sa(), fa();
 });
