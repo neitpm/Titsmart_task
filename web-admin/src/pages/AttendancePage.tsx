@@ -169,6 +169,7 @@ export const AttendancePage: React.FC = () => {
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deleteLeaveId, setDeleteLeaveId] = useState<string | null>(null);
   const [selectedShiftId, setSelectedShiftId] = useState<string>('');
+  const [workLocationType, setWorkLocationType] = useState<'office' | 'field' | 'remote'>('office');
   const [overviewDateFrom, setOverviewDateFrom] = useState('');
   const [overviewDateTo, setOverviewDateTo] = useState('');
   const [filterDateFrom, setFilterDateFrom] = useState('');
