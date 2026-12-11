@@ -1,0 +1,803 @@
+import React, { useState, useMemo } from 'react';
+import ExcelJS from 'exceljs';
+import html2canvas from 'html2canvas';
+import { jsPDF } from 'jspdf';
+import { Modal } from '../common/Modal';
+import { CustomSelect } from '../common/CustomSelect';
+import { useRealtimeStore } from '../../services/realtimeStore';
+import { Material, Project } from '../../types';
+
+export interface ExportSlipItem {
+  id: string;
+  materialId?: string;
+  code: string;
+  name: string;
+  unit: string;
+  quantity: number;
+  serialNumber: string;
+  note: string;
+}
+
+interface ExportSlipModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  materials: Material[];
+  projects: Project[];
+  currentProjectCode?: string | null;
+  onSubmitExport?: (payload: {
+    slipNo: string;
+    exportDate: string;
+    receiverName: string;
+    receiverRole: string;
+    projectCode: string;
+    projectName: string;
+    reason: string;
+    location: string;
+    goodsItems: ExportSlipItem[];
+    equipmentItems: ExportSlipItem[];
+  }) => Promise<void>;
+}
+
+const createEmptyRow = (): ExportSlipItem => ({
+  id: `row-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+  code: '',
+  name: '',
+  unit: 'Cái',
+  quantity: 1,
+  serialNumber: '',
+  note: '',
+});
+
+export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
+  isOpen,
+  onClose,
+  materials,
+  projects,
+  currentProjectCode,
+  onSubmitExport,
+}) => {
+  const today = new Date().toISOString().split('T')[0];
+  const [slipNo] = useState(() => `PXK-NB/${new Date().getFullYear()}/${String(Math.floor(100 + Math.random() * 900))}`);
+  const [showExportMenu, setShowExportMenu] = useState(false);
+  const [alertMessage, setAlertMessage] = useState<string | null>(null);
+  const [exportDate, setExportDate] = useState(today);
+  const [receiverName, setReceiverName] = useState('');
+  const [receiverRole, setReceiverRole] = useState('');
+  const [selectedProjCode, setSelectedProjCode] = useState(currentProjectCode || '');
+  const [reason, setReason] = useState('Xuất vật tư, hàng hóa, thiết bị phục vụ thi công dự án');
+  const [location, setLocation] = useState('');
+
+  const [goodsItems, setGoodsItems] = useState<ExportSlipItem[]>([createEmptyRow()]);
+  const [equipmentItems, setEquipmentItems] = useState<ExportSlipItem[]>([createEmptyRow()]);
+  const [mode, setMode] = useState<'edit' | 'preview'>('edit');
+  const [submitting, setSubmitting] = useState(false);
+
+  const engineers = useRealtimeStore((s) => s.engineers);
+  const selectedProj = useMemo(
+    () => projects.find((p) => p.code === selectedProjCode || p.id === selectedProjCode),
+    [projects, selectedProjCode]
+  );
+
+  const handleSelectMaterial = (rowId: string, matId: string, listType: 'goods' | 'equipment') => {
+    const mat = materials.find((m) => m.id === matId);
+    const updater = (prev: ExportSlipItem[]) =>
+      prev.map((r) =>
+        r.id === rowId
+          ? {
+              ...r,
+              materialId: mat?.id,
+              code: mat?.code || '',
+              name: mat?.name || '',
+              unit: mat?.unit || 'Cái',
+            }
+          : r
+      );
+    if (listType === 'goods') setGoodsItems(updater);
+    else setEquipmentItems(updater);
+  };
+
+  const updateRow = (
+    rowId: string,
+    field: keyof ExportSlipItem,
+    val: string | number,
+    listType: 'goods' | 'equipment'
+  ) => {
+    const updater = (prev: ExportSlipItem[]) =>
+      prev.map((r) => (r.id === rowId ? { ...r, [field]: val } : r));
+    if (listType === 'goods') setGoodsItems(updater);
+    else setEquipmentItems(updater);
+  };
+
+  const handleSaveAndPrint = async () => {
+    const validGoods = goodsItems.filter((i) => i.name.trim() && i.quantity > 0);
+    const validEquip = equipmentItems.filter((i) => i.name.trim() && i.quantity > 0);
+    if (validGoods.length === 0 && validEquip.length === 0) {
+      setAlertMessage('Vui lòng nhập ít nhất 1 mục Hàng hóa hoặc Máy móc, thiết bị!');
+      return;
+    }
+    if (onSubmitExport) {
+      setSubmitting(true);
+      try {
+        await onSubmitExport({
+          slipNo,
+          exportDate,
+          receiverName: receiverName.trim(),
+          receiverRole: receiverRole.trim(),
+          projectCode: selectedProj?.code || selectedProjCode || '',
+          projectName: selectedProj?.name || '',
+          reason: reason.trim(),
+          location: location.trim(),
+          goodsItems: validGoods,
+          equipmentItems: validEquip,
+        });
+      } catch (err: any) {
+        setAlertMessage(err?.message || 'Có lỗi xảy ra khi xác nhận xuất kho!');
+        return;
+      } finally {
+        setSubmitting(false);
+      }
+    }
+    setMode('preview');
+  };
+
+  const dateObj = exportDate ? new Date(exportDate) : new Date();
+  const dayStr = String(dateObj.getDate()).padStart(2, '0');
+  const monthStr = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const yearStr = String(dateObj.getFullYear());
+
+  const handleExportPdf = async () => {
+    const printEl = document.getElementById('export-slip-print-area');
+    if (!printEl) return;
+
+    const canvas = await html2canvas(printEl, {
+      scale: 2,
+      useCORS: true,
+      backgroundColor: '#ffffff',
+    });
+    const imgData = canvas.toDataURL('image/png');
+    const pdf = new jsPDF({
+      orientation: 'portrait',
+      unit: 'mm',
+      format: 'a4',
+    });
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+    const margin = 10;
+    const imgWidth = pageWidth - margin * 2;
+    const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+    let heightLeft = imgHeight;
+    let position = margin;
+
+    pdf.addImage(imgData, 'PNG', margin, position, imgWidth, imgHeight);
+    heightLeft -= pageHeight - margin * 2;
+
+    while (heightLeft > 0) {
+      position = heightLeft - imgHeight + margin;
+      pdf.addPage();
+      pdf.addImage(imgData, 'PNG', margin, position, imgWidth, imgHeight);
+      heightLeft -= pageHeight - margin * 2;
+    }
+
+    pdf.save(`Phieu_xuat_kho_${slipNo || 'XK'}.pdf`);
+  };
+
+  const handleExportExcel = async () => {
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('Phiếu xuất kho');
+    ws.columns = [
+      { width: 6 },
+      { width: 16 },
+      { width: 32 },
+      { width: 10 },
+      { width: 12 },
+      { width: 20 },
+      { width: 24 },
+    ];
+
+    const baseFont: Partial<ExcelJS.Font> = { name: 'Times New Roman', size: 10 };
+    const boldFont: Partial<ExcelJS.Font> = { name: 'Times New Roman', size: 10, bold: true };
+    const borderThin: Partial<ExcelJS.Borders> = {
+      top: { style: 'thin' },
+      left: { style: 'thin' },
+      bottom: { style: 'thin' },
+      right: { style: 'thin' },
+    };
+
+    ws.addRow(['ĐƠN VỊ: CÔNG TY TNHH TITSMART']).font = { ...boldFont, color: { argb: 'FF002060' } };
+    ws.addRow(['Địa chỉ: 175/87/23 Đường số 2, Tổ 9, Kp1, phường Tăng Nhơn Phú, Tp. HCM']).font = baseFont;
+    ws.addRow(['Bộ phận / Kho xuất: Kho Tổng – Kho Vật tư & Thiết bị Dự án']).font = baseFont;
+    ws.addRow([]);
+
+    try {
+      const resp = await fetch('/logo-phieu-xuat-kho.png');
+      if (resp.ok) {
+        const imgBuf = await resp.arrayBuffer();
+        const imageId = wb.addImage({ buffer: imgBuf, extension: 'png' });
+        ws.addImage(imageId, {
+          tl: { col: 5.3, row: 0 },
+          ext: { width: 135, height: 62 },
+        });
+      }
+    } catch {
+      // ignore if logo fails to load
+    }
+
+    const titleRow = ws.addRow(['PHIẾU XUẤT KHO']);
+    ws.mergeCells(titleRow.number, 1, titleRow.number, 7);
+    titleRow.getCell(1).font = { name: 'Times New Roman', size: 14, bold: true, color: { argb: 'FF002060' } };
+    titleRow.getCell(1).alignment = { horizontal: 'center' };
+
+    const subRow = ws.addRow([`Ngày ${dayStr} tháng ${monthStr} năm ${yearStr}   |   Số: ${slipNo}`]);
+    ws.mergeCells(subRow.number, 1, subRow.number, 7);
+    subRow.getCell(1).font = { ...baseFont, italic: true };
+    subRow.getCell(1).alignment = { horizontal: 'center' };
+
+    ws.addRow([]);
+    ws.addRow([`Họ và tên người nhận hàng: ${receiverName || '........................................'}`, '', '', '', `Bộ phận / Chức vụ: ${receiverRole || '................'}`]).font = baseFont;
+    ws.addRow([`Dự án / Công trình: ${selectedProj?.name || '........................................'}`, '', '', '', `Địa điểm giao nhận: ${location || '................'}`]).font = baseFont;
+    ws.addRow([`Lý do xuất kho: ${reason || '........................................'}`]).font = baseFont;
+    ws.addRow([]);
+
+    const headerRow = ws.addRow(['STT', 'Mã vật tư', 'Tên vật tư / Thiết bị', 'ĐVT', 'Số lượng', 'Serial / Quy cách', 'Ghi chú']);
+    headerRow.eachCell((cell) => {
+      cell.font = { ...boldFont, color: { argb: 'FFFFFFFF' } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF002060' } };
+      cell.alignment = { horizontal: 'center', vertical: 'middle' };
+      cell.border = borderThin;
+    });
+
+    const addSection = (label: string, list: ExportSlipItem[]) => {
+      const secRow = ws.addRow([label]);
+      ws.mergeCells(secRow.number, 1, secRow.number, 7);
+      secRow.getCell(1).font = boldFont;
+      secRow.getCell(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
+      for (let c = 1; c <= 7; c++) secRow.getCell(c).border = borderThin;
+
+      const valid = list.filter((i) => i.name.trim());
+      if (valid.length === 0) {
+        const emptyRow = ws.addRow(['(Không có)']);
+        ws.mergeCells(emptyRow.number, 1, emptyRow.number, 7);
+        emptyRow.getCell(1).font = { ...baseFont, italic: true };
+        emptyRow.getCell(1).alignment = { horizontal: 'center' };
+        for (let c = 1; c <= 7; c++) emptyRow.getCell(c).border = borderThin;
+        return;
+      }
+
+      valid.forEach((item, idx) => {
+        const r = ws.addRow([idx + 1, item.code, item.name, item.unit, item.quantity, item.serialNumber, item.note]);
+        r.eachCell((cell, colNumber) => {
+          cell.font = baseFont;
+          cell.border = borderThin;
+          cell.alignment = { horizontal: colNumber === 1 || colNumber === 4 ? 'center' : colNumber === 5 ? 'right' : 'left', vertical: 'middle' };
+        });
+      });
+    };
+
+    addSection('A. HÀNG HÓA (Vật tư tiêu hao / Phụ kiện)', goodsItems);
+    addSection('B. MÁY MÓC, THIẾT BỊ (Công cụ dụng cụ / Tài sản)', equipmentItems);
+
+    ws.addRow([]);
+    const sigHeader = ws.addRow(['', 'Người nhận hàng', '', '', '', 'Thủ kho', '']);
+    sigHeader.font = boldFont;
+    sigHeader.getCell(2).alignment = { horizontal: 'center' };
+    sigHeader.getCell(6).alignment = { horizontal: 'center' };
+    const sigSub = ws.addRow(['', '(Ký, họ tên)', '', '', '', '(Ký, họ tên)', '']);
+    sigSub.font = { ...baseFont, italic: true };
+    sigSub.getCell(2).alignment = { horizontal: 'center' };
+    sigSub.getCell(6).alignment = { horizontal: 'center' };
+
+    const buffer = await wb.xlsx.writeBuffer();
+    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Phieu_xuat_kho_${slipNo || 'XK'}.xlsx`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={mode === 'edit' ? `Lập Phiếu Xuất Kho [${slipNo}]` : `Xem trước & In Phiếu Xuất Kho [${slipNo}]`}
+      size="2xl"
+      icon="outbox"
+    >
+      {mode === 'edit' ? (
+        <div className="p-4 space-y-4 text-xs">
+          {/* Thông tin chung */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 bg-slate-50 border border-slate-200 rounded-lg">
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Họ và tên người nhận hàng</label>
+              <div className="space-y-1">
+                <CustomSelect
+                  value=""
+                  onChange={(e) => {
+                    const eng = engineers.find((x) => x.id === e.target.value);
+                    if (eng) {
+                      setReceiverName(eng.name || '');
+                      if (!receiverRole) setReceiverRole((eng as any).title || (eng as any).position || eng.role || '');
+                    }
+                  }}
+                  searchable
+                  className="w-full border border-slate-300 rounded px-2 py-1 bg-white outline-none focus:ring-1 focus:ring-primary"
+                >
+                  <option value="">-- Chọn nhân sự (hoặc nhập bên dưới) --</option>
+                  {engineers.map((eng) => (
+                    <option key={eng.id} value={eng.id}>
+                      {eng.name}
+                    </option>
+                  ))}
+                </CustomSelect>
+                <input
+                  type="text"
+                  value={receiverName}
+                  onChange={(e) => setReceiverName(e.target.value)}
+                  placeholder="Hoặc nhập tên người nhận..."
+                  className="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Bộ phận / Chức vụ</label>
+              <input
+                type="text"
+                value={receiverRole}
+                onChange={(e) => setReceiverRole(e.target.value)}
+                placeholder="VD: Kỹ sư thi công"
+                className="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white outline-none focus:ring-1 focus:ring-primary"
+              />
+            </div>
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Ngày xuất kho</label>
+              <input
+                type="date"
+                value={exportDate}
+                onChange={(e) => setExportDate(e.target.value)}
+                className="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white outline-none focus:ring-1 focus:ring-primary"
+              />
+            </div>
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Dự án / Công trình</label>
+              <CustomSelect
+                value={selectedProjCode}
+                onChange={(e) => setSelectedProjCode(e.target.value)}
+                searchable
+                className="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white outline-none focus:ring-1 focus:ring-primary"
+              >
+                <option value="">-- Chọn dự án --</option>
+                {projects.map((p) => (
+                  <option key={p.id} value={p.code}>
+                    {p.name}
+                  </option>
+                ))}
+              </CustomSelect>
+            </div>
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Địa điểm giao nhận / Công trường</label>
+              <input
+                type="text"
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                placeholder="VD: Công trường TBA 110kV..."
+                className="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white outline-none focus:ring-1 focus:ring-primary"
+              />
+            </div>
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Lý do xuất kho</label>
+              <input
+                type="text"
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                className="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white outline-none focus:ring-1 focus:ring-primary"
+              />
+            </div>
+          </div>
+
+          {/* Phần A: Hàng hóa */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-[#002060]">A. HÀNG HÓA (Vật tư xuất cho dự án)</span>
+              <button
+                type="button"
+                onClick={() => setGoodsItems((p) => [...p, createEmptyRow()])}
+                className="px-2.5 py-1 rounded bg-blue-50 text-[#002060] hover:bg-blue-100 font-bold cursor-pointer"
+              >
+                + Thêm dòng
+              </button>
+            </div>
+            <div className="border border-slate-200 rounded-lg overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
+                  <tr>
+                    <th className="py-1.5 px-2 w-8 text-center">STT</th>
+                    <th className="py-1.5 px-2 min-w-[200px]">Chọn vật tư / Nội dung</th>
+                    <th className="py-1.5 px-2 w-28">Mã vật tư</th>
+                    <th className="py-1.5 px-2 w-16 text-center">ĐVT</th>
+                    <th className="py-1.5 px-2 w-20 text-right">Số lượng</th>
+                    <th className="py-1.5 px-2 w-28">Serial Number</th>
+                    <th className="py-1.5 px-2 min-w-[120px]">Ghi chú / Tình trạng</th>
+                    <th className="py-1.5 px-2 w-8"></th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {goodsItems.map((row, idx) => (
+                    <tr key={row.id}>
+                      <td className="py-1.5 px-2 text-center text-slate-400">{idx + 1}</td>
+                      <td className="py-1.5 px-2 space-y-1">
+                        <CustomSelect
+                          value={row.materialId || ''}
+                          onChange={(e) => handleSelectMaterial(row.id, e.target.value, 'goods')}
+                          searchable
+                          className="w-full border border-slate-200 rounded px-1.5 py-1 bg-white"
+                        >
+                          <option value="">-- Chọn từ kho hoặc nhập tay --</option>
+                          {materials.map((m) => (
+                            <option key={m.id} value={m.id}>
+                              {m.name} (Tồn: {m.currentStock ?? 0} {m.unit})
+                            </option>
+                          ))}
+                        </CustomSelect>
+                        {!row.materialId && (
+                          <input
+                            type="text"
+                            placeholder="Hoặc nhập tên hàng hóa..."
+                            value={row.name}
+                            onChange={(e) => updateRow(row.id, 'name', e.target.value, 'goods')}
+                            className="w-full border border-slate-200 rounded px-2 py-1"
+                          />
+                        )}
+                      </td>
+                      <td className="py-1.5 px-2">
+                        <input
+                          type="text"
+                          value={row.code}
+                          onChange={(e) => updateRow(row.id, 'code', e.target.value, 'goods')}
+                          className="w-full border border-slate-200 rounded px-1.5 py-1 font-mono"
+                        />
+                      </td>
+                      <td className="py-1.5 px-2">
+                        <input
+                          type="text"
+                          value={row.unit}
+                          onChange={(e) => updateRow(row.id, 'unit', e.target.value, 'goods')}
+                          className="w-full border border-slate-200 rounded px-1.5 py-1 text-center"
+                        />
+                      </td>
+                      <td className="py-1.5 px-2">
+                        <input
+                          type="number"
+                          min={0}
+                          step="any"
+                          value={row.quantity}
+                          onChange={(e) => updateRow(row.id, 'quantity', parseFloat(e.target.value) || 0, 'goods')}
+                          className="w-full border border-slate-200 rounded px-1.5 py-1 text-right font-bold"
+                        />
+                      </td>
+                      <td className="py-1.5 px-2">
+                        <input
+                          type="text"
+                          value={row.serialNumber}
+                          onChange={(e) => updateRow(row.id, 'serialNumber', e.target.value, 'goods')}
+                          className="w-full border border-slate-200 rounded px-1.5 py-1"
+                        />
+                      </td>
+                      <td className="py-1.5 px-2">
+                        <input
+                          type="text"
+                          value={row.note}
+                          onChange={(e) => updateRow(row.id, 'note', e.target.value, 'goods')}
+                          className="w-full border border-slate-200 rounded px-1.5 py-1"
+                        />
+                      </td>
+                      <td className="py-1.5 px-2 text-center">
+                        {goodsItems.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => setGoodsItems((p) => p.filter((x) => x.id !== row.id))}
+                            className="text-rose-500 hover:bg-rose-50 p-1 rounded cursor-pointer"
+                          >
+                            <span className="material-symbols-outlined text-[15px]">delete</span>
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Phần B: Máy móc, thiết bị */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-[#002060]">
+                B. MÁY MÓC, THIẾT BỊ <span className="font-normal italic text-slate-500">(Công cụ dụng cụ / Tài sản cho mượn thi công – Phải thu hồi)</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setEquipmentItems((p) => [...p, createEmptyRow()])}
+                className="px-2.5 py-1 rounded bg-blue-50 text-[#002060] hover:bg-blue-100 font-bold cursor-pointer"
+              >
+                + Thêm dòng
+              </button>
+            </div>
+            <div className="border border-slate-200 rounded-lg overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
+                  <tr>
+                    <th className="py-1.5 px-2 w-8 text-center">STT</th>
+                    <th className="py-1.5 px-2 min-w-[200px]">Tên máy móc / thiết bị</th>
+                    <th className="py-1.5 px-2 w-28">Mã thiết bị</th>
+                    <th className="py-1.5 px-2 w-16 text-center">ĐVT</th>
+                    <th className="py-1.5 px-2 w-20 text-right">Số lượng</th>
+                    <th className="py-1.5 px-2 w-28">Serial Number</th>
+                    <th className="py-1.5 px-2 min-w-[120px]">Ghi chú / Tình trạng</th>
+                    <th className="py-1.5 px-2 w-8"></th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {equipmentItems.map((row, idx) => (
+                    <tr key={row.id}>
+                      <td className="py-1.5 px-2 text-center text-slate-400">{idx + 1}</td>
+                      <td className="py-1.5 px-2">
+                        <input
+                          type="text"
+                          placeholder="Nhập tên máy móc, thiết bị..."
+                          value={row.name}
+                          onChange={(e) => updateRow(row.id, 'name', e.target.value, 'equipment')}
+                          className="w-full border border-slate-200 rounded px-2 py-1"
+                        />
+                      </td>
+                      <td className="py-1.5 px-2">
+                        <input
+                          type="text"
+                          value={row.code}
+                          onChange={(e) => updateRow(row.id, 'code', e.target.value, 'equipment')}
+                          className="w-full border border-slate-200 rounded px-1.5 py-1 font-mono"
+                        />
+                      </td>
+                      <td className="py-1.5 px-2">
+                        <input
+                          type="text"
+                          value={row.unit}
+                          onChange={(e) => updateRow(row.id, 'unit', e.target.value, 'equipment')}
+                          className="w-full border border-slate-200 rounded px-1.5 py-1 text-center"
+                        />
+                      </td>
+                      <td className="py-1.5 px-2">
+                        <input
+                          type="number"
+                          min={0}
+                          step="any"
+                          value={row.quantity}
+                          onChange={(e) => updateRow(row.id, 'quantity', parseFloat(e.target.value) || 0, 'equipment')}
+                          className="w-full border border-slate-200 rounded px-1.5 py-1 text-right font-bold"
+                        />
+                      </td>
+                      <td className="py-1.5 px-2">
+                        <input
+                          type="text"
+                          value={row.serialNumber}
+                          onChange={(e) => updateRow(row.id, 'serialNumber', e.target.value, 'equipment')}
+                          className="w-full border border-slate-200 rounded px-1.5 py-1"
+                        />
+                      </td>
+                      <td className="py-1.5 px-2">
+                        <input
+                          type="text"
+                          value={row.note}
+                          onChange={(e) => updateRow(row.id, 'note', e.target.value, 'equipment')}
+                          className="w-full border border-slate-200 rounded px-1.5 py-1"
+                        />
+                      </td>
+                      <td className="py-1.5 px-2 text-center">
+                        {equipmentItems.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => setEquipmentItems((p) => p.filter((x) => x.id !== row.id))}
+                            className="text-rose-500 hover:bg-rose-50 p-1 rounded cursor-pointer"
+                          >
+                            <span className="material-symbols-outlined text-[15px]">delete</span>
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-1.5 rounded-lg border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 cursor-pointer"
+            >
+              Hủy
+            </button>
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={handleSaveAndPrint}
+              className="px-4 py-1.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white font-bold cursor-pointer disabled:opacity-50"
+            >
+              {submitting ? 'Đang xuất kho...' : 'Xác nhận xuất kho & In'}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="p-4 space-y-4">
+          {/* Bản xem trước chuẩn mẫu PDF A4 */}
+          <div
+            id="export-slip-print-area"
+            className="bg-white border border-slate-300 p-6 text-slate-900 space-y-4"
+            style={{ fontFamily: '"Times New Roman", Times, serif', fontSize: '10pt' }}
+          >
+            <div className="flex items-start justify-between">
+              <div className="space-y-0.5 text-[11px]">
+                <div className="font-bold text-[#002060]">ĐƠN VỊ: CÔNG TY TNHH TITSMART</div>
+                <div>Địa chỉ: 175/87/23 Đường số 2, Tổ 9, Kp1, phường Tăng Nhơn Phú, Tp. HCM</div>
+                <div>Bộ phận / Kho xuất: Kho Tổng – Kho Vật tư &amp; Thiết bị Dự án</div>
+              </div>
+              <div className="text-right flex flex-col items-end">
+                <img src="/logo-phieu-xuat-kho.png" alt="TITSMART" className="h-14 w-auto object-contain" />
+              </div>
+            </div>
+
+            <div className="text-center space-y-0.5">
+              <div className="text-lg font-extrabold text-[#002060]">PHIẾU XUẤT KHO</div>
+              <div className="italic">Ngày {dayStr} tháng {monthStr} năm {yearStr}</div>
+              <div className="font-bold text-rose-700">Số phiếu: {slipNo}</div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-[11.5px]">
+              <div>Họ và tên người nhận hàng: <b>{receiverName || '...................................................'}</b></div>
+              <div>Bộ phận / Chức vụ: <b>{receiverRole || '...................................'}</b></div>
+              <div>Tên dự án / Công trình: <b>{selectedProj?.name || '...................................................'}</b></div>
+              <div>Mã dự án: <b>{selectedProj?.code || selectedProjCode || '...................................'}</b></div>
+              <div className="col-span-2">Lý do xuất kho: <b>{reason || '................................................................'}</b></div>
+              <div className="col-span-2">Địa điểm giao nhận / Công trường: <b>{location || '................................................................'}</b></div>
+            </div>
+
+            <table className="w-full border-collapse border border-slate-400 text-[11px]">
+              <thead>
+                <tr className="bg-[#1b365d] text-white text-center font-bold">
+                  <th className="border border-slate-400 py-1.5 px-1.5 w-10">STT</th>
+                  <th className="border border-slate-400 py-1.5 px-2">Nội dung hàng hóa / thiết bị</th>
+                  <th className="border border-slate-400 py-1.5 px-2 w-28">Mã vật tư</th>
+                  <th className="border border-slate-400 py-1.5 px-1.5 w-14">ĐVT</th>
+                  <th className="border border-slate-400 py-1.5 px-1.5 w-16">Số lượng</th>
+                  <th className="border border-slate-400 py-1.5 px-2 w-28">Serial Number</th>
+                  <th className="border border-slate-400 py-1.5 px-2 w-36">Ghi chú / Tình trạng thiết bị</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="bg-slate-100 font-bold">
+                  <td className="border border-slate-400 py-1 px-1.5 text-center">A</td>
+                  <td className="border border-slate-400 py-1 px-2" colSpan={6}>Hàng hóa</td>
+                </tr>
+                {goodsItems.filter((i) => i.name.trim()).map((it, idx) => (
+                  <tr key={it.id}>
+                    <td className="border border-slate-400 py-1 px-1.5 text-center">{idx + 1}</td>
+                    <td className="border border-slate-400 py-1 px-2">{it.name}</td>
+                    <td className="border border-slate-400 py-1 px-2 font-mono">{it.code}</td>
+                    <td className="border border-slate-400 py-1 px-1.5 text-center">{it.unit}</td>
+                    <td className="border border-slate-400 py-1 px-1.5 text-right font-bold">{it.quantity}</td>
+                    <td className="border border-slate-400 py-1 px-2">{it.serialNumber}</td>
+                    <td className="border border-slate-400 py-1 px-2">{it.note}</td>
+                  </tr>
+                ))}
+                <tr className="bg-slate-100 font-bold">
+                  <td className="border border-slate-400 py-1 px-1.5 text-center">B</td>
+                  <td className="border border-slate-400 py-1 px-2" colSpan={6}>
+                    MÁY MÓC, THIẾT BỊ <span className="font-normal italic">(Công cụ dụng cụ / Tài sản cho mượn thi công – Phải thu hồi)</span>
+                  </td>
+                </tr>
+                {equipmentItems.filter((i) => i.name.trim()).map((it, idx) => (
+                  <tr key={it.id}>
+                    <td className="border border-slate-400 py-1 px-1.5 text-center">{idx + 1}</td>
+                    <td className="border border-slate-400 py-1 px-2">{it.name}</td>
+                    <td className="border border-slate-400 py-1 px-2 font-mono">{it.code}</td>
+                    <td className="border border-slate-400 py-1 px-1.5 text-center">{it.unit}</td>
+                    <td className="border border-slate-400 py-1 px-1.5 text-right font-bold">{it.quantity}</td>
+                    <td className="border border-slate-400 py-1 px-2">{it.serialNumber}</td>
+                    <td className="border border-slate-400 py-1 px-2">{it.note}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            <div className="grid grid-cols-2 pt-4 text-center text-[11.5px]">
+              <div>
+                <div className="font-bold">Người nhận hàng</div>
+                <div className="italic text-slate-500">(Ký, họ tên)</div>
+                <div className="h-14" />
+              </div>
+              <div>
+                <div className="italic text-slate-600 mb-1">Ngày {dayStr} tháng {monthStr} năm {yearStr}</div>
+                <div className="font-bold">Thủ kho</div>
+                <div className="italic text-slate-500">(Ký, họ tên)</div>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 print:hidden">
+            <button
+              type="button"
+              onClick={() => setMode('edit')}
+              className="px-4 py-1.5 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+            >
+              Quay lại sửa
+            </button>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowExportMenu((prev) => !prev)}
+                className="px-4 py-1.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[15px]">download</span>
+                Xuất file
+                <span className="material-symbols-outlined text-[15px]">expand_more</span>
+              </button>
+              {showExportMenu && (
+                <div className="absolute right-0 bottom-full mb-1.5 w-40 bg-white border border-slate-200 rounded-lg shadow-lg py-1 z-50">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowExportMenu(false);
+                      handleExportPdf();
+                    }}
+                    className="w-full px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[15px] text-rose-600">picture_as_pdf</span>
+                    Xuất PDF
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowExportMenu(false);
+                      handleExportExcel();
+                    }}
+                    className="w-full px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[15px] text-emerald-600">table_view</span>
+                    Xuất Excel
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {alertMessage && (
+        <Modal
+          isOpen={true}
+          onClose={() => setAlertMessage(null)}
+          title="Thông báo"
+          maxWidth="max-w-sm"
+        >
+          <div className="p-4 space-y-4">
+            <div className="flex items-start gap-3">
+              <span className="material-symbols-outlined text-amber-500 text-2xl shrink-0">warning</span>
+              <p className="text-sm text-slate-700 leading-relaxed">{alertMessage}</p>
+            </div>
+            <div className="flex justify-end pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setAlertMessage(null)}
+                className="px-4 py-1.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold cursor-pointer"
+              >
+                Đã hiểu
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
+    </Modal>
+  );
+};

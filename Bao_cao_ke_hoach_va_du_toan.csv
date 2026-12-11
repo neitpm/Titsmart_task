@@ -1,0 +1,22 @@
+﻿BẢNG KẾ HOẠCH TRIỂN KHAI & DỰ TOÁN CHI PHÍ DỰ ÁN,,,,,
+,,,,,
+STT,Giai đoạn / Phân hệ,Hạng mục công việc,Trạng thái hiện tại trong Source,Nội dung cần làm thêm,Thời gian dự kiến,Chi phí ước tính (VNĐ)
+1,I. Phần ĐÃ CÓ SẴN (~55-60%),"Quản lý Dự án, BOQ, Tiến độ, Giao việc, Nghiệm thu, Hiện trường",Đã có sẵn,"Kiểm thử & tinh chỉnh theo quy trình thực tế",Có sẵn,0
+2,I. Phần ĐÃ CÓ SẴN (~55-60%),"Kho - Vật tư cơ bản (Nhập, Xuất, Chuyển kho, Tồn realtime, Yêu cầu mua)",Đã có sẵn,"Giữ nguyên nền tảng",Có sẵn,0
+3,I. Phần ĐÃ CÓ SẴN (~55-60%),"Tài chính - Hồ sơ (Đầu vào/Đầu ra, Công nợ 2 đầu, Sổ chi phí, Cấp quỹ)",Đã có sẵn,"Giữ nguyên nền tảng",Có sẵn,0
+4,I. Phần ĐÃ CÓ SẴN (~55-60%),"HCNS - Chấm công (có ảnh), Nghỉ phép 2 bước, Bảng lương & Phiếu lương",Đã có sẵn,"Giữ nguyên nền tảng",Có sẵn,0
+5,I. Phần ĐÃ CÓ SẴN (~55-60%),"Giao tiếp nội bộ thay Zalo (Chat nhóm/cá nhân, @tag nhắc tên, Push Notification)",Đã có sẵn,"Giữ nguyên nền tảng",Có sẵn,0
+6,GĐ 1: Chuẩn hóa HCNS & Kho - NCC,"HCNS: Ngày vào làm (thâm niên), sinh nhật (cảnh báo 1 ngày), HĐTV/HĐLĐ (cảnh báo 3 ngày), quy trình nghỉ việc",Đáp ứng một phần,"Bổ sung trường dữ liệu & job cảnh báo tự động",2 tuần,"25.000.000 - 35.000.000"
+7,GĐ 1: Chuẩn hóa HCNS & Kho - NCC,"Kho - PĐX: Trường bắt buộc (*) khi lập PĐX/Xuất kho, tồn tối thiểu, HSD (cảnh báo 7 ngày), NCC & lỗi đổi trả",Đáp ứng một phần,"Thêm validation chặn lưu khi thiếu, lịch sử lỗi NCC",2 tuần,(Gộp trong GĐ 1)
+8,GĐ 2: Module Kinh doanh (CRM),"Hồ sơ dự án mở rộng, Found (cảnh báo 14 ngày), Bid (cảnh báo 7 ngày), Dự trù & Duyệt giá, Win/Fail, Bàn giao, Bảo hành",Chưa đáp ứng,"Xây dựng mới pipeline CRM & Dashboard Sales",3 tuần,"45.000.000 - 65.000.000"
+9,GĐ 3: Sản xuất & Kỹ thuật,"Lệnh sản xuất (LSX), Định mức NVL (BOM), Xuất kho theo PĐX/LSX, Tiến độ xưởng, Giá thành SP",Chưa đáp ứng,"Xây dựng module Sản xuất & liên kết Kho",3 tuần,"50.000.000 - 70.000.000"
+10,GĐ 3: Sản xuất & Kỹ thuật,"Shop Drawing: Quản lý Revision (Submitted/Approved/Revise/Resubmit) & Sổ RFI",Đáp ứng một phần,"Bổ sung trạng thái duyệt bản vẽ & quản lý phiên bản",3 tuần,(Gộp trong GĐ 3)
+11,GĐ 4: Hợp đồng & Tích hợp Kế toán,"Đồng bộ Misa/1C, HĐĐT, Báo cáo dòng tiền, Nhắc nợ tự động, Lương khoán theo HĐ",Chưa đáp ứng,"Tích hợp API/Export chuẩn kế toán & báo cáo định kỳ",2-3 tuần,"35.000.000 - 55.000.000"
+,,,,,
+TỔNG CỘNG CHI PHÍ PHÁT TRIỂN PHẦN MỀM,,,,10-11 tuần,"155.000.000 - 225.000.000"
+,,,,,
+CHI PHÍ HẠ TẦNG SERVER & BẢO TRÌ HÀNG NĂM,,,,,
+STT,Hạng mục,Chi tiết,Chu kỳ,Ghi chú,Chi phí ước tính (VNĐ)
+1,Server Database & Storage (Supabase Pro),"Database, Auth, Realtime, Storage (100GB)",Hàng năm,"~25 USD/tháng (tăng nếu lưu file >100GB)","~7.800.000 / năm"
+2,Tên miền & Hosting Web / SSL,"Tên miền công ty & chứng chỉ bảo mật",Hàng năm,"Duy trì hàng năm","1.000.000 - 1.500.000 / năm"
+3,Bảo trì & Hỗ trợ kỹ thuật,"Giám sát server, backup, vá lỗi Web/Windows/Android, hỗ trợ vận hành",Hàng tháng / Năm,"~3.000.000 - 5.000.000đ/tháng (15-20% HĐ)","36.000.000 - 60.000.000 / năm"

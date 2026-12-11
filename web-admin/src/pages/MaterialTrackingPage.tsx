@@ -16,6 +16,7 @@ import { ImportExportDropdown } from '../components/common/ImportExportDropdown'
 import { WarehouseActionDropdown } from '../components/common/WarehouseActionDropdown';
 import { CustomSelect } from '@/components/common/CustomSelect';
 import { MaterialHistoryModal } from './materials/MaterialHistoryModal';
+import { ExportSlipModal } from '../components/materials/ExportSlipModal';
 import { PullToRefresh } from '../components/common/PullToRefresh';
 import { TabOverview } from '../components/common/TabOverview';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from 'recharts';
@@ -132,6 +133,7 @@ export const MaterialTrackingPage: React.FC = () => {
 
   const [toastState, setToastState] = useState({ show: false, message: '', type: 'success' as 'success' | 'info' | 'warning' });
   const [loading, setLoading] = useState(false);
+  const [isExportSlipOpen, setIsExportSlipOpen] = useState(false);
   const isSubmittingRef = useRef(false);
   const [loadingMessage, setLoadingMessage] = useState('');
 
@@ -1532,6 +1534,34 @@ export const MaterialTrackingPage: React.FC = () => {
 
   return (
     <div className="flex flex-col flex-1 h-full bg-slate-50 relative overflow-hidden">
+      {isExportSlipOpen && (
+        <ExportSlipModal
+          isOpen={isExportSlipOpen}
+          onClose={() => setIsExportSlipOpen(false)}
+          materials={materials}
+          projects={projects}
+          currentProjectCode={projectCodeFilter}
+          onSubmitExport={async (payload) => {
+            const companyId = (useRealtimeStore.getState() as any)?.currentUser?.companyId || (useRealtimeStore.getState() as any)?.currentCompanyId || '00000000-0000-0000-0000-000000000001';
+            for (const item of payload.goodsItems) {
+              if (item.materialId && item.quantity > 0) {
+                await useRealtimeStore.getState().addInventoryTransaction({
+                  materialId: item.materialId,
+                  materialCode: item.code,
+                  materialName: item.name,
+                  type: 'EXPORT',
+                  quantity: item.quantity,
+                  unit: item.unit || 'Cái',
+                  date: payload.exportDate,
+                  companyId,
+                  notes: `[${payload.slipNo}] Người nhận: ${payload.receiverName} | S/N: ${item.serialNumber || '-'} | ${item.note || payload.reason}`,
+                } as any);
+              }
+            }
+            await fetchMaterials(projectId);
+          }}
+        />
+      )}
       {historyMaterial && (
         <MaterialHistoryModal
           isOpen={!!historyMaterial}
@@ -1769,15 +1799,28 @@ export const MaterialTrackingPage: React.FC = () => {
             </div>
 
             {/* Ô tìm kiếm vật tư nằm góc phải */}
-            <div className="relative w-48 lg:w-56 shrink-0 ml-auto">
-              <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">search</span>
-              <input
-                type="text"
-                placeholder="Tìm vật tư..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white transition-all h-8"
-              />
+            <div className="flex items-center gap-2 shrink-0 ml-auto">
+              {String(activeTab).toLowerCase() === 'export' && (
+                <button
+                  type="button"
+                  onClick={() => setIsExportSlipOpen(true)}
+                  className="flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-xs cursor-pointer whitespace-nowrap"
+                  title="Lập & In Phiếu Xuất Kho (PXK-NB)"
+                >
+                  <span className="material-symbols-outlined text-[15px]">outbox</span>
+                  <span>Phiếu xuất kho</span>
+                </button>
+              )}
+              <div className="relative w-48 lg:w-56">
+                <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">search</span>
+                <input
+                  type="text"
+                  placeholder="Tìm vật tư..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white transition-all h-8"
+                />
+              </div>
             </div>
           </div>
         </div>
