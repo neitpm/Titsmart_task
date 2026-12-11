@@ -2195,7 +2195,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                       <span className="material-symbols-outlined text-[16px] text-primary">receipt_long</span>
                       <span>Phiếu mua hàng</span>
                       {(() => {
-                        const projReqs = projectCode ? purchaseRequests.filter(r => r.projectCode === projectCode) : purchaseRequests;
+                        const projReqs = selectedProject ? purchaseRequests.filter(r => r.projectCode === selectedProject) : purchaseRequests;
                         return projReqs.length > 0 ? (
                           <span className="px-1.5 py-0.2 rounded-full bg-blue-50 text-primary border border-blue-200 text-[10px] font-bold">
                             {projReqs.length}
