@@ -263,6 +263,7 @@ export const PersonnelPage: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingPersonId, setEditingPersonId] = useState<string | null>(null);
+  const [showPermissionsSection, setShowPermissionsSection] = useState(false);
   const [deletingPerson, setDeletingPerson] = useState<{ id: string; name: string } | null>(null);
   const [viewingProjectsPerson, setViewingProjectsPerson] = useState<any | null>(null);
   const [projectModalSearch, setProjectModalSearch] = useState('');
@@ -1912,6 +1913,20 @@ export const PersonnelPage: React.FC = () => {
           </div>
 </div>
 <div className="lg:w-[60%] border-t lg:border-t-0 lg:border-l lg:pl-4 border-slate-100">
+<div className="mb-2 flex items-center justify-between">
+  <button
+    type="button"
+    onClick={() => setShowPermissionsSection((v) => !v)}
+    className="px-3 py-1.5 rounded border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 flex items-center gap-1.5 cursor-pointer"
+  >
+    <span className="material-symbols-outlined text-[16px]">
+      {showPermissionsSection ? 'expand_less' : 'admin_panel_settings'}
+    </span>
+    {showPermissionsSection ? 'Ẩn Phân quyền Dự án & Chi tiết' : 'Mở Phân quyền Dự án & Chi tiết'}
+  </button>
+</div>
+{showPermissionsSection && (
+<>
 <div className="mt-2">
   <div className="flex justify-between items-center mb-1.5">
     <label className="block text-[13px] font-bold text-slate-700">
@@ -2040,7 +2055,10 @@ export const PersonnelPage: React.FC = () => {
                   <label className="flex items-center gap-2 text-[13px] text-slate-700 font-medium"><input type="checkbox" checked={permissions.includes('EDIT_DOCUMENTS')} onChange={(e) => e.target.checked ? setPermissions(p => [...p, 'EDIT_DOCUMENTS']) : setPermissions(p => p.filter(x => x !== 'EDIT_DOCUMENTS'))} className="accent-primary w-3.5 h-3.5"/>Cập nhật thông tin & tình trạng ký</label>
                   <label className="flex items-center gap-2 text-[13px] text-slate-700 font-medium"><input type="checkbox" checked={permissions.includes('DELETE_DOCUMENTS')} onChange={(e) => e.target.checked ? setPermissions(p => [...p, 'DELETE_DOCUMENTS']) : setPermissions(p => p.filter(x => x !== 'DELETE_DOCUMENTS'))} className="accent-primary w-3.5 h-3.5"/>Xóa hồ sơ</label>
                   <label className="flex items-center gap-2 text-[13px] text-slate-700 font-medium"><input type="checkbox" checked={permissions.includes('MANAGE_DOCUMENTS')} onChange={(e) => e.target.checked ? setPermissions(p => [...p, 'MANAGE_DOCUMENTS']) : setPermissions(p => p.filter(x => x !== 'MANAGE_DOCUMENTS'))} className="accent-primary w-3.5 h-3.5"/>Toàn quyền quản lý hồ sơ</label>
-                </div></div></div></div>
+                </div></div></div>
+</>
+)}
+</div>
 </div>
 </form>
       </Modal>

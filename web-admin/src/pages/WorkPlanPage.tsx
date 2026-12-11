@@ -1273,8 +1273,8 @@ export const WorkPlanPage: React.FC = () => {
         <div className="hidden md:flex bg-white rounded p-2 border border-slate-200 shadow-xs flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[280px]">
             {/* Search Input */}
-            <div className="relative min-w-[200px] flex-1 max-w-xs">
-              <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg">
+            <div className="relative min-w-[160px] flex-1 max-w-[210px]">
+              <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-base">
                 search
               </span>
               <input
@@ -1282,18 +1282,18 @@ export const WorkPlanPage: React.FC = () => {
                 placeholder="Tìm kế hoạch, công việc..."
                 value={searchKeyword}
                 onChange={(e) => setSearchKeyword(e.target.value)}
-                className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-md focus:outline-none focus:border-primary focus:bg-white font-medium"
+                className="w-full h-8 pl-8 pr-2.5 text-xs bg-white border border-slate-300 rounded focus:outline-none focus:border-[#002060] font-medium"
               />
             </div>
 
             {/* Filter: Dự án */}
-            <div className="w-56 min-w-[180px]">
+            <div className="w-44 min-w-[150px]">
               <CustomSelect
                 value={selectedProject}
                 onChange={(e) => setSelectedProject(e.target.value)}
                 searchable={true}
                 placeholder="-- Tất cả dự án --"
-                className="w-full h-[32px] text-xs bg-slate-50 border border-slate-200 rounded-md font-bold text-slate-700"
+                className="w-full h-8 text-xs bg-white border border-slate-300 rounded font-semibold text-slate-700"
               >
                 <option value="all">Tất cả dự án</option>
                 <option value="KE_HOACH_CONG_TY">Kế hoạch chung công ty</option>

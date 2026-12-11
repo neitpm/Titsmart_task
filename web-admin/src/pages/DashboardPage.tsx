@@ -115,6 +115,9 @@ export const DashboardPage: React.FC = () => {
   };
 
   const [showModule1, setShowModule1] = useState(true);
+  const [showModule3, setShowModule3] = useState(true);
+  const [showModule4, setShowModule4] = useState(true);
+  const [showModule6, setShowModule6] = useState(true);
   const [showModule2, setShowModule2] = useState(true);
   const [showProfitTable, setShowProfitTable] = useState(true);
 
@@ -804,7 +807,7 @@ export const DashboardPage: React.FC = () => {
         <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-4 w-full md:w-auto">
           <div className="flex items-center gap-1.5 shrink-0">
             <MobileMenuTrigger />
-            <h1 className="page-title text-sm md:text-base font-extrabold text-slate-900 font-['Inter'] whitespace-nowrap shrink-0">Tổng quan chung</h1>
+            <h1 className="page-title text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 font-['Inter'] whitespace-nowrap shrink-0">Tổng quan chung</h1>
           </div>
           
           <div className="relative z-50 no-drag-region electron-no-drag w-full md:w-auto" ref={filterRef} style={{ WebkitAppRegion: 'no-drag' } as any}>
@@ -1217,15 +1220,15 @@ export const DashboardPage: React.FC = () => {
             <h3 className="mt-3 font-bold text-slate-700">Chưa có dự án nào</h3>
           </div>
         ) : (
-          <div className="space-y-4 pb-12 w-full min-w-0">
+          <div className="space-y-1.5 pb-6 w-full min-w-0">
 
             {/* ======================================================== */}
             {/* MODULE 1: DỰ ÁN & TIẾN ĐỘ THI CÔNG (Tab: Tất cả dự án) */}
             {/* ======================================================== */}
-            <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs space-y-3">
+            <div className="bg-white border border-slate-200 rounded-lg p-2.5 shadow-2xs space-y-2">
               <div
                 onClick={() => setShowModule1(v => !v)}
-                className="flex items-center justify-between border-b border-slate-100 pb-2 cursor-pointer select-none"
+                className="flex items-center justify-between border-b border-slate-100 pb-1.5 cursor-pointer select-none"
               >
                 <div className="flex items-center gap-2">
                   <span className="material-symbols-outlined text-slate-500 text-lg">
@@ -1254,7 +1257,7 @@ export const DashboardPage: React.FC = () => {
               </div>
 
               {showModule1 && (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
                 {/* 1.1 Đường cong S-Curve */}
                 <ChartBox title="Đường cong tiến độ S-Curve (Kế hoạch vs Thực tế luỹ kế %)">
                   <ResponsiveContainer width="100%" height="100%" debounce={100}>
@@ -1450,9 +1453,15 @@ export const DashboardPage: React.FC = () => {
             {/* ======================================================== */}
             {/* MODULE 3: CÔNG VIỆC (Dự án, Phát sinh, Việc của tôi, Kế hoạch) */}
             {/* ======================================================== */}
-            <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+            <div className="bg-white border border-slate-200 rounded-lg p-2.5 shadow-2xs space-y-2">
+              <div
+                onClick={() => setShowModule3(v => !v)}
+                className="flex items-center justify-between border-b border-slate-100 pb-1.5 cursor-pointer select-none"
+              >
                 <div className="flex items-center gap-2">
+                  <span className="material-symbols-outlined text-slate-500 text-lg">
+                    {showModule3 ? 'keyboard_arrow_down' : 'keyboard_arrow_right'}
+                  </span>
                   <span className="flex h-6 w-6 items-center justify-center rounded-md bg-indigo-50 text-indigo-600">
                     <span className="material-symbols-outlined text-base">checklist</span>
                   </span>
@@ -1475,7 +1484,7 @@ export const DashboardPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              <div className={showModule3 ? 'grid grid-cols-1 md:grid-cols-2 gap-2' : 'hidden'}>
                 {/* 3.1 Phân bổ trạng thái việc */}
                 <ChartBox title="Phân bổ trạng thái công việc toàn hệ thống">
                   <ResponsiveContainer width="100%" height="100%" debounce={100}>
@@ -1532,9 +1541,15 @@ export const DashboardPage: React.FC = () => {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               
               {/* QUẢN LÝ HỒ SƠ (Chưa phân loại, Đầu vào, Đầu ra) */}
-              <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs space-y-3">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+              <div className="bg-white border border-slate-200 rounded-lg p-2.5 shadow-2xs space-y-2">
+                <div
+                  onClick={() => setShowModule4(v => !v)}
+                  className="flex items-center justify-between border-b border-slate-100 pb-1.5 cursor-pointer select-none"
+                >
                   <div className="flex items-center gap-2">
+                    <span className="material-symbols-outlined text-slate-500 text-lg">
+                      {showModule4 ? 'keyboard_arrow_down' : 'keyboard_arrow_right'}
+                    </span>
                     <span className="flex h-6 w-6 items-center justify-center rounded-md bg-rose-50 text-rose-600">
                       <span className="material-symbols-outlined text-base">folder_managed</span>
                     </span>
@@ -1547,7 +1562,7 @@ export const DashboardPage: React.FC = () => {
                   </button>
                 </div>
 
-                <div className="h-[270px] w-full">
+                <div className={showModule4 ? 'h-[270px] w-full' : 'hidden'}>
                   <ResponsiveContainer width="100%" height="100%" debounce={100}>
                     <BarChart data={documentPipelineData} layout="vertical" margin={{ top: 10, right: 40, left: 10, bottom: 5 }}>
                       <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
@@ -1581,7 +1596,7 @@ export const DashboardPage: React.FC = () => {
                   </button>
                 </div>
 
-                <div className="h-[270px] w-full">
+                <div className={showModule4 ? 'h-[270px] w-full' : 'hidden'}>
                   <ResponsiveContainer width="100%" height="100%" debounce={100}>
                     {inventoryCategoryData.length === 0 ? (
                       <div className="h-full flex items-center justify-center text-xs text-slate-400">Chưa có danh mục kho</div>
@@ -1612,8 +1627,14 @@ export const DashboardPage: React.FC = () => {
             {/* MODULE 6: CÔNG & LƯƠNG, NHÂN SỰ VÀ SỰ CỐ HIỆN TRƯỜNG */}
             {/* ======================================================== */}
             <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+              <div
+                onClick={() => setShowModule6(v => !v)}
+                className="flex items-center justify-between border-b border-slate-100 pb-1.5 cursor-pointer select-none"
+              >
                 <div className="flex items-center gap-2">
+                  <span className="material-symbols-outlined text-slate-500 text-lg">
+                    {showModule6 ? 'keyboard_arrow_down' : 'keyboard_arrow_right'}
+                  </span>
                   <span className="flex h-6 w-6 items-center justify-center rounded-md bg-teal-50 text-teal-600">
                     <span className="material-symbols-outlined text-base">groups</span>
                   </span>
@@ -1632,7 +1653,7 @@ export const DashboardPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              <div className={showModule6 ? 'grid grid-cols-1 md:grid-cols-2 gap-2' : 'hidden'}>
                 {/* 6.1 Sự cố công trường */}
                 <ChartBox title="Sự cố & Vấn đề hiện trường (Đã giải quyết vs Chờ xử lý)">
                   <ResponsiveContainer width="100%" height="100%" debounce={100}>

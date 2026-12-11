@@ -37,7 +37,19 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
   const defaultExpectedDate = request.neededDate || new Date().toISOString().split('T')[0];
   const [itemExpectedDates, setItemExpectedDates] = useState<Record<string, string>>({});
   const [itemNotes, setItemNotes] = useState<Record<string, string>>({});
-  const [itemDocs, setItemDocs] = useState<Record<string, { docType: string; attachmentUrl: string; attachmentName: string }>>({});
+  const [itemDocs, setItemDocs] = useState<Record<string, { docType: string; attachmentUrl: string; attachmentName: string }>>(() => {
+    const init: Record<string, { docType: string; attachmentUrl: string; attachmentName: string }> = {};
+    (request.items || []).forEach((it: any) => {
+      if (it.docType || it.attachmentUrl || it.attachmentName) {
+        init[it.id] = {
+          docType: it.docType || 'Đơn đặt hàng (PO)',
+          attachmentUrl: it.attachmentUrl || '',
+          attachmentName: it.attachmentName || (it.attachmentUrl ? 'Tệp đính kèm' : ''),
+        };
+      }
+    });
+    return init;
+  });
   const [selectedMap, setSelectedMap] = useState<Record<string, boolean>>(() => {
     const init: Record<string, boolean> = {};
     (request.items || []).forEach(it => {

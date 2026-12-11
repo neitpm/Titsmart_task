@@ -78,7 +78,7 @@ export const TabOverview: React.FC<TabOverviewProps> = ({
     <div className={`border-b border-slate-200 bg-white ${className}`}>
       <div className="flex flex-col">
       {/* KPI Bar - 5 cột đều nhau, viền mảnh, nhãn uppercase + số liệu rõ ràng */}
-      <div className="p-3 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+      <div className="p-1.5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5">
         {(kpis || []).filter(Boolean).slice(0, 5).map((kpi) => {
           const tone = TONE_CLASSES[kpi.tone || 'default'] || TONE_CLASSES.default;
           const clickable = Boolean(kpi.onClick);

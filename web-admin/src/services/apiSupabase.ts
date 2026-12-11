@@ -487,6 +487,9 @@ export const api = {
       if (!payload.manager_id || typeof payload.manager_id !== 'string' || payload.manager_id.length < 36) {
          payload.manager_id = null;
       }
+      if (!payload.company_id && getCurrentCompanyId()) {
+        payload.company_id = getCurrentCompanyId();
+      }
       
       let result: any = null;
       const { data: res, error } = await supabase.from('projects').insert(payload).select().single();
@@ -535,6 +538,9 @@ export const api = {
       }
       if (!payload.manager_id || typeof payload.manager_id !== 'string' || payload.manager_id.length < 36) {
          payload.manager_id = null;
+      }
+      if (!payload.company_id && getCurrentCompanyId()) {
+        payload.company_id = getCurrentCompanyId();
       }
       
       const { data: result, error } = await supabase.from('projects').update(payload).eq('id', id).select().single();
@@ -809,8 +815,11 @@ export const api = {
         'purchase_status','constr_status','tech_spec_status','issue','issue_status',
         'is_done','parent_id','notes','assigner_id','assigned_engineer_id','assigned_engineer_name',
         'reviewer_id','due_date','priority','is_section_header','section_name',
-        'created_at','updated_by','updated_at',
+        'created_at','updated_by','updated_at','company_id',
       ]);
+      if (!payload.company_id && getCurrentCompanyId()) {
+        payload.company_id = getCurrentCompanyId();
+      }
       for (const key of Object.keys(payload)) {
         if (!TASK_DB_COLUMNS.has(key)) {
           delete payload[key];
@@ -924,6 +933,9 @@ export const api = {
         delete payload.follower_ids;
         delete payload.follower_names;
         delete payload.category;
+        if (!payload.company_id && getCurrentCompanyId()) {
+          payload.company_id = getCurrentCompanyId();
+        }
         return payload;
       });
 
@@ -1046,8 +1058,11 @@ export const api = {
         'purchase_status','constr_status','tech_spec_status','issue','issue_status',
         'is_done','parent_id','notes','assigner_id','assigned_engineer_id','assigned_engineer_name',
         'reviewer_id','due_date','priority','is_section_header','section_name',
-        'created_at','updated_by','updated_at',
+        'created_at','updated_by','updated_at','company_id',
       ]);
+      if (!payload.company_id && getCurrentCompanyId()) {
+        payload.company_id = getCurrentCompanyId();
+      }
       for (const key of Object.keys(payload)) {
         if (!TASK_DB_COLUMNS.has(key)) {
           delete payload[key];
@@ -1212,10 +1227,14 @@ export const api = {
       }
 
       // Loại bỏ các trường không thuộc bảng inventory_transactions
+      if (!payload.date) payload.date = new Date().toISOString().split('T')[0];
+      if (!payload.company_id) {
+        payload.company_id = (window as any).__titsmart_current_user?.companyId || '00000000-0000-0000-0000-000000000001';
+      }
       const allowedKeys = ['id', 'company_id', 'type', 'date', 'material_id', 'material_code', 'material_name', 'specs', 'category', 'unit', 'quantity', 'unit_price', 'total_price', 'source_or_project', 'receiver_name', 'notes', 'created_at'];
       const sanitizedPayload: any = {};
       for (const key of Object.keys(payload)) {
-        if (allowedKeys.includes(key) && payload[key] !== undefined) {
+        if (allowedKeys.includes(key) && payload[key] !== undefined && payload[key] !== '') {
           sanitizedPayload[key] = payload[key];
         }
       }
@@ -1223,7 +1242,7 @@ export const api = {
       let { data: result, error } = await supabase.from('inventory_transactions').insert(sanitizedPayload).select().single();
       if (error) {
         // Fallback nếu DB thiếu một số cột mở rộng (PGRST204 / 42703)
-        const coreKeys = ['id', 'type', 'date', 'material_id', 'material_code', 'material_name', 'unit', 'quantity', 'source_or_project', 'notes', 'created_at'];
+        const coreKeys = ['id', 'company_id', 'type', 'date', 'material_id', 'material_code', 'material_name', 'unit', 'quantity', 'source_or_project', 'notes', 'created_at'];
         const corePayload: any = {};
         for (const key of coreKeys) {
           if (sanitizedPayload[key] !== undefined) corePayload[key] = sanitizedPayload[key];
@@ -2480,6 +2499,7 @@ export const api = {
       };
 
       const payload: any = {
+        ...(data.companyId || getCurrentCompanyId() ? { company_id: data.companyId || getCurrentCompanyId() } : {}),
         contract_no: contractNoVal,
         contract_name: contractNameVal,
         company: data.company || '',

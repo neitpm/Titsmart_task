@@ -348,23 +348,22 @@ export const DocumentTrackingPage: React.FC = () => {
     <div className="flex flex-col flex-1 h-full bg-slate-50 relative overflow-hidden text-slate-800">
       {/* 1. HEADER SECTION (Cấp Công ty hoặc Cấp Dự án) */}
       {!isLockedProject ? (
-        <section className="border-b border-slate-200 bg-white px-3 md:px-5 py-2 md:h-13 flex flex-wrap items-center justify-between gap-3 shadow-2xs z-30">
+        <section className="border-b border-slate-200 bg-white px-3 py-2 md:h-13 flex flex-wrap items-center justify-between gap-3 shadow-2xs z-30">
           <div className="flex items-center gap-2">
             <MobileMenuTrigger />
-            <div className="w-1 h-5 bg-[#002060] rounded-full shrink-0" />
-            <h1 className="text-base md:text-lg text-slate-900 uppercase font-extrabold tracking-wide flex items-center gap-2">
-              <span>QUẢN LÝ HỒ SƠ</span>
-              <span className="text-slate-400 font-normal text-sm">&gt;</span>
-              <span className="text-sm font-semibold text-slate-600 normal-case tracking-normal">
-                {activeMainTab === 'unclassified'
-                  ? 'Chưa phân loại'
-                  : activeMainTab === 'input'
-                    ? 'Hồ sơ đầu vào'
-                    : activeMainTab === 'output'
-                      ? 'Hồ sơ đầu ra'
-                      : 'Tổng quan'}
-              </span>
-            </h1>
+            <span className="page-title text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0">
+              QUẢN LÝ HỒ SƠ
+            </span>
+            <span className="text-slate-400 font-normal text-sm">&gt;</span>
+            <span className="text-sm md:text-base font-bold text-slate-700 shrink-0">
+              {activeMainTab === 'unclassified'
+                ? 'Chưa phân loại'
+                : activeMainTab === 'input'
+                  ? 'Hồ sơ đầu vào'
+                  : activeMainTab === 'output'
+                    ? 'Hồ sơ đầu ra'
+                    : 'Tổng quan'}
+            </span>
 
             {/* Lọc dự án ở cấp công ty */}
             <div className="hidden sm:flex items-center gap-1.5 ml-4 pl-4 border-l border-slate-200 text-xs">

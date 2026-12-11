@@ -529,13 +529,13 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       req.items.forEach(it => {
         const itemCur = (it as any).currentStatus;
         const resolvedStatus =
-          itemCur === 'Đã có hàng' || itemCur === 'Đang đặt hàng' || itemCur === 'Đang giao hàng'
-            ? itemCur
+          itemCur && ['Chưa đặt hàng', 'Chờ duyệt', 'Đang đặt hàng', 'Đang giao hàng', 'Đã có hàng', 'Từ chối'].includes(itemCur)
+            ? itemCur === 'Từ chối' ? 'Chưa đặt hàng' : itemCur
             : computedOrderStatus;
         const info = {
           request: req,
           itemStatus: resolvedStatus,
-          statusLabel: resolvedStatus === 'Đã có hàng' ? 'Đã có hàng' : resolvedStatus === 'Đang đặt hàng' ? 'Đã duyệt mua' : label,
+          statusLabel: resolvedStatus === 'Đã có hàng' ? 'Đã có hàng' : resolvedStatus === 'Đang đặt hàng' ? 'Đã duyệt mua' : resolvedStatus === 'Chưa đặt hàng' ? 'Chưa đặt hàng' : resolvedStatus === 'Chờ duyệt' ? 'Chờ duyệt' : label,
         };
         if (it.id) {
           map.set(it.id, info);
@@ -1217,8 +1217,10 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
         return;
       }
       const receivedIds = new Set(receivedItems.map(it => it.id));
+      const nowIso = new Date().toISOString();
+      const actorName = user?.name || user?.username || 'Người nhận hàng';
       const updatedItems = (req.items || []).map(it =>
-        receivedIds.has(it.id) ? { ...it, currentStatus: 'Đã có hàng' } : it
+        receivedIds.has(it.id) ? { ...it, currentStatus: 'Đã có hàng', updatedBy: actorName, updatedAt: nowIso } : it
       );
       const allReceived = updatedItems.every(it => it.currentStatus === 'Đã có hàng');
       const nextReqStatus = allReceived ? 'RECEIVED' : 'ORDERED';

@@ -945,15 +945,15 @@ export const AuditInfoCell: React.FC<{
                 return (
                   <div 
                     key={user.name} 
-                    className={`border rounded-xl overflow-hidden bg-white shadow-xs transition-all ${
-                      isLatest ? 'border-blue-300 ring-1 ring-blue-100' : 'border-slate-200'
+                    className={`border rounded-md overflow-hidden bg-white transition-all ${
+                      isLatest ? 'border-blue-400' : 'border-slate-200'
                     }`}
                   >
                     {/* User Header */}
-                    <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 bg-slate-50/80">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${
-                          isLatest ? 'bg-primary text-white shadow-xs' : 'bg-slate-200 text-slate-700'
+                    <div className="flex items-center justify-between px-3 py-2 border-b border-slate-200 bg-slate-50">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className={`w-7 h-7 rounded flex items-center justify-center font-bold text-xs shrink-0 ${
+                          isLatest ? 'bg-[#002060] text-white' : 'bg-slate-200 text-slate-700'
                         }`}>
                           {user.name.charAt(0).toUpperCase()}
                         </div>
@@ -961,7 +961,7 @@ export const AuditInfoCell: React.FC<{
                           <div className="flex items-center gap-2">
                             <span className="font-bold text-xs text-slate-900 truncate">{user.name}</span>
                             {isLatest && (
-                              <span className="px-2 py-0.5 text-[9px] font-bold bg-blue-100 text-blue-700 rounded-full border border-blue-200 shrink-0">
+                              <span className="px-1.5 py-0.5 text-[9px] font-bold bg-blue-50 text-blue-700 rounded border border-blue-200 shrink-0">
                                 Vừa cập nhật
                               </span>
                             )}

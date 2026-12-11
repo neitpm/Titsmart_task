@@ -235,6 +235,7 @@ export const PersonnelOverviewModal: React.FC<PersonnelOverviewModalProps> = ({
               { id: 'tasks', label: `Tiến độ công việc (${personTasks.length})`, icon: 'task_alt' },
               { id: 'funds', label: 'Quỹ & Chi phí', icon: 'payments' },
               { id: 'materials', label: `Vật tư & Đồ nghề (${personMaterialsAndTools.length})`, icon: 'handyman' },
+              { id: 'plans', label: `Kế hoạch (${personTasks.filter(t => t.sectionName === 'Kế hoạch làm việc' || String(t.code || '').startsWith('PLAN-') || Boolean(t.dueDate)).length})`, icon: 'event_note' },
             ].map(tab => (
               <button
                 key={tab.id}
@@ -806,6 +807,73 @@ export const PersonnelOverviewModal: React.FC<PersonnelOverviewModalProps> = ({
           )}
 
         </div>
+
+        {/* TAB: KẾ HOẠCH */}
+        {activeTab === 'plans' && (() => {
+          const personPlans = personTasks.filter(t => t.sectionName === 'Kế hoạch làm việc' || String(t.code || '').startsWith('PLAN-') || Boolean(t.dueDate));
+          const donePlans = personPlans.filter(t => t.isDone || t.status === 'Hoàn thành').length;
+          const activePlans = personPlans.filter(t => !t.isDone && t.status !== 'Hoàn thành').length;
+          return (
+            <div className="p-4 space-y-3 bg-slate-50/50 max-h-[55vh] overflow-y-auto custom-scrollbar">
+              <div className="grid grid-cols-3 gap-2 text-xs">
+                <div className="bg-white border border-slate-200 rounded p-2.5">
+                  <div className="text-[10px] font-bold text-slate-400 uppercase">Tổng kế hoạch</div>
+                  <div className="text-base font-extrabold text-slate-800 mt-0.5">{personPlans.length}</div>
+                </div>
+                <div className="bg-white border border-slate-200 rounded p-2.5">
+                  <div className="text-[10px] font-bold text-slate-400 uppercase">Đang thực hiện</div>
+                  <div className="text-base font-extrabold text-blue-600 mt-0.5">{activePlans}</div>
+                </div>
+                <div className="bg-white border border-slate-200 rounded p-2.5">
+                  <div className="text-[10px] font-bold text-slate-400 uppercase">Hoàn thành</div>
+                  <div className="text-base font-extrabold text-emerald-600 mt-0.5">{donePlans}</div>
+                </div>
+              </div>
+              <div className="bg-white border border-slate-200 rounded overflow-hidden">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
+                    <tr>
+                      <th className="py-2 px-2.5 w-10 text-center">STT</th>
+                      <th className="py-2 px-2.5">Tên kế hoạch / Công việc</th>
+                      <th className="py-2 px-2.5">Dự án</th>
+                      <th className="py-2 px-2.5 text-center w-24">Bắt đầu</th>
+                      <th className="py-2 px-2.5 text-center w-24">Hạn HT</th>
+                      <th className="py-2 px-2.5 text-center w-28">Trạng thái</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {personPlans.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="py-8 text-center text-slate-400 italic">
+                          Nhân sự này chưa có kế hoạch nào.
+                        </td>
+                      </tr>
+                    ) : (
+                      personPlans.map((pl, idx) => (
+                        <tr key={pl.id || idx} className="hover:bg-slate-50">
+                          <td className="py-2 px-2.5 text-center font-mono text-slate-400">{idx + 1}</td>
+                          <td className="py-2 px-2.5 font-semibold text-slate-800">{pl.name}</td>
+                          <td className="py-2 px-2.5 text-slate-600">{pl.projectName || pl.projectCode || '-'}</td>
+                          <td className="py-2 px-2.5 text-center text-slate-600 whitespace-nowrap">{pl.startDate ? new Date(pl.startDate).toLocaleDateString('vi-VN') : '-'}</td>
+                          <td className="py-2 px-2.5 text-center text-slate-600 whitespace-nowrap">{pl.dueDate ? new Date(pl.dueDate).toLocaleDateString('vi-VN') : '-'}</td>
+                          <td className="py-2 px-2.5 text-center">
+                            <span className={`px-2 py-0.5 rounded text-[10.5px] font-bold border ${
+                              pl.isDone || pl.status === 'Hoàn thành'
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : 'bg-blue-50 text-blue-700 border-blue-200'
+                            }`}>
+                              {pl.status || (pl.isDone ? 'Hoàn thành' : 'Đang làm')}
+                            </span>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Modal Footer */}
         <div className="bg-white p-3 border-t border-slate-200 flex justify-between items-center rounded-b-xl">

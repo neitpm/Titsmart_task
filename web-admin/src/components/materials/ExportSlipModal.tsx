@@ -297,6 +297,51 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
     URL.revokeObjectURL(url);
   };
 
+  const renderSerialInputs = (row: ExportSlipItem, listType: 'goods' | 'equipment') => {
+    const serials = row.serialNumber ? row.serialNumber.split(/,\s*/) : [''];
+    const updateSerials = (next: string[]) => {
+      updateRow(row.id, 'serialNumber', next.join(', '), listType);
+    };
+    return (
+      <div className="space-y-1">
+        {serials.map((sn, sIdx) => (
+          <div key={sIdx} className="flex items-center gap-1">
+            <input
+              type="text"
+              value={sn}
+              placeholder={serials.length > 1 ? `Serial ${sIdx + 1}` : ''}
+              onChange={(e) => {
+                const next = [...serials];
+                next[sIdx] = e.target.value;
+                updateSerials(next);
+              }}
+              className="w-full border border-slate-200 rounded px-1.5 py-1"
+            />
+            {sIdx === 0 ? (
+              <button
+                type="button"
+                onClick={() => updateSerials([...serials, ''])}
+                title="Thêm Serial Number"
+                className="shrink-0 w-6 h-6 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[14px]">add</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => updateSerials(serials.filter((_, i) => i !== sIdx))}
+                title="Xóa Serial"
+                className="shrink-0 w-6 h-6 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[14px]">close</span>
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+    );
+  };
+
   return (
     <Modal
       isOpen={isOpen}
@@ -313,31 +358,24 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
               <label className="block font-bold text-slate-700 mb-1">Họ và tên người nhận hàng</label>
               <div className="space-y-1">
                 <CustomSelect
-                  value=""
+                  value={engineers.find((x) => x.name === receiverName)?.id || ''}
                   onChange={(e) => {
                     const eng = engineers.find((x) => x.id === e.target.value);
                     if (eng) {
                       setReceiverName(eng.name || '');
-                      if (!receiverRole) setReceiverRole((eng as any).title || (eng as any).position || eng.role || '');
+                      setReceiverRole((eng as any).title || (eng as any).position || eng.role || '');
                     }
                   }}
                   searchable
                   className="w-full border border-slate-300 rounded px-2 py-1 bg-white outline-none focus:ring-1 focus:ring-primary"
                 >
-                  <option value="">-- Chọn nhân sự (hoặc nhập bên dưới) --</option>
+                  <option value="">-- Chọn nhân sự --</option>
                   {engineers.map((eng) => (
                     <option key={eng.id} value={eng.id}>
                       {eng.name}
                     </option>
                   ))}
                 </CustomSelect>
-                <input
-                  type="text"
-                  value={receiverName}
-                  onChange={(e) => setReceiverName(e.target.value)}
-                  placeholder="Hoặc nhập tên người nhận..."
-                  className="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white outline-none focus:ring-1 focus:ring-primary"
-                />
               </div>
             </div>
             <div>
@@ -477,12 +515,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                         />
                       </td>
                       <td className="py-1.5 px-2">
-                        <input
-                          type="text"
-                          value={row.serialNumber}
-                          onChange={(e) => updateRow(row.id, 'serialNumber', e.target.value, 'goods')}
-                          className="w-full border border-slate-200 rounded px-1.5 py-1"
-                        />
+                        {renderSerialInputs(row, 'goods')}
                       </td>
                       <td className="py-1.5 px-2">
                         <input
@@ -542,7 +575,20 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                   {equipmentItems.map((row, idx) => (
                     <tr key={row.id}>
                       <td className="py-1.5 px-2 text-center text-slate-400">{idx + 1}</td>
-                      <td className="py-1.5 px-2">
+                      <td className="py-1.5 px-2 space-y-1">
+                        <CustomSelect
+                          value={row.materialId || ''}
+                          onChange={(e) => handleSelectMaterial(row.id, e.target.value, 'equipment')}
+                          searchable
+                          className="w-full border border-slate-200 rounded px-1.5 py-1 bg-white"
+                        >
+                          <option value="">-- Chọn từ kho hoặc nhập tay --</option>
+                          {materials.map((m) => (
+                            <option key={m.id} value={m.id}>
+                              {m.name} (Tồn: {m.currentStock ?? 0} {m.unit})
+                            </option>
+                          ))}
+                        </CustomSelect>
                         <input
                           type="text"
                           placeholder="Nhập tên máy móc, thiết bị..."
@@ -578,12 +624,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                         />
                       </td>
                       <td className="py-1.5 px-2">
-                        <input
-                          type="text"
-                          value={row.serialNumber}
-                          onChange={(e) => updateRow(row.id, 'serialNumber', e.target.value, 'equipment')}
-                          className="w-full border border-slate-200 rounded px-1.5 py-1"
-                        />
+                        {renderSerialInputs(row, 'equipment')}
                       </td>
                       <td className="py-1.5 px-2">
                         <input

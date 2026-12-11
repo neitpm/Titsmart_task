@@ -3322,7 +3322,7 @@ const hasSyncedRef = useRef(false);
               ))}
             </div>
           ) : (
-          <table className="min-w-[1350px] w-full text-left border-collapse text-[11px] table-fixed" style={{ "--stt-width": `${maxSttWidth}px` } as React.CSSProperties}>
+          <table className="min-w-[1350px] w-full h-auto text-left border-collapse text-[11px] table-fixed align-top" style={{ "--stt-width": `${maxSttWidth}px` } as React.CSSProperties}>
             <colgroup>
               <col style={{ width: colWidths.col_stt }} />
               <col style={{ width: colWidths.col_content }} />
@@ -3342,7 +3342,7 @@ const hasSyncedRef = useRef(false);
               <col style={{ width: colWidths.col_note }} />
               <col style={{ width: colWidths.col_updated_by }} />
             </colgroup>
-            <thead className="sticky top-0 z-20 bg-slate-50 border-b border-slate-200 text-[10px] font-bold text-slate-500 uppercase">
+            <thead className="sticky top-0 z-30 bg-slate-50 border-b border-slate-200 text-[10px] font-bold text-slate-500 uppercase">
               <tr>
                 <th style={{ width: "var(--stt-width)", minWidth: "var(--stt-width)", maxWidth: "var(--stt-width)" }} className="relative py-2 px-0 bg-slate-50 text-center border-b border-r border-slate-200 whitespace-nowrap tracking-tighter">STT<ColumnResizeHandle onMouseDown={(e) => startTaskColResize('col_stt', e)} /></th>
                 <th className="relative sticky left-0 z-30 py-2 px-2 min-w-[260px] bg-slate-50 border-b border-r border-slate-200 whitespace-normal shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)]">NỘI DUNG<ColumnResizeHandle onMouseDown={(e) => startTaskColResize('col_content', e)} /></th>

@@ -42,7 +42,8 @@ export const ConfirmGoodsReceiptModal: React.FC<ConfirmGoodsReceiptModalProps> =
     if (isOpen && request) {
       setItems(
         (request.items || []).map((item) => {
-          const alreadyReceived = item.currentStatus === 'Đã có hàng' || item.currentStatus === 'Đang đặt hàng';
+          const canReceive = item.currentStatus === 'Đang giao hàng' || (!item.currentStatus && request.status === 'ORDERED');
+          const alreadyReceived = !canReceive;
           return {
             id: item.id,
             name: item.name,
@@ -51,6 +52,7 @@ export const ConfirmGoodsReceiptModal: React.FC<ConfirmGoodsReceiptModalProps> =
             receivedQuantity: alreadyReceived ? 0 : Number(item.quantity || 0),
             selected: !alreadyReceived,
             alreadyReceived,
+            currentStatus: item.currentStatus || '',
             specs: '',
             note: '',
           };
@@ -115,8 +117,8 @@ export const ConfirmGoodsReceiptModal: React.FC<ConfirmGoodsReceiptModalProps> =
                 <tr key={item.id || idx} className={`hover:bg-slate-50/50 ${!item.selected ? 'opacity-50' : ''}`}>
                   <td className="p-2.5 text-center">
                     {item.alreadyReceived ? (
-                      <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-1.5 py-0.5">
-                        Đã nhận
+                      <span className={`text-[10px] font-bold rounded px-1.5 py-0.5 whitespace-nowrap border ${(item as any).currentStatus === 'Đã có hàng' ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-slate-600 bg-slate-100 border-slate-200'}`}>
+                        {(item as any).currentStatus === 'Đã có hàng' ? 'Đã nhận' : ((item as any).currentStatus || 'Chưa đặt')}
                       </span>
                     ) : (
                       <input

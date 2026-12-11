@@ -58,6 +58,14 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
 }) => {
   const [selectedReq, setSelectedReq] = useState<PurchaseRequest | null>(null);
   const [detailReq, setDetailReq] = useState<PurchaseRequest | null>(null);
+  const [rejectItemTarget, setRejectItemTarget] = useState<{ item: any; index: number } | null>(null);
+  const [rejectReason, setRejectReason] = useState('');
+
+  React.useEffect(() => {
+    if (!detailReq) return;
+    const fresh = requests.find((r) => r.id === detailReq.id);
+    if (fresh) setDetailReq(fresh);
+  }, [requests]);
   const [previewDoc, setPreviewDoc] = useState<{ url: string; title: string } | null>(null);
   const [orderConfirmingReq, setOrderConfirmingReq] = useState<PurchaseRequest | null>(null);
   const [receiptConfirmingReq, setReceiptConfirmingReq] = useState<PurchaseRequest | null>(null);
@@ -106,14 +114,17 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
     setProcessingId(orderConfirmingReq.id);
     try {
       await onMarkOrdered(orderConfirmingReq, confirmData);
+      console.log('[Đặt hàng -> Hồ sơ] confirmData.items:', confirmData.items);
       for (const item of confirmData.items) {
-        if (item.attachmentUrl) {
+        console.log('[Đặt hàng -> Hồ sơ] checking item:', { id: item.id, selected: item.selected, attachmentUrl: item.attachmentUrl, docType: item.docType });
+        if (item.attachmentUrl && item.selected !== false) {
           try {
             const projObj = useRealtimeStore.getState().projects.find(p => p.code === orderConfirmingReq.projectCode || p.id === orderConfirmingReq.projectCode);
             const docTitle = `${item.docType || 'Hồ sơ'} - ${item.name || orderConfirmingReq.code}${item.attachmentName ? ` (${item.attachmentName})` : ''}`;
-            await (api as any).documents?.create?.({
+            const docPayload = {
+              ...((currentUser as any)?.companyId ? { companyId: (currentUser as any).companyId } : {}),
               projectCode: projObj?.code || orderConfirmingReq.projectCode || '',
-              flowType: 'input',
+              flowType: 'input' as const,
               docType: item.docType || 'Hợp đồng',
               docStatus: 'Nháp',
               contractNo: orderConfirmingReq.code,
@@ -122,11 +133,30 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
               sendDate: new Date().toISOString().split('T')[0],
               fileUrls: [item.attachmentUrl],
               notes: item.supplierNote || confirmData.supplierNote || `Tự động đồng bộ từ đặt hàng ${orderConfirmingReq.code}`,
-            });
+            };
+            console.log('[Đặt hàng -> Hồ sơ] creating document via addDocumentTrack:', docPayload);
+            await useRealtimeStore.getState().addDocumentTrack(docPayload as any);
+            console.log('[Đặt hàng -> Hồ sơ] addDocumentTrack success');
           } catch (docErr) {
-            console.warn('Không thể đồng bộ hồ sơ đặt hàng sang tab Hồ sơ:', docErr);
+            console.error('[Đặt hàng -> Hồ sơ] Lỗi tạo hồ sơ:', docErr);
           }
         }
+      }
+      if (orderConfirmingReq) {
+        const actor = currentUser?.name || currentUser?.username || 'Mua hàng';
+        const targets = Array.from(new Set([orderConfirmingReq.creatorId, orderConfirmingReq.creatorName, orderConfirmingReq.checkerId, orderConfirmingReq.checkerName, orderConfirmingReq.reviewerId, orderConfirmingReq.reviewerName].filter(Boolean))) as string[];
+        const orderedNames = confirmData.items.filter(i => i.selected !== false).map(i => i.name).filter(Boolean).join(', ');
+        const msg = `${actor} đã xác nhận đặt hàng ${orderedNames ? `"${orderedNames}" ` : ''}trong phiếu [${orderConfirmingReq.code}]`;
+        useRealtimeStore.getState().addNotification({
+          title: 'Đặt hàng vật tư',
+          message: msg,
+          type: `purchasing_update:::${orderConfirmingReq.projectCode || ''}`,
+          targetUserIds: targets,
+          senderId: currentUser?.id || '',
+          senderName: actor,
+          link: `/projects/${orderConfirmingReq.projectCode || ''}/cost-plan`,
+        } as any);
+        pushToUsers(targets, 'Đặt hàng vật tư', msg, { projectCode: orderConfirmingReq.projectCode, requestId: orderConfirmingReq.id });
       }
       if (detailReq && detailReq.id === orderConfirmingReq.id) {
         const ciMap = new Map(confirmData.items.map(ci => [ci.id, ci]));
@@ -205,6 +235,16 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
               ) : (
                 requests.map((req, idx) => {
                   const cfg = STATUS_CONFIG[req.status] || STATUS_CONFIG.PENDING_CHECK;
+                  const reqItems = req.items || [];
+                  const totalItems = reqItems.length;
+                  const receivedCount = reqItems.filter((it: any) => it.currentStatus === 'Đã có hàng').length;
+                  const orderedCount = reqItems.filter((it: any) => it.currentStatus === 'Đang giao hàng').length;
+                  const statusLabel =
+                    totalItems > 1 && receivedCount > 0 && receivedCount < totalItems
+                      ? `Đã có hàng (${receivedCount}/${totalItems})`
+                      : totalItems > 1 && orderedCount > 0 && orderedCount < totalItems
+                        ? `Đang giao hàng (${orderedCount}/${totalItems})`
+                        : cfg.label;
                   const isProcessing = processingId === req.id;
                   const eligibleCheck = canCheck(req);
                   const eligibleApprove = canApprove(req);
@@ -267,7 +307,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                       <td className="py-2 px-2.5 text-center" onClick={(e) => e.stopPropagation()}>
                         <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold border whitespace-nowrap ${cfg.badge}`}>
                           <span className="material-symbols-outlined text-[13px]">{cfg.icon}</span>
-                          <span>{cfg.label}</span>
+                          <span>{statusLabel}</span>
                         </span>
                       </td>
                     </tr>
@@ -343,6 +383,9 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                     <th className="py-2 px-2.5 text-center w-10">STT</th>
                     <th className="py-2 px-2.5">Tên vật tư / Thiết bị</th>
                     <th className="py-2 px-2.5 text-center w-16">ĐVT</th>
+                    <th className="py-2 px-2 text-right w-16">KL HĐ</th>
+                    <th className="py-2 px-2 w-24">Mã hiệu</th>
+                    <th className="py-2 px-2 w-24">Xuất xứ</th>
                     <th className="py-2 px-2 text-right w-20">SL ĐX</th>
                     <th className="py-2 px-2 text-right w-20">KL Mua</th>
                     <th className="py-2 px-2 w-28">Ngày có hàng</th>
@@ -358,9 +401,14 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                     const st = (it as any).currentStatus || (STATUS_CONFIG[detailReq.status]?.label || detailReq.status);
                     return (
                       <tr key={it.id || i} className="hover:bg-slate-50">
-                        <td className="py-2 px-2.5 text-center font-mono text-slate-400">{i + 1}</td>
+                        <td className="py-2 px-2.5 text-center font-mono text-slate-500 font-semibold">{(it as any).stt || i + 1}</td>
                         <td className="py-2 px-2.5 font-medium text-slate-800">{it.name}</td>
                         <td className="py-2 px-2.5 text-center text-slate-600">{it.unit || '-'}</td>
+                        <td className="py-2 px-2 text-right font-mono text-slate-700">
+                          {(it as any).contractVolume ?? (it as any).planQuantity ?? '-'}
+                        </td>
+                        <td className="py-2 px-2 text-slate-600">{(it as any).model || (it as any).code || '-'}</td>
+                        <td className="py-2 px-2 text-slate-600">{(it as any).origin || '-'}</td>
                         <td className="py-2 px-2 text-right font-mono font-bold text-slate-700">
                           {Number(it.quantity || 0).toLocaleString('vi-VN')}
                         </td>
@@ -416,7 +464,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                         </td>
                         <td className="py-2 px-2.5 text-center" onClick={(e) => e.stopPropagation()}>
                           <div className="flex items-center justify-center gap-1">
-                            {(canCheck(detailReq) || ((isHighestLevelPerson(currentUser) || detailReq.checkerId === currentUser?.id) && st === 'Chưa đặt hàng')) && !['Chờ duyệt', 'Đã duyệt', 'Đang đặt hàng', 'Đang giao hàng', 'Đã có hàng', 'Từ chối'].includes(st) && !['Chờ duyệt', 'Đã duyệt', 'CHECKED_WAITING_APPROVAL', 'PENDING_APPROVAL', 'APPROVED', 'ORDERED', 'DELIVERED', 'REJECTED'].includes(detailReq.status || '') && !(detailReq as any).checkedAt && (
+                            {(canCheck(detailReq) || ((isHighestLevelPerson(currentUser) || detailReq.checkerId === currentUser?.id) && st === 'Chưa đặt hàng')) && st === 'Chưa đặt hàng' && detailReq.status !== 'CHECKED_WAITING_APPROVAL' && (
                               <button
                                 type="button"
                                 onClick={async () => {
@@ -428,13 +476,15 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                   await (api as any).purchaseRequests?.update?.(detailReq.id, { items: nextItems });
                                   setDetailReq({ ...detailReq, items: nextItems });
                                   const actor = currentUser?.name || currentUser?.username || 'KT';
-                                  const targets = Array.from(new Set([detailReq.requesterId, detailReq.requesterName, detailReq.reviewerId, detailReq.reviewerName].filter(Boolean))) as string[];
+                                  const targets = Array.from(new Set([detailReq.creatorId, detailReq.creatorName, detailReq.reviewerId, detailReq.reviewerName].filter(Boolean))) as string[];
                                   const msg = `${actor} đã xác nhận kiểm tra "${it.materialName}" trong phiếu [${detailReq.code}]`;
                                   useRealtimeStore.getState().addNotification({
                                     title: 'Cập nhật phiếu mua hàng',
                                     message: msg,
-                                    type: 'info',
+                                    type: `purchasing_update:::${detailReq.projectCode || ''}`,
                                     targetUserIds: targets,
+                                    senderId: currentUser?.id || '',
+                                    senderName: actor,
                                     link: `/projects/${detailReq.projectCode || ''}/cost-plan`,
                                   } as any);
                                   pushToUsers(targets, 'Cập nhật phiếu mua hàng', msg, { projectCode: detailReq.projectCode, requestId: detailReq.id });
@@ -458,13 +508,15 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                   await (api as any).purchaseRequests?.update?.(detailReq.id, { items: nextItems });
                                   setDetailReq({ ...detailReq, items: nextItems });
                                   const actor = currentUser?.name || currentUser?.username || 'Duyệt';
-                                  const targets = Array.from(new Set([detailReq.requesterId, detailReq.requesterName, detailReq.checkerId, detailReq.checkerName].filter(Boolean))) as string[];
+                                  const targets = Array.from(new Set([detailReq.creatorId, detailReq.creatorName, detailReq.checkerId, detailReq.checkerName].filter(Boolean))) as string[];
                                   const msg = `${actor} đã duyệt mua "${it.materialName}" trong phiếu [${detailReq.code}]`;
                                   useRealtimeStore.getState().addNotification({
                                     title: 'Duyệt phiếu mua hàng',
                                     message: msg,
-                                    type: 'success',
+                                    type: `purchasing_update:::${detailReq.projectCode || ''}`,
                                     targetUserIds: targets,
+                                    senderId: currentUser?.id || '',
+                                    senderName: actor,
                                     link: `/projects/${detailReq.projectCode || ''}/cost-plan`,
                                   } as any);
                                   pushToUsers(targets, 'Duyệt phiếu mua hàng', msg, { projectCode: detailReq.projectCode, requestId: detailReq.id });
@@ -479,16 +531,9 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                             {(((canCheck(detailReq) || ((isHighestLevelPerson(currentUser) || detailReq.checkerId === currentUser?.id) && st === 'Chưa đặt hàng')) && !['Chờ duyệt', 'Đang đặt hàng', 'Đang giao hàng', 'Đã có hàng', 'Từ chối'].includes(st)) || ((canApprove(detailReq) || (st === 'Chờ duyệt' && (isHighestLevelPerson(currentUser) || detailReq.reviewerId === currentUser?.id))) && !['Đang đặt hàng', 'Đang giao hàng', 'Đã có hàng', 'Từ chối'].includes(st))) && (
                               <button
                                 type="button"
-                                onClick={async () => {
-                                  const nextItems = (detailReq.items || []).map((x, xi) =>
-                                    (x.id ? x.id === it.id : xi === i)
-                                      ? { ...x, currentStatus: 'Từ chối', updatedBy: currentUser?.name || currentUser?.username || 'Người duyệt', updatedAt: new Date().toISOString() }
-                                      : x
-                                  );
-                                  await (api as any).purchaseRequests?.update?.(detailReq.id, { items: nextItems });
-                                  setDetailReq({ ...detailReq, items: nextItems });
-                                  await onRefresh?.();
-                                  window.dispatchEvent(new CustomEvent('titsmart-purchasing-updated'));
+                                onClick={() => {
+                                  setRejectItemTarget({ item: it, index: i });
+                                  setRejectReason('');
                                 }}
                                 title="Từ chối mục này"
                                 className="p-0.5 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer"
@@ -602,6 +647,84 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                 className="w-full h-[75vh] rounded-lg border border-slate-200 bg-white"
               />
             )}
+          </div>
+        </Modal>
+      )}
+      {/* Modal nhập lý do từ chối mục vật tư */}
+      {rejectItemTarget && detailReq && (
+        <Modal
+          isOpen={true}
+          onClose={() => setRejectItemTarget(null)}
+          title="Lý do từ chối"
+          size="sm"
+          icon="cancel"
+        >
+          <div className="p-4 space-y-3 text-xs">
+            <div className="text-slate-600">
+              Vật tư: <b className="text-slate-900">{rejectItemTarget.item.materialName}</b>
+            </div>
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Nhập lý do từ chối *</label>
+              <textarea
+                rows={3}
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+                placeholder="VD: Không đúng chủng loại, vượt dự toán..."
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-rose-500"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setRejectItemTarget(null)}
+                className="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 cursor-pointer"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                disabled={!rejectReason.trim()}
+                onClick={async () => {
+                  const reasonText = rejectReason.trim();
+                  if (!reasonText) return;
+                  const targetIt = rejectItemTarget.item;
+                  const targetIdx = rejectItemTarget.index;
+                  const actor = currentUser?.name || currentUser?.username || 'Người duyệt';
+                  const nextItems = (detailReq.items || []).map((x, xi) =>
+                    (x.id ? x.id === targetIt.id : xi === targetIdx)
+                      ? {
+                          ...x,
+                          currentStatus: 'Từ chối',
+                          rejectReason: reasonText,
+                          supplierNote: `Từ chối: ${reasonText}`,
+                          updatedBy: actor,
+                          updatedAt: new Date().toISOString(),
+                        }
+                      : x
+                  );
+                  await (api as any).purchaseRequests?.update?.(detailReq.id, { items: nextItems });
+                  setDetailReq({ ...detailReq, items: nextItems });
+                  const targets = Array.from(new Set([detailReq.creatorId, detailReq.creatorName, detailReq.checkerId, detailReq.checkerName].filter(Boolean))) as string[];
+                  const msg = `${actor} đã từ chối "${targetIt.materialName}" trong phiếu [${detailReq.code}]. Lý do: ${reasonText}`;
+                  useRealtimeStore.getState().addNotification({
+                    title: 'Từ chối mua hàng',
+                    message: msg,
+                    type: `purchasing_update:::${detailReq.projectCode || ''}`,
+                    targetUserIds: targets,
+                    senderId: currentUser?.id || '',
+                    senderName: actor,
+                    link: `/projects/${detailReq.projectCode || ''}/cost-plan`,
+                  } as any);
+                  pushToUsers(targets, 'Từ chối mua hàng', msg, { projectCode: detailReq.projectCode, requestId: detailReq.id });
+                  setRejectItemTarget(null);
+                  await onRefresh?.();
+                  window.dispatchEvent(new CustomEvent('titsmart-purchasing-updated'));
+                }}
+                className="px-4 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold disabled:opacity-50 cursor-pointer"
+              >
+                Xác nhận từ chối
+              </button>
+            </div>
           </div>
         </Modal>
       )}

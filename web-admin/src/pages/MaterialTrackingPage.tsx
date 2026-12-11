@@ -1606,7 +1606,7 @@ export const MaterialTrackingPage: React.FC = () => {
                 className="mr-12 px-3 py-1.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
                 title="Lập & In Phiếu Xuất Kho (PXK-NB)"
               >
-                <span className="material-symbols-outlined text-[16px]">outbox</span>
+                <span className="material-symbols-outlined text-[16px]">output</span>
                 Xuất kho
               </button>
             )}
@@ -1694,10 +1694,30 @@ export const MaterialTrackingPage: React.FC = () => {
             />
           </div>
           <div className="hidden md:block">
-            <WarehouseActionDropdown
-              onImportClick={() => handleOpenTransaction('IMPORT')}
-              onExportClick={() => handleOpenTransaction('EXPORT')}
-            />
+            {String(activeTab).toLowerCase() === 'import' ? (
+              <button
+                type="button"
+                onClick={() => handleOpenTransaction('IMPORT')}
+                className="px-3 py-1.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+              >
+                <span className="material-symbols-outlined text-[16px]">input</span>
+                Nhập kho
+              </button>
+            ) : String(activeTab).toLowerCase() === 'export' ? (
+              <button
+                type="button"
+                onClick={() => setIsExportSlipOpen(true)}
+                className="px-3 py-1.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+              >
+                <span className="material-symbols-outlined text-[16px]">output</span>
+                Xuất kho
+              </button>
+            ) : (
+              <WarehouseActionDropdown
+                onImportClick={() => handleOpenTransaction('IMPORT')}
+                onExportClick={() => handleOpenTransaction('EXPORT')}
+              />
+            )}
           </div>
         </div>
       , portalNode)}
@@ -2245,7 +2265,7 @@ export const MaterialTrackingPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setOpenActionMenuId((prev) => (prev === material.id ? null : material.id))}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer whitespace-nowrap"
                             >
                               <span>Thao tác</span>
                               <span className="material-symbols-outlined text-[15px]">expand_more</span>
@@ -2273,6 +2293,20 @@ export const MaterialTrackingPage: React.FC = () => {
                                 >
                                   <span className="material-symbols-outlined text-[15px]">edit</span>
                                   Chỉnh sửa
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenActionMenuId(null);
+                                    setTransferMaterial(material);
+                                    setTransferTargetProject('');
+                                    setTransferQuantity(1);
+                                    setIsTransferModalOpen(true);
+                                  }}
+                                  className="w-full px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 flex items-center gap-2 cursor-pointer"
+                                >
+                                  <span className="material-symbols-outlined text-[15px]">swap_horiz</span>
+                                  Chuyển kho
                                 </button>
                                 <button
                                   type="button"

@@ -700,11 +700,11 @@ export const MyTasksPage: React.FC = () => {
               const isRealProject = group.projectCode && group.projectCode !== 'COMPANY' && group.projectCode !== 'OTHER';
               const isCollapsed = !!collapsedProjects[group.projectCode];
               return (
-                <div key={group.projectCode} className="space-y-3 w-full">
+                <div key={group.projectCode} className="space-y-1.5 w-full">
                   {/* Project Section Accordion Header */}
                   <div 
                     onClick={() => toggleProjectCollapse(group.projectCode)}
-                    className="flex items-center justify-between bg-white hover:bg-slate-50 border border-slate-200 px-3.5 sm:px-4 py-2.5 rounded-xl shadow-xs cursor-pointer select-none transition-all group w-full"
+                    className="flex items-center justify-between bg-white hover:bg-slate-50 border border-slate-200 px-3 py-2 rounded-lg shadow-xs cursor-pointer select-none transition-all group w-full"
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <span className={`material-symbols-outlined text-slate-400 group-hover:text-primary text-xl transition-transform duration-200 shrink-0 ${isCollapsed ? '' : 'rotate-90'}`}>
