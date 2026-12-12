@@ -1629,7 +1629,7 @@ export const DashboardPage: React.FC = () => {
               <div className="bg-white border-b border-slate-200 rounded-none p-0 space-y-0">
                 <div
                   onClick={() => setShowModule4(v => !v)}
-                  className={`flex items-center justify-between ${showModule4 ? 'border-b border-slate-100' : ''} px-3 py-2 min-h-[42px] cursor-pointer select-none`}
+                  className="flex items-center justify-between border-b border-slate-200 px-3 h-[42px] cursor-pointer select-none"
                 >
                   <div className="flex items-center gap-2">
                     <span className="material-symbols-outlined text-slate-500 text-lg">
@@ -1667,7 +1667,7 @@ export const DashboardPage: React.FC = () => {
 
               {/* TỔNG KHO VẬT TƯ (Tồn kho, Nhập kho, Xuất kho, Cấp phát tài sản) */}
               <div className="bg-white border-b border-slate-200 rounded-none p-0 space-y-0">
-                <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2 min-h-[42px]">
+                <div className="flex items-center justify-between border-b border-slate-200 px-3 h-[42px]">
                   <div className="flex items-center gap-2">
                     <span className="flex h-6 w-6 items-center justify-center rounded-md bg-amber-50 text-amber-600">
                       <span className="material-symbols-outlined text-base">warehouse</span>
