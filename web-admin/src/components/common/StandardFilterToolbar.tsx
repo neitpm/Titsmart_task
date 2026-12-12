@@ -70,6 +70,7 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
   className = '',
 }) => {
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
+  const [showDesktopFilterPopover, setShowDesktopFilterPopover] = useState(false);
   const toolbarRef = useRef<HTMLDivElement>(null);
   const portalId = useId();
   const { pathname } = useLocation(); // Re-render on route/tab change to sync Keep-Alive visibility
@@ -121,90 +122,110 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
       </div>
 
       {/* DESKTOP FILTER BAR */}
-      <div className="hidden md:flex items-center gap-1.5 overflow-x-auto custom-scrollbar flex-nowrap py-0.5 shrink min-w-0">
-        {/* Biểu tượng Lọc + Tổng số kết quả */}
-        {(typeof totalCount === 'number' || filters.length > 0) && (
-          <div className="flex items-center gap-1 text-slate-500 shrink-0 font-medium mr-0.5">
-            <span className="material-symbols-outlined text-[16px] text-slate-400">filter_list</span>
-            {typeof totalCount === 'number' && (
-              <span className="px-1.5 py-0.5 bg-slate-100 rounded text-[10.5px] font-bold text-slate-600 whitespace-nowrap">
-                {totalCount} {totalCountLabel}
-              </span>
-            )}
+      <div className="hidden md:flex items-center gap-1.5 flex-nowrap py-0.5 shrink min-w-0 relative z-30">
+
+        {/* Gộp toàn bộ bộ lọc vào nút Lọc */}
+        {(selectFilters.length > 0 || dateRange) && (
+          <div className="relative shrink-0">
+            {(() => {
+              const activeFilterCount =
+                selectFilters.filter((f) => f.value && f.value !== 'all' && f.value !== '').length +
+                (dateRange?.fromDate ? 1 : 0) +
+                (dateRange?.toDate ? 1 : 0);
+              return (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setShowDesktopFilterPopover((prev) => !prev)}
+                    className={`h-7 px-2.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                      activeFilterCount > 0 || showDesktopFilterPopover
+                        ? 'bg-blue-50 text-[#002060]'
+                        : 'bg-transparent text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[16px]">tune</span>
+                    <span>Lọc</span>
+                    {activeFilterCount > 0 && (
+                      <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[10px] font-bold">
+                        {activeFilterCount}
+                      </span>
+                    )}
+                  </button>
+
+                  {showDesktopFilterPopover && (
+                    <div className="fixed inset-0 z-40" onClick={() => setShowDesktopFilterPopover(false)} />
+                  )}
+
+                  {showDesktopFilterPopover && (
+                    <div className="absolute left-0 top-full mt-1.5 w-[420px] max-w-[95vw] bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-[100] space-y-3">
+                      <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                        <span className="text-xs font-extrabold text-slate-800">Bộ lọc chi tiết</span>
+                        {activeFilterCount > 0 && onResetFilters && (
+                          <button
+                            type="button"
+                            onClick={onResetFilters}
+                            className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                          >
+                            Xóa bộ lọc
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2.5">
+                        {selectFilters.map((filter) => {
+                          const formattedOptions: FilterSelectOption[] = filter.options.map((opt) =>
+                            typeof opt === 'string'
+                              ? { value: opt, label: opt === 'all' ? 'Tất cả' : opt }
+                              : opt
+                          );
+                          return (
+                            <div key={filter.id}>
+                              <label className="block text-[11px] font-bold text-slate-500 mb-1">{filter.label}</label>
+                              <CustomSelect
+                                value={filter.value}
+                                onChange={(e) => filter.onChange(e.target.value)}
+                                searchable={formattedOptions.length > 6}
+                                className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                              >
+                                {formattedOptions.map((opt) => (
+                                  <option key={opt.value} value={opt.value}>
+                                    {opt.label}
+                                  </option>
+                                ))}
+                              </CustomSelect>
+                            </div>
+                          );
+                        })}
+
+                        {dateRange && (
+                          <div className="col-span-2">
+                            <label className="block text-[11px] font-bold text-slate-500 mb-1">{dateRange.label}</label>
+                            <div className="flex items-center gap-1.5 border border-slate-200 rounded-lg px-2 h-8 bg-white">
+                              <span className="text-slate-400 text-[11px] shrink-0">Từ</span>
+                              <input
+                                type="date"
+                                value={dateRange.fromDate}
+                                onChange={(e) => dateRange.onFromChange(e.target.value)}
+                                className="bg-transparent border-none outline-none text-xs flex-1 text-slate-700 cursor-pointer"
+                              />
+                              <span className="text-slate-300">|</span>
+                              <span className="text-slate-400 text-[11px] shrink-0">Đến</span>
+                              <input
+                                type="date"
+                                value={dateRange.toDate}
+                                onChange={(e) => dateRange.onToChange(e.target.value)}
+                                className="bg-transparent border-none outline-none text-xs flex-1 text-slate-700 cursor-pointer"
+                              />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
           </div>
-        )}
-
-        {/* Các dropdown combobox bộ lọc */}
-        {selectFilters.map((filter) => {
-          const formattedOptions: FilterSelectOption[] = filter.options.map((opt) =>
-            typeof opt === 'string'
-              ? { value: opt, label: opt === 'all' ? 'Tất cả' : opt }
-              : opt
-          );
-
-          return (
-            <div key={filter.id} className="flex items-center gap-1 shrink-0">
-              <span className="hidden sm:inline text-slate-500 font-medium whitespace-nowrap text-[11px]">
-                {filter.label}:
-              </span>
-              <CustomSelect
-                value={filter.value}
-                onChange={(e) => filter.onChange(e.target.value)}
-                className={`${filter.minWidth || 'min-w-[80px]'} ${
-                  filter.maxWidth || 'max-w-[130px]'
-                } border border-slate-200 rounded px-1.5 py-0.5 bg-white text-[11px] font-medium h-7 cursor-pointer`}
-              >
-                {formattedOptions.map((opt) => {
-                  let display = opt.label;
-                  if (display && display.length > 25) display = display.slice(0, 25) + '...';
-                  return (
-                    <option key={opt.value} value={opt.value}>
-                      {display}
-                    </option>
-                  );
-                })}
-              </CustomSelect>
-            </div>
-          );
-        })}
-
-        {/* Bộ lọc khoảng ngày */}
-        {dateRange && (
-          <div className="flex items-center gap-1 shrink-0">
-            <span className="hidden sm:inline text-slate-500 font-medium whitespace-nowrap text-[11px]">
-              {dateRange.label}:
-            </span>
-            <div className="flex items-center gap-1 border border-slate-200 rounded px-1.5 py-0.5 bg-white shadow-2xs h-7">
-              <span className="text-slate-400 font-medium whitespace-nowrap text-[10px]">Từ</span>
-              <input
-                type="date"
-                value={dateRange.fromDate}
-                onChange={(e) => dateRange.onFromChange(e.target.value)}
-                className="bg-transparent border-none outline-none text-[10.5px] w-[82px] text-slate-700 cursor-pointer"
-              />
-              <span className="text-slate-300">|</span>
-              <span className="text-slate-400 font-medium whitespace-nowrap text-[10px]">Đến</span>
-              <input
-                type="date"
-                value={dateRange.toDate}
-                onChange={(e) => dateRange.onToChange(e.target.value)}
-                className="bg-transparent border-none outline-none text-[10.5px] w-[82px] text-slate-700 cursor-pointer"
-              />
-            </div>
-          </div>
-        )}
-
-        {/* Nút Xóa bộ lọc */}
-        {hasActiveFilters && onResetFilters && (
-          <button
-            type="button"
-            onClick={onResetFilters}
-            className="flex items-center gap-1 px-2 py-1 text-[11px] font-bold text-slate-500 hover:text-rose-600 bg-slate-100 hover:bg-rose-50 rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            title="Xóa tất cả điều kiện lọc và tìm kiếm"
-          >
-            <span className="material-symbols-outlined text-[13px]">filter_alt_off</span>
-            <span>Xóa lọc</span>
-          </button>
         )}
 
         {children}
@@ -247,8 +268,8 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
               activeHeaderPortalId = portalId;
               return createPortal(
                 <div data-toolbar-portal={portalId} className="hidden md:flex items-center gap-1.5">
-                  {actionButtons}
                   {importExportComponent}
+                  {actionButtons}
                 </div>,
                 headerEl
               );
@@ -256,8 +277,8 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
           }
           return (
             <>
-              {actionButtons}
               {importExportComponent}
+              {actionButtons}
             </>
           );
         })()}

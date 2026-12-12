@@ -162,9 +162,9 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
   const currentTon = isPersonalFiltered ? ((currentSpenderData?.quy || 0) - (currentSpenderData?.chi || 0)) : summary.tonCuoiKy;
 
   return (
-    <div className="w-full bg-slate-50/80 p-2.5 md:p-3 border-b border-slate-200 space-y-2.5">
+    <div className="w-full bg-slate-50/80 border-b border-slate-200">
       {/* 1. THANH CHỈ SỐ TỒN QUỸ DỰ ÁN & TIỆN ÍCH */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2">
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1.5 font-bold text-slate-800 text-xs md:text-sm">
             <span className="material-symbols-outlined text-primary text-[18px]">monitoring</span>

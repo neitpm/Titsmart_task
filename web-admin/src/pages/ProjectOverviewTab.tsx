@@ -583,7 +583,7 @@ export const ProjectOverviewTab: React.FC = () => {
   }
 
   return (
-    <div className="p-0 m-0 space-y-2 overflow-y-auto bg-slate-50 flex-1 pb-8 w-full">
+    <div className="p-0 m-0 space-y-0 overflow-y-auto bg-slate-50 flex-1 pb-8 w-full">
 
       {/* MOBILE PROJECT OVERVIEW SCREEN (Master Spec) */}
       <div className="md:hidden space-y-3.5 p-3 pb-16">
@@ -903,10 +903,10 @@ export const ProjectOverviewTab: React.FC = () => {
       </div>
 
       {/* CONTAINER CHÍNH */}
-      <div className="p-0 m-0 space-y-2 w-full">
+      <div className="p-0 m-0 space-y-0 w-full">
 
         {/* PROJECT INFO HEADER BAR */}
-        <div className="bg-white border-y sm:border border-slate-200 sm:rounded-lg p-2.5 shadow-2xs flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="bg-white border-b border-slate-200 rounded-none p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 font-black flex items-center justify-center text-xs">
               {project.code?.slice(0, 3) || 'DA'}
@@ -914,7 +914,6 @@ export const ProjectOverviewTab: React.FC = () => {
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-bold text-slate-900 text-sm">{project.name}</span>
-                <span className="px-2 py-0.5 text-[11px] font-semibold bg-slate-100 text-slate-600 rounded">{project.code}</span>
                 <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full uppercase ${project.status === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-700'}`}>
                   {project.status === 'active' ? 'Đang triển khai' : 'Hoàn thành'}
                 </span>
@@ -936,7 +935,7 @@ export const ProjectOverviewTab: React.FC = () => {
         </div>
 
         {/* HỆ THỐNG BIỂU ĐỒ ĐIỀU HÀNH TOÀN DIỆN (GRID 6 BIỂU ĐỒ - 3 CỘT x 2 HÀNG) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2 w-full px-0">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-0 w-full px-0">
 
           {/* BIỂU ĐỒ 1: CƠ CẤU & TỶ LỆ TRẠNG THÁI CÔNG VIỆC (Donut Chart) */}
           <ChartBox 

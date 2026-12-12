@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { PaymentRequest, PaymentRequestStatus, PaymentRequestType, Project, Engineer } from '../../types';
 import { api } from '../../services/apiSupabase';
 import { TabOverview, TabOverviewKpi, TabOverviewActionItem } from '../../components/common/TabOverview';
@@ -181,6 +181,17 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
   };
 
   const [isCreateTypeSheetOpen, setIsCreateTypeSheetOpen] = useState(false);
+  const [showCreateMenu, setShowCreateMenu] = useState(false);
+  const createMenuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (createMenuRef.current && !createMenuRef.current.contains(e.target as Node)) {
+        setShowCreateMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
   const [loading, setLoading] = useState(false);
@@ -656,11 +667,11 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
         searchPlaceholder="Tìm mã, NCC, nội dung..."
         onResetColumnWidths={resetColWidths}
         selectFilters={[
-          {
+          ...(!selectedProjectCode ? [{
             id: 'project',
             label: 'Dự án',
             value: filterProject,
-            onChange: (val) => {
+            onChange: (val: string) => {
               setFilterProject(val);
               if (onSelectProjectCode && val !== 'all') onSelectProjectCode(val);
             },
@@ -671,7 +682,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
             ],
             minWidth: 'min-w-[100px]',
             maxWidth: 'max-w-[150px]',
-          },
+          }] : []),
           {
             id: 'type',
             label: 'Loại',
@@ -714,15 +725,56 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
           setFilterDateTo('');
         }}
         actionButtons={
-          <button
-            type="button"
-            onClick={() => setIsCreateTypeSheetOpen(true)}
-            className="flex items-center gap-1.5 bg-[#002060] hover:bg-blue-900 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition-all shadow-2xs cursor-pointer h-8 shrink-0 active:scale-95"
-          >
-            <span className="material-symbols-outlined text-[16px]">add</span>
-            <span className="hidden sm:inline">Tạo yêu cầu</span>
-            <span className="sm:hidden">Yêu cầu</span>
-          </button>
+          <div className="relative shrink-0 no-drag-region electron-no-drag" ref={createMenuRef}>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowCreateMenu(v => !v);
+              }}
+              className="flex items-center gap-1.5 bg-[#002060] hover:bg-blue-900 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition-all shadow-2xs cursor-pointer h-8 shrink-0 active:scale-95"
+            >
+              <span className="material-symbols-outlined text-[16px]">add</span>
+              <span className="hidden sm:inline">Tạo yêu cầu</span>
+              <span className="sm:hidden">Yêu cầu</span>
+              <span className="material-symbols-outlined text-[14px]">expand_more</span>
+            </button>
+            {showCreateMenu && (
+              <div
+                onMouseDown={(e) => e.stopPropagation()}
+                className="absolute right-0 top-full mt-1.5 z-[99999] w-60 rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl animate-in fade-in zoom-in duration-100 no-drag-region electron-no-drag"
+              >
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowCreateMenu(false);
+                    if (onOpenFundRequestModal) {
+                      onOpenFundRequestModal();
+                    } else {
+                      triggerToast('Đang mở form Yêu cầu Cấp quỹ...', 'info');
+                    }
+                  }}
+                  className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-blue-700 hover:bg-blue-50 cursor-pointer transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[18px] text-blue-600">account_balance_wallet</span>
+                  <span>Yêu cầu Cấp quỹ</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowCreateMenu(false);
+                    setIsCreateModalOpen(true);
+                  }}
+                  className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-indigo-700 hover:bg-indigo-50 cursor-pointer transition-colors border-t border-slate-100 mt-1 pt-1.5"
+                >
+                  <span className="material-symbols-outlined text-[18px] text-indigo-600">payments</span>
+                  <span>Yêu cầu Thanh toán / Chi NCC</span>
+                </button>
+              </div>
+            )}
+          </div>
         }
       >
         {/* Sub-tabs phân loại yêu cầu */}
@@ -1323,12 +1375,12 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
 
       {/* ── 8. BOTTOM SHEET CHỌN LOẠI YÊU CẦU CHI / CẤP QUỸ ── */}
       {isCreateTypeSheetOpen && (
-        <div className="fixed inset-0 z-50 flex flex-col justify-end">
+        <div className="fixed inset-0 z-[100] flex flex-col justify-end md:items-center md:justify-center md:p-4">
           <div
             className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs"
             onClick={() => setIsCreateTypeSheetOpen(false)}
           />
-          <div className="relative bg-white rounded-t-2xl p-4 space-y-3.5 shadow-2xl z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto">
+          <div className="relative bg-white rounded-t-2xl md:rounded-2xl md:w-full md:max-w-lg p-4 space-y-3.5 shadow-2xl z-10 border border-slate-200 max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
               <div className="flex items-center gap-1.5 font-bold text-sm text-slate-900">
                 <span className="material-symbols-outlined text-primary text-base">post_add</span>

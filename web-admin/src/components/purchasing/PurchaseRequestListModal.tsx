@@ -191,7 +191,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
       isOpen={isOpen}
       onClose={onClose}
       title="Danh sách Yêu cầu Mua hàng"
-      maxWidth="max-w-[95vw]"
+      size="2xl"
       icon="list_alt"
       headerActions={
         <div className="flex items-center gap-2 text-xs">
@@ -212,10 +212,10 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
         </div>
       }
     >
-      <div className="p-1.5 space-y-1.5">
+      <div className="space-y-1.5">
 
         {/* Bảng danh sách yêu cầu */}
-        <div className="border border-slate-200 rounded-xl overflow-x-auto max-h-[60vh] table-scrollbar custom-scrollbar">
+        <div className="overflow-x-auto max-h-[60vh] table-scrollbar custom-scrollbar">
           <table className="w-full text-xs text-left">
             <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
               <tr>

@@ -170,7 +170,7 @@ export const ProjectDiagramTab: React.FC = () => {
           </div>
         )}
 
-        <div className="flex flex-col gap-6 flex-1 p-4 md:p-6">
+        <div className="flex flex-col gap-4 flex-1 p-0">
           
           {savedDiagrams.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -219,7 +219,7 @@ export const ProjectDiagramTab: React.FC = () => {
               })}
             </div>
           ) : (
-            <div className="border-2 border-dashed border-slate-200 rounded-xl p-16 flex flex-col items-center justify-center text-slate-400 bg-slate-50/50">
+            <div className="p-16 flex-1 flex flex-col items-center justify-center text-slate-400 bg-slate-50/50">
               <span className="material-symbols-outlined text-6xl mb-4 text-slate-300">photo_library</span>
               <p className="font-medium text-slate-500 text-lg">Chưa có tài liệu thư viện nào</p>
               <p className="text-sm text-slate-400 mt-2">Hãy bấm vào nút Tải lên Thư viện để thêm mới</p>

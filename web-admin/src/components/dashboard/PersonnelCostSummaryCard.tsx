@@ -157,7 +157,7 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-lg border border-slate-200 shadow-2xs overflow-hidden flex flex-col mb-1">
+    <div className="bg-white border-b border-slate-200 rounded-none overflow-hidden flex flex-col mb-0">
       {/* HEADER SECTION */}
       <div className="bg-slate-50/70 border-b border-slate-200 px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <button
@@ -166,11 +166,13 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
           className="flex items-center gap-2 text-left cursor-pointer hover:opacity-80 transition-opacity"
           title={isCollapsed ? 'Mở rộng bảng' : 'Thu gọn bảng'}
         >
-          <span className="material-symbols-outlined text-slate-500 text-[18px] leading-none">
+          <span className="material-symbols-outlined text-slate-500 text-lg leading-none">
             {isCollapsed ? 'chevron_right' : 'expand_more'}
           </span>
-          <span className="material-symbols-outlined text-primary text-[18px]">account_balance_wallet</span>
-          <h2 className="text-xs sm:text-sm font-extrabold text-slate-900 uppercase tracking-tight flex items-center gap-1.5">
+          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-blue-50 text-primary">
+            <span className="material-symbols-outlined text-base">account_balance_wallet</span>
+          </span>
+          <h2 className="text-xs font-bold text-slate-900 uppercase tracking-tight flex items-center gap-1.5">
             <span>Chi phí & Tồn quỹ theo nhân sự</span>
             <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-100 text-blue-800">
               {summaryData.list.length}

@@ -1005,7 +1005,7 @@ export const PersonnelPage: React.FC = () => {
               </div>
             )}
 
-            <span className="h-8 md:h-[34px] px-2.5 md:px-3 rounded-lg flex items-center bg-blue-50 text-primary text-xs font-bold border border-blue-100 shrink-0">
+            <span className="h-8 md:h-[34px] px-2.5 md:px-3 rounded-lg flex items-center bg-blue-50 text-primary text-xs font-bold border border-blue-100 shrink-0 order-2">
               {activeTab === 'department'
                 ? `${departments.length} phòng ban`
                 : `${engineers.filter(e => e.role !== 'Quản trị viên' && e.username !== 'admin').length} nhân sự`
@@ -1013,15 +1013,17 @@ export const PersonnelPage: React.FC = () => {
             </span>
 
             {/* Menu Gộp Nhập / Xuất file */}
-            <ImportExportDropdown
-              onExportExcel={handleExportExcel}
-              onExportCsv={handleExportExcel}
-              onExportPdf={() => window.print()}
-              onExportWord={handleExportExcel}
-            />
+            <div className="order-3 shrink-0">
+              <ImportExportDropdown
+                onExportExcel={handleExportExcel}
+                onExportCsv={handleExportExcel}
+                onExportPdf={() => window.print()}
+                onExportWord={handleExportExcel}
+              />
+            </div>
 
             {activeTab === 'department' && (
-              <div id="dept-header-toolbar" className="hidden md:flex items-center gap-2" />
+              <div id="dept-header-toolbar" className="contents" />
             )}
 
             {activeTab !== 'department' && (hasPermission(user, 'MANAGE_USERS') || hasPermission(user, 'EDIT_USERS')) && (

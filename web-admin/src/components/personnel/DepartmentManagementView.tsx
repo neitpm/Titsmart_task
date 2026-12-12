@@ -282,8 +282,8 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
       {/* DESKTOP TOOLBAR (Hidden on Mobile) */}
       {(() => {
         const toolbarEl = (
-          <div className={headerSlot ? 'hidden md:flex items-center gap-2 text-xs' : 'hidden md:flex px-3.5 py-2.5 bg-white border-b border-slate-200 items-center justify-between gap-2.5 shrink-0 text-xs'}>
-        <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[280px]">
+          <div className={headerSlot ? 'contents text-xs' : 'hidden md:flex px-3.5 py-2.5 bg-white border-b border-slate-200 items-center justify-between gap-2.5 shrink-0 text-xs'}>
+        <div className={`flex flex-wrap items-center gap-2.5 ${headerSlot ? 'order-1' : 'flex-1 min-w-[280px]'}`}>
           {/* Nút Lọc gộp Trạng thái + Trưởng phòng + Số nhân sự */}
           <div className="relative shrink-0">
             {(() => {
@@ -414,7 +414,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 order-4">
           <button
             type="button"
             onClick={handleOpenCreate}
@@ -839,7 +839,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                         ) : (
                           members.map((m) => (
                             <div key={m.id} className="p-2.5 rounded-lg bg-white border border-slate-200 shadow-2xs hover:shadow-xs transition-all">
-                              <div className="flex items-center gap-2">
+                              <div className="flex items-center gap-2 order-4">
                                 <div className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 shrink-0 overflow-hidden">
                                   {(m as any).avatar ? <img src={(m as any).avatar} alt="" className="w-full h-full object-cover" /> : <span className="material-symbols-outlined text-sm">person</span>}
                                 </div>

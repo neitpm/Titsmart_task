@@ -78,7 +78,7 @@ export const TabOverview: React.FC<TabOverviewProps> = ({
     <div className={`border-b border-slate-200 bg-white ${className}`}>
       <div className="flex flex-col">
       {/* KPI Bar - 5 cột đều nhau, viền mảnh, nhãn uppercase + số liệu rõ ràng */}
-      <div className="p-1.5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-0 divide-x divide-y lg:divide-y-0 divide-slate-200 border-b border-slate-200">
         {(kpis || []).filter(Boolean).slice(0, 5).map((kpi) => {
           const tone = TONE_CLASSES[kpi.tone || 'default'] || TONE_CLASSES.default;
           const clickable = Boolean(kpi.onClick);
@@ -88,10 +88,10 @@ export const TabOverview: React.FC<TabOverviewProps> = ({
               type="button"
               disabled={!clickable}
               onClick={kpi.onClick}
-              className={`text-left px-3.5 py-2.5 border transition-all flex flex-col justify-between min-h-[76px] ${
+              className={`text-left px-3.5 py-2.5 transition-all flex flex-col justify-between min-h-[76px] ${
                 kpi.active
-                  ? tone.activeBorder
-                  : 'border-slate-200 bg-white hover:bg-slate-50/80 hover:border-slate-300'
+                  ? `border ${tone.activeBorder}`
+                  : 'bg-white hover:bg-slate-50/80'
               } ${clickable ? 'cursor-pointer' : 'cursor-default'}`}
             >
               <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500 truncate">

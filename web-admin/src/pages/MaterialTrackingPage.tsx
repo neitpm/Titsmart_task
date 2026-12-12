@@ -94,7 +94,16 @@ export const MaterialTrackingPage: React.FC = () => {
   const appViewMode = useUIStore(s => s.appViewMode);
   const { projectId } = useParams();
   const [portalNode, setPortalNode] = useState<HTMLElement | null>(null);
-  useEffect(() => { setPortalNode(document.getElementById('project-header-actions')); }, []);
+  const [materialsHeaderSlot, setMaterialsHeaderSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    setPortalNode(document.getElementById('project-header-actions'));
+  }, []);
+  useEffect(() => {
+    const el = document.getElementById('materials-header-toolbar');
+    if (el && el !== materialsHeaderSlot) {
+      setMaterialsHeaderSlot(el);
+    }
+  });
   const [showMobileExportMenu, setShowMobileExportMenu] = useState(false);
   const [showDesktopExportMenu, setShowDesktopExportMenu] = useState(false);
   const materials = useRealtimeStore(s => s.materials);
@@ -469,6 +478,7 @@ export const MaterialTrackingPage: React.FC = () => {
   const [filterCategory, setFilterCategory] = useState('');
   const [filterName, setFilterName] = useState('');
   const [filterUnit, setFilterUnit] = useState('');
+  const [filterReceiver, setFilterReceiver] = useState('');
   const [filterStockStatus, setFilterStockStatus] = useState<'ALL' | 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   // Đồng bộ & Khôi phục lại toàn bộ danh mục vật tư từ Nhật ký nhập kho (Recreate missing materials from import transactions)
@@ -1038,6 +1048,7 @@ export const MaterialTrackingPage: React.FC = () => {
         if (filterCategory && ((mat?.category) || 'Vật tư chung') !== filterCategory) return false;
         if (filterName && (tx.materialName || mat?.name) !== filterName) return false;
         if (filterUnit && (tx.unit || mat?.unit) !== filterUnit) return false;
+        if (filterReceiver && (tx.receiverName || tx.supplierName || tx.performedBy || '') !== filterReceiver) return false;
 
         if (filterDate) {
           const d = (tx.date || tx.createdAt || '').substring(0, 10);
@@ -1087,6 +1098,7 @@ export const MaterialTrackingPage: React.FC = () => {
         if (filterCategory && ((mat?.category) || 'Vật tư chung') !== filterCategory) return false;
         if (filterName && (tx.materialName || mat?.name) !== filterName) return false;
         if (filterUnit && (tx.unit || mat?.unit) !== filterUnit) return false;
+        if (filterReceiver && (tx.receiverName || tx.supplierName || tx.performedBy || '') !== filterReceiver) return false;
 
         if (filterDate) {
           const d = (tx.date || tx.createdAt || '').substring(0, 10);
@@ -1828,6 +1840,7 @@ export const MaterialTrackingPage: React.FC = () => {
 
       {portalNode && createPortal(
         <div className="flex items-center gap-1.5 flex-nowrap">
+          <div id="materials-header-toolbar" className="hidden md:flex items-center gap-1.5" />
           <input 
             type="file" 
             ref={fileInputRef} 
@@ -1932,7 +1945,9 @@ export const MaterialTrackingPage: React.FC = () => {
           
           {/* Lọc chi tiết & Tìm kiếm & Thao tác trên cùng 1 hàng */}
           {(() => {
-            const headerSlot = typeof document !== 'undefined' ? document.getElementById('materials-header-toolbar') : null;
+            const headerSlot = (materialsHeaderSlot && document.body.contains(materialsHeaderSlot))
+              ? materialsHeaderSlot
+              : (typeof document !== 'undefined' ? document.getElementById('materials-header-toolbar') : null);
             const barEl = (
               <div className={headerSlot ? 'hidden md:flex items-center gap-2 relative z-30' : 'hidden md:flex min-h-[42px] px-3 md:px-4 bg-white border-b border-slate-200 items-center gap-2.5 justify-between relative z-30'}>
             <div className="relative flex items-center gap-2 min-w-0">
@@ -1942,6 +1957,7 @@ export const MaterialTrackingPage: React.FC = () => {
                   filterCategory,
                   filterName,
                   filterUnit,
+                  filterReceiver,
                   filterDateFrom,
                   filterDateTo,
                 ].filter(Boolean).length;
@@ -2045,6 +2061,20 @@ export const MaterialTrackingPage: React.FC = () => {
                             <option value="">Tất cả ĐVT</option>
                             {uniqueUnits.map((u) => (
                               <option key={u} value={u}>{u}</option>
+                            ))}
+                          </CustomSelect>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-500 mb-1">Người nhận / NCC</label>
+                          <CustomSelect
+                            className="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-700"
+                            value={filterReceiver}
+                            onChange={(e) => setFilterReceiver(e.target.value)}
+                          >
+                            <option value="">Tất cả</option>
+                            {Array.from(new Set(inventoryTransactions.map((tx: any) => tx.receiverName || tx.supplierName || tx.performedBy).filter(Boolean))).map((r: any) => (
+                              <option key={r} value={r}>{r}</option>
                             ))}
                           </CustomSelect>
                         </div>
@@ -2641,17 +2671,17 @@ export const MaterialTrackingPage: React.FC = () => {
                 className="bg-slate-50 border-b border-slate-200 text-[10px] md:text-[11px] font-bold text-slate-500 uppercase tracking-wider sticky z-10 shadow-[0_4px_6px_-1px_rgba(0,0,0,0.05)] before:absolute before:inset-0 before:border-b before:border-slate-200"
               >
                 <tr>
-                  <th className="p-1.5 md:p-3.5 bg-slate-50 whitespace-nowrap">Ngày Xuất</th>
-                  <th className="p-1.5 md:p-3.5 bg-slate-50 whitespace-nowrap">Mã Vật Tư</th>
-                  <th className="p-1.5 md:p-3.5 min-w-32 md:min-w-64 bg-slate-50 whitespace-nowrap">Tên Vật Tư</th>
-                  <th className="p-1.5 md:p-3.5 text-slate-500 bg-slate-50 whitespace-nowrap">Quy Cách</th>
-                  <th className="p-1.5 md:p-3.5 text-right bg-slate-50 whitespace-nowrap">S.Lượng Xuất</th>
-                  <th className="p-1.5 md:p-3.5 text-center bg-slate-50 whitespace-nowrap">ĐVT</th>
-                  <th className="p-1.5 md:p-3.5 text-right bg-slate-50 whitespace-nowrap">Đơn Giá (đ)</th>
-                  <th className="p-1.5 md:p-3.5 text-right bg-slate-50 whitespace-nowrap">Thành Tiền (đ)</th>
-                  <th className="p-1.5 md:p-3.5 bg-slate-50 whitespace-nowrap">Dự Án Nhận</th>
-                  <th className="p-1.5 md:p-3.5 bg-slate-50 whitespace-nowrap">Người Nhận</th>
-                  <th className="p-1.5 md:p-3.5 min-w-32 md:min-w-40 bg-slate-50 whitespace-nowrap">Ghi chú</th>
+                  <th className="px-2.5 py-2 bg-slate-50 whitespace-nowrap">Ngày Xuất</th>
+                  <th className="px-2.5 py-2 bg-slate-50 whitespace-nowrap">Mã Vật Tư</th>
+                  <th className="px-2.5 py-2 min-w-32 md:min-w-64 bg-slate-50 whitespace-nowrap">Tên Vật Tư</th>
+                  <th className="px-2.5 py-2 text-slate-500 bg-slate-50 whitespace-nowrap">Quy Cách</th>
+                  <th className="px-2.5 py-2 text-right bg-slate-50 whitespace-nowrap">S.Lượng Xuất</th>
+                  <th className="px-2.5 py-2 text-center bg-slate-50 whitespace-nowrap">ĐVT</th>
+                  <th className="px-2.5 py-2 text-right bg-slate-50 whitespace-nowrap">Đơn Giá (đ)</th>
+                  <th className="px-2.5 py-2 text-right bg-slate-50 whitespace-nowrap">Thành Tiền (đ)</th>
+                  <th className="px-2.5 py-2 bg-slate-50 whitespace-nowrap">Dự Án Nhận</th>
+                  <th className="px-2.5 py-2 bg-slate-50 whitespace-nowrap">Người Nhận</th>
+                  <th className="px-2.5 py-2 min-w-32 md:min-w-40 bg-slate-50 whitespace-nowrap">Ghi chú</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs font-medium text-slate-700">

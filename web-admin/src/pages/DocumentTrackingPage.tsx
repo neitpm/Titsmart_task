@@ -52,6 +52,17 @@ export const DocumentTrackingPage: React.FC = () => {
   }, [projectId, projects]);
 
   const isLockedProject = Boolean(resolvedProjectCode);
+  const [showAddDocMenu, setShowAddDocMenu] = useState(false);
+  const addDocMenuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (addDocMenuRef.current && !addDocMenuRef.current.contains(e.target as Node)) {
+        setShowAddDocMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const [flowSummary, setFlowSummary] = useState<{ totalValue: number; totalPaid: number; totalRemain: number; overdueCount: number; warningCount: number } | null>(null);
   // Lọc theo dự án ở cấp toàn công ty
@@ -448,22 +459,62 @@ export const DocumentTrackingPage: React.FC = () => {
             />
 
             {isAllowedToManage && (
-              <div className="flex items-center">
-                <CustomSelect
-                  value=""
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (val === 'input' || val === 'output' || val === 'unclassified') {
-                      handleOpenNew(val as DocumentFlow);
-                    }
+              <div className="relative shrink-0 no-drag-region electron-no-drag" ref={addDocMenuRef}>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowAddDocMenu(v => !v);
                   }}
-                  className="text-xs px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white text-slate-700 font-semibold focus:border-primary focus:ring-1 focus:ring-primary shadow-xs cursor-pointer min-w-[140px]"
+                  className="flex items-center justify-center gap-1 bg-primary text-white px-2.5 sm:px-3 h-8 rounded-lg text-xs font-bold hover:bg-primary-dark active:scale-95 transition-all shadow-xs whitespace-nowrap cursor-pointer shrink-0 no-drag-region electron-no-drag"
                 >
-                  <option value="" disabled>+ Thêm hồ sơ mới...</option>
-                  <option value="input">Hồ sơ đầu vào (Phải trả)</option>
-                  <option value="output">Hồ sơ đầu ra (Phải thu)</option>
-                  <option value="unclassified">Hồ sơ không xác định</option>
-                </CustomSelect>
+                  <span className="material-symbols-outlined text-[16px]">add</span>
+                  <span>Thêm hồ sơ mới</span>
+                  <span className="material-symbols-outlined text-[14px]">expand_more</span>
+                </button>
+                {showAddDocMenu && (
+                  <div
+                    onMouseDown={(e) => e.stopPropagation()}
+                    className="absolute right-0 top-full mt-1.5 z-[99999] w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl animate-in fade-in zoom-in duration-100 no-drag-region electron-no-drag"
+                  >
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setShowAddDocMenu(false);
+                        handleOpenNew('input' as DocumentFlow);
+                      }}
+                      className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[18px] text-amber-600">file_download</span>
+                      <span>Hồ sơ đầu vào (Phải trả)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setShowAddDocMenu(false);
+                        handleOpenNew('output' as DocumentFlow);
+                      }}
+                      className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-emerald-700 hover:bg-emerald-50 cursor-pointer transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[18px] text-emerald-600">file_upload</span>
+                      <span>Hồ sơ đầu ra (Phải thu)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setShowAddDocMenu(false);
+                        handleOpenNew('unclassified' as DocumentFlow);
+                      }}
+                      className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer transition-colors border-t border-slate-100 mt-1 pt-1.5"
+                    >
+                      <span className="material-symbols-outlined text-[18px] text-slate-500">help_outline</span>
+                      <span>Hồ sơ không xác định</span>
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </div>,

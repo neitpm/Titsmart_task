@@ -1,8 +1,10 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useAuthStore } from '../../services/authStore';
 import { useRealtimeStore } from '../../services/realtimeStore';
 import { useTableColumnResize } from '../../services/useTableColumnResize';
 import { ColumnResizeHandle } from '../common/ColumnResizeHandle';
+import { StandardFilterToolbar } from '../common/StandardFilterToolbar';
 import { api } from '../../services/apiSupabase';
 import { MonthlyPayrollItem, Engineer, LeaveRequest, AttendanceAdjustmentRequest } from '../../types';
 import { 
@@ -24,6 +26,7 @@ interface MonthlyPayrollTabProps {
   isAdmin: boolean;
   canViewAll?: boolean;
   onRefresh?: () => Promise<void> | void;
+  onCheckIn?: () => void;
 }
 
 export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
@@ -34,10 +37,34 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
   isAdmin,
   canViewAll = false,
   onRefresh,
+  onCheckIn,
 }) => {
   const hasViewAllPermission = Boolean(canViewAll || isAdmin);
   const { user } = useAuthStore();
   const engineers = useRealtimeStore(state => state.engineers);
+  const [showActionMenu, setShowActionMenu] = useState(false);
+  const actionMenuRef = useRef<HTMLDivElement>(null);
+  const [payrollHeaderSlot, setPayrollHeaderSlot] = useState<HTMLElement | null>(null);
+  const [payrollFilterSlot, setPayrollFilterSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    const el = document.getElementById('payroll-header-actions');
+    if (el && el !== payrollHeaderSlot) {
+      setPayrollHeaderSlot(el);
+    }
+    const fEl = document.getElementById('payroll-filter-slot');
+    if (fEl && fEl !== payrollFilterSlot) {
+      setPayrollFilterSlot(fEl);
+    }
+  });
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (actionMenuRef.current && !actionMenuRef.current.contains(e.target as Node)) {
+        setShowActionMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   // Bộ lọc Tháng & Năm (Mặc định tháng hiện tại)
   const now = new Date();
@@ -86,6 +113,8 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
   // Admin filter & search
   const [adminSearch, setAdminSearch] = useState<string>('');
   const [adminStatusFilter, setAdminStatusFilter] = useState<'all' | 'signed' | 'pending' | 'disputed'>('all');
+  const [adminRoleFilter, setAdminRoleFilter] = useState<string>('all');
+  const [adminNameFilter, setAdminNameFilter] = useState<string>('all');
 
   // Nạp dữ liệu bảng lương đã lưu theo tháng/năm
   const fetchSavedPayrolls = async () => {
@@ -197,6 +226,8 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
   const filteredAdminPayroll = useMemo(() => {
     return allEmployeesPayroll.filter(item => {
       if (adminStatusFilter !== 'all' && item.signatureStatus !== adminStatusFilter) return false;
+      if (adminRoleFilter !== 'all' && (item.role || '') !== adminRoleFilter) return false;
+      if (adminNameFilter !== 'all' && (item.userName || '') !== adminNameFilter) return false;
       if (adminSearch.trim()) {
         const q = adminSearch.toLowerCase();
         const matchName = item.userName.toLowerCase().includes(q);
@@ -206,7 +237,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
       }
       return true;
     });
-  }, [allEmployeesPayroll, adminStatusFilter, adminSearch]);
+  }, [allEmployeesPayroll, adminStatusFilter, adminRoleFilter, adminNameFilter, adminSearch]);
 
   const handleUpdatePayrollItem = (updated: MonthlyPayrollItem) => {
     setSavedPayrolls(prev => {
@@ -419,48 +450,95 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
               </div>
             </div>
 
-            {/* Nút hành động */}
-            <div className="flex items-center gap-2 shrink-0 self-end md:self-center">
-              <button
-                type="button"
-                onClick={() => setViewingSlipItem(myPayrollItem)}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded text-xs font-semibold shadow-2xs transition cursor-pointer"
-                title="Xem & In phiếu A4"
-              >
-                <span className="material-symbols-outlined text-[16px]">print</span>
-                <span className="hidden sm:inline">Xem & In phiếu A4</span>
-              </button>
-
-              {myPayrollItem.signatureStatus !== 'signed' && (
-                <>
+            {/* Nút hành động (Portal lên header vị trí nút Chấm công) */}
+            {(() => {
+              const activeSlot = (payrollHeaderSlot && document.body.contains(payrollHeaderSlot))
+                ? payrollHeaderSlot
+                : (typeof document !== 'undefined' ? document.getElementById('payroll-header-actions') : null);
+              const menuEl = (
+                <div className="relative shrink-0 no-drag-region electron-no-drag" ref={actionMenuRef}>
                   <button
                     type="button"
-                    onClick={() => setDisputingItem(myPayrollItem)}
-                    className="flex items-center gap-1 px-3 py-1.5 bg-white hover:bg-slate-50 text-amber-800 border border-amber-300 rounded text-xs font-semibold transition cursor-pointer"
-                    title="Phản hồi khiếu nại"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setShowActionMenu(v => !v);
+                    }}
+                    className="flex items-center justify-center gap-1 bg-primary text-white px-2.5 sm:px-3 h-8 rounded-lg text-xs font-bold hover:bg-primary-dark active:scale-95 transition-all shadow-xs whitespace-nowrap cursor-pointer shrink-0 no-drag-region electron-no-drag"
                   >
-                    <span className="material-symbols-outlined text-[16px]">chat_bubble_outline</span>
-                    <span className="hidden sm:inline">Phản hồi</span>
+                    <span>Chức năng</span>
+                    <span className="material-symbols-outlined text-[14px]">expand_more</span>
                   </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setSigningItem(myPayrollItem)}
-                    className="flex items-center gap-1.5 px-3 h-8 bg-[#00236F] hover:bg-blue-800 text-white rounded-lg text-xs font-bold shadow-2xs transition cursor-pointer active:scale-95"
-                    title="Ký xác nhận"
-                  >
-                    <span className="material-symbols-outlined text-[16px]">draw</span>
-                    <span>Ký xác nhận</span>
-                  </button>
-                </>
-              )}
-            </div>
+                  {showActionMenu && (
+                    <div
+                      onMouseDown={(e) => e.stopPropagation()}
+                      className="absolute right-0 top-full mt-1.5 z-[99999] w-52 rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl animate-in fade-in zoom-in duration-100 no-drag-region electron-no-drag"
+                    >
+                      {onCheckIn && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setShowActionMenu(false);
+                            onCheckIn();
+                          }}
+                          className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-primary hover:bg-blue-50 cursor-pointer transition-colors"
+                        >
+                          <span className="material-symbols-outlined text-[18px] text-primary">fingerprint</span>
+                          <span>Chấm công</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setShowActionMenu(false);
+                          setViewingSlipItem(myPayrollItem);
+                        }}
+                        className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer transition-colors"
+                      >
+                        <span className="material-symbols-outlined text-[18px] text-slate-600">print</span>
+                        <span>Xem & In phiếu A4</span>
+                      </button>
+                      {myPayrollItem.signatureStatus !== 'signed' && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setShowActionMenu(false);
+                              setDisputingItem(myPayrollItem);
+                            }}
+                            className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors"
+                          >
+                            <span className="material-symbols-outlined text-[18px] text-amber-600">chat_bubble_outline</span>
+                            <span>Phản hồi</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setShowActionMenu(false);
+                              setSigningItem(myPayrollItem);
+                            }}
+                            className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-indigo-700 hover:bg-indigo-50 cursor-pointer transition-colors border-t border-slate-100 mt-1 pt-1.5"
+                          >
+                            <span className="material-symbols-outlined text-[18px] text-indigo-600">draw</span>
+                            <span>Ký xác nhận</span>
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+              return activeSlot ? createPortal(menuEl, activeSlot) : null;
+            })()}
           </div>
 
           {/* 4 CARD CHỈ SỐ TỔNG QUAN (PHONG CÁCH CHUẨN ERP DOANH NGHIỆP, NỔI BẬT SẮC NÉT) */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 p-3 bg-slate-100/70 border-b border-slate-200">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-0 p-0 divide-x divide-y md:divide-y-0 divide-slate-200 bg-white border-b border-slate-200">
             {/* 1. Công thực tế */}
-            <div className="bg-white p-3.5 rounded-lg border border-slate-200 shadow-2xs flex flex-col justify-between">
+            <div className="bg-white p-3.5 flex flex-col justify-between">
               <div className="flex items-center justify-between text-slate-500 mb-1">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">Ngày công thực tế</span>
                 <span className="material-symbols-outlined text-slate-400 text-[18px]">event_available</span>
@@ -592,8 +670,8 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
             </div>
 
             {/* CỘT PHẢI: BẢNG CHI TIẾT TÍNH LƯƠNG & CHỮ KÝ (5 COLS) */}
-            <div className="lg:col-span-5 bg-slate-50/50 p-3 sm:p-4 space-y-3">
-              <div className="bg-white rounded-lg border border-slate-200 shadow-2xs overflow-hidden">
+            <div className="lg:col-span-5 bg-white p-0 space-y-0">
+              <div className="bg-white overflow-hidden">
                 <div className="p-3 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
                   <div className="flex items-center gap-2">
                     <span className="material-symbols-outlined text-primary text-base">receipt_long</span>
@@ -770,38 +848,64 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
             </div>
           </div>
 
-          {/* THANH TÌM KIẾM & BỘ LỌC ADMIN */}
-          <div className="bg-slate-50 px-3 sm:px-4 py-2 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0">
-            <div className="flex items-center gap-2 flex-1 max-w-md">
-              <div className="relative w-full">
-                <span className="material-symbols-outlined absolute left-2.5 top-2 text-slate-400 text-base">search</span>
-                <input
-                  type="text"
-                  value={adminSearch}
-                  onChange={e => setAdminSearch(e.target.value)}
-                  placeholder="Tìm theo tên, mã nhân viên, chức danh..."
-                  className="w-full pl-8 pr-3 py-1 bg-white border border-slate-200 rounded text-xs focus:ring-1 focus:ring-primary focus:outline-none"
-                />
+          {/* THANH TÌM KIẾM & BỘ LỌC ADMIN (PORTAL LÊN HEADER) */}
+          {(() => {
+            const filterSlot = (payrollFilterSlot && document.body.contains(payrollFilterSlot))
+              ? payrollFilterSlot
+              : (typeof document !== 'undefined' ? document.getElementById('payroll-filter-slot') : null);
+            const filterEl = (
+              <StandardFilterToolbar
+                searchQuery={adminSearch}
+                onSearchChange={setAdminSearch}
+                searchPlaceholder="Tìm theo tên, chức danh..."
+                selectFilters={[
+                  {
+                    id: 'status',
+                    label: 'Trạng thái ký',
+                    value: adminStatusFilter,
+                    onChange: (val) => setAdminStatusFilter(val as any),
+                    options: [
+                      { value: 'all', label: 'Tất cả' },
+                      { value: 'signed', label: 'Đã ký' },
+                      { value: 'pending', label: 'Chờ ký' },
+                      { value: 'disputed', label: 'Có khiếu nại' },
+                    ],
+                  },
+                  {
+                    id: 'name',
+                    label: 'Họ và tên',
+                    value: adminNameFilter,
+                    onChange: setAdminNameFilter,
+                    options: [
+                      { value: 'all', label: 'Tất cả nhân sự' },
+                      ...Array.from(new Set(allEmployeesPayroll.map(p => p.userName).filter(Boolean))).map(n => ({ value: n as string, label: n as string })),
+                    ],
+                  },
+                  {
+                    id: 'role',
+                    label: 'Chức danh',
+                    value: adminRoleFilter,
+                    onChange: setAdminRoleFilter,
+                    options: [
+                      { value: 'all', label: 'Tất cả chức danh' },
+                      ...Array.from(new Set(allEmployeesPayroll.map(p => p.role).filter(Boolean))).map(r => ({ value: r as string, label: r as string })),
+                    ],
+                  },
+                ]}
+                onResetFilters={() => {
+                  setAdminSearch('');
+                  setAdminStatusFilter('all');
+                  setAdminRoleFilter('all');
+                  setAdminNameFilter('all');
+                }}
+              />
+            );
+            return filterSlot ? createPortal(filterEl, filterSlot) : (
+              <div className="bg-white border-b border-slate-200 px-3 sm:px-4 py-1.5 flex items-center justify-between gap-2 shrink-0">
+                {filterEl}
               </div>
-            </div>
-
-            <div className="flex items-center gap-1 bg-white p-0.5 rounded border border-slate-200 text-xs">
-              {(['all', 'signed', 'pending', 'disputed'] as const).map(st => (
-                <button
-                  key={st}
-                  type="button"
-                  onClick={() => setAdminStatusFilter(st)}
-                  className={`px-2.5 py-1 rounded font-bold transition cursor-pointer ${
-                    adminStatusFilter === st
-                      ? 'bg-primary text-white shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {st === 'all' ? 'Tất cả' : st === 'signed' ? 'Đã ký' : st === 'pending' ? 'Chờ ký' : 'Có khiếu nại'}
-                </button>
-              ))}
-            </div>
-          </div>
+            );
+          })()}
 
           {/* BẢNG TỔNG HỢP TOÀN BỘ NHÂN SỰ */}
           <div className="bg-white overflow-x-auto table-scrollbar custom-scrollbar">
@@ -809,7 +913,6 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
               <table className="w-full text-xs text-left table-fixed min-w-[1180px]">
                 <colgroup>
                   <col style={{ width: colWidths.col_stt }} />
-                  <col style={{ width: colWidths.col_code }} />
                   <col style={{ width: colWidths.col_name }} />
                   <col style={{ width: colWidths.col_title }} />
                   <col style={{ width: colWidths.col_actual_days }} />
@@ -824,7 +927,6 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                 <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200 text-[11px]">
                   <tr>
                     <th className="p-3 text-center w-12 relative">STT<ColumnResizeHandle onMouseDown={(e) => startResize('col_stt', e)} /></th>
-                    <th className="p-3 relative">Mã NV<ColumnResizeHandle onMouseDown={(e) => startResize('col_code', e)} /></th>
                     <th className="p-3 relative">Họ và tên<ColumnResizeHandle onMouseDown={(e) => startResize('col_name', e)} /></th>
                     <th className="p-3 relative">Chức danh<ColumnResizeHandle onMouseDown={(e) => startResize('col_title', e)} /></th>
                     <th className="p-3 text-center relative">Công thực tế<ColumnResizeHandle onMouseDown={(e) => startResize('col_actual_days', e)} /></th>
@@ -841,7 +943,6 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                   {filteredAdminPayroll.map((item, idx) => (
                     <tr key={item.userId} className="hover:bg-slate-50 transition-colors">
                       <td className="p-3 text-center text-slate-500 font-medium">{idx + 1}</td>
-                      <td className="p-3 font-mono font-bold text-slate-700">{item.userCode || '—'}</td>
                       <td className="p-3 font-bold text-slate-900">{item.userName}</td>
                       <td className="p-3 text-slate-600">{item.userTitle || 'Kỹ sư'}</td>
                       <td className="p-3 text-center font-bold text-slate-800">

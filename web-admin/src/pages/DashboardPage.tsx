@@ -1296,15 +1296,15 @@ export const DashboardPage: React.FC = () => {
             <h3 className="mt-3 font-bold text-slate-700">Chưa có dự án nào</h3>
           </div>
         ) : (
-          <div className="space-y-1.5 pb-6 w-full min-w-0">
+          <div className="space-y-0 pb-6 w-full min-w-0">
 
             {/* ======================================================== */}
             {/* MODULE 1: DỰ ÁN & TIẾN ĐỘ THI CÔNG (Tab: Tất cả dự án) */}
             {/* ======================================================== */}
-            <div className="bg-white border border-slate-200 rounded-lg p-2.5 shadow-2xs space-y-2">
+            <div className="bg-white border-b border-slate-200 rounded-none p-0 space-y-0">
               <div
                 onClick={() => setShowModule1(v => !v)}
-                className="flex items-center justify-between border-b border-slate-100 pb-1.5 cursor-pointer select-none"
+                className="flex items-center justify-between border-b border-slate-100 px-3 py-2 cursor-pointer select-none"
               >
                 <div className="flex items-center gap-2">
                   <span className="material-symbols-outlined text-slate-500 text-lg">
@@ -1333,7 +1333,7 @@ export const DashboardPage: React.FC = () => {
               </div>
 
               {showModule1 && (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-0 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 border-b border-slate-200">
                 {/* 1.1 Đường cong S-Curve */}
                 <ChartBox title="Đường cong tiến độ S-Curve (Kế hoạch vs Thực tế luỹ kế %)">
                   <ResponsiveContainer width="100%" height="100%" debounce={100}>
@@ -1373,10 +1373,10 @@ export const DashboardPage: React.FC = () => {
             {/* ======================================================== */}
             {/* MODULE 2: TÀI CHÍNH & DÒNG TIỀN DOANH NGHIỆP */}
             {/* ======================================================== */}
-            <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs space-y-3">
+            <div className="bg-white border-b border-slate-200 rounded-none p-0 space-y-0">
               <div
                 onClick={() => setShowModule2(v => !v)}
-                className="flex items-center justify-between border-b border-slate-100 pb-2 cursor-pointer select-none"
+                className="flex items-center justify-between border-b border-slate-100 px-3 py-2 cursor-pointer select-none"
               >
                 <div className="flex items-center gap-2">
                   <span className="material-symbols-outlined text-slate-500 text-lg">
@@ -1395,7 +1395,7 @@ export const DashboardPage: React.FC = () => {
               </div>
 
               {showModule2 && (
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-0 divide-y md:divide-y-0 md:divide-x divide-slate-200">
                 {/* 2.1 P&L So sánh */}
                 <ChartBox title="Doanh thu vs Giá vốn P&L Dự án">
                   <ResponsiveContainer width="100%" height="100%" debounce={100}>
@@ -1460,10 +1460,10 @@ export const DashboardPage: React.FC = () => {
             </div>
 
             {/* BẢNG TỔNG HỢP DOANH THU & LỢI NHUẬN THEO DỰ ÁN */}
-            <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs space-y-3">
+            <div className="bg-white border-b border-slate-200 rounded-none p-0 space-y-0">
               <div
                 onClick={() => setShowProfitTable(v => !v)}
-                className="flex items-center justify-between border-b border-slate-100 pb-2 cursor-pointer select-none"
+                className="flex items-center justify-between border-b border-slate-100 px-3 py-2 cursor-pointer select-none"
               >
                 <div className="flex items-center gap-2">
                   <span className="material-symbols-outlined text-slate-500 text-lg">
@@ -1526,13 +1526,22 @@ export const DashboardPage: React.FC = () => {
               )}
             </div>
 
+            {/* BẢNG DASHBOARD THEO DÕI TỒN QUỸ & CHI PHÍ THEO NHÂN SỰ */}
+            <div id="personnel-cost-summary">
+              <PersonnelCostSummaryCard
+                expenses={expenses}
+                projects={projects}
+                selectedProjectCodes={selectedProjects.length > 0 ? selectedProjects : undefined}
+              />
+            </div>
+
             {/* ======================================================== */}
             {/* MODULE 3: CÔNG VIỆC (Dự án, Phát sinh, Việc của tôi, Kế hoạch) */}
             {/* ======================================================== */}
-            <div className="bg-white border border-slate-200 rounded-lg p-2.5 shadow-2xs space-y-2">
+            <div className="bg-white border-b border-slate-200 rounded-none p-0 space-y-0">
               <div
                 onClick={() => setShowModule3(v => !v)}
-                className="flex items-center justify-between border-b border-slate-100 pb-1.5 cursor-pointer select-none"
+                className="flex items-center justify-between border-b border-slate-100 px-3 py-2 cursor-pointer select-none"
               >
                 <div className="flex items-center gap-2">
                   <span className="material-symbols-outlined text-slate-500 text-lg">
@@ -1560,7 +1569,7 @@ export const DashboardPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className={showModule3 ? 'grid grid-cols-1 md:grid-cols-2 gap-2' : 'hidden'}>
+              <div className={showModule3 ? 'grid grid-cols-1 md:grid-cols-2 gap-0 divide-y md:divide-y-0 md:divide-x divide-slate-200' : 'hidden'}>
                 {/* 3.1 Phân bổ trạng thái việc */}
                 <ChartBox title="Phân bổ trạng thái công việc toàn hệ thống">
                   <ResponsiveContainer width="100%" height="100%" debounce={100}>
@@ -1614,13 +1623,13 @@ export const DashboardPage: React.FC = () => {
             </div>
 
             {/* ======================================================== */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-0 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 border-b border-slate-200">
               
               {/* QUẢN LÝ HỒ SƠ (Chưa phân loại, Đầu vào, Đầu ra) */}
-              <div className="bg-white border border-slate-200 rounded-lg p-2.5 shadow-2xs space-y-2">
+              <div className="bg-white border-b border-slate-200 rounded-none p-0 space-y-0">
                 <div
                   onClick={() => setShowModule4(v => !v)}
-                  className="flex items-center justify-between border-b border-slate-100 pb-1.5 cursor-pointer select-none"
+                  className="flex items-center justify-between border-b border-slate-100 px-3 py-2 cursor-pointer select-none"
                 >
                   <div className="flex items-center gap-2">
                     <span className="material-symbols-outlined text-slate-500 text-lg">
@@ -1657,8 +1666,8 @@ export const DashboardPage: React.FC = () => {
               </div>
 
               {/* TỔNG KHO VẬT TƯ (Tồn kho, Nhập kho, Xuất kho, Cấp phát tài sản) */}
-              <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs space-y-3">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+              <div className="bg-white border-b border-slate-200 rounded-none p-0 space-y-0">
+                <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2">
                   <div className="flex items-center gap-2">
                     <span className="flex h-6 w-6 items-center justify-center rounded-md bg-amber-50 text-amber-600">
                       <span className="material-symbols-outlined text-base">warehouse</span>
@@ -1702,10 +1711,10 @@ export const DashboardPage: React.FC = () => {
             {/* ======================================================== */}
             {/* MODULE 6: CÔNG & LƯƠNG, NHÂN SỰ VÀ SỰ CỐ HIỆN TRƯỜNG */}
             {/* ======================================================== */}
-            <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs space-y-3">
+            <div className="bg-white border-b border-slate-200 rounded-none p-0 space-y-0">
               <div
                 onClick={() => setShowModule6(v => !v)}
-                className="flex items-center justify-between border-b border-slate-100 pb-1.5 cursor-pointer select-none"
+                className="flex items-center justify-between border-b border-slate-100 px-3 py-2 cursor-pointer select-none"
               >
                 <div className="flex items-center gap-2">
                   <span className="material-symbols-outlined text-slate-500 text-lg">
@@ -1729,7 +1738,7 @@ export const DashboardPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className={showModule6 ? 'grid grid-cols-1 md:grid-cols-2 gap-2' : 'hidden'}>
+              <div className={showModule6 ? 'grid grid-cols-1 md:grid-cols-2 gap-0 divide-y md:divide-y-0 md:divide-x divide-slate-200' : 'hidden'}>
                 {/* 6.1 Sự cố công trường */}
                 <ChartBox title="Sự cố & Vấn đề hiện trường (Đã giải quyết vs Chờ xử lý)">
                   <ResponsiveContainer width="100%" height="100%" debounce={100}>
@@ -1785,14 +1794,6 @@ export const DashboardPage: React.FC = () => {
           </div>
         )}
 
-        {/* BẢNG DASHBOARD THEO DÕI TỒN QUỸ & CHI PHÍ THEO NHÂN SỰ (Đưa xuống dưới cùng) */}
-        <div id="personnel-cost-summary">
-          <PersonnelCostSummaryCard
-            expenses={expenses}
-            projects={projects}
-            selectedProjectCodes={selectedProjects.length > 0 ? selectedProjects : undefined}
-          />
-        </div>
       </div>
     </div>
   );

@@ -2847,6 +2847,7 @@ const hasSyncedRef = useRef(false);
         {/* Desktop Single-Row Filter Toolbar */}
         {(() => {
           const headerEl = projectId && typeof document !== 'undefined' ? document.getElementById('project-header-actions') : null;
+          const isTabActive = typeof window !== 'undefined' && (window.location.pathname.includes('/tasks') || window.location.hash.includes('/tasks'));
           const toolbarEl = (
             <div className="hidden md:flex items-center justify-between gap-2 text-xs">
           <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -3054,7 +3055,7 @@ const hasSyncedRef = useRef(false);
           </div>
           </div>
           );
-          return headerEl ? createPortal(toolbarEl, headerEl) : toolbarEl;
+          return headerEl && isTabActive ? createPortal(toolbarEl, headerEl) : toolbarEl;
         })()}
 
           {(() => {

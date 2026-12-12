@@ -213,16 +213,13 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
       </div>
 
       {/* DESKTOP STATS BAR: 4 TRỤ CỘT TÀI CHÍNH */}
-      <div className="hidden md:block bg-white border-b border-slate-200 px-2 py-2 shrink-0 shadow-2xs w-full">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+      <div className="hidden md:block bg-white border-b border-slate-200 shrink-0 w-full">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-0 divide-x divide-slate-200">
           {/* Card 1: DOANH THU & ĐẦU RA */}
-          <div className="p-2.5 rounded-lg border border-blue-100 bg-blue-50/40 relative overflow-hidden">
-            <div className="flex items-center justify-between text-xs font-bold text-blue-900 mb-1">
-              <span className="flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-blue-600 text-[18px]">contract</span>
-                1. DOANH THU PHÊ DUYỆT
-              </span>
-              <span className="px-1.5 py-0.5 rounded text-[10px] bg-blue-100 text-blue-800 font-mono">
+          <div className="p-3 bg-white relative overflow-hidden">
+            <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-1">
+              <span>DOANH THU PHÊ DUYỆT</span>
+              <span className="px-1.5 py-0.5 rounded text-[10px] bg-slate-100 text-slate-700 font-mono">
                 {currentProject?.progressPercent || 0}% tiến độ
               </span>
             </div>
@@ -285,12 +282,9 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
           </div>
 
           {/* Card 2: GIÁ VỐN & CHI PHÍ */}
-          <div className="p-2.5 rounded-lg border border-amber-100 bg-amber-50/40 relative overflow-hidden">
-            <div className="flex items-center justify-between text-xs font-bold text-amber-900 mb-1">
-              <span className="flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-amber-600 text-[18px]">shopping_bag</span>
-                2. TỔNG GIÁ VỐN THỰC TẾ
-              </span>
+          <div className="p-3 bg-white relative overflow-hidden">
+            <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-1">
+              <span>TỔNG GIÁ VỐN THỰC TẾ</span>
               <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
                 metrics.costHealthStatus === 'HEALTHY'
                   ? 'bg-emerald-100 text-emerald-800'
@@ -321,12 +315,9 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
           </div>
 
           {/* Card 3: LỢI NHUẬN GỘP & BIÊN LÃI */}
-          <div className="p-2.5 rounded-lg border border-emerald-100 bg-emerald-50/40 relative overflow-hidden">
-            <div className="flex items-center justify-between text-xs font-bold text-emerald-900 mb-1">
-              <span className="flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-emerald-600 text-[18px]">trending_up</span>
-                3. LỢI NHUẬN THỰC TẾ (TẠM TÍNH)
-              </span>
+          <div className="p-3 bg-white relative overflow-hidden">
+            <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-1">
+              <span>LỢI NHUẬN THỰC TẾ (TẠM TÍNH)</span>
               <span className="px-1.5 py-0.5 rounded text-[10px] bg-emerald-200 text-emerald-900 font-extrabold">
                 {metrics.actualGrossMarginPercent}%
               </span>
@@ -355,12 +346,9 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
           </div>
 
           {/* Card 4: DÒNG TIỀN DỰ ÁN */}
-          <div className="p-2.5 rounded-lg border border-purple-100 bg-purple-50/40 relative overflow-hidden">
-            <div className="flex items-center justify-between text-xs font-bold text-purple-900 mb-1">
-              <span className="flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-purple-600 text-[18px]">account_balance</span>
-                4. DÒNG TIỀN THỰC TẾ (CASH FLOW)
-              </span>
+          <div className="p-3 bg-white relative overflow-hidden">
+            <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-1">
+              <span>DÒNG TIỀN THỰC TẾ (CASH FLOW)</span>
               <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
                 metrics.workingCapitalStatus === 'SURPLUS' ? 'bg-purple-200 text-purple-900' : 'bg-rose-200 text-rose-900'
               }`}>
@@ -391,7 +379,7 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
       </div>
 
       {/* 2. CHỌN CHẾ ĐỘ XEM & CHI TIẾT */}
-      <div className="bg-white border-b border-slate-200 px-3 py-1.5 flex items-center justify-between shrink-0">
+      <div className="bg-white border-b border-slate-200 px-2 py-0 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-1.5">
           <button
             type="button"
@@ -432,7 +420,7 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
         </div>
 
         <div className="text-xs text-slate-500 font-medium hidden sm:block">
-          Dự án: <b className="text-slate-800">[{selectedProjectCode}] {currentProject?.name}</b>
+          Dự án: <b className="text-slate-800">{currentProject?.name || selectedProjectCode}</b>
         </div>
       </div>
 
@@ -692,13 +680,13 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
                   </ul>
                 </div>
 
-                <div className="border border-amber-200 rounded-lg p-3 bg-amber-50/30">
-                  <h4 className="font-bold text-xs text-amber-900 mb-2 flex items-center gap-1.5">
-                    <span className="material-symbols-outlined text-amber-600 text-[18px]">file_upload</span>
+                <div className="border border-slate-200 rounded-lg p-3 bg-white">
+                  <h4 className="font-bold text-xs text-slate-800 mb-2 flex items-center gap-1.5">
+                    <span className="material-symbols-outlined text-slate-500 text-[18px]">file_upload</span>
                     CHIỀU ĐẦU VÀO (VẬT TƯ, THẦU PHỤ, NHÂN CÔNG)
                   </h4>
                   <ul className="text-xs space-y-1.5 text-slate-700">
-                    <li className="flex justify-between border-b border-amber-100 pb-1">
+                    <li className="flex justify-between border-b border-slate-100 pb-1">
                       <span>Hợp đồng mua sắm vật tư & thầu phụ:</span>
                       <b>{formatMoney(metrics.actualPurchasingCommitted)} đ</b>
                     </li>
@@ -729,35 +717,35 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
                   <span className="material-symbols-outlined text-primary">account_balance</span>
                   QUẢN TRỊ DÒNG TIỀN VÀ CÔNG NỢ (TIỀN THU - TIỀN CHI)
                 </h3>
-                <span className="text-xs px-2.5 py-1 rounded-full font-bold bg-purple-100 text-purple-800">
+                <span className="text-xs px-2.5 py-1 rounded-full font-bold bg-slate-100 text-slate-700">
                   Tiền đã thu - Tiền đã chi ≠ Lợi nhuận
                 </span>
               </div>
 
-              <div className="p-2.5 bg-purple-50/60 rounded-lg border border-purple-200 text-xs text-purple-950 leading-relaxed">
+              <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200 text-xs text-slate-700 leading-relaxed">
                 <strong>Quy tắc hạch toán:</strong> Dòng tiền ghi nhận tiền thực tế chạy vào tài khoản công ty và tiền công ty thực chi trả. 
                 Một dự án có thể đã phát sinh lợi nhuận cao (nghiệm thu đạt 90%), nhưng dòng tiền vẫn có thể tạm thời âm nếu Chủ đầu tư chưa giải ngân thanh toán đợt.
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
-                <div className="p-3 rounded-lg border border-emerald-200 bg-emerald-50/30">
-                  <div className="text-xs font-bold text-emerald-800 mb-1">DÒNG TIỀN VÀO (INFLOW)</div>
-                  <div className="text-lg font-black text-emerald-950">{formatMoney(metrics.cashInflow)} đ</div>
-                  <p className="text-[11px] text-slate-500 mt-2">Tổng số tiền CĐT đã chuyển khoản / thanh toán vào tài khoản.</p>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-0 divide-y md:divide-y-0 md:divide-x divide-slate-200 border border-slate-200 rounded-lg overflow-hidden">
+                <div className="p-3 bg-white">
+                  <div className="text-[11px] font-bold text-slate-500 mb-1">DÒNG TIỀN VÀO (INFLOW)</div>
+                  <div className="text-lg font-black text-emerald-700">{formatMoney(metrics.cashInflow)} đ</div>
+                  <p className="text-[11px] text-slate-500 mt-1.5">Tổng số tiền CĐT đã chuyển khoản / thanh toán vào tài khoản.</p>
                 </div>
 
-                <div className="p-3 rounded-lg border border-rose-200 bg-rose-50/30">
-                  <div className="text-xs font-bold text-rose-800 mb-1">DÒNG TIỀN RA (OUTFLOW)</div>
-                  <div className="text-lg font-black text-rose-950">{formatMoney(metrics.cashOutflow)} đ</div>
-                  <p className="text-[11px] text-slate-500 mt-2">Đã thanh toán cho nhà cung cấp vật tư, công nhật và chi phí.</p>
+                <div className="p-3 bg-white">
+                  <div className="text-[11px] font-bold text-slate-500 mb-1">DÒNG TIỀN RA (OUTFLOW)</div>
+                  <div className="text-lg font-black text-rose-600">{formatMoney(metrics.cashOutflow)} đ</div>
+                  <p className="text-[11px] text-slate-500 mt-1.5">Đã thanh toán cho nhà cung cấp vật tư, công nhật và chi phí.</p>
                 </div>
 
-                <div className="p-3 rounded-lg border border-purple-200 bg-purple-50/30">
-                  <div className="text-xs font-bold text-purple-800 mb-1">DÒNG TIỀN RÒNG (NET CASH FLOW)</div>
-                  <div className={`text-lg font-black ${metrics.netCashFlow >= 0 ? 'text-purple-950' : 'text-rose-700'}`}>
+                <div className="p-3 bg-white">
+                  <div className="text-[11px] font-bold text-slate-500 mb-1">DÒNG TIỀN RÒNG (NET CASH FLOW)</div>
+                  <div className={`text-lg font-black ${metrics.netCashFlow >= 0 ? 'text-slate-900' : 'text-rose-700'}`}>
                     {formatMoney(metrics.netCashFlow)} đ
                   </div>
-                  <p className="text-[11px] text-slate-500 mt-2">
+                  <p className="text-[11px] text-slate-500 mt-1.5">
                     {metrics.netCashFlow >= 0 ? 'Dự án tự chủ tài chính thặng dư.' : 'Công ty đang phải ứng vốn lưu động bù đắp.'}
                   </p>
                 </div>

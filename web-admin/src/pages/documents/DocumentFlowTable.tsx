@@ -62,6 +62,15 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
   const [filterHasFiles, setFilterHasFiles] = useState<'all' | 'has_file' | 'no_file'>('all');
   const [filterCreator, setFilterCreator] = useState('all');
   const [showFilterPopover, setShowFilterPopover] = useState(false);
+  const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(() =>
+    typeof document !== 'undefined' ? document.getElementById('doc-header-toolbar') : null
+  );
+  useEffect(() => {
+    const el = document.getElementById('doc-header-toolbar');
+    if (el && el !== headerSlot) {
+      setHeaderSlot(el);
+    }
+  });
   const [filePreviewDoc, setFilePreviewDoc] = useState<DocumentTrack | null>(null);
   const [activeFileIndex, setActiveFileIndex] = useState(0);
 
@@ -218,7 +227,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
   const selectFilters = useMemo(() => {
     const filters: any[] = [];
 
-    if (!isUnclassified && subTypeOptions.length > 0) {
+    if (!isUnclassified) {
       filters.push({
         id: 'subType',
         label: 'Loại hồ sơ',
@@ -233,7 +242,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
       });
     }
 
-    if (!isUnclassified && statusOptions.length > 0) {
+    if (!isUnclassified) {
       filters.push({
         id: 'status',
         label: 'Trạng thái',
@@ -264,17 +273,15 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
       maxWidth: 'max-w-[170px]',
     });
 
-    if (partnerOptions.length > 2) {
-      filters.push({
-        id: 'partner',
-        label: 'Đối tác',
-        value: filterPartner,
-        onChange: setFilterPartner,
-        options: partnerOptions.map(p => ({ value: p, label: p === 'all' ? 'Tất cả đối tác' : p })),
-        minWidth: 'min-w-[120px]',
-        maxWidth: 'max-w-[180px]',
-      });
-    }
+    filters.push({
+      id: 'partner',
+      label: 'Đối tác',
+      value: filterPartner,
+      onChange: setFilterPartner,
+      options: partnerOptions.map(p => ({ value: p, label: p === 'all' ? 'Tất cả đối tác' : p })),
+      minWidth: 'min-w-[120px]',
+      maxWidth: 'max-w-[180px]',
+    });
 
     filters.push({
       id: 'hasFiles',
@@ -290,17 +297,15 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
       maxWidth: 'max-w-[150px]',
     });
 
-    if (creatorOptions.length > 2) {
-      filters.push({
-        id: 'creator',
-        label: 'Người tạo',
-        value: filterCreator,
-        onChange: setFilterCreator,
-        options: creatorOptions.map(c => ({ value: c, label: c === 'all' ? 'Tất cả người tạo' : c })),
-        minWidth: 'min-w-[110px]',
-        maxWidth: 'max-w-[160px]',
-      });
-    }
+    filters.push({
+      id: 'creator',
+      label: 'Người tạo',
+      value: filterCreator,
+      onChange: setFilterCreator,
+      options: creatorOptions.map(c => ({ value: c, label: c === 'all' ? 'Tất cả người tạo' : c })),
+      minWidth: 'min-w-[110px]',
+      maxWidth: 'max-w-[160px]',
+    });
 
     return filters;
   }, [isUnclassified, subTypeOptions, statusOptions, filterSubType, filterStatus, filterDueCategory, partnerOptions, filterPartner, filterHasFiles, creatorOptions, filterCreator]);
@@ -313,10 +318,12 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
     <div className="flex flex-col h-full w-full">
       {/* Toolbar chuẩn hóa theo phong cách toàn hệ thống */}
       {(() => {
-        const headerSlot = typeof document !== 'undefined' ? document.getElementById('doc-header-toolbar') : null;
+        const activeSlot = (headerSlot && document.body.contains(headerSlot))
+          ? headerSlot
+          : (typeof document !== 'undefined' ? document.getElementById('doc-header-toolbar') : null);
         const toolbarEl = (
-          <div className={`relative flex items-center bg-white ${headerSlot ? '' : 'border-b border-slate-200'}`}>
-            <div className={`${headerSlot ? '' : 'pl-3'} shrink-0`}>
+          <div className={`relative flex items-center bg-white ${activeSlot ? '' : 'border-b border-slate-200'}`}>
+            <div className={`${activeSlot ? '' : 'pl-3'} shrink-0`}>
               <button
                 type="button"
                 onClick={() => setShowFilterPopover((v) => !v)}
@@ -398,7 +405,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
       )}
           </div>
         );
-        return headerSlot ? createPortal(toolbarEl, headerSlot) : toolbarEl;
+        return activeSlot ? createPortal(toolbarEl, activeSlot) : toolbarEl;
       })()}
 
       {/* 2. Bảng dữ liệu có thanh cuộn ngang có tay kéo và kéo giãn độ rộng cột */}

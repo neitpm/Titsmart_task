@@ -648,7 +648,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
         {/* Bộ lọc bên trái */}
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 flex-1 w-full sm:w-auto">
           {/* Ô tìm kiếm */}
-          <div className="relative min-w-[140px] flex-1 sm:max-w-xs">
+          <div className="relative min-w-[140px] flex-1 sm:max-w-xs order-2">
             <span className="material-symbols-outlined absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 text-[15px]">
               search
             </span>
@@ -662,7 +662,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
           </div>
 
           {/* Nút Lọc gộp Nhân sự + Trạng thái */}
-          <div className="relative shrink-0">
+          <div className="relative shrink-0 order-1">
             {(() => {
               const activeCount = [
                 assigneeFilter !== 'all' ? assigneeFilter : '',

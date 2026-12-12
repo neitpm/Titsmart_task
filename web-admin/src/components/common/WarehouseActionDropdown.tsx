@@ -78,12 +78,12 @@ export const WarehouseActionDropdown: React.FC<WarehouseActionDropdownProps> = (
           e.stopPropagation();
           setIsOpen(!isOpen);
         }}
-        className={`flex items-center justify-center gap-1.5 border border-slate-200 bg-white text-slate-700 px-3 h-[34px] rounded-lg text-xs font-bold hover:bg-slate-50 active:scale-95 transition-all shadow-xs whitespace-nowrap cursor-pointer shrink-0 no-drag-region electron-no-drag ${
+        className={`flex items-center justify-center gap-1.5 border border-primary bg-primary text-white px-3 h-8 rounded-lg text-xs font-bold hover:bg-primary-dark active:scale-95 transition-all shadow-xs whitespace-nowrap cursor-pointer shrink-0 no-drag-region electron-no-drag ${
           disabled ? 'opacity-50 cursor-not-allowed' : ''
         } ${buttonClassName}`}
         title={buttonLabel}
       >
-        <span className="material-symbols-outlined text-[16px] text-slate-600">sync_alt</span>
+        <span className="material-symbols-outlined text-[16px] text-white">sync_alt</span>
         {buttonLabel && <span className="inline">{buttonLabel}</span>}
         <span className="material-symbols-outlined text-xs">expand_more</span>
       </button>

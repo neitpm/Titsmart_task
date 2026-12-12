@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useRealtimeStore } from '../../services/realtimeStore';
 import { ProjectMaterialPlan, ProjectPurchasing, getStatusColorStyle, getTextColorStyle, PURCHASE_STATUS_OPTIONS, CONSTRUCTION_STATUS_OPTIONS } from '../../types';
 import { CustomSelect } from '@/components/common/CustomSelect';
@@ -421,6 +422,21 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       });
     } catch {}
   };
+  const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(() =>
+    typeof document !== 'undefined' ? document.getElementById('project-header-actions') : null
+  );
+  const [showFunctionMenu, setShowFunctionMenu] = useState(false);
+  const functionMenuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    setHeaderSlot(document.getElementById('project-header-actions'));
+    const handleClickOutside = (e: MouseEvent) => {
+      if (functionMenuRef.current && !functionMenuRef.current.contains(e.target as Node)) {
+        setShowFunctionMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
   const [filterParent, setFilterParent] = useState('all');
   const [filterUnit, setFilterUnit] = useState('all');
   const [filterProgress, setFilterProgress] = useState('all');
@@ -563,8 +579,8 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
   }, [data]);
   
   const unitOptions = useMemo(() => ['all', ...Array.from(new Set(data.map(p => p.unit).filter(Boolean)))], [data]);
-  const progressOptions = useMemo(() => ['all', ...Array.from(new Set(data.map(p => p.progressStatus).filter(Boolean)))], [data]);
-  const orderOptions = useMemo(() => ['all', ...Array.from(new Set(data.map(p => p.orderedStatus).filter(Boolean)))], [data]);
+  const progressOptions = useMemo(() => ['all', ...Array.from(new Set([...CONSTRUCTION_STATUS_OPTIONS, ...data.map(p => p.progressStatus).filter(Boolean)]))], [data]);
+  const orderOptions = useMemo(() => ['all', ...Array.from(new Set([...PURCHASE_STATUS_OPTIONS, ...data.map(p => p.orderedStatus).filter(Boolean)]))], [data]);
   const modelOptions = useMemo(() => ['all', ...Array.from(new Set(data.map(p => p.techSpecModel).filter(Boolean)))], [data]);
   const originOptions = useMemo(() => ['all', ...Array.from(new Set(data.map(p => p.techSpecOrigin).filter(Boolean)))], [data]);
   const expectedDateOptions = useMemo(() => ['all', ...Array.from(new Set(data.map(p => p.expectedDate).filter(Boolean)))], [data]);
@@ -2000,11 +2016,9 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
         <option value="Chờ phê duyệt" />
       </datalist>
 
-      <div className="flex flex-col border-b border-slate-200 sticky top-0 z-40 bg-slate-50">
-        
-        
-
-        <StandardFilterToolbar
+      {(() => {
+        const toolbarEl = (
+          <StandardFilterToolbar
           totalCount={selectableItems.length}
           totalCountLabel="vật tư"
           searchQuery={searchQuery}
@@ -2031,7 +2045,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
             },
             ...((subTab === 'TECH' || subTab === 'FINANCE') ? [{
               id: 'order',
-              label: 'Đặt hàng',
+              label: 'Tình trạng',
               value: filterOrder,
               onChange: setFilterOrder,
               options: orderOptions.map(o => ({ value: o, label: o === 'all' ? 'Tất cả' : o })),
@@ -2040,7 +2054,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
             }] : []),
             ...(subTab === 'TECH' ? [{
               id: 'progress',
-              label: 'Tình trạng',
+              label: 'Trạng thái đặt hàng',
               value: filterProgress,
               onChange: setFilterProgress,
               options: progressOptions.map(p => ({ value: p, label: p === 'all' ? 'Tất cả' : p })),
@@ -2048,6 +2062,22 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
               maxWidth: 'max-w-[110px]',
             }] : []),
             ...(subTab === 'FINANCE' ? [{
+              id: 'model',
+              label: 'Mã hiệu / Model',
+              value: filterModel,
+              onChange: setFilterModel,
+              options: modelOptions.map(m => ({ value: m, label: m === 'all' ? 'Tất cả mã hiệu' : m })),
+              minWidth: 'min-w-[85px]',
+              maxWidth: 'max-w-[130px]',
+            }, {
+              id: 'origin',
+              label: 'Xuất xứ',
+              value: filterOrigin,
+              onChange: setFilterOrigin,
+              options: originOptions.map(o => ({ value: o, label: o === 'all' ? 'Tất cả xuất xứ' : o })),
+              minWidth: 'min-w-[80px]',
+              maxWidth: 'max-w-[125px]',
+            }, {
               id: 'contractStatus',
               label: 'Tình trạng HĐ',
               value: filterContractStatus,
@@ -2089,15 +2119,6 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                 value: filterOrigin,
                 onChange: setFilterOrigin,
                 options: originOptions.map(o => ({ value: o, label: o === 'all' ? 'Tất cả xuất xứ' : o })),
-                minWidth: 'min-w-[80px]',
-                maxWidth: 'max-w-[125px]',
-              },
-              {
-                id: 'order',
-                label: 'TT Đặt hàng',
-                value: filterOrder,
-                onChange: setFilterOrder,
-                options: orderOptions.map(o => ({ value: o, label: o === 'all' ? 'Tất cả ĐH' : o })),
                 minWidth: 'min-w-[80px]',
                 maxWidth: 'max-w-[125px]',
               }
@@ -2143,79 +2164,111 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
               {/* Nút Yêu cầu mua hàng (khi ở tab Đặt hàng - TECH) */}
               {subTab === 'TECH' && (
                 <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    onClick={handlePurchaseRequest}
-                    className={`flex items-center justify-center gap-1.5 rounded text-[11px] font-bold transition-all shadow-xs whitespace-nowrap h-8 px-2.5 shrink-0 cursor-pointer ${
-                      isPurchasingMode
-                        ? (selectedIds.size > 0
-                            ? 'bg-amber-500 hover:bg-amber-600 active:scale-95 text-white ring-2 ring-amber-300'
-                            : 'bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300')
-                        : 'bg-white hover:bg-amber-50 text-slate-700 border border-slate-300'
-                    }`}
-                    title={
-                      !isPurchasingMode
-                        ? "Bật chế độ chọn vật tư để yêu cầu mua hàng"
-                        : (selectedIds.size > 0
-                            ? `Gửi yêu cầu mua hàng cho ${selectedIds.size} mục đã chọn`
-                            : "Tích chọn các mục bên dưới rồi nhấn nút này để gửi yêu cầu")
-                    }
-                  >
-                    <span className="material-symbols-outlined text-[16px] text-amber-600">
-                      {isPurchasingMode && selectedIds.size > 0 ? 'shopping_cart_checkout' : 'checklist'}
-                    </span>
-                    <span className="inline">
-                      {!isPurchasingMode
-                        ? 'Tạo phiếu mua hàng'
-                        : (selectedIds.size > 0 ? `Xác nhận mua hàng (${selectedIds.size})` : 'Chọn mua hàng...')}
-                    </span>
-                  </button>
-
-                  {isPurchasingMode && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsPurchasingMode(false);
-                        setSelectedIds(new Set());
-                      }}
-                      className="h-8 px-2 rounded border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 text-xs font-semibold cursor-pointer shadow-xs"
-                      title="Hủy chế độ chọn mua hàng"
-                    >
-                      Hủy
-                    </button>
-                  )}
-
-                  {!isPurchasingMode && (
-                    <button
-                      type="button"
-                      onClick={() => setIsPurchaseRequestListModalOpen(true)}
-                      className="flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-xs shrink-0 whitespace-nowrap cursor-pointer"
-                      title="Quản lý các phiếu mua hàng"
-                    >
-                      <span className="material-symbols-outlined text-[16px] text-primary">receipt_long</span>
-                      <span>Phiếu mua hàng</span>
-                      {(() => {
-                        const projReqs = selectedProject ? purchaseRequests.filter(r => r.projectCode === selectedProject) : purchaseRequests;
-                        return projReqs.length > 0 ? (
-                          <span className="px-1.5 py-0.2 rounded-full bg-blue-50 text-primary border border-blue-200 text-[10px] font-bold">
-                            {projReqs.length}
-                          </span>
-                        ) : null;
-                      })()}
-                    </button>
+                  {!isPurchasingMode ? (
+                    <div className="relative shrink-0 no-drag-region electron-no-drag" ref={functionMenuRef}>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setShowFunctionMenu(v => !v);
+                        }}
+                        className="flex items-center justify-center gap-1 bg-primary text-white px-2.5 sm:px-3 h-8 rounded-lg text-xs font-bold hover:bg-primary-dark active:scale-95 transition-all shadow-xs whitespace-nowrap cursor-pointer shrink-0 no-drag-region electron-no-drag"
+                      >
+                        <span>Chức năng</span>
+                        <span className="material-symbols-outlined text-[14px]">expand_more</span>
+                      </button>
+                      {showFunctionMenu && (
+                        <div
+                          onMouseDown={(e) => e.stopPropagation()}
+                          className="absolute right-0 top-full mt-1.5 z-[99999] w-52 rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl animate-in fade-in zoom-in duration-100 no-drag-region electron-no-drag"
+                        >
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setShowFunctionMenu(false);
+                              setIsPurchasingMode(true);
+                              setSelectedIds(new Set());
+                            }}
+                            className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-blue-50 hover:text-primary cursor-pointer transition-colors"
+                          >
+                            <span className="material-symbols-outlined text-[18px] text-primary">add_shopping_cart</span>
+                            <span>Tạo phiếu mua hàng</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setShowFunctionMenu(false);
+                              setIsPurchaseRequestListModalOpen(true);
+                            }}
+                            className="w-full flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-blue-700 hover:bg-blue-50 cursor-pointer transition-colors"
+                          >
+                            <span className="flex items-center gap-2">
+                              <span className="material-symbols-outlined text-[18px] text-blue-600">receipt_long</span>
+                              <span>Phiếu mua hàng</span>
+                            </span>
+                            {(() => {
+                              const projReqs = selectedProject ? purchaseRequests.filter(r => r.projectCode === selectedProject) : purchaseRequests;
+                              return projReqs.length > 0 ? (
+                                <span className="px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-extrabold">{projReqs.length}</span>
+                              ) : null;
+                            })()}
+                          </button>
+                          {onAddSection && subTab !== 'FINANCE' && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setShowFunctionMenu(false);
+                                onAddSection();
+                              }}
+                              className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-indigo-700 hover:bg-indigo-50 cursor-pointer transition-colors border-t border-slate-100 mt-1 pt-1.5"
+                            >
+                              <span className="material-symbols-outlined text-[18px] text-indigo-600">create_new_folder</span>
+                              <span>Thêm đầu mục</span>
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (selectedIds.size === 0) {
+                            triggerToast('Vui lòng tick chọn ít nhất 1 vật tư để gửi yêu cầu mua hàng!', 'warning');
+                            return;
+                          }
+                          setIsPurchasingModalOpen(true);
+                        }}
+                        className={`flex items-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs font-bold transition-all shadow-xs shrink-0 whitespace-nowrap cursor-pointer ${
+                          selectedIds.size > 0
+                            ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-700'
+                            : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-300'
+                        }`}
+                        title={selectedIds.size > 0 ? `Gửi yêu cầu mua hàng cho ${selectedIds.size} mục đã chọn` : 'Tích chọn các mục bên dưới rồi nhấn nút này để gửi yêu cầu'}
+                      >
+                        <span className="material-symbols-outlined text-[16px]">
+                          {selectedIds.size > 0 ? 'shopping_cart_checkout' : 'checklist'}
+                        </span>
+                        <span>{selectedIds.size > 0 ? `Xác nhận mua hàng (${selectedIds.size})` : 'Chọn mua hàng...'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsPurchasingMode(false);
+                          setSelectedIds(new Set());
+                        }}
+                        className="h-8 px-2 rounded border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 text-xs font-semibold cursor-pointer shadow-xs"
+                        title="Hủy chế độ chọn mua hàng"
+                      >
+                        Hủy
+                      </button>
+                    </>
                   )}
                 </div>
-              )}
-
-              {onAddSection && subTab !== 'FINANCE' && !isPurchasingMode && (
-                <button
-                  onClick={onAddSection}
-                  className="flex items-center justify-center gap-1.5 bg-primary text-white rounded text-[11px] font-bold hover:opacity-90 active:scale-95 shadow-xs whitespace-nowrap h-8 px-2.5 shrink-0"
-                  title="Thêm đầu mục"
-                >
-                  <span className="material-symbols-outlined text-sm">add</span>
-                  <span className="inline">Thêm đầu mục</span>
-                </button>
               )}
             </>
           }
@@ -2231,7 +2284,15 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
             ) : undefined
           }
         />
-      </div>
+        );
+        const loc = typeof window !== 'undefined' ? (window.location.pathname + window.location.hash) : '';
+        const isOtherRoute = loc.includes('/tasks') || loc.includes('/documents') || loc.includes('/docs') || loc.includes('/overview') || loc.includes('/reports') || loc.includes('/diagram') || loc.includes('/plan') || loc.includes('/inventory');
+        return (headerSlot && !isOtherRoute) ? createPortal(toolbarEl, headerSlot) : (
+          <div className="flex flex-col border-b border-slate-200 sticky top-0 z-40 bg-slate-50">
+            {toolbarEl}
+          </div>
+        );
+      })()}
 
       {/* MOBILE MATERIAL & DOCS CARD LIST (Master Spec Redesign) */}
       <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-2 space-y-2.5 pb-16 custom-scrollbar">

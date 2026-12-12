@@ -14,6 +14,7 @@ import { ImageUpload } from '../components/common/ImageUpload';
 import { ProjectMaterialPlan, ProjectPurchasing, ProjectExpense, LaborPayroll , calculateAutoProgressRatio, PURCHASE_STATUS_OPTIONS } from '../types';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell } from 'recharts';
 import { MaterialAndPurchasingTab } from './cost-plan/MaterialAndPurchasingTab';
+import { StandardFilterToolbar } from '../components/common/StandardFilterToolbar';
 import { PaymentRequestTab } from './cost-plan/PaymentRequestTab';
 import { FinancialPerformanceTab } from './cost-plan/FinancialPerformanceTab';
 import { ProjectCostOverviewTab } from './cost-plan/ProjectCostOverviewTab';
@@ -1976,6 +1977,8 @@ export const ProjectCostPlanPage: React.FC = () => {
   const [isExpenseFilterSheetOpen, setIsExpenseFilterSheetOpen] = useState(false);
   const [expenseFilterContent, setExpenseFilterContent] = useState('all');
   const [expenseFilterSpender, setExpenseFilterSpender] = useState('all');
+  const [expenseFilterCreator, setExpenseFilterCreator] = useState('all');
+  const [expenseFilterStatus, setExpenseFilterStatus] = useState('all');
   const [expenseFilterUnit, setExpenseFilterUnit] = useState('all');
   const [expensePage, setExpensePage] = useState(1);
   const [expensePageSize, setExpensePageSize] = useState(tablePageSize || 25);
@@ -2433,11 +2436,13 @@ export const ProjectCostPlanPage: React.FC = () => {
         (!expenseFilterDateTo || (exp.date && exp.date <= expenseFilterDateTo)) &&
         (expenseFilterContent === 'all' || exp.content === expenseFilterContent) &&
         (expenseFilterUnit === 'all' || exp.unit === expenseFilterUnit) &&
-        (expenseFilterSpender === 'all' || (exp.spenderName || '').trim() === expenseFilterSpender);
+        (expenseFilterSpender === 'all' || (exp.spenderName || '').trim() === expenseFilterSpender) &&
+        (expenseFilterCreator === 'all' || ((exp as any).createdByName || (exp as any).creatorName || '').trim() === expenseFilterCreator) &&
+        (expenseFilterStatus === 'all' || ((exp as any).status || 'Đã duyệt') === expenseFilterStatus);
 
       return matchSearch && matchColumn;
     });
-  }, [currentProjExpenses, searchQuery, expenseFilterDateFrom, expenseFilterDateTo, expenseFilterContent, expenseFilterUnit, expenseFilterSpender]);
+  }, [currentProjExpenses, searchQuery, expenseFilterDateFrom, expenseFilterDateTo, expenseFilterContent, expenseFilterUnit, expenseFilterSpender, expenseFilterCreator, expenseFilterStatus]);
 
   const currentProjLabor = useMemo(() => {
     const validCodes = getValidProjectCodeSet(selectedProject || resolvedProjectCode || projectId || '');
@@ -2970,57 +2975,77 @@ export const ProjectCostPlanPage: React.FC = () => {
               />
             ) : (
               <>
-            {/* 1. BỘ LỌC & CÔNG CỤ (TOOLBAR TRÊN CÙNG) */}
-            <div className="flex border-b border-slate-200 bg-slate-50 px-2 sm:px-3 md:px-5 py-2 gap-2 md:gap-3 sticky top-0 z-30 items-center justify-between text-xs text-slate-600 shadow-xs overflow-visible flex-nowrap">
-              <div className="hidden md:flex items-center gap-2 md:gap-3 flex-nowrap shrink-0 overflow-x-auto custom-scrollbar">
-                <div className="flex items-center gap-2.5 font-bold text-slate-500 whitespace-nowrap">
-                  <span className="material-symbols-outlined text-[16px]">filter_list</span>
-                </div>
-
-                <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
-                  <span className="text-slate-500 font-medium whitespace-nowrap text-xs">Ngày chi:</span>
-                  <div className="flex items-center gap-1 border border-slate-200 rounded px-1.5 py-0.5 bg-white shadow-xs">
-                    <span className="text-slate-400 font-medium whitespace-nowrap text-[11px]">Từ</span>
-                    <input type="date" value={expenseFilterDateFrom} onChange={e => setExpenseFilterDateFrom(e.target.value)} className="bg-transparent border-none outline-none text-xs w-[110px] text-slate-700 cursor-pointer" />
-                    <span className="text-slate-300">|</span>
-                    <span className="text-slate-400 font-medium whitespace-nowrap text-[11px]">Đến</span>
-                    <input type="date" value={expenseFilterDateTo} onChange={e => setExpenseFilterDateTo(e.target.value)} className="bg-transparent border-none outline-none text-xs w-[110px] text-slate-700 cursor-pointer" />
-                  </div>
-                </div>
-                <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
-                  <span className="text-slate-500 font-medium whitespace-nowrap text-xs">Người PT/Chi:</span>
-                  <div className="min-w-[120px] max-w-[180px]">
-                    <CustomSelect
-                      value={expenseFilterSpender}
-                      onChange={(e) => setExpenseFilterSpender(e.target.value)}
-                      className="h-7 text-xs bg-white border border-slate-200 rounded px-2 text-slate-700 font-medium cursor-pointer shadow-xs"
-                    >
-                      <option value="all">-- Tất cả người chi --</option>
-                      {expenseSpenderNames.map((name) => (
-                        <option key={name} value={name}>{name}</option>
-                      ))}
-                    </CustomSelect>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1.5 md:gap-2 shrink-0 ml-auto flex-nowrap">
-                <div className="hidden md:block relative w-32 sm:w-40 md:w-44 lg:w-48 shrink-0">
-                  <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[14px]">search</span>
-                  <input
-                    type="text"
-                    placeholder="Tìm kiếm..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-8 pr-3 py-1 bg-slate-100 border border-slate-200 rounded text-xs focus:ring-1 focus:ring-primary focus:bg-white transition-all outline-none h-8"
-                  />
-                </div>
-
-                {(() => {
-                  const expenseActions = (
-                    <div className="hidden md:flex items-center gap-1.5 shrink-0">
-                      {/* Menu Xuất file */}
-                      <ImportExportDropdown
+            {/* 1. BỘ LỌC & CÔNG CỤ (PORTAL LÊN HEADER) */}
+            {(() => {
+              const filterToolbar = (
+                <StandardFilterToolbar
+                  searchQuery={searchQuery}
+                  onSearchChange={setSearchQuery}
+                  selectFilters={[
+                    {
+                      id: 'spender',
+                      label: 'Người PT/Chi',
+                      value: expenseFilterSpender,
+                      onChange: setExpenseFilterSpender,
+                      options: [
+                        { value: 'all', label: '-- Tất cả người chi --' },
+                        ...expenseSpenderNames.map((name) => ({ value: name, label: name })),
+                      ],
+                    },
+                    {
+                      id: 'creator',
+                      label: 'Người lập',
+                      value: expenseFilterCreator,
+                      onChange: setExpenseFilterCreator,
+                      options: [
+                        { value: 'all', label: 'Tất cả' },
+                        ...Array.from(new Set(currentProjExpenses.map((e: any) => (e.createdByName || e.creatorName || '').trim()).filter(Boolean))).map((name) => ({ value: name as string, label: name as string })),
+                      ],
+                    },
+                    {
+                      id: 'unit',
+                      label: 'ĐVT',
+                      value: expenseFilterUnit,
+                      onChange: setExpenseFilterUnit,
+                      options: [
+                        { value: 'all', label: 'Tất cả' },
+                        ...Array.from(new Set(currentProjExpenses.map((e) => (e.unit || '').trim()).filter(Boolean))).map((u) => ({ value: u, label: u })),
+                      ],
+                    },
+                    {
+                      id: 'status',
+                      label: 'Tình trạng',
+                      value: expenseFilterStatus,
+                      onChange: setExpenseFilterStatus,
+                      options: [
+                        { value: 'all', label: 'Tất cả' },
+                        ...Array.from(new Set(currentProjExpenses.map((e: any) => e.status || 'Đã duyệt'))).map((st) => ({ value: st as string, label: st as string })),
+                      ],
+                    },
+                  ]}
+                  dateRange={{
+                    label: 'Ngày chi',
+                    fromDate: expenseFilterDateFrom,
+                    toDate: expenseFilterDateTo,
+                    onFromChange: setExpenseFilterDateFrom,
+                    onToChange: setExpenseFilterDateTo,
+                  }}
+                  onResetFilters={() => {
+                    setSearchQuery('');
+                    setExpenseFilterDateFrom('');
+                    setExpenseFilterDateTo('');
+                    setExpenseFilterSpender('all');
+                    setExpenseFilterCreator('all');
+                    setExpenseFilterUnit('all');
+                    setExpenseFilterStatus('all');
+                  }}
+                />
+              );
+              const expenseActions = (
+                <div className="hidden md:flex items-center gap-1.5 shrink-0">
+                  {filterToolbar}
+                  {/* Menu Xuất file */}
+                  <ImportExportDropdown
                         onExportExcel={handleExportExcel}
                         onExportCsv={handleExportExcel}
                         onExportPdf={() => window.print()}
@@ -3038,8 +3063,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                     className="flex items-center justify-center gap-1 bg-primary text-white px-2.5 sm:px-3 h-8 rounded-lg text-xs font-bold hover:bg-primary-dark active:scale-95 transition-all shadow-xs whitespace-nowrap cursor-pointer shrink-0 no-drag-region electron-no-drag"
                     title="Thêm chi phí hoặc yêu cầu cấp quỹ"
                   >
-                    <span className="material-symbols-outlined text-[16px]">add</span>
-                    <span className="inline">Thêm</span>
+                    <span className="inline">Chức năng</span>
                     <span className="material-symbols-outlined text-[14px]">expand_more</span>
                   </button>
                   {showExpenseActionMenu && (
@@ -3099,9 +3123,12 @@ export const ProjectCostPlanPage: React.FC = () => {
             if (headerEl && isExpenseActive) {
               return createPortal(expenseActions, headerEl);
             }
-            return expenseActions;
+            return (
+              <div className="flex border-b border-slate-200 bg-slate-50 px-2 sm:px-3 md:px-5 py-2 gap-2 md:gap-3 sticky top-0 z-30 items-center justify-end text-xs text-slate-600 shadow-xs">
+                {expenseActions}
+              </div>
+            );
           })()}
-        </div>
 
           {/* MOBILE EXPENSE VIEW (Master Spec Redesign) */}
           <div className="md:hidden flex-1 overflow-hidden flex flex-col bg-slate-50">
@@ -3242,7 +3269,6 @@ export const ProjectCostPlanPage: React.FC = () => {
                 })
               )}
             </div>
-          </div>
           </div>
 
           {/* KHỐI TỔNG QUAN TỒN QUỸ & TỔNG CHI PHÍ (Desktop Only) */}

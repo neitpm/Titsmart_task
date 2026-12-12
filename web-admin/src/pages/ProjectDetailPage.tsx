@@ -41,7 +41,19 @@ export const ProjectDetailPage: React.FC = () => {
     return '';
   }, [location.pathname, location.search]);
 
-  const displaySubTitle = subTitle || costPlanSubTitle || inventorySubTitle;
+  const documentsSubTitle = useMemo(() => {
+    if (location.pathname.includes('/documents')) {
+      const sp = new URLSearchParams(location.search);
+      const tab = sp.get('tab');
+      if (tab === 'input') return 'Hồ sơ đầu vào';
+      if (tab === 'output') return 'Hồ sơ đầu ra';
+      if (tab === 'unclassified') return 'Chưa phân loại';
+      if (tab === 'overview') return 'Tổng quan hồ sơ';
+    }
+    return '';
+  }, [location.pathname, location.search]);
+
+  const displaySubTitle = subTitle || costPlanSubTitle || inventorySubTitle || documentsSubTitle;
 
   // Lazy keep-alive: Only mount heavy tab components after the user visits them for the first time in this project
   const [visitedTabs, setVisitedTabs] = useState<Set<string>>(() => {

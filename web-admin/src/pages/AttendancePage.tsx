@@ -1921,6 +1921,7 @@ export const AttendancePage: React.FC = () => {
           {mainTab === 'attendance' ? (
             attendanceSubTab === 'timesheet' ? (
               <div className="flex items-center gap-2">
+                <div id="payroll-filter-slot" className="hidden md:flex items-center gap-1.5 shrink-0" />
                 {canViewAll && (
                   <button
                     type="button"
@@ -1933,14 +1934,7 @@ export const AttendancePage: React.FC = () => {
                   </button>
                 )}
 
-                <button
-                  onClick={() => setShowCheckInModal(true)}
-                  className="flex items-center justify-center gap-1.5 px-2 sm:px-2.5 py-1 bg-primary hover:bg-blue-800 text-white font-bold text-xs rounded-lg shadow-sm transition-colors shrink-0 h-8 cursor-pointer active:scale-95"
-                  title="Chấm công"
-                >
-                  <span className="material-symbols-outlined text-[18px]">fingerprint</span>
-                  <span className="hidden sm:inline">Chấm công</span>
-                </button>
+                <div id="payroll-header-actions" className="flex items-center gap-1.5 shrink-0" />
               </div>
             ) : (
               <div className="flex items-center gap-2">
@@ -2131,14 +2125,7 @@ export const AttendancePage: React.FC = () => {
                   </button>
                 )}
 
-                <button
-                  onClick={() => setShowCheckInModal(true)}
-                  className="flex items-center justify-center gap-1.5 px-2 sm:px-2.5 py-1 bg-primary hover:bg-blue-800 text-white font-bold text-xs rounded-lg shadow-sm transition-colors shrink-0 h-8 cursor-pointer active:scale-95"
-                  title="Chấm công"
-                >
-                  <span className="material-symbols-outlined text-[18px]">fingerprint</span>
-                  <span className="hidden sm:inline">Chấm công</span>
-                </button>
+                <div id="payroll-header-actions" className="flex items-center gap-1.5 shrink-0" />
               </div>
             )
           ) : mainTab === 'leave' ? (
@@ -2634,6 +2621,7 @@ export const AttendancePage: React.FC = () => {
               className="flex-1 w-full"
             >
               <MonthlyPayrollTab
+                onCheckIn={() => setShowCheckInModal(true)}
                 logs={logs}
                 leaves={leaves}
                 adjustments={adjustments}
