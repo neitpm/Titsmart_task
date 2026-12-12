@@ -9,6 +9,10 @@ import { registerServiceWorker } from './services/systemNotificationService';
 // Tự động đăng ký Service Worker cho PWA (Hỗ trợ thông báo nền trên iOS & Web)
 registerServiceWorker();
 
+if (localStorage.getItem('titsmart_hide_scrollbars') === 'true') {
+  document.documentElement.classList.add('hide-all-scrollbars');
+}
+
 // Tắt toàn bộ console logs trên môi trường Production để bảo mật và giữ sạch console
 if (!import.meta.env.DEV) {
   console.log = () => {};

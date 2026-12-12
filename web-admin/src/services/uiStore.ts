@@ -89,7 +89,7 @@ export const useUIStore = create<UIStoreState>()(
       isApplyingBranding: false,
       tablePaginationMode: 'infinite',
       tablePageSize: 25,
-      appViewMode: 'grid',
+      appViewMode: 'table_detailed',
       enableTableColumnResize: false,
       tableColumnWidths: {},
       showTableHorizontalScrollbar: true,

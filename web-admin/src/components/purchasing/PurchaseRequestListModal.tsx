@@ -187,28 +187,32 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Danh sách Yêu cầu Mua hàng" size="2xl" icon="list_alt">
-      <div className="p-4 space-y-3">
-        {/* Header toolbar */}
-        <div className="flex items-center justify-between text-xs text-slate-500">
-          <span>Quy trình duyệt: Người lập ➔ Kiểm tra ➔ Lãnh đạo phê duyệt ➔ Đặt hàng</span>
-          <div className="flex items-center gap-2">
-            {onRefresh && (
-              <button
-                type="button"
-                onClick={onRefresh}
-                disabled={loading}
-                className="px-2.5 py-1 rounded border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold flex items-center gap-1 cursor-pointer"
-              >
-                <span className={`material-symbols-outlined text-[14px] ${loading ? 'animate-spin' : ''}`}>sync</span>
-                <span>Làm mới</span>
-              </button>
-            )}
-            <span className="font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-full">
-              {requests.length} yêu cầu
-            </span>
-          </div>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Danh sách Yêu cầu Mua hàng"
+      maxWidth="max-w-[95vw]"
+      icon="list_alt"
+      headerActions={
+        <div className="flex items-center gap-2 text-xs">
+          {onRefresh && (
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={loading}
+              className="px-2.5 py-1 rounded border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold flex items-center gap-1 cursor-pointer"
+            >
+              <span className={`material-symbols-outlined text-[14px] ${loading ? 'animate-spin' : ''}`}>sync</span>
+              <span>Làm mới</span>
+            </button>
+          )}
+          <span className="font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-full">
+            {requests.length} yêu cầu
+          </span>
         </div>
+      }
+    >
+      <div className="p-1.5 space-y-1.5">
 
         {/* Bảng danh sách yêu cầu */}
         <div className="border border-slate-200 rounded-xl overflow-x-auto max-h-[60vh] table-scrollbar custom-scrollbar">
@@ -217,7 +221,6 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
               <tr>
                 <th className="py-2 px-2.5 w-10 text-center">STT</th>
                 <th className="py-2 px-2.5 w-28">Mã đơn</th>
-                <th className="py-2 px-2.5 min-w-[120px]">Dự án</th>
                 <th className="py-2 px-2.5 min-w-[140px]">Vật tư đề xuất</th>
                 <th className="py-2 px-2.5 w-28">Người lập</th>
                 <th className="py-2 px-2.5 w-28">Cấp duyệt</th>
@@ -239,12 +242,18 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                   const totalItems = reqItems.length;
                   const receivedCount = reqItems.filter((it: any) => it.currentStatus === 'Đã có hàng').length;
                   const orderedCount = reqItems.filter((it: any) => it.currentStatus === 'Đang giao hàng').length;
+                  const orderingCount = reqItems.filter((it: any) => it.currentStatus === 'Đang đặt hàng').length;
+                  const waitingApproveCount = reqItems.filter((it: any) => it.currentStatus === 'Chờ duyệt').length;
                   const statusLabel =
                     totalItems > 1 && receivedCount > 0 && receivedCount < totalItems
                       ? `Đã có hàng (${receivedCount}/${totalItems})`
                       : totalItems > 1 && orderedCount > 0 && orderedCount < totalItems
                         ? `Đang giao hàng (${orderedCount}/${totalItems})`
-                        : cfg.label;
+                        : totalItems > 1 && orderingCount > 0 && orderingCount < totalItems
+                          ? `Đang đặt hàng (${orderingCount}/${totalItems})`
+                          : totalItems > 1 && waitingApproveCount > 0 && waitingApproveCount < totalItems
+                            ? `Chờ duyệt (${waitingApproveCount}/${totalItems})`
+                            : cfg.label;
                   const isProcessing = processingId === req.id;
                   const eligibleCheck = canCheck(req);
                   const eligibleApprove = canApprove(req);
@@ -265,9 +274,6 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                         >
                           {req.code}
                         </button>
-                      </td>
-                      <td className="py-2 px-2.5 font-semibold text-slate-800">
-                        {useRealtimeStore.getState().projects.find(p => p.code === req.projectCode || p.id === req.projectCode)?.name || req.projectName || req.projectCode}
                       </td>
                       <td className="py-2 px-2.5">
                         <div className="font-medium text-slate-800">

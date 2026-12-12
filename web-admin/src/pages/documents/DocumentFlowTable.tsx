@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { DocumentTrack } from '@/types';
+import { useRealtimeStore } from '../../services/realtimeStore';
 import {
   DocumentFlow,
   formatCurrency,
@@ -59,6 +60,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
   const [filterPartner, setFilterPartner] = useState('all');
   const [filterHasFiles, setFilterHasFiles] = useState<'all' | 'has_file' | 'no_file'>('all');
   const [filterCreator, setFilterCreator] = useState('all');
+  const [showFilterPopover, setShowFilterPopover] = useState(false);
   const [filePreviewDoc, setFilePreviewDoc] = useState<DocumentTrack | null>(null);
   const [activeFileIndex, setActiveFileIndex] = useState(0);
 
@@ -309,33 +311,88 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
   return (
     <div className="flex flex-col h-full w-full">
       {/* Toolbar chuẩn hóa theo phong cách toàn hệ thống */}
-      <StandardFilterToolbar
-        totalCount={filteredDocs.length}
-        totalCountLabel="hồ sơ"
-        searchQuery={searchTerm}
-        onSearchChange={setSearchTerm}
-        searchPlaceholder="Tìm mã, trích yếu, số HĐ, đối tác..."
-        onResetColumnWidths={resetWidths}
-        selectFilters={selectFilters}
-        dateRange={{
-          label: 'Ngày',
-          fromDate: filterDateFrom,
-          toDate: filterDateTo,
-          onFromChange: setFilterDateFrom,
-          onToChange: setFilterDateTo,
-        }}
-        onResetFilters={hasActiveFilter ? () => {
-          setSearchTerm('');
-          setFilterSubType('all');
-          setFilterStatus('all');
-          setFilterDueCategory('all');
-          setFilterDateFrom('');
-          setFilterDateTo('');
-          setFilterPartner('all');
-          setFilterHasFiles('all');
-          setFilterCreator('all');
-        } : undefined}
-      />
+      <div className="relative flex items-center bg-white border-b border-slate-200">
+        <div className="pl-3 shrink-0">
+          <button
+            type="button"
+            onClick={() => setShowFilterPopover((v) => !v)}
+            className={`h-8 px-2.5 rounded border text-xs font-semibold flex items-center gap-1.5 cursor-pointer ${
+              hasActiveFilter
+                ? 'border-[#002060] bg-blue-50 text-[#002060]'
+                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[15px]">tune</span>
+            <span>Lọc</span>
+            {hasActiveFilter && <span className="w-1.5 h-1.5 rounded-full bg-[#002060]" />}
+          </button>
+        </div>
+        <div className="flex-1 min-w-0">
+          <StandardFilterToolbar
+            totalCount={filteredDocs.length}
+            totalCountLabel="hồ sơ"
+            searchQuery={searchTerm}
+            onSearchChange={setSearchTerm}
+            searchPlaceholder="Tìm mã, trích yếu, số HĐ, đối tác..."
+            onResetColumnWidths={resetWidths}
+            onResetFilters={hasActiveFilter ? () => {
+              setSearchTerm('');
+              setFilterSubType('all');
+              setFilterStatus('all');
+              setFilterDueCategory('all');
+              setFilterDateFrom('');
+              setFilterDateTo('');
+              setFilterPartner('all');
+              setFilterHasFiles('all');
+              setFilterCreator('all');
+            } : undefined}
+          />
+        </div>
+      {showFilterPopover && (
+        <div className="absolute left-3 top-full mt-1 z-40 w-[520px] max-w-[95vw] bg-white border border-slate-200 rounded-md shadow-lg p-3 space-y-3 text-xs">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+            <span className="font-bold text-slate-800">Bộ lọc hồ sơ</span>
+            <button type="button" onClick={() => setShowFilterPopover(false)} className="text-slate-400 hover:text-slate-600 cursor-pointer">
+              <span className="material-symbols-outlined text-[16px]">close</span>
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5">
+            {selectFilters.map((f) => (
+              <div key={f.id}>
+                <label className="block font-semibold text-slate-600 mb-1">{f.label}</label>
+                <select
+                  value={f.value}
+                  onChange={(e) => f.onChange(e.target.value)}
+                  className="w-full h-8 px-2 border border-slate-300 rounded bg-white text-slate-700"
+                >
+                  {f.options.map((opt: any) => (
+                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                  ))}
+                </select>
+              </div>
+            ))}
+            <div>
+              <label className="block font-semibold text-slate-600 mb-1">Từ ngày</label>
+              <input
+                type="date"
+                value={filterDateFrom}
+                onChange={(e) => setFilterDateFrom(e.target.value)}
+                className="w-full h-8 px-2 border border-slate-300 rounded bg-white text-slate-700"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-600 mb-1">Đến ngày</label>
+              <input
+                type="date"
+                value={filterDateTo}
+                onChange={(e) => setFilterDateTo(e.target.value)}
+                className="w-full h-8 px-2 border border-slate-300 rounded bg-white text-slate-700"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+      </div>
 
       {/* 2. Bảng dữ liệu có thanh cuộn ngang có tay kéo và kéo giãn độ rộng cột */}
       <div className="bg-white flex-1 overflow-hidden flex flex-col">
@@ -637,7 +694,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                       {/* Dự án nếu ở cấp toàn công ty */}
                       {!isLockedProject && (
                         <td className="p-2.5 text-slate-600 font-medium">
-                          {doc.projectCode === 'COMPANY' ? '🏢 Công ty' : doc.projectCode || '-'}
+                          {doc.projectCode === 'COMPANY' ? '🏢 Công ty' : ((useRealtimeStore.getState().projects || []).find((p: any) => p.code === doc.projectCode || p.id === doc.projectCode)?.name || doc.projectCode || '-')}
                         </td>
                       )}
 

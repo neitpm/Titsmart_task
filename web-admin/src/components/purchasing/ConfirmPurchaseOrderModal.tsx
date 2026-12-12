@@ -237,17 +237,21 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
                           const isUp = uploadingItemId === item.id;
                           return (
                             <div className="flex items-center gap-1.5">
-                              <CustomSelect
+                              <input
+                                type="text"
+                                list="purchase-doc-type-list"
                                 value={doc.docType}
                                 onChange={(e) => setItemDocs(prev => ({ ...prev, [item.id]: { ...doc, docType: e.target.value } }))}
-                                className="border border-slate-300 rounded px-1.5 py-1 text-[11px] bg-white outline-none focus:ring-1 focus:ring-primary w-[105px]"
-                              >
-                                <option value="Đơn đặt hàng (PO)">PO</option>
-                                <option value="Báo giá NCC">Báo giá</option>
-                                <option value="Hợp đồng mua bán">Hợp đồng</option>
-                                <option value="Hóa đơn GTGT">Hóa đơn</option>
-                                <option value="Chứng chỉ CO/CQ/PCCC">CO/CQ/PCCC</option>
-                              </CustomSelect>
+                                placeholder="Loại hồ sơ..."
+                                className="border border-slate-300 rounded px-1.5 py-1 text-[11px] bg-white outline-none focus:ring-1 focus:ring-primary w-[115px]"
+                              />
+                              <datalist id="purchase-doc-type-list">
+                                <option value="Đơn đặt hàng (PO)" />
+                                <option value="Báo giá NCC" />
+                                <option value="Hợp đồng mua bán" />
+                                <option value="Hóa đơn GTGT" />
+                                <option value="Chứng chỉ CO/CQ/PCCC" />
+                              </datalist>
                               <label className="flex-1 flex items-center gap-1 px-2 py-1 border border-dashed border-slate-300 rounded bg-white hover:bg-blue-50/40 text-[11px] text-slate-700 cursor-pointer min-w-0">
                                 <span className="material-symbols-outlined text-[14px] text-primary shrink-0">upload_file</span>
                                 <span className="truncate">{isUp ? 'Đang tải...' : (doc.attachmentName || 'Chọn file')}</span>

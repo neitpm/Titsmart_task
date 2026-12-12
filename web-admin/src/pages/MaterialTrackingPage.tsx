@@ -134,6 +134,8 @@ export const MaterialTrackingPage: React.FC = () => {
   const [toastState, setToastState] = useState({ show: false, message: '', type: 'success' as 'success' | 'info' | 'warning' });
   const [loading, setLoading] = useState(false);
   const [isExportSlipOpen, setIsExportSlipOpen] = useState(false);
+  const [isExportSlipListOpen, setIsExportSlipListOpen] = useState(false);
+  const [viewingExportSlip, setViewingExportSlip] = useState<any | null>(null);
   const [openActionMenuId, setOpenActionMenuId] = useState<string | null>(null);
   const isSubmittingRef = useRef(false);
   const [loadingMessage, setLoadingMessage] = useState('');
@@ -1535,13 +1537,124 @@ export const MaterialTrackingPage: React.FC = () => {
 
   return (
     <div className="flex flex-col flex-1 h-full bg-slate-50 relative overflow-hidden">
+      {isExportSlipListOpen && (
+        <Modal
+          isOpen={isExportSlipListOpen}
+          onClose={() => setIsExportSlipListOpen(false)}
+          title="Danh sách Phiếu Xuất Kho"
+          size="xl"
+          icon="receipt_long"
+        >
+          <div className="p-3">
+            {(() => {
+              let slips: any[] = [];
+              try {
+                const raw = localStorage.getItem('titsmart_export_slips');
+                slips = raw ? JSON.parse(raw) : [];
+              } catch {}
+              if (projectId) {
+                const curProj = projects.find((p) => p.id === projectId || p.code === projectId);
+                slips = slips.filter((s) => !s.projectCode || s.projectCode === projectId || (curProj && s.projectCode === curProj.code));
+              }
+              if (slips.length === 0) {
+                return <div className="py-10 text-center text-xs text-slate-400 italic">Chưa có phiếu xuất kho nào được lưu.</div>;
+              }
+              return (
+                <div className="border border-slate-200 rounded overflow-hidden">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
+                      <tr>
+                        <th className="py-2 px-2.5 w-10 text-center">STT</th>
+                        <th className="py-2 px-2.5">Số phiếu</th>
+                        <th className="py-2 px-2.5">Ngày xuất</th>
+                        <th className="py-2 px-2.5">Dự án</th>
+                        <th className="py-2 px-2.5">Người nhận</th>
+                        <th className="py-2 px-2.5 text-center">Số mục</th>
+                        <th className="py-2 px-2.5 text-center">Chữ ký</th>
+                        <th className="py-2 px-2.5 w-14 text-center">Xóa</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {slips.map((s, idx) => (
+                        <tr
+                          key={s.slipNo || idx}
+                          onClick={() => {
+                            setIsExportSlipListOpen(false);
+                            setViewingExportSlip(s);
+                            setIsExportSlipOpen(true);
+                          }}
+                          className="hover:bg-blue-50/40 cursor-pointer"
+                        >
+                          <td className="py-2 px-2.5 text-center text-slate-400">{idx + 1}</td>
+                          <td className="py-2 px-2.5 font-mono font-bold text-[#002060]">{s.slipNo}</td>
+                          <td className="py-2 px-2.5 text-slate-600">{s.exportDate ? new Date(s.exportDate).toLocaleDateString('vi-VN') : '-'}</td>
+                          <td className="py-2 px-2.5 text-slate-700 font-medium">{s.projectName || s.projectCode || 'Kho Tổng'}</td>
+                          <td className="py-2 px-2.5 text-slate-700">{s.receiverName || '-'}</td>
+                          <td className="py-2 px-2.5 text-center font-bold">{(s.goodsItems?.length || 0) + (s.equipmentItems?.length || 0)}</td>
+                          <td className="py-2 px-2.5 text-center">
+                            {s.receiverSignature && s.keeperSignature ? (
+                              <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">Đã ký đủ</span>
+                            ) : (
+                              <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">Chờ ký</span>
+                            )}
+                          </td>
+                          <td className="py-2 px-2.5 text-center" onClick={(e) => e.stopPropagation()}>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const companyId = (useRealtimeStore.getState() as any)?.currentUser?.companyId || (useRealtimeStore.getState() as any)?.currentCompanyId || '00000000-0000-0000-0000-000000000001';
+                                for (const item of [...(s.goodsItems || []), ...(s.equipmentItems || [])]) {
+                                  if (item.materialId && Number(item.quantity) > 0) {
+                                    await useRealtimeStore.getState().addInventoryTransaction({
+                                      materialId: item.materialId,
+                                      materialCode: item.code,
+                                      materialName: item.name,
+                                      type: 'IMPORT',
+                                      quantity: Number(item.quantity),
+                                      unit: item.unit || 'Cái',
+                                      date: new Date().toISOString().split('T')[0],
+                                      companyId,
+                                      sourceOrProject: `Hoàn kho do xóa phiếu ${s.slipNo}`,
+                                      notes: `Hoàn trả tồn kho khi xóa phiếu xuất [${s.slipNo}]`,
+                                    } as any);
+                                  }
+                                }
+                                try {
+                                  const raw = localStorage.getItem('titsmart_export_slips');
+                                  const all = raw ? JSON.parse(raw) : [];
+                                  localStorage.setItem('titsmart_export_slips', JSON.stringify(all.filter((x: any) => x.slipNo !== s.slipNo)));
+                                } catch {}
+                                await fetchMaterials(projectId);
+                                setIsExportSlipListOpen(false);
+                                setTimeout(() => setIsExportSlipListOpen(true), 50);
+                              }}
+                              title="Xóa phiếu & hoàn trả tồn kho"
+                              className="p-1 rounded text-rose-600 hover:bg-rose-50 cursor-pointer"
+                            >
+                              <span className="material-symbols-outlined text-[15px]">delete</span>
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              );
+            })()}
+          </div>
+        </Modal>
+      )}
       {isExportSlipOpen && (
         <ExportSlipModal
           isOpen={isExportSlipOpen}
-          onClose={() => setIsExportSlipOpen(false)}
+          onClose={() => {
+            setIsExportSlipOpen(false);
+            setViewingExportSlip(null);
+          }}
           materials={materials}
           projects={projects}
           currentProjectCode={projectCodeFilter}
+          initialSlip={viewingExportSlip}
           onSubmitExport={async (payload) => {
             const companyId = (useRealtimeStore.getState() as any)?.currentUser?.companyId || (useRealtimeStore.getState() as any)?.currentCompanyId || '00000000-0000-0000-0000-000000000001';
             for (const item of payload.goodsItems) {
@@ -1555,6 +1668,8 @@ export const MaterialTrackingPage: React.FC = () => {
                   unit: item.unit || 'Cái',
                   date: payload.exportDate,
                   companyId,
+                  sourceOrProject: payload.projectName || payload.projectCode || '',
+                  receiverName: payload.receiverName || '',
                   notes: `[${payload.slipNo}] Người nhận: ${payload.receiverName} | S/N: ${item.serialNumber || '-'} | ${item.note || payload.reason}`,
                 } as any);
               }
@@ -1600,15 +1715,28 @@ export const MaterialTrackingPage: React.FC = () => {
               </button>
             )}
             {String(activeTab).toLowerCase() === 'export' && (
-              <button
-                type="button"
-                onClick={() => setIsExportSlipOpen(true)}
-                className="mr-12 px-3 py-1.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
-                title="Lập & In Phiếu Xuất Kho (PXK-NB)"
-              >
-                <span className="material-symbols-outlined text-[16px]">output</span>
-                Xuất kho
-              </button>
+              <div className="mr-12 flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setIsExportSlipListOpen(true)}
+                  className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+                >
+                  <span className="material-symbols-outlined text-[16px]">receipt_long</span>
+                  Danh sách phiếu xuất
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setViewingExportSlip(null);
+                    setIsExportSlipOpen(true);
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+                  title="Lập & In Phiếu Xuất Kho (PXK-NB)"
+                >
+                  <span className="material-symbols-outlined text-[16px]">output</span>
+                  Xuất kho
+                </button>
+              </div>
             )}
           </header>
 

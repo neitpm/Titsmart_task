@@ -965,3 +965,19 @@ html body *,
 .overflow-x-auto {
   scrollbar-width: auto !important;
 }
+
+/* Hide all scrollbars when user enables the setting in Giao diện */
+html.hide-all-scrollbars,
+html.hide-all-scrollbars * {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+html.hide-all-scrollbars *::-webkit-scrollbar,
+html.hide-all-scrollbars *::-webkit-scrollbar:horizontal {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+html.hide-all-scrollbars main {
+  background-color: #ffffff !important;
+}

@@ -344,6 +344,7 @@ export const SettingsPage: React.FC = () => {
     setTablePaginationMode,
     setTablePageSize,
   } = useUIStore();
+  const [hideScrollbars, setHideScrollbars] = useState(() => localStorage.getItem('titsmart_hide_scrollbars') === 'true');
 
   const [inputCompanyName, setInputCompanyName] = useState(companyName || 'TITSMART');
   const [inputCompanySlogan, setInputCompanySlogan] = useState(companySlogan || 'Project Manager');
@@ -1900,7 +1901,41 @@ export const SettingsPage: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Row 2: Chế độ hiển thị danh sách & phân trang */}
+                  {/* Row 1.5: Ẩn thanh cuộn */}
+                  <div className="flex items-center justify-between p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <div className="flex items-center gap-3">
+                      <span className="material-symbols-outlined text-xl text-slate-600">linear_scale</span>
+                      <div>
+                        <span className="text-xs font-bold text-slate-800 block">Ẩn thanh cuộn (Scrollbar)</span>
+                        <span className="text-[11px] text-slate-500">
+                          {hideScrollbars
+                            ? 'Đang ẩn: Giấu các thanh cuộn ngang/dọc để giao diện gọn hơn (vẫn cuộn được bằng chuột).'
+                            : 'Đang hiện: Hiển thị thanh cuộn mặc định của hệ thống.'}
+                        </span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={hideScrollbars}
+                      onClick={() => {
+                        const next = !hideScrollbars;
+                        setHideScrollbars(next);
+                        localStorage.setItem('titsmart_hide_scrollbars', String(next));
+                        document.documentElement.classList.toggle('hide-all-scrollbars', next);
+                        triggerToast(next ? 'Đã ẩn thanh cuộn' : 'Đã hiện lại thanh cuộn', 'success');
+                      }}
+                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                        hideScrollbars ? 'bg-[#002060]' : 'bg-slate-300'
+                      }`}
+                    >
+                      <span
+                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
+                          hideScrollbars ? 'translate-x-5' : 'translate-x-0'
+                        }`}
+                      />
+                    </button>
+                  </div>
                   <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3">

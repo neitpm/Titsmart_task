@@ -112,8 +112,8 @@ export const PersonnelOverviewModal: React.FC<PersonnelOverviewModalProps> = ({
       if (tx.receiverId && tx.receiverId === person.id) return true;
       const recName = String(tx.receiverName || '').trim().toLowerCase();
       const notes = String(tx.notes || '').trim().toLowerCase();
-      if (personName && (recName === personName || recName.includes(personName) || personName.includes(recName))) return true;
-      if (personName && notes.includes(personName)) return true;
+      if (recName && personName && (recName === personName || recName.includes(personName) || personName.includes(recName))) return true;
+      if (!recName && personName && notes.includes(`người nhận: ${personName}`)) return true;
       return false;
     });
   }, [inventoryTransactions, person, personName]);

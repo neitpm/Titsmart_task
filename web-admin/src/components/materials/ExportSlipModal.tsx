@@ -5,6 +5,7 @@ import { jsPDF } from 'jspdf';
 import { Modal } from '../common/Modal';
 import { CustomSelect } from '../common/CustomSelect';
 import { useRealtimeStore } from '../../services/realtimeStore';
+import { pushToUsers } from '../../services/notificationDispatchService';
 import { Material, Project } from '../../types';
 
 export interface ExportSlipItem {
@@ -12,6 +13,7 @@ export interface ExportSlipItem {
   materialId?: string;
   code: string;
   name: string;
+  specs?: string;
   unit: string;
   quantity: number;
   serialNumber: string;
@@ -24,6 +26,7 @@ interface ExportSlipModalProps {
   materials: Material[];
   projects: Project[];
   currentProjectCode?: string | null;
+  initialSlip?: any | null;
   onSubmitExport?: (payload: {
     slipNo: string;
     exportDate: string;
@@ -54,23 +57,34 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
   materials,
   projects,
   currentProjectCode,
+  initialSlip,
   onSubmitExport,
 }) => {
   const today = new Date().toISOString().split('T')[0];
-  const [slipNo] = useState(() => `PXK-NB/${new Date().getFullYear()}/${String(Math.floor(100 + Math.random() * 900))}`);
+  const [slipNo] = useState(() => initialSlip?.slipNo || `PXK-NB/${new Date().getFullYear()}/${String(Math.floor(100 + Math.random() * 900))}`);
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [alertMessage, setAlertMessage] = useState<string | null>(null);
-  const [exportDate, setExportDate] = useState(today);
-  const [receiverName, setReceiverName] = useState('');
-  const [receiverRole, setReceiverRole] = useState('');
-  const [selectedProjCode, setSelectedProjCode] = useState(currentProjectCode || '');
-  const [reason, setReason] = useState('Xuất vật tư, hàng hóa, thiết bị phục vụ thi công dự án');
-  const [location, setLocation] = useState('');
+  const [receiverSignature, setReceiverSignature] = useState<string>(initialSlip?.receiverSignature || '');
+  const [keeperSignature, setKeeperSignature] = useState<string>(initialSlip?.keeperSignature || '');
+  const [signingRole, setSigningRole] = useState<'receiver' | 'keeper' | null>(null);
+  const sigCanvasRef = React.useRef<HTMLCanvasElement | null>(null);
+  const isDrawingRef = React.useRef(false);
+  const [exportDate, setExportDate] = useState(initialSlip?.exportDate || today);
+  const [receiverName, setReceiverName] = useState(initialSlip?.receiverName || '');
+  const [receiverRole, setReceiverRole] = useState(initialSlip?.receiverRole || '');
+  const [selectedProjCode, setSelectedProjCode] = useState(initialSlip?.projectCode || currentProjectCode || '');
+  const [reason, setReason] = useState(initialSlip?.reason || 'Xuất vật tư, hàng hóa, thiết bị phục vụ thi công dự án');
+  const [location, setLocation] = useState(initialSlip?.location || '');
 
-  const [goodsItems, setGoodsItems] = useState<ExportSlipItem[]>([createEmptyRow()]);
-  const [equipmentItems, setEquipmentItems] = useState<ExportSlipItem[]>([createEmptyRow()]);
-  const [mode, setMode] = useState<'edit' | 'preview'>('edit');
+  const [goodsItems, setGoodsItems] = useState<ExportSlipItem[]>(
+    initialSlip?.goodsItems?.length ? initialSlip.goodsItems : [createEmptyRow()]
+  );
+  const [equipmentItems, setEquipmentItems] = useState<ExportSlipItem[]>(
+    initialSlip?.equipmentItems?.length ? initialSlip.equipmentItems : [createEmptyRow()]
+  );
+  const [mode, setMode] = useState<'edit' | 'preview'>(initialSlip ? 'preview' : 'edit');
   const [submitting, setSubmitting] = useState(false);
+  const [hasSubmittedExport, setHasSubmittedExport] = useState(Boolean(initialSlip));
 
   const engineers = useRealtimeStore((s) => s.engineers);
   const selectedProj = useMemo(
@@ -125,7 +139,17 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
       setAlertMessage('Vui lòng nhập ít nhất 1 mục Hàng hóa hoặc Máy móc, thiết bị!');
       return;
     }
-    if (onSubmitExport) {
+    setMode('preview');
+  };
+
+  const handleSaveSlip = async () => {
+    const validGoods = goodsItems.filter((i) => i.name.trim() && i.quantity > 0);
+    const validEquip = equipmentItems.filter((i) => i.name.trim() && i.quantity > 0);
+    if (validGoods.length === 0 && validEquip.length === 0) {
+      setAlertMessage('Vui lòng nhập ít nhất 1 mục Hàng hóa hoặc Máy móc, thiết bị!');
+      return;
+    }
+    if (onSubmitExport && !hasSubmittedExport) {
       setSubmitting(true);
       try {
         await onSubmitExport({
@@ -140,6 +164,19 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
           goodsItems: validGoods,
           equipmentItems: validEquip,
         });
+        setHasSubmittedExport(true);
+        const recEng = engineers.find((x) => x.name === receiverName.trim());
+        if (recEng) {
+          const targets = [recEng.id, recEng.name].filter(Boolean) as string[];
+          const msg = `Bạn có phiếu xuất kho [${slipNo}] (${validGoods.length + validEquip.length} mục) cần xác nhận nhận hàng.`;
+          useRealtimeStore.getState().addNotification({
+            title: `Phiếu xuất kho [${slipNo}]`,
+            message: msg,
+            type: `export_slip:::${recEng.id || ''}:::${recEng.name || ''}`,
+            link: '/materials',
+          } as any);
+          pushToUsers(targets, `Phiếu xuất kho [${slipNo}]`, msg, { slipNo });
+        }
       } catch (err: any) {
         setAlertMessage(err?.message || 'Có lỗi xảy ra khi xác nhận xuất kho!');
         return;
@@ -147,7 +184,28 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
         setSubmitting(false);
       }
     }
-    setMode('preview');
+    try {
+      const raw = localStorage.getItem('titsmart_export_slips');
+      const list = raw ? JSON.parse(raw) : [];
+      const slipRecord = {
+        slipNo,
+        exportDate,
+        receiverName: receiverName.trim(),
+        receiverRole: receiverRole.trim(),
+        projectCode: selectedProj?.code || selectedProjCode || '',
+        projectName: selectedProj?.name || '',
+        reason: reason.trim(),
+        location: location.trim(),
+        goodsItems: validGoods,
+        equipmentItems: validEquip,
+        receiverSignature,
+        keeperSignature,
+        createdAt: initialSlip?.createdAt || new Date().toISOString(),
+      };
+      const nextList = [slipRecord, ...list.filter((s: any) => s.slipNo !== slipNo)];
+      localStorage.setItem('titsmart_export_slips', JSON.stringify(nextList.slice(0, 100)));
+    } catch {}
+    onClose();
   };
 
   const dateObj = exportDate ? new Date(exportDate) : new Date();
@@ -411,7 +469,13 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
               <label className="block font-bold text-slate-700 mb-1">Dự án / Công trình</label>
               <CustomSelect
                 value={selectedProjCode}
-                onChange={(e) => setSelectedProjCode(e.target.value)}
+                onChange={(e) => {
+                  const code = e.target.value;
+                  setSelectedProjCode(code);
+                  const proj = projects.find((p) => p.code === code || p.id === code);
+                  const projLoc = proj?.location || (proj as any)?.address || (proj as any)?.siteAddress || '';
+                  if (projLoc) setLocation(projLoc);
+                }}
                 searchable
                 className="w-full border border-slate-300 rounded px-2.5 py-1.5 bg-white outline-none focus:ring-1 focus:ring-primary"
               >
@@ -462,6 +526,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                   <tr>
                     <th className="py-1.5 px-2 w-8 text-center">STT</th>
                     <th className="py-1.5 px-2 min-w-[200px]">Chọn vật tư / Nội dung</th>
+                    <th className="py-1.5 px-2 w-32">Mô tả / Quy cách</th>
                     <th className="py-1.5 px-2 w-28">Mã vật tư</th>
                     <th className="py-1.5 px-2 w-16 text-center">ĐVT</th>
                     <th className="py-1.5 px-2 w-20 text-right">Số lượng</th>
@@ -719,6 +784,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                 <tr className="bg-[#1b365d] text-white text-center font-bold">
                   <th className="border border-slate-400 py-1.5 px-1.5 w-10 whitespace-nowrap">STT</th>
                   <th className="border border-slate-400 py-1.5 px-2">Nội dung hàng hóa / thiết bị</th>
+                  <th className="border border-slate-400 py-1.5 px-2 w-28 whitespace-nowrap">Quy cách</th>
                   <th className="border border-slate-400 py-1.5 px-2 w-36 whitespace-nowrap">Mã vật tư</th>
                   <th className="border border-slate-400 py-1.5 px-1.5 w-12 whitespace-nowrap">ĐVT</th>
                   <th className="border border-slate-400 py-1.5 px-1.5 w-16 whitespace-nowrap">Số lượng</th>
@@ -766,12 +832,55 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
               <div>
                 <div className="font-bold">Người nhận hàng</div>
                 <div className="italic text-slate-500">(Ký, họ tên)</div>
-                <div className="h-14" />
+                {receiverSignature ? (
+                  <div className="my-1 flex flex-col items-center">
+                    <img src={receiverSignature} alt="Chữ ký người nhận" className="h-14 object-contain" />
+                    <button
+                      type="button"
+                      onClick={() => setSigningRole('receiver')}
+                      className="text-[10px] text-blue-600 hover:underline print:hidden cursor-pointer"
+                    >
+                      Ký lại
+                    </button>
+                  </div>
+                ) : (
+                  <div className="h-14 flex items-center justify-center">
+                    <button
+                      type="button"
+                      onClick={() => setSigningRole('receiver')}
+                      className="px-2.5 py-1 rounded border border-dashed border-blue-300 bg-blue-50/50 text-[#002060] text-[10px] font-semibold hover:bg-blue-50 print:hidden cursor-pointer"
+                    >
+                      + Ký tên
+                    </button>
+                  </div>
+                )}
               </div>
               <div>
                 <div className="italic text-slate-600 mb-1">Ngày {dayStr} tháng {monthStr} năm {yearStr}</div>
                 <div className="font-bold">Thủ kho</div>
                 <div className="italic text-slate-500">(Ký, họ tên)</div>
+                {keeperSignature ? (
+                  <div className="my-1 flex flex-col items-center">
+                    <img src={keeperSignature} alt="Chữ ký thủ kho" className="h-14 object-contain" />
+                    <button
+                      type="button"
+                      onClick={() => setSigningRole('keeper')}
+                      className="text-[10px] text-blue-600 hover:underline print:hidden cursor-pointer"
+                    >
+                      Ký lại
+                    </button>
+                  </div>
+                ) : (
+                  <div className="h-14 flex items-center justify-center">
+                    <button
+                      type="button"
+                      onClick={() => setSigningRole('keeper')}
+                      className="px-2.5 py-1 rounded border border-dashed border-blue-300 bg-blue-50/50 text-[#002060] text-[10px] font-semibold hover:bg-blue-50 print:hidden cursor-pointer"
+                    >
+                      + Ký tên
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -790,12 +899,24 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                 onClick={() => setShowExportMenu((prev) => !prev)}
                 className="px-4 py-1.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[15px]">download</span>
-                Xuất file
+                <span className="material-symbols-outlined text-[15px]">save</span>
+                Lưu
                 <span className="material-symbols-outlined text-[15px]">expand_more</span>
               </button>
               {showExportMenu && (
                 <div className="absolute right-0 bottom-full mb-1.5 w-40 bg-white border border-slate-200 rounded-lg shadow-lg py-1 z-50">
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => {
+                      setShowExportMenu(false);
+                      void handleSaveSlip();
+                    }}
+                    className="w-full px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    <span className="material-symbols-outlined text-[15px] text-blue-600">save</span>
+                    Lưu phiếu
+                  </button>
                   <button
                     type="button"
                     onClick={() => {
@@ -823,6 +944,106 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {signingRole && (
+        <Modal
+          isOpen={true}
+          onClose={() => setSigningRole(null)}
+          title={signingRole === 'receiver' ? 'Ký xác nhận - Người nhận hàng' : 'Ký xác nhận - Thủ kho'}
+          maxWidth="max-w-md"
+        >
+          <div className="p-4 space-y-3">
+            <div className="text-xs text-slate-500">Dùng chuột hoặc ngón tay vẽ chữ ký vào khung bên dưới:</div>
+            <canvas
+              ref={sigCanvasRef}
+              width={380}
+              height={160}
+              className="w-full h-40 border border-dashed border-slate-300 rounded bg-white cursor-crosshair touch-none"
+              onPointerDown={(e) => {
+                const canvas = sigCanvasRef.current;
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return;
+                const rect = canvas.getBoundingClientRect();
+                const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+                const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+                ctx.strokeStyle = '#002060';
+                ctx.lineWidth = 2.2;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                isDrawingRef.current = true;
+              }}
+              onPointerMove={(e) => {
+                if (!isDrawingRef.current) return;
+                const canvas = sigCanvasRef.current;
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return;
+                const rect = canvas.getBoundingClientRect();
+                const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+                const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+                ctx.lineTo(x, y);
+                ctx.stroke();
+              }}
+              onPointerUp={() => { isDrawingRef.current = false; }}
+              onPointerLeave={() => { isDrawingRef.current = false; }}
+            />
+            <div className="flex justify-between items-center pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => {
+                  const canvas = sigCanvasRef.current;
+                  const ctx = canvas?.getContext('2d');
+                  if (canvas && ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }}
+                className="px-3 py-1.5 rounded border border-slate-300 text-slate-600 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+              >
+                Vẽ lại
+              </button>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSigningRole(null)}
+                  className="px-3 py-1.5 rounded border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const canvas = sigCanvasRef.current;
+                    if (!canvas) return;
+                    const dataUrl = canvas.toDataURL('image/png');
+                    if (signingRole === 'receiver') {
+                      setReceiverSignature(dataUrl);
+                    } else {
+                      setKeeperSignature(dataUrl);
+                      const recEng = engineers.find((x) => x.name === receiverName.trim());
+                      if (recEng) {
+                        const targets = [recEng.id, recEng.name].filter(Boolean) as string[];
+                        const msg = `Thủ kho đã ký phiếu xuất kho [${slipNo}]. Mời ${recEng.name} kiểm tra và ký xác nhận nhận hàng.`;
+                        useRealtimeStore.getState().addNotification({
+                          title: `Thủ kho đã ký phiếu xuất kho [${slipNo}]`,
+                          message: msg,
+                          type: `export_slip:::${recEng.id || ''}:::${recEng.name || ''}`,
+                          senderName: 'Thủ kho',
+                          link: '/materials',
+                        } as any);
+                        pushToUsers(targets, `Thủ kho đã ký phiếu xuất kho [${slipNo}]`, msg, { slipNo });
+                      }
+                    }
+                    setSigningRole(null);
+                  }}
+                  className="px-4 py-1.5 rounded bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold cursor-pointer"
+                >
+                  Xác nhận ký
+                </button>
+              </div>
+            </div>
+          </div>
+        </Modal>
       )}
 
       {alertMessage && (
