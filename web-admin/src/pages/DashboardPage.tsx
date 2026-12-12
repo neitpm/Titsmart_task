@@ -1333,7 +1333,7 @@ export const DashboardPage: React.FC = () => {
               </div>
 
               {showModule1 && (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-0 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 border-b border-slate-200">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-0 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
                 {/* 1.1 Đường cong S-Curve */}
                 <ChartBox title="Đường cong tiến độ S-Curve (Kế hoạch vs Thực tế luỹ kế %)">
                   <ResponsiveContainer width="100%" height="100%" debounce={100}>
@@ -1623,7 +1623,7 @@ export const DashboardPage: React.FC = () => {
             </div>
 
             {/* ======================================================== */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-0 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 border-b border-slate-200">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-0 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
               
               {/* QUẢN LÝ HỒ SƠ (Chưa phân loại, Đầu vào, Đầu ra) */}
               <div className="bg-white border-b border-slate-200 rounded-none p-0 space-y-0">
@@ -1667,7 +1667,7 @@ export const DashboardPage: React.FC = () => {
 
               {/* TỔNG KHO VẬT TƯ (Tồn kho, Nhập kho, Xuất kho, Cấp phát tài sản) */}
               <div className="bg-white border-b border-slate-200 rounded-none p-0 space-y-0">
-                <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2">
+                <div className="flex items-center justify-between px-3 py-2">
                   <div className="flex items-center gap-2">
                     <span className="flex h-6 w-6 items-center justify-center rounded-md bg-amber-50 text-amber-600">
                       <span className="material-symbols-outlined text-base">warehouse</span>
