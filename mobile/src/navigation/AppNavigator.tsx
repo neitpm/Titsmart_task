@@ -14,23 +14,16 @@ import { OfficeCostsScreen } from '../screens/OfficeCostsScreen';
 import { ActivityLogScreen } from '../screens/ActivityLogScreen';
 import { AccountScreen } from '../screens/AccountScreen';
 import { useAuthStore } from '../services/authStore';
+import { getIconFromMaterialName, TAB_ICONS } from '../utils/iconMapping';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
 const TabIcon = ({ name, color }: { name: string; color: string }) => {
-  const icons: Record<string, string> = {
-    dashboard: '📊',
-    projects: '📡',
-    tasks: '📋',
-    field: '📷',
-    materials: '📦',
-    officeCosts: '💼',
-    personnel: '👥',
-    activityLog: '📜',
-    account: '👤',
-  };
-  return <Text style={{ color, fontSize: 18 }}>{icons[name] || '📌'}</Text>;
+  // Lấy Material Design icon name từ tab name
+  const materialIconName = TAB_ICONS[name] || 'dashboard';
+  const icon = getIconFromMaterialName(materialIconName);
+  return <Text style={{ color, fontSize: 18 }}>{icon}</Text>;
 };
 
 const MainTabs = () => {
@@ -38,18 +31,7 @@ const MainTabs = () => {
     <Tab.Navigator
       screenOptions={({ route }) => ({
         tabBarIcon: ({ color }) => {
-          let iconName = 'dashboard';
-          if (route.name === 'Dashboard') iconName = 'dashboard';
-          else if (route.name === 'Projects') iconName = 'projects';
-          else if (route.name === 'Tasks') iconName = 'tasks';
-          else if (route.name === 'Field') iconName = 'field';
-          else if (route.name === 'Materials') iconName = 'materials';
-          else if (route.name === 'OfficeCosts') iconName = 'officeCosts';
-          else if (route.name === 'Personnel') iconName = 'personnel';
-          else if (route.name === 'ActivityLog') iconName = 'activityLog';
-          else if (route.name === 'Account') iconName = 'account';
-          
-          return <TabIcon name={iconName} color={color} />;
+          return <TabIcon name={route.name} color={color} />;
         },
         tabBarActiveTintColor: '#00236f',
         tabBarInactiveTintColor: '#94a3b8',

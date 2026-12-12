@@ -1733,9 +1733,9 @@ export const PersonnelPage: React.FC = () => {
       </div>
       )}
 
-      <Modal size='xl' isOpen={isFormOpen} onClose={closeForm} title={editingPersonId ? 'Chỉnh sửa nhân sự' : 'Thêm nhân sự'}>
+      <Modal size={showPermissionsSection ? 'xl' : 'lg'} isOpen={isFormOpen} onClose={closeForm} title={editingPersonId ? 'Chỉnh sửa nhân sự' : 'Thêm nhân sự'}>
         <form onSubmit={async (e) => { e.preventDefault(); if (loading || isSubmittingRef.current) return; isSubmittingRef.current = true; setLoading(true); try { await handleSavePerson(e); } finally { isSubmittingRef.current = false; setLoading(false); } }} className="p-1">
-<div className="flex flex-col lg:flex-row gap-4">
+<div className={showPermissionsSection ? 'flex flex-col lg:flex-row gap-4' : 'flex flex-col gap-3'}>
 <div className={showPermissionsSection ? 'lg:w-[40%] space-y-3' : 'w-full space-y-3'}>
           <div className="mb-1 text-[11px] font-extrabold uppercase tracking-wide text-slate-400">Thông tin cá nhân</div>
           <div className="flex items-center gap-3 rounded border border-slate-200 bg-slate-50 p-3">

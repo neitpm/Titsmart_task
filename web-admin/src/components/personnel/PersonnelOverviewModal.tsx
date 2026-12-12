@@ -228,7 +228,7 @@ export const PersonnelOverviewModal: React.FC<PersonnelOverviewModalProps> = ({
           </div>
 
           {/* Navigation Tabs */}
-          <div className="flex items-center gap-1 mt-4 pt-3 border-t border-slate-100 overflow-x-auto custom-scrollbar">
+          <div className="flex items-center gap-4 mt-3 pt-1 border-t border-slate-100 overflow-x-auto no-scrollbar">
             {[
               { id: 'overview', label: 'Tổng quan', icon: 'dashboard' },
               { id: 'projects', label: `Dự án (${assignedProjects.length})`, icon: 'folder' },
@@ -240,10 +240,10 @@ export const PersonnelOverviewModal: React.FC<PersonnelOverviewModalProps> = ({
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`px-3 py-1.5 rounded-md text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer border ${
+                className={`py-2 text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer border-b-2 ${
                   activeTab === tab.id
-                    ? 'bg-primary text-white border-primary shadow-xs'
-                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                    ? 'border-[#002060] text-[#002060]'
+                    : 'border-transparent text-slate-500 hover:text-slate-800'
                 }`}
               >
                 <span className="material-symbols-outlined text-[15px]">{tab.icon}</span>
@@ -254,7 +254,7 @@ export const PersonnelOverviewModal: React.FC<PersonnelOverviewModalProps> = ({
         </div>
 
         {/* Modal Body Content */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5 custom-scrollbar bg-slate-50 space-y-4">
+        <div className={`flex-1 overflow-y-auto custom-scrollbar bg-white ${activeTab === 'overview' ? 'p-3 space-y-3' : 'p-0'}`}>
           
           {/* TAB 1: TỔNG QUAN HỒ SƠ */}
           {activeTab === 'overview' && (

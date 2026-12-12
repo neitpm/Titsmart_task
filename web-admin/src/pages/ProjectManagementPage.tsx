@@ -179,6 +179,7 @@ export const ProjectManagementPage: React.FC = () => {
   }, [searchParams]);
 
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [showFilterPopover, setShowFilterPopover] = useState(false);
   const [filterDateFrom, setFilterDateFrom] = useState('');
   const [filterDateTo, setFilterDateTo] = useState('');
   const [isMobileFilterSheetOpen, setIsMobileFilterSheetOpen] = useState(false);
@@ -1535,88 +1536,135 @@ export const ProjectManagementPage: React.FC = () => {
       )}
 
       {/* DESKTOP FILTER TOOLBAR */}
-      <section className="hidden md:flex border-b border-slate-200 bg-white px-3 py-2 items-center justify-between gap-2 relative z-10 shrink-0 flex-wrap pr-14 sm:pr-16">
+      <section className="hidden md:flex border-b border-slate-200 bg-white px-3 py-2 items-center justify-between gap-2 relative z-40 shrink-0 flex-wrap pr-14 sm:pr-16">
         <div className="flex items-center gap-1.5 min-w-0 shrink-0">
           <span className="page-title text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0">
             Tất cả dự án
           </span>
-          <span className="material-symbols-outlined text-slate-400 text-[13px] shrink-0 select-none">
-            arrow_forward_ios
-          </span>
-          <h1 className="text-sm md:text-base font-bold text-slate-700 shrink-0">
-            {statusFilter === 'active' ? 'Đang triển khai' : statusFilter === 'completed' ? 'Hoàn thành' : 'Tất cả'}
-            <span className="ml-1.5 text-xs font-bold text-slate-500">
-              ({statusFilter === 'active' ? counts.active : statusFilter === 'completed' ? counts.completed : counts.all})
-            </span>
-          </h1>
+          {(statusFilter === 'active' || statusFilter === 'completed') && (
+            <>
+              <span className="material-symbols-outlined text-slate-400 text-[13px] shrink-0 select-none">
+                arrow_forward_ios
+              </span>
+              <h1 className="text-sm md:text-base font-bold text-slate-700 shrink-0">
+                {statusFilter === 'active' ? 'Đang triển khai' : 'Hoàn thành'}
+              </h1>
+            </>
+          )}
         </div>
-        {/* Nhóm bộ lọc: Phân loại + Ưu tiên + Ngày */}
-        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap min-w-0 w-full sm:w-auto">
+        {/* Nhóm bộ lọc: Gộp vào nút Lọc (nằm bên phải trước ô tìm kiếm) */}
+        <div className="relative flex items-center gap-2 shrink-0 sm:ml-auto">
+          {(() => {
+            const activeCount = [
+              categoryFilter !== 'all' ? categoryFilter : '',
+              priorityFilter !== 'all' ? priorityFilter : '',
+              filterDateFrom,
+              filterDateTo,
+            ].filter(Boolean).length;
+            return (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setShowFilterPopover((prev) => !prev)}
+                  className={`h-[34px] px-2.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                    activeCount > 0 || showFilterPopover
+                      ? 'bg-blue-50 text-[#002060]'
+                      : 'bg-transparent text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[16px]">tune</span>
+                  Lọc
+                  {activeCount > 0 && (
+                    <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[10px] font-bold">
+                      {activeCount}
+                    </span>
+                  )}
+                </button>
 
-          {/* Bộ lọc phân loại dự án */}
-          <CustomSelect
-            value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            className="h-[34px] flex-1 sm:flex-none min-w-[125px] sm:max-w-[180px] rounded-lg border border-slate-200 bg-white px-2 text-xs font-bold text-slate-700 shadow-2xs outline-none focus:border-primary shrink-0"
-            title="Lọc theo phân loại dự án"
-          >
-            <option value="all">-- Phân loại: Tất cả --</option>
-            {availableCategories.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
-              </option>
-            ))}
-          </CustomSelect>
+                {showFilterPopover && (
+                  <div className="fixed inset-0 z-40" onClick={() => setShowFilterPopover(false)} />
+                )}
 
-          {/* Bộ lọc mức độ ưu tiên (Cấp bậc) */}
-          <CustomSelect
-            value={priorityFilter}
-            onChange={(e) => setPriorityFilter(e.target.value as any)}
-            className="h-[34px] flex-1 sm:flex-none min-w-[125px] sm:max-w-[165px] rounded-lg border border-slate-200 bg-white px-2 text-xs font-bold text-slate-700 shadow-2xs outline-none focus:border-primary shrink-0"
-            title="Lọc theo mức độ ưu tiên dự án"
-          >
-            <option value="all">-- Ưu tiên: Tất cả --</option>
-            <option value="urgent">Cấp 1 - Trọng điểm</option>
-            <option value="high">Cấp 2 - Ưu tiên cao</option>
-            <option value="normal">Cấp 3 - Tiêu chuẩn</option>
-            <option value="low">Cấp 4 - Ưu tiên thấp</option>
-          </CustomSelect>
+                {showFilterPopover && (
+                  <div className="absolute right-0 top-full mt-1.5 w-[310px] bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-[100] space-y-3">
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                      <span className="text-xs font-extrabold text-slate-800">Bộ lọc dự án</span>
+                      {activeCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCategoryFilter('all');
+                            setPriorityFilter('all');
+                            setFilterDateFrom('');
+                            setFilterDateTo('');
+                          }}
+                          className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                        >
+                          Xóa bộ lọc
+                        </button>
+                      )}
+                    </div>
 
-          {/* Bộ lọc dải ngày (Từ ngày ... Đến ngày ...) */}
-          <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-lg px-2 py-0.5 h-[34px] shadow-2xs text-xs shrink-0 max-w-full overflow-x-auto">
-            <span className="text-slate-400 font-medium whitespace-nowrap text-[11px] ml-0.5">Từ</span>
-            <input
-              type="date"
-              value={filterDateFrom}
-              onChange={e => setFilterDateFrom(e.target.value)}
-              className="bg-transparent border-none outline-none text-xs w-[96px] text-slate-700 cursor-pointer font-medium"
-            />
-            <span className="text-slate-300">|</span>
-            <span className="text-slate-400 font-medium whitespace-nowrap text-[11px]">Đến</span>
-            <input
-              type="date"
-              value={filterDateTo}
-              onChange={e => setFilterDateTo(e.target.value)}
-              className="bg-transparent border-none outline-none text-xs w-[96px] text-slate-700 cursor-pointer font-medium"
-            />
-            {(filterDateFrom || filterDateTo) && (
-              <button
-                type="button"
-                onClick={() => {
-                  setFilterDateFrom('');
-                  setFilterDateTo('');
-                }}
-                className="text-slate-400 hover:text-slate-600 p-0.5 ml-0.5 rounded cursor-pointer"
-                title="Xóa bộ lọc ngày"
-              >
-                <span className="material-symbols-outlined text-[13px]">close</span>
-              </button>
-            )}
-          </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-500 mb-1">Phân loại</label>
+                      <CustomSelect
+                        value={categoryFilter}
+                        onChange={(e) => setCategoryFilter(e.target.value)}
+                        className="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-700"
+                      >
+                        <option value="all">-- Phân loại: Tất cả --</option>
+                        {availableCategories.map((cat) => (
+                          <option key={cat} value={cat}>
+                            {cat}
+                          </option>
+                        ))}
+                      </CustomSelect>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-500 mb-1">Mức độ ưu tiên</label>
+                      <CustomSelect
+                        value={priorityFilter}
+                        onChange={(e) => setPriorityFilter(e.target.value as any)}
+                        className="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-700"
+                      >
+                        <option value="all">-- Ưu tiên: Tất cả --</option>
+                        <option value="urgent">Cấp 1 - Trọng điểm</option>
+                        <option value="high">Cấp 2 - Ưu tiên cao</option>
+                        <option value="normal">Cấp 3 - Tiêu chuẩn</option>
+                        <option value="low">Cấp 4 - Ưu tiên thấp</option>
+                      </CustomSelect>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-500 mb-1">Khoảng ngày</label>
+                      <div className="flex items-center gap-1.5 border border-slate-200 rounded-lg px-2 h-8 bg-white">
+                        <span className="text-slate-400 text-[11px]">Từ</span>
+                        <input
+                          type="date"
+                          value={filterDateFrom}
+                          onChange={(e) => setFilterDateFrom(e.target.value)}
+                          className="bg-transparent border-none outline-none text-xs flex-1 text-slate-700 cursor-pointer"
+                        />
+                        <span className="text-slate-300">|</span>
+                        <span className="text-slate-400 text-[11px]">Đến</span>
+                        <input
+                          type="date"
+                          value={filterDateTo}
+                          onChange={(e) => setFilterDateTo(e.target.value)}
+                          className="bg-transparent border-none outline-none text-xs flex-1 text-slate-700 cursor-pointer"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </>
+            );
+          })()}
         </div>
 
         {/* Nhóm thao tác: Ô tìm kiếm + Nút Tạo dự án mới */}
-        <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto sm:ml-auto">
+        <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
           <div className="relative flex-1 sm:w-48 md:w-60 flex items-center min-w-0">
             <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-base">search</span>
             <input
@@ -2244,12 +2292,30 @@ export const ProjectManagementPage: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => setQuickPriorityMenuProjectId(quickPriorityMenuProjectId === project.id ? null : project.id)}
-                                  className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-extrabold border transition-all hover:scale-105 active:scale-95 cursor-pointer ${prioInfo.badgeClass}`}
+                                  className={`inline-flex items-center gap-1.5 rounded px-2 py-1 text-xs font-semibold hover:bg-slate-100 transition-colors cursor-pointer ${
+                                    project.priority === 'urgent'
+                                      ? 'text-rose-600'
+                                      : project.priority === 'high'
+                                      ? 'text-amber-600'
+                                      : project.priority === 'low'
+                                      ? 'text-slate-400'
+                                      : 'text-slate-700'
+                                  }`}
                                   title="Nhấn để đổi cấp bậc ưu tiên"
                                 >
-                                  <span className="material-symbols-outlined text-[12px]">{prioInfo.icon}</span>
+                                  <span
+                                    className={`w-2 h-2 rounded-full shrink-0 ${
+                                      project.priority === 'urgent'
+                                        ? 'bg-rose-500'
+                                        : project.priority === 'high'
+                                        ? 'bg-amber-500'
+                                        : project.priority === 'low'
+                                        ? 'bg-slate-300'
+                                        : 'bg-blue-500'
+                                    }`}
+                                  />
                                   <span>{prioInfo.shortLabel}</span>
-                                  <span className="material-symbols-outlined text-[10px] opacity-70">arrow_drop_down</span>
+                                  <span className="material-symbols-outlined text-[14px] text-slate-400">expand_more</span>
                                 </button>
                                 {quickPriorityMenuProjectId === project.id && (
                                   <div
@@ -2485,12 +2551,30 @@ export const ProjectManagementPage: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => setQuickPriorityMenuProjectId(quickPriorityMenuProjectId === project.id ? null : project.id)}
-                                  className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-extrabold border transition-all hover:scale-105 active:scale-95 cursor-pointer ${prioInfo.badgeClass}`}
+                                  className={`inline-flex items-center gap-1.5 rounded px-2 py-1 text-xs font-semibold hover:bg-slate-100 transition-colors cursor-pointer ${
+                                    project.priority === 'urgent'
+                                      ? 'text-rose-600'
+                                      : project.priority === 'high'
+                                      ? 'text-amber-600'
+                                      : project.priority === 'low'
+                                      ? 'text-slate-400'
+                                      : 'text-slate-700'
+                                  }`}
                                   title="Nhấn để đổi cấp bậc ưu tiên"
                                 >
-                                  <span className="material-symbols-outlined text-[12px]">{prioInfo.icon}</span>
+                                  <span
+                                    className={`w-2 h-2 rounded-full shrink-0 ${
+                                      project.priority === 'urgent'
+                                        ? 'bg-rose-500'
+                                        : project.priority === 'high'
+                                        ? 'bg-amber-500'
+                                        : project.priority === 'low'
+                                        ? 'bg-slate-300'
+                                        : 'bg-blue-500'
+                                    }`}
+                                  />
                                   <span>{prioInfo.shortLabel}</span>
-                                  <span className="material-symbols-outlined text-[10px] opacity-70">arrow_drop_down</span>
+                                  <span className="material-symbols-outlined text-[14px] text-slate-400">expand_more</span>
                                 </button>
                                 {quickPriorityMenuProjectId === project.id && (
                                   <div

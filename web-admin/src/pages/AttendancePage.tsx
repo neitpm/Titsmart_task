@@ -173,6 +173,14 @@ export const AttendancePage: React.FC = () => {
   const [overviewDateFrom, setOverviewDateFrom] = useState('');
   const [overviewDateTo, setOverviewDateTo] = useState('');
   const [filterDateFrom, setFilterDateFrom] = useState('');
+  const [showLogsFilterPopover, setShowLogsFilterPopover] = useState(false);
+  const [showLeaveFilterPopover, setShowLeaveFilterPopover] = useState(false);
+  const [showAdjFilterPopover, setShowAdjFilterPopover] = useState(false);
+  const [filterAdjStatus, setFilterAdjStatus] = useState('all');
+  const [filterLeaveStatus, setFilterLeaveStatus] = useState('all');
+  const [filterLeaveType, setFilterLeaveType] = useState('all');
+  const [filterLogType, setFilterLogType] = useState('all');
+  const [filterLogProject, setFilterLogProject] = useState('all');
   const [filterDateTo, setFilterDateTo] = useState('');
   const [filterUser, setFilterUser] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -756,8 +764,17 @@ export const AttendancePage: React.FC = () => {
         return true;
       });
     }
+    if (canViewAll && filterUser) {
+      list = list.filter((l: any) => (l.userName || l.employeeName || '').toLowerCase().includes(filterUser.toLowerCase()));
+    }
+    if (filterLeaveType !== 'all') {
+      list = list.filter((l: any) => String(l.type || '').toLowerCase() === filterLeaveType);
+    }
+    if (filterLeaveStatus !== 'all') {
+      list = list.filter((l: any) => String(l.status || '').toLowerCase() === filterLeaveStatus);
+    }
     return list;
-  }, [leaves, tab, user, leaveSearchQuery, leaveFilterDateFrom, leaveFilterDateTo, canViewAll]);
+  }, [leaves, tab, user, leaveSearchQuery, leaveFilterDateFrom, leaveFilterDateTo, filterUser, filterLeaveType, filterLeaveStatus, canViewAll]);
 
   // Tính toán hạn mức phép năm và bù trừ linh hoạt theo tháng cho nhân viên được chọn hoặc cá nhân
   const targetLeaveUserId = React.useMemo(() => {
@@ -801,6 +818,12 @@ export const AttendancePage: React.FC = () => {
     if (adjTypeFilter) {
       list = list.filter(a => a.adjustmentType === adjTypeFilter);
     }
+    if (canViewAll && filterUser) {
+      list = list.filter((a: any) => (a.userName || a.employeeName || '').toLowerCase().includes(filterUser.toLowerCase()));
+    }
+    if (filterAdjStatus !== 'all') {
+      list = list.filter((a: any) => String(a.status || '').toLowerCase() === filterAdjStatus);
+    }
     if (adjSearchQuery.trim()) {
       const q = adjSearchQuery.toLowerCase().trim();
       list = list.filter(a => {
@@ -823,7 +846,7 @@ export const AttendancePage: React.FC = () => {
       });
     }
     return list;
-  }, [adjustments, tab, user, adjSearchQuery, adjFilterDateFrom, adjFilterDateTo, adjTypeFilter, canViewAll]);
+  }, [adjustments, tab, user, adjSearchQuery, adjFilterDateFrom, adjFilterDateTo, adjTypeFilter, filterUser, filterAdjStatus, canViewAll]);
 
   const applyGpsCoordinates = (lat: number, lng: number) => {
     // Ưu tiên đối chiếu với dự án Văn phòng (OFFICE) hoặc dự án đầu tiên có tọa độ
@@ -1698,6 +1721,13 @@ export const AttendancePage: React.FC = () => {
         if (filterDateFrom && logDate < filterDateFrom) return false;
         if (filterDateTo && logDate > filterDateTo) return false;
       }
+      if (filterLogType !== 'all') {
+        const modeLabel = (l as any).workMode === 'daily' ? 'Theo ngày' : 'Theo giờ';
+        if (modeLabel !== filterLogType) return false;
+      }
+      if (filterLogProject !== 'all') {
+        if ((l.projectName || l.projectCode || '') !== filterLogProject) return false;
+      }
       if (filterUser) {
         const selectedEng = engineers.find(e => String(e.id) === String(filterUser) || String((e as any).username) === String(filterUser));
         const targetIds = new Set([
@@ -1735,7 +1765,7 @@ export const AttendancePage: React.FC = () => {
       }
       return true;
     });
-  }, [logs, tab, user, filterDateFrom, filterDateTo, filterUser, searchQuery, canViewAll, engineers]);
+  }, [logs, tab, user, filterDateFrom, filterDateTo, filterUser, filterLogType, filterLogProject, searchQuery, canViewAll, engineers]);
 
   const todayStr = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
 
@@ -1841,6 +1871,40 @@ export const AttendancePage: React.FC = () => {
 
           {/* Desktop-only Right controls (My/All switcher + Action Button) pushed to far right */}
           <div className="flex items-center gap-1.5 lg:gap-2 shrink-0 ml-auto">
+          {mainTab === 'overview' && (
+            <div className="hidden md:flex items-center gap-2">
+              <span className="text-[11px] font-bold text-slate-500 uppercase">Ngày:</span>
+              <div className="flex items-center bg-white border border-slate-200 rounded px-2 py-1 gap-1.5 text-xs">
+                <span className="text-slate-400">Từ</span>
+                <input
+                  type="date"
+                  value={overviewDateFrom}
+                  onChange={(e) => setOverviewDateFrom(e.target.value)}
+                  className="text-xs text-slate-700 outline-none bg-transparent"
+                />
+                <span className="text-slate-300">|</span>
+                <span className="text-slate-400">Đến</span>
+                <input
+                  type="date"
+                  value={overviewDateTo}
+                  onChange={(e) => setOverviewDateTo(e.target.value)}
+                  className="text-xs text-slate-700 outline-none bg-transparent"
+                />
+              </div>
+              {(overviewDateFrom || overviewDateTo) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOverviewDateFrom('');
+                    setOverviewDateTo('');
+                  }}
+                  className="text-xs text-rose-600 hover:underline font-medium cursor-pointer"
+                >
+                  Xóa lọc
+                </button>
+              )}
+            </div>
+          )}
           {canViewAll && (mainTab !== 'attendance' || attendanceSubTab === 'logs') && (
             <div className="inline-flex items-center gap-0.5 bg-slate-100 rounded-lg p-0.5 border border-slate-200 text-xs shrink-0">
               <button
@@ -1880,35 +1944,132 @@ export const AttendancePage: React.FC = () => {
               </div>
             ) : (
               <div className="flex items-center gap-2">
-                {/* Desktop Date Filter for Attendance */}
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <div className="flex items-center gap-1.5 border border-slate-200 rounded-lg px-1.5 py-0.5 bg-slate-50 shadow-xs h-8">
-                    <span className="text-slate-400 font-medium whitespace-nowrap text-[11px] ml-0.5">Từ</span>
-                    <input
-                      type="date"
-                      value={filterDateFrom}
-                      onChange={e => setFilterDateFrom(e.target.value)}
-                      className="bg-transparent border-none outline-none text-xs w-[88px] text-slate-700 cursor-pointer"
-                    />
-                    <span className="text-slate-300">|</span>
-                    <span className="text-slate-400 font-medium whitespace-nowrap text-[11px]">Đến</span>
-                    <input
-                      type="date"
-                      value={filterDateTo}
-                      onChange={e => setFilterDateTo(e.target.value)}
-                      className="bg-transparent border-none outline-none text-xs w-[88px] text-slate-700 cursor-pointer"
-                    />
-                    {(filterDateFrom || filterDateTo) && (
-                      <button
-                        type="button"
-                        onClick={() => { setFilterDateFrom(''); setFilterDateTo(''); }}
-                        className="text-slate-400 hover:text-slate-600 px-0.5 text-xs font-bold"
-                        title="Xóa lọc ngày"
-                      >
-                        ✕
-                      </button>
-                    )}
-                  </div>
+                {/* Desktop Date Filter for Attendance (Gộp vào nút Lọc) */}
+                <div className="relative shrink-0">
+                  {(() => {
+                    const activeCount = [
+                      filterUser,
+                      filterLogType !== 'all' ? filterLogType : '',
+                      filterLogProject !== 'all' ? filterLogProject : '',
+                      filterDateFrom,
+                      filterDateTo,
+                    ].filter(Boolean).length;
+                    const uniqueLogProjects = Array.from(new Set(logs.map((l) => l.projectName || l.projectCode).filter(Boolean))) as string[];
+                    return (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setShowLogsFilterPopover((prev) => !prev)}
+                          className={`h-8 px-2.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                            activeCount > 0 || showLogsFilterPopover
+                              ? 'bg-blue-50 text-[#002060]'
+                              : 'bg-transparent text-slate-600 hover:bg-slate-100'
+                          }`}
+                        >
+                          <span className="material-symbols-outlined text-[16px]">tune</span>
+                          <span>Lọc</span>
+                          {activeCount > 0 && (
+                            <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[10px] font-bold">
+                              {activeCount}
+                            </span>
+                          )}
+                        </button>
+
+                        {showLogsFilterPopover && (
+                          <div className="fixed inset-0 z-40" onClick={() => setShowLogsFilterPopover(false)} />
+                        )}
+
+                        {showLogsFilterPopover && (
+                          <div className="absolute right-0 top-full mt-1.5 w-[330px] bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-[100] space-y-3">
+                            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                              <span className="text-xs font-extrabold text-slate-800">Bộ lọc nhật ký</span>
+                              {activeCount > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setFilterUser('');
+                                    setFilterLogType('all');
+                                    setFilterLogProject('all');
+                                    setFilterDateFrom('');
+                                    setFilterDateTo('');
+                                  }}
+                                  className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                                >
+                                  Xóa bộ lọc
+                                </button>
+                              )}
+                            </div>
+
+                            {canViewAll && (
+                              <div>
+                                <label className="block text-[11px] font-bold text-slate-500 mb-1">Nhân viên</label>
+                                <CustomSelect
+                                  value={filterUser}
+                                  onChange={(e) => setFilterUser(e.target.value)}
+                                  searchable={true}
+                                  className="w-full h-8 text-xs font-semibold bg-white border-slate-200"
+                                >
+                                  <option value="">Tất cả nhân viên</option>
+                                  {engineers.map((eng) => (
+                                    <option key={eng.id} value={eng.name}>{eng.name}</option>
+                                  ))}
+                                </CustomSelect>
+                              </div>
+                            )}
+
+                            <div>
+                              <label className="block text-[11px] font-bold text-slate-500 mb-1">Hình thức / Ca</label>
+                              <CustomSelect
+                                value={filterLogType}
+                                onChange={(e) => setFilterLogType(e.target.value)}
+                                className="w-full h-8 text-xs font-semibold bg-white border-slate-200"
+                              >
+                                <option value="all">Tất cả hình thức</option>
+                                <option value="Theo giờ">Theo giờ</option>
+                                <option value="Theo ngày">Theo ngày</option>
+                              </CustomSelect>
+                            </div>
+
+                            <div>
+                              <label className="block text-[11px] font-bold text-slate-500 mb-1">Dự án</label>
+                              <CustomSelect
+                                value={filterLogProject}
+                                onChange={(e) => setFilterLogProject(e.target.value)}
+                                searchable={true}
+                                className="w-full h-8 text-xs font-semibold bg-white border-slate-200"
+                              >
+                                <option value="all">Tất cả dự án</option>
+                                {uniqueLogProjects.map((pName) => (
+                                  <option key={pName} value={pName}>{pName}</option>
+                                ))}
+                              </CustomSelect>
+                            </div>
+
+                            <div>
+                              <label className="block text-[11px] font-bold text-slate-500 mb-1">Khoảng ngày</label>
+                              <div className="flex items-center gap-1 border border-slate-200 rounded-lg px-2 h-8 bg-white">
+                                <span className="text-slate-400 text-[11px] shrink-0">Từ</span>
+                                <input
+                                  type="date"
+                                  value={filterDateFrom}
+                                  onChange={(e) => setFilterDateFrom(e.target.value)}
+                                  className="bg-transparent border-none outline-none text-[11px] w-[112px] text-slate-700 cursor-pointer"
+                                />
+                                <span className="text-slate-300">|</span>
+                                <span className="text-slate-400 text-[11px] shrink-0">Đến</span>
+                                <input
+                                  type="date"
+                                  value={filterDateTo}
+                                  onChange={(e) => setFilterDateTo(e.target.value)}
+                                  className="bg-transparent border-none outline-none text-[11px] w-[112px] text-slate-700 cursor-pointer"
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()}
                 </div>
 
                 {/* User filter if viewing all */}
@@ -1982,35 +2143,132 @@ export const AttendancePage: React.FC = () => {
             )
           ) : mainTab === 'leave' ? (
             <div className="flex items-center gap-2">
-              {/* Desktop Date Filter for Leave */}
-              <div className="flex items-center gap-1.5 shrink-0">
-                <div className="flex items-center gap-1.5 border border-slate-200 rounded-lg px-1.5 py-0.5 bg-slate-50 shadow-xs h-8">
-                  <span className="text-slate-400 font-medium whitespace-nowrap text-[11px] ml-0.5">Từ</span>
-                  <input
-                    type="date"
-                    value={leaveFilterDateFrom}
-                    onChange={e => setLeaveFilterDateFrom(e.target.value)}
-                    className="bg-transparent border-none outline-none text-xs w-[88px] text-slate-700 cursor-pointer"
-                  />
-                  <span className="text-slate-300">|</span>
-                  <span className="text-slate-400 font-medium whitespace-nowrap text-[11px]">Đến</span>
-                  <input
-                    type="date"
-                    value={leaveFilterDateTo}
-                    onChange={e => setLeaveFilterDateTo(e.target.value)}
-                    className="bg-transparent border-none outline-none text-xs w-[88px] text-slate-700 cursor-pointer"
-                  />
-                  {(leaveFilterDateFrom || leaveFilterDateTo) && (
-                    <button
-                      type="button"
-                      onClick={() => { setLeaveFilterDateFrom(''); setLeaveFilterDateTo(''); }}
-                      className="text-slate-400 hover:text-slate-600 px-0.5 text-xs font-bold"
-                      title="Xóa lọc ngày"
-                    >
-                      ✕
-                    </button>
-                  )}
-                </div>
+              {/* Desktop Date Filter for Leave (Gộp vào nút Lọc) */}
+              <div className="relative shrink-0">
+                {(() => {
+                  const activeCount = [
+                    canViewAll && filterUser ? filterUser : '',
+                    filterLeaveType !== 'all' ? filterLeaveType : '',
+                    filterLeaveStatus !== 'all' ? filterLeaveStatus : '',
+                    leaveFilterDateFrom,
+                    leaveFilterDateTo,
+                  ].filter(Boolean).length;
+                  return (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setShowLeaveFilterPopover((prev) => !prev)}
+                        className={`h-8 px-2.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                          activeCount > 0 || showLeaveFilterPopover
+                            ? 'bg-blue-50 text-[#002060]'
+                            : 'bg-transparent text-slate-600 hover:bg-slate-100'
+                        }`}
+                      >
+                        <span className="material-symbols-outlined text-[16px]">tune</span>
+                        <span>Lọc</span>
+                        {activeCount > 0 && (
+                          <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[10px] font-bold">
+                            {activeCount}
+                          </span>
+                        )}
+                      </button>
+
+                      {showLeaveFilterPopover && (
+                        <div className="fixed inset-0 z-40" onClick={() => setShowLeaveFilterPopover(false)} />
+                      )}
+
+                      {showLeaveFilterPopover && (
+                        <div className="absolute right-0 top-full mt-1.5 w-[330px] bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-[100] space-y-3">
+                          <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                            <span className="text-xs font-extrabold text-slate-800">Bộ lọc xin nghỉ</span>
+                            {activeCount > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (canViewAll) setFilterUser('');
+                                  setFilterLeaveType('all');
+                                  setFilterLeaveStatus('all');
+                                  setLeaveFilterDateFrom('');
+                                  setLeaveFilterDateTo('');
+                                }}
+                                className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                              >
+                                Xóa bộ lọc
+                              </button>
+                            )}
+                          </div>
+
+                          {canViewAll && (
+                            <div>
+                              <label className="block text-[11px] font-bold text-slate-500 mb-1">Nhân viên</label>
+                              <CustomSelect
+                                value={filterUser}
+                                onChange={(e) => setFilterUser(e.target.value)}
+                                searchable={true}
+                                className="w-full h-8 text-xs font-semibold bg-white border-slate-200"
+                              >
+                                <option value="">Tất cả nhân viên</option>
+                                {engineers.map((eng) => (
+                                  <option key={eng.id} value={eng.name}>{eng.name}</option>
+                                ))}
+                              </CustomSelect>
+                            </div>
+                          )}
+
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-500 mb-1">Loại nghỉ</label>
+                            <CustomSelect
+                              value={filterLeaveType}
+                              onChange={(e) => setFilterLeaveType(e.target.value)}
+                              className="w-full h-8 text-xs font-semibold bg-white border-slate-200"
+                            >
+                              <option value="all">Tất cả loại nghỉ</option>
+                              <option value="annual">Nghỉ phép năm</option>
+                              <option value="sick">Nghỉ ốm</option>
+                              <option value="unpaid">Nghỉ không lương</option>
+                              <option value="other">Khác</option>
+                            </CustomSelect>
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-500 mb-1">Trạng thái</label>
+                            <CustomSelect
+                              value={filterLeaveStatus}
+                              onChange={(e) => setFilterLeaveStatus(e.target.value)}
+                              className="w-full h-8 text-xs font-semibold bg-white border-slate-200"
+                            >
+                              <option value="all">Tất cả trạng thái</option>
+                              <option value="pending">Chờ duyệt</option>
+                              <option value="approved">Đã duyệt</option>
+                              <option value="rejected">Từ chối</option>
+                            </CustomSelect>
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-500 mb-1">Khoảng ngày</label>
+                            <div className="flex items-center gap-1 border border-slate-200 rounded-lg px-2 h-8 bg-white">
+                              <span className="text-slate-400 text-[11px] shrink-0">Từ</span>
+                              <input
+                                type="date"
+                                value={leaveFilterDateFrom}
+                                onChange={(e) => setLeaveFilterDateFrom(e.target.value)}
+                                className="bg-transparent border-none outline-none text-[11px] w-[112px] text-slate-700 cursor-pointer"
+                              />
+                              <span className="text-slate-300">|</span>
+                              <span className="text-slate-400 text-[11px] shrink-0">Đến</span>
+                              <input
+                                type="date"
+                                value={leaveFilterDateTo}
+                                onChange={(e) => setLeaveFilterDateTo(e.target.value)}
+                                className="bg-transparent border-none outline-none text-[11px] w-[112px] text-slate-700 cursor-pointer"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
               </div>
 
               {/* Desktop Search for Leave */}
@@ -2056,36 +2314,130 @@ export const AttendancePage: React.FC = () => {
             <div className="flex items-center gap-1.5 lg:gap-2">
               {/* Desktop Filter Bar for Adjustment Tab */}
               <div className="flex items-center gap-1.5 lg:gap-2">
-                <CustomSelect
-                  value={adjTypeFilter}
-                  onChange={e => setAdjTypeFilter(e.target.value)}
-                  className="px-2 py-1 border border-slate-200 rounded-lg text-xs bg-slate-50 outline-none w-24 md:w-28 lg:w-32 h-8"
-                >
-                  <option value="">Tất cả loại bù</option>
-                  <option value="Bù vào ca">Bù vào ca</option>
-                  <option value="Bù ra ca">Bù ra ca</option>
-                  <option value="Bù cả ngày">Bù cả ngày</option>
-                </CustomSelect>
+                <div className="relative shrink-0">
+                  {(() => {
+                    const activeCount = [
+                      canViewAll && filterUser ? filterUser : '',
+                      adjTypeFilter,
+                      filterAdjStatus !== 'all' ? filterAdjStatus : '',
+                      adjFilterDateFrom,
+                      adjFilterDateTo,
+                    ].filter(Boolean).length;
+                    return (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setShowAdjFilterPopover((prev) => !prev)}
+                          className={`h-8 px-2.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                            activeCount > 0 || showAdjFilterPopover
+                              ? 'bg-blue-50 text-[#002060]'
+                              : 'bg-transparent text-slate-600 hover:bg-slate-100'
+                          }`}
+                        >
+                          <span className="material-symbols-outlined text-[16px]">tune</span>
+                          <span>Lọc</span>
+                          {activeCount > 0 && (
+                            <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[10px] font-bold">
+                              {activeCount}
+                            </span>
+                          )}
+                        </button>
 
-                <div className="hidden lg:flex items-center gap-1 border border-slate-200 rounded-lg px-1.5 py-0.5 bg-slate-50 shadow-xs h-8">
-                  <span className="text-slate-400 font-medium whitespace-nowrap text-[11px] ml-0.5">Từ</span>
-                  <input
-                    type="date"
-                    value={adjFilterDateFrom}
-                    onChange={e => setAdjFilterDateFrom(e.target.value)}
-                    className="bg-transparent border-none outline-none text-xs w-[78px] xl:w-[88px] text-slate-700 cursor-pointer"
-                  />
-                  <span className="text-slate-300">|</span>
-                  <span className="text-slate-400 font-medium whitespace-nowrap text-[11px]">Đến</span>
-                  <input
-                    type="date"
-                    value={adjFilterDateTo}
-                    onChange={e => setAdjFilterDateTo(e.target.value)}
-                    className="bg-transparent border-none outline-none text-xs w-[78px] xl:w-[88px] text-slate-700 cursor-pointer"
-                  />
-                  {(adjFilterDateFrom || adjFilterDateTo) && (
-                    <button type="button" onClick={() => { setAdjFilterDateFrom(''); setAdjFilterDateTo(''); }} className="text-slate-400 hover:text-slate-600 px-0.5 text-xs font-bold" title="Xóa lọc ngày">✕</button>
-                  )}
+                        {showAdjFilterPopover && (
+                          <div className="fixed inset-0 z-40" onClick={() => setShowAdjFilterPopover(false)} />
+                        )}
+
+                        {showAdjFilterPopover && (
+                          <div className="absolute right-0 top-full mt-1.5 w-[330px] bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-[100] space-y-3">
+                            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                              <span className="text-xs font-extrabold text-slate-800">Bộ lọc bù công</span>
+                              {activeCount > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (canViewAll) setFilterUser('');
+                                    setAdjTypeFilter('');
+                                    setFilterAdjStatus('all');
+                                    setAdjFilterDateFrom('');
+                                    setAdjFilterDateTo('');
+                                  }}
+                                  className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                                >
+                                  Xóa bộ lọc
+                                </button>
+                              )}
+                            </div>
+
+                            {canViewAll && (
+                              <div>
+                                <label className="block text-[11px] font-bold text-slate-500 mb-1">Nhân viên</label>
+                                <CustomSelect
+                                  value={filterUser}
+                                  onChange={(e) => setFilterUser(e.target.value)}
+                                  searchable={true}
+                                  className="w-full h-8 text-xs font-semibold bg-white border-slate-200"
+                                >
+                                  <option value="">Tất cả nhân viên</option>
+                                  {engineers.map((eng) => (
+                                    <option key={eng.id} value={eng.name}>{eng.name}</option>
+                                  ))}
+                                </CustomSelect>
+                              </div>
+                            )}
+
+                            <div>
+                              <label className="block text-[11px] font-bold text-slate-500 mb-1">Loại bù</label>
+                              <CustomSelect
+                                value={adjTypeFilter}
+                                onChange={(e) => setAdjTypeFilter(e.target.value)}
+                                className="w-full h-8 text-xs font-semibold bg-white border-slate-200"
+                              >
+                                <option value="">Tất cả loại bù</option>
+                                <option value="Bù vào ca">Bù vào ca</option>
+                                <option value="Bù ra ca">Bù ra ca</option>
+                                <option value="Bù cả ngày">Bù cả ngày</option>
+                              </CustomSelect>
+                            </div>
+
+                            <div>
+                              <label className="block text-[11px] font-bold text-slate-500 mb-1">Trạng thái</label>
+                              <CustomSelect
+                                value={filterAdjStatus}
+                                onChange={(e) => setFilterAdjStatus(e.target.value)}
+                                className="w-full h-8 text-xs font-semibold bg-white border-slate-200"
+                              >
+                                <option value="all">Tất cả trạng thái</option>
+                                <option value="pending">Chờ duyệt</option>
+                                <option value="approved">Đã duyệt</option>
+                                <option value="rejected">Từ chối</option>
+                              </CustomSelect>
+                            </div>
+
+                            <div>
+                              <label className="block text-[11px] font-bold text-slate-500 mb-1">Khoảng ngày</label>
+                              <div className="flex items-center gap-1 border border-slate-200 rounded-lg px-2 h-8 bg-white">
+                                <span className="text-slate-400 text-[11px] shrink-0">Từ</span>
+                                <input
+                                  type="date"
+                                  value={adjFilterDateFrom}
+                                  onChange={(e) => setAdjFilterDateFrom(e.target.value)}
+                                  className="bg-transparent border-none outline-none text-[11px] w-[112px] text-slate-700 cursor-pointer"
+                                />
+                                <span className="text-slate-300">|</span>
+                                <span className="text-slate-400 text-[11px] shrink-0">Đến</span>
+                                <input
+                                  type="date"
+                                  value={adjFilterDateTo}
+                                  onChange={(e) => setAdjFilterDateTo(e.target.value)}
+                                  className="bg-transparent border-none outline-none text-[11px] w-[112px] text-slate-700 cursor-pointer"
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()}
                 </div>
 
                 <div className="relative flex items-center">
@@ -2143,38 +2495,6 @@ export const AttendancePage: React.FC = () => {
         const periodAdjustments = adjustments.filter((a) => inPeriod(a.date || a.createdAt));
         return (
         <div className="flex-1 overflow-y-auto bg-slate-50">
-          <div className="px-4 py-2 bg-white border-b border-slate-200 flex items-center gap-2 flex-wrap">
-            <span className="text-[11px] font-bold text-slate-500 uppercase">Ngày:</span>
-            <div className="flex items-center bg-white border border-slate-200 rounded px-2 py-1 gap-1.5 text-xs">
-              <span className="text-slate-400">Từ</span>
-              <input
-                type="date"
-                value={overviewDateFrom}
-                onChange={(e) => setOverviewDateFrom(e.target.value)}
-                className="text-xs text-slate-700 outline-none bg-transparent"
-              />
-              <span className="text-slate-300">|</span>
-              <span className="text-slate-400">Đến</span>
-              <input
-                type="date"
-                value={overviewDateTo}
-                onChange={(e) => setOverviewDateTo(e.target.value)}
-                className="text-xs text-slate-700 outline-none bg-transparent"
-              />
-            </div>
-            {(overviewDateFrom || overviewDateTo) && (
-              <button
-                type="button"
-                onClick={() => {
-                  setOverviewDateFrom('');
-                  setOverviewDateTo('');
-                }}
-                className="text-xs text-rose-600 hover:underline font-medium cursor-pointer"
-              >
-                Xóa lọc
-              </button>
-            )}
-          </div>
           <TabOverview
             loading={loading}
             kpis={[

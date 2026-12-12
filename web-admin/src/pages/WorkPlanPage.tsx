@@ -224,6 +224,7 @@ export const WorkPlanPage: React.FC = () => {
 
   // Filters
   const [selectedProject, setSelectedProject] = useState<string>('all');
+  const [showDesktopFilterPopover, setShowDesktopFilterPopover] = useState(false);
   const [planScope, setPlanScope] = useState<'all_projects' | 'project' | 'personal'>('personal');
   const [selectedAssignee, setSelectedAssignee] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'overdue' | 'due_today' | 'due_soon' | 'in_progress' | 'completed'>('all');
@@ -795,7 +796,7 @@ export const WorkPlanPage: React.FC = () => {
 
       {/* TOP HEADER BAR (Đồng bộ chuẩn ứng dụng, h-12, bg-white, border-b border-slate-200) */}
       <div 
-        className="border-b border-slate-200 bg-white shadow-sm px-3 md:px-6 md:pr-20 py-2.5 md:py-0 md:h-12 flex flex-col md:flex-row justify-between items-start md:items-center gap-2.5 md:gap-2 relative z-40 shrink-0 no-drag-region electron-no-drag"
+        className="border-b border-slate-200 bg-white shadow-sm px-3 md:pr-20 py-2.5 md:py-0 md:h-12 flex flex-col md:flex-row justify-between items-start md:items-center gap-2.5 md:gap-2 relative z-40 shrink-0 no-drag-region electron-no-drag"
         style={{ WebkitAppRegion: 'no-drag' } as any}
       >
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 md:gap-4 w-full md:w-auto min-w-0">
@@ -1287,56 +1288,116 @@ export const WorkPlanPage: React.FC = () => {
             </div>
 
             {/* Filter: Dự án */}
-            <div className="w-44 min-w-[150px]">
-              <CustomSelect
-                value={selectedProject}
-                onChange={(e) => setSelectedProject(e.target.value)}
-                searchable={true}
-                placeholder="-- Tất cả dự án --"
-                className="w-full h-8 text-xs bg-white border border-slate-300 rounded font-semibold text-slate-700"
-              >
-                <option value="all">Tất cả dự án</option>
-                <option value="KE_HOACH_CONG_TY">Kế hoạch chung công ty</option>
-                {projects.map((p) => (
-                  <option key={p.id} value={p.code}>
-                    {p.code} - {p.name}
-                  </option>
-                ))}
-              </CustomSelect>
-            </div>
+            {/* Nút Lọc gộp Dự án + Người phụ trách + Trạng thái */}
+            <div className="relative shrink-0">
+              {(() => {
+                const activeCount = [
+                  selectedProject !== 'all' ? selectedProject : '',
+                  selectedAssignee !== 'all' ? selectedAssignee : '',
+                  statusFilter !== 'all' ? statusFilter : '',
+                ].filter(Boolean).length;
+                return (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setShowDesktopFilterPopover((prev) => !prev)}
+                      className={`h-8 px-2.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                        activeCount > 0 || showDesktopFilterPopover
+                          ? 'bg-blue-50 text-[#002060]'
+                          : 'bg-transparent text-slate-600 hover:bg-slate-100'
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-[16px]">tune</span>
+                      <span>Lọc</span>
+                      {activeCount > 0 && (
+                        <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[10px] font-bold">
+                          {activeCount}
+                        </span>
+                      )}
+                    </button>
 
-            {/* Filter: Phân công */}
-            <div className="w-52 min-w-[170px]">
-              <CustomSelect
-                value={selectedAssignee}
-                onChange={(e) => setSelectedAssignee(e.target.value)}
-                searchable={true}
-                placeholder="-- Tất cả người phụ trách --"
-                className="w-full h-[32px] text-xs bg-slate-50 border border-slate-200 rounded-md font-bold text-slate-700"
-              >
-                <option value="all">Tất cả người phụ trách</option>
-                <option value="me">Việc của tôi</option>
-                {engineers.map((eng) => (
-                  <option key={eng.id} value={eng.id}>
-                    {eng.name} ({eng.title || eng.role || 'Kỹ sư'})
-                  </option>
-                ))}
-              </CustomSelect>
-            </div>
+                    {showDesktopFilterPopover && (
+                      <div className="fixed inset-0 z-40" onClick={() => setShowDesktopFilterPopover(false)} />
+                    )}
 
-            {/* Filter: Trạng thái */}
-            <CustomSelect
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as any)}
-              className="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded font-bold text-slate-700 focus:outline-none focus:border-primary cursor-pointer"
-            >
-              <option value="all">Tất cả trạng thái</option>
-              <option value="overdue">Quá hạn</option>
-              <option value="due_today">Hạn hôm nay</option>
-              <option value="due_soon">Sắp đến hạn (≤ {formatAlertConfigLabel(alertConfig)})</option>
-              <option value="in_progress">Đang thực hiện</option>
-              <option value="completed">Đã hoàn thành</option>
-            </CustomSelect>
+                    {showDesktopFilterPopover && (
+                      <div className="absolute left-0 top-full mt-1.5 w-[310px] bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-[100] space-y-3">
+                        <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                          <span className="text-xs font-extrabold text-slate-800">Bộ lọc kế hoạch</span>
+                          {activeCount > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedProject('all');
+                                setSelectedAssignee('all');
+                                setStatusFilter('all');
+                              }}
+                              className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                            >
+                              Xóa bộ lọc
+                            </button>
+                          )}
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-500 mb-1">Dự án</label>
+                          <CustomSelect
+                            value={selectedProject}
+                            onChange={(e) => setSelectedProject(e.target.value)}
+                            searchable={true}
+                            placeholder="-- Tất cả dự án --"
+                            className="w-full h-8 text-xs bg-white border border-slate-200 rounded-lg font-semibold text-slate-700"
+                          >
+                            <option value="all">Tất cả dự án</option>
+                            <option value="KE_HOACH_CONG_TY">Kế hoạch chung công ty</option>
+                            {projects.map((p) => (
+                              <option key={p.id} value={p.code}>
+                                {p.code} - {p.name}
+                              </option>
+                            ))}
+                          </CustomSelect>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-500 mb-1">Người phụ trách</label>
+                          <CustomSelect
+                            value={selectedAssignee}
+                            onChange={(e) => setSelectedAssignee(e.target.value)}
+                            searchable={true}
+                            placeholder="-- Tất cả người phụ trách --"
+                            className="w-full h-8 text-xs bg-white border border-slate-200 rounded-lg font-semibold text-slate-700"
+                          >
+                            <option value="all">Tất cả người phụ trách</option>
+                            <option value="me">Việc của tôi</option>
+                            {engineers.map((eng) => (
+                              <option key={eng.id} value={eng.id}>
+                                {eng.name} ({eng.title || eng.role || 'Kỹ sư'})
+                              </option>
+                            ))}
+                          </CustomSelect>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-500 mb-1">Trạng thái</label>
+                          <CustomSelect
+                            value={statusFilter}
+                            onChange={(e) => setStatusFilter(e.target.value as any)}
+                            className="w-full h-8 text-xs bg-white border border-slate-200 rounded-lg font-semibold text-slate-700"
+                          >
+                            <option value="all">Tất cả trạng thái</option>
+                            <option value="overdue">Quá hạn</option>
+                            <option value="due_today">Hạn hôm nay</option>
+                            <option value="due_soon">Sắp đến hạn (≤ {formatAlertConfigLabel(alertConfig)})</option>
+                            <option value="in_progress">Đang thực hiện</option>
+                            <option value="completed">Đã hoàn thành</option>
+                          </CustomSelect>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
+            </div>
 
             {/* Reset Filter Button */}
             {(selectedProject !== 'all' || selectedAssignee !== 'all' || statusFilter !== 'all' || searchKeyword) && (

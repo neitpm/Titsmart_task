@@ -173,7 +173,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
             title: `Phiếu xuất kho [${slipNo}]`,
             message: msg,
             type: `export_slip:::${recEng.id || ''}:::${recEng.name || ''}`,
-            link: '/materials',
+            link: `/materials?tab=export&openSlipList=1&highlightSlip=${encodeURIComponent(slipNo)}`,
           } as any);
           pushToUsers(targets, `Phiếu xuất kho [${slipNo}]`, msg, { slipNo });
         }
@@ -760,7 +760,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                 <div>Bộ phận / Kho xuất: Kho Tổng – Kho Vật tư &amp; Thiết bị Dự án</div>
               </div>
               <div className="text-right flex flex-col items-end">
-                <img src="/logo-phieu-xuat-kho.png" alt="TITSMART" className="h-14 w-auto object-contain" />
+                <img src="./logo-phieu-xuat-kho.png" onError={(e) => { (e.currentTarget as HTMLImageElement).src = './logo.png'; }} alt="TITSMART" className="h-14 w-auto object-contain" />
               </div>
             </div>
 
@@ -1029,7 +1029,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                           message: msg,
                           type: `export_slip:::${recEng.id || ''}:::${recEng.name || ''}`,
                           senderName: 'Thủ kho',
-                          link: '/materials',
+                          link: `/materials?tab=export&openSlipList=1&highlightSlip=${encodeURIComponent(slipNo)}`,
                         } as any);
                         pushToUsers(targets, `Thủ kho đã ký phiếu xuất kho [${slipNo}]`, msg, { slipNo });
                       }

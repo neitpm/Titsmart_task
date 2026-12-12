@@ -322,7 +322,7 @@ export const TaskAssignmentPage: React.FC = () => {
     }
     // Nếu có highlight (từ overview project), mặc định xem tất cả thay vì unassigned
     if (searchParams.get('highlight') && !urlTab) return 'all';
-    return 'unassigned';
+    return 'all';
   });
   const [projectSearch, setProjectSearch] = useState('');
   const tablePaginationMode = useUIStore(s => s.tablePaginationMode);
@@ -339,6 +339,7 @@ export const TaskAssignmentPage: React.FC = () => {
 
   // Bộ lọc Nhân sự & Thời gian (Ngày / Tháng / Quý)
   const [filterEmployeeId, setFilterEmployeeId] = useState<string>('all');
+  const [peoplePopup, setPeoplePopup] = useState<{ title: string; names: string[] } | null>(null);
   const [filterPeriodType, setFilterPeriodType] = useState<TimePeriodType>('all');
   const [filterCustomStart, setFilterCustomStart] = useState<string>('');
   const [filterCustomEnd, setFilterCustomEnd] = useState<string>('');
@@ -1184,7 +1185,7 @@ export const TaskAssignmentPage: React.FC = () => {
 
   return (
     <div className="flex flex-col h-full bg-slate-50 w-full overflow-hidden">
-      <div className="border-b border-slate-200 bg-white shadow-sm px-3 md:px-6 md:pr-20 py-2.5 md:py-0 md:h-12 flex flex-col md:flex-row justify-between items-start md:items-center gap-2.5 md:gap-2 relative z-50 shrink-0 no-drag-region electron-no-drag" style={{ WebkitAppRegion: 'no-drag' } as any}>
+      <div className="border-b border-slate-200 bg-white shadow-sm px-3 md:pr-20 py-2.5 md:py-0 md:h-12 flex flex-col md:flex-row justify-between items-start md:items-center gap-2.5 md:gap-2 relative z-50 shrink-0 no-drag-region electron-no-drag" style={{ WebkitAppRegion: 'no-drag' } as any}>
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 md:gap-4 w-full md:w-auto min-w-0">
           <div className="flex items-center gap-1.5 shrink-0 h-7 sm:h-8 md:h-auto pr-12 md:pr-0">
             <MobileMenuTrigger />
@@ -1199,6 +1200,110 @@ export const TaskAssignmentPage: React.FC = () => {
             </h1>
           </div>
         </div>
+
+        {activeTab !== 'overview' && activeTab !== 'direct' && (
+          <div className="hidden md:flex items-center gap-2 ml-auto -mr-3 shrink-0">
+            <EmployeePeriodToolbar
+              engineers={engineers}
+              selectedEmployeeId={filterEmployeeId}
+              onEmployeeChange={setFilterEmployeeId}
+              projects={projects}
+              selectedProjectCode={filterProjectCode}
+              onProjectChange={setFilterProjectCode}
+              projectStatusFilter={projectFilterStatus}
+              onProjectStatusChange={(val) => setProjectFilterStatus(val as any)}
+              projectStatusOptions={[
+                { value: 'all', label: `Tất cả (${projectKpiStats.total})` },
+                { value: 'unassigned', label: `Cần phân công (${projectKpiStats.unassigned})` },
+                { value: 'pending', label: `Chờ nhận (${projectKpiStats.pending})` },
+                { value: 'in_progress', label: `Đang làm (${projectKpiStats.inProgress})` },
+                { value: 'review', label: `Chờ nghiệm thu (${projectKpiStats.review})` },
+                { value: 'completed', label: `Hoàn thành (${projectKpiStats.completed})` },
+                ...(projectKpiStats.overdue > 0 ? [{ value: 'overdue', label: `Quá hạn (${projectKpiStats.overdue})` }] : []),
+              ]}
+              periodType={filterPeriodType}
+              onPeriodChange={setFilterPeriodType}
+              customStartDate={filterCustomStart}
+              customEndDate={filterCustomEnd}
+              onCustomRangeChange={(start, end) => {
+                setFilterCustomStart(start);
+                setFilterCustomEnd(end);
+              }}
+            />
+
+            <div className="relative w-56 lg:w-64 shrink-0">
+              <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[15px]">search</span>
+              <input
+                type="text"
+                value={projectSearch}
+                onChange={(e) => setProjectSearch(e.target.value)}
+                placeholder="Tìm việc dự án..."
+                className="w-full h-[32px] pl-8 pr-3 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+              />
+            </div>
+
+            <button
+              disabled={selectedTaskIds.length === 0}
+              onClick={() => setIsModalOpen(true)}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold shadow-xs transition-all whitespace-nowrap shrink-0 ${
+                selectedTaskIds.length > 0 ? 'bg-primary text-white hover:bg-primary/90 cursor-pointer' : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[15px]">send</span>
+              <span>Giao việc {selectedTaskIds.length > 0 ? `(${selectedTaskIds.length})` : ''}</span>
+            </button>
+          </div>
+        )}
+        {activeTab === 'direct' && (
+          <div className="hidden md:flex items-center gap-2 ml-auto -mr-3 shrink-0">
+            <EmployeePeriodToolbar
+              engineers={engineers}
+              selectedEmployeeId={filterEmployeeId}
+              onEmployeeChange={setFilterEmployeeId}
+              projects={projects}
+              selectedProjectCode={filterProjectCode}
+              onProjectChange={setFilterProjectCode}
+              projectStatusFilter={directFilterStatus}
+              onProjectStatusChange={(val) => setDirectFilterStatus(val as any)}
+              projectStatusOptions={[
+                { value: 'all', label: `Tất cả (${directKpiStats.total})` },
+                { value: 'pending', label: `Chờ nhận (${directKpiStats.pending})` },
+                { value: 'in_progress', label: `Đang làm (${directKpiStats.inProgress})` },
+                { value: 'review', label: `Chờ nghiệm thu (${directKpiStats.review})` },
+                { value: 'completed', label: `Hoàn thành (${directKpiStats.completed})` },
+                ...(directKpiStats.overdue > 0 ? [{ value: 'overdue', label: `Trễ hạn (${directKpiStats.overdue})` }] : []),
+              ]}
+              periodType={filterPeriodType}
+              onPeriodChange={setFilterPeriodType}
+              customStartDate={filterCustomStart}
+              customEndDate={filterCustomEnd}
+              onCustomRangeChange={(start, end) => {
+                setFilterCustomStart(start);
+                setFilterCustomEnd(end);
+              }}
+            />
+
+            <div className="relative w-56 lg:w-64 shrink-0">
+              <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[15px]">search</span>
+              <input
+                type="text"
+                value={directSearch}
+                onChange={(e) => setDirectSearch(e.target.value)}
+                placeholder="Tìm nội dung, người nhận, ghi chú..."
+                className="w-full h-[32px] pl-8 pr-3 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setIsDirectModalOpen(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-xs transition-all whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[15px]">add</span>
+              <span>Giao việc</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {activeTab === 'overview' ? (() => {
@@ -1563,119 +1668,6 @@ export const TaskAssignmentPage: React.FC = () => {
               }))}
             emptyActionText="Không có công việc phát sinh nào đang tồn đọng"
           />
-          
-          {/* Thanh Filter Nhân sự & Thời gian (Desktop Only) */}
-          <div className="hidden md:flex border-b border-slate-200/80 bg-slate-50/70 px-3 sm:px-4 py-1.5 flex-wrap items-center justify-between gap-2 shrink-0">
-            <EmployeePeriodToolbar
-              engineers={engineers}
-              selectedEmployeeId={filterEmployeeId}
-              onEmployeeChange={setFilterEmployeeId}
-              periodType={filterPeriodType}
-              onPeriodChange={setFilterPeriodType}
-              customStartDate={filterCustomStart}
-              customEndDate={filterCustomEnd}
-              onCustomRangeChange={(start, end) => {
-                setFilterCustomStart(start);
-                setFilterCustomEnd(end);
-              }}
-            />
-          </div>
-
-          {/* Thanh Filter & Search & Nút Giao việc (Desktop Only) */}
-          <div className="hidden md:flex border-b border-slate-200 bg-white px-3 sm:px-4 py-2 flex-col sm:flex-row justify-between items-start sm:items-center gap-2 shrink-0">
-            {/* Filter Status Chips */}
-            <div className="flex items-center gap-1 overflow-x-auto custom-scrollbar w-full sm:w-auto pb-1 sm:pb-0">
-              <button
-                type="button"
-                onClick={() => setDirectFilterStatus('all')}
-                className={`px-2.5 py-1 rounded text-[11px] font-bold transition-colors whitespace-nowrap cursor-pointer ${
-                  directFilterStatus === 'all' ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                Tất cả ({directKpiStats.total})
-              </button>
-              <button
-                type="button"
-                onClick={() => setDirectFilterStatus('pending')}
-                className={`px-2.5 py-1 rounded text-[11px] font-bold transition-colors whitespace-nowrap cursor-pointer ${
-                  directFilterStatus === 'pending' ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                Chờ nhận ({directKpiStats.pending})
-              </button>
-              <button
-                type="button"
-                onClick={() => setDirectFilterStatus('in_progress')}
-                className={`px-2.5 py-1 rounded text-[11px] font-bold transition-colors whitespace-nowrap cursor-pointer ${
-                  directFilterStatus === 'in_progress' ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                Đang làm ({directKpiStats.inProgress})
-              </button>
-              <button
-                type="button"
-                onClick={() => setDirectFilterStatus('review')}
-                className={`px-2.5 py-1 rounded text-[11px] font-bold transition-colors whitespace-nowrap cursor-pointer ${
-                  directFilterStatus === 'review' ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                Chờ nghiệm thu ({directKpiStats.review})
-              </button>
-              <button
-                type="button"
-                onClick={() => setDirectFilterStatus('completed')}
-                className={`px-2.5 py-1 rounded text-[11px] font-bold transition-colors whitespace-nowrap cursor-pointer ${
-                  directFilterStatus === 'completed' ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                Hoàn thành ({directKpiStats.completed})
-              </button>
-              {directKpiStats.overdue > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setDirectFilterStatus('overdue')}
-                  className={`px-2.5 py-1 rounded text-[11px] font-bold transition-colors whitespace-nowrap cursor-pointer ${
-                    directFilterStatus === 'overdue' ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  Trễ hạn ({directKpiStats.overdue})
-                </button>
-              )}
-            </div>
-
-            {/* Actions: Search & Nút Giao việc */}
-            <div className="flex items-center gap-2 w-full sm:w-auto shrink-0 flex-nowrap">
-              <div className="relative flex-1 sm:w-60 md:w-72 lg:w-80 sm:flex-initial">
-                <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[15px]">search</span>
-                <input
-                  type="text"
-                  value={directSearch}
-                  onChange={(e) => setDirectSearch(e.target.value)}
-                  placeholder="Tìm nội dung, người nhận, ghi chú..."
-                  className="w-full pl-8 pr-7 py-1 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-white h-[32px] font-medium"
-                />
-                {directSearch && (
-                  <button
-                    type="button"
-                    onClick={() => setDirectSearch('')}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                  >
-                    <span className="material-symbols-outlined text-[14px]">close</span>
-                  </button>
-                )}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setIsDirectModalOpen(true)}
-                className="flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-xs shrink-0 cursor-pointer bg-primary text-white hover:bg-primary/90 h-[32px]"
-                title="Giao việc"
-              >
-                <span className="material-symbols-outlined text-[16px]">add</span>
-                <span className="hidden sm:inline">Giao việc</span>
-              </button>
-            </div>
-          </div>
 
           {/* MOBILE DIRECT TASK SUB-TOOLBAR FILTERS */}
           <div className="md:hidden bg-white border-b border-slate-200 p-2 flex items-center gap-2 shrink-0">
@@ -1781,7 +1773,7 @@ export const TaskAssignmentPage: React.FC = () => {
                   <th className="py-2.5 px-3 w-36 text-center border-r border-slate-200">Thời gian</th>
                   <th className="py-2.5 px-3 w-20 text-center border-r border-slate-200">Ưu tiên</th>
                   <th className="py-2.5 px-3 w-28 text-center border-r border-slate-200">Trạng thái</th>
-                  <th className="py-2.5 px-3 w-24 text-center">Thao tác</th>
+                  <th className="py-2.5 px-3 w-24 text-center"></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 font-medium">
@@ -2019,144 +2011,6 @@ export const TaskAssignmentPage: React.FC = () => {
       ) : (
         /* GIAO DIỆN BẢNG CÔNG VIỆC DỰ ÁN (SUB-TABS & EDGE-TO-EDGE) */
         <div className="flex-1 overflow-hidden flex flex-col bg-white">
-          
-          {/* Thanh Filter Nhân sự & Thời gian (Desktop Only) */}
-          <div className="hidden md:flex border-b border-slate-200/80 bg-slate-50/70 px-3 sm:px-4 py-1.5 flex-wrap items-center justify-between gap-2 shrink-0">
-            <EmployeePeriodToolbar
-              engineers={engineers}
-              selectedEmployeeId={filterEmployeeId}
-              onEmployeeChange={setFilterEmployeeId}
-              periodType={filterPeriodType}
-              onPeriodChange={setFilterPeriodType}
-              customStartDate={filterCustomStart}
-              customEndDate={filterCustomEnd}
-              onCustomRangeChange={(start, end) => {
-                setFilterCustomStart(start);
-                setFilterCustomEnd(end);
-              }}
-            />
-          </div>
-
-          {/* Thanh Filter & Search & Action đồng bộ (Desktop Only) */}
-          <div className="hidden md:flex border-b border-slate-200 bg-white px-3 sm:px-4 py-2 flex-col sm:flex-row justify-between items-start sm:items-center gap-2 shrink-0">
-            {/* Filter Status Chips */}
-            <div className="flex items-center gap-1 overflow-x-auto custom-scrollbar w-full sm:w-auto pb-1 sm:pb-0">
-              <button
-                type="button"
-                onClick={() => setProjectFilterStatus('all')}
-                className={`px-2.5 py-1 rounded text-[11px] font-bold transition-colors whitespace-nowrap cursor-pointer ${
-                  projectFilterStatus === 'all' ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                Tất cả ({projectKpiStats.total})
-              </button>
-              <button
-                type="button"
-                onClick={() => setProjectFilterStatus('unassigned')}
-                className={`px-2.5 py-1 rounded text-[11px] font-bold transition-colors whitespace-nowrap cursor-pointer ${
-                  projectFilterStatus === 'unassigned' ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                Cần phân công ({projectKpiStats.unassigned})
-              </button>
-              <button
-                type="button"
-                onClick={() => setProjectFilterStatus('pending')}
-                className={`px-2.5 py-1 rounded text-[11px] font-bold transition-colors whitespace-nowrap cursor-pointer ${
-                  projectFilterStatus === 'pending' ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                Chờ nhận ({projectKpiStats.pending})
-              </button>
-              <button
-                type="button"
-                onClick={() => setProjectFilterStatus('in_progress')}
-                className={`px-2.5 py-1 rounded text-[11px] font-bold transition-colors whitespace-nowrap cursor-pointer ${
-                  projectFilterStatus === 'in_progress' ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                Đang làm ({projectKpiStats.inProgress})
-              </button>
-              <button
-                type="button"
-                onClick={() => setProjectFilterStatus('review')}
-                className={`px-2.5 py-1 rounded text-[11px] font-bold transition-colors whitespace-nowrap cursor-pointer ${
-                  projectFilterStatus === 'review' ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                Chờ nghiệm thu ({projectKpiStats.review})
-              </button>
-              <button
-                type="button"
-                onClick={() => setProjectFilterStatus('completed')}
-                className={`px-2.5 py-1 rounded text-[11px] font-bold transition-colors whitespace-nowrap cursor-pointer ${
-                  projectFilterStatus === 'completed' ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                Hoàn thành ({projectKpiStats.completed})
-              </button>
-              {projectKpiStats.overdue > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setProjectFilterStatus('overdue')}
-                  className={`px-2.5 py-1 rounded text-[11px] font-bold transition-colors whitespace-nowrap cursor-pointer ${
-                    projectFilterStatus === 'overdue' ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  Trễ hạn ({projectKpiStats.overdue})
-                </button>
-              )}
-            </div>
-
-            {/* Desktop Actions */}
-            <div className="flex items-center gap-2 w-full sm:w-auto shrink-0 flex-wrap sm:flex-nowrap">
-              {projectFilterStatus === 'unassigned' && (
-                <button
-                  disabled={selectedTaskIds.length === 0}
-                  onClick={() => setIsModalOpen(true)}
-                  className={`flex items-center gap-1.5 px-3 py-1 rounded text-xs font-bold shadow-xs transition-all whitespace-nowrap shrink-0 ${
-                    selectedTaskIds.length > 0 ? 'bg-primary text-white hover:bg-primary/90 cursor-pointer' : 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[15px]">send</span>
-                  Giao {selectedTaskIds.length > 0 ? selectedTaskIds.length : ''} việc
-                </button>
-              )}
-
-              <CustomSelect
-                value={filterProjectCode}
-                onChange={(e) => setFilterProjectCode(e.target.value)}
-                searchable={true}
-                className="w-full sm:w-[190px] md:w-[210px] h-[32px] text-xs font-semibold bg-white shrink-0"
-              >
-                <option value="all">-- Tất cả Dự án --</option>
-                {projects.map(p => {
-                  const prio = p.priority === 'urgent' ? '[Cấp 1] ' : (p.priority === 'high' ? '[Cấp 2] ' : '');
-                  return <option key={p.id} value={p.code}>{prio}{p.name}</option>;
-                })}
-              </CustomSelect>
-
-              <div className="relative w-full sm:w-60 md:w-72 lg:w-80 shrink-0">
-                <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[15px]">search</span>
-                <input
-                  type="text"
-                  value={projectSearch}
-                  onChange={(e) => setProjectSearch(e.target.value)}
-                  placeholder="Tìm việc dự án..."
-                  className="w-full pl-8 pr-7 py-1 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-white h-[32px] font-medium"
-                />
-                {projectSearch && (
-                  <button
-                    type="button"
-                    onClick={() => setProjectSearch('')}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                  >
-                    <span className="material-symbols-outlined text-[14px]">close</span>
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
 
             {/* MOBILE SUB-TOOLBAR FILTERS (Single Row Only) */}
             <div className="md:hidden bg-white border-b border-slate-200 p-2 flex items-center gap-2 shrink-0">
@@ -2271,29 +2125,29 @@ export const TaskAssignmentPage: React.FC = () => {
           </div>
 
           {/* DESKTOP TABLE VIEW */}
-          <div className="hidden md:flex flex-1 overflow-auto custom-scrollbar bg-white" onScroll={handleProjectTableScroll}>
+          <div className="hidden md:block flex-1 overflow-auto custom-scrollbar bg-white" onScroll={handleProjectTableScroll}>
             <table className="w-full text-left border-collapse text-xs min-w-[900px]">
               <thead className="bg-slate-50 text-slate-500 font-bold text-[11px] uppercase sticky top-0 z-10 shadow-[0_1px_0_0_#e2e8f0]">
                 <tr>
-                  {projectFilterStatus === 'unassigned' && (
+                  {(projectFilterStatus === 'unassigned' || projectFilterStatus === 'all') && (
                     <th className="py-2.5 px-3 w-10 text-center border-r border-slate-200"></th>
                   )}
                   <th className="py-2.5 px-4 border-r border-slate-200">Nội dung công việc</th>
                   <th className="py-2.5 px-3 w-36 border-r border-slate-200">Người phụ trách</th>
                   <th className="py-2.5 px-3 w-36 border-r border-slate-200">Người theo dõi</th>
-                  <th className="py-2.5 px-3 w-28 text-center border-r border-slate-200">Thời hạn / Hạn</th>
-                  <th className="py-2.5 px-3 w-28 text-center border-r border-slate-200">Ngày nhận việc</th>
+                  <th className="py-2.5 px-3 w-28 text-center border-r border-slate-200">Hạn</th>
+                  <th className="py-2.5 px-3 w-28 text-center border-r border-slate-200">Ngày nhận</th>
                   <th className="py-2.5 px-3 w-28 text-center border-r border-slate-200">Hoàn thành</th>
                   <th className="py-2.5 px-3 w-24 text-center border-r border-slate-200">Khối lượng</th>
                   <th className="py-2.5 px-3 w-28 text-center border-r border-slate-200">Trạng thái</th>
                   <th className="py-2.5 px-4 w-36 border-r border-slate-200 text-center">Người cập nhật</th>
-                  <th className="py-2.5 px-3 w-24 text-center">Thao tác</th>
+                  <th className="py-2.5 px-3 w-24 text-center"></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 font-medium">
                 {projectDisplayedTasks.length === 0 ? (
                   <tr>
-                    <td colSpan={projectFilterStatus === 'unassigned' ? 11 : 10} className="py-8 text-center text-slate-400 italic">
+                    <td colSpan={(projectFilterStatus === 'unassigned' || projectFilterStatus === 'all') ? 11 : 10} className="py-8 text-center text-slate-400 italic">
                       Không có công việc dự án nào phù hợp.
                     </td>
                   </tr>
@@ -2333,10 +2187,10 @@ export const TaskAssignmentPage: React.FC = () => {
                                 {(() => {
                                   const prioInfo = getProjectPriorityInfo(group.project.priority);
                                   if (prioInfo.value === 'urgent') {
-                                    return <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-700 border border-red-300">{prioInfo.shortLabel}</span>;
+                                    return <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600"><span className="w-1.5 h-1.5 rounded-full bg-rose-500" />{prioInfo.shortLabel}</span>;
                                   }
                                   if (prioInfo.value === 'high') {
-                                    return <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">{prioInfo.shortLabel}</span>;
+                                    return <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-600"><span className="w-1.5 h-1.5 rounded-full bg-amber-500" />{prioInfo.shortLabel}</span>;
                                   }
                                   return null;
                                 })()}
@@ -2427,7 +2281,18 @@ export const TaskAssignmentPage: React.FC = () => {
                                   className="bg-[#eef4fc] hover:bg-blue-100/70 border-y border-blue-200/70 cursor-pointer transition-colors"
                                   onClick={() => setCollapsedSections((prev) => ({ ...prev, [bucket.sectionKey]: !prev[bucket.sectionKey] }))}
                                 >
-                                  <td colSpan={projectFilterStatus === 'unassigned' ? 10 : 9} className="py-2 px-4">
+                                  {(projectFilterStatus === 'unassigned' || projectFilterStatus === 'all') && (
+                                    <td className="py-2 px-3 text-center border-r border-blue-200/70 w-10" onClick={(e) => e.stopPropagation()}>
+                                      <input
+                                        type="checkbox"
+                                        className="w-4 h-4 cursor-pointer accent-primary"
+                                        checked={bucket.items.length > 0 && bucket.items.every((t) => selectedTaskIds.includes(t.id))}
+                                        onChange={() => handleToggleProjectGroup(bucket.items)}
+                                        title="Chọn tất cả công việc trong đầu mục này"
+                                      />
+                                    </td>
+                                  )}
+                                  <td colSpan={10} className="py-2 px-4">
                                     <div className="flex items-center justify-between gap-2">
                                       <div className="flex items-center gap-1.5 min-w-0">
                                         <span className="material-symbols-outlined text-[16px] text-[#002060] shrink-0">
@@ -2483,14 +2348,14 @@ export const TaskAssignmentPage: React.FC = () => {
                               className={`transition-colors cursor-pointer group ${
                                 isTargetTask 
                                   ? 'highlighted-task-assignment-row bg-amber-100/60 hover:bg-amber-100/80 border-l-4 border-l-amber-500' 
-                                  : isChecked && projectFilterStatus === 'unassigned' 
+                                  : isChecked && (projectFilterStatus === 'unassigned' || projectFilterStatus === 'all') 
                                     ? 'bg-blue-50/70' 
                                     : 'hover:bg-blue-50/40'
                               }`}
                               onClick={() => handleRowClick(t, p?.code || t.projectCode)}
                               title="Nhấn vào dòng này để xem chi tiết công việc trong dự án"
                             >
-                              {projectFilterStatus === 'unassigned' && (
+                              {(projectFilterStatus === 'unassigned' || projectFilterStatus === 'all') && (
                                 <td className="py-2.5 px-3 text-center border-r border-slate-200 w-10" onClick={e => e.stopPropagation()}>
                                   <input 
                                     type="checkbox" 
@@ -2560,16 +2425,24 @@ export const TaskAssignmentPage: React.FC = () => {
                                 {(() => {
                                   const followers = getTaskFollowerNames(t, engineers);
                                   return followers.length > 0 ? (
-                                    <div className="flex flex-wrap gap-1" title={followers.join(', ')}>
-                                      {followers.map((fn: string, fIdx: number) => (
-                                        <span
-                                          key={fIdx}
-                                          className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-slate-100 text-slate-700 rounded text-[10px] font-semibold border border-slate-200"
+                                    <div className="flex items-center gap-1 flex-nowrap" title={followers.join(', ')}>
+                                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-slate-100 text-slate-700 rounded text-[10px] font-semibold border border-slate-200 truncate max-w-[95px]">
+                                        <span className="material-symbols-outlined text-[11px] text-blue-600 shrink-0">visibility</span>
+                                        <span className="truncate">{followers[0]}</span>
+                                      </span>
+                                      {followers.length > 1 && (
+                                        <button
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            setPeoplePopup({ title: 'Danh sách người theo dõi', names: followers });
+                                          }}
+                                          className="px-1.5 py-0.5 rounded bg-blue-50 hover:bg-blue-100 text-[#002060] text-[10px] font-bold border border-blue-200 cursor-pointer shrink-0"
+                                          title="Xem tất cả người theo dõi"
                                         >
-                                          <span className="material-symbols-outlined text-[11px] text-blue-600">visibility</span>
-                                          <span>{fn}</span>
-                                        </span>
-                                      ))}
+                                          +{followers.length - 1}
+                                        </button>
+                                      )}
                                     </div>
                                   ) : (
                                     <span className="text-slate-400 italic font-normal text-[11px]">—</span>
@@ -3417,6 +3290,26 @@ export const TaskAssignmentPage: React.FC = () => {
       />
 
       <Toast show={toastState.show} message={toastState.message} type={toastState.type} />
+
+      {peoplePopup && (
+        <Modal
+          isOpen={true}
+          onClose={() => setPeoplePopup(null)}
+          title={peoplePopup.title}
+          size="sm"
+        >
+          <div className="p-3 space-y-1.5 max-h-72 overflow-y-auto custom-scrollbar">
+            {peoplePopup.names.map((name, idx) => (
+              <div key={idx} className="flex items-center gap-2 px-2.5 py-1.5 rounded bg-slate-50 border border-slate-100 text-xs font-semibold text-slate-700">
+                <span className="w-5 h-5 rounded-full bg-[#002060]/10 text-[#002060] text-[10px] font-bold flex items-center justify-center shrink-0">
+                  {idx + 1}
+                </span>
+                <span>{name}</span>
+              </div>
+            ))}
+          </div>
+        </Modal>
+      )}
     </div>
   );
 };

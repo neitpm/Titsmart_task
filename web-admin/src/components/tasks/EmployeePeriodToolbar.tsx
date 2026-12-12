@@ -20,6 +20,16 @@ export interface EmployeePeriodToolbarProps {
   statusFilter?: 'all' | 'in_progress' | 'completed';
   onStatusFilterChange?: (status: 'all' | 'in_progress' | 'completed') => void;
 
+  // Tùy chọn lọc theo Dự án
+  projects?: Array<{ id: string; code: string; name: string; priority?: string }>;
+  selectedProjectCode?: string;
+  onProjectChange?: (code: string) => void;
+
+  // Tùy chọn lọc theo Trạng thái công việc (trong tab Dự án)
+  projectStatusFilter?: string;
+  onProjectStatusChange?: (status: string) => void;
+  projectStatusOptions?: Array<{ value: string; label: string }>;
+
   // Compact layout (dành cho modal hoặc màn hình hẹp)
   compact?: boolean;
 }
@@ -36,59 +46,158 @@ export const EmployeePeriodToolbar: React.FC<EmployeePeriodToolbarProps> = ({
   showStatusFilter = false,
   statusFilter = 'all',
   onStatusFilterChange,
+  projects,
+  selectedProjectCode = 'all',
+  onProjectChange,
+  projectStatusFilter = 'all',
+  onProjectStatusChange,
+  projectStatusOptions,
   compact = false
 }) => {
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
 
   return (
     <div className={`flex flex-wrap items-center gap-2 ${compact ? 'text-xs' : 'text-xs sm:text-sm'}`}>
-      {/* 1. Dropdown Chọn Nhân viên */}
-      <div className="shrink-0 w-48 sm:w-56 min-w-0">
-        <CustomSelect
-          value={selectedEmployeeId}
-          onChange={(e: any) => onEmployeeChange(e.target.value)}
-          searchable={true}
-          className="w-full h-[32px] text-xs font-semibold bg-white border-slate-200"
-        >
-          <option value="all">Tất cả Nhân viên</option>
-          {engineers.map((eng) => (
-            <option key={eng.id} value={eng.id}>
-              {eng.name} {eng.code ? `(${eng.code})` : ''}
-            </option>
-          ))}
-        </CustomSelect>
-      </div>
+      {/* Desktop: Gộp bộ lọc Nhân viên & Ngày vào nút Lọc */}
+      <div className="hidden md:block relative shrink-0">
+        {(() => {
+          const activeCount = [
+            selectedEmployeeId !== 'all' ? selectedEmployeeId : '',
+            projects && selectedProjectCode !== 'all' ? selectedProjectCode : '',
+            projectStatusOptions && projectStatusFilter !== 'all' ? projectStatusFilter : '',
+            customStartDate,
+            customEndDate,
+          ].filter(Boolean).length;
+          return (
+            <>
+              <button
+                type="button"
+                onClick={() => setIsFilterSheetOpen((prev) => !prev)}
+                className={`h-[32px] px-2.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  activeCount > 0 || isFilterSheetOpen
+                    ? 'bg-blue-50 text-[#002060]'
+                    : 'bg-transparent text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[16px]">tune</span>
+                <span>Lọc</span>
+                {activeCount > 0 && (
+                  <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[10px] font-bold">
+                    {activeCount}
+                  </span>
+                )}
+              </button>
 
-      {/* 2. Bộ lọc khoảng ngày (Desktop Only) */}
-      <div className="hidden md:flex items-center gap-1.5 text-xs shrink-0">
-        <span className="text-slate-500 font-medium">Ngày:</span>
-        <div className="flex items-center bg-white border border-slate-200 rounded px-2 py-1 gap-1.5">
-          <span className="text-slate-400 text-[11px]">Từ</span>
-          <input
-            type="date"
-            value={customStartDate}
-            onChange={(e) => {
-              const val = e.target.value;
-              onCustomStartDateChange(val);
-              if (val || customEndDate) onPeriodChange('custom');
-              else onPeriodChange('all');
-            }}
-            className="bg-transparent border-none outline-none text-xs w-[108px] text-slate-700 cursor-pointer font-medium"
-          />
-          <span className="text-slate-300">|</span>
-          <span className="text-slate-400 text-[11px]">Đến</span>
-          <input
-            type="date"
-            value={customEndDate}
-            onChange={(e) => {
-              const val = e.target.value;
-              onCustomEndDateChange(val);
-              if (customStartDate || val) onPeriodChange('custom');
-              else onPeriodChange('all');
-            }}
-            className="bg-transparent border-none outline-none text-xs w-[108px] text-slate-700 cursor-pointer font-medium"
-          />
-        </div>
+              {isFilterSheetOpen && (
+                <div className="fixed inset-0 z-40" onClick={() => setIsFilterSheetOpen(false)} />
+              )}
+
+              {isFilterSheetOpen && (
+                <div className="absolute right-0 top-full mt-1.5 w-[310px] bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-[100] space-y-3">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <span className="text-xs font-extrabold text-slate-800">Bộ lọc công việc</span>
+                    {activeCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onEmployeeChange('all');
+                          onProjectChange?.('all');
+                          onProjectStatusChange?.('all');
+                          onCustomRangeChange?.('', '');
+                          onPeriodChange('all');
+                        }}
+                        className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                      >
+                        Xóa bộ lọc
+                      </button>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-500 mb-1">Nhân viên</label>
+                    <CustomSelect
+                      value={selectedEmployeeId}
+                      onChange={(e: any) => onEmployeeChange(e.target.value)}
+                      searchable={true}
+                      className="w-full h-[32px] text-xs font-semibold bg-white border-slate-200"
+                    >
+                      <option value="all">Tất cả Nhân viên</option>
+                      {engineers.map((eng) => (
+                        <option key={eng.id} value={eng.id}>
+                          {eng.name} {eng.code ? `(${eng.code})` : ''}
+                        </option>
+                      ))}
+                    </CustomSelect>
+                  </div>
+
+                  {projectStatusOptions && onProjectStatusChange && (
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-500 mb-1">Trạng thái</label>
+                      <CustomSelect
+                        value={projectStatusFilter}
+                        onChange={(e: any) => onProjectStatusChange(e.target.value)}
+                        className="w-full h-[32px] text-xs font-semibold bg-white border-slate-200"
+                      >
+                        {projectStatusOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>{opt.label}</option>
+                        ))}
+                      </CustomSelect>
+                    </div>
+                  )}
+
+                  {projects && onProjectChange && (
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-500 mb-1">Dự án</label>
+                      <CustomSelect
+                        value={selectedProjectCode}
+                        onChange={(e: any) => onProjectChange(e.target.value)}
+                        searchable={true}
+                        className="w-full h-[32px] text-xs font-semibold bg-white border-slate-200"
+                      >
+                        <option value="all">-- Tất cả Dự án --</option>
+                        {projects.map((p) => {
+                          const prio = p.priority === 'urgent' ? '[Cấp 1] ' : (p.priority === 'high' ? '[Cấp 2] ' : '');
+                          return <option key={p.id} value={p.code}>{prio}{p.name}</option>;
+                        })}
+                      </CustomSelect>
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-500 mb-1">Khoảng ngày</label>
+                    <div className="flex items-center bg-white border border-slate-200 rounded-lg px-2 h-8 gap-1.5">
+                      <span className="text-slate-400 text-[11px]">Từ</span>
+                      <input
+                        type="date"
+                        value={customStartDate}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          onCustomRangeChange?.(val, customEndDate);
+                          if (val || customEndDate) onPeriodChange('custom');
+                          else onPeriodChange('all');
+                        }}
+                        className="bg-transparent border-none outline-none text-xs flex-1 text-slate-700 cursor-pointer font-medium"
+                      />
+                      <span className="text-slate-300">|</span>
+                      <span className="text-slate-400 text-[11px]">Đến</span>
+                      <input
+                        type="date"
+                        value={customEndDate}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          onCustomRangeChange?.(customStartDate, val);
+                          if (customStartDate || val) onPeriodChange('custom');
+                          else onPeriodChange('all');
+                        }}
+                        className="bg-transparent border-none outline-none text-xs flex-1 text-slate-700 cursor-pointer font-medium"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+            </>
+          );
+        })()}
       </div>
 
       {/* Filter Trigger Button (Mobile Only) */}
@@ -103,25 +212,6 @@ export const EmployeePeriodToolbar: React.FC<EmployeePeriodToolbarProps> = ({
           <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
         )}
       </button>
-
-      {/* Tùy chọn dải ngày nếu periodType === 'custom' (Desktop Only) */}
-      {periodType === 'custom' && onCustomRangeChange && (
-        <div className="hidden md:flex items-center gap-1 bg-white border border-slate-200 rounded-lg px-2 py-0.5 h-[32px] text-xs shrink-0 shadow-2xs">
-          <input
-            type="date"
-            value={customStartDate}
-            onChange={(e) => onCustomRangeChange(e.target.value, customEndDate)}
-            className="border-0 p-0 text-[11px] font-medium text-slate-700 outline-none bg-transparent cursor-pointer"
-          />
-          <span className="text-slate-400 font-bold">→</span>
-          <input
-            type="date"
-            value={customEndDate}
-            onChange={(e) => onCustomRangeChange(customStartDate, e.target.value)}
-            className="border-0 p-0 text-[11px] font-medium text-slate-700 outline-none bg-transparent cursor-pointer"
-          />
-        </div>
-      )}
 
       {/* 3. Bộ lọc Trạng thái: Tất cả | Đang làm | Đã hoàn thành (nếu bật showStatusFilter) (Desktop Only) */}
       {showStatusFilter && onStatusFilterChange && (

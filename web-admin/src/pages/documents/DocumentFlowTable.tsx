@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { DocumentTrack } from '@/types';
 import { useRealtimeStore } from '../../services/realtimeStore';
 import {
@@ -311,26 +312,27 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
   return (
     <div className="flex flex-col h-full w-full">
       {/* Toolbar chuẩn hóa theo phong cách toàn hệ thống */}
-      <div className="relative flex items-center bg-white border-b border-slate-200">
-        <div className="pl-3 shrink-0">
-          <button
-            type="button"
-            onClick={() => setShowFilterPopover((v) => !v)}
-            className={`h-8 px-2.5 rounded border text-xs font-semibold flex items-center gap-1.5 cursor-pointer ${
-              hasActiveFilter
-                ? 'border-[#002060] bg-blue-50 text-[#002060]'
-                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-            }`}
-          >
-            <span className="material-symbols-outlined text-[15px]">tune</span>
-            <span>Lọc</span>
-            {hasActiveFilter && <span className="w-1.5 h-1.5 rounded-full bg-[#002060]" />}
-          </button>
-        </div>
-        <div className="flex-1 min-w-0">
-          <StandardFilterToolbar
-            totalCount={filteredDocs.length}
-            totalCountLabel="hồ sơ"
+      {(() => {
+        const headerSlot = typeof document !== 'undefined' ? document.getElementById('doc-header-toolbar') : null;
+        const toolbarEl = (
+          <div className={`relative flex items-center bg-white ${headerSlot ? '' : 'border-b border-slate-200'}`}>
+            <div className={`${headerSlot ? '' : 'pl-3'} shrink-0`}>
+              <button
+                type="button"
+                onClick={() => setShowFilterPopover((v) => !v)}
+                className={`h-8 px-2.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  hasActiveFilter || showFilterPopover
+                    ? 'bg-blue-50 text-[#002060]'
+                    : 'bg-transparent text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[16px]">tune</span>
+                <span>Lọc</span>
+                {hasActiveFilter && <span className="w-1.5 h-1.5 rounded-full bg-[#002060]" />}
+              </button>
+            </div>
+            <div className="flex-1 min-w-0">
+              <StandardFilterToolbar
             searchQuery={searchTerm}
             onSearchChange={setSearchTerm}
             searchPlaceholder="Tìm mã, trích yếu, số HĐ, đối tác..."
@@ -360,7 +362,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
             {selectFilters.map((f) => (
               <div key={f.id}>
                 <label className="block font-semibold text-slate-600 mb-1">{f.label}</label>
-                <select
+                <CustomSelect
                   value={f.value}
                   onChange={(e) => f.onChange(e.target.value)}
                   className="w-full h-8 px-2 border border-slate-300 rounded bg-white text-slate-700"
@@ -368,31 +370,36 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                   {f.options.map((opt: any) => (
                     <option key={opt.value} value={opt.value}>{opt.label}</option>
                   ))}
-                </select>
+                </CustomSelect>
               </div>
             ))}
-            <div>
-              <label className="block font-semibold text-slate-600 mb-1">Từ ngày</label>
-              <input
-                type="date"
-                value={filterDateFrom}
-                onChange={(e) => setFilterDateFrom(e.target.value)}
-                className="w-full h-8 px-2 border border-slate-300 rounded bg-white text-slate-700"
-              />
-            </div>
-            <div>
-              <label className="block font-semibold text-slate-600 mb-1">Đến ngày</label>
-              <input
-                type="date"
-                value={filterDateTo}
-                onChange={(e) => setFilterDateTo(e.target.value)}
-                className="w-full h-8 px-2 border border-slate-300 rounded bg-white text-slate-700"
-              />
+            <div className="col-span-2">
+              <label className="block font-semibold text-slate-600 mb-1">Khoảng ngày</label>
+              <div className="flex items-center gap-1.5 border border-slate-300 rounded px-2 h-8 bg-white">
+                <span className="text-slate-400 text-[11px]">Từ</span>
+                <input
+                  type="date"
+                  value={filterDateFrom}
+                  onChange={(e) => setFilterDateFrom(e.target.value)}
+                  className="bg-transparent border-none outline-none text-xs flex-1 text-slate-700 cursor-pointer"
+                />
+                <span className="text-slate-300">|</span>
+                <span className="text-slate-400 text-[11px]">Đến</span>
+                <input
+                  type="date"
+                  value={filterDateTo}
+                  onChange={(e) => setFilterDateTo(e.target.value)}
+                  className="bg-transparent border-none outline-none text-xs flex-1 text-slate-700 cursor-pointer"
+                />
+              </div>
             </div>
           </div>
         </div>
       )}
-      </div>
+          </div>
+        );
+        return headerSlot ? createPortal(toolbarEl, headerSlot) : toolbarEl;
+      })()}
 
       {/* 2. Bảng dữ liệu có thanh cuộn ngang có tay kéo và kéo giãn độ rộng cột */}
       <div className="bg-white flex-1 overflow-hidden flex flex-col">

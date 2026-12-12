@@ -380,6 +380,20 @@ export const MaterialTrackingPage: React.FC = () => {
   };
 
   const [searchParams, setSearchParams] = useSearchParams();
+  const [highlightedSlipNo, setHighlightedSlipNo] = useState<string>('');
+  const [showFilterPopover, setShowFilterPopover] = useState(false);
+
+  useEffect(() => {
+    if (searchParams.get('openSlipList') === '1') {
+      const hl = searchParams.get('highlightSlip') || '';
+      setHighlightedSlipNo(hl);
+      setIsExportSlipListOpen(true);
+      const next = new URLSearchParams(searchParams);
+      next.delete('openSlipList');
+      next.delete('highlightSlip');
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   const getInitialTab = (): 'OVERVIEW' | 'STOCK' | 'IMPORT' | 'EXPORT' | 'ASSETS' => {
     const t = searchParams.get('tab')?.toUpperCase();
@@ -1554,7 +1568,7 @@ export const MaterialTrackingPage: React.FC = () => {
               } catch {}
               if (projectId) {
                 const curProj = projects.find((p) => p.id === projectId || p.code === projectId);
-                slips = slips.filter((s) => !s.projectCode || s.projectCode === projectId || (curProj && s.projectCode === curProj.code));
+                slips = slips.filter((s) => s.projectCode === projectId || (curProj && s.projectCode === curProj.code));
               }
               if (slips.length === 0) {
                 return <div className="py-10 text-center text-xs text-slate-400 italic">Chưa có phiếu xuất kho nào được lưu.</div>;
@@ -1583,7 +1597,11 @@ export const MaterialTrackingPage: React.FC = () => {
                             setViewingExportSlip(s);
                             setIsExportSlipOpen(true);
                           }}
-                          className="hover:bg-blue-50/40 cursor-pointer"
+                          className={
+                            highlightedSlipNo && s.slipNo === highlightedSlipNo
+                              ? 'bg-amber-100/80 border-l-4 border-l-amber-500 hover:bg-amber-100 cursor-pointer transition-colors'
+                              : 'hover:bg-blue-50/40 cursor-pointer'
+                          }
                         >
                           <td className="py-2 px-2.5 text-center text-slate-400">{idx + 1}</td>
                           <td className="py-2 px-2.5 font-mono font-bold text-[#002060]">{s.slipNo}</td>
@@ -1701,6 +1719,12 @@ export const MaterialTrackingPage: React.FC = () => {
                 {['overview', 'stock'].includes(String(activeTab).toLowerCase()) ? 'Tồn kho' : String(activeTab).toLowerCase() === 'import' ? 'Nhập kho' : String(activeTab).toLowerCase() === 'export' ? 'Xuất kho' : 'Cấp phát tài sản'}
               </h2>
             </div>
+            <div
+              id="materials-header-toolbar"
+              className={`hidden md:flex items-center gap-2 ml-auto ${
+                ['overview', 'stock'].includes(String(activeTab).toLowerCase()) ? 'mr-12' : ''
+              }`}
+            />
             {String(activeTab).toLowerCase() === 'import' && (
               <button
                 type="button"
@@ -1832,14 +1856,27 @@ export const MaterialTrackingPage: React.FC = () => {
                 Nhập kho
               </button>
             ) : String(activeTab).toLowerCase() === 'export' ? (
-              <button
-                type="button"
-                onClick={() => setIsExportSlipOpen(true)}
-                className="px-3 py-1.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
-              >
-                <span className="material-symbols-outlined text-[16px]">output</span>
-                Xuất kho
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setIsExportSlipListOpen(true)}
+                  className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+                >
+                  <span className="material-symbols-outlined text-[16px]">receipt_long</span>
+                  Danh sách phiếu xuất
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setViewingExportSlip(null);
+                    setIsExportSlipOpen(true);
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+                >
+                  <span className="material-symbols-outlined text-[16px]">output</span>
+                  Xuất kho
+                </button>
+              </div>
             ) : (
               <WarehouseActionDropdown
                 onImportClick={() => handleOpenTransaction('IMPORT')}
@@ -1894,81 +1931,149 @@ export const MaterialTrackingPage: React.FC = () => {
           )}
           
           {/* Lọc chi tiết & Tìm kiếm & Thao tác trên cùng 1 hàng */}
-          <div className="hidden md:flex min-h-[42px] px-3 md:px-4 bg-white border-b border-slate-200 items-center gap-2.5 overflow-x-auto custom-scrollbar justify-between">
-            <div className="flex items-center gap-2 flex-wrap min-w-0">
-              <div className="flex items-center gap-1.5 text-slate-500 font-bold text-xs whitespace-nowrap shrink-0">
-                <span className="material-symbols-outlined text-[16px]">filter_list</span>
-                Lọc chi tiết:
-              </div>
-              
-              {!projectId && (
-                <CustomSelect 
-                  className="px-1.5 py-0.5 bg-white border border-slate-200 rounded text-xs text-slate-700 focus:outline-none focus:ring-1 focus:ring-primary/20 min-w-[140px] max-w-[200px] truncate cursor-pointer hover:bg-slate-50 transition-colors font-semibold h-8"
-                  value={filterProject}
-                  onChange={(e) => setFilterProject(e.target.value)}
-                >
-                  <option value="">Dự án: Tất cả</option>
-                  {uniqueProjects.map(p => <option key={p.code} value={p.code}>{p.name}</option>)}
-                </CustomSelect>
-              )}
-
-              <CustomSelect 
-                className="px-1.5 py-0.5 bg-white border border-slate-200 rounded text-xs text-slate-700 focus:outline-none focus:ring-1 focus:ring-primary/20 min-w-[130px] max-w-[180px] truncate cursor-pointer hover:bg-slate-50 transition-colors h-8"
-                value={filterCategory}
-                onChange={(e) => setFilterCategory(e.target.value)}
-              >
-                <option value="">Danh mục: Tất cả</option>
-                {uniqueCategories.map(c => <option key={c} value={c}>{c}</option>)}
-              </CustomSelect>
-
-              <CustomSelect 
-                className="px-1.5 py-0.5 bg-white border border-slate-200 rounded text-xs text-slate-700 focus:outline-none focus:ring-1 focus:ring-primary/20 min-w-[130px] max-w-[180px] truncate cursor-pointer hover:bg-slate-50 transition-colors h-8"
-                value={filterName}
-                onChange={(e) => setFilterName(e.target.value)}
-              >
-                <option value="">Tên Vật Tư: Tất cả</option>
-                {uniqueNames.map(n => <option key={n} value={n}>{n}</option>)}
-              </CustomSelect>
-
-              <CustomSelect 
-                className="px-1.5 py-0.5 bg-white border border-slate-200 rounded text-xs text-slate-700 focus:outline-none focus:ring-1 focus:ring-primary/20 min-w-[90px] max-w-[130px] truncate cursor-pointer hover:bg-slate-50 transition-colors h-8"
-                value={filterUnit}
-                onChange={(e) => setFilterUnit(e.target.value)}
-              >
-                <option value="">ĐVT: Tất cả</option>
-                {uniqueUnits.map(u => <option key={u} value={u}>{u}</option>)}
-              </CustomSelect>
-
-              {/* Lọc theo ngày */}
-              <div className="flex items-center gap-1.5 shrink-0">
-                <div className="flex items-center gap-1.5 border border-slate-200 rounded px-1.5 h-8 bg-white shadow-2xs">
-                  <span className="text-slate-400 font-medium whitespace-nowrap text-[11px]">Từ</span>
-                  <input
-                    type="date"
-                    value={filterDateFrom}
-                    onChange={e => setFilterDateFrom(e.target.value)}
-                    className="bg-transparent border-none outline-none text-xs w-[95px] text-slate-700 cursor-pointer"
-                  />
-                  <span className="text-slate-300">|</span>
-                  <span className="text-slate-400 font-medium whitespace-nowrap text-[11px]">Đến</span>
-                  <input
-                    type="date"
-                    value={filterDateTo}
-                    onChange={e => setFilterDateTo(e.target.value)}
-                    className="bg-transparent border-none outline-none text-xs w-[95px] text-slate-700 cursor-pointer"
-                  />
-                  {(filterDateFrom || filterDateTo) && (
+          {(() => {
+            const headerSlot = typeof document !== 'undefined' ? document.getElementById('materials-header-toolbar') : null;
+            const barEl = (
+              <div className={headerSlot ? 'hidden md:flex items-center gap-2 relative z-30' : 'hidden md:flex min-h-[42px] px-3 md:px-4 bg-white border-b border-slate-200 items-center gap-2.5 justify-between relative z-30'}>
+            <div className="relative flex items-center gap-2 min-w-0">
+              {(() => {
+                const activeCount = [
+                  !projectId ? filterProject : '',
+                  filterCategory,
+                  filterName,
+                  filterUnit,
+                  filterDateFrom,
+                  filterDateTo,
+                ].filter(Boolean).length;
+                return (
+                  <>
                     <button
                       type="button"
-                      onClick={() => { setFilterDateFrom(''); setFilterDateTo(''); }}
-                      className="text-slate-400 hover:text-slate-600 px-0.5 text-xs font-bold"
-                      title="Xóa lọc ngày"
+                      onClick={() => setShowFilterPopover((prev) => !prev)}
+                      className={`h-8 px-2.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                        activeCount > 0 || showFilterPopover
+                          ? 'bg-blue-50 text-[#002060]'
+                          : 'bg-transparent text-slate-600 hover:bg-slate-100'
+                      }`}
                     >
-                      ✕
+                      <span className="material-symbols-outlined text-[16px]">tune</span>
+                      Lọc
+                      {activeCount > 0 && (
+                        <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[10px] font-bold">
+                          {activeCount}
+                        </span>
+                      )}
                     </button>
-                  )}
-                </div>
-              </div>
+
+                    {showFilterPopover && (
+                      <div className="fixed inset-0 z-40" onClick={() => setShowFilterPopover(false)} />
+                    )}
+
+                    {showFilterPopover && (
+                      <div className="absolute left-0 top-full mt-1.5 w-[320px] bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-50 space-y-3">
+                        <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                          <span className="text-xs font-extrabold text-slate-800">Bộ lọc chi tiết</span>
+                          {activeCount > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!projectId) setFilterProject('');
+                                setFilterCategory('');
+                                setFilterName('');
+                                setFilterUnit('');
+                                setFilterDateFrom('');
+                                setFilterDateTo('');
+                              }}
+                              className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                            >
+                              Xóa bộ lọc
+                            </button>
+                          )}
+                        </div>
+
+                        {!projectId && (
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-500 mb-1">Dự án</label>
+                            <CustomSelect
+                              className="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-700"
+                              value={filterProject}
+                              onChange={(e) => setFilterProject(e.target.value)}
+                            >
+                              <option value="">Tất cả dự án</option>
+                              {uniqueProjects.map((p) => (
+                                <option key={p.code} value={p.code}>{p.name}</option>
+                              ))}
+                            </CustomSelect>
+                          </div>
+                        )}
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-500 mb-1">Danh mục</label>
+                          <CustomSelect
+                            className="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-700"
+                            value={filterCategory}
+                            onChange={(e) => setFilterCategory(e.target.value)}
+                          >
+                            <option value="">Tất cả danh mục</option>
+                            {uniqueCategories.map((c) => (
+                              <option key={c} value={c}>{c}</option>
+                            ))}
+                          </CustomSelect>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-500 mb-1">Tên vật tư</label>
+                          <CustomSelect
+                            className="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-700"
+                            value={filterName}
+                            onChange={(e) => setFilterName(e.target.value)}
+                          >
+                            <option value="">Tất cả vật tư</option>
+                            {uniqueNames.map((n) => (
+                              <option key={n} value={n}>{n}</option>
+                            ))}
+                          </CustomSelect>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-500 mb-1">Đơn vị tính (ĐVT)</label>
+                          <CustomSelect
+                            className="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-700"
+                            value={filterUnit}
+                            onChange={(e) => setFilterUnit(e.target.value)}
+                          >
+                            <option value="">Tất cả ĐVT</option>
+                            {uniqueUnits.map((u) => (
+                              <option key={u} value={u}>{u}</option>
+                            ))}
+                          </CustomSelect>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-500 mb-1">Khoảng ngày</label>
+                          <div className="flex items-center gap-1.5 border border-slate-200 rounded-lg px-2 h-8 bg-white">
+                            <span className="text-slate-400 text-[11px]">Từ</span>
+                            <input
+                              type="date"
+                              value={filterDateFrom}
+                              onChange={(e) => setFilterDateFrom(e.target.value)}
+                              className="bg-transparent border-none outline-none text-xs flex-1 text-slate-700 cursor-pointer"
+                            />
+                            <span className="text-slate-300">|</span>
+                            <span className="text-slate-400 text-[11px]">Đến</span>
+                            <input
+                              type="date"
+                              value={filterDateTo}
+                              onChange={(e) => setFilterDateTo(e.target.value)}
+                              className="bg-transparent border-none outline-none text-xs flex-1 text-slate-700 cursor-pointer"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
             </div>
 
             {/* Ô tìm kiếm vật tư nằm góc phải */}
@@ -1985,6 +2090,9 @@ export const MaterialTrackingPage: React.FC = () => {
               </div>
             </div>
           </div>
+            );
+            return headerSlot ? createPortal(barEl, headerSlot) : barEl;
+          })()}
         </div>
 
       {/* MOBILE INVENTORY CARDS VIEW (Master Spec Redesign) */}

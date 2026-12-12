@@ -365,24 +365,6 @@ export const DocumentTrackingPage: React.FC = () => {
                     : 'Tổng quan'}
             </span>
 
-            {/* Lọc dự án ở cấp công ty */}
-            <div className="hidden sm:flex items-center gap-1.5 ml-4 pl-4 border-l border-slate-200 text-xs">
-              <span className="text-slate-500 font-medium">Dự án:</span>
-              <CustomSelect
-                value={filterProjectCode}
-                onChange={e => setFilterProjectCode(e.target.value)}
-                className="w-48 text-xs px-2.5 py-1 border border-slate-200 rounded-lg bg-slate-50 focus:bg-white"
-              >
-                <option value="all">Toàn bộ công ty & Dự án</option>
-                <option value="COMPANY">Hồ sơ Văn phòng / Chung</option>
-                {projects.map(p => (
-                  <option key={p.id} value={p.code}>
-                    {p.name}
-                  </option>
-                ))}
-              </CustomSelect>
-            </div>
-
             {/* Tóm tắt tổng tiền & cảnh báo hạn nằm ngay trên thanh tiêu đề */}
             {activeMainTab !== 'overview' && flowSummary && (
               <div className="hidden lg:flex items-center gap-2 ml-3 pl-3 border-l border-slate-200 text-xs text-slate-600 font-medium whitespace-nowrap">
@@ -418,6 +400,8 @@ export const DocumentTrackingPage: React.FC = () => {
               className="hidden"
             />
 
+            <div id="doc-header-toolbar" className="hidden md:flex items-center gap-2" />
+
             <ImportExportDropdown
               onImportClick={() => fileInputRef.current?.click()}
               importLabel="Nhập Excel"
@@ -428,15 +412,23 @@ export const DocumentTrackingPage: React.FC = () => {
             />
 
             {isAllowedToManage && (
-              <button
-                type="button"
-                onClick={() => handleOpenNew(activeMainTab === 'output' ? 'output' : 'input')}
-                className="h-8 px-3 rounded-lg bg-primary text-white font-bold text-xs shadow-2xs cursor-pointer active:scale-95 transition-all shrink-0 flex items-center gap-1"
-                title="Thêm hồ sơ mới"
-              >
-                <span className="material-symbols-outlined text-base">add</span>
-                <span>Thêm hồ sơ</span>
-              </button>
+              <div className="flex items-center shrink-0 pr-12">
+                <CustomSelect
+                  value=""
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === 'input' || val === 'output' || val === 'unclassified') {
+                      handleOpenNew(val as DocumentFlow);
+                    }
+                  }}
+                  className="text-xs px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white text-slate-700 font-semibold focus:border-primary focus:ring-1 focus:ring-primary shadow-xs cursor-pointer min-w-[155px] h-8"
+                >
+                  <option value="" disabled>+ Thêm hồ sơ mới...</option>
+                  <option value="input">Hồ sơ đầu vào (Phải trả)</option>
+                  <option value="output">Hồ sơ đầu ra (Phải thu)</option>
+                  <option value="unclassified">Hồ sơ không xác định</option>
+                </CustomSelect>
+              </div>
             )}
           </div>
         </section>
@@ -444,6 +436,8 @@ export const DocumentTrackingPage: React.FC = () => {
         /* Khi ở trong chi tiết dự án: gắn nút lên thanh project-header-actions */
         portalNode ? createPortal(
           <div className="flex items-center gap-2">
+            <div id="doc-header-toolbar" className="hidden md:flex items-center gap-2" />
+
             <ImportExportDropdown
               onImportClick={() => fileInputRef.current?.click()}
               importLabel="Nhập Excel"
@@ -525,7 +519,9 @@ export const DocumentTrackingPage: React.FC = () => {
 
             {/* Icon Button 2: Import / Export */}
             <div className="shrink-0">
-              <ImportExportDropdown
+              <div id="doc-header-toolbar" className="hidden md:flex items-center gap-2" />
+
+            <ImportExportDropdown
                 onImportClick={() => fileInputRef.current?.click()}
                 importLabel="Nhập Excel"
                 onExportExcel={handleExportCurrentExcel}

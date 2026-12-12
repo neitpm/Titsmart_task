@@ -39,6 +39,7 @@ export const MyTasksPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterProjectCode, setFilterProjectCode] = useState('all');
   const [isMobileFilterSheetOpen, setIsMobileFilterSheetOpen] = useState(false);
+  const [showDesktopFilterPopover, setShowDesktopFilterPopover] = useState(false);
 
   const [highlightTaskId, setHighlightTaskId] = useState<string | null>(null);
   const [highlightKeyword, setHighlightKeyword] = useState<string | null>(null);
@@ -528,7 +529,7 @@ export const MyTasksPage: React.FC = () => {
   return (
     <div className="flex flex-col h-full bg-slate-50 w-full overflow-hidden">
       {/* Top Header Bar */}
-      <div className="border-b border-slate-200 bg-white shadow-xs px-3 md:px-6 md:pr-20 py-2.5 md:py-0 md:h-12 flex flex-col md:flex-row justify-between items-start md:items-center gap-2.5 md:gap-2 relative z-50 shrink-0 no-drag-region electron-no-drag" style={{ WebkitAppRegion: 'no-drag' } as any}>
+      <div className="border-b border-slate-200 bg-white shadow-xs px-3 md:pr-20 py-2.5 md:py-0 md:h-12 flex flex-col md:flex-row justify-between items-start md:items-center gap-2.5 md:gap-2 relative z-50 shrink-0 no-drag-region electron-no-drag" style={{ WebkitAppRegion: 'no-drag' } as any}>
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 md:gap-4 w-full md:w-auto min-w-0">
           <div className="flex items-center gap-1.5 shrink-0 h-7 sm:h-8 md:h-auto pr-12 md:pr-0">
             <MobileMenuTrigger />
@@ -547,6 +548,94 @@ export const MyTasksPage: React.FC = () => {
         </div>
 
         <div className="hidden md:flex items-center gap-2 w-full md:w-auto shrink-0 flex-wrap sm:flex-nowrap">
+          {/* Nút Lọc gộp Trạng thái + Dự án */}
+          <div className="relative shrink-0">
+            {(() => {
+              const activeCount = [
+                statusFilter !== 'all' ? statusFilter : '',
+                category === 'project' && filterProjectCode !== 'all' ? filterProjectCode : '',
+              ].filter(Boolean).length;
+              return (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setShowDesktopFilterPopover((prev) => !prev)}
+                    className={`h-[34px] px-2.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                      activeCount > 0 || showDesktopFilterPopover
+                        ? 'bg-blue-50 text-[#002060]'
+                        : 'bg-transparent text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[16px]">tune</span>
+                    <span>Lọc</span>
+                    {activeCount > 0 && (
+                      <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[10px] font-bold">
+                        {activeCount}
+                      </span>
+                    )}
+                  </button>
+
+                  {showDesktopFilterPopover && (
+                    <div className="fixed inset-0 z-40" onClick={() => setShowDesktopFilterPopover(false)} />
+                  )}
+
+                  {showDesktopFilterPopover && (
+                    <div className="absolute right-0 top-full mt-1.5 w-[290px] bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-[100] space-y-3">
+                      <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                        <span className="text-xs font-extrabold text-slate-800">Bộ lọc công việc</span>
+                        {activeCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setStatusFilter('all');
+                              setFilterProjectCode('all');
+                            }}
+                            className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                          >
+                            Xóa bộ lọc
+                          </button>
+                        )}
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-bold text-slate-500 mb-1">Trạng thái</label>
+                        <CustomSelect
+                          value={statusFilter}
+                          onChange={(e) => setStatusFilter(e.target.value as any)}
+                          className="w-full h-[32px] text-xs font-semibold bg-white border-slate-200"
+                        >
+                          <option value="all">Tất cả ({stats.all})</option>
+                          <option value="pending">Chờ nhận ({stats.pending})</option>
+                          <option value="in_progress">Đang làm ({stats.inProgress})</option>
+                          <option value="review">Chờ nghiệm thu ({stats.review})</option>
+                          <option value="completed">Hoàn thành ({stats.completed})</option>
+                        </CustomSelect>
+                      </div>
+
+                      {category === 'project' && (
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-500 mb-1">Dự án</label>
+                          <CustomSelect
+                            value={filterProjectCode}
+                            onChange={(e) => setFilterProjectCode(e.target.value)}
+                            searchable={true}
+                            placeholder="-- Tất cả dự án --"
+                            className="w-full h-[32px] text-xs font-semibold bg-white border-slate-200"
+                          >
+                            <option value="all">-- Tất cả dự án --</option>
+                            {myProjects.map((p) => (
+                              <option key={p.id} value={p.code}>{p.name}</option>
+                            ))}
+                          </CustomSelect>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </>
+              );
+            })()}
+          </div>
+
           {/* Search box */}
           <div className="relative w-full sm:w-60 md:w-72 lg:w-80 shrink-0">
             <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">search</span>
@@ -567,22 +656,6 @@ export const MyTasksPage: React.FC = () => {
               </button>
             )}
           </div>
-
-          {/* Project CustomSelect with Search */}
-          {category === 'project' && (
-            <CustomSelect 
-              value={filterProjectCode} 
-              onChange={(e) => setFilterProjectCode(e.target.value)}
-              searchable={true}
-              placeholder="-- Tất cả dự án --"
-              className="flex-1 md:w-[220px] h-[34px] text-xs font-bold text-slate-800"
-            >
-              <option value="all">-- Tất cả dự án --</option>
-              {myProjects.map(p => (
-                <option key={p.id} value={p.code}>{p.name}</option>
-              ))}
-            </CustomSelect>
-          )}
         </div>
       </div>
 
@@ -613,57 +686,6 @@ export const MyTasksPage: React.FC = () => {
             <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
           )}
         </button>
-      </div>
-
-      {/* Desktop Sub-tab Filter Chips */}
-      <div className="hidden md:flex bg-slate-50 border-b border-slate-200 px-3 md:px-6 py-1.5 items-center gap-1.5 overflow-x-auto custom-scrollbar shrink-0">
-        <div className="inline-flex items-center bg-slate-200/70 p-0.5 rounded-lg gap-0.5 shrink-0">
-          {[
-            { key: 'all', label: 'Tất cả', count: stats.all },
-            { key: 'pending', label: 'Chờ nhận', count: stats.pending },
-            { key: 'in_progress', label: 'Đang làm', count: stats.inProgress },
-            { key: 'review', label: 'Chờ nghiệm thu', count: stats.review },
-            { key: 'completed', label: 'Hoàn thành', count: stats.completed },
-          ].map((tab) => {
-            const isActive = statusFilter === tab.key;
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => setStatusFilter(tab.key as any)}
-                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
-                  isActive
-                    ? 'bg-white text-[#002060] shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
-                }`}
-              >
-                <span>{tab.label}</span>
-                <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                  isActive ? 'bg-[#002060]/10 text-[#002060]' : 'bg-slate-200/80 text-slate-600'
-                }`}>
-                  {tab.count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {stats.overdue > 0 && (
-          <button
-            type="button"
-            onClick={() => setStatusFilter('overdue')}
-            className={`px-3 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
-              statusFilter === 'overdue'
-                ? 'bg-slate-900 text-white shadow-2xs'
-                : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-            }`}
-          >
-            <span>Trễ hạn</span>
-            <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${statusFilter === 'overdue' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'}`}>
-              {stats.overdue}
-            </span>
-          </button>
-        )}
       </div>
 
       {/* Main Content Area */}
