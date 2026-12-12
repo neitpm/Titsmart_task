@@ -123,14 +123,16 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
       {/* DESKTOP FILTER BAR */}
       <div className="hidden md:flex items-center gap-1.5 overflow-x-auto custom-scrollbar flex-nowrap py-0.5 shrink min-w-0">
         {/* Biểu tượng Lọc + Tổng số kết quả */}
-        <div className="flex items-center gap-1 text-slate-500 shrink-0 font-medium mr-0.5">
-          <span className="material-symbols-outlined text-[16px] text-slate-400">filter_list</span>
-          {typeof totalCount === 'number' && (
-            <span className="px-1.5 py-0.5 bg-slate-100 rounded text-[10.5px] font-bold text-slate-600 whitespace-nowrap">
-              {totalCount} {totalCountLabel}
-            </span>
-          )}
-        </div>
+        {(typeof totalCount === 'number' || filters.length > 0) && (
+          <div className="flex items-center gap-1 text-slate-500 shrink-0 font-medium mr-0.5">
+            <span className="material-symbols-outlined text-[16px] text-slate-400">filter_list</span>
+            {typeof totalCount === 'number' && (
+              <span className="px-1.5 py-0.5 bg-slate-100 rounded text-[10.5px] font-bold text-slate-600 whitespace-nowrap">
+                {totalCount} {totalCountLabel}
+              </span>
+            )}
+          </div>
+        )}
 
         {/* Các dropdown combobox bộ lọc */}
         {selectFilters.map((filter) => {

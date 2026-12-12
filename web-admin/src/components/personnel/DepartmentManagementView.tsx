@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Department, Engineer } from '../../types';
 import { useDepartmentStore } from '../../services/departmentStore';
 import { Modal } from '../common/Modal';
@@ -25,7 +26,13 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
+  const [showFilterPopover, setShowFilterPopover] = useState(false);
+  const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    setHeaderSlot(document.getElementById('dept-header-toolbar'));
+  }, []);
   const [managerFilter, setManagerFilter] = useState<string>('ALL');
+  const [memberCountFilter, setMemberCountFilter] = useState<'ALL' | 'HAS_MEMBERS' | 'EMPTY'>('ALL');
   const [isDeptFilterSheetOpen, setIsDeptFilterSheetOpen] = useState(false);
 
   // Chế độ xem: 4 tùy chọn theo đúng chuẩn TITSMART (Dạng thẻ, Thẻ thu gọn, Bảng gọn, Bảng chi tiết, Bảng Kanban)
@@ -99,6 +106,11 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
           return false;
         }
       }
+      if (memberCountFilter !== 'ALL') {
+        const cnt = departmentMemberCounts[d.id] || 0;
+        if (memberCountFilter === 'HAS_MEMBERS' && cnt === 0) return false;
+        if (memberCountFilter === 'EMPTY' && cnt > 0) return false;
+      }
 
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
@@ -111,7 +123,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
 
       return true;
     });
-  }, [departments, statusFilter, managerFilter, searchQuery]);
+  }, [departments, statusFilter, managerFilter, memberCountFilter, departmentMemberCounts, searchQuery]);
 
   // Danh sách nhân sự thuộc phòng đang xem
   const membersOfViewingDept = useMemo(() => {
@@ -268,8 +280,111 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
       </div>
 
       {/* DESKTOP TOOLBAR (Hidden on Mobile) */}
-      <div className="hidden md:flex px-3.5 py-2.5 bg-white border-b border-slate-200 items-center justify-between gap-2.5 shrink-0 text-xs">
+      {(() => {
+        const toolbarEl = (
+          <div className={headerSlot ? 'hidden md:flex items-center gap-2 text-xs' : 'hidden md:flex px-3.5 py-2.5 bg-white border-b border-slate-200 items-center justify-between gap-2.5 shrink-0 text-xs'}>
         <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[280px]">
+          {/* Nút Lọc gộp Trạng thái + Trưởng phòng + Số nhân sự */}
+          <div className="relative shrink-0">
+            {(() => {
+              const activeCount = [
+                statusFilter !== 'ALL' ? statusFilter : '',
+                managerFilter !== 'ALL' ? managerFilter : '',
+                memberCountFilter !== 'ALL' ? memberCountFilter : '',
+              ].filter(Boolean).length;
+              return (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setShowFilterPopover((prev) => !prev)}
+                    className={`h-8 px-2.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                      activeCount > 0 || showFilterPopover
+                        ? 'bg-blue-50 text-[#002060]'
+                        : 'bg-transparent text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[16px]">tune</span>
+                    <span>Lọc</span>
+                    {activeCount > 0 && (
+                      <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[10px] font-bold">
+                        {activeCount}
+                      </span>
+                    )}
+                  </button>
+
+                  {showFilterPopover && (
+                    <div className="fixed inset-0 z-40" onClick={() => setShowFilterPopover(false)} />
+                  )}
+
+                  {showFilterPopover && (
+                    <div className="absolute left-0 top-full mt-1.5 w-[290px] bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-[100] space-y-3">
+                      <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                        <span className="text-xs font-extrabold text-slate-800">Bộ lọc phòng ban</span>
+                        {activeCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setStatusFilter('ALL');
+                              setManagerFilter('ALL');
+                              setMemberCountFilter('ALL');
+                            }}
+                            className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                          >
+                            Xóa bộ lọc
+                          </button>
+                        )}
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-bold text-slate-500 mb-1">Trạng thái</label>
+                        <CustomSelect
+                          value={statusFilter}
+                          onChange={(e) => setStatusFilter(e.target.value as any)}
+                          className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                        >
+                          <option value="ALL">Tất cả ({departments.length})</option>
+                          <option value="ACTIVE">Hoạt động ({departments.filter(d => d.status === 'ACTIVE').length})</option>
+                          <option value="INACTIVE">Ngừng dùng ({departments.filter(d => d.status === 'INACTIVE').length})</option>
+                        </CustomSelect>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-bold text-slate-500 mb-1">Trưởng phòng</label>
+                        <CustomSelect
+                          value={managerFilter}
+                          onChange={(e) => setManagerFilter(e.target.value)}
+                          searchable={true}
+                          className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                        >
+                          <option value="ALL">-- Tất cả trưởng phòng --</option>
+                          <option value="UNASSIGNED">Chưa bổ nhiệm</option>
+                          {departmentManagers.map((m) => (
+                            <option key={m.id} value={m.id}>
+                              {m.name}
+                            </option>
+                          ))}
+                        </CustomSelect>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-bold text-slate-500 mb-1">Số nhân sự</label>
+                        <CustomSelect
+                          value={memberCountFilter}
+                          onChange={(e) => setMemberCountFilter(e.target.value as any)}
+                          className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                        >
+                          <option value="ALL">Tất cả</option>
+                          <option value="HAS_MEMBERS">Có nhân sự (&gt; 0)</option>
+                          <option value="EMPTY">Chưa có nhân sự (0)</option>
+                        </CustomSelect>
+                      </div>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
+          </div>
+
           {/* Ô tìm kiếm */}
           <div className="relative flex-1 min-w-[180px] max-w-sm">
             <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">search</span>
@@ -280,43 +395,6 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:border-primary focus:bg-white outline-none transition-colors"
             />
-          </div>
-
-          {/* Lọc Trạng thái */}
-          <div className="flex items-center gap-1">
-            <span className="text-slate-500 font-medium whitespace-nowrap text-[11px]">Trạng thái:</span>
-            <div className="w-36">
-              <CustomSelect
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value as any)}
-                className="text-xs font-medium"
-              >
-                <option value="ALL">Tất cả ({departments.length})</option>
-                <option value="ACTIVE">Hoạt động ({departments.filter(d => d.status === 'ACTIVE').length})</option>
-                <option value="INACTIVE">Ngừng dùng ({departments.filter(d => d.status === 'INACTIVE').length})</option>
-              </CustomSelect>
-            </div>
-          </div>
-
-          {/* Lọc Trưởng phòng */}
-          <div className="flex items-center gap-1">
-            <span className="text-slate-500 font-medium whitespace-nowrap text-[11px]">Trưởng phòng:</span>
-            <div className="w-48">
-              <CustomSelect
-                value={managerFilter}
-                onChange={(e) => setManagerFilter(e.target.value)}
-                searchable={true}
-                className="text-xs font-medium"
-              >
-                <option value="ALL">-- Tất cả trưởng phòng --</option>
-                <option value="UNASSIGNED">Chưa bổ nhiệm</option>
-                {departmentManagers.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                  </option>
-                ))}
-              </CustomSelect>
-            </div>
           </div>
 
           {(searchQuery || statusFilter !== 'ALL' || managerFilter !== 'ALL') && (
@@ -337,10 +415,6 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-slate-400 text-[11px] font-medium hidden md:inline">
-            <strong>{filteredDepartments.length}</strong> / {departments.length} phòng
-          </span>
-
           <button
             type="button"
             onClick={handleOpenCreate}
@@ -351,6 +425,9 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
           </button>
         </div>
       </div>
+        );
+        return headerSlot ? createPortal(toolbarEl, headerSlot) : toolbarEl;
+      })()}
 
       {/* MOBILE CARD LIST VIEW (100% Width - Master Spec Redesign) */}
       <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-2 space-y-2.5 custom-scrollbar">

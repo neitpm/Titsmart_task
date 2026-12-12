@@ -73,9 +73,10 @@ export function useTableColumnResize({
           Math.max(minWidth, Math.round(resizingRef.current.startWidth + delta))
         );
 
+        const activeColKey = resizingRef.current.colKey;
         setWidths((prev) => ({
           ...prev,
-          [resizingRef.current!.colKey]: newWidth,
+          [activeColKey]: newWidth,
         }));
       };
 

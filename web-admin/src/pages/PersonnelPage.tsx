@@ -272,6 +272,9 @@ export const PersonnelPage: React.FC = () => {
   const departments = useDepartmentStore((s) => s.departments);
   const fetchDepartments = useDepartmentStore((s) => s.fetchDepartments);
   const [selectedDepartmentFilter, setSelectedDepartmentFilter] = useState<string>('all');
+  const [showPersonnelFilterPopover, setShowPersonnelFilterPopover] = useState(false);
+  const [filterRole, setFilterRole] = useState<string>('all');
+  const [filterPersonStatus, setFilterPersonStatus] = useState<string>('all');
   const [isDepartmentModalOpen, setIsDepartmentModalOpen] = useState(false);
   const [transferringPerson, setTransferringPerson] = useState<Engineer | null>(null);
   const [historyPerson, setHistoryPerson] = useState<Engineer | null>(null);
@@ -585,7 +588,9 @@ export const PersonnelPage: React.FC = () => {
       || (filter === 'worker' && person.role.includes('Nhân viên'))
       || (filter === 'active' && !person.locked)
       || (filter === 'locked' && person.locked)) && matchDepartment;
-    return matchFilter && matchSearch;
+    const matchRole = filterRole === 'all' || (person.title || person.role || '').trim().toLowerCase() === filterRole.toLowerCase();
+    const matchPersonStatus = filterPersonStatus === 'all' || (filterPersonStatus === 'active' ? !person.locked : Boolean(person.locked));
+    return matchFilter && matchSearch && matchRole && matchPersonStatus;
   }).sort((a, b) => {
     // Sắp xếp ổn định cố định: Theo ngày tạo (created_at / createdAt)
     const timeA = new Date(a.createdAt || (a as any).created_at || 0).getTime();
@@ -593,7 +598,7 @@ export const PersonnelPage: React.FC = () => {
     if (timeA && timeB && timeA !== timeB) return timeA - timeB;
     // Nếu cùng ngày tạo hoặc không có ngày: Sắp xếp theo tên A-Z
     return String(a.name || '').localeCompare(String(b.name || ''), 'vi');
-  }), [engineers, filter, searchTerm, selectedDepartmentFilter, departments]);
+  }), [engineers, filter, searchTerm, selectedDepartmentFilter, filterRole, filterPersonStatus, departments]);
 
   const openCreateModal = () => {
     resetForm();
@@ -860,11 +865,132 @@ export const PersonnelPage: React.FC = () => {
           <div className="flex items-center gap-2">
             <MobileMenuTrigger />
             <h2 className="page-title text-base md:text-lg font-extrabold text-slate-900 border-l-4 border-primary pl-2 uppercase tracking-wide">
-              Nhân sự
+              Tổ chức
             </h2>
+            {(activeTab === 'department' || new URLSearchParams(window.location.search || window.location.hash.split('?')[1] || '').get('tab') === 'list') && (
+              <>
+                <span className="material-symbols-outlined text-slate-400 text-[13px] shrink-0 select-none">
+                  arrow_forward_ios
+                </span>
+                <span className="text-sm md:text-base font-bold text-slate-700 shrink-0">
+                  {activeTab === 'department' ? 'Phòng ban' : 'Nhân sự'}
+                </span>
+              </>
+            )}
           </div>
 
           <div className="hidden md:flex items-center gap-2 justify-between md:justify-end w-full md:w-auto pt-0.5 md:pt-0 flex-wrap">
+            {activeTab === 'list' && (
+              <div className="relative shrink-0">
+                {(() => {
+                  const activeCount = [
+                    selectedDepartmentFilter !== 'all' ? selectedDepartmentFilter : '',
+                    filterRole !== 'all' ? filterRole : '',
+                    filterPersonStatus !== 'all' ? filterPersonStatus : '',
+                  ].filter(Boolean).length;
+                  const uniqueRoles = Array.from(new Set(engineers.map((p) => (p.title || p.role || '').trim()).filter(Boolean))) as string[];
+                  return (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setShowPersonnelFilterPopover((prev) => !prev)}
+                        className={`h-8 px-2.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                          activeCount > 0 || showPersonnelFilterPopover
+                            ? 'bg-blue-50 text-[#002060]'
+                            : 'bg-transparent text-slate-600 hover:bg-slate-100'
+                        }`}
+                      >
+                        <span className="material-symbols-outlined text-[16px]">tune</span>
+                        <span>Lọc</span>
+                        {activeCount > 0 && (
+                          <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[10px] font-bold">
+                            {activeCount}
+                          </span>
+                        )}
+                      </button>
+
+                      {showPersonnelFilterPopover && (
+                        <div className="fixed inset-0 z-40" onClick={() => setShowPersonnelFilterPopover(false)} />
+                      )}
+
+                      {showPersonnelFilterPopover && (
+                        <div className="absolute right-0 top-full mt-1.5 w-[310px] bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-[100] space-y-3">
+                          <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                            <span className="text-xs font-extrabold text-slate-800">Bộ lọc nhân sự</span>
+                            {activeCount > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedDepartmentFilter('all');
+                                  setFilterRole('all');
+                                  setFilterPersonStatus('all');
+                                }}
+                                className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                              >
+                                Xóa bộ lọc
+                              </button>
+                            )}
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-500 mb-1">Phòng ban</label>
+                            <CustomSelect
+                              value={selectedDepartmentFilter}
+                              onChange={(e) => setSelectedDepartmentFilter(e.target.value)}
+                              searchable={true}
+                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                            >
+                              <option value="all">-- Tất cả phòng ban ({engineers.length}) --</option>
+                              {departments.map((dept) => {
+                                const count = people.filter(p =>
+                                  p.departmentId === dept.id ||
+                                  p.departmentCode?.toUpperCase() === dept.code.toUpperCase() ||
+                                  (p.departmentName && p.departmentName.toLowerCase() === dept.name.toLowerCase()) ||
+                                  ((p as any).department && (p as any).department.toLowerCase() === dept.name.toLowerCase())
+                                ).length;
+                                return (
+                                  <option key={dept.id} value={dept.id}>
+                                    {dept.name} ({count}) {dept.status === 'INACTIVE' ? '- Ngừng dùng' : ''}
+                                  </option>
+                                );
+                              })}
+                            </CustomSelect>
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-500 mb-1">Vai trò / Chức danh</label>
+                            <CustomSelect
+                              value={filterRole}
+                              onChange={(e) => setFilterRole(e.target.value)}
+                              searchable={true}
+                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                            >
+                              <option value="all">-- Tất cả chức danh --</option>
+                              {uniqueRoles.map((r) => (
+                                <option key={r} value={r}>{r}</option>
+                              ))}
+                            </CustomSelect>
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-500 mb-1">Trạng thái</label>
+                            <CustomSelect
+                              value={filterPersonStatus}
+                              onChange={(e) => setFilterPersonStatus(e.target.value)}
+                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                            >
+                              <option value="all">Tất cả trạng thái</option>
+                              <option value="active">Đang hoạt động</option>
+                              <option value="inactive">Ngừng hoạt động</option>
+                            </CustomSelect>
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
+              </div>
+            )}
             {/* Search Input (Desktop Only) */}
             {activeTab === 'list' && (
               <div className="relative flex-1 min-w-[120px] md:w-56 md:flex-initial">
@@ -893,6 +1019,10 @@ export const PersonnelPage: React.FC = () => {
               onExportPdf={() => window.print()}
               onExportWord={handleExportExcel}
             />
+
+            {activeTab === 'department' && (
+              <div id="dept-header-toolbar" className="hidden md:flex items-center gap-2" />
+            )}
 
             {activeTab !== 'department' && (hasPermission(user, 'MANAGE_USERS') || hasPermission(user, 'EDIT_USERS')) && (
               <button
@@ -1022,6 +1152,10 @@ export const PersonnelPage: React.FC = () => {
               onExportWord={handleExportExcel}
             />
 
+            {activeTab === 'department' && (
+              <div id="dept-header-toolbar" className="hidden md:flex items-center gap-2" />
+            )}
+
             {(hasPermission(user, 'MANAGE_USERS') || hasPermission(user, 'EDIT_USERS')) && (
               <button
                 onClick={openCreateModal}
@@ -1031,55 +1165,6 @@ export const PersonnelPage: React.FC = () => {
                 <span className="material-symbols-outlined text-[18px]">add</span>
               </button>
             )}
-          </div>
-
-          {/* DESKTOP BỘ LỌC PHÒNG BAN & TRẠNG THÁI (Hidden on Mobile) */}
-          <div className="hidden md:flex bg-white border-b border-slate-200 px-3 py-2 flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="flex items-center gap-1.5 font-bold text-slate-500">
-                <span className="material-symbols-outlined text-[16px]">filter_list</span>
-                <span>Lọc phòng ban:</span>
-              </div>
-
-              <div className="w-64">
-                <CustomSelect
-                  value={selectedDepartmentFilter}
-                  onChange={(e) => setSelectedDepartmentFilter(e.target.value)}
-                  searchable={true}
-                  className="w-full text-xs font-bold text-slate-700"
-                >
-                  <option value="all">-- Tất cả phòng ban ({engineers.length}) --</option>
-                  {departments.map((dept) => {
-                    const count = people.filter(p =>
-                      p.departmentId === dept.id ||
-                      p.departmentCode?.toUpperCase() === dept.code.toUpperCase() ||
-                      (p.departmentName && p.departmentName.toLowerCase() === dept.name.toLowerCase()) ||
-                      ((p as any).department && (p as any).department.toLowerCase() === dept.name.toLowerCase())
-                    ).length;
-                    return (
-                      <option key={dept.id} value={dept.id}>
-                        {dept.name} ({count}) {dept.status === 'INACTIVE' ? '- Ngừng dùng' : ''}
-                      </option>
-                    );
-                  })}
-                </CustomSelect>
-              </div>
-
-              {selectedDepartmentFilter !== 'all' && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedDepartmentFilter('all')}
-                  className="px-2 py-1 text-xs text-rose-600 hover:bg-rose-50 rounded font-bold transition-colors flex items-center gap-0.5 cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-sm">close</span>
-                  <span>Bỏ lọc</span>
-                </button>
-              )}
-            </div>
-
-            <div className="flex items-center gap-1">
-              <span className="text-slate-400 text-[11px] font-medium mr-1">Hiển thị: <strong>{people.length}</strong> / {engineers.length} nhân sự</span>
-            </div>
           </div>
 
         <section className="flex-1 grid grid-cols-1 gap-0 overflow-hidden">
@@ -1226,7 +1311,7 @@ export const PersonnelPage: React.FC = () => {
 
             {/* DESKTOP PERSONNEL VIEW */}
             <div className="hidden md:flex flex-col flex-1 min-h-0 overflow-hidden">
-            <PullToRefresh onRefresh={async () => { await Promise.all([fetchEngineers(), fetchProjects()]); }} className="flex-1 overflow-x-auto overflow-y-auto custom-scrollbar relative p-3">
+            <PullToRefresh onRefresh={async () => { await Promise.all([fetchEngineers(), fetchProjects()]); }} className="flex-1 overflow-x-auto overflow-y-auto custom-scrollbar relative p-0">
             {/* 1. DẠNG THẺ (GRID) - Hồ sơ nhân sự đầy đủ */}
             {viewMode === 'grid' && (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
@@ -1410,7 +1495,6 @@ export const PersonnelPage: React.FC = () => {
                 <table className="w-full text-[11px] sm:text-xs text-left border-collapse table-fixed min-w-[1050px]">
                   <colgroup>
                     <col style={{ width: colWidths.col_name }} />
-                    <col style={{ width: colWidths.col_code }} />
                     <col style={{ width: colWidths.col_username }} />
                     <col style={{ width: colWidths.col_auth }} />
                     <col style={{ width: colWidths.col_role }} />
@@ -1427,10 +1511,6 @@ export const PersonnelPage: React.FC = () => {
                       <th className="text-left p-2 sm:p-3 bg-slate-50 relative group/th">
                         <span>Họ tên</span>
                         <ColumnResizeHandle colKey="col_name" onResizeStart={startColResize} />
-                      </th>
-                      <th className="text-left p-2 sm:p-3 bg-slate-50 relative group/th">
-                        <span>Mã NV</span>
-                        <ColumnResizeHandle colKey="col_code" onResizeStart={startColResize} />
                       </th>
                       <th className="text-left p-2 sm:p-3 bg-slate-50 relative group/th">
                         <span>Tài khoản</span>
@@ -1483,7 +1563,7 @@ export const PersonnelPage: React.FC = () => {
                             <span>{person.name}</span>
                           </div>
                         </td>
-                        <td className="p-2 sm:p-3 font-mono font-bold text-primary max-w-[140px] truncate whitespace-nowrap text-[10px] sm:text-xs" title={person.code}>{person.code}</td>
+  
                         <td className="p-2 sm:p-3 text-slate-700 font-semibold max-w-[110px] truncate whitespace-nowrap text-[10px] sm:text-xs" title={person.username || '-'}>{person.username || '-'}</td>
                         <td className="p-2 sm:p-3 whitespace-nowrap">
                           {(() => {
@@ -1628,49 +1708,25 @@ export const PersonnelPage: React.FC = () => {
                         <td className="p-2 sm:p-3 text-slate-600 whitespace-nowrap text-[10px] sm:text-xs">{formatPhoneNumber(person.phone)}</td>
                       <td className="p-2 sm:p-3 whitespace-nowrap"><span className={`text-[10px] sm:text-[11px] font-bold ${person.locked ? 'text-red-700' : 'text-emerald-700'}`}>{person.locked ? 'Bị khóa' : 'Đang hoạt động'}</span></td>
                       {(hasPermission(user, 'MANAGE_USERS') || hasPermission(user, 'EDIT_USERS')) && (
-                        <td className="p-2 sm:p-3 min-w-[200px] whitespace-nowrap">
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setViewingOverviewPerson(person);
+                        <td className="p-2 sm:p-3 whitespace-nowrap w-28" onClick={(e) => e.stopPropagation()}>
+                          <div className="w-full min-w-[96px]">
+                            <CustomSelect
+                              value=""
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                if (val === 'overview') setViewingOverviewPerson(person);
+                                else if (val === 'transfer') setTransferringPerson(person);
+                                else if (val === 'lock') toggleLock(person);
+                                else if (val === 'delete') setDeletingPerson({ id: person.id, name: person.name });
                               }}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-primary/30 bg-primary/10 text-primary hover:bg-primary hover:text-white text-[11px] font-bold active:scale-95 transition-all shadow-2xs cursor-pointer"
-                              title="Xem trang tổng quan thông tin nhân sự"
+                              className="w-full h-7 text-[11px] font-bold bg-white border-slate-200 text-slate-700 px-2"
                             >
-                              <span className="material-symbols-outlined text-[14px]">dashboard</span>
-                              <span>Tổng quan</span>
-                            </button>
-                            <button
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                setTransferringPerson(person);
-                              }}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-blue-200 bg-blue-50 text-[11px] font-bold text-primary hover:bg-blue-100 active:scale-95 transition-all"
-                              title="Điều chuyển phòng ban"
-                            >
-                              <span className="material-symbols-outlined text-[14px]">move_down</span>Chuyển phòng
-                            </button>
-                            <button
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                toggleLock(person);
-                              }}
-                              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-[11px] font-bold active:scale-95 transition-all ${person.locked ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'}`}
-                            >
-                              <span className="material-symbols-outlined text-[14px]">{person.locked ? 'lock_open' : 'lock'}</span>
-                              {person.locked ? 'Mở khóa' : 'Khóa'}
-                            </button>
-                            <button
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                setDeletingPerson({ id: person.id, name: person.name });
-                              }}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-red-200 bg-white text-[11px] font-bold text-red-600 hover:bg-red-50 hover:border-red-300 active:scale-95 transition-all"
-                            >
-                              <span className="material-symbols-outlined text-[14px]">delete</span>Xóa
-                            </button>
+                              <option value="" disabled>Thao tác</option>
+                              <option value="overview">Tổng quan</option>
+                              <option value="transfer">Chuyển phòng</option>
+                              <option value="lock">{person.locked ? 'Mở khóa' : 'Khóa'}</option>
+                              <option value="delete">Xóa</option>
+                            </CustomSelect>
                           </div>
                         </td>
                       )}

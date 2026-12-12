@@ -2007,7 +2007,7 @@ export const AttendancePage: React.FC = () => {
                                   value={filterUser}
                                   onChange={(e) => setFilterUser(e.target.value)}
                                   searchable={true}
-                                  className="w-full h-8 text-xs font-semibold bg-white border-slate-200"
+                                  className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
                                 >
                                   <option value="">Tất cả nhân viên</option>
                                   {engineers.map((eng) => (
@@ -2022,7 +2022,7 @@ export const AttendancePage: React.FC = () => {
                               <CustomSelect
                                 value={filterLogType}
                                 onChange={(e) => setFilterLogType(e.target.value)}
-                                className="w-full h-8 text-xs font-semibold bg-white border-slate-200"
+                                className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
                               >
                                 <option value="all">Tất cả hình thức</option>
                                 <option value="Theo giờ">Theo giờ</option>
@@ -2036,7 +2036,7 @@ export const AttendancePage: React.FC = () => {
                                 value={filterLogProject}
                                 onChange={(e) => setFilterLogProject(e.target.value)}
                                 searchable={true}
-                                className="w-full h-8 text-xs font-semibold bg-white border-slate-200"
+                                className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
                               >
                                 <option value="all">Tất cả dự án</option>
                                 {uniqueLogProjects.map((pName) => (
@@ -2205,7 +2205,7 @@ export const AttendancePage: React.FC = () => {
                                 value={filterUser}
                                 onChange={(e) => setFilterUser(e.target.value)}
                                 searchable={true}
-                                className="w-full h-8 text-xs font-semibold bg-white border-slate-200"
+                                className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
                               >
                                 <option value="">Tất cả nhân viên</option>
                                 {engineers.map((eng) => (
@@ -2220,7 +2220,7 @@ export const AttendancePage: React.FC = () => {
                             <CustomSelect
                               value={filterLeaveType}
                               onChange={(e) => setFilterLeaveType(e.target.value)}
-                              className="w-full h-8 text-xs font-semibold bg-white border-slate-200"
+                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
                             >
                               <option value="all">Tất cả loại nghỉ</option>
                               <option value="annual">Nghỉ phép năm</option>
@@ -2235,7 +2235,7 @@ export const AttendancePage: React.FC = () => {
                             <CustomSelect
                               value={filterLeaveStatus}
                               onChange={(e) => setFilterLeaveStatus(e.target.value)}
-                              className="w-full h-8 text-xs font-semibold bg-white border-slate-200"
+                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
                             >
                               <option value="all">Tất cả trạng thái</option>
                               <option value="pending">Chờ duyệt</option>
@@ -2375,7 +2375,7 @@ export const AttendancePage: React.FC = () => {
                                   value={filterUser}
                                   onChange={(e) => setFilterUser(e.target.value)}
                                   searchable={true}
-                                  className="w-full h-8 text-xs font-semibold bg-white border-slate-200"
+                                  className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
                                 >
                                   <option value="">Tất cả nhân viên</option>
                                   {engineers.map((eng) => (
@@ -2390,7 +2390,7 @@ export const AttendancePage: React.FC = () => {
                               <CustomSelect
                                 value={adjTypeFilter}
                                 onChange={(e) => setAdjTypeFilter(e.target.value)}
-                                className="w-full h-8 text-xs font-semibold bg-white border-slate-200"
+                                className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
                               >
                                 <option value="">Tất cả loại bù</option>
                                 <option value="Bù vào ca">Bù vào ca</option>
@@ -2404,7 +2404,7 @@ export const AttendancePage: React.FC = () => {
                               <CustomSelect
                                 value={filterAdjStatus}
                                 onChange={(e) => setFilterAdjStatus(e.target.value)}
-                                className="w-full h-8 text-xs font-semibold bg-white border-slate-200"
+                                className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
                               >
                                 <option value="all">Tất cả trạng thái</option>
                                 <option value="pending">Chờ duyệt</option>

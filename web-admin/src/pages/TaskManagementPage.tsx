@@ -683,6 +683,7 @@ const hasSyncedRef = useRef(false);
 
   // Column Filters
   const [filterSection, setFilterSection] = useState<string>('all');
+  const [showFilterPopover, setShowFilterPopover] = useState(false);
   const [filterUnit, setFilterUnit] = useState<string>('all');
   const [filterDateFrom, setFilterDateFrom] = useState<string>('');
   const [filterDateTo, setFilterDateTo] = useState<string>('');
@@ -2809,7 +2810,7 @@ const hasSyncedRef = useRef(false);
         )}
 
         {/* TOOLBAR BỘ LỌC */}
-      <div className="px-3 py-1.5 border-b border-slate-100">
+      <div className={`px-3 py-1.5 border-b border-slate-100 ${projectId ? 'md:hidden' : ''}`}>
         {/* Mobile Filter Row (Search + Buttons) */}
         <div className="flex md:hidden items-center justify-between gap-2 text-xs">
           <div className="relative flex-1 min-w-[140px]">
@@ -2844,13 +2845,11 @@ const hasSyncedRef = useRef(false);
         </div>
 
         {/* Desktop Single-Row Filter Toolbar */}
-        <div className="hidden md:flex items-center justify-between gap-3 text-xs">
+        {(() => {
+          const headerEl = projectId && typeof document !== 'undefined' ? document.getElementById('project-header-actions') : null;
+          const toolbarEl = (
+            <div className="hidden md:flex items-center justify-between gap-2 text-xs">
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="font-bold text-slate-400 flex items-center gap-1">
-              <span className="material-symbols-outlined text-sm">filter_list</span>
-              Lọc chi tiết:
-            </span>
-
             {!projectId && (
               <div className="flex items-center gap-1.5">
                 <span className="text-slate-500 font-medium whitespace-nowrap text-[11px]">Dự án:</span>
@@ -2875,113 +2874,169 @@ const hasSyncedRef = useRef(false);
               </div>
             )}
 
-            <div className="flex items-center gap-1.5">
-              <span className="text-slate-500 font-medium whitespace-nowrap text-[11px]">Công việc:</span>
-              <CustomSelect
-                value={selectedTaskId}
-                onChange={(e) => setSelectedTaskId(e.target.value)}
-                disabled={taskOptionsForProject.length === 0}
-                className="h-7 min-w-[150px] max-w-[230px] rounded border border-slate-200 bg-white px-1.5 text-[11px] font-bold text-slate-700 shadow-xs outline-none transition-colors hover:border-blue-200 hover:bg-slate-50 focus:border-primary disabled:bg-slate-100 disabled:text-slate-400"
-              >
-                <option value="all">
-                  {effectiveProjectCode === 'all' ? 'Tất cả công việc' : 'Tất cả công việc trong dự án'}
-                </option>
-                {taskOptionsForProject.map((task) => (
-                  <option key={task.id} value={task.id}>
-                    {task.stt ? `${task.stt} - ` : ''}{task.name}
-                  </option>
-                ))}
-              </CustomSelect>
-            </div>
+            {/* Nút Lọc gộp tất cả các cột */}
+            <div className="relative shrink-0">
+              {(() => {
+                const activeCount = [
+                  selectedTaskId !== 'all' ? selectedTaskId : '',
+                  filterSection !== 'all' ? filterSection : '',
+                  filterUnit !== 'all' ? filterUnit : '',
+                  filterDateFrom,
+                  filterDateTo,
+                  filterPurchase !== 'all' ? filterPurchase : '',
+                  filterConstr !== 'all' ? filterConstr : '',
+                ].filter(Boolean).length;
+                return (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setShowFilterPopover((prev) => !prev)}
+                      className={`h-7 px-2.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                        activeCount > 0 || showFilterPopover
+                          ? 'bg-blue-50 text-[#002060]'
+                          : 'bg-transparent text-slate-600 hover:bg-slate-100'
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-[16px]">tune</span>
+                      <span>Lọc</span>
+                      {activeCount > 0 && (
+                        <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[10px] font-bold">
+                          {activeCount}
+                        </span>
+                      )}
+                    </button>
 
-            <div className="flex items-center gap-1.5">
-              <span className="text-slate-500 font-medium whitespace-nowrap text-[11px]">Đầu mục:</span>
-              <CustomSelect
-                value={filterSection}
-                onChange={(e) => setFilterSection(e.target.value)}
-                className="h-7 min-w-[80px] max-w-[130px] rounded border border-slate-200 bg-white px-1.5 text-[11px] font-medium text-slate-700 shadow-xs outline-none transition-colors hover:border-blue-200 hover:bg-slate-50 focus:border-primary"
-              >
-                <option value="all">Tất cả</option>
-                {columnSections.map((value) => (
-                  <option key={value} value={value}>{truncateText(value, 42)}</option>
-                ))}
-              </CustomSelect>
-            </div>
+                    {showFilterPopover && (
+                      <div className="fixed inset-0 z-40" onClick={() => setShowFilterPopover(false)} />
+                    )}
 
-            <div className="flex items-center gap-1.5">
-              <span className="text-slate-500 font-medium whitespace-nowrap text-[11px]">ĐVT:</span>
-              <CustomSelect
-                value={filterUnit}
-                onChange={(e) => setFilterUnit(e.target.value)}
-                className="h-7 min-w-[70px] max-w-[100px] rounded border border-slate-200 bg-white px-1.5 text-[11px] font-medium text-slate-700 shadow-xs outline-none transition-colors hover:border-blue-200 hover:bg-slate-50 focus:border-primary"
-              >
-                <option value="all">Tất cả</option>
-                {columnUnits.map((value) => (
-                  <option key={value} value={value}>{value}</option>
-                ))}
-              </CustomSelect>
-            </div>
+                    {showFilterPopover && (
+                      <div className="absolute left-0 top-full mt-1.5 w-[440px] max-w-[95vw] bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-[100] space-y-3">
+                        <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                          <span className="text-xs font-extrabold text-slate-800">Bộ lọc tiến độ</span>
+                          {activeCount > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedTaskId('all');
+                                setFilterSection('all');
+                                setFilterUnit('all');
+                                setFilterDateFrom('');
+                                setFilterDateTo('');
+                                setFilterPurchase('all');
+                                setFilterConstr('all');
+                              }}
+                              className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                            >
+                              Xóa bộ lọc
+                            </button>
+                          )}
+                        </div>
 
-            <div className="flex items-center gap-1.5">
-              <span className="text-slate-500 font-medium whitespace-nowrap text-[11px]">Thời gian:</span>
-              <div className="flex items-center gap-1 bg-white border border-slate-200 rounded px-1.5 h-7 shadow-xs text-[11px] shrink-0">
-                <span className="text-slate-400 font-medium whitespace-nowrap">Từ</span>
-                <input
-                  type="date"
-                  value={filterDateFrom}
-                  onChange={(e) => setFilterDateFrom(e.target.value)}
-                  className="bg-transparent border-none outline-none text-[11px] w-[92px] text-slate-700 cursor-pointer font-medium"
-                />
-                <span className="text-slate-300">|</span>
-                <span className="text-slate-400 font-medium whitespace-nowrap">Đến</span>
-                <input
-                  type="date"
-                  value={filterDateTo}
-                  onChange={(e) => setFilterDateTo(e.target.value)}
-                  className="bg-transparent border-none outline-none text-[11px] w-[92px] text-slate-700 cursor-pointer font-medium"
-                />
-                {(filterDateFrom || filterDateTo) && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFilterDateFrom('');
-                      setFilterDateTo('');
-                    }}
-                    className="text-slate-400 hover:text-slate-600 p-0.5 rounded cursor-pointer"
-                    title="Xóa bộ lọc ngày"
-                  >
-                    <span className="material-symbols-outlined text-[12px]">close</span>
-                  </button>
-                )}
-              </div>
-            </div>
+                        <div className="grid grid-cols-2 gap-2.5">
+                          <div className="col-span-2">
+                            <label className="block text-[11px] font-bold text-slate-500 mb-1">Công việc</label>
+                            <CustomSelect
+                              value={selectedTaskId}
+                              onChange={(e) => setSelectedTaskId(e.target.value)}
+                              disabled={taskOptionsForProject.length === 0}
+                              searchable={true}
+                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                            >
+                              <option value="all">
+                                {effectiveProjectCode === 'all' ? 'Tất cả công việc' : 'Tất cả công việc trong dự án'}
+                              </option>
+                              {taskOptionsForProject.map((task) => (
+                                <option key={task.id} value={task.id}>
+                                  {task.stt ? `${task.stt} - ` : ''}{task.name}
+                                </option>
+                              ))}
+                            </CustomSelect>
+                          </div>
 
-            <div className="flex items-center gap-1.5">
-              <span className="text-slate-500 font-medium whitespace-nowrap text-[11px]">TT Đặt hàng:</span>
-              <CustomSelect
-                value={filterPurchase}
-                onChange={(e) => setFilterPurchase(e.target.value)}
-                className="h-7 min-w-[70px] max-w-[100px] rounded border border-slate-200 bg-white px-1.5 text-[11px] font-medium text-slate-700 shadow-xs outline-none transition-colors hover:border-blue-200 hover:bg-slate-50 focus:border-primary"
-              >
-                <option value="all">Tất cả</option>
-                {columnPurchaseStatuses.map((value) => (
-                  <option key={value} value={value}>{value}</option>
-                ))}
-              </CustomSelect>
-            </div>
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-500 mb-1">Đầu mục</label>
+                            <CustomSelect
+                              value={filterSection}
+                              onChange={(e) => setFilterSection(e.target.value)}
+                              searchable={true}
+                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                            >
+                              <option value="all">Tất cả</option>
+                              {columnSections.map((value) => (
+                                <option key={value} value={value}>{truncateText(value, 42)}</option>
+                              ))}
+                            </CustomSelect>
+                          </div>
 
-            <div className="flex items-center gap-1.5">
-              <span className="text-slate-500 font-medium whitespace-nowrap text-[11px]">TĐ Thi công:</span>
-              <CustomSelect
-                value={filterConstr}
-                onChange={(e) => setFilterConstr(e.target.value)}
-                className="h-7 min-w-[70px] max-w-[100px] rounded border border-slate-200 bg-white px-1.5 text-[11px] font-medium text-slate-700 shadow-xs outline-none transition-colors hover:border-blue-200 hover:bg-slate-50 focus:border-primary"
-              >
-                <option value="all">Tất cả</option>
-                {columnConstrStatuses.map((value) => (
-                  <option key={value} value={value}>{value}</option>
-                ))}
-              </CustomSelect>
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-500 mb-1">ĐVT</label>
+                            <CustomSelect
+                              value={filterUnit}
+                              onChange={(e) => setFilterUnit(e.target.value)}
+                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                            >
+                              <option value="all">Tất cả</option>
+                              {columnUnits.map((value) => (
+                                <option key={value} value={value}>{value}</option>
+                              ))}
+                            </CustomSelect>
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-500 mb-1">TT Đặt hàng</label>
+                            <CustomSelect
+                              value={filterPurchase}
+                              onChange={(e) => setFilterPurchase(e.target.value)}
+                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                            >
+                              <option value="all">Tất cả</option>
+                              {columnPurchaseStatuses.map((value) => (
+                                <option key={value} value={value}>{value}</option>
+                              ))}
+                            </CustomSelect>
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-500 mb-1">TĐ Thi công</label>
+                            <CustomSelect
+                              value={filterConstr}
+                              onChange={(e) => setFilterConstr(e.target.value)}
+                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                            >
+                              <option value="all">Tất cả</option>
+                              {columnConstrStatuses.map((value) => (
+                                <option key={value} value={value}>{value}</option>
+                              ))}
+                            </CustomSelect>
+                          </div>
+
+                          <div className="col-span-2">
+                            <label className="block text-[11px] font-bold text-slate-500 mb-1">Thời gian</label>
+                            <div className="flex items-center gap-1.5 border border-slate-200 rounded-lg px-2 h-8 bg-white">
+                              <span className="text-slate-400 text-[11px] shrink-0">Từ</span>
+                              <input
+                                type="date"
+                                value={filterDateFrom}
+                                onChange={(e) => setFilterDateFrom(e.target.value)}
+                                className="bg-transparent border-none outline-none text-xs flex-1 text-slate-700 cursor-pointer"
+                              />
+                              <span className="text-slate-300">|</span>
+                              <span className="text-slate-400 text-[11px] shrink-0">Đến</span>
+                              <input
+                                type="date"
+                                value={filterDateTo}
+                                onChange={(e) => setFilterDateTo(e.target.value)}
+                                className="bg-transparent border-none outline-none text-xs flex-1 text-slate-700 cursor-pointer"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
             </div>
 
             <div className="relative w-48 ml-1">
@@ -2997,10 +3052,21 @@ const hasSyncedRef = useRef(false);
               />
             </div>
           </div>
+          </div>
+          );
+          return headerEl ? createPortal(toolbarEl, headerEl) : toolbarEl;
+        })()}
 
           {(() => {
             const actionContent = (
               <div className="flex items-center gap-1.5 shrink-0 self-start">
+                <ImportExportDropdown
+                  onExportExcel={() => handleExportFile('xlsx')}
+                  onExportCsv={() => handleExportFile('csv')}
+                  onExportPdf={() => handleExportFile('pdf')}
+                  onExportWord={() => handleExportFile('docx')}
+                  buttonClassName="!h-7 !px-2.5"
+                />
                 <button
                   onClick={openNewSectionModal}
                   title="Thêm đầu mục"
@@ -3009,13 +3075,6 @@ const hasSyncedRef = useRef(false);
                   <span className="material-symbols-outlined text-base">add</span>
                   <span>Thêm đầu mục</span>
                 </button>
-                <ImportExportDropdown
-                  onExportExcel={() => handleExportFile('xlsx')}
-                  onExportCsv={() => handleExportFile('csv')}
-                  onExportPdf={() => handleExportFile('pdf')}
-                  onExportWord={() => handleExportFile('docx')}
-                  buttonClassName="!h-7 !px-2.5"
-                />
               </div>
             );
             const headerEl = typeof document !== 'undefined' ? document.getElementById('project-header-actions') : null;
@@ -3025,7 +3084,6 @@ const hasSyncedRef = useRef(false);
             }
             return actionContent;
           })()}
-        </div>
       </div>
       {/* Main Data View */}
       <PullToRefresh

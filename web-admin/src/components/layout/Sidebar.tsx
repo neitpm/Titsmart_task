@@ -649,7 +649,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
         icon: 'mail',
       },
       { 
-        label: 'Nhân sự', 
+        label: 'Tổ chức', 
         path: '/personnel', 
         icon: 'groups', 
         req: 'VIEW_USERS',

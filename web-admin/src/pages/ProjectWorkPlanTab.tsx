@@ -101,6 +101,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
   const [currentDate, setCurrentDate] = useState<Date>(new Date());
   const [searchQuery, setSearchQuery] = useState('');
   const [assigneeFilter, setAssigneeFilter] = useState('all');
+  const [showFilterPopover, setShowFilterPopover] = useState(false);
   const [statusFilter, setStatusFilter] = useState<FilterStatusType>('all');
   const [showChart, setShowChart] = useState(true);
 
@@ -660,33 +661,93 @@ export const ProjectWorkPlanTab: React.FC = () => {
             />
           </div>
 
-          {/* Lọc theo Nhân sự phụ trách */}
-          <CustomSelect
-            value={assigneeFilter}
-            onChange={(e) => setAssigneeFilter(e.target.value)}
-            className="h-[30px] flex-1 sm:flex-none min-w-[120px] rounded-md border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 shadow-2xs outline-none focus:border-primary"
-          >
-            <option value="all">Tất cả nhân sự</option>
-            {projectEngineers.map((eng) => (
-              <option key={eng.id} value={eng.id}>
-                {eng.name}
-              </option>
-            ))}
-          </CustomSelect>
+          {/* Nút Lọc gộp Nhân sự + Trạng thái */}
+          <div className="relative shrink-0">
+            {(() => {
+              const activeCount = [
+                assigneeFilter !== 'all' ? assigneeFilter : '',
+                statusFilter !== 'all' ? statusFilter : '',
+              ].filter(Boolean).length;
+              return (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setShowFilterPopover((prev) => !prev)}
+                    className={`h-[30px] px-2.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                      activeCount > 0 || showFilterPopover
+                        ? 'bg-blue-50 text-[#002060]'
+                        : 'bg-transparent text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[16px]">tune</span>
+                    <span>Lọc</span>
+                    {activeCount > 0 && (
+                      <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[10px] font-bold">
+                        {activeCount}
+                      </span>
+                    )}
+                  </button>
 
-          {/* Lọc theo Trạng thái */}
-          <CustomSelect
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as any)}
-            className="h-[30px] flex-1 sm:flex-none min-w-[120px] rounded-md border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 shadow-2xs outline-none focus:border-primary"
-          >
-            <option value="all">Tất cả trạng thái</option>
-            <option value="in_progress">Đang làm</option>
-            <option value="overdue">Quá hạn</option>
-            <option value="today">Hôm nay</option>
-            <option value="upcoming">Sắp đến hạn (≤ 3 ngày)</option>
-            <option value="completed">Đã hoàn thành</option>
-          </CustomSelect>
+                  {showFilterPopover && (
+                    <div className="fixed inset-0 z-40" onClick={() => setShowFilterPopover(false)} />
+                  )}
+
+                  {showFilterPopover && (
+                    <div className="absolute left-0 top-full mt-1.5 w-[290px] bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-[100] space-y-3">
+                      <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                        <span className="text-xs font-extrabold text-slate-800">Bộ lọc kế hoạch</span>
+                        {activeCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAssigneeFilter('all');
+                              setStatusFilter('all');
+                            }}
+                            className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                          >
+                            Xóa bộ lọc
+                          </button>
+                        )}
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-bold text-slate-500 mb-1">Nhân sự phụ trách</label>
+                        <CustomSelect
+                          value={assigneeFilter}
+                          onChange={(e) => setAssigneeFilter(e.target.value)}
+                          searchable={true}
+                          className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                        >
+                          <option value="all">Tất cả nhân sự</option>
+                          {projectEngineers.map((eng) => (
+                            <option key={eng.id} value={eng.id}>
+                              {eng.name}
+                            </option>
+                          ))}
+                        </CustomSelect>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-bold text-slate-500 mb-1">Trạng thái</label>
+                        <CustomSelect
+                          value={statusFilter}
+                          onChange={(e) => setStatusFilter(e.target.value as any)}
+                          className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                        >
+                          <option value="all">Tất cả trạng thái</option>
+                          <option value="in_progress">Đang làm</option>
+                          <option value="overdue">Quá hạn</option>
+                          <option value="today">Hôm nay</option>
+                          <option value="upcoming">Sắp đến hạn (≤ 3 ngày)</option>
+                          <option value="completed">Đã hoàn thành</option>
+                        </CustomSelect>
+                      </div>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
+          </div>
 
           {statusFilter !== 'all' && (
             <button

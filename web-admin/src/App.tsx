@@ -438,7 +438,7 @@ export const App: React.FC = () => {
           }
         />
         <Route element={<ProtectedLayout />}>
-          <Route path="/" element={<Navigate to={"/projects"} replace />} />
+          <Route path="/" element={<Navigate to={"/dashboard"} replace />} />
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/task-assignment" element={<TaskAssignmentPage />} />
           <Route path="/my-tasks" element={<MyTasksPage />} />
