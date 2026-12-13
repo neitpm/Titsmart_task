@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Modal } from '../common/Modal';
 import { PurchaseRequest } from '../../types';
+import { useRealtimeStore } from '../../services/realtimeStore';
 
 export interface GoodsReceiptItemData {
   id: string;
@@ -91,7 +92,9 @@ export const ConfirmGoodsReceiptModal: React.FC<ConfirmGoodsReceiptModalProps> =
         <div className="bg-slate-50 border border-slate-200 rounded px-3 py-2 text-xs text-slate-700 flex flex-wrap gap-4 justify-between">
           <div>
             <span className="text-slate-500">Dự án:</span>{' '}
-            <span className="font-bold text-slate-900">{request.projectName || request.projectCode}</span>
+            <span className="font-bold text-slate-900">
+              {useRealtimeStore.getState().projects.find(p => p.code === request.projectCode || p.id === request.projectCode)?.name || request.projectName || request.projectCode}
+            </span>
           </div>
           <div>
             <span className="text-slate-500">Người đề xuất:</span>{' '}
@@ -158,18 +161,55 @@ export const ConfirmGoodsReceiptModal: React.FC<ConfirmGoodsReceiptModalProps> =
                     />
                   </td>
                   <td className="p-2.5">
-                    <input
-                      type="text"
-                      placeholder="VD: Model, Serial, Hãng SX..."
-                      value={item.specs}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setItems((prev) =>
-                          prev.map((it, i) => (i === idx ? { ...it, specs: val } : it))
-                        );
-                      }}
-                      className="w-full px-2 py-1 border border-slate-300 rounded text-slate-800 focus:outline-none focus:border-teal-500"
-                    />
+                    <div className="space-y-1">
+                      {(item.specs ? item.specs.split(' | ') : ['']).map((sp, spIdx, arr) => (
+                        <div key={spIdx} className="flex items-center gap-1">
+                          <input
+                            type="text"
+                            placeholder="VD: Model, Serial, Hãng SX..."
+                            value={sp}
+                            onChange={(e) => {
+                              const next = [...arr];
+                              next[spIdx] = e.target.value;
+                              const joined = next.join(' | ');
+                              setItems((prev) =>
+                                prev.map((it, i) => (i === idx ? { ...it, specs: joined } : it))
+                              );
+                            }}
+                            className="w-full px-2 py-1 border border-slate-300 rounded text-slate-800 focus:outline-none focus:border-teal-500"
+                          />
+                          {spIdx === 0 && !item.alreadyReceived ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const next = [...arr, ''];
+                                setItems((prev) =>
+                                  prev.map((it, i) => (i === idx ? { ...it, specs: next.join(' | ') } : it))
+                                );
+                              }}
+                              title="Thêm ô nhập thông số / serial"
+                              className="w-6 h-6 shrink-0 rounded border border-slate-200 bg-white hover:bg-teal-50 text-teal-700 font-bold flex items-center justify-center cursor-pointer"
+                            >
+                              +
+                            </button>
+                          ) : spIdx > 0 && !item.alreadyReceived ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const next = arr.filter((_, k) => k !== spIdx);
+                                setItems((prev) =>
+                                  prev.map((it, i) => (i === idx ? { ...it, specs: next.join(' | ') } : it))
+                                );
+                              }}
+                              title="Xóa ô"
+                              className="w-6 h-6 shrink-0 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold flex items-center justify-center cursor-pointer"
+                            >
+                              -
+                            </button>
+                          ) : null}
+                        </div>
+                      ))}
+                    </div>
                   </td>
                   <td className="p-2.5">
                     <input

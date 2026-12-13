@@ -67,10 +67,6 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
       alert('Vui lòng chọn Người kiểm tra!');
       return;
     }
-    if (!reviewerId && !isCheckerHighest && !isCreatorHighest) {
-      alert('Vui lòng chọn Lãnh đạo phê duyệt!');
-      return;
-    }
     if (checkerId && reviewerId && checkerId === reviewerId && !isCheckerHighest && !isCreatorHighest) {
       alert('Người kiểm tra và Người duyệt cuối cùng không được là cùng một người!');
       return;
@@ -243,7 +239,7 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
           {/* Lãnh đạo phê duyệt */}
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">
-              Lãnh đạo phê duyệt mua hàng <span className="text-rose-500">*</span>
+              Lãnh đạo phê duyệt mua hàng <span className="text-slate-400 font-normal">(mặc định cấp cao nhất duyệt)</span>
             </label>
             <CustomSelect
               value={reviewerId}

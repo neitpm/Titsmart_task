@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Modal } from '../common/Modal';
+import { StandardFilterToolbar } from '../common/StandardFilterToolbar';
 import { AuditInfoCell } from '../common/AuditInfoCell';
 import { PurchaseRequest, PurchaseRequestStatus } from '../../types';
 import { isHighestLevelPerson } from '../../utils/taskPermission';
@@ -32,6 +33,7 @@ interface PurchaseRequestListModalProps {
   onConfirmReceipt?: (req: PurchaseRequest, receiptData: GoodsReceiptConfirmationData) => Promise<void>;
   onRefresh?: () => void;
   loading?: boolean;
+  initialDetailReq?: PurchaseRequest | null;
 }
 
 const STATUS_CONFIG: Record<PurchaseRequestStatus, { label: string; badge: string; icon: string }> = {
@@ -55,9 +57,14 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
   onConfirmReceipt,
   onRefresh,
   loading = false,
+  initialDetailReq = null,
 }) => {
   const [selectedReq, setSelectedReq] = useState<PurchaseRequest | null>(null);
-  const [detailReq, setDetailReq] = useState<PurchaseRequest | null>(null);
+  const [detailReq, setDetailReq] = useState<PurchaseRequest | null>(initialDetailReq);
+
+  React.useEffect(() => {
+    if (initialDetailReq) setDetailReq(initialDetailReq);
+  }, [initialDetailReq]);
   const [rejectItemTarget, setRejectItemTarget] = useState<{ item: any; index: number } | null>(null);
   const [rejectReason, setRejectReason] = useState('');
 
@@ -71,6 +78,33 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
   const [receiptConfirmingReq, setReceiptConfirmingReq] = useState<PurchaseRequest | null>(null);
   const [actionNote, setActionNote] = useState('');
   const [processingId, setProcessingId] = useState<string | null>(null);
+  const [openDocRowId, setOpenDocRowId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [requesterFilter, setRequesterFilter] = useState('ALL');
+
+  const requesterOptions = useMemo(() => {
+    const unique = Array.from(new Set(requests.map((r) => r.requesterName).filter(Boolean))).sort();
+    return [{ value: 'ALL', label: 'Tất cả' }, ...unique.map((name) => ({ value: name, label: name }))];
+  }, [requests]);
+
+  const filteredRequests = useMemo(() => {
+    let list = requests;
+    if (statusFilter !== 'ALL') {
+      list = list.filter((r) => r.status === statusFilter);
+    }
+    if (requesterFilter !== 'ALL') {
+      list = list.filter((r) => r.requesterName === requesterFilter);
+    }
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(
+      (r) =>
+        (r.requestCode || '').toLowerCase().includes(q) ||
+        (r.requesterName || '').toLowerCase().includes(q) ||
+        (r.items || []).some((it: any) => (it.materialName || it.name || '').toLowerCase().includes(q))
+    );
+  }, [requests, statusFilter, requesterFilter, searchQuery]);
 
   const canCheck = (req: PurchaseRequest) => {
     if (req.status !== 'PENDING_CHECK') return false;
@@ -110,10 +144,38 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
   };
 
   const handleConfirmOrderWithVolumes = async (confirmData: PurchaseOrderConfirmationData) => {
-    if (!orderConfirmingReq || !onMarkOrdered) return;
+    if (!orderConfirmingReq) return;
     setProcessingId(orderConfirmingReq.id);
     try {
-      await onMarkOrdered(orderConfirmingReq, confirmData);
+      if (onMarkOrdered) {
+        await onMarkOrdered(orderConfirmingReq, confirmData);
+      } else {
+        const nextItems = (orderConfirmingReq.items || []).map((it: any) => {
+          const ci = confirmData.items.find((x) => x.id === it.id);
+          if (!ci || ci.selected === false) return it;
+          return {
+            ...it,
+            actualVolume: ci.actualVolume,
+            expectedDate: ci.expectedDate || it.expectedDate,
+            supplierNote: ci.supplierNote || it.supplierNote,
+            docType: ci.docType || it.docType,
+            attachmentUrl: ci.attachmentUrl || it.attachmentUrl,
+            attachmentName: ci.attachmentName || it.attachmentName,
+            currentStatus: 'Đang giao hàng',
+          };
+        });
+        await (api as any).purchaseRequests?.update?.(orderConfirmingReq.id, { items: nextItems });
+        const projObj = useRealtimeStore.getState().projects.find(p => p.code === orderConfirmingReq.projectCode || p.id === orderConfirmingReq.projectCode);
+        const memberIds = Array.isArray((projObj as any)?.members) ? (projObj as any).members.map((m: any) => m.id || m.userId || m) : [];
+        const targets = Array.from(new Set([
+          orderConfirmingReq.creatorId, orderConfirmingReq.checkerId, orderConfirmingReq.reviewerId,
+          (projObj as any)?.managerId, (projObj as any)?.directorId, ...memberIds
+        ].filter(Boolean))) as string[];
+        const actor = currentUser?.name || currentUser?.username || 'Mua hàng';
+        pushToUsers(targets, 'Cập nhật đặt hàng', `${actor} đã xác nhận đặt hàng đơn [${orderConfirmingReq.code}]`, { projectCode: orderConfirmingReq.projectCode, requestId: orderConfirmingReq.id });
+        await onRefresh?.();
+        window.dispatchEvent(new CustomEvent('titsmart-purchasing-updated'));
+      }
       console.log('[Đặt hàng -> Hồ sơ] confirmData.items:', confirmData.items);
       for (const item of confirmData.items) {
         console.log('[Đặt hàng -> Hồ sơ] checking item:', { id: item.id, selected: item.selected, attachmentUrl: item.attachmentUrl, docType: item.docType });
@@ -121,17 +183,24 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
           try {
             const projObj = useRealtimeStore.getState().projects.find(p => p.code === orderConfirmingReq.projectCode || p.id === orderConfirmingReq.projectCode);
             const docTitle = `${item.docType || 'Hồ sơ'} - ${item.name || orderConfirmingReq.code}${item.attachmentName ? ` (${item.attachmentName})` : ''}`;
+            const qty = Number((item as any).actualVolume ?? (item as any).orderedQty ?? (item as any).requestedQty ?? 0);
+            const price = Number((item as any).unitPrice ?? 0);
+            const vat = Number((item as any).vatRate ?? 0);
+            const itemTotal = Number((item as any).totalAmount ?? (qty * price * (1 + vat / 100))) || 0;
+            const itemPaid = Number((item as any).paidAmount ?? 0) || 0;
             const docPayload = {
               ...((currentUser as any)?.companyId ? { companyId: (currentUser as any).companyId } : {}),
               projectCode: projObj?.code || orderConfirmingReq.projectCode || '',
               flowType: 'input' as const,
               docType: item.docType || 'Hợp đồng',
-              docStatus: 'Nháp',
+              docStatus: 'Đã duyệt',
               contractNo: orderConfirmingReq.code,
               contractName: docTitle,
               company: item.supplierNote || confirmData.supplierNote || 'NCC',
               sendDate: new Date().toISOString().split('T')[0],
-              fileUrls: [item.attachmentUrl],
+              totalAmount: itemTotal,
+              paidAmount: itemPaid,
+              fileUrls: String(item.attachmentUrl).split(' | ').map(s => s.trim()).filter(Boolean),
               notes: item.supplierNote || confirmData.supplierNote || `Tự động đồng bộ từ đặt hàng ${orderConfirmingReq.code}`,
             };
             console.log('[Đặt hàng -> Hồ sơ] creating document via addDocumentTrack:', docPayload);
@@ -192,9 +261,41 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
       onClose={onClose}
       title="Danh sách Yêu cầu Mua hàng"
       size="2xl"
+      noPadding
       icon="list_alt"
-      headerActions={
-        <div className="flex items-center gap-2 text-xs">
+      headerContent={
+        <div className="flex items-center gap-2 text-xs ml-auto">
+          <StandardFilterToolbar
+            popoverAlign="right"
+            className="!p-0 !border-0 !shadow-none !bg-transparent"
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            searchPlaceholder="Tìm mã đơn, vật tư, người lập..."
+            selectFilters={[
+              {
+                id: 'status',
+                label: 'Trạng thái',
+                value: statusFilter,
+                onChange: setStatusFilter,
+                options: [
+                  { value: 'ALL', label: 'Tất cả' },
+                  ...Object.entries(STATUS_CONFIG).map(([k, v]) => ({ value: k, label: v.label })),
+                ],
+              },
+              {
+                id: 'requester',
+                label: 'Người lập',
+                value: requesterFilter,
+                onChange: setRequesterFilter,
+                options: requesterOptions,
+              },
+            ]}
+            onResetFilters={() => {
+              setSearchQuery('');
+              setStatusFilter('ALL');
+              setRequesterFilter('ALL');
+            }}
+          />
           {onRefresh && (
             <button
               type="button"
@@ -207,7 +308,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
             </button>
           )}
           <span className="font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-full">
-            {requests.length} yêu cầu
+            {filteredRequests.length} yêu cầu
           </span>
         </div>
       }
@@ -236,7 +337,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                   </td>
                 </tr>
               ) : (
-                requests.map((req, idx) => {
+                filteredRequests.map((req, idx) => {
                   const cfg = STATUS_CONFIG[req.status] || STATUS_CONFIG.PENDING_CHECK;
                   const reqItems = req.items || [];
                   const totalItems = reqItems.length;
@@ -336,13 +437,81 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
       )}
 
       {/* Modal xác nhận đã nhận hàng & nhập thông số vào kho dự án + kho chung */}
-      {receiptConfirmingReq && onConfirmReceipt && (
+      {receiptConfirmingReq && (
         <ConfirmGoodsReceiptModal
           isOpen={!!receiptConfirmingReq}
           onClose={() => setReceiptConfirmingReq(null)}
           request={receiptConfirmingReq}
           onConfirm={async (data) => {
-            await onConfirmReceipt(receiptConfirmingReq, data);
+            if (onConfirmReceipt) {
+              await onConfirmReceipt(receiptConfirmingReq, data);
+            } else {
+              const nextItems = (receiptConfirmingReq.items || []).map((it: any) => {
+                const ri = data.items.find((x) => x.id === it.id);
+                if (!ri || ri.selected === false) return it;
+                return {
+                  ...it,
+                  currentStatus: 'Đã có hàng',
+                  specs: ri.specs || it.specs,
+                  note: ri.note || it.note,
+                };
+              });
+              await (api as any).purchaseRequests?.update?.(receiptConfirmingReq.id, { items: nextItems });
+              const store = useRealtimeStore.getState();
+              const companyId = (currentUser as any)?.companyId || '';
+              for (const ri of data.items) {
+                if (ri.selected === false || Number(ri.receivedQuantity || 0) <= 0) continue;
+                const qty = Number(ri.receivedQuantity || 0);
+                const uniq = `${Date.now().toString().slice(-4)}-${Math.random().toString(36).slice(2, 5)}`;
+                try {
+                  const matCode = `VT-${Date.now().toString().slice(-6)}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
+                  const projMat = await store.addMaterial({
+                    code: matCode,
+                    name: ri.name,
+                    unit: ri.unit || 'Cái',
+                    currentStock: qty,
+                    status: 'Đã có hàng',
+                    specs: ri.specs || '',
+                    projectCode: receiptConfirmingReq.projectCode,
+                    projectName: receiptConfirmingReq.projectName || receiptConfirmingReq.projectCode,
+                    companyId,
+                    notes: [ri.note, `Từ YCMH: ${receiptConfirmingReq.code}`].filter(Boolean).join(' | '),
+                  } as any);
+                  const resolvedMatId =
+                    (projMat as any)?.id ||
+                    useRealtimeStore.getState().materials.find((m) => m.code === matCode)?.id ||
+                    '';
+                  await store.addInventoryTransaction({
+                    materialId: resolvedMatId,
+                    materialCode: matCode,
+                    materialName: ri.name,
+                    sourceOrProject: receiptConfirmingReq.projectCode,
+                    type: 'IMPORT',
+                    quantity: qty,
+                    unit: ri.unit || 'Cái',
+                    unitPrice: 0,
+                    totalAmount: 0,
+                    specs: ri.specs || '',
+                    date: data.receivedDate,
+                    companyId,
+                    notes: [ri.specs, ri.note, `Nhập từ YCMH: ${receiptConfirmingReq.code}`].filter(Boolean).join(' | '),
+                  } as any);
+                } catch (err) {
+                  console.error('Project warehouse import error:', err);
+                }
+              }
+              await store.fetchMaterials();
+              const projObj = store.projects.find(p => p.code === receiptConfirmingReq.projectCode || p.id === receiptConfirmingReq.projectCode);
+              const memberIds = Array.isArray((projObj as any)?.members) ? (projObj as any).members.map((m: any) => m.id || m.userId || m) : [];
+              const targets = Array.from(new Set([
+                receiptConfirmingReq.creatorId, receiptConfirmingReq.checkerId, receiptConfirmingReq.reviewerId,
+                (projObj as any)?.managerId, (projObj as any)?.directorId, ...memberIds
+              ].filter(Boolean))) as string[];
+              const actor = currentUser?.name || currentUser?.username || 'Thủ kho';
+              pushToUsers(targets, 'Đã nhận hàng & nhập kho', `${actor} đã xác nhận nhận hàng đơn [${receiptConfirmingReq.code}]`, { projectCode: receiptConfirmingReq.projectCode, requestId: receiptConfirmingReq.id });
+              await onRefresh?.();
+              window.dispatchEvent(new CustomEvent('titsmart-purchasing-updated'));
+            }
             setReceiptConfirmingReq(null);
           }}
         />
@@ -351,7 +520,11 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
       {detailReq && !orderConfirmingReq && !receiptConfirmingReq && (
         <Modal
           isOpen={!!detailReq}
-          onClose={() => setDetailReq(null)}
+          noPadding
+          onClose={() => {
+            setDetailReq(null);
+            if (initialDetailReq) onClose();
+          }}
           title={`Chi tiết Yêu cầu Mua hàng [${detailReq.code}]`}
           size="2xl"
           icon="receipt_long"
@@ -428,22 +601,68 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                           {(it as any).supplierNote || '-'}
                         </td>
                         <td className="py-2 px-2 text-slate-600">
-                          {(it as any).attachmentUrl ? (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setPreviewDoc({
-                                  url: (it as any).attachmentUrl,
-                                  title: `${(it as any).docType ? `[${(it as any).docType}] ` : ''}${(it as any).attachmentName || 'Xem hồ sơ'}`,
-                                });
-                              }}
-                              className="inline-flex items-center justify-center p-1 rounded hover:bg-blue-50 text-primary cursor-pointer"
-                              title={`${(it as any).docType ? `[${(it as any).docType}] ` : ''}${(it as any).attachmentName || 'Xem hồ sơ'}`}
-                            >
-                              <span className="material-symbols-outlined text-[18px]">description</span>
-                            </button>
-                          ) : (
+                          {(it as any).attachmentUrl ? (() => {
+                            const urls = String((it as any).attachmentUrl).split(' | ').map(s => s.trim()).filter(Boolean);
+                            const names = String((it as any).attachmentName || '').split(' | ').map(s => s.trim()).filter(Boolean);
+                            const rowKey = `${detailReq.id}_${(it as any).id || (it as any).stt || (it as any).materialName || ''}`;
+                            const docPrefix = (it as any).docType ? `[${(it as any).docType}] ` : '';
+                            return (
+                              <div className="relative inline-flex items-center">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (urls.length === 1) {
+                                      setPreviewDoc({
+                                        url: urls[0],
+                                        title: `${docPrefix}${names[0] || 'Xem hồ sơ'}`,
+                                      });
+                                    } else {
+                                      setOpenDocRowId((prev) => (prev === rowKey ? null : rowKey));
+                                    }
+                                  }}
+                                  className="inline-flex items-center gap-0.5 p-1 rounded hover:bg-blue-50 text-primary cursor-pointer"
+                                  title={urls.length === 1 ? `${docPrefix}${names[0] || 'Xem hồ sơ'}` : `${urls.length} tệp đính kèm`}
+                                >
+                                  <span className="material-symbols-outlined text-[18px]">description</span>
+                                  {urls.length > 1 && (
+                                    <span className="text-[10px] font-bold">({urls.length})</span>
+                                  )}
+                                </button>
+                                {urls.length > 1 && openDocRowId === rowKey && (
+                                  <>
+                                    <div
+                                      className="fixed inset-0 z-40"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setOpenDocRowId(null);
+                                      }}
+                                    />
+                                    <div className="absolute left-0 top-full mt-1 w-56 bg-white border border-slate-200 rounded-md shadow-lg py-1 z-50">
+                                      {urls.map((u, uIdx) => {
+                                        const fName = names[uIdx] || `File ${uIdx + 1}`;
+                                        return (
+                                          <button
+                                            key={uIdx}
+                                            type="button"
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              setOpenDocRowId(null);
+                                              setPreviewDoc({ url: u, title: `${docPrefix}${fName}` });
+                                            }}
+                                            className="w-full text-left px-2.5 py-1.5 text-[11px] text-slate-700 hover:bg-blue-50 hover:text-primary flex items-center gap-1.5 cursor-pointer"
+                                          >
+                                            <span className="material-symbols-outlined text-[14px] shrink-0">description</span>
+                                            <span className="truncate">{fName}</span>
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                  </>
+                                )}
+                              </div>
+                            );
+                          })() : (
                             <span className="text-slate-400">-</span>
                           )}
                         </td>
@@ -466,6 +685,13 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                             updatedAt={(it as any).updatedAt || detailReq.updatedAt}
                             projectCode={detailReq.projectCode}
                             itemTitle={it.materialName}
+                            auditHistory={(() => {
+                              const list = [
+                                ...(Array.isArray((it as any).auditHistory) ? (it as any).auditHistory : []),
+                                ...(Array.isArray((detailReq as any).auditHistory) ? (detailReq as any).auditHistory : []),
+                              ];
+                              return list.length > 0 ? list : undefined;
+                            })()}
                           />
                         </td>
                         <td className="py-2 px-2.5 text-center" onClick={(e) => e.stopPropagation()}>
@@ -474,14 +700,29 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                               <button
                                 type="button"
                                 onClick={async () => {
+                                  const actor = currentUser?.name || currentUser?.username || 'KT';
+                                  const nowIso = new Date().toISOString();
                                   const nextItems = (detailReq.items || []).map((x, xi) =>
                                     (x.id ? x.id === it.id : xi === i)
-                                      ? { ...x, currentStatus: 'Chờ duyệt', updatedBy: currentUser?.name || currentUser?.username || 'KT', updatedAt: new Date().toISOString() }
+                                      ? {
+                                          ...x,
+                                          currentStatus: 'Chờ duyệt',
+                                          updatedBy: actor,
+                                          updatedAt: nowIso,
+                                          auditHistory: [
+                                            ...(Array.isArray((x as any).auditHistory) ? (x as any).auditHistory : []),
+                                            {
+                                              action: `Xác nhận kiểm tra mục vật tư trong đơn [${detailReq.code}]`,
+                                              actorName: actor,
+                                              actorRole: (currentUser as any)?.title || currentUser?.role || 'Kiểm tra',
+                                              timestamp: nowIso,
+                                            },
+                                          ],
+                                        }
                                       : x
                                   );
                                   await (api as any).purchaseRequests?.update?.(detailReq.id, { items: nextItems });
                                   setDetailReq({ ...detailReq, items: nextItems });
-                                  const actor = currentUser?.name || currentUser?.username || 'KT';
                                   const targets = Array.from(new Set([detailReq.creatorId, detailReq.creatorName, detailReq.reviewerId, detailReq.reviewerName].filter(Boolean))) as string[];
                                   const msg = `${actor} đã xác nhận kiểm tra "${it.materialName}" trong phiếu [${detailReq.code}]`;
                                   useRealtimeStore.getState().addNotification({
@@ -547,7 +788,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                 <span className="material-symbols-outlined text-[13px]">close</span>
                               </button>
                             )}
-                            {st === 'Đang đặt hàng' && onMarkOrdered && (
+                            {st === 'Đang đặt hàng' && (
                               <button
                                 type="button"
                                 onClick={() => {
@@ -558,7 +799,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                 Đặt hàng
                               </button>
                             )}
-                            {st === 'Đang giao hàng' && onConfirmReceipt && (
+                            {st === 'Đang giao hàng' && (
                               <button
                                 type="button"
                                 onClick={() => {
@@ -601,7 +842,10 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
             <div className="flex justify-end pt-2 border-t border-slate-200">
               <button
                 type="button"
-                onClick={() => setDetailReq(null)}
+                onClick={() => {
+                  setDetailReq(null);
+                  if (initialDetailReq) onClose();
+                }}
                 className="px-4 py-1.5 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
               >
                 Đóng

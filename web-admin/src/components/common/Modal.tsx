@@ -5,7 +5,7 @@ interface ModalProps {
   onClose: () => void;
   title: string;
   children: React.ReactNode;
-  size?: 'md' | 'lg' | 'xl' | '2xl' | 'full';
+  size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'full';
   icon?: string;
   defaultMaximized?: boolean;
   requireConfirmOnClose?: boolean;
@@ -16,6 +16,7 @@ interface ModalProps {
 }
 
 const modalSizeClasses = {
+  sm: 'max-w-md',
   md: 'max-w-xl',
   lg: 'max-w-3xl',
   xl: 'max-w-5xl',

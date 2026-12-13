@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Modal } from './Modal';
+import { PurchaseRequestListModal } from '../purchasing/PurchaseRequestListModal';
+import { StandardFilterToolbar } from './StandardFilterToolbar';
 import { api } from '../../services/apiSupabase';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../services/authStore';
@@ -65,9 +67,18 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
 
   const [activeTab, setActiveTab] = useState<'pending' | 'done'>('pending');
   const [category, setCategory] = useState<ApprovalCategory>('ALL');
+  const [projectFilter, setProjectFilter] = useState('ALL');
+  const [requesterFilter, setRequesterFilter] = useState('ALL');
+  const [statusFilter, setStatusFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const [processingId, setProcessingId] = useState<string | null>(null);
+  const [openActionRowId, setOpenActionRowId] = useState<string | null>(null);
+  const [questionModalItem, setQuestionModalItem] = useState<ApprovalItem | null>(null);
+  const [questionNote, setQuestionNote] = useState('');
+  const [rejectModalItem, setRejectModalItem] = useState<ApprovalItem | null>(null);
+  const [rejectReason, setRejectReason] = useState('');
+  const [detailPurchaseReq, setDetailPurchaseReq] = useState<any | null>(null);
 
   const [leaves, setLeaves] = useState<any[]>([]);
   const [adjustments, setAdjustments] = useState<any[]>([]);
@@ -190,8 +201,17 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
     purchaseRequests.forEach((pr) => {
       const isCheckPending = pr.status === 'PENDING_CHECK' && (pr.checkerId === user.id || isHighest);
       const isReviewPending = pr.status === 'CHECKED_WAITING_APPROVAL' && (pr.reviewerId === user.id || isHighest);
-      const isPending = isCheckPending || isReviewPending;
-      const isDone = (pr.status === 'APPROVED' || pr.status === 'ORDERED' || pr.status === 'RECEIVED' || pr.status === 'REJECTED') &&
+      const hasUnfinishedItems =
+        pr.status !== 'RECEIVED' &&
+        pr.status !== 'REJECTED' &&
+        (pr.items || []).some((it: any) => !['Đã có hàng', 'Từ chối'].includes(it.currentStatus || ''));
+      const isPending =
+        isCheckPending ||
+        isReviewPending ||
+        (hasUnfinishedItems && (pr.checkerId === user.id || pr.reviewerId === user.id || isHighest));
+      const isDone =
+        !isPending &&
+        (pr.status === 'APPROVED' || pr.status === 'ORDERED' || pr.status === 'RECEIVED' || pr.status === 'REJECTED') &&
         (pr.checkerId === user.id || pr.reviewerId === user.id || isHighest);
       if (!isPending && !isDone) return;
       const projObj = projects.find((p) => p.code === pr.projectCode);
@@ -274,12 +294,34 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
     onCountChange?.(pendingItems.length);
   }, [pendingItems.length, onCountChange]);
 
+  const baseItems = useMemo(
+    () => (activeTab === 'pending' ? pendingItems : doneItems),
+    [activeTab, pendingItems, doneItems]
+  );
+
+  const projectOptions = useMemo(() => {
+    const unique = Array.from(new Set(baseItems.map((i) => i.project).filter(Boolean))).sort();
+    return [{ value: 'ALL', label: 'Tất cả' }, ...unique.map((p) => ({ value: p, label: p }))];
+  }, [baseItems]);
+
+  const requesterOptions = useMemo(() => {
+    const unique = Array.from(new Set(baseItems.map((i) => i.requester).filter(Boolean))).sort();
+    return [{ value: 'ALL', label: 'Tất cả' }, ...unique.map((r) => ({ value: r, label: r }))];
+  }, [baseItems]);
+
+  const statusOptions = useMemo(() => {
+    const unique = Array.from(new Set(baseItems.map((i) => i.statusLabel).filter(Boolean))).sort();
+    return [{ value: 'ALL', label: 'Tất cả' }, ...unique.map((s) => ({ value: s, label: s }))];
+  }, [baseItems]);
+
   const displayedItems = useMemo(() => {
-    const base = activeTab === 'pending' ? pendingItems : doneItems;
-    const byCat = category === 'ALL' ? base : base.filter((i) => i.category === category);
+    let filtered = category === 'ALL' ? baseItems : baseItems.filter((i) => i.category === category);
+    if (projectFilter !== 'ALL') filtered = filtered.filter((i) => i.project === projectFilter);
+    if (requesterFilter !== 'ALL') filtered = filtered.filter((i) => i.requester === requesterFilter);
+    if (statusFilter !== 'ALL') filtered = filtered.filter((i) => i.statusLabel === statusFilter);
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return byCat;
-    return byCat.filter(
+    if (!q) return filtered;
+    return filtered.filter(
       (i) =>
         i.code.toLowerCase().includes(q) ||
         i.title.toLowerCase().includes(q) ||
@@ -288,9 +330,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
         i.categoryLabel.toLowerCase().includes(q) ||
         i.statusLabel.toLowerCase().includes(q)
     );
-  }, [activeTab, pendingItems, doneItems, category, searchQuery]);
+  }, [baseItems, category, projectFilter, requesterFilter, statusFilter, searchQuery]);
 
-  const handleAction = async (item: ApprovalItem, approve: boolean) => {
+  const handleAction = async (item: ApprovalItem, approve: boolean, reason?: string) => {
     if (!user) return;
     setProcessingId(item.id);
     try {
@@ -398,16 +440,22 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Trung tâm Phê duyệt" size="2xl">
-      <div className="space-y-3">
-        {/* Tabs chính + Bộ lọc loại */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
-          <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded border border-slate-200 text-xs">
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Trung tâm Phê duyệt"
+      size="2xl"
+      noPadding
+      headerContent={
+        <div className="flex items-center justify-between gap-2 flex-1 min-w-0 ml-4">
+          <div className="flex items-center gap-1 text-xs shrink-0">
             <button
               type="button"
               onClick={() => setActiveTab('pending')}
-              className={`px-3 py-1 rounded font-bold cursor-pointer transition-colors ${
-                activeTab === 'pending' ? 'bg-[#002060] text-white' : 'text-slate-600 hover:text-slate-900'
+              className={`px-2.5 py-1.5 font-bold cursor-pointer transition-colors border-b-2 ${
+                activeTab === 'pending'
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-slate-500 hover:text-slate-800'
               }`}
             >
               Cần duyệt ({pendingItems.length})
@@ -415,78 +463,88 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
             <button
               type="button"
               onClick={() => setActiveTab('done')}
-              className={`px-3 py-1 rounded font-bold cursor-pointer transition-colors ${
-                activeTab === 'done' ? 'bg-[#002060] text-white' : 'text-slate-600 hover:text-slate-900'
+              className={`px-2.5 py-1.5 font-bold cursor-pointer transition-colors border-b-2 ${
+                activeTab === 'done'
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-slate-500 hover:text-slate-800'
               }`}
             >
               Đã xử lý ({doneItems.length})
             </button>
           </div>
-
-          <div className="flex flex-wrap items-center gap-1 text-[11px]">
-            <div className="relative mr-1">
-              <span className="material-symbols-outlined text-[14px] text-slate-400 absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Tìm mã, nội dung, dự án, người gửi..."
-                className="h-7 pl-7 pr-6 w-48 sm:w-56 rounded border border-slate-200 bg-white text-[11px] text-slate-700 placeholder:text-slate-400 focus:outline-none focus:border-blue-400"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                  title="Xóa tìm kiếm"
-                >
-                  <span className="material-symbols-outlined text-[13px]">close</span>
-                </button>
-              )}
-            </div>
-            {(
-              [
-                { key: 'ALL', label: 'Tất cả' },
-                { key: 'PURCHASE', label: 'Mua hàng' },
-                { key: 'FUND', label: 'Cấp quỹ' },
-                { key: 'PAYMENT', label: 'Thanh toán' },
-                { key: 'LEAVE', label: 'Nghỉ phép' },
-                { key: 'ADJUSTMENT', label: 'Bù công' },
-              ] as const
-            ).map((f) => (
-              <button
-                key={f.key}
-                type="button"
-                onClick={() => setCategory(f.key)}
-                className={`px-2.5 py-1 rounded border font-semibold cursor-pointer transition-colors ${
-                  category === f.key
-                    ? 'bg-blue-50 text-[#002060] border-blue-300'
-                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                }`}
-              >
-                {f.label}
-              </button>
-            ))}
+          <div className="hidden md:flex items-center gap-1.5 ml-auto">
+            <StandardFilterToolbar
+              popoverAlign="right"
+              className="!p-0 !border-0 !shadow-none !bg-transparent"
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              searchPlaceholder="Tìm mã, nội dung, dự án..."
+              selectFilters={[
+                {
+                  id: 'category',
+                  label: 'Loại yêu cầu',
+                  value: category,
+                  onChange: (val) => setCategory(val as any),
+                  options: [
+                    { value: 'ALL', label: 'Tất cả' },
+                    { value: 'PURCHASE', label: 'Mua hàng' },
+                    { value: 'FUND', label: 'Cấp quỹ' },
+                    { value: 'PAYMENT', label: 'Thanh toán' },
+                    { value: 'LEAVE', label: 'Nghỉ phép' },
+                    { value: 'ADJUSTMENT', label: 'Bù công' },
+                  ],
+                },
+                {
+                  id: 'project',
+                  label: 'Dự án / Bộ phận',
+                  value: projectFilter,
+                  onChange: setProjectFilter,
+                  options: projectOptions,
+                },
+                {
+                  id: 'requester',
+                  label: 'Người gửi',
+                  value: requesterFilter,
+                  onChange: setRequesterFilter,
+                  options: requesterOptions,
+                },
+                {
+                  id: 'status',
+                  label: 'Trạng thái',
+                  value: statusFilter,
+                  onChange: setStatusFilter,
+                  options: statusOptions,
+                },
+              ]}
+              onResetFilters={() => {
+                setSearchQuery('');
+                setCategory('ALL');
+                setProjectFilter('ALL');
+                setRequesterFilter('ALL');
+                setStatusFilter('ALL');
+              }}
+            />
             <button
               type="button"
               onClick={loadAll}
               disabled={loading}
-              className="px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 flex items-center gap-1 cursor-pointer"
+              className="h-8 px-2 rounded border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 flex items-center cursor-pointer shrink-0"
               title="Làm mới"
             >
               <span className={`material-symbols-outlined text-[15px] ${loading ? 'animate-spin' : ''}`}>refresh</span>
             </button>
           </div>
         </div>
-
+      }
+    >
+      <div className="space-y-0">
         {/* BẢNG DANH SÁCH (DESKTOP) */}
-        <div className="hidden md:block border border-slate-200 rounded overflow-x-auto max-h-[60vh]">
+        <div className="hidden md:block border-b border-slate-200 overflow-x-auto max-h-[65vh] min-h-[360px]">
           <table className="w-full text-xs text-left">
             <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200 sticky top-0">
               <tr>
                 <th className="px-2.5 py-2 w-10 text-center">STT</th>
                 <th className="px-2.5 py-2 w-24">Loại</th>
-                <th className="px-2.5 py-2 w-28">Mã</th>
                 <th className="px-2.5 py-2">Nội dung</th>
                 <th className="px-2.5 py-2 w-36">Dự án / Bộ phận</th>
                 <th className="px-2.5 py-2 w-32">Người gửi</th>
@@ -497,11 +555,11 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
             <tbody className="divide-y divide-slate-100 bg-white">
               {loading && displayedItems.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="p-8 text-center text-slate-400">Đang tải danh sách cần duyệt...</td>
+                  <td colSpan={7} className="p-8 text-center text-slate-400">Đang tải danh sách cần duyệt...</td>
                 </tr>
               ) : displayedItems.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="p-8 text-center text-slate-400 italic">
+                  <td colSpan={7} className="p-8 text-center text-slate-400 italic">
                     {activeTab === 'pending' ? 'Không có yêu cầu nào đang chờ bạn duyệt.' : 'Chưa có lịch sử xử lý.'}
                   </td>
                 </tr>
@@ -510,7 +568,6 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                   <tr key={item.id} className="hover:bg-slate-50/70">
                     <td className="px-2.5 py-2 text-center text-slate-500">{idx + 1}</td>
                     <td className="px-2.5 py-2 font-bold text-slate-700">{item.categoryLabel}</td>
-                    <td className="px-2.5 py-2 font-mono font-bold text-[#002060]">{item.code}</td>
                     <td className="px-2.5 py-2 text-slate-800 whitespace-normal break-words">{item.title}</td>
                     <td className="px-2.5 py-2 text-slate-700 whitespace-normal break-words">{item.project}</td>
                     <td className="px-2.5 py-2 text-slate-700 font-medium">{item.requester}</td>
@@ -527,28 +584,76 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     </td>
                     {activeTab === 'pending' && (
                       <td className="px-2.5 py-2">
-                        <div className="flex items-center justify-center gap-1">
+                        <div className="relative flex items-center justify-center">
                           <button
                             type="button"
                             disabled={processingId === item.id}
-                            onClick={() => handleAction(item, true)}
-                            className="px-2 py-1 rounded bg-[#002060] hover:bg-blue-900 text-white font-bold text-[11px] cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                            onClick={() =>
+                              setOpenActionRowId((prev) => (prev === item.id ? null : item.id))
+                            }
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#002060] hover:bg-blue-900 text-white font-bold text-[11px] cursor-pointer disabled:opacity-50 whitespace-nowrap"
                           >
-                            {item.statusLabel === 'Chờ kiểm tra'
-                              ? 'Xác nhận KT'
-                              : item.statusLabel === 'Chờ chuyển khoản'
-                              ? 'Xác nhận CK'
-                              : 'Duyệt'}
+                            <span>Thao tác</span>
+                            <span className="material-symbols-outlined text-[14px]">expand_more</span>
                           </button>
-                          <button
-                            type="button"
-                            disabled={processingId === item.id}
-                            onClick={() => handleAction(item, false)}
-                            title="Từ chối"
-                            className="p-1 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 flex items-center justify-center cursor-pointer disabled:opacity-50"
-                          >
-                            <span className="material-symbols-outlined text-[15px]">close</span>
-                          </button>
+
+                          {openActionRowId === item.id && (
+                            <>
+                              <div
+                                className="fixed inset-0 z-40"
+                                onClick={() => setOpenActionRowId(null)}
+                              />
+                              <div className="absolute right-0 top-full mt-1 w-40 bg-white rounded-md shadow-lg border border-slate-200 py-1 z-50 text-left">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenActionRowId(null);
+                                    if (item.category === 'PURCHASE') {
+                                      setDetailPurchaseReq(item.raw);
+                                    } else {
+                                      handleAction(item, true);
+                                    }
+                                  }}
+                                  className="w-full px-3 py-1.5 text-[11px] font-semibold text-[#002060] hover:bg-blue-50 flex items-center gap-2 cursor-pointer"
+                                >
+                                  <span className="material-symbols-outlined text-[15px]">check</span>
+                                  <span>
+                                    {item.category === 'PURCHASE'
+                                      ? 'Kiểm tra chi tiết'
+                                      : item.statusLabel === 'Chờ kiểm tra'
+                                      ? 'Xác nhận kiểm tra'
+                                      : item.statusLabel === 'Chờ chuyển khoản'
+                                      ? 'Xác nhận CK'
+                                      : 'Duyệt'}
+                                  </span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenActionRowId(null);
+                                    setQuestionModalItem(item);
+                                    setQuestionNote('');
+                                  }}
+                                  className="w-full px-3 py-1.5 text-[11px] font-semibold text-amber-700 hover:bg-amber-50 flex items-center gap-2 cursor-pointer"
+                                >
+                                  <span className="material-symbols-outlined text-[15px]">help_outline</span>
+                                  <span>Thắc mắc</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenActionRowId(null);
+                                    setRejectModalItem(item);
+                                    setRejectReason('');
+                                  }}
+                                  className="w-full px-3 py-1.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
+                                >
+                                  <span className="material-symbols-outlined text-[15px]">close</span>
+                                  <span>Từ chối</span>
+                                </button>
+                              </div>
+                            </>
+                          )}
                         </div>
                       </td>
                     )}
@@ -629,6 +734,128 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
           )}
         </div>
       </div>
+
+      {questionModalItem && (
+        <Modal
+          isOpen={!!questionModalItem}
+          onClose={() => setQuestionModalItem(null)}
+          title={`Thắc mắc: ${questionModalItem.code || questionModalItem.categoryLabel}`}
+          size="sm"
+          icon="help_outline"
+        >
+          <div className="space-y-3">
+            <textarea
+              value={questionNote}
+              onChange={(e) => setQuestionNote(e.target.value)}
+              rows={3}
+              placeholder="Nhập nội dung thắc mắc gửi người đề nghị..."
+              className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#002060]"
+              autoFocus
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setQuestionModalItem(null)}
+                className="px-3 py-1.5 rounded border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                disabled={!questionNote.trim()}
+                onClick={() => {
+                  setQuestionModalItem(null);
+                  setQuestionNote('');
+                }}
+                className="px-3 py-1.5 rounded bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
+              >
+                Gửi thắc mắc
+              </button>
+            </div>
+          </div>
+          {detailPurchaseReq && (
+        <PurchaseRequestListModal
+          isOpen={!!detailPurchaseReq}
+          onClose={() => setDetailPurchaseReq(null)}
+          requests={purchaseRequests.filter((r) => r.projectCode === detailPurchaseReq.projectCode)}
+          currentUser={user}
+          initialDetailReq={detailPurchaseReq}
+          onRefresh={loadAll}
+        />
+      )}
+    </Modal>
+      )}
+      {rejectModalItem && (
+        <Modal
+          isOpen={!!rejectModalItem}
+          onClose={() => setRejectModalItem(null)}
+          title="Lý do từ chối"
+          size="sm"
+          icon="cancel"
+        >
+          <div className="space-y-3">
+            <div className="text-xs text-slate-600">
+              Yêu cầu: <span className="font-semibold text-slate-800">{rejectModalItem.title}</span>
+            </div>
+            <div className="space-y-1">
+              <label className="block text-xs font-bold text-slate-700">
+                Nhập lý do từ chối <span className="text-rose-500">*</span>
+              </label>
+              <textarea
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+                rows={3}
+                placeholder="VD: Không đúng chủng loại, vượt dự toán..."
+                className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#002060]"
+                autoFocus
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setRejectModalItem(null)}
+                className="px-3 py-1.5 rounded border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                disabled={!rejectReason.trim() || processingId === rejectModalItem.id}
+                onClick={async () => {
+                  const target = rejectModalItem;
+                  const reasonText = rejectReason.trim();
+                  setRejectModalItem(null);
+                  setRejectReason('');
+                  await handleAction(target, false, reasonText);
+                }}
+                className="px-3 py-1.5 rounded bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
+              >
+                Xác nhận từ chối
+              </button>
+            </div>
+          </div>
+          {detailPurchaseReq && (
+        <PurchaseRequestListModal
+          isOpen={!!detailPurchaseReq}
+          onClose={() => setDetailPurchaseReq(null)}
+          requests={purchaseRequests.filter((r) => r.projectCode === detailPurchaseReq.projectCode)}
+          currentUser={user}
+          initialDetailReq={detailPurchaseReq}
+          onRefresh={loadAll}
+        />
+      )}
+    </Modal>
+      )}
+      {detailPurchaseReq && (
+        <PurchaseRequestListModal
+          isOpen={!!detailPurchaseReq}
+          onClose={() => setDetailPurchaseReq(null)}
+          requests={purchaseRequests.filter((r) => r.projectCode === detailPurchaseReq.projectCode)}
+          currentUser={user}
+          initialDetailReq={detailPurchaseReq}
+          onRefresh={loadAll}
+        />
+      )}
     </Modal>
   );
 };

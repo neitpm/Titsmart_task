@@ -941,14 +941,21 @@ export const MaterialTrackingPage: React.FC = () => {
       const code = m.projectCode || 'COMPANY';
       if (!seen.has(code)) {
         seen.add(code);
+        const proj = projects.find(p => p.code === code);
         list.push({
           code,
-          name: m.projectName || (code === 'COMPANY' ? 'Kho Tổng (Kho Công Ty)' : code)
+          name: proj?.name || m.projectName || (code === 'COMPANY' ? 'Kho Tổng (Kho Công Ty)' : code)
         });
       }
     });
+    projects.forEach(p => {
+      if (p.code && !seen.has(p.code)) {
+        seen.add(p.code);
+        list.push({ code: p.code, name: p.name || p.code });
+      }
+    });
     return list.sort((a, b) => a.name.localeCompare(b.name, 'vi'));
-  }, [materials]);
+  }, [materials, projects]);
 
   const uniqueCategories = useMemo(() => Array.from(new Set(materials.map(m => m.category || 'Vật tư chung').filter(Boolean))).sort(), [materials]);
   const uniqueNames = useMemo(() => Array.from(new Set(materials.map(m => m.name || '').filter(Boolean))).sort(), [materials]);
@@ -1040,8 +1047,8 @@ export const MaterialTrackingPage: React.FC = () => {
     return inventoryTransactions
       .filter(tx => {
         if (tx.type !== "IMPORT") return false;
-        const mat = materials.find(m => m.id === tx.materialId);
-        const mProjCode = mat?.projectCode || 'COMPANY';
+        const mat = materials.find(m => m.id === tx.materialId || (tx.materialCode && m.code === tx.materialCode));
+        const mProjCode = mat?.projectCode || (tx as any).projectCode || tx.sourceOrProject || 'COMPANY';
         
         if (projectCodeFilter && mProjCode !== projectCodeFilter) return false;
         if (filterProject && mProjCode !== filterProject) return false;
@@ -1090,8 +1097,8 @@ export const MaterialTrackingPage: React.FC = () => {
     return inventoryTransactions
       .filter(tx => {
         if (tx.type !== "EXPORT") return false;
-        const mat = materials.find(m => m.id === tx.materialId);
-        const mProjCode = mat?.projectCode || 'COMPANY';
+        const mat = materials.find(m => m.id === tx.materialId || (tx.materialCode && m.code === tx.materialCode));
+        const mProjCode = mat?.projectCode || (tx as any).projectCode || tx.sourceOrProject || 'COMPANY';
 
         if (projectCodeFilter && mProjCode !== projectCodeFilter) return false;
         if (filterProject && mProjCode !== filterProject) return false;
@@ -1233,7 +1240,7 @@ export const MaterialTrackingPage: React.FC = () => {
       sheetName = 'TonKhoTongHop';
     } else if (activeTab === 'IMPORT') {
       data = imports.map((tx, idx) => {
-        const mat = materials.find(m => m.id === tx.materialId);
+        const mat = materials.find(m => m.id === tx.materialId || (tx.materialCode && m.code === tx.materialCode));
         const unitPrice = tx.unitPrice !== undefined ? tx.unitPrice : (mat?.unitPrice || 0);
         const totalPrice = tx.totalPrice !== undefined ? tx.totalPrice : (tx.quantity * unitPrice);
         return {
@@ -1255,7 +1262,7 @@ export const MaterialTrackingPage: React.FC = () => {
       sheetName = 'NhapKho';
     } else if (activeTab === 'EXPORT') {
       data = exports.map((tx, idx) => {
-        const mat = materials.find(m => m.id === tx.materialId);
+        const mat = materials.find(m => m.id === tx.materialId || (tx.materialCode && m.code === tx.materialCode));
         const unitPrice = tx.unitPrice !== undefined ? tx.unitPrice : (mat?.unitPrice || 0);
         const totalPrice = tx.totalPrice !== undefined ? tx.totalPrice : (tx.quantity * unitPrice);
         return {
@@ -2504,7 +2511,18 @@ export const MaterialTrackingPage: React.FC = () => {
                     const stockValue = currentStock * unitPrice;
                     return (
                       <tr key={material.id} onClick={() => openEditMaterial(material)} className="hover:bg-blue-50/50 transition-colors align-top cursor-pointer">
-                        {!projectId && <td className="p-2 md:p-3.5"><span className="px-1.5 py-0.5 rounded font-bold text-[10px] bg-slate-100 text-slate-600 inline-block" title={material.projectName || 'Kho Tổng'}>{material.projectName || 'Kho Tổng'}</span></td>}
+                        {!projectId && (() => {
+                          const projName = (material.projectCode && material.projectCode !== 'COMPANY'
+                            ? projects.find(p => p.code === material.projectCode)?.name
+                            : undefined) || material.projectName || 'Kho Tổng';
+                          return (
+                            <td className="p-2 md:p-3.5">
+                              <span className="px-1.5 py-0.5 rounded font-bold text-[10px] bg-slate-100 text-slate-600 inline-block" title={projName}>
+                                {projName}
+                              </span>
+                            </td>
+                          );
+                        })()}
                         <td className="p-2 md:p-3.5 text-slate-600 text-xs">{material.category || 'Vật tư chung'}</td>
                         <td className="p-2 md:p-3.5 text-center text-slate-600 text-xs font-medium whitespace-nowrap">
                           {material.lastTransactionDate || material.updatedAt || material.createdAt 
@@ -3144,7 +3162,7 @@ export const MaterialTrackingPage: React.FC = () => {
                   })
                   .map(m => {
                     const isCompany = m.projectCode === 'COMPANY' || !m.projectCode || m.projectCode === 'all';
-                    const locationLabel = isCompany ? 'Kho Tổng' : (m.projectName || m.projectCode);
+                    const locationLabel = isCompany ? 'Kho Tổng' : (projects.find(p => p.code === m.projectCode)?.name || m.projectName || m.projectCode);
                     const stockVal = m.currentStock !== undefined ? m.currentStock : (m.initialStock || 0);
                     return (
                       <option key={m.id} value={m.id}>

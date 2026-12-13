@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Modal } from '../common/Modal';
 import { CustomSelect } from '../common/CustomSelect';
 import { PurchaseRequest, PurchaseRequestItem } from '../../types';
 import { uploadAttachment } from '../../utils/fileUploadHelper';
+import { useRealtimeStore } from '../../services/realtimeStore';
 
 export interface PurchaseOrderConfirmationData {
   requestId: string;
@@ -18,6 +20,8 @@ export interface PurchaseOrderConfirmationData {
     docType?: string;
     attachmentUrl?: string;
     attachmentName?: string;
+    totalAmount?: number;
+    paidAmount?: number;
   }[];
 }
 
@@ -37,6 +41,10 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
   const defaultExpectedDate = request.neededDate || new Date().toISOString().split('T')[0];
   const [itemExpectedDates, setItemExpectedDates] = useState<Record<string, string>>({});
   const [itemNotes, setItemNotes] = useState<Record<string, string>>({});
+  const [itemTotalAmounts, setItemTotalAmounts] = useState<Record<string, string>>({});
+  const [itemPaidAmounts, setItemPaidAmounts] = useState<Record<string, string>>({});
+  const [openDocTypeRowId, setOpenDocTypeRowId] = useState<string | null>(null);
+  const [docTypeMenuPos, setDocTypeMenuPos] = useState<{ top: number; left: number } | null>(null);
   const [itemDocs, setItemDocs] = useState<Record<string, { docType: string; attachmentUrl: string; attachmentName: string }>>(() => {
     const init: Record<string, { docType: string; attachmentUrl: string; attachmentName: string }> = {};
     (request.items || []).forEach((it: any) => {
@@ -85,6 +93,8 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
           docType: doc?.attachmentUrl ? (doc.docType || 'Đơn đặt hàng (PO)') : undefined,
           attachmentUrl: doc?.attachmentUrl || undefined,
           attachmentName: doc?.attachmentName || undefined,
+          totalAmount: Number(itemTotalAmounts[item.id] || 0) || 0,
+          paidAmount: Number(itemPaidAmounts[item.id] || 0) || 0,
         };
       });
 
@@ -114,7 +124,9 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
         <div className="px-2.5 py-1.5 bg-indigo-50/70 border border-indigo-200 rounded-lg flex flex-wrap items-center justify-between gap-2 text-[11px] text-indigo-950">
           <div>
             <span className="text-slate-500 font-semibold">Dự án: </span>
-            <span className="font-bold">{request.projectName || request.projectCode}</span>
+            <span className="font-bold">
+              {useRealtimeStore.getState().projects.find(p => p.code === request.projectCode || p.id === request.projectCode)?.name || request.projectName || request.projectCode}
+            </span>
           </div>
           <div>
             <span className="text-slate-500 font-semibold">Người đề xuất: </span>
@@ -149,6 +161,8 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
                   <th className="py-2 px-1.5 text-right w-16">KL ĐX</th>
                   <th className="py-2 px-1.5 text-right w-24">KL Mua *</th>
                   <th className="py-2 px-1.5 text-center w-16">So ĐX</th>
+                  <th className="py-2 px-1.5 text-right w-28">Tổng tiền (sau VAT)</th>
+                  <th className="py-2 px-1.5 text-right w-28">Đã thanh toán</th>
                   <th className="py-2 px-1.5 w-32">Ngày có hàng</th>
                   <th className="py-2 px-1.5 min-w-[135px]">NCC / Ghi chú</th>
                   <th className="py-2 px-1.5 min-w-[185px]">Hồ sơ đính kèm</th>
@@ -214,6 +228,28 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
                           </span>
                         )}
                       </td>
+                      <td className="py-2 px-1.5">
+                        <input
+                          type="number"
+                          min="0"
+                          disabled={selectedMap[item.id] === false}
+                          value={itemTotalAmounts[item.id] ?? ''}
+                          onChange={(e) => setItemTotalAmounts(prev => ({ ...prev, [item.id]: e.target.value }))}
+                          placeholder="0"
+                          className="w-full border border-slate-300 rounded px-1.5 py-1 text-right text-[11px] font-semibold focus:ring-1 focus:ring-primary outline-none disabled:bg-slate-100"
+                        />
+                      </td>
+                      <td className="py-2 px-1.5">
+                        <input
+                          type="number"
+                          min="0"
+                          disabled={selectedMap[item.id] === false}
+                          value={itemPaidAmounts[item.id] ?? ''}
+                          onChange={(e) => setItemPaidAmounts(prev => ({ ...prev, [item.id]: e.target.value }))}
+                          placeholder="0"
+                          className="w-full border border-slate-300 rounded px-1.5 py-1 text-right text-[11px] font-semibold text-emerald-700 focus:ring-1 focus:ring-primary outline-none disabled:bg-slate-100"
+                        />
+                      </td>
                       <td className="py-2 px-2.5">
                         <input
                           type="date"
@@ -237,43 +273,107 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
                           const isUp = uploadingItemId === item.id;
                           return (
                             <div className="flex items-center gap-1.5">
-                              <input
-                                type="text"
-                                list="purchase-doc-type-list"
-                                value={doc.docType}
-                                onChange={(e) => setItemDocs(prev => ({ ...prev, [item.id]: { ...doc, docType: e.target.value } }))}
-                                placeholder="Loại hồ sơ..."
-                                className="border border-slate-300 rounded px-1.5 py-1 text-[11px] bg-white outline-none focus:ring-1 focus:ring-primary w-[115px]"
-                              />
-                              <datalist id="purchase-doc-type-list">
-                                <option value="Đơn đặt hàng (PO)" />
-                                <option value="Báo giá NCC" />
-                                <option value="Hợp đồng mua bán" />
-                                <option value="Hóa đơn GTGT" />
-                                <option value="Chứng chỉ CO/CQ/PCCC" />
-                              </datalist>
+                              <div className="relative w-[150px] shrink-0">
+                                <input
+                                  type="text"
+                                  spellCheck={false}
+                                  value={doc.docType}
+                                  onChange={(e) => setItemDocs(prev => ({ ...prev, [item.id]: { ...doc, docType: e.target.value } }))}
+                                  onFocus={(e) => {
+                                    const rect = e.currentTarget.getBoundingClientRect();
+                                    setDocTypeMenuPos({ top: rect.bottom + 4, left: rect.left });
+                                    setOpenDocTypeRowId(item.id);
+                                  }}
+                                  placeholder="Loại hồ sơ..."
+                                  className="w-full border border-slate-300 rounded px-2 py-1 pr-6 text-[11px] bg-white outline-none focus:ring-1 focus:ring-primary"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    const rect = e.currentTarget.parentElement?.getBoundingClientRect();
+                                    if (rect) setDocTypeMenuPos({ top: rect.bottom + 4, left: rect.left });
+                                    setOpenDocTypeRowId((prev) => (prev === item.id ? null : item.id));
+                                  }}
+                                  className="absolute right-1 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                                  tabIndex={-1}
+                                >
+                                  <span className="material-symbols-outlined text-[14px]">expand_more</span>
+                                </button>
+                                {openDocTypeRowId === item.id && docTypeMenuPos && createPortal(
+                                  <>
+                                    <div className="fixed inset-0 z-[9998]" onClick={() => setOpenDocTypeRowId(null)} />
+                                    <div
+                                      style={{ position: 'fixed', top: docTypeMenuPos.top, left: docTypeMenuPos.left }}
+                                      className="w-44 bg-white border border-slate-200 rounded shadow-lg py-1 z-[9999]"
+                                    >
+                                      {[
+                                        'Đơn đặt hàng (PO)',
+                                        'Báo giá NCC',
+                                        'Hợp đồng mua bán',
+                                        'Hóa đơn GTGT',
+                                        'Chứng chỉ CO/CQ/PCCC',
+                                      ].map((opt) => (
+                                        <button
+                                          key={opt}
+                                          type="button"
+                                          onClick={() => {
+                                            setItemDocs(prev => ({ ...prev, [item.id]: { ...doc, docType: opt } }));
+                                            setOpenDocTypeRowId(null);
+                                          }}
+                                          className={`w-full text-left px-2.5 py-1.5 text-[11px] hover:bg-blue-50 cursor-pointer ${
+                                            doc.docType === opt ? 'font-bold text-primary bg-blue-50/50' : 'text-slate-700'
+                                          }`}
+                                        >
+                                          {opt}
+                                        </button>
+                                      ))}
+                                    </div>
+                                  </>,
+                                  document.body
+                                )}
+                              </div>
                               <label className="flex-1 flex items-center gap-1 px-2 py-1 border border-dashed border-slate-300 rounded bg-white hover:bg-blue-50/40 text-[11px] text-slate-700 cursor-pointer min-w-0">
                                 <span className="material-symbols-outlined text-[14px] text-primary shrink-0">upload_file</span>
-                                <span className="truncate">{isUp ? 'Đang tải...' : (doc.attachmentName || 'Chọn file')}</span>
+                                <span className="truncate">
+                                  {isUp
+                                    ? 'Đang tải...'
+                                    : doc.attachmentName
+                                    ? `${doc.attachmentName.split(' | ').length} file (+ Thêm)`
+                                    : 'Chọn nhiều file'}
+                                </span>
                                 <input
                                   type="file"
+                                  multiple
                                   className="hidden"
                                   disabled={isUp}
                                   onChange={async (e) => {
-                                    const file = e.target.files?.[0];
-                                    if (!file) return;
+                                    const files = Array.from(e.target.files || []);
+                                    if (files.length === 0) return;
                                     setUploadingItemId(item.id);
                                     try {
-                                      const res = await uploadAttachment(file, 'purchasing-docs');
-                                      const url = res.url;
+                                      const uploaded = await Promise.all(
+                                        files.map(async (f) => {
+                                          const res = await uploadAttachment(f, 'purchasing-docs');
+                                          return { url: res.url, name: f.name };
+                                        })
+                                      );
+                                      const prevUrls = doc.attachmentUrl ? doc.attachmentUrl.split(' | ').filter(Boolean) : [];
+                                      const prevNames = doc.attachmentName ? doc.attachmentName.split(' | ').filter(Boolean) : [];
+                                      const nextUrls = [...prevUrls, ...uploaded.map((u) => u.url)];
+                                      const nextNames = [...prevNames, ...uploaded.map((u) => u.name)];
                                       setItemDocs(prev => ({
                                         ...prev,
-                                        [item.id]: { ...doc, attachmentUrl: url, attachmentName: file.name },
+                                        [item.id]: {
+                                          ...doc,
+                                          attachmentUrl: nextUrls.join(' | '),
+                                          attachmentName: nextNames.join(' | '),
+                                        },
                                       }));
                                     } catch (err: any) {
                                       alert(err?.message || 'Lỗi tải file hồ sơ');
                                     } finally {
                                       setUploadingItemId(null);
+                                      e.target.value = '';
                                     }
                                   }}
                                 />

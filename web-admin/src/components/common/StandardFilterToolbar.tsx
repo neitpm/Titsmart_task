@@ -52,6 +52,7 @@ export interface StandardFilterToolbarProps {
   /** Custom extra filter elements */
   children?: ReactNode;
   className?: string;
+  popoverAlign?: 'left' | 'right';
 }
 
 export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
@@ -68,6 +69,7 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
   importExportComponent,
   children,
   className = '',
+  popoverAlign = 'left',
 }) => {
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
   const [showDesktopFilterPopover, setShowDesktopFilterPopover] = useState(false);
@@ -129,7 +131,7 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
           <div className="relative shrink-0">
             {(() => {
               const activeFilterCount =
-                selectFilters.filter((f) => f.value && f.value !== 'all' && f.value !== '').length +
+                selectFilters.filter((f) => f.value && f.value.toLowerCase() !== 'all' && f.value !== '').length +
                 (dateRange?.fromDate ? 1 : 0) +
                 (dateRange?.toDate ? 1 : 0);
               return (
@@ -157,7 +159,7 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
                   )}
 
                   {showDesktopFilterPopover && (
-                    <div className="absolute left-0 top-full mt-1.5 w-[420px] max-w-[95vw] bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-[100] space-y-3">
+                    <div className={`absolute ${popoverAlign === 'right' ? 'right-0' : 'left-0'} top-full mt-1.5 w-[420px] max-w-[95vw] bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-[100] space-y-3`}>
                       <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                         <span className="text-xs font-extrabold text-slate-800">Bộ lọc chi tiết</span>
                         {activeFilterCount > 0 && onResetFilters && (

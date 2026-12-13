@@ -265,9 +265,9 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
       options: [
         { value: 'all', label: 'Tất cả thời hạn' },
         { value: 'no_due', label: 'Chưa xác định hạn' },
-        { value: 'warning', label: '🔔 Sắp đến hạn' },
-        { value: 'overdue', label: '🔴 Quá hạn' },
-        { value: 'completed', label: '✅ Đã hoàn thành' },
+        { value: 'warning', label: 'Sắp đến hạn' },
+        { value: 'overdue', label: 'Quá hạn' },
+        { value: 'completed', label: 'Đã hoàn thành' },
       ],
       minWidth: 'min-w-[120px]',
       maxWidth: 'max-w-[170px]',
@@ -290,7 +290,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
       onChange: setFilterHasFiles,
       options: [
         { value: 'all', label: 'Tất cả tệp' },
-        { value: 'has_file', label: '📎 Có tệp đính kèm' },
+        { value: 'has_file', label: 'Có tệp đính kèm' },
         { value: 'no_file', label: 'Chưa có tệp' },
       ],
       minWidth: 'min-w-[110px]',

@@ -1,6 +1,7 @@
 import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useRealtimeStore } from '../../services/realtimeStore';
+import { pushToUsers } from '../../services/notificationDispatchService';
 import { ProjectMaterialPlan, ProjectPurchasing, getStatusColorStyle, getTextColorStyle, PURCHASE_STATUS_OPTIONS, CONSTRUCTION_STATUS_OPTIONS } from '../../types';
 import { CustomSelect } from '@/components/common/CustomSelect';
 import { compareTaskStt, formatSectionTitle, stripSectionSttPrefix } from '../../utils/taskTreeUtils';
@@ -394,7 +395,10 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
 
   useEffect(() => {
     fetchPurchaseRequests();
-    const onLocalSync = () => fetchPurchaseRequests();
+    const onLocalSync = () => {
+      fetchPurchaseRequests();
+      broadcastPurchasingUpdate();
+    };
     window.addEventListener('titsmart-purchasing-updated', onLocalSync);
     const channel = supabase
       .channel(`purchasing-rt-${selectedProject || 'all'}`)
@@ -546,12 +550,12 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
         const itemCur = (it as any).currentStatus;
         const resolvedStatus =
           itemCur && ['Chưa đặt hàng', 'Chờ duyệt', 'Đang đặt hàng', 'Đang giao hàng', 'Đã có hàng', 'Từ chối'].includes(itemCur)
-            ? itemCur === 'Từ chối' ? 'Chưa đặt hàng' : itemCur
+            ? itemCur
             : computedOrderStatus;
         const info = {
           request: req,
           itemStatus: resolvedStatus,
-          statusLabel: resolvedStatus === 'Đã có hàng' ? 'Đã có hàng' : resolvedStatus === 'Đang đặt hàng' ? 'Đã duyệt mua' : resolvedStatus === 'Chưa đặt hàng' ? 'Chưa đặt hàng' : resolvedStatus === 'Chờ duyệt' ? 'Chờ duyệt' : label,
+          statusLabel: resolvedStatus === 'Đã có hàng' ? 'Đã có hàng' : resolvedStatus === 'Từ chối' ? 'Từ chối' : resolvedStatus === 'Đang đặt hàng' ? 'Đã duyệt mua' : resolvedStatus === 'Chưa đặt hàng' ? 'Chưa đặt hàng' : resolvedStatus === 'Chờ duyệt' ? 'Chờ duyệt' : label,
         };
         if (it.id) {
           map.set(it.id, info);
@@ -1087,13 +1091,26 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       if (addNotification) {
         const projObj = (useRealtimeStore.getState().projects || []).find(p => p.code === selectedProject || p.id === selectedProject);
         const projTitle = projObj?.name || selectedProject || 'Dự án';
+        const notifTitle = `Yêu cầu mua hàng mới: ${projTitle}`;
+        const notifMsg = `${user?.name || user?.username} đã lập yêu cầu mua hàng ${created.code} (${targetItems.length} mục vật tư). Cần bạn kiểm tra phê duyệt.`;
+        const notifLink = `/projects/${encodeURIComponent(projObj?.id || selectedProject || '')}/cost-plan?tab=TECH&highlight=${encodeURIComponent(created.code)}`;
         await addNotification({
-          title: `Yêu cầu mua hàng mới: ${projTitle}`,
-          message: `${user?.name || user?.username} đã lập yêu cầu mua hàng ${created.code} (${targetItems.length} mục vật tư). Cần bạn kiểm tra phê duyệt.`,
+          title: notifTitle,
+          message: notifMsg,
           type: 'material_update',
           icon: 'shopping_cart',
-          link: `/projects/${encodeURIComponent(projObj?.id || selectedProject || '')}/cost-plan?tab=TECH&highlight=${encodeURIComponent(created.code)}`,
+          link: notifLink,
         });
+        const recipientIds = [formData.checkerId, formData.reviewerId].filter((id): id is string => Boolean(id));
+        if (recipientIds.length > 0) {
+          await pushToUsers(recipientIds, {
+            title: notifTitle,
+            message: notifMsg,
+            type: 'material_update',
+            icon: 'shopping_cart',
+            link: notifLink,
+          });
+        }
       }
 
       setPurchaseRequests(prev => [created, ...prev]);
@@ -1293,16 +1310,24 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
 
           // Nhập vào Kho dự án + ghi giao dịch Nhập kho (Tổng kho sẽ tự hiển thị theo dự án)
           try {
+            console.log('[Nhận hàng -> Nhập kho] adding material:', { ...basePayload, code: `${req.code}-${uniq}`, projectCode: req.projectCode });
+            const matCode = `VT-${Date.now().toString().slice(-6)}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
             const projMat = await store.addMaterial({
               ...basePayload,
-              code: `${req.code}-${uniq}`,
+              code: matCode,
               projectCode: req.projectCode,
               projectName: req.projectName || req.projectCode,
             } as any);
-            await store.addInventoryTransaction({
-              materialId: (projMat as any)?.id || '',
-              materialCode: `${req.code}-${uniq}`,
+            console.log('[Nhận hàng -> Nhập kho] addMaterial result:', projMat);
+            const resolvedMatId =
+              (projMat as any)?.id ||
+              useRealtimeStore.getState().materials.find((m) => m.code === matCode)?.id ||
+              '';
+            const txPayload = {
+              materialId: resolvedMatId,
+              materialCode: matCode,
               materialName: item.name,
+              sourceOrProject: req.projectCode,
               type: 'IMPORT',
               quantity: qty,
               unit: item.unit || 'Cái',
@@ -1313,8 +1338,11 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
               date: receiptData.receivedDate,
               companyId,
               notes: [item.specs, item.note, `Nhập từ YCMH: ${req.code}`].filter(Boolean).join(' | '),
-            } as any);
-          } catch (err) { console.error('Project warehouse import error:', err); }
+            };
+            console.log('[Nhận hàng -> Nhập kho] adding inventoryTransaction:', txPayload);
+            const txRes = await store.addInventoryTransaction(txPayload as any);
+            console.log('[Nhận hàng -> Nhập kho] addInventoryTransaction result:', txRes);
+          } catch (err) { console.error('[Nhận hàng -> Nhập kho] Project warehouse import error:', err); }
         }
       }
 
@@ -2238,10 +2266,10 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                         type="button"
                         onClick={() => {
                           if (selectedIds.size === 0) {
-                            triggerToast('Vui lòng tick chọn ít nhất 1 vật tư để gửi yêu cầu mua hàng!', 'warning');
+                            showToast('Vui lòng tick chọn ít nhất 1 vật tư để gửi yêu cầu mua hàng!', 'warning');
                             return;
                           }
-                          setIsPurchasingModalOpen(true);
+                          setIsPurchaseRequestModalOpen(true);
                         }}
                         className={`flex items-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs font-bold transition-all shadow-xs shrink-0 whitespace-nowrap cursor-pointer ${
                           selectedIds.size > 0
@@ -3173,7 +3201,9 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                     // Nếu mục này đã được lập yêu cầu mua hàng, hiển thị huy hiệu tự động cập nhật theo yêu cầu mua hàng
                                     if (linkedPR) {
                                       const autoStatus = linkedPR.itemStatus;
-                                      const badgeStyle = getStatusColorStyle(autoStatus);
+                                      const badgeStyle = autoStatus === 'Từ chối'
+                                        ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                        : getStatusColorStyle(autoStatus);
                                       return (
                                         <div
                                           onClick={() => setIsPurchaseRequestListModalOpen(true)}
@@ -3181,7 +3211,9 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                           title={`Tự động đồng bộ theo Yêu cầu mua hàng [${linkedPR.request.code}]: ${linkedPR.statusLabel}. Click để xem danh sách yêu cầu mua hàng.`}
                                         >
                                           <div className="flex items-center gap-0.5 leading-tight">
-                                            <span className="material-symbols-outlined text-[11px] text-amber-600">receipt_long</span>
+                                            {autoStatus !== 'Từ chối' && (
+                                              <span className="material-symbols-outlined text-[11px] text-amber-600">receipt_long</span>
+                                            )}
                                             <span className="truncate">{autoStatus}</span>
                                           </div>
                                         </div>
@@ -3511,12 +3543,41 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                           )}
 
                           <td className="bg-white group-hover:bg-slate-50 border-l border-slate-200 p-1.5 align-middle text-slate-500 min-w-[120px]">
-                            <AuditInfoCell 
-                              updatedBy={subTab === 'FINANCE' ? (pRecord?.updatedBy || plan.updatedBy) : (plan.updatedBy || pRecord?.updatedBy)} 
-                              updatedAt={subTab === 'FINANCE' ? (pRecord?.updatedAt || plan.updatedAt) : (plan.updatedAt || pRecord?.updatedAt)} 
-                              projectCode={plan.projectCode}
-                              itemTitle={plan.jobContent || (pRecord as any)?.content}
-                            />
+                            {(() => {
+                              const prAudits: any[] = [];
+                              const planName = String(plan.jobContent || '').trim();
+                              for (const req of purchaseRequests) {
+                                const matchItem = (req.items || []).find(
+                                  (it: any) =>
+                                    it.materialPlanId === plan.id ||
+                                    it.planId === plan.id ||
+                                    it.id === plan.id ||
+                                    (planName && (String(it.materialName || '').trim() === planName || String(it.name || '').trim() === planName))
+                                );
+                                if (matchItem) {
+                                  if (Array.isArray((matchItem as any).auditHistory)) {
+                                    prAudits.push(...(matchItem as any).auditHistory);
+                                  }
+                                  if (Array.isArray((req as any).auditHistory)) {
+                                    prAudits.push(...(req as any).auditHistory);
+                                  }
+                                }
+                              }
+                              const mergedHistory = [
+                                ...(Array.isArray((plan as any).auditHistory) ? (plan as any).auditHistory : []),
+                                ...(Array.isArray((pRecord as any)?.auditHistory) ? (pRecord as any).auditHistory : []),
+                                ...prAudits,
+                              ];
+                              return (
+                                <AuditInfoCell 
+                                  updatedBy={subTab === 'FINANCE' ? (pRecord?.updatedBy || plan.updatedBy) : (plan.updatedBy || pRecord?.updatedBy)} 
+                                  updatedAt={subTab === 'FINANCE' ? (pRecord?.updatedAt || plan.updatedAt) : (plan.updatedAt || pRecord?.updatedAt)} 
+                                  projectCode={plan.projectCode}
+                                  itemTitle={plan.jobContent || (pRecord as any)?.content}
+                                  auditHistory={mergedHistory.length > 0 ? mergedHistory : undefined}
+                                />
+                              );
+                            })()}
                           </td>
                       </tr>
                       );
