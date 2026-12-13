@@ -74,6 +74,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
   const [loading, setLoading] = useState(false);
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [openActionRowId, setOpenActionRowId] = useState<string | null>(null);
+  const [actionMenuPos, setActionMenuPos] = useState<{ top: number; left: number; openUp?: boolean } | null>(null);
   const [questionModalItem, setQuestionModalItem] = useState<ApprovalItem | null>(null);
   const [questionNote, setQuestionNote] = useState('');
   const [rejectModalItem, setRejectModalItem] = useState<ApprovalItem | null>(null);
@@ -588,22 +589,37 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                           <button
                             type="button"
                             disabled={processingId === item.id}
-                            onClick={() =>
-                              setOpenActionRowId((prev) => (prev === item.id ? null : item.id))
-                            }
+                            onClick={(e) => {
+                              const rect = e.currentTarget.getBoundingClientRect();
+                              const openUp = rect.bottom + 140 > window.innerHeight;
+                              setActionMenuPos({
+                                top: openUp ? rect.top - 4 : rect.bottom + 4,
+                                left: Math.max(8, rect.right - 160),
+                                openUp,
+                              });
+                              setOpenActionRowId((prev) => (prev === item.id ? null : item.id));
+                            }}
                             className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#002060] hover:bg-blue-900 text-white font-bold text-[11px] cursor-pointer disabled:opacity-50 whitespace-nowrap"
                           >
                             <span>Thao tác</span>
                             <span className="material-symbols-outlined text-[14px]">expand_more</span>
                           </button>
 
-                          {openActionRowId === item.id && (
+                          {openActionRowId === item.id && actionMenuPos && createPortal(
                             <>
                               <div
-                                className="fixed inset-0 z-40"
+                                className="fixed inset-0 z-[9998]"
                                 onClick={() => setOpenActionRowId(null)}
                               />
-                              <div className="absolute right-0 top-full mt-1 w-40 bg-white rounded-md shadow-lg border border-slate-200 py-1 z-50 text-left">
+                              <div
+                                style={{
+                                  position: 'fixed',
+                                  top: actionMenuPos.top,
+                                  left: actionMenuPos.left,
+                                  transform: actionMenuPos.openUp ? 'translateY(-100%)' : undefined,
+                                }}
+                                className="w-40 bg-white rounded-md shadow-lg border border-slate-200 py-1 z-[9999] text-left"
+                              >
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -652,7 +668,8 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                                   <span>Từ chối</span>
                                 </button>
                               </div>
-                            </>
+                            </>,
+                            document.body
                           )}
                         </div>
                       </td>
@@ -741,6 +758,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
           onClose={() => setQuestionModalItem(null)}
           title={`Thắc mắc: ${questionModalItem.code || questionModalItem.categoryLabel}`}
           size="sm"
+          zIndexClass="z-[10000]"
           icon="help_outline"
         >
           <div className="space-y-3">
@@ -791,6 +809,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
           onClose={() => setRejectModalItem(null)}
           title="Lý do từ chối"
           size="sm"
+          zIndexClass="z-[10000]"
           icon="cancel"
         >
           <div className="space-y-3">
