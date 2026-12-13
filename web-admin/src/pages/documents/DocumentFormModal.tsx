@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+﻿import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Modal } from '@/components/common/Modal';
 import { CustomSelect } from '@/components/common/CustomSelect';
 import { FileUpload } from '@/components/common/FileUpload';
@@ -368,6 +368,17 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
         paidAmount: Number(paidAmount) || 0,
         prepayAmount: Number(paidAmount) || 0, // Tương thích trường cũ
         remainingAmount: remaining,
+        ...(!documentData && Number(paidAmount) > 0 ? {
+          installments: [{
+            id: `inst-init-${Date.now()}`,
+            installmentNo: 1,
+            title: 'Thanh toán ban đầu khi lập hồ sơ',
+            amount: Number(paidAmount),
+            date: sendDate || new Date().toISOString().split('T')[0],
+            paymentMethod: 'Chuyển khoản',
+            confirmationStatus: 'DA_XAC_NHAN',
+          }],
+        } : {}),
 
         // Hóa đơn & liên kết
         invoiceNo: invoiceNo.trim() || undefined,
@@ -412,14 +423,14 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
       <form onSubmit={handleSubmit} className="space-y-4 text-xs">
         {/* Cảnh báo trùng lặp nếu có */}
         {duplicateWarning && (
-          <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 flex items-center gap-2">
+          <div className="p-2.5 rounded bg-amber-50 border border-amber-200 text-amber-800 flex items-center gap-2">
             <span className="material-symbols-outlined text-amber-600 text-base">warning</span>
             <span className="font-medium text-[11px]">{duplicateWarning}</span>
           </div>
         )}
 
         {/* Khối 1: Thông tin chung & Đối tác */}
-        <div className="bg-slate-50/70 p-3 rounded-lg border border-slate-200 space-y-3">
+        <div className="bg-slate-50/70 p-3 rounded border border-slate-200 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1 border-b border-slate-200/80">
             <div className="font-bold text-slate-800 text-[13px] flex items-center gap-1.5">
               <span className="material-symbols-outlined text-primary text-[18px]">badge</span>
@@ -427,7 +438,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
             </div>
 
             {/* Chọn từ hồ sơ trước để kế thừa / sao chép nhanh dữ liệu */}
-            {!documentData && templateDocuments.length > 0 && (
+            {!documentData && (
               <div className="flex items-center gap-1.5 bg-blue-50/80 border border-blue-200/90 px-2 py-1 rounded-md text-[11px]">
                 <span className="material-symbols-outlined text-blue-600 text-[15px]">content_copy</span>
                 <span className="font-semibold text-blue-800 whitespace-nowrap">Sao chép từ hồ sơ cũ:</span>
@@ -452,19 +463,20 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
             <div>
               <label className="block font-semibold text-slate-700 mb-1">Dự án</label>
               {lockedProject ? (
-                <div className="w-full px-3 py-2 border border-slate-200 bg-slate-100 rounded-lg text-slate-600 font-medium">
+                <div className="w-full px-3 py-2 border border-slate-200 bg-slate-100 rounded text-slate-600 font-medium">
                   {projects.find(p => p.code === projectCode)?.name || projectCode}
                 </div>
               ) : (
                 <CustomSelect
+                  searchable
                   value={projectCode}
                   onChange={e => setProjectCode(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:ring-1 focus:ring-primary text-xs"
+                  className="w-full px-3 py-2 border border-slate-200 bg-white rounded focus:ring-1 focus:ring-primary text-xs"
                 >
                   <option value="COMPANY">Công ty / Chung</option>
                   {projects.map(p => (
                     <option key={p.id} value={p.code}>
-                      [{p.code}] {p.name}
+                      {p.name}
                     </option>
                   ))}
                 </CustomSelect>
@@ -479,7 +491,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
                 placeholder="Chọn hoặc nhập loại chứng từ..."
                 value={subType}
                 onChange={e => setSubType(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:ring-1 focus:ring-primary font-medium text-slate-800"
+                className="w-full px-3 py-2 border border-slate-200 bg-white rounded focus:ring-1 focus:ring-primary font-medium text-slate-800"
               >
                 {subTypeOptions.map(opt => (
                   <option key={opt} value={opt}>{opt}</option>
@@ -495,7 +507,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
                 placeholder="Chọn mã cũ hoặc gõ mới (VD: HD-0012, PO-883)..."
                 value={contractNo}
                 onChange={e => setContractNo(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:ring-1 focus:ring-primary font-mono text-slate-900"
+                className="w-full px-3 py-2 border border-slate-200 bg-white rounded focus:ring-1 focus:ring-primary text-slate-900"
               >
                 {contractNoOptions.map(no => (
                   <option key={no} value={no}>{no}</option>
@@ -513,7 +525,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
                 placeholder={flow === 'input' ? 'Chọn hoặc gõ trích yếu (VD: Mua vật tư tủ điện, Thi công kéo cáp...)' : 'Chọn hoặc gõ trích yếu (VD: Nghiệm thu đợt 2 gói thầu PCCC, Tạm ứng...)'}
                 value={contractName}
                 onChange={e => setContractName(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:ring-1 focus:ring-primary font-bold text-slate-900"
+                className="w-full px-3 py-2 border border-slate-200 bg-white rounded focus:ring-1 focus:ring-primary font-bold text-slate-900"
               >
                 {contractNameOptions.map(name => (
                   <option key={name} value={name}>{name}</option>
@@ -539,7 +551,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
                     if (prevPartnerDoc.receiverName && !receiverName) setReceiverName(prevPartnerDoc.receiverName);
                   }
                 }}
-                className="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:ring-1 focus:ring-primary font-medium text-slate-900"
+                className="w-full px-3 py-2 border border-slate-200 bg-white rounded focus:ring-1 focus:ring-primary font-medium text-slate-900"
               >
                 {partnerOptions.map(p => (
                   <option key={p} value={p}>{p}</option>
@@ -563,7 +575,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
                   const matchedEng = engineers.find(eng => eng.name?.trim().toLowerCase() === val.trim().toLowerCase());
                   if (matchedEng?.phone && !phone) setPhone(matchedEng.phone);
                 }}
-                className="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:ring-1 focus:ring-primary font-medium text-slate-800"
+                className="w-full px-3 py-2 border border-slate-200 bg-white rounded focus:ring-1 focus:ring-primary font-medium text-slate-800"
               >
                 {receiverOptions.map(name => (
                   <option key={name} value={name}>{name}</option>
@@ -578,7 +590,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
                 placeholder="Chọn số cũ hoặc gõ 09xx..."
                 value={phone}
                 onChange={e => setPhone(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:ring-1 focus:ring-primary font-mono"
+                className="w-full px-3 py-2 border border-slate-200 bg-white rounded focus:ring-1 focus:ring-primary font-mono"
               >
                 {phoneOptions.map(ph => (
                   <option key={ph} value={ph}>{ph}</option>
@@ -593,7 +605,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
                 placeholder="Chọn địa chỉ cũ hoặc gõ mới..."
                 value={address}
                 onChange={e => setAddress(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:ring-1 focus:ring-primary text-slate-800"
+                className="w-full px-3 py-2 border border-slate-200 bg-white rounded focus:ring-1 focus:ring-primary text-slate-800"
               >
                 {addressOptions.map(addr => (
                   <option key={addr} value={addr}>{addr}</option>
@@ -607,14 +619,14 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
                 value={invoiceNo}
                 onChange={e => setInvoiceNo(e.target.value)}
                 placeholder="VD: 0001234..."
-                className="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:ring-1 focus:ring-primary font-mono text-blue-900"
+                className="w-full px-3 py-2 border border-slate-200 bg-white rounded focus:ring-1 focus:ring-primary text-blue-900"
               />
             </div>
           </div>
         </div>
 
         {/* Khối 2: Giá trị tài chính & Thuế */}
-        <div className="bg-blue-50/40 p-3 rounded-lg border border-blue-100 space-y-3">
+        <div className="bg-blue-50/40 p-3 rounded border border-blue-100 space-y-3">
           <div className="font-bold text-slate-800 text-[13px] flex items-center justify-between">
             <div className="flex items-center gap-1.5">
               <span className="material-symbols-outlined text-blue-700 text-[18px]">payments</span>
@@ -622,7 +634,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
             </div>
             <div className="text-[12px] font-bold text-slate-700">
               {flow === 'input' ? 'Còn phải trả: ' : (flow === 'output' ? 'Còn phải thu: ' : 'Chưa đối soát: ')}
-              <span className={`px-2 py-0.5 rounded font-mono ${remaining > 0 ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-800'}`}>
+              <span className={`px-2 py-0.5 rounded ${remaining > 0 ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-800'}`}>
                 {remaining.toLocaleString('vi-VN')} đ
               </span>
             </div>
@@ -638,7 +650,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
                 value={beforeTaxAmount || ''}
                 onChange={e => handleBeforeTaxChange(Number(e.target.value))}
                 placeholder="0"
-                className="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:ring-1 focus:ring-primary font-mono text-right"
+                className="w-full px-3 py-2 border border-slate-200 bg-white rounded focus:ring-1 focus:ring-primary text-right"
               />
             </div>
 
@@ -647,7 +659,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
               <CustomSelect
                 value={vatRate}
                 onChange={e => handleVatRateChange(Number(e.target.value))}
-                className="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:ring-1 focus:ring-primary"
+                className="w-full px-3 py-2 border border-slate-200 bg-white rounded focus:ring-1 focus:ring-primary"
               >
                 <option value={0}>0%</option>
                 <option value={5}>5%</option>
@@ -662,13 +674,9 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
                 type="number"
                 min="0"
                 step="any"
-                value={vatAmount || ''}
-                onChange={e => {
-                  const v = Number(e.target.value);
-                  setVatAmount(v);
-                  setTotalAmount(beforeTaxAmount + v);
-                }}
-                className="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:ring-1 focus:ring-primary font-mono text-right"
+                readOnly
+                value={vatAmount || 0}
+                className="w-full px-3 py-2 border border-slate-200 bg-slate-100 text-slate-600 rounded text-right cursor-not-allowed outline-none"
               />
             </div>
 
@@ -683,7 +691,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
                 value={totalAmount ? totalAmount : ''}
                 onChange={e => handleTotalAmountChange(e.target.value === '' ? 0 : Number(e.target.value))}
                 placeholder="0 (chưa có thể nhập sau)"
-                className="w-full px-3 py-2 border border-blue-300 focus:border-blue-500 bg-white rounded-lg focus:ring-1 focus:ring-primary font-mono font-bold text-right text-blue-900"
+                className="w-full px-3 py-2 border border-blue-300 focus:border-blue-500 bg-white rounded focus:ring-1 focus:ring-primary font-bold text-right text-blue-900"
               />
             </div>
           </div>
@@ -699,7 +707,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
                   value={acceptedAmount || ''}
                   onChange={e => setAcceptedAmount(Number(e.target.value))}
                   placeholder="0"
-                  className="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:ring-1 focus:ring-primary font-mono text-right"
+                  className="w-full px-3 py-2 border border-slate-200 bg-white rounded focus:ring-1 focus:ring-primary text-right"
                 />
               </div>
             ) : null}
@@ -715,14 +723,14 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
                 value={paidAmount || ''}
                 onChange={e => setPaidAmount(Number(e.target.value))}
                 placeholder="0"
-                className="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:ring-1 focus:ring-primary font-mono text-right text-emerald-700 font-bold"
+                className="w-full px-3 py-2 border border-slate-200 bg-white rounded focus:ring-1 focus:ring-primary text-right text-emerald-700 font-bold"
               />
             </div>
           </div>
         </div>
 
         {/* Khối 3: Ngày tháng & Quy tắc Hạn (QUAN TRỌNG: KHÔNG ĐƯỢC TỰ ĐỘNG LẤY NGÀY HÔM NAY) */}
-        <div className="bg-amber-50/40 p-3 rounded-lg border border-amber-200/70 space-y-3">
+        <div className="bg-amber-50/40 p-3 rounded border border-amber-200/70 space-y-3">
           <div className="font-bold text-slate-800 text-[13px] flex items-center justify-between">
             <div className="flex items-center gap-1.5">
               <span className="material-symbols-outlined text-amber-700 text-[18px]">calendar_clock</span>
@@ -740,7 +748,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
                 type="date"
                 value={sendDate}
                 onChange={e => setSendDate(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:ring-1 focus:ring-primary"
+                className="w-full px-3 py-2 border border-slate-200 bg-white rounded focus:ring-1 focus:ring-primary"
               />
             </div>
 
@@ -762,7 +770,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
                 value={dueDate}
                 onChange={e => setDueDate(e.target.value)}
                 placeholder="Chưa xác định hạn"
-                className="w-full px-3 py-2 border border-amber-300 bg-white rounded-lg focus:ring-1 focus:ring-amber-500 font-bold text-amber-900"
+                className="w-full px-3 py-2 border border-amber-300 bg-white rounded focus:ring-1 focus:ring-amber-500 font-bold text-amber-900"
               />
               {!dueDate && (
                 <div className="text-[11px] text-slate-500 mt-1">
@@ -779,7 +787,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
                 type="date"
                 value={actualPaymentDate}
                 onChange={e => setActualPaymentDate(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:ring-1 focus:ring-primary"
+                className="w-full px-3 py-2 border border-slate-200 bg-white rounded focus:ring-1 focus:ring-primary"
               />
             </div>
           </div>
@@ -795,7 +803,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
               placeholder="Chọn hoặc nhập trạng thái..."
               value={docStatus}
               onChange={e => setDocStatus(e.target.value)}
-              className="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:ring-1 focus:ring-primary font-bold text-slate-800"
+              className="w-full px-3 py-2 border border-slate-200 bg-white rounded focus:ring-1 focus:ring-primary font-bold text-slate-800"
             >
               {statusOptions.map(st => (
                 <option key={st} value={st}>{st}</option>
@@ -810,7 +818,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
               value={notes}
               onChange={e => setNotes(e.target.value)}
               placeholder="Ghi chú nội bộ..."
-              className="w-full px-3 py-2 border border-slate-200 bg-white rounded-lg focus:ring-1 focus:ring-primary"
+              className="w-full px-3 py-2 border border-slate-200 bg-white rounded focus:ring-1 focus:ring-primary"
             />
           </div>
         </div>
@@ -830,14 +838,14 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 border border-slate-200 text-slate-600 rounded-lg hover:bg-slate-100 font-semibold cursor-pointer"
+            className="px-4 py-2 border border-slate-200 text-slate-600 rounded hover:bg-slate-100 font-semibold cursor-pointer"
           >
             Hủy
           </button>
           <button
             type="submit"
             disabled={isSubmitting}
-            className="px-5 py-2 bg-primary text-white rounded-lg font-bold hover:bg-primary/90 flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50"
+            className="px-5 py-2 bg-primary text-white rounded font-bold hover:bg-primary/90 flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50"
           >
             <span className="material-symbols-outlined text-[18px]">save</span>
             <span>{isSubmitting ? 'Đang lưu...' : 'Lưu hồ sơ'}</span>

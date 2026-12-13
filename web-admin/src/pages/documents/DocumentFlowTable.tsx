@@ -187,7 +187,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
     let noDueCount = 0;
 
     filteredDocs.forEach(d => {
-      const val = d.totalAmount ?? d.contractValue ?? 0;
+      const val = d.approvedAmount ?? d.totalAmount ?? d.contractValue ?? 0;
       const paid = d.paidAmount ?? d.prepayAmount ?? 0;
       const remain = Math.max(0, val - paid);
 
@@ -576,6 +576,10 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                   STT
                   <ColumnResizeHandle colKey="col_stt" onResizeStart={startResize} />
                 </th>
+                <th style={{ width: colWidths.col_audit }} className="p-2.5 text-center relative">
+                  Người tạo
+                  <ColumnResizeHandle colKey="col_audit" onResizeStart={startResize} />
+                </th>
                 <th style={{ width: colWidths.col_code }} className="p-2.5 relative">
                   Mã hồ sơ
                   <ColumnResizeHandle colKey="col_code" onResizeStart={startResize} />
@@ -638,14 +642,6 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                   Trạng thái
                   <ColumnResizeHandle colKey="col_status" onResizeStart={startResize} />
                 </th>
-                <th style={{ width: colWidths.col_files }} className="p-2.5 text-center relative">
-                  File
-                  <ColumnResizeHandle colKey="col_files" onResizeStart={startResize} />
-                </th>
-                <th style={{ width: colWidths.col_audit }} className="p-2.5 text-center relative">
-                  Người tạo
-                  <ColumnResizeHandle colKey="col_audit" onResizeStart={startResize} />
-                </th>
                 <th style={{ width: colWidths.col_actions }} className="p-2.5 text-center">
                   Thao tác
                 </th>
@@ -663,7 +659,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                 </tr>
               ) : (
                 filteredDocs.map((doc, idx) => {
-                  const val = doc.totalAmount ?? doc.contractValue ?? 0;
+                  const val = doc.approvedAmount ?? doc.totalAmount ?? doc.contractValue ?? 0;
                   const paid = doc.paidAmount ?? doc.prepayAmount ?? 0;
                   const remain = Math.max(0, val - paid);
                   const dueInfo = calculateDocumentDueInfo(doc);
@@ -673,6 +669,16 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                       {/* # STT */}
                       <td className="p-2.5 text-center text-slate-400 font-sans tabular-nums">
                         {idx + 1}
+                      </td>
+
+                      {/* Người tạo / Audit */}
+                      <td className="p-2.5 text-center">
+                        <AuditInfoCell
+                          updatedBy={doc.updatedBy || doc.createdByName}
+                          updatedAt={doc.updatedAt || doc.createdAt}
+                          projectCode={doc.projectCode}
+                          itemTitle={doc.contractName}
+                        />
                       </td>
 
                       {/* Mã hồ sơ */}
@@ -784,40 +790,9 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
 
                       {/* Trạng thái */}
                       <td className="p-2.5 text-center">
-                        <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-800 border border-blue-200">
+                        <span className="inline-block whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-800 border border-blue-200">
                           {doc.docStatus || 'Nháp'}
                         </span>
-                      </td>
-
-                      {/* File đính kèm */}
-                      <td className="p-2.5 text-center">
-                        {doc.fileUrls && doc.fileUrls.length > 0 ? (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setActiveFileIndex(0);
-                              setFilePreviewDoc(doc);
-                            }}
-                            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-blue-50 text-blue-700 font-bold rounded text-[11px] hover:bg-blue-100 hover:text-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-300 cursor-pointer transition-colors"
-                            title={`Xem ${doc.fileUrls.length} tệp đính kèm`}
-                            aria-label={`Xem ${doc.fileUrls.length} tệp đính kèm của ${doc.contractName || doc.contractNo || 'hồ sơ'}`}
-                          >
-                            <span className="material-symbols-outlined text-[13px]">attach_file</span>
-                            {doc.fileUrls.length}
-                          </button>
-                        ) : (
-                          <span className="text-slate-300">-</span>
-                        )}
-                      </td>
-
-                      {/* Người tạo / Audit */}
-                      <td className="p-2.5 text-center">
-                        <AuditInfoCell
-                          updatedBy={doc.updatedBy || doc.createdByName}
-                          updatedAt={doc.updatedAt || doc.createdAt}
-                          projectCode={doc.projectCode}
-                          itemTitle={doc.contractName}
-                        />
                       </td>
 
                       {/* Thao tác */}
@@ -829,7 +804,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                               e.stopPropagation();
                               setOpenActionMenuDocId(openActionMenuDocId === doc.id ? null : doc.id);
                             }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-white border border-slate-200 hover:border-slate-300 rounded text-[11px] font-semibold text-slate-700 cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-white border border-slate-200 hover:border-slate-300 rounded text-[11px] font-semibold text-slate-700 cursor-pointer whitespace-nowrap"
                           >
                             <span>Thao tác</span>
                             <span className="material-symbols-outlined text-[14px] text-slate-400">expand_more</span>

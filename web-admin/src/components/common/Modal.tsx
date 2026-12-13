@@ -11,6 +11,8 @@ interface ModalProps {
   requireConfirmOnClose?: boolean;
   isDirty?: boolean;
   zIndexClass?: string;
+  headerContent?: React.ReactNode;
+  noPadding?: boolean;
 }
 
 const modalSizeClasses = {
@@ -32,6 +34,8 @@ export const Modal: React.FC<ModalProps> = ({
   requireConfirmOnClose,
   isDirty,
   zIndexClass = "z-[100]",
+  headerContent,
+  noPadding = false,
 }) => {
   const [isMaximized, setIsMaximized] = useState<boolean>(defaultMaximized);
   const [showExitConfirm, setShowExitConfirm] = useState<boolean>(false);
@@ -181,14 +185,15 @@ export const Modal: React.FC<ModalProps> = ({
   return (
     <>
       <div data-modal-root="true" data-app-exit={zIndexClass.includes("999999") ? "true" : undefined} onClick={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} className={`fixed inset-0 ${zIndexClass} flex items-center justify-center bg-black/50 backdrop-blur-sm p-1.5 sm:p-4 pt-[calc(env(safe-area-inset-top,0px)+8px)] pb-[calc(env(safe-area-inset-bottom,0px)+8px)] md:pb-4 animate-fadeIn`}>
-        <div onClick={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} className={`bg-white rounded-2xl shadow-2xl border border-outline-variant w-full ${sizeClass} overflow-hidden flex flex-col transition-all duration-200`}>
+        <div onClick={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} className={`bg-white rounded-2xl shadow-2xl border border-outline-variant w-full ${sizeClass} max-h-[90vh] overflow-hidden flex flex-col transition-all duration-200`}>
           {/* Modal Header */}
           <div className="px-4 py-2 bg-surface-container-low border-b border-outline-variant flex justify-between items-center select-none shrink-0">
-            <h3 className="text-sm font-bold text-primary flex items-center gap-1.5 truncate">
+            <h3 className="text-sm font-bold text-primary flex items-center gap-1.5 truncate shrink-0">
               {icon && <span className="material-symbols-outlined text-[17px]">{icon}</span>}
               <span className="truncate">{title}</span>
             </h3>
-            <div className="flex items-center gap-1">
+            {headerContent}
+            <div className="flex items-center gap-1 shrink-0">
               <button
                 type="button"
                 onClick={handleCloseClick}
@@ -201,7 +206,7 @@ export const Modal: React.FC<ModalProps> = ({
           </div>
 
           {/* Modal Content */}
-          <div ref={contentRef} className={`${size === 'full' ? 'p-1 sm:p-4' : 'p-3.5 sm:p-4'} overflow-y-auto custom-scrollbar flex-1 flex flex-col min-h-0 h-full`}>{children}</div>
+          <div ref={contentRef} className={`${noPadding ? 'p-0' : size === 'full' ? 'p-1 sm:p-4' : 'p-3.5 sm:p-4'} overflow-y-auto custom-scrollbar flex-1 flex flex-col min-h-0`}>{children}</div>
         </div>
       </div>
 

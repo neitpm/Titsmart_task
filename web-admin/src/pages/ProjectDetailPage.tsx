@@ -182,7 +182,7 @@ export const ProjectDetailPage: React.FC = () => {
             <Link to="/projects" className="page-title text-base md:text-lg font-extrabold text-slate-900 hover:text-primary transition-colors border-l-4 border-primary pl-2 shrink-0 cursor-pointer">
               {project.name}
             </Link>
-            {activeTab && (
+            {activeTab && !(activeTab.path.includes('/documents') && displaySubTitle) && (
               <>
                 <span className="material-symbols-outlined text-slate-400 text-[14px] shrink-0">arrow_forward_ios</span>
                 <a href={activeTab.path} onClick={(e) => handleTabClick(e, activeTab.path)} className="text-[15px] font-bold text-slate-700 hover:text-primary transition-colors shrink-0 cursor-pointer">

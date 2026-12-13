@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import { Modal } from '@/components/common/Modal';
 import { CustomSelect } from '@/components/common/CustomSelect';
 import { FileUpload } from '@/components/common/FileUpload';
@@ -9,6 +9,8 @@ import {
   DocumentChecklistItem
 } from '@/types';
 import { useAuthStore } from '@/services/authStore';
+import { useRealtimeStore } from '@/services/realtimeStore';
+import { pushToUsers } from '@/services/notificationDispatchService';
 import {
   DocumentFlow,
   formatCurrency,
@@ -105,6 +107,32 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
 
   // State điều chỉnh phê duyệt / quyết toán
   const [isEditingApproval, setIsEditingApproval] = useState(false);
+  const [previewFiles, setPreviewFiles] = useState<string[] | null>(null);
+  const [previewFileIndex, setPreviewFileIndex] = useState(0);
+
+  const notifyProjectUsers = (title: string, message: string) => {
+    try {
+      const { projects, engineers } = useRealtimeStore.getState();
+      const proj = projects.find(p => p.code === documentData.projectCode || p.id === documentData.projectId);
+      const targetIds = new Set<string>();
+      if (proj?.managerId) targetIds.add(proj.managerId);
+      if (Array.isArray(proj?.memberIds)) proj.memberIds.forEach((id: string) => targetIds.add(id));
+      if (documentData.createdBy) targetIds.add(documentData.createdBy);
+      engineers.filter(e => e.role === 'Giám đốc' || e.role === 'Quản trị viên').forEach(e => targetIds.add(e.id));
+      if (user?.id) targetIds.delete(user.id);
+      if (targetIds.size > 0) {
+        pushToUsers(Array.from(targetIds), {
+          title,
+          message,
+          type: 'info',
+          category: 'document',
+          link: `/projects/${proj?.id || documentData.projectCode}/documents`,
+        });
+      }
+    } catch (e) {
+      console.error('notifyProjectUsers error:', e);
+    }
+  };
   const [tempApprovedAmount, setTempApprovedAmount] = useState<number>(approvedAmount);
   const [tempSettledAmount, setTempSettledAmount] = useState<number>(settledAmount);
   const [approvalReason, setApprovalReason] = useState('');
@@ -289,9 +317,40 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
     // Kiểm tra xem có checklist bắt buộc nào chưa hợp lệ không
     const missingReq = updatedChecklist.filter(c => c.isRequired && c.status !== 'HOP_LE');
 
+    const prevItem = checklist[itemIndex];
+    const isFileUpload = files !== undefined && files.length > (Array.isArray(prevItem?.fileUrls) ? prevItem.fileUrls.length : 0);
+    const newVersion = {
+      id: `ver-${Date.now()}`,
+      versionNumber: versions.length + 2,
+      title: isFileUpload
+        ? `Tải lên tệp cho mục "${updatedChecklist[itemIndex].title}"`
+        : `Cập nhật chứng từ "${updatedChecklist[itemIndex].title}"`,
+      changedByName: user?.name || 'Hệ thống',
+      timestamp: new Date().toISOString(),
+      reason: note || (isFileUpload ? 'Đính kèm tệp chứng từ mới' : 'Cập nhật trạng thái kiểm soát chứng từ'),
+      changesSummary: [
+        {
+          field: 'Trạng thái mục',
+          oldVal: prevItem?.status || 'CHUA_CO',
+          newVal: status,
+        },
+        ...(isFileUpload ? [{
+          field: 'Số lượng tệp',
+          oldVal: `${Array.isArray(prevItem?.fileUrls) ? prevItem.fileUrls.length : 0} tệp`,
+          newVal: `${files?.length || 0} tệp`,
+        }] : []),
+      ],
+    };
+
     await onUpdate({
-      checklist: updatedChecklist
+      checklist: updatedChecklist,
+      versions: [...versions, newVersion],
     });
+
+    notifyProjectUsers(
+      `Hồ sơ [${documentData.contractNo}]: ${newVersion.title}`,
+      `${user?.name || 'Nhân sự'} đã ${isFileUpload ? 'tải lên tệp' : 'cập nhật trạng thái'} mục "${updatedChecklist[itemIndex].title}".`
+    );
 
     triggerToast?.(`Đã cập nhật mục: ${updatedChecklist[itemIndex].title}`, 'success');
   };
@@ -344,23 +403,85 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
   const dueInfo = calculateDocumentDueInfo(documentData);
 
   return (
+    <>
     <Modal
       isOpen={isOpen}
       onClose={onClose}
       title={`Chi tiết Hồ sơ: [${documentData.contractNo}] ${documentData.contractName}`}
       icon="folder_managed"
       size="2xl"
-    >
-      <div className="space-y-4 text-xs">
-        {/* THANH TAB 4 CHỨC NĂNG */}
-        <div className="flex items-center gap-1 border-b border-slate-200 pb-2">
+      noPadding
+      headerContent={
+        <div className="hidden md:flex items-center gap-1 text-xs ml-4">
           <button
             type="button"
             onClick={() => setActiveTab('overview')}
-            className={`px-3.5 py-1.5 rounded-lg font-bold flex items-center gap-1.5 cursor-pointer transition ${
+            className={`px-2.5 py-1.5 font-bold flex items-center gap-1 cursor-pointer transition border-b-2 ${
               activeTab === 'overview'
-                ? 'bg-primary text-white shadow-2xs'
-                : 'text-slate-600 hover:bg-slate-100'
+                ? 'border-primary text-primary'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[15px]">analytics</span>
+            <span>Tổng quan & Đối chiếu tiền</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('installments')}
+            className={`px-2.5 py-1.5 font-bold flex items-center gap-1 cursor-pointer transition border-b-2 ${
+              activeTab === 'installments'
+                ? 'border-primary text-primary'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[15px]">payments</span>
+            <span>Đợt thanh toán ({installments.length})</span>
+            {installments.some(i => i.confirmationStatus === 'CHO_XAC_NHAN') && (
+              <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('checklist')}
+            className={`px-2.5 py-1.5 font-bold flex items-center gap-1 cursor-pointer transition border-b-2 ${
+              activeTab === 'checklist'
+                ? 'border-primary text-primary'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[15px]">checklist</span>
+            <span>Chứng từ & Chữ ký</span>
+            {checklist.some(c => c.isRequired && c.status !== 'HOP_LE' && c.status !== 'DA_TAI_LEN') && (
+              <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-rose-100 text-rose-700">
+                Thiếu
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('versions')}
+            className={`px-2.5 py-1.5 font-bold flex items-center gap-1 cursor-pointer transition border-b-2 ${
+              activeTab === 'versions'
+                ? 'border-primary text-primary'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[15px]">history</span>
+            <span>Lịch sử & Phiên bản (V{versions.length + 1})</span>
+          </button>
+        </div>
+      }
+    >
+      <div className="space-y-0 text-xs">
+        {/* THANH TAB 4 CHỨC NĂNG (Mobile Only) */}
+        <div className="flex md:hidden items-center gap-1 border-b border-slate-200 px-2 bg-white overflow-x-auto">
+          <button
+            type="button"
+            onClick={() => setActiveTab('overview')}
+            className={`px-3 py-2 font-bold flex items-center gap-1.5 cursor-pointer transition border-b-2 ${
+              activeTab === 'overview'
+                ? 'border-primary text-primary'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
             <span className="material-symbols-outlined text-[16px]">analytics</span>
@@ -370,10 +491,10 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('installments')}
-            className={`px-3.5 py-1.5 rounded-lg font-bold flex items-center gap-1.5 cursor-pointer transition ${
+            className={`px-3 py-2 font-bold flex items-center gap-1.5 cursor-pointer transition border-b-2 ${
               activeTab === 'installments'
-                ? 'bg-primary text-white shadow-2xs'
-                : 'text-slate-600 hover:bg-slate-100'
+                ? 'border-primary text-primary'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
             <span className="material-symbols-outlined text-[16px]">payments</span>
@@ -386,15 +507,15 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('checklist')}
-            className={`px-3.5 py-1.5 rounded-lg font-bold flex items-center gap-1.5 cursor-pointer transition ${
+            className={`px-3 py-2 font-bold flex items-center gap-1.5 cursor-pointer transition border-b-2 ${
               activeTab === 'checklist'
-                ? 'bg-primary text-white shadow-2xs'
-                : 'text-slate-600 hover:bg-slate-100'
+                ? 'border-primary text-primary'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
             <span className="material-symbols-outlined text-[16px]">checklist</span>
             <span>Chứng từ & Chữ ký</span>
-            {checklist.some(c => c.isRequired && c.status !== 'HOP_LE') && (
+            {checklist.some(c => c.isRequired && c.status !== 'HOP_LE' && c.status !== 'DA_TAI_LEN') && (
               <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-rose-100 text-rose-700">
                 Thiếu
               </span>
@@ -404,10 +525,10 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('versions')}
-            className={`px-3.5 py-1.5 rounded-lg font-bold flex items-center gap-1.5 cursor-pointer transition ${
+            className={`px-3 py-2 font-bold flex items-center gap-1.5 cursor-pointer transition border-b-2 ${
               activeTab === 'versions'
-                ? 'bg-primary text-white shadow-2xs'
-                : 'text-slate-600 hover:bg-slate-100'
+                ? 'border-primary text-primary'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
             <span className="material-symbols-outlined text-[16px]">history</span>
@@ -417,9 +538,9 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
 
         {/* ==================== TAB 1: TỔNG QUAN & ĐỐI CHIẾU NGHĨA VỤ TIỀN ==================== */}
         {activeTab === 'overview' && (
-          <div className="space-y-4">
+          <div className="space-y-0">
             {/* 1. KHỐI BẢNG CỐ ĐỊNH ĐỐI CHIẾU NGHĨA VỤ TIỀN */}
-            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
+            <div className="bg-white border-b border-slate-200 rounded-none overflow-hidden">
               <div className="bg-slate-50 px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span className="material-symbols-outlined text-blue-700 text-lg">account_balance</span>
@@ -446,7 +567,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                         min="0"
                         value={tempApprovedAmount || ''}
                         onChange={e => setTempApprovedAmount(Number(e.target.value))}
-                        className="w-full px-2.5 py-1.5 border border-slate-200 rounded bg-white font-mono text-right font-bold text-blue-900"
+                        className="w-full px-2.5 py-1.5 border border-slate-200 rounded bg-white font-sans tabular-nums text-right font-bold text-blue-900"
                       />
                     </div>
                     <div>
@@ -456,7 +577,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                         min="0"
                         value={tempSettledAmount || ''}
                         onChange={e => setTempSettledAmount(Number(e.target.value))}
-                        className="w-full px-2.5 py-1.5 border border-slate-200 rounded bg-white font-mono text-right font-bold text-emerald-800"
+                        className="w-full px-2.5 py-1.5 border border-slate-200 rounded bg-white font-sans tabular-nums text-right font-bold text-emerald-800"
                       />
                     </div>
                   </div>
@@ -507,7 +628,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                     <td className="py-2.5 px-3.5 font-bold text-slate-900">
                       1. Giá trị đề nghị / hợp đồng ban đầu (V1)
                     </td>
-                    <td className="py-2.5 px-3.5 text-right font-mono font-bold text-slate-900">
+                    <td className="py-2.5 px-3.5 text-right font-sans tabular-nums font-bold text-slate-900">
                       {formatCurrency(initialProposedAmount)}
                     </td>
                     <td className="py-2.5 px-3.5 text-slate-500">
@@ -520,7 +641,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                     <td className="py-2 px-3.5 font-semibold text-blue-900 pl-6">
                       ↳ Được duyệt thanh toán
                     </td>
-                    <td className="py-2 px-3.5 text-right font-mono font-bold text-blue-900">
+                    <td className="py-2 px-3.5 text-right font-sans tabular-nums font-bold text-blue-900">
                       {formatCurrency(approvedAmount)}
                     </td>
                     <td className="py-2 px-3.5 text-blue-800">
@@ -533,7 +654,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                     <td className="py-2 px-3.5 font-semibold text-rose-800 pl-6">
                       ↳ Chưa được duyệt (Cắt giảm / Giữ lại)
                     </td>
-                    <td className="py-2 px-3.5 text-right font-mono font-bold text-rose-700">
+                    <td className="py-2 px-3.5 text-right font-sans tabular-nums font-bold text-rose-700">
                       {formatCurrency(unapprovedAmount)}
                     </td>
                     <td className="py-2 px-3.5 text-rose-700">
@@ -546,7 +667,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                     <td className="py-2.5 px-3.5 font-bold text-emerald-900">
                       2. Tiền đã thanh toán & ký xác nhận chính thức
                     </td>
-                    <td className="py-2.5 px-3.5 text-right font-mono font-bold text-emerald-800">
+                    <td className="py-2.5 px-3.5 text-right font-sans tabular-nums font-bold text-emerald-800">
                       {formatCurrency(confirmedInstallmentPaid)}
                     </td>
                     <td className="py-2.5 px-3.5 text-emerald-800">
@@ -561,7 +682,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                         <span className="material-symbols-outlined text-[15px] text-amber-600">hourglass_top</span>
                         <span>↳ Tiền đã chuyển – Đang chờ bên nhận ký xác nhận</span>
                       </td>
-                      <td className="py-2 px-3.5 text-right font-mono font-bold text-amber-800">
+                      <td className="py-2 px-3.5 text-right font-sans tabular-nums font-bold text-amber-800">
                         {formatCurrency(pendingConfirmationAmount)}
                       </td>
                       <td className="py-2 px-3.5 text-amber-800 font-medium italic">
@@ -575,7 +696,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                     <td className="py-2 px-3.5 font-bold text-amber-900 pl-6">
                       ↳ Còn được thanh toán theo mức duyệt
                     </td>
-                    <td className="py-2 px-3.5 text-right font-mono font-bold text-amber-900">
+                    <td className="py-2 px-3.5 text-right font-sans tabular-nums font-bold text-amber-900">
                       {formatCurrency(remainingPayableUnderApproval)}
                     </td>
                     <td className="py-2 px-3.5 text-amber-800">
@@ -588,7 +709,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                     <td className="py-2.5 px-3.5 font-bold text-slate-800">
                       3. Đã quyết toán thực tế
                     </td>
-                    <td className="py-2.5 px-3.5 text-right font-mono font-bold text-slate-800">
+                    <td className="py-2.5 px-3.5 text-right font-sans tabular-nums font-bold text-slate-800">
                       {formatCurrency(settledAmount)}
                     </td>
                     <td className="py-2.5 px-3.5 text-slate-500">
@@ -601,7 +722,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                     <td className="py-2 px-3.5 font-semibold text-slate-700 pl-6">
                       ↳ Còn phải quyết toán / Hoàn ứng
                     </td>
-                    <td className="py-2 px-3.5 text-right font-mono font-bold text-slate-700">
+                    <td className="py-2 px-3.5 text-right font-sans tabular-nums font-bold text-slate-700">
                       {formatCurrency(pendingSettlementAmount)}
                     </td>
                     <td className="py-2 px-3.5 text-slate-600">
@@ -614,9 +735,9 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
             </div>
 
             {/* 2. CẢNH BÁO TRẠNG THÁI KÝ & THIẾU CHỨNG TỪ */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-0 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 border-b border-slate-200">
               {/* Box A: Ký xác nhận */}
-              <div className="p-3 rounded-xl border bg-white shadow-2xs space-y-2">
+              <div className="p-3 bg-white space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-slate-800 flex items-center gap-1.5">
                     <span className="material-symbols-outlined text-primary text-base">draw</span>
@@ -645,11 +766,11 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                     <span>Checklist chứng từ bắt buộc</span>
                   </span>
                   <span className="text-slate-500 font-medium">
-                    {checklist.filter(c => c.status === 'HOP_LE').length} / {checklist.length} mục hợp lệ
+                    {checklist.filter(c => c.status === 'HOP_LE' || c.status === 'DA_TAI_LEN').length} / {checklist.length} mục đã có
                   </span>
                 </div>
                 <div className="flex items-center gap-1 text-[11px]">
-                  {checklist.some(c => c.isRequired && c.status !== 'HOP_LE') ? (
+                  {checklist.some(c => c.isRequired && c.status !== 'HOP_LE' && c.status !== 'DA_TAI_LEN') ? (
                     <span className="text-rose-700 font-bold flex items-center gap-1">
                       <span className="material-symbols-outlined text-[15px]">warning</span>
                       <span>Còn thiếu chứng từ bắt buộc (chưa thể đóng hồ sơ)</span>
@@ -668,14 +789,14 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
 
         {/* ==================== TAB 2: ĐỢT THANH TOÁN (INSTALLMENTS) ==================== */}
         {activeTab === 'installments' && (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <div className="space-y-0">
+            <div className="flex items-center justify-between bg-slate-50 p-3 border-b border-slate-200">
               <div>
                 <div className="font-bold text-slate-800">
                   Danh sách các đợt chuyển / thu tiền ({installments.length} đợt)
                 </div>
                 <div className="text-[11px] text-slate-500">
-                  Đã chuyển: <b className="font-mono text-slate-700">{formatCurrency(totalInstallmentTransferred)}</b> • Đã ký nhận (Cộng thực tế): <b className="font-mono text-emerald-800">{formatCurrency(confirmedInstallmentPaid)}</b> • Còn được chi theo duyệt: <b className="font-mono text-amber-900">{formatCurrency(remainingPayableUnderApproval)}</b>
+                  Đã chuyển: <b className="font-sans tabular-nums text-slate-700">{formatCurrency(totalInstallmentTransferred)}</b> • Đã ký nhận (Cộng thực tế): <b className="font-sans tabular-nums text-emerald-800">{formatCurrency(confirmedInstallmentPaid)}</b> • Còn được chi theo duyệt: <b className="font-sans tabular-nums text-amber-900">{formatCurrency(remainingPayableUnderApproval)}</b>
                 </div>
               </div>
               <button
@@ -718,7 +839,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                       value={newInstAmount || ''}
                       onChange={e => setNewInstAmount(Number(e.target.value))}
                       placeholder="0"
-                      className="w-full px-2.5 py-1.5 border border-slate-200 rounded bg-white font-mono font-bold text-right text-emerald-800"
+                      className="w-full px-2.5 py-1.5 border border-slate-200 rounded bg-white font-sans tabular-nums font-bold text-right text-emerald-800"
                     />
                   </div>
 
@@ -755,7 +876,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                       value={newInstTxCode}
                       onChange={e => setNewInstTxCode(e.target.value)}
                       placeholder="VD: FT24112700123"
-                      className="w-full px-2.5 py-1.5 border border-slate-200 rounded bg-white font-mono"
+                      className="w-full px-2.5 py-1.5 border border-slate-200 rounded bg-white font-sans tabular-nums"
                     />
                   </div>
 
@@ -813,11 +934,11 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
                       <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-slate-100 text-slate-800">
+                        <span className="px-2 py-0.5 rounded text-[11px] font-sans tabular-nums font-bold bg-slate-100 text-slate-800">
                           Đợt {inst.installmentNo || idx + 1}
                         </span>
                         <span className="font-bold text-slate-900">{inst.title}</span>
-                        <span className="text-[11px] text-slate-500 font-mono">
+                        <span className="text-[11px] text-slate-500 font-sans tabular-nums">
                           • Ngày: {formatDateDisplay(inst.paymentDate)}
                         </span>
                       </div>
@@ -825,7 +946,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                       <div className="flex items-center gap-3">
                         <div className="text-right">
                           <span className="text-[10px] text-slate-400 block">Số tiền</span>
-                          <span className="font-mono font-bold text-sm text-emerald-800">
+                          <span className="font-sans tabular-nums font-bold text-sm text-emerald-800">
                             {formatCurrency(inst.amount)}
                           </span>
                         </div>
@@ -849,7 +970,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                       <div className="flex items-center gap-3">
                         <span>Hình thức: <b>{inst.paymentMethod || 'UNC'}</b></span>
                         {inst.transactionCode && (
-                          <span>Mã GD: <b className="font-mono text-slate-700">{inst.transactionCode}</b></span>
+                          <span>Mã GD: <b className="font-sans tabular-nums text-slate-700">{inst.transactionCode}</b></span>
                         )}
                         {inst.payerOrReceiver && <span>Người chi: <b>{inst.payerOrReceiver}</b></span>}
                         {inst.confirmedBy && <span>Người ký nhận: <b>{inst.confirmedBy}</b></span>}
@@ -898,7 +1019,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                 Danh mục kiểm soát chứng từ bắt buộc (Checklist)
               </div>
               <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-white border border-slate-200 text-slate-700">
-                {checklist.filter(c => c.status === 'HOP_LE').length} / {checklist.length} Hợp lệ
+                {checklist.filter(c => c.status === 'HOP_LE' || c.status === 'DA_TAI_LEN').length} / {checklist.length} Đã có
               </span>
             </div>
 
@@ -939,7 +1060,25 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
 
                   {/* Cụm tải file + đổi trạng thái */}
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <label className="px-2 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-semibold flex items-center gap-1 cursor-pointer">
+                    {(() => {
+                      const currentFiles = Array.isArray(item.fileUrls)
+                        ? item.fileUrls
+                        : (typeof item.fileUrls === 'string' && item.fileUrls ? [item.fileUrls] : []);
+                      return currentFiles.length > 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPreviewFiles(currentFiles);
+                            setPreviewFileIndex(currentFiles.length - 1);
+                          }}
+                          className="px-2.5 py-1 rounded border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-semibold flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+                        >
+                          <span className="material-symbols-outlined text-[14px]">visibility</span>
+                          Xem file{currentFiles.length > 1 ? ` (${currentFiles.length})` : ''}
+                        </button>
+                      ) : null;
+                    })()}
+                    <label className="px-2.5 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0">
                       <span className="material-symbols-outlined text-[14px]">upload_file</span>
                       Tải lên
                       <input
@@ -951,11 +1090,18 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                           try {
                             const ext = file.name.split('.').pop() || 'dat';
                             const path = `documents/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
-                            const { supabase } = await import('../../services/apiSupabase');
+                            const { supabase } = await import('../../lib/supabase');
                             const { error: upErr } = await supabase.storage.from('titsmart-images').upload(path, file);
                             if (upErr) throw upErr;
                             const { data: pub } = supabase.storage.from('titsmart-images').getPublicUrl(path);
-                            await handleUpdateChecklistItem(idx, 'DA_TAI_LEN', pub?.publicUrl);
+                            const prevFiles = Array.isArray(item.fileUrls)
+                              ? item.fileUrls
+                              : (typeof item.fileUrls === 'string' && item.fileUrls ? [item.fileUrls] : []);
+                            await handleUpdateChecklistItem(
+                              idx,
+                              'DA_TAI_LEN',
+                              pub?.publicUrl ? [...prevFiles, pub.publicUrl] : prevFiles
+                            );
                           } catch (err) {
                             console.error('Upload checklist file error:', err);
                           }
@@ -1014,19 +1160,14 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                 Hồ sơ đang ở phiên bản khởi tạo (V1). Mọi thay đổi về phê duyệt, đợt chi sẽ tự động tạo mốc V2, V3...
               </div>
             ) : (
-              <div className="space-y-3 relative before:absolute before:inset-0 before:left-3.5 before:w-0.5 before:bg-slate-200">
+              <div className="divide-y divide-slate-200 border-t border-slate-200">
                 {versions.map((ver, vIdx) => (
-                  <div key={vIdx} className="relative pl-8">
-                    <span className="absolute left-1.5 top-1.5 w-4 h-4 rounded-full bg-primary text-white flex items-center justify-center text-[10px] font-bold shadow-xs">
-                      {ver.versionNumber || vIdx + 1}
-                    </span>
-
-                    <div className="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs space-y-1.5">
+                  <div key={vIdx} className="bg-white px-3.5 py-2.5 space-y-1.5">
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-slate-900 text-xs">
-                          Phiên bản V{ver.versionNumber}: {ver.title}
+                          Phiên bản V{vIdx + 2}: {ver.title}
                         </span>
-                        <span className="text-[11px] text-slate-400 font-mono">
+                        <span className="text-[11px] text-slate-400 font-sans tabular-nums">
                           {formatDateDisplay(ver.timestamp)}
                         </span>
                       </div>
@@ -1042,11 +1183,11 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                           {ver.changesSummary.map((ch, cIdx) => (
                             <div key={cIdx} className="flex items-center gap-2">
                               <span className="text-slate-500 min-w-[130px]">{ch.label}:</span>
-                              <span className="font-mono text-rose-700 line-through">
+                              <span className="font-sans tabular-nums text-rose-700 line-through">
                                 {typeof ch.before === 'number' ? formatCurrency(ch.before) : String(ch.before ?? '-')}
                               </span>
                               <span className="text-slate-400">→</span>
-                              <span className="font-mono font-bold text-emerald-700">
+                              <span className="font-sans tabular-nums font-bold text-emerald-700">
                                 {typeof ch.after === 'number' ? formatCurrency(ch.after) : String(ch.after ?? '-')}
                               </span>
                             </div>
@@ -1054,7 +1195,6 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                         </div>
                       )}
                     </div>
-                  </div>
                 ))}
               </div>
             )}
@@ -1073,5 +1213,48 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
         </div>
       </div>
     </Modal>
+
+    <Modal
+      isOpen={!!previewFiles && previewFiles.length > 0}
+      onClose={() => setPreviewFiles(null)}
+      title="Xem tệp đính kèm"
+      icon="visibility"
+      size="xl"
+      zIndexClass="z-[120]"
+    >
+      {previewFiles && previewFiles.length > 0 && (() => {
+        const activeUrl = previewFiles[previewFileIndex] || previewFiles[0];
+        return (
+          <div className="space-y-2">
+            {previewFiles.length > 1 && (
+              <div className="flex items-center gap-1.5 flex-wrap border-b border-slate-200 pb-2">
+                {previewFiles.map((_, fIdx) => (
+                  <button
+                    key={fIdx}
+                    type="button"
+                    onClick={() => setPreviewFileIndex(fIdx)}
+                    className={`px-2.5 py-1 rounded text-xs font-bold cursor-pointer transition ${
+                      fIdx === previewFileIndex
+                        ? 'bg-primary text-white'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    File {fIdx + 1}
+                  </button>
+                ))}
+              </div>
+            )}
+            {/\.(png|jpe?g|gif|webp|bmp|svg)(\?.*)?$/i.test(activeUrl) ? (
+              <div className="flex justify-center items-center bg-slate-50 rounded p-2">
+                <img src={activeUrl} alt="Tệp đính kèm" className="max-h-[72vh] object-contain" />
+              </div>
+            ) : (
+              <iframe src={activeUrl} title="Xem tệp đính kèm" className="w-full h-[72vh] border-0 rounded" />
+            )}
+          </div>
+        );
+      })()}
+    </Modal>
+    </>
   );
 };

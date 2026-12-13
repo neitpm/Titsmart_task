@@ -2525,7 +2525,8 @@ export const api = {
         flow_classified_at: data.flowClassifiedAt || null,
         flow_classified_by: data.flowClassifiedBy || null,
         file_urls: Array.isArray(data.fileUrls) ? data.fileUrls : (data.fileUrls ? [data.fileUrls] : []),
-        updated_by: data.updatedBy || data.createdByName || ''
+        updated_by: data.updatedBy || data.createdByName || '',
+        ...(data.installments ? { installments: data.installments } : {}),
       };
 
       if (data.projectCode && data.projectCode.trim() && data.projectCode !== 'COMPANY') {
