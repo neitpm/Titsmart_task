@@ -1,6 +1,7 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useRealtimeStore } from '../services/realtimeStore';
+import { supabase } from '../lib/supabase';
 import { useAuthStore, isDirector } from '../services/authStore';
 import { api } from '../services/apiSupabase';
 import { isUserMemberOfProject } from '../utils/projectMemberUtils';
@@ -191,6 +192,13 @@ export const DashboardPage: React.FC = () => {
   const targetCodes = useMemo(() => displayEnhancedProjects.map(p => p.code), [displayEnhancedProjects]);
 
   // TOP SUMMARY METRICS
+  const [rpcSummary, setRpcSummary] = useState<any>(null);
+  useEffect(() => {
+    supabase.rpc('get_dashboard_summary').then(({ data }) => {
+      if (data) setRpcSummary(data);
+    });
+  }, []);
+
   const topMetrics = useMemo(() => {
     const totalProjects = displayEnhancedProjects.length;
     const activeProjects = displayEnhancedProjects.filter(p => p.status !== 'completed' && p.status !== 'on_hold').length;
@@ -206,13 +214,18 @@ export const DashboardPage: React.FC = () => {
     });
     let totalExpenseFund = 0;
     let totalExpenseSpent = 0;
-    targetExpenses.forEach(exp => {
-      const isFundRow = (exp.content || '').trim().toLowerCase() === 'quỹ';
-      const spent = isFundRow ? 0 : Number(exp.totalAmount || 0);
-      const fund = Number(exp.incomeAmount || 0);
-      totalExpenseSpent += spent;
-      totalExpenseFund += fund;
-    });
+    if (targetExpenses.length === 0 && rpcSummary && selectedProjectCode === 'ALL') {
+      totalExpenseFund = Number(rpcSummary.totalIncome || 0);
+      totalExpenseSpent = Number(rpcSummary.totalExpense || 0);
+    } else {
+      targetExpenses.forEach(exp => {
+        const isFundRow = (exp.content || '').trim().toLowerCase() === 'quỹ';
+        const spent = isFundRow ? 0 : Number(exp.totalAmount || 0);
+        const fund = Number(exp.incomeAmount || 0);
+        totalExpenseSpent += spent;
+        totalExpenseFund += fund;
+      });
+    }
     const totalExpenseBalance = totalExpenseFund - totalExpenseSpent;
 
     const allTasks = tasks.filter(t => !isTaskSectionHeaderItem(t) && targetCodes.includes(t.projectCode));

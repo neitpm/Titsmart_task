@@ -223,32 +223,31 @@ export const UpdateNotifier: React.FC = () => {
     <>
       {/* ─── FLOATING BADGE NÚT TẢI LẠI (ĐÃ CHUẨN HÓA CHO CẢ MOBILE & DESKTOP) ─── */}
       {state.visible && (
-        <div className="fixed right-16 sm:right-20 bottom-[calc(env(safe-area-inset-bottom,0px)+74px)] sm:bottom-5 md:right-20 z-[9999] animate-in fade-in slide-in-from-bottom-2 duration-150 pointer-events-auto select-none">
-          <div className="inline-flex items-center gap-1.5 bg-[#00236f] hover:bg-[#001c5a] active:bg-[#001545] text-white px-2.5 py-1.5 min-h-[34px] rounded-xl shadow-lg border border-white/20 text-xs font-bold transition-all">
-            <button
-              type="button"
-              onClick={handleRestart}
-              disabled={isUpdating}
-              title={`Khởi động lại để cập nhật phiên bản mới v${state.version || ''}`}
-              className="inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-75 disabled:cursor-wait"
-            >
-              <span className={`material-symbols-outlined text-[17px] ${isUpdating ? 'animate-spin' : ''}`}>
-                restart_alt
-              </span>
-              <span className="font-mono text-xs font-bold tracking-tight">
-                v{state.version}
-              </span>
-            </button>
-            {!isUpdating && (
+        <div className="fixed inset-0 z-[99999] bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4 select-none">
+          <div className="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
+            <div className="px-5 py-4 bg-[#002060] text-white flex items-center gap-2.5">
+              <span className="material-symbols-outlined text-[22px]">system_update</span>
+              <div>
+                <div className="text-sm font-bold">Yêu cầu cập nhật phiên bản mới</div>
+                <div className="text-[11px] text-blue-100 font-mono">Phiên bản mới: v{state.version || ''}</div>
+              </div>
+            </div>
+            <div className="p-5 space-y-4">
+              <p className="text-xs text-slate-700 leading-relaxed">
+                Hệ thống đã phát hành phiên bản mới <span className="font-bold text-[#002060]">v{state.version || ''}</span> với các bản sửa lỗi và tối ưu hiệu năng. Vui lòng cập nhật ngay để tiếp tục sử dụng ứng dụng.
+              </p>
               <button
                 type="button"
-                onClick={() => setState(s => ({ ...s, visible: false }))}
-                className="p-0.5 hover:bg-white/20 rounded-md transition-colors cursor-pointer ml-0.5 opacity-75 hover:opacity-100"
-                title="Để sau"
+                onClick={handleRestart}
+                disabled={isUpdating}
+                className="w-full py-2.5 px-4 rounded-xl bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm disabled:opacity-60 cursor-pointer transition-colors"
               >
-                <span className="material-symbols-outlined text-[14px] block">close</span>
+                <span className={`material-symbols-outlined text-[18px] ${isUpdating ? 'animate-spin' : ''}`}>
+                  restart_alt
+                </span>
+                <span>{isUpdating ? 'Đang cập nhật...' : `Cập nhật ngay lên v${state.version || ''}`}</span>
               </button>
-            )}
+            </div>
           </div>
         </div>
       )}
