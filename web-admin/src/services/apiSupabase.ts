@@ -1703,6 +1703,7 @@ export const api = {
 
       const sanitized = sanitizeEngineersPayload(payload);
       try {
+        delete (sanitized as any).updated_at;
         const { data: result, error } = await supabase.from('engineers').update(sanitized).eq('id', id).select();
         if (!error && Array.isArray(result) && result.length > 0) {
           const row = toCamelCase(result[0]);

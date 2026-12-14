@@ -227,6 +227,25 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
             >
               <span className="material-symbols-outlined text-[14px]">receipt_long</span>
               <span>Danh sách phiếu chi</span>
+              {(() => {
+                const pendingCount = (fundRequests || []).filter((fr: any) => {
+                  if (currentProjectCode && fr.projectCode !== currentProjectCode) return false;
+                  const st = String(fr.status || 'PENDING_CHECK').toUpperCase();
+                  return (
+                    st === 'PENDING_CHECK' ||
+                    st === 'PENDING' ||
+                    st === 'CHECKED_WAITING_APPROVAL' ||
+                    st === 'APPROVED_WAITING_ACCOUNTING' ||
+                    st === 'APPROVED_WAITING_TRANSFER' ||
+                    st === 'ACCOUNTING_PROCESSING'
+                  );
+                }).length;
+                return pendingCount > 0 ? (
+                  <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[10px] font-bold leading-tight">
+                    {pendingCount}
+                  </span>
+                ) : null;
+              })()}
             </button>
           </div>
 

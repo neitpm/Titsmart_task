@@ -1244,9 +1244,11 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
     fetchAccounting: async (force: boolean = false) => {
         const now = Date.now();
         const hasCriticalData = (get().materialPlans.length > 0 || get().purchasingPlans.length > 0);
-        if (!force && hasCriticalData) {
+        const lastFetch = (window as any).__lastAccountingFetchAt || 0;
+        if (hasCriticalData && (!force || now - lastFetch < 180000)) {
           return;
         }
+        (window as any).__lastAccountingFetchAt = now;
 
       const fetchStartTime = now;
       const nextState: any = {};
@@ -3076,7 +3078,7 @@ export function setupRealtimeSync() {
           store.fetchNotifications();
           window.dispatchEvent(new CustomEvent('titsmart_fund_requests_updated'));
         }
-      }, 600);
+      }, 2500);
       return;
     }
 
@@ -3093,22 +3095,25 @@ export function setupRealtimeSync() {
 
       const tables = Array.from(changedTables);
       changedTables.clear();
-      console.log('[Realtime] Đã nhận tín hiệu thay đổi từ thiết bị khác. Cập nhật dữ liệu cho:', tables.length ? tables : 'ALL');
+      if (tables.length === 0) {
+        return;
+      }
+      console.log('[Realtime] Đã nhận tín hiệu thay đổi từ thiết bị khác. Cập nhật dữ liệu cho:', tables);
       
-      if (tables.length === 0 || tables.includes('projects')) store.fetchProjects();
-      if (tables.length === 0 || tables.includes('tasks')) store.fetchTasks(undefined);
-      if (tables.length === 0 || tables.includes('materials') || tables.includes('inventory_transactions')) store.fetchMaterials(undefined);
-      if (tables.length === 0 || tables.includes('issues')) store.fetchIssues(undefined);
-      if (tables.length === 0 || tables.includes('engineers')) store.fetchEngineers();
+      if (tables.includes('projects')) store.fetchProjects();
+      if (tables.includes('tasks')) store.fetchTasks(undefined);
+      if (tables.includes('materials') || tables.includes('inventory_transactions')) store.fetchMaterials(undefined);
+      if (tables.includes('issues')) store.fetchIssues(undefined);
+      if (tables.includes('engineers')) store.fetchEngineers();
       
       // Chỉ re-fetch accounting nếu người dùng đã từng mở hoặc đang xem trang chi phí / kế toán
       const isAccountingLoaded = store.materialPlans.length > 0 || store.expenses.length > 0 || store.laborPayrolls.length > 0;
-      if (isAccountingLoaded && (tables.length === 0 || tables.includes('expenses') || tables.includes('labor_payrolls') || tables.includes('material_plans') || tables.includes('purchasing_plans') || tables.includes('document_tracks'))) {
+      if (isAccountingLoaded && (tables.includes('expenses') || tables.includes('labor_payrolls') || tables.includes('material_plans') || tables.includes('purchasing_plans') || tables.includes('document_tracks'))) {
         store.fetchAccounting(true);
       }
 
       // Chỉ re-fetch field_logs nếu đã từng tải
-      if (store.fieldLogs.length > 0 && (tables.length === 0 || tables.includes('field_logs'))) {
+      if (store.fieldLogs.length > 0 && tables.includes('field_logs')) {
         store.fetchFieldLogs();
       }
 

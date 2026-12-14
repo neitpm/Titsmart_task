@@ -3388,7 +3388,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                 viewMode={expenseViewMode}
                 onViewModeChange={setExpenseViewMode}
                 onReviewFundRequest={(fr) => {
-                  window.dispatchEvent(new CustomEvent('open-fund-request-review', { detail: { fundRequest: fr } }));
+                  window.dispatchEvent(new CustomEvent('open-fund-request-review', { detail: { fundRequest: fr, engineers } }));
                 }}
               />
             </div>

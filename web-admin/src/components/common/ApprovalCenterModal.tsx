@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Modal } from './Modal';
+import { CustomSelect } from './CustomSelect';
 import { PurchaseRequestListModal } from '../purchasing/PurchaseRequestListModal';
 import { StandardFilterToolbar } from './StandardFilterToolbar';
 import { api } from '../../services/apiSupabase';
@@ -30,6 +31,7 @@ interface ApprovalCenterModalProps {
   onClose: () => void;
   onCountChange?: (count: number) => void;
   initialFundRequest?: any | null;
+  initialEngineers?: any[];
 }
 
 export const useHasApprovalPermission = () => {
@@ -61,6 +63,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
   onClose,
   onCountChange,
   initialFundRequest,
+  initialEngineers = [],
 }) => {
   const user = useAuthStore((s) => s.user);
   const projects = useRealtimeStore((s) => s.projects);
@@ -88,9 +91,40 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
   const [fundApproveNote, setFundApproveNote] = useState('');
   const [fundActionType, setFundActionType] = useState<'APPROVE' | 'QUESTION' | 'REJECT'>('APPROVE');
   const [fundActionMenuOpen, setFundActionMenuOpen] = useState(false);
+  const [fundAccDropdownOpen, setFundAccDropdownOpen] = useState(false);
+  const [fundTransferAmount, setFundTransferAmount] = useState('');
+  const [fundTransferDate, setFundTransferDate] = useState(new Date().toISOString().split('T')[0]);
+  const [fundTransferDocUrl, setFundTransferDocUrl] = useState('');
+  const [fundUploadingUnc, setFundUploadingUnc] = useState(false);
   const [fundAccountantId, setFundAccountantId] = useState('');
   const [fundUsers, setFundUsers] = useState<any[]>([]);
+  const storeEngineers = useRealtimeStore((s: any) => s.engineers || []);
+  const effectiveFundUsers = fundUsers.length > 0 ? fundUsers : (initialEngineers.length > 0 ? initialEngineers : storeEngineers);
+  const accountingUsers = effectiveFundUsers.filter((u: any) => {
+    const dept = String(u.department || u.departmentName || u.title || u.role || '').toLowerCase();
+    const perms = Array.isArray(u.permissions) ? u.permissions : [];
+    return dept.includes('kế toán') || dept.includes('ke toan') || dept.includes('accountant') || perms.includes('PROCESS_FUND_TRANSFER');
+  });
+  const accountantOptionsList = accountingUsers.length > 0 ? accountingUsers : effectiveFundUsers;
+  const [fundFormError, setFundFormError] = useState('');
   const [standaloneFundOnly, setStandaloneFundOnly] = useState(false);
+
+  useEffect(() => {
+    if ((isOpen || detailFundItem) && fundUsers.length === 0) {
+      (async () => {
+        try {
+          const { data, error } = await supabase.from('engineers').select('*');
+          if (Array.isArray(data) && data.length > 0) {
+            setFundUsers(data);
+            return;
+          }
+          if (error) console.warn('[ApprovalCenterModal] engineers query error:', error.message);
+          const cached = JSON.parse(localStorage.getItem('titsmart_engineers') || '[]');
+          if (Array.isArray(cached) && cached.length > 0) setFundUsers(cached);
+        } catch {}
+      })();
+    }
+  }, [isOpen, detailFundItem]);
 
   const openFundRequestModal = (fr: any) => {
     if (!fr) return;
@@ -111,8 +145,14 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
     setFundActionType('APPROVE');
     setFundActionMenuOpen(false);
     setFundAccountantId(fr.accountantId || '');
+    setFundTransferAmount(String(fr.amount || ''));
+    setFundTransferDate(new Date().toISOString().split('T')[0]);
+    setFundTransferDocUrl('');
     if (st === 'CHECKED_WAITING_APPROVAL') {
-      api.users.getAll().then((list: any[]) => setFundUsers(list || [])).catch(() => {});
+      api.engineers
+        .getAll()
+        .then((list: any[]) => setFundUsers(list || []))
+        .catch(() => {});
     }
     setDetailFundItem({
       id: fr.id,
@@ -138,6 +178,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
 
   useEffect(() => {
     const handler = (e: any) => {
+      if (Array.isArray(e?.detail?.engineers) && e.detail.engineers.length > 0) {
+        setFundUsers(e.detail.engineers);
+      }
       openFundRequestModal(e?.detail?.fundRequest);
     };
     window.addEventListener('open-fund-request-review', handler);
@@ -473,10 +516,12 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
           ? 'CHECKED_WAITING_APPROVAL'
           : st === 'CHECKED_WAITING_APPROVAL'
           ? 'APPROVED_WAITING_ACCOUNTING'
+          : (st === 'APPROVED_WAITING_ACCOUNTING' || st === 'APPROVED_WAITING_TRANSFER' || st === 'ACCOUNTING_PROCESSING')
+          ? 'TRANSFERRED_WAITING_CONFIRMATION'
           : 'COMPLETED';
         const fn = (api as any).fundRequests?.review || (api as any).fundRequests?.update;
         if (fn) {
-          const accUser = fundUsers.find((u: any) => u.id === fundAccountantId);
+          const accUser = effectiveFundUsers.find((u: any) => u.id === fundAccountantId);
           await fn(fr.id, {
             status: nextStatus,
             reviewerId: user.id,
@@ -484,6 +529,13 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
             notes: fundApproveNote || undefined,
             ...(nextStatus === 'APPROVED_WAITING_ACCOUNTING' && fundAccountantId
               ? { accountantId: fundAccountantId, accountantName: accUser?.name || accUser?.username || fr.accountantName || '' }
+              : {}),
+            ...(nextStatus === 'TRANSFERRED_WAITING_CONFIRMATION'
+              ? {
+                  transferAmount: Number(String(fundTransferAmount).replace(/\D/g, '')) || Number(fr.amount || 0),
+                  transferDate: fundTransferDate || new Date().toISOString().split('T')[0],
+                  ...(fundTransferDocUrl ? { transferDocUrl: fundTransferDocUrl } : {}),
+                }
               : {}),
           });
         }
@@ -516,6 +568,8 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
         } else if (nextStatus === 'APPROVED_WAITING_ACCOUNTING') {
           await notifyUser(fr.accountantId, 'Yêu cầu cấp quỹ chờ cấp tiền', `${actorName} đã duyệt yêu cầu cấp quỹ ${amtStr} (${projLabel}). Vui lòng thực hiện chuyển khoản.`);
           await notifyUser(creatorId, 'Đã duyệt yêu cầu cấp quỹ', `${actorName} đã duyệt yêu cầu cấp quỹ ${amtStr} (${projLabel}) và chuyển kế toán cấp tiền.`);
+        } else if (nextStatus === 'TRANSFERRED_WAITING_CONFIRMATION') {
+          await notifyUser(creatorId, 'Kế toán đã chuyển khoản cấp quỹ', `${actorName} đã chuyển khoản ${amtStr} (${projLabel}). Vui lòng xác nhận đã nhận tiền.`);
         } else if (nextStatus === 'COMPLETED') {
           await notifyUser(creatorId, 'Đã cấp tiền yêu cầu cấp quỹ', `${actorName} đã xác nhận chuyển khoản/cấp tiền ${amtStr} (${projLabel}).`);
         }
@@ -608,30 +662,126 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                   <label className="block text-slate-700 font-bold mb-1">
                     Chọn Kế toán xử lý chuyển khoản <span className="text-rose-600">*</span>
                   </label>
-                  <select
-                    value={fundAccountantId}
-                    onChange={(e) => setFundAccountantId(e.target.value)}
-                    className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#002060] cursor-pointer"
-                  >
-                    <option value="">-- Chọn kế toán --</option>
-                    {fundUsers.map((u: any) => (
-                      <option key={u.id} value={u.id}>
-                        {u.name || u.username} {u.title ? `(${u.title})` : ''}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setFundAccDropdownOpen((v) => !v)}
+                      className="w-full flex items-center justify-between rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 hover:border-slate-400 focus:outline-none focus:border-[#002060] cursor-pointer"
+                    >
+                      <span className={fundAccountantId ? 'font-semibold text-slate-800' : 'text-slate-400'}>
+                        {(() => {
+                          const sel = accountantOptionsList.find((u: any) => u.id === fundAccountantId);
+                          return sel ? `${sel.name || sel.username}${sel.title ? ` (${sel.title})` : ''}` : '-- Chọn kế toán --';
+                        })()}
+                      </span>
+                      <span className="material-symbols-outlined text-[16px] text-slate-400">
+                        {fundAccDropdownOpen ? 'expand_less' : 'expand_more'}
+                      </span>
+                    </button>
+                    {fundAccDropdownOpen && (
+                      <div className="absolute left-0 right-0 top-full mt-1 max-h-48 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg py-1 z-[10050] text-xs">
+                        {accountantOptionsList.length === 0 ? (
+                          <div className="px-3 py-2 text-slate-400 italic text-center">Trống</div>
+                        ) : (
+                          accountantOptionsList.map((u: any) => (
+                            <button
+                              key={u.id}
+                              type="button"
+                              onClick={() => {
+                                setFundAccountantId(u.id);
+                                setFundAccDropdownOpen(false);
+                                if (fundFormError) setFundFormError('');
+                              }}
+                              className={`w-full text-left px-3 py-2 hover:bg-blue-50/70 transition-colors cursor-pointer ${
+                                fundAccountantId === u.id ? 'bg-blue-50 text-[#002060] font-bold' : 'text-slate-700'
+                              }`}
+                            >
+                              {u.name || u.username}{u.title ? ` (${u.title})` : ''}
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+              {detailFundItem.statusLabel === 'Chờ chuyển khoản' && fundActionType === 'APPROVE' && (
+                <div className="space-y-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-slate-700 font-bold mb-1">Số tiền chuyển khoản (đ)</label>
+                      <input
+                        type="text"
+                        value={fundTransferAmount}
+                        onChange={(e) => setFundTransferAmount(e.target.value)}
+                        placeholder="Nhập số tiền..."
+                        className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#002060]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-slate-700 font-bold mb-1">Ngày chuyển khoản</label>
+                      <input
+                        type="date"
+                        value={fundTransferDate}
+                        onChange={(e) => setFundTransferDate(e.target.value)}
+                        className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#002060]"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-slate-700 font-bold mb-1">Đính kèm Ủy nhiệm chi (UNC)</label>
+                    <div className="flex items-center gap-2">
+                      <label className="px-2.5 py-1.5 rounded border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer inline-flex items-center gap-1">
+                        <span className="material-symbols-outlined text-[15px]">upload_file</span>
+                        <span>{fundUploadingUnc ? 'Đang tải lên...' : 'Chọn ảnh / PDF UNC'}</span>
+                        <input
+                          type="file"
+                          accept="image/*,.pdf"
+                          className="hidden"
+                          disabled={fundUploadingUnc}
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            setFundUploadingUnc(true);
+                            try {
+                              const ext = file.name.split('.').pop() || 'png';
+                              const path = `unc/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
+                              const { error } = await supabase.storage.from('task-attachments').upload(path, file);
+                              if (!error) {
+                                const { data: pub } = supabase.storage.from('task-attachments').getPublicUrl(path);
+                                if (pub?.publicUrl) setFundTransferDocUrl(pub.publicUrl);
+                              }
+                            } catch {} finally {
+                              setFundUploadingUnc(false);
+                            }
+                          }}
+                        />
+                      </label>
+                      {fundTransferDocUrl && (
+                        <a href={fundTransferDocUrl} target="_blank" rel="noreferrer" className="text-[11px] text-emerald-700 font-semibold underline truncate max-w-[180px]">
+                          Đã tải UNC
+                        </a>
+                      )}
+                    </div>
+                  </div>
                 </div>
               )}
               <div>
                 <label className="block text-slate-700 font-bold mb-1">Ghi chú / Lý do (bắt buộc nếu Từ chối hoặc Thắc mắc)</label>
                 <textarea
                   value={fundApproveNote}
-                  onChange={(e) => setFundApproveNote(e.target.value)}
+                  onChange={(e) => { setFundApproveNote(e.target.value); if (fundFormError) setFundFormError(''); }}
                   rows={2}
                   placeholder="Nhập ghi chú, thắc mắc hoặc lý do từ chối..."
                   className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#002060]"
                 />
               </div>
+              {fundFormError && (
+                <div className="px-2.5 py-1.5 rounded border border-rose-200 bg-rose-50 text-rose-700 text-[11px] font-semibold flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-[14px]">error</span>
+                  <span>{fundFormError}</span>
+                </div>
+              )}
               <div className="flex items-center justify-end gap-2 pt-2">
                 <button
                   type="button"
@@ -653,7 +803,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     onClick={async () => {
                       if (fundActionType === 'QUESTION') {
                         if (!fundApproveNote.trim()) {
-                          alert('Vui lòng nhập nội dung thắc mắc vào ô Ghi chú / Lý do.');
+                          setFundFormError('Vui lòng nhập nội dung thắc mắc vào ô Ghi chú / Lý do.');
                           return;
                         }
                         const fr = detailFundItem.raw;
@@ -672,13 +822,13 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                         }
                       } else if (fundActionType === 'REJECT') {
                         if (!fundApproveNote.trim()) {
-                          alert('Vui lòng nhập lý do từ chối vào ô Ghi chú / Lý do.');
+                          setFundFormError('Vui lòng nhập lý do từ chối vào ô Ghi chú / Lý do.');
                           return;
                         }
                         await handleAction(detailFundItem, false);
                       } else {
                         if (detailFundItem.statusLabel === 'Chờ duyệt' && !fundAccountantId) {
-                          alert('Vui lòng chọn Kế toán xử lý chuyển khoản trước khi phê duyệt.');
+                          setFundFormError('Vui lòng chọn Kế toán xử lý chuyển khoản trước khi phê duyệt.');
                           return;
                         }
                         await handleAction(detailFundItem, true);
@@ -1191,6 +1341,77 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                 <span className="font-bold text-amber-700">{detailFundItem.statusLabel}</span>
               </div>
             </div>
+            {detailFundItem.statusLabel === 'Chờ duyệt' && (
+              <div>
+                <label className="block text-slate-700 font-bold mb-1">
+                  Chọn Kế toán xử lý chuyển khoản <span className="text-rose-600">*</span>
+                </label>
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setFundAccDropdownOpen((v) => !v)}
+                    className="w-full flex items-center justify-between rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 hover:border-slate-400 focus:outline-none focus:border-[#002060] cursor-pointer"
+                  >
+                    <span className={fundAccountantId ? 'font-semibold text-slate-800' : 'text-slate-400'}>
+                      {(() => {
+                        const sel = accountantOptionsList.find((u: any) => u.id === fundAccountantId);
+                        return sel ? `${sel.name || sel.username}${sel.title ? ` (${sel.title})` : ''}` : '-- Chọn kế toán --';
+                      })()}
+                    </span>
+                    <span className="material-symbols-outlined text-[16px] text-slate-400">
+                      {fundAccDropdownOpen ? 'expand_less' : 'expand_more'}
+                    </span>
+                  </button>
+                  {fundAccDropdownOpen && (
+                    <div className="absolute left-0 right-0 top-full mt-1 max-h-48 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg py-1 z-[10050] text-xs">
+                      {accountantOptionsList.length === 0 ? (
+                        <div className="px-3 py-2 text-slate-400 italic text-center">Trống</div>
+                      ) : (
+                        accountantOptionsList.map((u: any) => (
+                          <button
+                            key={u.id}
+                            type="button"
+                            onClick={() => {
+                              setFundAccountantId(u.id);
+                              setFundAccDropdownOpen(false);
+                              if (fundFormError) setFundFormError('');
+                            }}
+                            className={`w-full text-left px-3 py-2 hover:bg-blue-50/70 transition-colors cursor-pointer ${
+                              fundAccountantId === u.id ? 'bg-blue-50 text-[#002060] font-bold' : 'text-slate-700'
+                            }`}
+                          >
+                            {u.name || u.username}{u.title ? ` (${u.title})` : ''}
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+            {detailFundItem.statusLabel === 'Chờ chuyển khoản' && (
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-slate-700 font-bold mb-1">Số tiền chuyển khoản (đ)</label>
+                  <input
+                    type="text"
+                    value={fundTransferAmount}
+                    onChange={(e) => setFundTransferAmount(e.target.value)}
+                    placeholder="Nhập số tiền..."
+                    className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#002060]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-700 font-bold mb-1">Ngày chuyển khoản</label>
+                  <input
+                    type="date"
+                    value={fundTransferDate}
+                    onChange={(e) => setFundTransferDate(e.target.value)}
+                    className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#002060]"
+                  />
+                </div>
+              </div>
+            )}
             <div className="space-y-1">
               <label className="block text-xs font-bold text-slate-700">Ghi chú duyệt (không bắt buộc)</label>
               <textarea
@@ -1332,6 +1553,77 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                 <span className="font-bold text-amber-700">{detailFundItem.statusLabel}</span>
               </div>
             </div>
+            {detailFundItem.statusLabel === 'Chờ duyệt' && (
+              <div>
+                <label className="block text-slate-700 font-bold mb-1">
+                  Chọn Kế toán xử lý chuyển khoản <span className="text-rose-600">*</span>
+                </label>
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setFundAccDropdownOpen((v) => !v)}
+                    className="w-full flex items-center justify-between rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 hover:border-slate-400 focus:outline-none focus:border-[#002060] cursor-pointer"
+                  >
+                    <span className={fundAccountantId ? 'font-semibold text-slate-800' : 'text-slate-400'}>
+                      {(() => {
+                        const sel = accountantOptionsList.find((u: any) => u.id === fundAccountantId);
+                        return sel ? `${sel.name || sel.username}${sel.title ? ` (${sel.title})` : ''}` : '-- Chọn kế toán --';
+                      })()}
+                    </span>
+                    <span className="material-symbols-outlined text-[16px] text-slate-400">
+                      {fundAccDropdownOpen ? 'expand_less' : 'expand_more'}
+                    </span>
+                  </button>
+                  {fundAccDropdownOpen && (
+                    <div className="absolute left-0 right-0 top-full mt-1 max-h-48 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg py-1 z-[10050] text-xs">
+                      {accountantOptionsList.length === 0 ? (
+                        <div className="px-3 py-2 text-slate-400 italic text-center">Trống</div>
+                      ) : (
+                        accountantOptionsList.map((u: any) => (
+                          <button
+                            key={u.id}
+                            type="button"
+                            onClick={() => {
+                              setFundAccountantId(u.id);
+                              setFundAccDropdownOpen(false);
+                              if (fundFormError) setFundFormError('');
+                            }}
+                            className={`w-full text-left px-3 py-2 hover:bg-blue-50/70 transition-colors cursor-pointer ${
+                              fundAccountantId === u.id ? 'bg-blue-50 text-[#002060] font-bold' : 'text-slate-700'
+                            }`}
+                          >
+                            {u.name || u.username}{u.title ? ` (${u.title})` : ''}
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+            {detailFundItem.statusLabel === 'Chờ chuyển khoản' && (
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-slate-700 font-bold mb-1">Số tiền chuyển khoản (đ)</label>
+                  <input
+                    type="text"
+                    value={fundTransferAmount}
+                    onChange={(e) => setFundTransferAmount(e.target.value)}
+                    placeholder="Nhập số tiền..."
+                    className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#002060]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-700 font-bold mb-1">Ngày chuyển khoản</label>
+                  <input
+                    type="date"
+                    value={fundTransferDate}
+                    onChange={(e) => setFundTransferDate(e.target.value)}
+                    className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#002060]"
+                  />
+                </div>
+              </div>
+            )}
             <div className="space-y-1">
               <label className="block text-xs font-bold text-slate-700">Ghi chú duyệt (không bắt buộc)</label>
               <textarea
@@ -1423,6 +1715,77 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                 <span className="font-bold text-amber-700">{detailFundItem.statusLabel}</span>
               </div>
             </div>
+            {detailFundItem.statusLabel === 'Chờ duyệt' && (
+              <div>
+                <label className="block text-slate-700 font-bold mb-1">
+                  Chọn Kế toán xử lý chuyển khoản <span className="text-rose-600">*</span>
+                </label>
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setFundAccDropdownOpen((v) => !v)}
+                    className="w-full flex items-center justify-between rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 hover:border-slate-400 focus:outline-none focus:border-[#002060] cursor-pointer"
+                  >
+                    <span className={fundAccountantId ? 'font-semibold text-slate-800' : 'text-slate-400'}>
+                      {(() => {
+                        const sel = accountantOptionsList.find((u: any) => u.id === fundAccountantId);
+                        return sel ? `${sel.name || sel.username}${sel.title ? ` (${sel.title})` : ''}` : '-- Chọn kế toán --';
+                      })()}
+                    </span>
+                    <span className="material-symbols-outlined text-[16px] text-slate-400">
+                      {fundAccDropdownOpen ? 'expand_less' : 'expand_more'}
+                    </span>
+                  </button>
+                  {fundAccDropdownOpen && (
+                    <div className="absolute left-0 right-0 top-full mt-1 max-h-48 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg py-1 z-[10050] text-xs">
+                      {accountantOptionsList.length === 0 ? (
+                        <div className="px-3 py-2 text-slate-400 italic text-center">Trống</div>
+                      ) : (
+                        accountantOptionsList.map((u: any) => (
+                          <button
+                            key={u.id}
+                            type="button"
+                            onClick={() => {
+                              setFundAccountantId(u.id);
+                              setFundAccDropdownOpen(false);
+                              if (fundFormError) setFundFormError('');
+                            }}
+                            className={`w-full text-left px-3 py-2 hover:bg-blue-50/70 transition-colors cursor-pointer ${
+                              fundAccountantId === u.id ? 'bg-blue-50 text-[#002060] font-bold' : 'text-slate-700'
+                            }`}
+                          >
+                            {u.name || u.username}{u.title ? ` (${u.title})` : ''}
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+            {detailFundItem.statusLabel === 'Chờ chuyển khoản' && (
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-slate-700 font-bold mb-1">Số tiền chuyển khoản (đ)</label>
+                  <input
+                    type="text"
+                    value={fundTransferAmount}
+                    onChange={(e) => setFundTransferAmount(e.target.value)}
+                    placeholder="Nhập số tiền..."
+                    className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#002060]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-700 font-bold mb-1">Ngày chuyển khoản</label>
+                  <input
+                    type="date"
+                    value={fundTransferDate}
+                    onChange={(e) => setFundTransferDate(e.target.value)}
+                    className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#002060]"
+                  />
+                </div>
+              </div>
+            )}
             <div className="space-y-1">
               <label className="block text-xs font-bold text-slate-700">Ghi chú duyệt (không bắt buộc)</label>
               <textarea
@@ -1471,10 +1834,14 @@ export const ApprovalCenterButton: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [pendingCount, setPendingCount] = useState(0);
   const [standaloneFundReq, setStandaloneFundReq] = useState<any | null>(null);
+  const [standaloneEngineers, setStandaloneEngineers] = useState<any[]>([]);
 
   useEffect(() => {
     const handler = (e: any) => {
       setStandaloneFundReq(e?.detail?.fundRequest || null);
+      if (Array.isArray(e?.detail?.engineers)) {
+        setStandaloneEngineers(e.detail.engineers);
+      }
       setIsOpen(true);
     };
     window.addEventListener('open-fund-request-review', handler);
@@ -1647,6 +2014,7 @@ export const ApprovalCenterButton: React.FC = () => {
               }}
               onCountChange={setPendingCount}
               initialFundRequest={standaloneFundReq}
+              initialEngineers={standaloneEngineers}
             />,
             document.body
           )
