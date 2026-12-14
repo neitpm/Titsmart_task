@@ -1292,12 +1292,14 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
 
       try {
         const expenses = await api.accounting.getExpenses();
+        console.log('[Expenses] getExpenses() count:', expenses?.length, 'sample:', expenses?.slice(0, 2));
         const currentExpenses = get().expenses || [];
         if (Array.isArray(expenses)) {
           const remoteIds = new Set(expenses.map(e => e.id));
           const unsynced = currentExpenses.filter(e => !remoteIds.has(e.id) && (e.id.startsWith('exp-') || e.id.startsWith('temp-')));
           const merged = [...expenses, ...unsynced];
           const filtered = filterByProject(merged, 'projectCode');
+          console.log('[Expenses] after filterByProject:', filtered.length);
           if (filtered.length > 0 || expenses.length > 0 || currentExpenses.length === 0) {
             nextState.expenses = filtered;
           }
@@ -2578,6 +2580,25 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
           persistAndNotify({ expenses: nextExps });
           return { expenses: nextExps };
         });
+        try {
+          const projObj = get().projects.find((p) => p.code === created.projectCode || p.id === created.projectCode);
+          const projTitle = projObj?.name || created.projectCode || 'Dự án';
+          const actor = (window as any).__titsmart_current_user?.name || (window as any).__titsmart_current_user?.username || 'Nhân sự';
+          const memberIds = Array.isArray((projObj as any)?.members) ? (projObj as any).members.map((m: any) => m.id || m.userId || m) : [];
+          const targets = Array.from(new Set([
+            (projObj as any)?.managerId,
+            (projObj as any)?.directorId,
+            ...memberIds,
+          ].filter(Boolean))) as string[];
+          const amt = Number((created as any).totalAmount || (created as any).amount || 0).toLocaleString('vi-VN');
+          get().addNotification({
+            title: `Chi phí mới: ${projTitle}`,
+            message: `${actor} đã thêm chi phí "${created.content || ''}" (${amt} đ).`,
+            type: 'expense_update',
+            link: `/projects/${encodeURIComponent(projObj?.id || created.projectCode || '')}/cost-plan?tab=EXPENSE`,
+            ...(targets.length > 0 ? { targetUserIds: targets } : {}),
+          } as any);
+        } catch {}
       } catch (e) {
         console.error('Failed to add expense', e);
         throw e;

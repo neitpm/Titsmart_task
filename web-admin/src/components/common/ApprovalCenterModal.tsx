@@ -29,6 +29,7 @@ interface ApprovalCenterModalProps {
   isOpen: boolean;
   onClose: () => void;
   onCountChange?: (count: number) => void;
+  initialFundRequest?: any | null;
 }
 
 export const useHasApprovalPermission = () => {
@@ -59,6 +60,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
   isOpen,
   onClose,
   onCountChange,
+  initialFundRequest,
 }) => {
   const user = useAuthStore((s) => s.user);
   const projects = useRealtimeStore((s) => s.projects);
@@ -70,6 +72,8 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
   const [projectFilter, setProjectFilter] = useState('ALL');
   const [requesterFilter, setRequesterFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const [processingId, setProcessingId] = useState<string | null>(null);
@@ -80,6 +84,65 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
   const [rejectModalItem, setRejectModalItem] = useState<ApprovalItem | null>(null);
   const [rejectReason, setRejectReason] = useState('');
   const [detailPurchaseReq, setDetailPurchaseReq] = useState<any | null>(null);
+  const [detailFundItem, setDetailFundItem] = useState<ApprovalItem | null>(null);
+  const [fundApproveNote, setFundApproveNote] = useState('');
+  const [fundActionType, setFundActionType] = useState<'APPROVE' | 'QUESTION' | 'REJECT'>('APPROVE');
+  const [fundActionMenuOpen, setFundActionMenuOpen] = useState(false);
+  const [fundAccountantId, setFundAccountantId] = useState('');
+  const [fundUsers, setFundUsers] = useState<any[]>([]);
+  const [standaloneFundOnly, setStandaloneFundOnly] = useState(false);
+
+  const openFundRequestModal = (fr: any) => {
+    if (!fr) return;
+    const st = String(fr.status || 'PENDING_CHECK').toUpperCase();
+    const perms = user?.permissions || [];
+    const isHighest = user?.role === 'ADMIN' || user?.role === 'DIRECTOR' || (perms.includes('APPROVE_FUND_REQUEST' as any) && perms.includes('DELETE_PROJECTS' as any));
+    const isCheck = (st === 'PENDING_CHECK' || st === 'PENDING') && (fr.checkerId === user?.id || perms.includes('CHECK_FUND_REQUEST' as any) || isHighest);
+    const isApprove = st === 'CHECKED_WAITING_APPROVAL' && (fr.approverId === user?.id || perms.includes('APPROVE_FUND_REQUEST' as any) || isHighest);
+    const isTransfer = (st === 'APPROVED_WAITING_TRANSFER' || st === 'APPROVED_WAITING_ACCOUNTING' || st === 'ACCOUNTING_PROCESSING') && (fr.accountantId === user?.id || perms.includes('PROCESS_FUND_TRANSFER' as any) || isHighest);
+    const statusLabel =
+      st === 'CHECKED_WAITING_APPROVAL' ? 'Chờ duyệt'
+      : (st === 'APPROVED_WAITING_TRANSFER' || st === 'APPROVED_WAITING_ACCOUNTING' || st === 'ACCOUNTING_PROCESSING') ? 'Chờ chuyển khoản'
+      : (st === 'TRANSFERRED' || st === 'TRANSFERRED_WAITING_CONFIRMATION') ? 'Đã chuyển khoản'
+      : (st === 'COMPLETED' || st === 'APPROVED') ? 'Đã hoàn tất'
+      : (st === 'REJECTED' || st === 'REJECTED_BY_CHECKER') ? 'Từ chối'
+      : 'Chờ kiểm tra';
+    setStandaloneFundOnly(true);
+    setFundActionType('APPROVE');
+    setFundActionMenuOpen(false);
+    setFundAccountantId(fr.accountantId || '');
+    if (st === 'CHECKED_WAITING_APPROVAL') {
+      api.users.getAll().then((list: any[]) => setFundUsers(list || [])).catch(() => {});
+    }
+    setDetailFundItem({
+      id: fr.id,
+      category: 'FUND',
+      categoryLabel: 'Cấp quỹ',
+      code: fr.requestCode || fr.code || 'CQ',
+      raw: fr,
+      project: fr.projectName || fr.projectCode || '-',
+      requester: fr.creatorName || fr.requesterName || fr.senderName || '-',
+      title: `${(Number(fr.amount) || 0).toLocaleString('vi-VN')} đ — ${fr.purpose || ''}`,
+      createdAt: fr.createdAt || '',
+      statusLabel,
+      isPending: isCheck || isApprove || isTransfer,
+      canAct: isCheck || isApprove || isTransfer,
+    } as any);
+  };
+
+  useEffect(() => {
+    if (isOpen && initialFundRequest) {
+      openFundRequestModal(initialFundRequest);
+    }
+  }, [isOpen, initialFundRequest]);
+
+  useEffect(() => {
+    const handler = (e: any) => {
+      openFundRequestModal(e?.detail?.fundRequest);
+    };
+    window.addEventListener('open-fund-request-review', handler);
+    return () => window.removeEventListener('open-fund-request-review', handler);
+  }, []);
 
   const [leaves, setLeaves] = useState<any[]>([]);
   const [adjustments, setAdjustments] = useState<any[]>([]);
@@ -320,6 +383,15 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
     if (projectFilter !== 'ALL') filtered = filtered.filter((i) => i.project === projectFilter);
     if (requesterFilter !== 'ALL') filtered = filtered.filter((i) => i.requester === requesterFilter);
     if (statusFilter !== 'ALL') filtered = filtered.filter((i) => i.statusLabel === statusFilter);
+    if (fromDate || toDate) {
+      filtered = filtered.filter((i) => {
+        const d = (i.createdAt || '').slice(0, 10);
+        if (!d) return false;
+        if (fromDate && d < fromDate) return false;
+        if (toDate && d > toDate) return false;
+        return true;
+      });
+    }
     const q = searchQuery.trim().toLowerCase();
     if (!q) return filtered;
     return filtered.filter(
@@ -331,7 +403,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
         i.categoryLabel.toLowerCase().includes(q) ||
         i.statusLabel.toLowerCase().includes(q)
     );
-  }, [baseItems, category, projectFilter, requesterFilter, statusFilter, searchQuery]);
+  }, [baseItems, category, projectFilter, requesterFilter, statusFilter, fromDate, toDate, searchQuery]);
 
   const handleAction = async (item: ApprovalItem, approve: boolean, reason?: string) => {
     if (!user) return;
@@ -397,12 +469,56 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
         const st = String(fr.status || '');
         const nextStatus = !approve
           ? 'REJECTED'
-          : st === 'PENDING_CHECK' && !isHighest
+          : (st === 'PENDING_CHECK' || st === 'PENDING') && !isHighest
           ? 'CHECKED_WAITING_APPROVAL'
           : st === 'CHECKED_WAITING_APPROVAL'
-          ? 'APPROVED_WAITING_TRANSFER'
+          ? 'APPROVED_WAITING_ACCOUNTING'
           : 'COMPLETED';
-        await (api as any).fundRequests?.update?.(fr.id, { status: nextStatus });
+        const fn = (api as any).fundRequests?.review || (api as any).fundRequests?.update;
+        if (fn) {
+          const accUser = fundUsers.find((u: any) => u.id === fundAccountantId);
+          await fn(fr.id, {
+            status: nextStatus,
+            reviewerId: user.id,
+            reviewerName: actorName,
+            notes: fundApproveNote || undefined,
+            ...(nextStatus === 'APPROVED_WAITING_ACCOUNTING' && fundAccountantId
+              ? { accountantId: fundAccountantId, accountantName: accUser?.name || accUser?.username || fr.accountantName || '' }
+              : {}),
+          });
+        }
+        try {
+          window.dispatchEvent(new CustomEvent('titsmart-fund-requests-updated'));
+        } catch {}
+
+        const amtStr = `${Number(fr.amount || 0).toLocaleString('vi-VN')} đ`;
+        const projLabel = fr.projectName || fr.projectCode || 'Dự án';
+        const creatorId = fr.creatorId || fr.requesterId;
+        const notifyUser = async (uid: string | undefined, title: string, message: string) => {
+          if (!uid || uid === user.id) return;
+          try {
+            await api.notifications.create({
+              userId: uid,
+              title,
+              message,
+              type: approve ? 'info' : 'warning',
+              link: `/projects/${fr.projectCode || 'all'}/cost-plan?tab=EXPENSE`,
+              projectCode: fr.projectCode,
+            } as any);
+          } catch {}
+        };
+
+        if (!approve) {
+          await notifyUser(creatorId, 'Từ chối yêu cầu cấp quỹ', `${actorName} đã từ chối yêu cầu cấp quỹ ${amtStr} (${projLabel}).`);
+        } else if (nextStatus === 'CHECKED_WAITING_APPROVAL') {
+          await notifyUser(fr.approverId, 'Yêu cầu cấp quỹ chờ duyệt', `${actorName} đã kiểm tra yêu cầu cấp quỹ ${amtStr} (${projLabel}). Vui lòng xem xét duyệt.`);
+          await notifyUser(creatorId, 'Đã kiểm tra yêu cầu cấp quỹ', `${actorName} đã kiểm tra yêu cầu cấp quỹ ${amtStr} (${projLabel}) và chuyển lên lãnh đạo duyệt.`);
+        } else if (nextStatus === 'APPROVED_WAITING_ACCOUNTING') {
+          await notifyUser(fr.accountantId, 'Yêu cầu cấp quỹ chờ cấp tiền', `${actorName} đã duyệt yêu cầu cấp quỹ ${amtStr} (${projLabel}). Vui lòng thực hiện chuyển khoản.`);
+          await notifyUser(creatorId, 'Đã duyệt yêu cầu cấp quỹ', `${actorName} đã duyệt yêu cầu cấp quỹ ${amtStr} (${projLabel}) và chuyển kế toán cấp tiền.`);
+        } else if (nextStatus === 'COMPLETED') {
+          await notifyUser(creatorId, 'Đã cấp tiền yêu cầu cấp quỹ', `${actorName} đã xác nhận chuyển khoản/cấp tiền ${amtStr} (${projLabel}).`);
+        }
       } else if (item.category === 'PAYMENT') {
         const py = item.raw;
         const isDelegate = String(py.status || '') === 'PENDING_DELEGATE_APPROVAL';
@@ -439,6 +555,224 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       setProcessingId(null);
     }
   };
+
+  if (standaloneFundOnly && detailFundItem) {
+    return (
+      <Modal
+        isOpen={!!detailFundItem}
+        onClose={() => {
+          setDetailFundItem(null);
+          setStandaloneFundOnly(false);
+          onClose();
+        }}
+        title={
+          detailFundItem.statusLabel === 'Chờ kiểm tra'
+            ? 'Xác nhận kiểm tra cấp quỹ'
+            : detailFundItem.statusLabel === 'Chờ chuyển khoản'
+            ? 'Xác nhận chuyển khoản cấp quỹ'
+            : 'Duyệt yêu cầu cấp quỹ'
+        }
+        size="sm"
+        zIndexClass="z-[10000]"
+        icon="account_balance_wallet"
+      >
+        <div className="space-y-3 text-xs">
+          <div className="bg-slate-50 p-3 rounded border border-slate-200 space-y-1.5">
+            <div>
+              <span className="text-slate-500">Dự án / Bộ phận: </span>
+              <span className="font-bold text-slate-800">{detailFundItem.project}</span>
+            </div>
+            <div>
+              <span className="text-slate-500">Người gửi: </span>
+              <span className="font-bold text-slate-800">{detailFundItem.requester}</span>
+            </div>
+            <div>
+              <span className="text-slate-500">Phụ trách: </span>
+              <span className="font-semibold text-slate-700">
+                KT: {detailFundItem.raw?.checkerName || '-'} • Duyệt: {detailFundItem.raw?.reviewerName || detailFundItem.raw?.approverName || '-'} • Kế toán: {detailFundItem.raw?.accountantName || '-'}
+              </span>
+            </div>
+            <div>
+              <span className="text-slate-500">Nội dung: </span>
+              <span className="font-semibold text-slate-800">{detailFundItem.title}</span>
+            </div>
+            <div>
+              <span className="text-slate-500">Trạng thái: </span>
+              <span className="font-bold text-amber-700">{detailFundItem.statusLabel}</span>
+            </div>
+          </div>
+          {(detailFundItem as any).canAct ? (
+            <>
+              {detailFundItem.statusLabel === 'Chờ duyệt' && fundActionType === 'APPROVE' && (
+                <div>
+                  <label className="block text-slate-700 font-bold mb-1">
+                    Chọn Kế toán xử lý chuyển khoản <span className="text-rose-600">*</span>
+                  </label>
+                  <select
+                    value={fundAccountantId}
+                    onChange={(e) => setFundAccountantId(e.target.value)}
+                    className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#002060] cursor-pointer"
+                  >
+                    <option value="">-- Chọn kế toán --</option>
+                    {fundUsers.map((u: any) => (
+                      <option key={u.id} value={u.id}>
+                        {u.name || u.username} {u.title ? `(${u.title})` : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              <div>
+                <label className="block text-slate-700 font-bold mb-1">Ghi chú / Lý do (bắt buộc nếu Từ chối hoặc Thắc mắc)</label>
+                <textarea
+                  value={fundApproveNote}
+                  onChange={(e) => setFundApproveNote(e.target.value)}
+                  rows={2}
+                  placeholder="Nhập ghi chú, thắc mắc hoặc lý do từ chối..."
+                  className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#002060]"
+                />
+              </div>
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDetailFundItem(null);
+                    setFundApproveNote('');
+                    setFundActionMenuOpen(false);
+                    setStandaloneFundOnly(false);
+                    onClose();
+                  }}
+                  className="px-3 py-1.5 rounded border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+                >
+                  Đóng
+                </button>
+                <div className="relative inline-flex rounded shadow-xs">
+                  <button
+                    type="button"
+                    disabled={processingId === detailFundItem.id}
+                    onClick={async () => {
+                      if (fundActionType === 'QUESTION') {
+                        if (!fundApproveNote.trim()) {
+                          alert('Vui lòng nhập nội dung thắc mắc vào ô Ghi chú / Lý do.');
+                          return;
+                        }
+                        const fr = detailFundItem.raw;
+                        const creatorId = fr?.creatorId || fr?.requesterId;
+                        if (creatorId) {
+                          try {
+                            await api.notifications.create({
+                              userId: creatorId,
+                              title: 'Thắc mắc yêu cầu cấp quỹ',
+                              message: `${user?.name || user?.username || 'Người duyệt'} có thắc mắc về yêu cầu cấp quỹ ${Number(fr?.amount || 0).toLocaleString('vi-VN')} đ: ${fundApproveNote.trim()}`,
+                              type: 'warning',
+                              link: `/projects/${fr?.projectCode || 'all'}/cost-plan?tab=EXPENSE`,
+                              projectCode: fr?.projectCode,
+                            } as any);
+                          } catch {}
+                        }
+                      } else if (fundActionType === 'REJECT') {
+                        if (!fundApproveNote.trim()) {
+                          alert('Vui lòng nhập lý do từ chối vào ô Ghi chú / Lý do.');
+                          return;
+                        }
+                        await handleAction(detailFundItem, false);
+                      } else {
+                        if (detailFundItem.statusLabel === 'Chờ duyệt' && !fundAccountantId) {
+                          alert('Vui lòng chọn Kế toán xử lý chuyển khoản trước khi phê duyệt.');
+                          return;
+                        }
+                        await handleAction(detailFundItem, true);
+                      }
+                      setDetailFundItem(null);
+                      setFundApproveNote('');
+                      setFundActionMenuOpen(false);
+                      setStandaloneFundOnly(false);
+                      onClose();
+                    }}
+                    className={`px-3 py-1.5 rounded-l text-white text-xs font-bold disabled:opacity-50 cursor-pointer ${
+                      fundActionType === 'REJECT'
+                        ? 'bg-rose-600 hover:bg-rose-700'
+                        : fundActionType === 'QUESTION'
+                        ? 'bg-amber-600 hover:bg-amber-700'
+                        : 'bg-[#002060] hover:bg-blue-900'
+                    }`}
+                  >
+                    {fundActionType === 'QUESTION'
+                      ? 'Thắc mắc'
+                      : fundActionType === 'REJECT'
+                      ? 'Từ chối'
+                      : detailFundItem.statusLabel === 'Chờ kiểm tra'
+                      ? 'Xác nhận kiểm tra'
+                      : detailFundItem.statusLabel === 'Chờ chuyển khoản'
+                      ? 'Xác nhận cấp tiền (CK)'
+                      : 'Xác nhận duyệt'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFundActionMenuOpen((v) => !v)}
+                    className={`px-1.5 py-1.5 rounded-r border-l border-white/25 text-white flex items-center justify-center cursor-pointer ${
+                      fundActionType === 'REJECT'
+                        ? 'bg-rose-600 hover:bg-rose-700'
+                        : fundActionType === 'QUESTION'
+                        ? 'bg-amber-600 hover:bg-amber-700'
+                        : 'bg-[#002060] hover:bg-blue-900'
+                    }`}
+                    title="Chọn hành động khác"
+                  >
+                    <span className="material-symbols-outlined text-[15px]">expand_more</span>
+                  </button>
+                  {fundActionMenuOpen && (
+                    <div className="absolute right-0 bottom-full mb-1 w-44 rounded-lg border border-slate-200 bg-white shadow-lg py-1 z-50 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => { setFundActionType('APPROVE'); setFundActionMenuOpen(false); }}
+                        className={`w-full text-left px-3 py-1.5 hover:bg-slate-50 font-semibold ${fundActionType === 'APPROVE' ? 'text-[#002060] bg-blue-50/50' : 'text-slate-700'}`}
+                      >
+                        {detailFundItem.statusLabel === 'Chờ kiểm tra'
+                          ? 'Xác nhận kiểm tra'
+                          : detailFundItem.statusLabel === 'Chờ chuyển khoản'
+                          ? 'Xác nhận cấp tiền (CK)'
+                          : 'Xác nhận duyệt'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setFundActionType('QUESTION'); setFundActionMenuOpen(false); }}
+                        className={`w-full text-left px-3 py-1.5 hover:bg-amber-50 font-semibold ${fundActionType === 'QUESTION' ? 'text-amber-700 bg-amber-50/50' : 'text-slate-700'}`}
+                      >
+                        Thắc mắc
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setFundActionType('REJECT'); setFundActionMenuOpen(false); }}
+                        className={`w-full text-left px-3 py-1.5 hover:bg-rose-50 font-semibold ${fundActionType === 'REJECT' ? 'text-rose-700 bg-rose-50/50' : 'text-slate-700'}`}
+                      >
+                        Từ chối
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="flex justify-end pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setDetailFundItem(null);
+                  setFundApproveNote('');
+                  setStandaloneFundOnly(false);
+                  onClose();
+                }}
+                className="px-3 py-1.5 rounded border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+              >
+                Đóng
+              </button>
+            </div>
+          )}
+        </div>
+      </Modal>
+    );
+  }
 
   return (
     <Modal
@@ -517,12 +851,21 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                   options: statusOptions,
                 },
               ]}
+              dateRange={{
+                label: 'Khoảng ngày',
+                fromDate,
+                toDate,
+                onFromChange: setFromDate,
+                onToChange: setToDate,
+              }}
               onResetFilters={() => {
                 setSearchQuery('');
                 setCategory('ALL');
                 setProjectFilter('ALL');
                 setRequesterFilter('ALL');
                 setStatusFilter('ALL');
+                setFromDate('');
+                setToDate('');
               }}
             />
             <button
@@ -549,6 +892,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                 <th className="px-2.5 py-2">Nội dung</th>
                 <th className="px-2.5 py-2 w-36">Dự án / Bộ phận</th>
                 <th className="px-2.5 py-2 w-32">Người gửi</th>
+                <th className="px-2.5 py-2 w-24 text-center">Ngày</th>
                 <th className="px-2.5 py-2 w-28 text-center">Trạng thái</th>
                 {activeTab === 'pending' && <th className="px-2.5 py-2 w-32 text-center">Thao tác</th>}
               </tr>
@@ -556,11 +900,11 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
             <tbody className="divide-y divide-slate-100 bg-white">
               {loading && displayedItems.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="p-8 text-center text-slate-400">Đang tải danh sách cần duyệt...</td>
+                  <td colSpan={8} className="p-8 text-center text-slate-400">Đang tải danh sách cần duyệt...</td>
                 </tr>
               ) : displayedItems.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="p-8 text-center text-slate-400 italic">
+                  <td colSpan={8} className="p-8 text-center text-slate-400 italic">
                     {activeTab === 'pending' ? 'Không có yêu cầu nào đang chờ bạn duyệt.' : 'Chưa có lịch sử xử lý.'}
                   </td>
                 </tr>
@@ -572,6 +916,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     <td className="px-2.5 py-2 text-slate-800 whitespace-normal break-words">{item.title}</td>
                     <td className="px-2.5 py-2 text-slate-700 whitespace-normal break-words">{item.project}</td>
                     <td className="px-2.5 py-2 text-slate-700 font-medium">{item.requester}</td>
+                    <td className="px-2.5 py-2 text-center text-slate-500 whitespace-nowrap">
+                      {item.createdAt ? new Date(item.createdAt).toLocaleDateString('vi-VN') : '-'}
+                    </td>
                     <td className="px-2.5 py-2 text-center">
                       <span className={`inline-block whitespace-nowrap px-2 py-0.5 rounded border text-[10px] font-bold ${
                         item.isPending
@@ -626,6 +973,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                                     setOpenActionRowId(null);
                                     if (item.category === 'PURCHASE') {
                                       setDetailPurchaseReq(item.raw);
+                                    } else if (item.category === 'FUND') {
+                                      setDetailFundItem(item);
+                                      setFundApproveNote('');
                                     } else {
                                       handleAction(item, true);
                                     }
@@ -801,6 +1151,85 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
           onRefresh={loadAll}
         />
       )}
+      {detailFundItem && (
+        <Modal
+          isOpen={!!detailFundItem}
+          onClose={() => {
+            setDetailFundItem(null);
+            if (standaloneFundOnly) {
+              setStandaloneFundOnly(false);
+              onClose();
+            }
+          }}
+          title={
+            detailFundItem.statusLabel === 'Chờ kiểm tra'
+              ? 'Xác nhận kiểm tra cấp quỹ'
+              : detailFundItem.statusLabel === 'Chờ chuyển khoản'
+              ? 'Xác nhận chuyển khoản cấp quỹ'
+              : 'Duyệt yêu cầu cấp quỹ'
+          }
+          size="sm"
+          zIndexClass="z-[10000]"
+          icon="account_balance_wallet"
+        >
+          <div className="space-y-3 text-xs">
+            <div className="bg-slate-50 p-3 rounded border border-slate-200 space-y-1.5">
+              <div>
+                <span className="text-slate-500">Dự án / Bộ phận: </span>
+                <span className="font-bold text-slate-800">{detailFundItem.project}</span>
+              </div>
+              <div>
+                <span className="text-slate-500">Người gửi: </span>
+                <span className="font-bold text-slate-800">{detailFundItem.requester}</span>
+              </div>
+              <div>
+                <span className="text-slate-500">Nội dung: </span>
+                <span className="font-semibold text-slate-800">{detailFundItem.title}</span>
+              </div>
+              <div>
+                <span className="text-slate-500">Trạng thái: </span>
+                <span className="font-bold text-amber-700">{detailFundItem.statusLabel}</span>
+              </div>
+            </div>
+            <div className="space-y-1">
+              <label className="block text-xs font-bold text-slate-700">Ghi chú duyệt (không bắt buộc)</label>
+              <textarea
+                value={fundApproveNote}
+                onChange={(e) => setFundApproveNote(e.target.value)}
+                rows={2}
+                placeholder="Nhập ghi chú nếu có..."
+                className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#002060]"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setDetailFundItem(null)}
+                className="px-3 py-1.5 rounded border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                disabled={processingId === detailFundItem.id}
+                onClick={async () => {
+                  const target = detailFundItem;
+                  setDetailFundItem(null);
+                  setFundApproveNote('');
+                  await handleAction(target, true);
+                }}
+                className="px-3 py-1.5 rounded bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
+              >
+                {detailFundItem.statusLabel === 'Chờ kiểm tra'
+                  ? 'Xác nhận kiểm tra'
+                  : detailFundItem.statusLabel === 'Chờ chuyển khoản'
+                  ? 'Xác nhận CK'
+                  : 'Xác nhận duyệt'}
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
     </Modal>
       )}
       {rejectModalItem && (
@@ -863,6 +1292,85 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
           onRefresh={loadAll}
         />
       )}
+      {detailFundItem && (
+        <Modal
+          isOpen={!!detailFundItem}
+          onClose={() => {
+            setDetailFundItem(null);
+            if (standaloneFundOnly) {
+              setStandaloneFundOnly(false);
+              onClose();
+            }
+          }}
+          title={
+            detailFundItem.statusLabel === 'Chờ kiểm tra'
+              ? 'Xác nhận kiểm tra cấp quỹ'
+              : detailFundItem.statusLabel === 'Chờ chuyển khoản'
+              ? 'Xác nhận chuyển khoản cấp quỹ'
+              : 'Duyệt yêu cầu cấp quỹ'
+          }
+          size="sm"
+          zIndexClass="z-[10000]"
+          icon="account_balance_wallet"
+        >
+          <div className="space-y-3 text-xs">
+            <div className="bg-slate-50 p-3 rounded border border-slate-200 space-y-1.5">
+              <div>
+                <span className="text-slate-500">Dự án / Bộ phận: </span>
+                <span className="font-bold text-slate-800">{detailFundItem.project}</span>
+              </div>
+              <div>
+                <span className="text-slate-500">Người gửi: </span>
+                <span className="font-bold text-slate-800">{detailFundItem.requester}</span>
+              </div>
+              <div>
+                <span className="text-slate-500">Nội dung: </span>
+                <span className="font-semibold text-slate-800">{detailFundItem.title}</span>
+              </div>
+              <div>
+                <span className="text-slate-500">Trạng thái: </span>
+                <span className="font-bold text-amber-700">{detailFundItem.statusLabel}</span>
+              </div>
+            </div>
+            <div className="space-y-1">
+              <label className="block text-xs font-bold text-slate-700">Ghi chú duyệt (không bắt buộc)</label>
+              <textarea
+                value={fundApproveNote}
+                onChange={(e) => setFundApproveNote(e.target.value)}
+                rows={2}
+                placeholder="Nhập ghi chú nếu có..."
+                className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#002060]"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setDetailFundItem(null)}
+                className="px-3 py-1.5 rounded border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                disabled={processingId === detailFundItem.id}
+                onClick={async () => {
+                  const target = detailFundItem;
+                  setDetailFundItem(null);
+                  setFundApproveNote('');
+                  await handleAction(target, true);
+                }}
+                className="px-3 py-1.5 rounded bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
+              >
+                {detailFundItem.statusLabel === 'Chờ kiểm tra'
+                  ? 'Xác nhận kiểm tra'
+                  : detailFundItem.statusLabel === 'Chờ chuyển khoản'
+                  ? 'Xác nhận CK'
+                  : 'Xác nhận duyệt'}
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
     </Modal>
       )}
       {detailPurchaseReq && (
@@ -875,6 +1383,85 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
           onRefresh={loadAll}
         />
       )}
+      {detailFundItem && (
+        <Modal
+          isOpen={!!detailFundItem}
+          onClose={() => {
+            setDetailFundItem(null);
+            if (standaloneFundOnly) {
+              setStandaloneFundOnly(false);
+              onClose();
+            }
+          }}
+          title={
+            detailFundItem.statusLabel === 'Chờ kiểm tra'
+              ? 'Xác nhận kiểm tra cấp quỹ'
+              : detailFundItem.statusLabel === 'Chờ chuyển khoản'
+              ? 'Xác nhận chuyển khoản cấp quỹ'
+              : 'Duyệt yêu cầu cấp quỹ'
+          }
+          size="sm"
+          zIndexClass="z-[10000]"
+          icon="account_balance_wallet"
+        >
+          <div className="space-y-3 text-xs">
+            <div className="bg-slate-50 p-3 rounded border border-slate-200 space-y-1.5">
+              <div>
+                <span className="text-slate-500">Dự án / Bộ phận: </span>
+                <span className="font-bold text-slate-800">{detailFundItem.project}</span>
+              </div>
+              <div>
+                <span className="text-slate-500">Người gửi: </span>
+                <span className="font-bold text-slate-800">{detailFundItem.requester}</span>
+              </div>
+              <div>
+                <span className="text-slate-500">Nội dung: </span>
+                <span className="font-semibold text-slate-800">{detailFundItem.title}</span>
+              </div>
+              <div>
+                <span className="text-slate-500">Trạng thái: </span>
+                <span className="font-bold text-amber-700">{detailFundItem.statusLabel}</span>
+              </div>
+            </div>
+            <div className="space-y-1">
+              <label className="block text-xs font-bold text-slate-700">Ghi chú duyệt (không bắt buộc)</label>
+              <textarea
+                value={fundApproveNote}
+                onChange={(e) => setFundApproveNote(e.target.value)}
+                rows={2}
+                placeholder="Nhập ghi chú nếu có..."
+                className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#002060]"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setDetailFundItem(null)}
+                className="px-3 py-1.5 rounded border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                disabled={processingId === detailFundItem.id}
+                onClick={async () => {
+                  const target = detailFundItem;
+                  setDetailFundItem(null);
+                  setFundApproveNote('');
+                  await handleAction(target, true);
+                }}
+                className="px-3 py-1.5 rounded bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
+              >
+                {detailFundItem.statusLabel === 'Chờ kiểm tra'
+                  ? 'Xác nhận kiểm tra'
+                  : detailFundItem.statusLabel === 'Chờ chuyển khoản'
+                  ? 'Xác nhận CK'
+                  : 'Xác nhận duyệt'}
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
     </Modal>
   );
 };
@@ -883,6 +1470,16 @@ export const ApprovalCenterButton: React.FC = () => {
   const hasPermission = useHasApprovalPermission();
   const [isOpen, setIsOpen] = useState(false);
   const [pendingCount, setPendingCount] = useState(0);
+  const [standaloneFundReq, setStandaloneFundReq] = useState<any | null>(null);
+
+  useEffect(() => {
+    const handler = (e: any) => {
+      setStandaloneFundReq(e?.detail?.fundRequest || null);
+      setIsOpen(true);
+    };
+    window.addEventListener('open-fund-request-review', handler);
+    return () => window.removeEventListener('open-fund-request-review', handler);
+  }, []);
   const [pos, setPos] = useState<{ x: number; y: number } | null>(() => {
     try {
       const saved = localStorage.getItem('titsmart_approval_btn_pos');
@@ -1044,8 +1641,12 @@ export const ApprovalCenterButton: React.FC = () => {
         ? createPortal(
             <ApprovalCenterModal
               isOpen={isOpen}
-              onClose={() => setIsOpen(false)}
+              onClose={() => {
+                setIsOpen(false);
+                setStandaloneFundReq(null);
+              }}
               onCountChange={setPendingCount}
+              initialFundRequest={standaloneFundReq}
             />,
             document.body
           )

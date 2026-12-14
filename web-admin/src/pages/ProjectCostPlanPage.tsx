@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import * as XLSX from 'xlsx';
 import { exportToStyledExcel } from '../utils/excelExportUtils';
 import { cleanNotes } from '../utils/cleanNotesUtils';
+import { pushToUsers } from '../services/notificationDispatchService';
 import { useParams, useOutletContext, useSearchParams } from 'react-router-dom';
 import { useRealtimeStore, broadcastRealtimeSync } from '../services/realtimeStore';
 import { useAuthStore, isSystemAdmin, isDirector, hasPermission } from '../services/authStore';
@@ -1562,7 +1563,7 @@ export const ProjectCostPlanPage: React.FC = () => {
   // Đồng bộ tab từ URL searchParams nếu có thay đổi
   useEffect(() => {
     const tabParam = searchParams.get('tab');
-    if (tabParam && ['OVERVIEW', 'TECH', 'ORDER', 'DOCS', 'FINANCE', 'EXPENSE', 'PAYMENT_REQUEST', 'PROFIT', 'FINANCIAL_PERFORMANCE'].includes(tabParam)) {
+    if (tabParam && ['OVERVIEW', 'TECH', 'ORDER', 'DOCS', 'FINANCE', 'EXPENSE', 'PAYMENT_REQUEST', 'FUND_REQUEST', 'PROFIT', 'FINANCIAL_PERFORMANCE'].includes(tabParam)) {
       setActiveTab(tabParam === 'FINANCIAL_PERFORMANCE' ? 'PROFIT' : (tabParam === 'ORDER' ? 'TECH' : tabParam));
     } else if (!tabParam) {
       setActiveTab('TECH');
@@ -1585,6 +1586,7 @@ export const ProjectCostPlanPage: React.FC = () => {
       else if (activeTab === 'FINANCE') outletContext.setSubTitle('Thanh toán');
       else if (activeTab === 'EXPENSE') outletContext.setSubTitle('Chi phí');
       else if (activeTab === 'PAYMENT_REQUEST') outletContext.setSubTitle('Yêu cầu thanh toán');
+      else if (activeTab === 'FUND_REQUEST') outletContext.setSubTitle('Yêu cầu xuất quỹ');
       else if (activeTab === 'PROFIT' || activeTab === 'FINANCIAL_PERFORMANCE') outletContext.setSubTitle('Hiệu quả tài chính');
       else outletContext.setSubTitle('');
     }
@@ -1597,6 +1599,7 @@ export const ProjectCostPlanPage: React.FC = () => {
     };
   }, [activeTab, outletContext?.setSubTitle]);
   const [expenseSubTab, setExpenseSubTab] = useState<'SUMMARY' | 'DETAIL' | 'LABOR' | 'FUND_REQUEST'>('SUMMARY');
+  const [expenseViewMode, setExpenseViewMode] = useState<'grid' | 'cards'>('grid');
   // Lấy id yêu cầu cần highlight/chọn nếu có từ URL
   const targetFundId = searchParams.get('fundId') || searchParams.get('highlightFundId');
   const [fundRequests, setFundRequests] = useState<any[]>(() => {
@@ -1650,6 +1653,9 @@ export const ProjectCostPlanPage: React.FC = () => {
 
   useEffect(() => {
     fetchFundRequests(1, false);
+    const handler = () => fetchFundRequests(1, false);
+    window.addEventListener('titsmart-fund-requests-updated', handler);
+    return () => window.removeEventListener('titsmart-fund-requests-updated', handler);
   }, [selectedProject, fundRequestListOpen]);
 
   // 1. Lắng nghe Realtime trực tiếp từ Supabase trên bảng activity_logs (icon=FUND_REQUEST)
@@ -2938,10 +2944,105 @@ export const ProjectCostPlanPage: React.FC = () => {
 
 
         {/* EXPENSE & PAYMENT REQUEST TAB (Gộp vào 1 tab Chi phí) */}
-        {(activeTab === 'EXPENSE' || activeTab === 'PAYMENT_REQUEST') && (
+        {(activeTab === 'EXPENSE' || activeTab === 'PAYMENT_REQUEST' || activeTab === 'FUND_REQUEST') && (
           <div className="h-full overflow-y-auto overflow-x-hidden custom-scrollbar bg-white flex flex-col pb-16 md:pb-0" id="expense-unified-view">
-            {/* NỘI DUNG 1: YÊU CẦU THANH TOÁN */}
-            {activeTab === 'PAYMENT_REQUEST' ? (
+            {/* NỘI DUNG 1: YÊU CẦU THANH TOÁN / XUẤT QUỸ */}
+            {activeTab === 'FUND_REQUEST' ? (
+              <div className="bg-white border-b border-slate-200 overflow-hidden">
+                <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+                    <div className="text-xs font-bold text-[#002060] flex items-center gap-1.5">
+                      <span className="material-symbols-outlined text-[16px]">account_balance_wallet</span>
+                      <span>Danh sách Phiếu yêu cầu xuất quỹ</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setIsFundRequestModalOpen(true)}
+                      className="px-2.5 py-1 rounded bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-[14px]">add</span>
+                      <span>Tạo yêu cầu cấp quỹ</span>
+                    </button>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs text-left">
+                      <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+                        <tr>
+                          <th className="px-3 py-2 w-10 text-center">STT</th>
+                          <th className="px-3 py-2 w-28">Mã phiếu</th>
+                          <th className="px-3 py-2 w-24 text-center">Ngày lập</th>
+                          <th className="px-3 py-2 w-32 text-right">Số tiền</th>
+                          <th className="px-3 py-2 w-24">Loại quỹ</th>
+                          <th className="px-3 py-2">Mục đích sử dụng</th>
+                          <th className="px-3 py-2 w-32">Người gửi</th>
+                          <th className="px-3 py-2 w-36">KT / Duyệt</th>
+                          <th className="px-3 py-2 w-32 text-center">Trạng thái</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {(() => {
+                          const validCodes = getValidProjectCodeSet(selectedProject || resolvedProjectCode || projectId || '');
+                          const projFunds = (fundRequests || []).filter((fr: any) =>
+                            validCodes.has(String(fr.projectCode || '').trim().toLowerCase())
+                          );
+                          if (projFunds.length === 0) {
+                            return (
+                              <tr>
+                                <td colSpan={9} className="p-8 text-center text-slate-400 italic">
+                                  Chưa có phiếu yêu cầu xuất quỹ nào cho dự án này.
+                                </td>
+                              </tr>
+                            );
+                          }
+                          return projFunds.map((fr: any, idx: number) => {
+                            const st = String(fr.status || '');
+                            const stLabel =
+                              st === 'PENDING_CHECK'
+                                ? 'Chờ kiểm tra'
+                                : st === 'CHECKED_WAITING_APPROVAL'
+                                ? 'Chờ duyệt'
+                                : st === 'APPROVED_WAITING_TRANSFER'
+                                ? 'Chờ chuyển khoản'
+                                : st === 'COMPLETED'
+                                ? 'Đã hoàn tất'
+                                : st === 'REJECTED'
+                                ? 'Từ chối'
+                                : st || '-';
+                            const stBadge =
+                              st === 'COMPLETED'
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : st === 'REJECTED'
+                                ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                : 'bg-amber-50 text-amber-700 border-amber-200';
+                            return (
+                              <tr key={fr.id || idx} className="hover:bg-slate-50/70">
+                                <td className="px-3 py-2 text-center text-slate-500">{idx + 1}</td>
+                                <td className="px-3 py-2 font-mono font-bold text-[#002060]">{fr.code || '-'}</td>
+                                <td className="px-3 py-2 text-center text-slate-600">
+                                  {fr.createdAt ? new Date(fr.createdAt).toLocaleDateString('vi-VN') : '-'}
+                                </td>
+                                <td className="px-3 py-2 text-right font-bold text-slate-800">
+                                  {Number(fr.amount || 0).toLocaleString('vi-VN')} đ
+                                </td>
+                                <td className="px-3 py-2 text-slate-700">{fr.type || 'Tạm ứng'}</td>
+                                <td className="px-3 py-2 text-slate-800">{fr.purpose || fr.reason || '-'}</td>
+                                <td className="px-3 py-2 text-slate-700">{fr.creatorName || '-'}</td>
+                                <td className="px-3 py-2 text-[11px] text-slate-600">
+                                  KT: {fr.checkerName || '-'} • Duyệt: {fr.reviewerName || '-'}
+                                </td>
+                                <td className="px-3 py-2 text-center">
+                                  <span className={`inline-block px-2 py-0.5 rounded border text-[10px] font-bold ${stBadge}`}>
+                                    {stLabel}
+                                  </span>
+                                </td>
+                              </tr>
+                            );
+                          });
+                        })()}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+            ) : activeTab === 'PAYMENT_REQUEST' ? (
               <PaymentRequestTab
                 user={user}
                 projects={projects}
@@ -3119,7 +3220,7 @@ export const ProjectCostPlanPage: React.FC = () => {
               </div>
             );
             const headerEl = typeof document !== 'undefined' ? document.getElementById('project-header-actions') : null;
-            const isExpenseActive = activeTab === 'EXPENSE' && typeof window !== 'undefined' && !window.location.pathname.includes('/tasks') && !window.location.hash.includes('/tasks');
+            const isExpenseActive = activeTab === 'EXPENSE' && typeof window !== 'undefined' && (window.location.pathname.includes('/cost-plan') || window.location.hash.includes('/cost-plan'));
             if (headerEl && isExpenseActive) {
               return createPortal(expenseActions, headerEl);
             }
@@ -3282,10 +3383,18 @@ export const ProjectCostPlanPage: React.FC = () => {
                 onSelectSpender={setExpenseFilterSpender}
                 onTransferFund={handleExpenseTransferFund}
                 onAllocateFund={handleExpenseAllocateFund}
+                fundRequests={fundRequests}
+                onOpenFundRequestModal={() => setIsFundRequestModalOpen(true)}
+                viewMode={expenseViewMode}
+                onViewModeChange={setExpenseViewMode}
+                onReviewFundRequest={(fr) => {
+                  window.dispatchEvent(new CustomEvent('open-fund-request-review', { detail: { fundRequest: fr } }));
+                }}
               />
             </div>
 
             {/* 2. CHI TIẾT PHIẾU CHI (Desktop Only Table) */}
+            {expenseViewMode === 'grid' && (
             <div className="hidden md:flex bg-white border-t border-slate-200 overflow-hidden flex-1 flex-col">
               <div 
                 onScroll={(e) => {
@@ -3540,6 +3649,7 @@ export const ProjectCostPlanPage: React.FC = () => {
               )
             )}
           </div>
+          )}
           </>
         )}
       </div>
@@ -5577,6 +5687,23 @@ export const ProjectCostPlanPage: React.FC = () => {
             const targetName = (initialStatus === 'PENDING_CHECK' && fundRequestForm.checkerName) ? fundRequestForm.checkerName : finalReviewerName;
             const nowTimeStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' ' + new Date().toLocaleDateString('vi-VN');
             const targetProjectCode = selectedProject || createdRequest.projectCode || '';
+            const projObj = projects.find((p) => p.code === targetProjectCode || p.id === targetProjectCode);
+            const memberIds = Array.isArray((projObj as any)?.members) ? (projObj as any).members.map((m: any) => m.id || m.userId || m) : [];
+            const allTargets = Array.from(new Set([
+              fundRequestForm.checkerId,
+              finalReviewerId,
+              (projObj as any)?.managerId,
+              (projObj as any)?.directorId,
+              ...memberIds,
+            ].filter(Boolean))) as string[];
+            if (allTargets.length > 0) {
+              pushToUsers(
+                allTargets,
+                `Yêu cầu cấp quỹ mới: ${pName}`,
+                `${requesterName} đã gửi yêu cầu cấp quỹ ${numericAmount.toLocaleString('vi-VN')} đ (${fundRequestForm.purpose}).`,
+                { projectCode: targetProjectCode, requestId: createdRequest.id }
+              );
+            }
             const linkUrl = targetProjectCode
               ? `/projects/${encodeURIComponent(targetProjectCode)}/cost-plan?tab=EXPENSE&openFundRequests=true&fundId=${encodeURIComponent(createdRequest.id)}`
               : `/cost-plan?tab=EXPENSE&openFundRequests=true&fundId=${encodeURIComponent(createdRequest.id)}`;

@@ -19,6 +19,11 @@ interface CostPlanSummaryTableProps {
     date: string;
     notes?: string;
   }) => Promise<void> | void;
+  fundRequests?: any[];
+  onOpenFundRequestModal?: () => void;
+  viewMode?: 'cards' | 'grid';
+  onViewModeChange?: (mode: 'cards' | 'grid') => void;
+  onReviewFundRequest?: (fr: any) => void;
 }
 
 const money = (value: number) => value.toLocaleString('vi-VN');
@@ -31,13 +36,23 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
   selectedSpender = 'all',
   onSelectSpender,
   onAllocateFund,
-  onTransferFund
+  onTransferFund,
+  fundRequests = [],
+  onOpenFundRequestModal,
+  viewMode: controlledViewMode,
+  onViewModeChange,
+  onReviewFundRequest
 }) => {
   const [showAddFundModal, setShowAddFundModal] = useState(false);
   const [fundAmountInput, setFundAmountInput] = useState('');
   const [fundDateInput, setFundDateInput] = useState(new Date().toISOString().split('T')[0]);
   const [showPersonalModal, setShowPersonalModal] = useState(false);
-  const [viewMode, setViewMode] = useState<'cards' | 'grid'>('grid'); // 'grid': Bảng dashboard nhân sự; 'cards': Thẻ vuốt ngang
+  const [internalViewMode, setInternalViewMode] = useState<'cards' | 'grid'>('grid'); // 'grid': Bảng dashboard nhân sự; 'cards': Danh sách phiếu chi
+  const viewMode = controlledViewMode ?? internalViewMode;
+  const setViewMode = (mode: 'cards' | 'grid') => {
+    if (onViewModeChange) onViewModeChange(mode);
+    else setInternalViewMode(mode);
+  };
 
   const [showTransferFundModal, setShowTransferFundModal] = useState(false);
   const [transferFromSpender, setTransferFromSpender] = useState('DỰ ÁN');
@@ -186,14 +201,14 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
 
         {/* NÚT ĐIỀU HƯỚNG / CHUYỂN CHẾ ĐỘ XEM */}
         <div className="flex items-center gap-1.5 text-xs">
-          <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 shadow-2xs">
+          <div className="inline-flex items-center rounded-lg border border-slate-200/90 bg-slate-100/80 p-0.5 gap-0.5">
             <button
               type="button"
               onClick={() => setViewMode('grid')}
-              className={`px-2 py-1 rounded-md text-[11px] font-bold flex items-center gap-1 transition-all cursor-pointer ${
-                viewMode === 'grid' 
-                  ? 'bg-primary text-white shadow-xs' 
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+              className={`px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                viewMode === 'grid'
+                  ? 'bg-white text-[#002060] shadow-xs'
+                  : 'text-slate-500 hover:text-slate-800 hover:bg-white/50'
               }`}
               title="Xem danh sách bảng dashboard chi tiết từng người"
             >
@@ -203,15 +218,15 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
             <button
               type="button"
               onClick={() => setViewMode('cards')}
-              className={`px-2 py-1 rounded-md text-[11px] font-bold flex items-center gap-1 transition-all cursor-pointer ${
-                viewMode === 'cards' 
-                  ? 'bg-primary text-white shadow-xs' 
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+              className={`px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                viewMode === 'cards'
+                  ? 'bg-white text-[#002060] shadow-xs'
+                  : 'text-slate-500 hover:text-slate-800 hover:bg-white/50'
               }`}
-              title="Xem các thẻ chỉ số tóm tắt"
+              title="Xem danh sách phiếu chi / yêu cầu xuất quỹ"
             >
-              <span className="material-symbols-outlined text-[14px]">view_column</span>
-              <span>Thẻ tóm tắt</span>
+              <span className="material-symbols-outlined text-[14px]">receipt_long</span>
+              <span>Danh sách phiếu chi</span>
             </button>
           </div>
 
@@ -227,108 +242,128 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
         </div>
       </div>
 
-      {/* 2. CHẾ ĐỘ THẺ TÓM TẮT (CARDS) */}
+      {/* 2. DANH SÁCH PHIẾU CHI */}
       {viewMode === 'cards' && (
-        <div className="w-full overflow-x-auto custom-scrollbar pb-1">
-          <div className="flex gap-2 md:gap-3 w-full items-stretch justify-start min-w-max">
-            
-            {/* THẺ 1: QUỸ CÔNG TRÌNH / QUỸ CÁ NHÂN */}
-            <div className="flex-1 min-w-[140px] md:min-w-[170px] max-w-[240px] bg-white shadow-2xs rounded-lg overflow-hidden border border-slate-200/80 hover:border-slate-300 transition-all flex flex-col justify-between p-2.5 md:p-3">
-              <div className="flex items-center justify-between gap-1 text-[11px] font-bold text-slate-500 uppercase tracking-tight">
-                <div className="flex items-center gap-1 text-blue-700">
-                  <span className="material-symbols-outlined text-[15px]">account_balance_wallet</span>
-                  <span>{isPersonalFiltered ? `QUỸ (${selectedSpender})` : 'TỔNG QUỸ DỰ ÁN'}</span>
-                </div>
-                <div className="flex items-center gap-0.5">
-                  {onAllocateFund && !isPersonalFiltered && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setFundAmountInput('');
-                        setFundDateInput(new Date().toISOString().split('T')[0]);
-                        setShowAddFundModal(true);
-                      }}
-                      className="p-1 rounded-md text-blue-600 hover:text-blue-800 hover:bg-blue-50 transition-colors cursor-pointer"
-                      title="Thêm / Nạp Quỹ Dự Án"
+        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-2xs">
+          <div className="overflow-x-auto max-h-[260px] custom-scrollbar">
+            <table className="w-full text-xs text-left border-collapse">
+              <thead className="bg-slate-50 text-[11px] font-bold text-slate-600 border-b border-slate-200 sticky top-0 z-10">
+                <tr>
+                  <th className="px-3 py-2 w-12 text-center">STT</th>
+                  <th className="px-3 py-2 w-28">Mã phiếu</th>
+                  <th className="px-3 py-2 w-28">Ngày lập</th>
+                  <th className="px-3 py-2 w-32 text-right">Số tiền</th>
+                  <th className="px-3 py-2 w-28">Loại quỹ</th>
+                  <th className="px-3 py-2">Mục đích sử dụng</th>
+                  <th className="px-3 py-2 w-32">Người gửi</th>
+                  <th className="px-3 py-2 w-36">KT / Duyệt</th>
+                  <th className="px-3 py-2 w-32 text-center">Trạng thái</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {(() => {
+                  const reqItems = (fundRequests || [])
+                    .filter((fr: any) => !currentProjectCode || fr.projectCode === currentProjectCode)
+                    .map((fr: any) => {
+                      const st = String(fr.status || 'PENDING_CHECK').toUpperCase();
+                      const stLabel =
+                        st === 'COMPLETED' || st === 'APPROVED' ? 'Đã hoàn tất'
+                        : st === 'TRANSFERRED' || st === 'TRANSFERRED_WAITING_CONFIRMATION' ? 'Đã chuyển khoản'
+                        : st === 'APPROVED_WAITING_TRANSFER' || st === 'APPROVED_WAITING_ACCOUNTING' || st === 'ACCOUNTING_PROCESSING' ? 'Chờ cấp tiền'
+                        : st === 'CHECKED_WAITING_APPROVAL' ? 'Chờ duyệt'
+                        : st === 'REJECTED' || st === 'REJECTED_BY_CHECKER' ? 'Từ chối'
+                        : 'Chờ kiểm tra';
+                      const stBadge =
+                        st === 'COMPLETED' || st === 'APPROVED' ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : st === 'TRANSFERRED' || st === 'TRANSFERRED_WAITING_CONFIRMATION' ? 'bg-blue-50 text-blue-700 border-blue-200'
+                        : st === 'APPROVED_WAITING_TRANSFER' || st === 'APPROVED_WAITING_ACCOUNTING' || st === 'ACCOUNTING_PROCESSING' ? 'bg-cyan-50 text-cyan-700 border-cyan-200'
+                        : st === 'CHECKED_WAITING_APPROVAL' ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                        : st === 'REJECTED' || st === 'REJECTED_BY_CHECKER' ? 'bg-rose-50 text-rose-700 border-rose-200'
+                        : 'bg-amber-50 text-amber-700 border-amber-200';
+                      return {
+                        id: `fr-${fr.id}`,
+                        raw: fr,
+                        statusUpper: st,
+                        sortTime: fr.createdAt ? new Date(fr.createdAt).getTime() : 0,
+                        code: fr.requestCode || '-',
+                        dateStr: fr.createdAt ? new Date(fr.createdAt).toLocaleDateString('vi-VN') : '-',
+                        amount: Number(fr.amount) || 0,
+                        typeLabel: fr.fundType || 'Yêu cầu cấp quỹ',
+                        isRequest: true,
+                        purpose: fr.purpose || '-',
+                        creator: fr.creatorName || '-',
+                        approverInfo: `KT: ${fr.checkerName || '-'} • Duyệt: ${fr.reviewerName || '-'}`,
+                        stLabel,
+                        stBadge,
+                      };
+                    });
+
+                  const expItems = (expenses || [])
+                    .filter((ex: any) => (Number(ex.amount) || 0) > 0 || (Number(ex.incomeAmount) || 0) > 0)
+                    .map((ex: any) => {
+                      const isIncome = (Number(ex.incomeAmount) || 0) > 0 && (Number(ex.amount) || 0) === 0;
+                      const amt = isIncome ? (Number(ex.incomeAmount) || 0) : (Number(ex.amount) || 0);
+                      const d = ex.expenseDate || ex.date || ex.createdAt;
+                      return {
+                        id: `ex-${ex.id}`,
+                        raw: ex,
+                        statusUpper: '',
+                        sortTime: d ? new Date(d).getTime() : 0,
+                        code: ex.stt ? `#${ex.stt}` : '-',
+                        dateStr: d ? new Date(d).toLocaleDateString('vi-VN') : '-',
+                        amount: amt,
+                        typeLabel: isIncome ? 'Cấp quỹ' : 'Phiếu chi',
+                        isRequest: false,
+                        purpose: [ex.content, ex.description].filter(Boolean).join(' — ') || '-',
+                        creator: ex.requester || ex.spenderName || '-',
+                        approverInfo: ex.spenderName ? `PT: ${ex.spenderName}` : '-',
+                        stLabel: isIncome ? 'Đã cấp quỹ' : 'Đã chi',
+                        stBadge: isIncome ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-slate-100 text-slate-700 border-slate-200',
+                      };
+                    });
+
+                  const list = [...reqItems, ...expItems].sort((a, b) => b.sortTime - a.sortTime);
+                  if (list.length === 0) {
+                    return (
+                      <tr>
+                        <td colSpan={9} className="px-4 py-6 text-center text-slate-400 italic">
+                          Chưa có phiếu chi hoặc yêu cầu cấp quỹ nào cho dự án này.
+                        </td>
+                      </tr>
+                    );
+                  }
+                  return list.map((item, idx) => {
+                    const canOpen = item.isRequest;
+                    return (
+                    <tr
+                      key={item.id || idx}
+                      onClick={() => canOpen && onReviewFundRequest?.(item.raw)}
+                      className={canOpen ? 'hover:bg-blue-50/60 cursor-pointer transition-colors' : 'hover:bg-slate-50/80'}
+                      title={canOpen ? 'Nhấn để xem chi tiết / xử lý phiếu cấp quỹ' : undefined}
                     >
-                      <span className="material-symbols-outlined text-[16px] leading-none">add_circle</span>
-                    </button>
-                  )}
-                  {onTransferFund && !isPersonalFiltered && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openTransferModal('DỰ ÁN');
-                      }}
-                      className="p-1 rounded-md text-amber-600 hover:text-amber-800 hover:bg-amber-50 transition-colors cursor-pointer"
-                      title="Chuyển Quỹ Dự Án sang DA khác"
-                    >
-                      <span className="material-symbols-outlined text-[16px] leading-none">swap_horiz</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-              <div className="mt-1 text-sm md:text-base font-black text-slate-900 tracking-tight">
-                {money(currentFund)} <span className="text-[10px] text-slate-400 font-normal">đ</span>
-              </div>
-            </div>
-
-            {/* THẺ 2: TỔNG CHI */}
-            <div className="flex-1 min-w-[140px] md:min-w-[170px] max-w-[240px] bg-white shadow-2xs rounded-lg overflow-hidden border border-slate-200/80 hover:border-slate-300 transition-all flex flex-col justify-between p-2.5 md:p-3">
-              <div className="flex items-center gap-1 text-[11px] font-bold text-slate-700 uppercase tracking-tight">
-                <span className="material-symbols-outlined text-[15px] text-slate-500">payments</span>
-                <span>{isPersonalFiltered ? `ĐÃ CHI (${selectedSpender})` : 'TỔNG ĐÃ CHI'}</span>
-              </div>
-              <div className="mt-1 text-sm md:text-base font-black text-slate-900 tracking-tight">
-                {money(currentChi)} <span className="text-[10px] text-slate-400 font-normal">đ</span>
-              </div>
-            </div>
-
-            {/* THẺ 3: TỒN QUỸ */}
-            <div className={`flex-1 min-w-[150px] md:min-w-[190px] max-w-[260px] bg-white shadow-2xs rounded-lg overflow-hidden border ${
-              currentTon < 0 ? 'border-red-300 bg-red-50/20' : 'border-emerald-300 bg-emerald-50/20'
-            } transition-all flex flex-col justify-between p-2.5 md:p-3`}>
-              <div className="flex items-center justify-between gap-1 text-[11px] font-bold uppercase tracking-tight">
-                <div className={`flex items-center gap-1 ${currentTon < 0 ? 'text-red-700' : 'text-emerald-700'}`}>
-                  <span className="material-symbols-outlined text-[16px]">
-                    {currentTon < 0 ? 'warning' : 'savings'}
-                  </span>
-                  <span>{isPersonalFiltered ? `TỒN QUỸ (${selectedSpender})` : 'TỒN QUỸ DỰ ÁN'}</span>
-                </div>
-                <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold ${
-                  currentTon < 0 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-800'
-                }`}>
-                  {currentTon < 0 ? 'Âm quỹ' : 'Còn dư'}
-                </span>
-              </div>
-              <div className={`mt-1 text-sm md:text-base font-black tracking-tight ${
-                currentTon < 0 ? 'text-red-600' : 'text-emerald-700'
-              }`}>
-                {money(currentTon)} <span className="text-[10px] font-normal opacity-70">đ</span>
-              </div>
-            </div>
-
-            {/* THẺ 4: TỔNG HỢP NHANH SỐ NHÂN SỰ */}
-            <div 
-              onClick={() => setViewMode('grid')}
-              className="flex-1 min-w-[150px] md:min-w-[210px] max-w-[280px] bg-slate-50 hover:bg-slate-100/80 cursor-pointer shadow-2xs rounded-lg overflow-hidden border border-slate-200 transition-all flex flex-col justify-between p-2.5 md:p-3 select-none group"
-              title="Bấm để xem bảng chi tiết từng nhân sự"
-            >
-              <div className="flex items-center justify-between gap-1 text-[11px] font-bold text-slate-700 uppercase tracking-tight">
-                <div className="flex items-center gap-1">
-                  <span className="material-symbols-outlined text-[16px] text-slate-500">group</span>
-                  <span>THEO NHÂN SỰ</span>
-                </div>
-                <span className="material-symbols-outlined text-[16px] text-slate-400 group-hover:translate-x-0.5 transition-transform">table_rows</span>
-              </div>
-              <div className="mt-1 flex items-center justify-between text-xs text-slate-700 font-semibold">
-                <span>{spenderNames.length} nhân sự / đối tượng</span>
-                <span className="text-[11px] text-primary font-bold underline">Mở bảng &gt;</span>
-              </div>
-            </div>
-
+                      <td className="px-3 py-2 text-center text-slate-400">{idx + 1}</td>
+                      <td className="px-3 py-2 font-mono font-semibold text-slate-700">{item.code}</td>
+                      <td className="px-3 py-2 text-slate-600">{item.dateStr}</td>
+                      <td className="px-3 py-2 text-right font-bold text-slate-900">{item.amount.toLocaleString('vi-VN')} đ</td>
+                      <td className="px-3 py-2">
+                        <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold ${item.isRequest ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-700'}`}>
+                          {item.typeLabel}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2 text-slate-800">{item.purpose}</td>
+                      <td className="px-3 py-2 text-slate-700">{item.creator}</td>
+                      <td className="px-3 py-2 text-[11px] text-slate-600">{item.approverInfo}</td>
+                      <td className="px-3 py-2 text-center">
+                        <span className={`inline-block px-2 py-0.5 rounded border text-[10px] font-bold ${item.stBadge}`}>
+                          {item.stLabel}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                  });
+                })()}
+              </tbody>
+            </table>
           </div>
         </div>
       )}

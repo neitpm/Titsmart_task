@@ -444,6 +444,7 @@ export const api = {
         if (companyId) {
           query = query.eq('company_id', companyId);
         }
+        query = query.order('created_at', { ascending: false }).limit(200);
         const { data, error } = await query;
         if (error) throw error;
         const list = mapArray(data || []).map(parseProjectMetadata);
@@ -476,6 +477,9 @@ export const api = {
       const longitude = data.longitude !== undefined && !isNaN(data.longitude) ? Number(data.longitude) : undefined;
       const radiusMeters = data.radiusMeters !== undefined && !isNaN(data.radiusMeters) ? Number(data.radiusMeters) : 500;
       const payload = toSnakeCase(data);
+      if (!payload.company_id) {
+        payload.company_id = (window as any).__titsmart_current_user?.companyId || '00000000-0000-0000-0000-000000000001';
+      }
       delete payload.members;
       delete payload.member_ids;
       delete payload.category;
@@ -519,6 +523,9 @@ export const api = {
       const longitude = data.longitude !== undefined && !isNaN(data.longitude) ? Number(data.longitude) : undefined;
       const radiusMeters = data.radiusMeters !== undefined && !isNaN(data.radiusMeters) ? Number(data.radiusMeters) : undefined;
       const payload = toSnakeCase(data);
+      if (!payload.company_id) {
+        payload.company_id = (window as any).__titsmart_current_user?.companyId || '00000000-0000-0000-0000-000000000001';
+      }
       delete payload.members;
       delete payload.member_ids;
       delete payload.category;
@@ -761,6 +768,9 @@ export const api = {
     },
     create: async (data: any) => {
       const payload = toSnakeCase(data);
+      if (!payload.company_id) {
+        payload.company_id = (window as any).__titsmart_current_user?.companyId || '00000000-0000-0000-0000-000000000001';
+      }
       if (payload.parent_id === '') payload.parent_id = null;
       if (payload.assigned_engineer_id === '') payload.assigned_engineer_id = null;
       if (payload.assigner_id === '') payload.assigner_id = null;
@@ -904,6 +914,9 @@ export const api = {
     createBatch: async (dataArray: any[]) => {
       const payloads = dataArray.map(data => {
         const payload = toSnakeCase(data);
+      if (!payload.company_id) {
+        payload.company_id = (window as any).__titsmart_current_user?.companyId || '00000000-0000-0000-0000-000000000001';
+      }
         if (payload.parent_id === '') payload.parent_id = null;
         if (payload.assigned_engineer_id === '') payload.assigned_engineer_id = null;
         if (payload.assigner_id === '') payload.assigner_id = null;
@@ -973,6 +986,9 @@ export const api = {
     },
     update: async (id: string, data: any) => {
       const payload = toSnakeCase(data);
+      if (!payload.company_id) {
+        payload.company_id = (window as any).__titsmart_current_user?.companyId || '00000000-0000-0000-0000-000000000001';
+      }
       if (payload.parent_id === '') payload.parent_id = null;
       if (payload.assigned_engineer_id === '') payload.assigned_engineer_id = null;
       if (payload.assigner_id === '') payload.assigner_id = null;
@@ -1205,6 +1221,9 @@ export const api = {
     },
     createTransaction: async (data: any) => {
       const payload = toSnakeCase(data);
+      if (!payload.company_id) {
+        payload.company_id = (window as any).__titsmart_current_user?.companyId || '00000000-0000-0000-0000-000000000001';
+      }
       if (!payload.id) payload.id = uuidv4();
       
       // material_id in Postgres is UUID. If it's a local temp ID (mat-1789...), strip it
@@ -1354,6 +1373,9 @@ export const api = {
     },
     updateTransaction: async (id: string, data: any) => {
       const payload = toSnakeCase(data);
+      if (!payload.company_id) {
+        payload.company_id = (window as any).__titsmart_current_user?.companyId || '00000000-0000-0000-0000-000000000001';
+      }
       if (data.isAsset !== undefined || data.receiverId !== undefined || data.custodyStatus !== undefined || data.returnDate !== undefined) {
         // preserve or update notes
         const existingNotes = data.notes || '';
@@ -1396,6 +1418,9 @@ export const api = {
     },
     create: async (data: any) => {
       const payload = toSnakeCase(data);
+      if (!payload.company_id) {
+        payload.company_id = (window as any).__titsmart_current_user?.companyId || '00000000-0000-0000-0000-000000000001';
+      }
       if (payload.id && String(payload.id).startsWith('mat-')) {
         delete payload.id;
       }
@@ -1455,6 +1480,9 @@ export const api = {
       ];
       const payloads = dataArray.map(data => {
         const payload = toSnakeCase(data);
+      if (!payload.company_id) {
+        payload.company_id = (window as any).__titsmart_current_user?.companyId || '00000000-0000-0000-0000-000000000001';
+      }
         if (payload.id && String(payload.id).startsWith('mat-')) {
           delete payload.id;
         }
@@ -1490,6 +1518,9 @@ export const api = {
     },
     update: async (id: string, data: any) => {
       const payload = toSnakeCase(data);
+      if (!payload.company_id) {
+        payload.company_id = (window as any).__titsmart_current_user?.companyId || '00000000-0000-0000-0000-000000000001';
+      }
       if (Object.keys(payload).length === 0) return { id };
 
       const allowedKeys = [
@@ -1591,6 +1622,9 @@ export const api = {
     },
     create: async (data: any) => {
       const payload = toSnakeCase(data);
+      if (!payload.company_id) {
+        payload.company_id = (window as any).__titsmart_current_user?.companyId || '00000000-0000-0000-0000-000000000001';
+      }
       const companyId = getCurrentCompanyId();
       if (companyId && !payload.company_id) {
         payload.company_id = companyId;
@@ -1639,6 +1673,9 @@ export const api = {
     },
     update: async (id: string, data: any) => {
       const payload = toSnakeCase(data);
+      if (!payload.company_id) {
+        payload.company_id = (window as any).__titsmart_current_user?.companyId || '00000000-0000-0000-0000-000000000001';
+      }
       if (payload.is_locked !== undefined) {
         payload.is_active = !payload.is_locked;
         delete payload.is_locked;
@@ -1955,6 +1992,9 @@ export const api = {
     },
     createMaterialPlan: async (data: any) => {
       const payload = toSnakeCase(data);
+      if (!payload.company_id) {
+        payload.company_id = (window as any).__titsmart_current_user?.companyId || '00000000-0000-0000-0000-000000000001';
+      }
       const { data: result, error } = await supabase.from('material_plans').insert(payload).select().single();
       if (error) {
         if (error.code === 'PGRST204' || String(error.code).includes('400') || String(error.message).includes('column') || String(error.message).includes('updated_at') || String(error.message).includes('updated_by')) {
@@ -1991,6 +2031,9 @@ export const api = {
     },
     updateMaterialPlan: async (id: string, data: any) => {
       const payload = toSnakeCase(data);
+      if (!payload.company_id) {
+        payload.company_id = (window as any).__titsmart_current_user?.companyId || '00000000-0000-0000-0000-000000000001';
+      }
       if (Object.keys(payload).length === 0) return { id, ...data };
 
       const allowedKeys = ['parent_id', 'project_code', 'stt', 'job_content', 'unit', 'contract_volume', 'tech_spec_model', 'tech_spec_origin', 'tech_spec_status', 'ordered_volume', 'ordered_status', 'expected_date', 'issue_content', 'issue_status', 'doc_co', 'doc_cq', 'doc_fire_inspection', 'dispatch_to_site', 'supply_scope', 'notes', 'updated_by', 'updated_at'];
@@ -2042,6 +2085,9 @@ export const api = {
     },
     createPurchasing: async (data: any) => {
       const payload = toSnakeCase(data);
+      if (!payload.company_id) {
+        payload.company_id = (window as any).__titsmart_current_user?.companyId || '00000000-0000-0000-0000-000000000001';
+      }
       const { data: result, error } = await supabase.from('purchasing_plans').insert(payload).select().single();
       if (error) {
         if (error.code === 'PGRST204' || String(error.code).includes('400') || String(error.message).includes('column')) {
@@ -2080,6 +2126,9 @@ export const api = {
     },
     updatePurchasing: async (id: string, data: any) => {
       const payload = toSnakeCase(data);
+      if (!payload.company_id) {
+        payload.company_id = (window as any).__titsmart_current_user?.companyId || '00000000-0000-0000-0000-000000000001';
+      }
       if (Object.keys(payload).length === 0) return { id };
       const { data: result, error } = await supabase.from('purchasing_plans').update(payload).eq('id', id).select().single();
       if (error) {
@@ -2143,6 +2192,9 @@ export const api = {
     },
     createExpense: async (data: any) => {
       const payload = toSnakeCase(data);
+      if (!payload.company_id) {
+        payload.company_id = (window as any).__titsmart_current_user?.companyId || '00000000-0000-0000-0000-000000000001';
+      }
 
       // Chống nạp trùng cấp quỹ ở tầng database: Nếu có fund_request_id, kiểm tra xem đã tồn tại chưa
       if (payload.fund_request_id || (payload.notes && payload.notes.includes('[FUND_ID:'))) {
@@ -2252,6 +2304,9 @@ export const api = {
       }
 
       const payload = toSnakeCase(data);
+      if (!payload.company_id) {
+        payload.company_id = (window as any).__titsmart_current_user?.companyId || '00000000-0000-0000-0000-000000000001';
+      }
       delete payload.id;
       delete payload.auto_balance;
       delete payload.auto_balance_fund;
@@ -2299,6 +2354,9 @@ export const api = {
     },
     createLaborPayroll: async (data: any) => {
       const payload = toSnakeCase(data);
+      if (!payload.company_id) {
+        payload.company_id = (window as any).__titsmart_current_user?.companyId || '00000000-0000-0000-0000-000000000001';
+      }
       const { data: result, error } = await supabase.from('labor_payrolls').insert(payload).select().single();
       if (error) {
         if (error.code === 'PGRST204' || String(error.code).includes('400') || String(error.message).includes('column')) {
@@ -2314,6 +2372,9 @@ export const api = {
     },
     updateLaborPayroll: async (id: string, data: any) => {
       const payload = toSnakeCase(data);
+      if (!payload.company_id) {
+        payload.company_id = (window as any).__titsmart_current_user?.companyId || '00000000-0000-0000-0000-000000000001';
+      }
       delete payload.id;
       delete payload.auto_balance;
       delete payload.auto_balance_fund;
@@ -2348,6 +2409,7 @@ export const api = {
         if (companyId) {
           query = query.eq('company_id', companyId);
         }
+        query = query.order('created_at', { ascending: false }).limit(200);
         const { data, error } = await query;
         if (error) return [];
         
@@ -2887,6 +2949,7 @@ export const api = {
         if (companyId) {
           query = query.eq('company_id', companyId);
         }
+        query = query.order('created_at', { ascending: false }).limit(200);
         const { data, error } = await query;
         if (!error && data) return mapArray(data).map(parseNotificationMeta);
         if (error) {
@@ -4003,8 +4066,47 @@ export const api = {
       }
 
       if (rpcErr) {
-        console.error('[create_fund_request RPC Error]:', rpcErr);
-        throw new Error(rpcErr.message || 'Lỗi khi tạo yêu cầu cấp quỹ trên máy chủ.');
+        console.warn('[create_fund_request RPC Error, falling back to activity_logs insert]:', rpcErr.message);
+        const id = uuidv4();
+        const nowIso = new Date().toISOString();
+        const payloadObj = {
+          id,
+          code: `CQ-${Date.now().toString().slice(-6)}`,
+          projectCode: input.projectCode,
+          projectName: input.projectName || input.projectCode,
+          amount: Number(input.amount) || 0,
+          type: input.type || 'Tạm ứng',
+          purpose: input.purpose,
+          reason: input.purpose,
+          neededDate: input.neededDate,
+          creatorId: input.creatorId || '',
+          creatorName: input.creatorName,
+          creatorTitle: input.creatorTitle || '',
+          checkerId: input.checkerId || '',
+          checkerName: input.checkerName || '',
+          checkerTitle: input.checkerTitle || '',
+          reviewerId: input.reviewerId,
+          reviewerName: input.reviewerName,
+          reviewerTitle: input.reviewerTitle || '',
+          accountantId: input.accountantId || '',
+          accountantName: input.accountantName || '',
+          note: input.note || '',
+          status: input.status || (input.checkerId ? 'PENDING_CHECK' : 'CHECKED_WAITING_APPROVAL'),
+          createdAt: nowIso,
+          history: input.history || [{ action: 'Tạo yêu cầu cấp quỹ', actorName: input.creatorName, timestamp: nowIso }],
+        };
+        const { error: insErr } = await supabase.from('activity_logs').insert({
+          id,
+          icon: 'FUND_REQUEST',
+          action: JSON.stringify(payloadObj),
+          user_name: input.creatorName,
+          project_name: input.projectName || input.projectCode,
+          timestamp: nowIso,
+        });
+        if (insErr) {
+          throw new Error(insErr.message || rpcErr.message || 'Lỗi khi tạo yêu cầu cấp quỹ trên máy chủ.');
+        }
+        return payloadObj;
       }
 
       throw new Error('Không nhận được phản hồi từ máy chủ khi tạo yêu cầu cấp quỹ.');
@@ -4446,6 +4548,7 @@ export const api = {
         if (companyId) {
           query = query.eq('company_id', companyId);
         }
+        query = query.order('created_at', { ascending: false }).limit(200);
         const { data, error } = await query;
         if (error) {
           console.warn('[DirectMessages] Table public.direct_messages query info:', error.message);

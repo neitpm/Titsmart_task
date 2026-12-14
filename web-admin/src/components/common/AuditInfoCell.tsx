@@ -1030,7 +1030,27 @@ export const AuditInfoCell: React.FC<{
                                             Mới
                                           </span>
                                         )}
-                                        {renderActionText(log.action, log.timestamp)}
+                                        {(() => {
+                                          const raw = String(log.action || '').trim();
+                                          if (raw.startsWith('{')) {
+                                            try {
+                                              const p = JSON.parse(raw);
+                                              if (p?.code) {
+                                                return renderActionText(
+                                                  `Yêu cầu mua hàng [${p.code}]${p.status ? ` (${p.status})` : ''}${p.reason ? `: ${p.reason}` : ''}`,
+                                                  log.timestamp
+                                                );
+                                              }
+                                              if (p?.amount !== undefined) {
+                                                return renderActionText(
+                                                  `Yêu cầu cấp quỹ (${Number(p.amount || 0).toLocaleString('vi-VN')} đ)${p.reason ? `: ${p.reason}` : ''}`,
+                                                  log.timestamp
+                                                );
+                                              }
+                                            } catch {}
+                                          }
+                                          return renderActionText(log.action, log.timestamp);
+                                        })()}
                                       </div>
                                     </div>
                                   </td>
