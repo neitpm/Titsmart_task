@@ -1245,7 +1245,8 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
         const now = Date.now();
         const hasCriticalData = (get().materialPlans.length > 0 || get().purchasingPlans.length > 0);
         const lastFetch = (window as any).__lastAccountingFetchAt || 0;
-        if (hasCriticalData && (!force || now - lastFetch < 180000)) {
+        const hasRecentMutation = now - (get().lastMutationTime || 0) < 10000;
+        if (hasCriticalData && !hasRecentMutation && (!force || now - lastFetch < 180000)) {
           return;
         }
         (window as any).__lastAccountingFetchAt = now;
@@ -3077,6 +3078,7 @@ export function setupRealtimeSync() {
         if (payload.table === 'notifications') {
           store.fetchNotifications();
           window.dispatchEvent(new CustomEvent('titsmart_fund_requests_updated'));
+          window.dispatchEvent(new CustomEvent('titsmart-fund-requests-updated'));
         }
       }, 2500);
       return;

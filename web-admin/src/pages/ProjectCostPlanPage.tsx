@@ -1637,11 +1637,11 @@ export const ProjectCostPlanPage: React.FC = () => {
           });
           cachedFundRequests = merged;
           setFundRequests(merged);
-          localStorage.setItem('titsmart_fund_requests', JSON.stringify(merged));
+          try { localStorage.setItem('titsmart_fund_requests', JSON.stringify(merged.slice(0, 30).map((fr: any) => (fr?.transferDocUrl && String(fr.transferDocUrl).startsWith('data:') ? { ...fr, transferDocUrl: '' } : fr)))); } catch {}
         } else {
           cachedFundRequests = data;
           setFundRequests(data);
-          localStorage.setItem('titsmart_fund_requests', JSON.stringify(data));
+          try { localStorage.setItem('titsmart_fund_requests', JSON.stringify(data.slice(0, 30).map((fr: any) => (fr?.transferDocUrl && String(fr.transferDocUrl).startsWith('data:') ? { ...fr, transferDocUrl: '' } : fr)))); } catch {}
         }
       }
     } catch (e) {
@@ -1733,7 +1733,13 @@ export const ProjectCostPlanPage: React.FC = () => {
 
   useEffect(() => {
     try {
-      localStorage.setItem('titsmart_fund_requests', JSON.stringify(fundRequests));
+      const compact = (fundRequests || []).slice(0, 30).map((fr: any) => {
+        if (fr?.transferDocUrl && String(fr.transferDocUrl).startsWith('data:')) {
+          return { ...fr, transferDocUrl: '' };
+        }
+        return fr;
+      });
+      localStorage.setItem('titsmart_fund_requests', JSON.stringify(compact));
     } catch {}
   }, [fundRequests]);
 

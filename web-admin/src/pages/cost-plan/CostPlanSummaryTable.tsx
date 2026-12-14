@@ -48,6 +48,8 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
   const [fundDateInput, setFundDateInput] = useState(new Date().toISOString().split('T')[0]);
   const [showPersonalModal, setShowPersonalModal] = useState(false);
   const [internalViewMode, setInternalViewMode] = useState<'cards' | 'grid'>('grid'); // 'grid': Bảng dashboard nhân sự; 'cards': Danh sách phiếu chi
+  const [fundSearch, setFundSearch] = useState('');
+  const [fundStatusFilter, setFundStatusFilter] = useState('ALL');
   const viewMode = controlledViewMode ?? internalViewMode;
   const setViewMode = (mode: 'cards' | 'grid') => {
     if (onViewModeChange) onViewModeChange(mode);
@@ -264,6 +266,46 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
       {/* 2. DANH SÁCH PHIẾU CHI */}
       {viewMode === 'cards' && (
         <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-2xs">
+          <div className="px-3 py-2 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-bold text-[#002060] flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-[15px]">receipt_long</span>
+              <span>Danh sách phiếu chi</span>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <select
+                value={fundStatusFilter}
+                onChange={(e) => setFundStatusFilter(e.target.value)}
+                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#002060] cursor-pointer"
+              >
+                <option value="ALL">Tất cả trạng thái</option>
+                <option value="Chờ kiểm tra">Chờ kiểm tra</option>
+                <option value="Chờ duyệt">Chờ duyệt</option>
+                <option value="Chờ cấp tiền">Chờ cấp tiền</option>
+                <option value="Đã chuyển khoản">Đã chuyển khoản</option>
+                <option value="Đã hoàn tất">Đã hoàn tất</option>
+                <option value="Từ chối">Từ chối</option>
+                <option value="Đã chi">Đã chi</option>
+              </select>
+              <div className="relative">
+                <span className="material-symbols-outlined text-[14px] text-slate-400 absolute left-2 top-1/2 -translate-y-1/2">search</span>
+                <input
+                  type="text"
+                  value={fundSearch}
+                  onChange={(e) => setFundSearch(e.target.value)}
+                  placeholder="Tìm mã, nội dung, người gửi..."
+                  className="pl-7 pr-2.5 py-1 w-48 rounded-lg border border-slate-200 bg-white text-[11px] text-slate-700 focus:outline-none focus:border-[#002060]"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new CustomEvent('titsmart-fund-requests-updated'))}
+                className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 inline-flex items-center gap-1 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[14px]">refresh</span>
+                <span>Làm mới</span>
+              </button>
+            </div>
+          </div>
           <div className="overflow-x-auto max-h-[260px] custom-scrollbar">
             <table className="w-full text-xs text-left border-collapse">
               <thead className="bg-slate-50 text-[11px] font-bold text-slate-600 border-b border-slate-200 sticky top-0 z-10">
@@ -341,7 +383,17 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                       };
                     });
 
-                  const list = [...reqItems, ...expItems].sort((a, b) => b.sortTime - a.sortTime);
+                  const q = fundSearch.trim().toLowerCase();
+                  const list = [...reqItems, ...expItems]
+                    .filter((item) => {
+                      if (fundStatusFilter !== 'ALL' && item.stLabel !== fundStatusFilter) return false;
+                      if (q) {
+                        const hay = `${item.code} ${item.purpose} ${item.creator} ${item.approverInfo}`.toLowerCase();
+                        if (!hay.includes(q)) return false;
+                      }
+                      return true;
+                    })
+                    .sort((a, b) => b.sortTime - a.sortTime);
                   if (list.length === 0) {
                     return (
                       <tr>

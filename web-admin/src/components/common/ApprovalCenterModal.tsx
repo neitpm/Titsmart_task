@@ -95,6 +95,8 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
   const [fundTransferAmount, setFundTransferAmount] = useState('');
   const [fundTransferDate, setFundTransferDate] = useState(new Date().toISOString().split('T')[0]);
   const [fundTransferDocUrl, setFundTransferDocUrl] = useState('');
+  const [fundTransferDocs, setFundTransferDocs] = useState<{ name: string; url: string }[]>([]);
+  const [previewUncDoc, setPreviewUncDoc] = useState<{ name: string; url: string } | null>(null);
   const [fundUploadingUnc, setFundUploadingUnc] = useState(false);
   const [fundAccountantId, setFundAccountantId] = useState('');
   const [fundUsers, setFundUsers] = useState<any[]>([]);
@@ -131,13 +133,14 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
     const st = String(fr.status || 'PENDING_CHECK').toUpperCase();
     const perms = user?.permissions || [];
     const isHighest = user?.role === 'ADMIN' || user?.role === 'DIRECTOR' || (perms.includes('APPROVE_FUND_REQUEST' as any) && perms.includes('DELETE_PROJECTS' as any));
-    const isCheck = (st === 'PENDING_CHECK' || st === 'PENDING') && (fr.checkerId === user?.id || perms.includes('CHECK_FUND_REQUEST' as any) || isHighest);
-    const isApprove = st === 'CHECKED_WAITING_APPROVAL' && (fr.approverId === user?.id || perms.includes('APPROVE_FUND_REQUEST' as any) || isHighest);
-    const isTransfer = (st === 'APPROVED_WAITING_TRANSFER' || st === 'APPROVED_WAITING_ACCOUNTING' || st === 'ACCOUNTING_PROCESSING') && (fr.accountantId === user?.id || perms.includes('PROCESS_FUND_TRANSFER' as any) || isHighest);
+    const isCheck = (st === 'PENDING_CHECK' || st === 'PENDING') && (fr.checkerId ? (fr.checkerId === user?.id || isHighest) : isHighest);
+    const isApprove = st === 'CHECKED_WAITING_APPROVAL' && (fr.approverId ? (fr.approverId === user?.id || isHighest) : (perms.includes('APPROVE_FUND_REQUEST' as any) || isHighest));
+    const isTransfer = (st === 'APPROVED_WAITING_TRANSFER' || st === 'APPROVED_WAITING_ACCOUNTING' || st === 'ACCOUNTING_PROCESSING') && (fr.accountantId ? (fr.accountantId === user?.id || isHighest) : (perms.includes('PROCESS_FUND_TRANSFER' as any) || isHighest));
+    const isConfirmReceipt = (st === 'TRANSFERRED_WAITING_CONFIRMATION' || st === 'TRANSFERRED') && (fr.creatorId === user?.id || fr.requesterId === user?.id || (fr.creatorName && (fr.creatorName === user?.name || fr.creatorName === user?.username)) || (fr.requesterName && (fr.requesterName === user?.name || fr.requesterName === user?.username)) || isHighest);
     const statusLabel =
       st === 'CHECKED_WAITING_APPROVAL' ? 'Chờ duyệt'
       : (st === 'APPROVED_WAITING_TRANSFER' || st === 'APPROVED_WAITING_ACCOUNTING' || st === 'ACCOUNTING_PROCESSING') ? 'Chờ chuyển khoản'
-      : (st === 'TRANSFERRED' || st === 'TRANSFERRED_WAITING_CONFIRMATION') ? 'Đã chuyển khoản'
+      : (st === 'TRANSFERRED' || st === 'TRANSFERRED_WAITING_CONFIRMATION') ? (isConfirmReceipt ? 'Chờ xác nhận nhận tiền' : 'Đã chuyển khoản')
       : (st === 'COMPLETED' || st === 'APPROVED') ? 'Đã hoàn tất'
       : (st === 'REJECTED' || st === 'REJECTED_BY_CHECKER') ? 'Từ chối'
       : 'Chờ kiểm tra';
@@ -148,6 +151,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
     setFundTransferAmount(String(fr.amount || ''));
     setFundTransferDate(new Date().toISOString().split('T')[0]);
     setFundTransferDocUrl('');
+    setFundTransferDocs([]);
     if (st === 'CHECKED_WAITING_APPROVAL') {
       api.engineers
         .getAll()
@@ -165,8 +169,8 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       title: `${(Number(fr.amount) || 0).toLocaleString('vi-VN')} đ — ${fr.purpose || ''}`,
       createdAt: fr.createdAt || '',
       statusLabel,
-      isPending: isCheck || isApprove || isTransfer,
-      canAct: isCheck || isApprove || isTransfer,
+      isPending: isCheck || isApprove || isTransfer || isConfirmReceipt,
+      canAct: isCheck || isApprove || isTransfer || isConfirmReceipt,
     } as any);
   };
 
@@ -175,6 +179,14 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       openFundRequestModal(initialFundRequest);
     }
   }, [isOpen, initialFundRequest]);
+
+  useEffect(() => {
+    const handler = () => {
+      void loadAll();
+    };
+    window.addEventListener('titsmart-fund-requests-updated', handler);
+    return () => window.removeEventListener('titsmart-fund-requests-updated', handler);
+  }, []);
 
   useEffect(() => {
     const handler = (e: any) => {
@@ -341,10 +353,11 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
     // 4. Yêu cầu cấp quỹ
     fundRequests.forEach((fr) => {
       const st = String(fr.status || '');
-      const isCheck = (st === 'PENDING_CHECK' || st === 'PENDING') && (fr.checkerId === user.id || perms.includes('CHECK_FUND_REQUEST' as any) || isHighest);
-      const isApprove = st === 'CHECKED_WAITING_APPROVAL' && (fr.approverId === user.id || perms.includes('APPROVE_FUND_REQUEST' as any) || isHighest);
-      const isTransfer = (st === 'APPROVED_WAITING_TRANSFER' || st === 'APPROVED_WAITING_ACCOUNTING' || st === 'ACCOUNTING_PROCESSING') && (fr.accountantId === user.id || perms.includes('PROCESS_FUND_TRANSFER' as any) || isHighest);
-      const isPending = isCheck || isApprove || isTransfer;
+      const isCheck = (st === 'PENDING_CHECK' || st === 'PENDING') && (fr.checkerId ? (fr.checkerId === user.id || isHighest) : isHighest);
+      const isApprove = st === 'CHECKED_WAITING_APPROVAL' && (fr.approverId ? (fr.approverId === user.id || isHighest) : (perms.includes('APPROVE_FUND_REQUEST' as any) || isHighest));
+      const isTransfer = (st === 'APPROVED_WAITING_TRANSFER' || st === 'APPROVED_WAITING_ACCOUNTING' || st === 'ACCOUNTING_PROCESSING') && (fr.accountantId ? (fr.accountantId === user.id || isHighest) : (perms.includes('PROCESS_FUND_TRANSFER' as any) || isHighest));
+      const isConfirmReceipt = (st === 'TRANSFERRED_WAITING_CONFIRMATION' || st === 'TRANSFERRED') && (fr.creatorId === user.id || fr.requesterId === user.id || (fr.creatorName && (fr.creatorName === user.name || fr.creatorName === user.username)) || (fr.requesterName && (fr.requesterName === user.name || fr.requesterName === user.username)) || isHighest);
+      const isPending = isCheck || isApprove || isTransfer || isConfirmReceipt;
       const isDone = (st === 'COMPLETED' || st === 'TRANSFERRED' || st === 'TRANSFERRED_WAITING_CONFIRMATION' || st === 'REJECTED' || st === 'REJECTED_BY_CHECKER') &&
         (fr.checkerId === user.id || fr.approverId === user.id || fr.accountantId === user.id || perms.includes('CHECK_FUND_REQUEST' as any) || perms.includes('APPROVE_FUND_REQUEST' as any) || perms.includes('PROCESS_FUND_TRANSFER' as any) || isHighest);
       if (!isPending && !isDone) return;
@@ -359,7 +372,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
         project: projDisplayName,
         requester: fr.requesterName || fr.creatorName || '-',
         createdAt: fr.createdAt || fr.neededDate || '',
-        statusLabel: isCheck ? 'Chờ kiểm tra' : isApprove ? 'Chờ duyệt' : isTransfer ? 'Chờ chuyển khoản' : st === 'REJECTED' ? 'Từ chối' : 'Đã hoàn tất',
+        statusLabel: isCheck ? 'Chờ kiểm tra' : isApprove ? 'Chờ duyệt' : isTransfer ? 'Chờ chuyển khoản' : isConfirmReceipt ? 'Chờ xác nhận nhận tiền' : st === 'REJECTED' ? 'Từ chối' : 'Đã hoàn tất',
         isPending,
         raw: fr,
       });
@@ -572,6 +585,41 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
           await notifyUser(creatorId, 'Kế toán đã chuyển khoản cấp quỹ', `${actorName} đã chuyển khoản ${amtStr} (${projLabel}). Vui lòng xác nhận đã nhận tiền.`);
         } else if (nextStatus === 'COMPLETED') {
           await notifyUser(creatorId, 'Đã cấp tiền yêu cầu cấp quỹ', `${actorName} đã xác nhận chuyển khoản/cấp tiền ${amtStr} (${projLabel}).`);
+          try {
+            const store = useRealtimeStore.getState();
+            const alreadyHas = (store.expenses || []).some((e: any) => String(e.notes || '').includes(`[FUND_ID:${fr.id}]`));
+            if (!alreadyHas) {
+              const targetAmt = Number(fr.transferAmount || fr.amount || 0);
+              const spender = fr.creatorName || fr.requesterName || actorName;
+              const addExp = (store as any).addExpense;
+              if (addExp) {
+                const projObj = (projects || []).find(
+                  (p: any) => p.code === fr.projectCode || p.id === fr.projectCode || p.name === fr.projectName || p.name === fr.project
+                );
+                const resolvedProjectCode = projObj?.code || fr.projectCode || fr.project || '';
+                console.log('[FundComplete] addExpense:', { resolvedProjectCode, targetAmt, spender, frId: fr.id });
+                await addExp({
+                  projectCode: resolvedProjectCode,
+                  date: new Date().toISOString().split('T')[0],
+                  expenseDate: new Date().toISOString().split('T')[0],
+                  content: 'Cấp quỹ',
+                  description: `Cấp quỹ theo yêu cầu: ${fr.purpose || ''}`.trim(),
+                  unit: 'đợt',
+                  quantity: 1,
+                  unitPrice: 0,
+                  amount: 0,
+                  taxAmount: 0,
+                  totalAmount: 0,
+                  incomeAmount: targetAmt,
+                  spenderName: spender,
+                  notes: `[FUND_ID:${fr.id}] Xác nhận đã nhận tiền bởi ${actorName}`,
+                  updatedBy: actorName,
+                });
+              }
+            }
+            useRealtimeStore.setState({ lastMutationTime: Date.now() });
+            void store.fetchAccounting(true);
+          } catch {}
         }
       } else if (item.category === 'PAYMENT') {
         const py = item.raw;
@@ -730,37 +778,85 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                   </div>
                   <div>
                     <label className="block text-slate-700 font-bold mb-1">Đính kèm Ủy nhiệm chi (UNC)</label>
-                    <div className="flex items-center gap-2">
+                    <div className="space-y-1.5">
                       <label className="px-2.5 py-1.5 rounded border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer inline-flex items-center gap-1">
                         <span className="material-symbols-outlined text-[15px]">upload_file</span>
-                        <span>{fundUploadingUnc ? 'Đang tải lên...' : 'Chọn ảnh / PDF UNC'}</span>
+                        <span>{fundUploadingUnc ? 'Đang tải lên...' : 'Chọn ảnh / PDF UNC (nhiều file)'}</span>
                         <input
                           type="file"
+                          multiple
                           accept="image/*,.pdf"
                           className="hidden"
                           disabled={fundUploadingUnc}
                           onChange={async (e) => {
-                            const file = e.target.files?.[0];
-                            if (!file) return;
+                            const files = Array.from(e.target.files || []);
+                            if (files.length === 0) return;
                             setFundUploadingUnc(true);
                             try {
-                              const ext = file.name.split('.').pop() || 'png';
-                              const path = `unc/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
-                              const { error } = await supabase.storage.from('task-attachments').upload(path, file);
-                              if (!error) {
-                                const { data: pub } = supabase.storage.from('task-attachments').getPublicUrl(path);
-                                if (pub?.publicUrl) setFundTransferDocUrl(pub.publicUrl);
+                              const added: { name: string; url: string }[] = [];
+                              for (const file of files) {
+                                const ext = file.name.split('.').pop() || 'png';
+                                const path = `unc/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
+                                let uploadedUrl = '';
+                                for (const bucket of ['task-attachments', 'documents', 'avatars']) {
+                                  const { error } = await supabase.storage.from(bucket).upload(path, file);
+                                  if (!error) {
+                                    const { data: pub } = supabase.storage.from(bucket).getPublicUrl(path);
+                                    if (pub?.publicUrl) {
+                                      uploadedUrl = pub.publicUrl;
+                                      break;
+                                    }
+                                  }
+                                }
+                                if (!uploadedUrl) {
+                                  uploadedUrl = await new Promise<string>((resolve) => {
+                                    const reader = new FileReader();
+                                    reader.onload = () => resolve(String(reader.result || ''));
+                                    reader.onerror = () => resolve('');
+                                    reader.readAsDataURL(file);
+                                  });
+                                }
+                                if (uploadedUrl) added.push({ name: file.name, url: uploadedUrl });
+                              }
+                              if (added.length > 0) {
+                                const next = [...fundTransferDocs, ...added];
+                                setFundTransferDocs(next);
+                                setFundTransferDocUrl(next.map((d) => d.url).join(','));
+                                if (fundFormError) setFundFormError('');
                               }
                             } catch {} finally {
                               setFundUploadingUnc(false);
+                              e.target.value = '';
                             }
                           }}
                         />
                       </label>
-                      {fundTransferDocUrl && (
-                        <a href={fundTransferDocUrl} target="_blank" rel="noreferrer" className="text-[11px] text-emerald-700 font-semibold underline truncate max-w-[180px]">
-                          Đã tải UNC
-                        </a>
+                      {fundTransferDocs.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {fundTransferDocs.map((doc, idx) => (
+                            <div key={idx} className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-700 font-semibold">
+                              <button
+                                type="button"
+                                onClick={() => setPreviewUncDoc(doc)}
+                                className="hover:underline truncate max-w-[160px] cursor-pointer"
+                                title="Nhấn để xem file"
+                              >
+                                {doc.name}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const next = fundTransferDocs.filter((_, i) => i !== idx);
+                                  setFundTransferDocs(next);
+                                  setFundTransferDocUrl(next.map((d) => d.url).join(','));
+                                }}
+                                className="text-emerald-600 hover:text-rose-600 cursor-pointer"
+                              >
+                                ×
+                              </button>
+                            </div>
+                          ))}
+                        </div>
                       )}
                     </div>
                   </div>
@@ -831,6 +927,10 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                           setFundFormError('Vui lòng chọn Kế toán xử lý chuyển khoản trước khi phê duyệt.');
                           return;
                         }
+                        if (detailFundItem.statusLabel === 'Chờ chuyển khoản' && !fundTransferDocUrl) {
+                          setFundFormError('Vui lòng tải lên chứng từ Ủy nhiệm chi (UNC) / Bill chuyển tiền.');
+                          return;
+                        }
                         await handleAction(detailFundItem, true);
                       }
                       setDetailFundItem(null);
@@ -855,6 +955,8 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                       ? 'Xác nhận kiểm tra'
                       : detailFundItem.statusLabel === 'Chờ chuyển khoản'
                       ? 'Xác nhận cấp tiền (CK)'
+                      : detailFundItem.statusLabel === 'Chờ xác nhận nhận tiền'
+                      ? 'Xác nhận đã nhận tiền'
                       : 'Xác nhận duyệt'}
                   </button>
                   <button
@@ -1140,6 +1242,8 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                                       ? 'Xác nhận kiểm tra'
                                       : item.statusLabel === 'Chờ chuyển khoản'
                                       ? 'Xác nhận CK'
+                                      : item.statusLabel === 'Chờ xác nhận nhận tiền'
+                                      ? 'Xác nhận đã nhận tiền'
                                       : 'Duyệt'}
                                   </span>
                                 </button>
@@ -1390,25 +1494,111 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
               </div>
             )}
             {detailFundItem.statusLabel === 'Chờ chuyển khoản' && (
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-slate-700 font-bold mb-1">Số tiền chuyển khoản (đ)</label>
-                  <input
-                    type="text"
-                    value={fundTransferAmount}
-                    onChange={(e) => setFundTransferAmount(e.target.value)}
-                    placeholder="Nhập số tiền..."
-                    className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#002060]"
-                  />
+              <div className="space-y-2">
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-slate-700 font-bold mb-1">Số tiền chuyển khoản (đ)</label>
+                    <input
+                      type="text"
+                      value={fundTransferAmount}
+                      onChange={(e) => setFundTransferAmount(e.target.value)}
+                      placeholder="Nhập số tiền..."
+                      className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#002060]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-slate-700 font-bold mb-1">Ngày chuyển khoản</label>
+                    <input
+                      type="date"
+                      value={fundTransferDate}
+                      onChange={(e) => setFundTransferDate(e.target.value)}
+                      className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#002060]"
+                    />
+                  </div>
                 </div>
                 <div>
-                  <label className="block text-slate-700 font-bold mb-1">Ngày chuyển khoản</label>
-                  <input
-                    type="date"
-                    value={fundTransferDate}
-                    onChange={(e) => setFundTransferDate(e.target.value)}
-                    className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#002060]"
-                  />
+                  <label className="block text-slate-700 font-bold mb-1">Đính kèm Ủy nhiệm chi (UNC)</label>
+                  <div className="space-y-1.5">
+                    <label className="px-2.5 py-1.5 rounded border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer inline-flex items-center gap-1">
+                      <span className="material-symbols-outlined text-[15px]">upload_file</span>
+                      <span>{fundUploadingUnc ? 'Đang tải lên...' : 'Chọn ảnh / PDF UNC (nhiều file)'}</span>
+                      <input
+                        type="file"
+                        multiple
+                        accept="image/*,.pdf"
+                        className="hidden"
+                        disabled={fundUploadingUnc}
+                        onChange={async (e) => {
+                          const files = Array.from(e.target.files || []);
+                          if (files.length === 0) return;
+                          setFundUploadingUnc(true);
+                          try {
+                            const added: { name: string; url: string }[] = [];
+                            for (const file of files) {
+                              const ext = file.name.split('.').pop() || 'png';
+                              const path = `unc/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
+                              let uploadedUrl = '';
+                              for (const bucket of ['task-attachments', 'documents', 'avatars']) {
+                                const { error } = await supabase.storage.from(bucket).upload(path, file);
+                                if (!error) {
+                                  const { data: pub } = supabase.storage.from(bucket).getPublicUrl(path);
+                                  if (pub?.publicUrl) {
+                                    uploadedUrl = pub.publicUrl;
+                                    break;
+                                  }
+                                }
+                              }
+                              if (!uploadedUrl) {
+                                uploadedUrl = await new Promise<string>((resolve) => {
+                                  const reader = new FileReader();
+                                  reader.onload = () => resolve(String(reader.result || ''));
+                                  reader.onerror = () => resolve('');
+                                  reader.readAsDataURL(file);
+                                });
+                              }
+                              if (uploadedUrl) added.push({ name: file.name, url: uploadedUrl });
+                            }
+                            if (added.length > 0) {
+                              const next = [...fundTransferDocs, ...added];
+                              setFundTransferDocs(next);
+                              setFundTransferDocUrl(next.map((d) => d.url).join(','));
+                              if (fundFormError) setFundFormError('');
+                            }
+                          } catch {} finally {
+                            setFundUploadingUnc(false);
+                            e.target.value = '';
+                          }
+                        }}
+                      />
+                    </label>
+                    {fundTransferDocs.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {fundTransferDocs.map((doc, idx) => (
+                          <div key={idx} className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-700 font-semibold">
+                            <button
+                              type="button"
+                              onClick={() => setPreviewUncDoc(doc)}
+                              className="hover:underline truncate max-w-[160px] cursor-pointer"
+                              title="Nhấn để xem file"
+                            >
+                              {doc.name}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const next = fundTransferDocs.filter((_, i) => i !== idx);
+                                setFundTransferDocs(next);
+                                setFundTransferDocUrl(next.map((d) => d.url).join(','));
+                              }}
+                              className="text-emerald-600 hover:text-rose-600 cursor-pointer"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             )}
@@ -1602,25 +1792,111 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
               </div>
             )}
             {detailFundItem.statusLabel === 'Chờ chuyển khoản' && (
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-slate-700 font-bold mb-1">Số tiền chuyển khoản (đ)</label>
-                  <input
-                    type="text"
-                    value={fundTransferAmount}
-                    onChange={(e) => setFundTransferAmount(e.target.value)}
-                    placeholder="Nhập số tiền..."
-                    className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#002060]"
-                  />
+              <div className="space-y-2">
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-slate-700 font-bold mb-1">Số tiền chuyển khoản (đ)</label>
+                    <input
+                      type="text"
+                      value={fundTransferAmount}
+                      onChange={(e) => setFundTransferAmount(e.target.value)}
+                      placeholder="Nhập số tiền..."
+                      className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#002060]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-slate-700 font-bold mb-1">Ngày chuyển khoản</label>
+                    <input
+                      type="date"
+                      value={fundTransferDate}
+                      onChange={(e) => setFundTransferDate(e.target.value)}
+                      className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#002060]"
+                    />
+                  </div>
                 </div>
                 <div>
-                  <label className="block text-slate-700 font-bold mb-1">Ngày chuyển khoản</label>
-                  <input
-                    type="date"
-                    value={fundTransferDate}
-                    onChange={(e) => setFundTransferDate(e.target.value)}
-                    className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#002060]"
-                  />
+                  <label className="block text-slate-700 font-bold mb-1">Đính kèm Ủy nhiệm chi (UNC)</label>
+                  <div className="space-y-1.5">
+                    <label className="px-2.5 py-1.5 rounded border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer inline-flex items-center gap-1">
+                      <span className="material-symbols-outlined text-[15px]">upload_file</span>
+                      <span>{fundUploadingUnc ? 'Đang tải lên...' : 'Chọn ảnh / PDF UNC (nhiều file)'}</span>
+                      <input
+                        type="file"
+                        multiple
+                        accept="image/*,.pdf"
+                        className="hidden"
+                        disabled={fundUploadingUnc}
+                        onChange={async (e) => {
+                          const files = Array.from(e.target.files || []);
+                          if (files.length === 0) return;
+                          setFundUploadingUnc(true);
+                          try {
+                            const added: { name: string; url: string }[] = [];
+                            for (const file of files) {
+                              const ext = file.name.split('.').pop() || 'png';
+                              const path = `unc/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
+                              let uploadedUrl = '';
+                              for (const bucket of ['task-attachments', 'documents', 'avatars']) {
+                                const { error } = await supabase.storage.from(bucket).upload(path, file);
+                                if (!error) {
+                                  const { data: pub } = supabase.storage.from(bucket).getPublicUrl(path);
+                                  if (pub?.publicUrl) {
+                                    uploadedUrl = pub.publicUrl;
+                                    break;
+                                  }
+                                }
+                              }
+                              if (!uploadedUrl) {
+                                uploadedUrl = await new Promise<string>((resolve) => {
+                                  const reader = new FileReader();
+                                  reader.onload = () => resolve(String(reader.result || ''));
+                                  reader.onerror = () => resolve('');
+                                  reader.readAsDataURL(file);
+                                });
+                              }
+                              if (uploadedUrl) added.push({ name: file.name, url: uploadedUrl });
+                            }
+                            if (added.length > 0) {
+                              const next = [...fundTransferDocs, ...added];
+                              setFundTransferDocs(next);
+                              setFundTransferDocUrl(next.map((d) => d.url).join(','));
+                              if (fundFormError) setFundFormError('');
+                            }
+                          } catch {} finally {
+                            setFundUploadingUnc(false);
+                            e.target.value = '';
+                          }
+                        }}
+                      />
+                    </label>
+                    {fundTransferDocs.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {fundTransferDocs.map((doc, idx) => (
+                          <div key={idx} className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-700 font-semibold">
+                            <button
+                              type="button"
+                              onClick={() => setPreviewUncDoc(doc)}
+                              className="hover:underline truncate max-w-[160px] cursor-pointer"
+                              title="Nhấn để xem file"
+                            >
+                              {doc.name}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const next = fundTransferDocs.filter((_, i) => i !== idx);
+                                setFundTransferDocs(next);
+                                setFundTransferDocUrl(next.map((d) => d.url).join(','));
+                              }}
+                              className="text-emerald-600 hover:text-rose-600 cursor-pointer"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             )}
@@ -1764,25 +2040,111 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
               </div>
             )}
             {detailFundItem.statusLabel === 'Chờ chuyển khoản' && (
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-slate-700 font-bold mb-1">Số tiền chuyển khoản (đ)</label>
-                  <input
-                    type="text"
-                    value={fundTransferAmount}
-                    onChange={(e) => setFundTransferAmount(e.target.value)}
-                    placeholder="Nhập số tiền..."
-                    className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#002060]"
-                  />
+              <div className="space-y-2">
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-slate-700 font-bold mb-1">Số tiền chuyển khoản (đ)</label>
+                    <input
+                      type="text"
+                      value={fundTransferAmount}
+                      onChange={(e) => setFundTransferAmount(e.target.value)}
+                      placeholder="Nhập số tiền..."
+                      className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#002060]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-slate-700 font-bold mb-1">Ngày chuyển khoản</label>
+                    <input
+                      type="date"
+                      value={fundTransferDate}
+                      onChange={(e) => setFundTransferDate(e.target.value)}
+                      className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#002060]"
+                    />
+                  </div>
                 </div>
                 <div>
-                  <label className="block text-slate-700 font-bold mb-1">Ngày chuyển khoản</label>
-                  <input
-                    type="date"
-                    value={fundTransferDate}
-                    onChange={(e) => setFundTransferDate(e.target.value)}
-                    className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#002060]"
-                  />
+                  <label className="block text-slate-700 font-bold mb-1">Đính kèm Ủy nhiệm chi (UNC)</label>
+                  <div className="space-y-1.5">
+                    <label className="px-2.5 py-1.5 rounded border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer inline-flex items-center gap-1">
+                      <span className="material-symbols-outlined text-[15px]">upload_file</span>
+                      <span>{fundUploadingUnc ? 'Đang tải lên...' : 'Chọn ảnh / PDF UNC (nhiều file)'}</span>
+                      <input
+                        type="file"
+                        multiple
+                        accept="image/*,.pdf"
+                        className="hidden"
+                        disabled={fundUploadingUnc}
+                        onChange={async (e) => {
+                          const files = Array.from(e.target.files || []);
+                          if (files.length === 0) return;
+                          setFundUploadingUnc(true);
+                          try {
+                            const added: { name: string; url: string }[] = [];
+                            for (const file of files) {
+                              const ext = file.name.split('.').pop() || 'png';
+                              const path = `unc/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
+                              let uploadedUrl = '';
+                              for (const bucket of ['task-attachments', 'documents', 'avatars']) {
+                                const { error } = await supabase.storage.from(bucket).upload(path, file);
+                                if (!error) {
+                                  const { data: pub } = supabase.storage.from(bucket).getPublicUrl(path);
+                                  if (pub?.publicUrl) {
+                                    uploadedUrl = pub.publicUrl;
+                                    break;
+                                  }
+                                }
+                              }
+                              if (!uploadedUrl) {
+                                uploadedUrl = await new Promise<string>((resolve) => {
+                                  const reader = new FileReader();
+                                  reader.onload = () => resolve(String(reader.result || ''));
+                                  reader.onerror = () => resolve('');
+                                  reader.readAsDataURL(file);
+                                });
+                              }
+                              if (uploadedUrl) added.push({ name: file.name, url: uploadedUrl });
+                            }
+                            if (added.length > 0) {
+                              const next = [...fundTransferDocs, ...added];
+                              setFundTransferDocs(next);
+                              setFundTransferDocUrl(next.map((d) => d.url).join(','));
+                              if (fundFormError) setFundFormError('');
+                            }
+                          } catch {} finally {
+                            setFundUploadingUnc(false);
+                            e.target.value = '';
+                          }
+                        }}
+                      />
+                    </label>
+                    {fundTransferDocs.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {fundTransferDocs.map((doc, idx) => (
+                          <div key={idx} className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-700 font-semibold">
+                            <button
+                              type="button"
+                              onClick={() => setPreviewUncDoc(doc)}
+                              className="hover:underline truncate max-w-[160px] cursor-pointer"
+                              title="Nhấn để xem file"
+                            >
+                              {doc.name}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const next = fundTransferDocs.filter((_, i) => i !== idx);
+                                setFundTransferDocs(next);
+                                setFundTransferDocUrl(next.map((d) => d.url).join(','));
+                              }}
+                              className="text-emerald-600 hover:text-rose-600 cursor-pointer"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             )}
@@ -1822,6 +2184,24 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                   : 'Xác nhận duyệt'}
               </button>
             </div>
+          </div>
+        </Modal>
+      )}
+      {previewUncDoc && (
+        <Modal
+          isOpen={!!previewUncDoc}
+          onClose={() => setPreviewUncDoc(null)}
+          title={previewUncDoc.name || 'Xem chứng từ UNC'}
+          size="xl"
+          zIndexClass="z-[10060]"
+          icon="description"
+        >
+          <div className="w-full max-h-[75vh] overflow-auto flex items-center justify-center bg-slate-100 rounded border border-slate-200 p-2">
+            {previewUncDoc.url.toLowerCase().includes('.pdf') || previewUncDoc.url.startsWith('data:application/pdf') ? (
+              <iframe src={previewUncDoc.url} className="w-full h-[70vh] rounded bg-white" title={previewUncDoc.name} />
+            ) : (
+              <img src={previewUncDoc.url} alt={previewUncDoc.name} className="max-w-full max-h-[70vh] object-contain rounded" />
+            )}
           </div>
         </Modal>
       )}
