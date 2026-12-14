@@ -214,7 +214,7 @@ export const DashboardPage: React.FC = () => {
     });
     let totalExpenseFund = 0;
     let totalExpenseSpent = 0;
-    if (targetExpenses.length === 0 && rpcSummary && selectedProjectCode === 'ALL') {
+    if (targetExpenses.length === 0 && rpcSummary) {
       totalExpenseFund = Number(rpcSummary.totalIncome || 0);
       totalExpenseSpent = Number(rpcSummary.totalExpense || 0);
     } else {
