@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { Modal } from './Modal';
 import type { UpdateStatusPayload } from '@/types/electron';
 import { useUIStore } from '../../services/uiStore';
 import { useRealtimeStore } from '../../services/realtimeStore';
@@ -223,33 +224,39 @@ export const UpdateNotifier: React.FC = () => {
     <>
       {/* ─── FLOATING BADGE NÚT TẢI LẠI (ĐÃ CHUẨN HÓA CHO CẢ MOBILE & DESKTOP) ─── */}
       {state.visible && (
-        <div className="fixed inset-0 z-[99999] bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4 select-none">
-          <div className="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
-            <div className="px-5 py-4 bg-[#002060] text-white flex items-center gap-2.5">
-              <span className="material-symbols-outlined text-[22px]">system_update</span>
+        <Modal
+          isOpen={state.visible}
+          onClose={() => {}}
+          title="Yêu cầu cập nhật phiên bản mới"
+          size="sm"
+          zIndexClass="z-[99999]"
+          icon="system_update"
+        >
+          <div className="space-y-3 text-xs">
+            <div className="bg-slate-50 p-3 rounded border border-slate-200 space-y-1">
               <div>
-                <div className="text-sm font-bold">Yêu cầu cập nhật phiên bản mới</div>
-                <div className="text-[11px] text-blue-100 font-mono">Phiên bản mới: v{state.version || ''}</div>
+                <span className="text-slate-500">Phiên bản mới: </span>
+                <span className="font-mono font-bold text-[#002060]">v{state.version || ''}</span>
               </div>
-            </div>
-            <div className="p-5 space-y-4">
-              <p className="text-xs text-slate-700 leading-relaxed">
-                Hệ thống đã phát hành phiên bản mới <span className="font-bold text-[#002060]">v{state.version || ''}</span> với các bản sửa lỗi và tối ưu hiệu năng. Vui lòng cập nhật ngay để tiếp tục sử dụng ứng dụng.
+              <p className="text-slate-600 leading-relaxed">
+                Hệ thống đã phát hành phiên bản mới với các bản sửa lỗi và tối ưu hiệu năng. Vui lòng cập nhật ngay để tiếp tục sử dụng.
               </p>
+            </div>
+            <div className="flex justify-end pt-1">
               <button
                 type="button"
                 onClick={handleRestart}
                 disabled={isUpdating}
-                className="w-full py-2.5 px-4 rounded-xl bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm disabled:opacity-60 cursor-pointer transition-colors"
+                className="px-3 py-1.5 rounded bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-60 cursor-pointer"
               >
-                <span className={`material-symbols-outlined text-[18px] ${isUpdating ? 'animate-spin' : ''}`}>
+                <span className={`material-symbols-outlined text-[15px] ${isUpdating ? 'animate-spin' : ''}`}>
                   restart_alt
                 </span>
-                <span>{isUpdating ? 'Đang cập nhật...' : `Cập nhật ngay lên v${state.version || ''}`}</span>
+                <span>{isUpdating ? 'Đang cập nhật...' : `Cập nhật ngay (v${state.version || ''})`}</span>
               </button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
     </>
   );
