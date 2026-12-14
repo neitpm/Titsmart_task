@@ -444,7 +444,6 @@ export const api = {
         if (companyId) {
           query = query.eq('company_id', companyId);
         }
-        query = query.order('created_at', { ascending: false }).limit(200);
         const { data, error } = await query;
         if (error) throw error;
         const list = mapArray(data || []).map(parseProjectMetadata);
@@ -2409,7 +2408,6 @@ export const api = {
         if (companyId) {
           query = query.eq('company_id', companyId);
         }
-        query = query.order('created_at', { ascending: false }).limit(200);
         const { data, error } = await query;
         if (error) return [];
         
@@ -2949,7 +2947,6 @@ export const api = {
         if (companyId) {
           query = query.eq('company_id', companyId);
         }
-        query = query.order('created_at', { ascending: false }).limit(200);
         const { data, error } = await query;
         if (!error && data) return mapArray(data).map(parseNotificationMeta);
         if (error) {
@@ -4544,11 +4541,10 @@ export const api = {
     getAll: async () => {
       try {
         const companyId = getCurrentCompanyId();
-        let query = supabase.from('direct_messages').select('*');
+        let query = supabase.from('direct_messages').select('*').order('created_at', { ascending: false }).limit(200);
         if (companyId) {
           query = query.eq('company_id', companyId);
         }
-        query = query.order('created_at', { ascending: false }).limit(200);
         const { data, error } = await query;
         if (error) {
           console.warn('[DirectMessages] Table public.direct_messages query info:', error.message);
