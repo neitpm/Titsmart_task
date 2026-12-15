@@ -2095,6 +2095,7 @@ export const api = {
           delete payload.material_plan_id;
           delete payload.updated_at;
           delete payload.updated_by;
+          delete payload.company_id;
           const { data: retryResult, error: retryError } = await supabase.from('purchasing_plans').insert(payload).select().single();
           if (retryError) throw retryError;
           return toCamelCase({ ...retryResult, parent_id: data.parentId, material_plan_id: data.materialPlanId });
@@ -2138,6 +2139,7 @@ export const api = {
           delete payload.material_plan_id;
           delete payload.updated_at;
           delete payload.updated_by;
+          delete payload.company_id;
           const { data: retryResult, error: retryError } = await supabase.from('purchasing_plans').update(payload).eq('id', id).select().single();
           if (retryError) {
             if (retryError.code === 'PGRST116') throw new Error('Dữ liệu không tồn tại trên máy chủ (có thể đã bị xóa bởi người khác). Vui lòng F5 tải lại trang.');

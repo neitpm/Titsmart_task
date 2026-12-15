@@ -676,7 +676,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                               ? 'bg-rose-50 text-rose-700 border-rose-200'
                               : 'bg-amber-50 text-amber-700 border-amber-200'
                           }`}>
-                            {st}
+                            {st === 'Chưa đặt hàng' ? (detailReq.status === 'CHECKED_WAITING_APPROVAL' ? 'Chờ duyệt' : 'Chờ kiểm tra') : st}
                           </span>
                         </td>
                         <td className="py-2 px-2.5 text-[11px] text-slate-600" onClick={(e) => e.stopPropagation()}>
