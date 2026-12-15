@@ -572,11 +572,11 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
               title,
               message,
               type: approve ? 'info' : 'warning',
-              link: `/projects/${fr.projectCode || 'all'}/cost-plan?tab=EXPENSE`,
+              link: `/projects/${fr.projectCode || 'all'}/cost-plan?tab=EXPENSE&openFundId=${fr.id}`,
               projectCode: fr.projectCode,
             } as any);
             pushToUsers([uid], title, message, {
-              link: `/projects/${fr.projectCode || 'all'}/cost-plan?tab=EXPENSE`,
+              link: `/projects/${fr.projectCode || 'all'}/cost-plan?tab=EXPENSE&openFundId=${fr.id}`,
             });
           } catch {}
         };
@@ -720,7 +720,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
         onClose={() => {
           setDetailFundItem(null);
           setStandaloneFundOnly(false);
-          onClose();
+          if (initialFundRequest) onClose();
         }}
         title={`Xem trước Phiếu Yêu Cầu Cấp Quỹ [${slipCode}]`}
         size="2xl"
@@ -1800,7 +1800,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                 <th className="px-2.5 py-2 w-32">Người gửi</th>
                 <th className="px-2.5 py-2 w-24 text-center">Ngày</th>
                 <th className="px-2.5 py-2 w-28 text-center">Trạng thái</th>
-                {activeTab === 'pending' && <th className="px-2.5 py-2 w-32 text-center">Thao tác</th>}
+                {activeTab === 'pending' && <th className="px-2.5 py-2 w-36 text-center">Người cập nhật</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 bg-white">
@@ -1816,21 +1816,40 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                 </tr>
               ) : (
                 displayedItems.map((item, idx) => (
-                  <tr key={item.id} className="hover:bg-slate-50/70">
-                    <td className="px-2.5 py-2 text-center text-slate-500">{idx + 1}</td>
-                    <td className="px-2.5 py-2 font-bold text-slate-700">{item.categoryLabel}</td>
-                    <td className="px-2.5 py-2 text-slate-800 whitespace-normal break-words">{item.title}</td>
-                    <td className="px-2.5 py-2 text-slate-700 whitespace-normal break-words">{item.project}</td>
-                    <td className="px-2.5 py-2 text-slate-700 font-medium">{item.requester}</td>
+                  <tr
+                    key={item.id}
+                    onClick={() => {
+                      if (item.category === 'FUND') {
+                        setDetailFundItem({ ...item, canAct: true } as any);
+                        setStandaloneFundOnly(true);
+                      } else if (item.category === 'PURCHASE') {
+                        setDetailPurchaseReq(item.raw);
+                      }
+                    }}
+                    className={`hover:bg-slate-50/70 ${(item.category === 'FUND' || item.category === 'PURCHASE') ? 'cursor-pointer' : ''}`}
+                  >
+                    <td className="px-2.5 py-2 text-center text-slate-500 whitespace-nowrap">{idx + 1}</td>
+                    <td className="px-2.5 py-2 font-bold text-slate-700 whitespace-nowrap">{item.categoryLabel}</td>
+                    <td className="px-2.5 py-2 text-slate-800 whitespace-nowrap" title={item.title}>{item.title}</td>
+                    <td className="px-2.5 py-2 text-slate-700 whitespace-nowrap" title={item.project}>{item.project}</td>
+                    <td className="px-2.5 py-2 text-slate-700 font-medium whitespace-nowrap">{item.requester}</td>
                     <td className="px-2.5 py-2 text-center text-slate-500 whitespace-nowrap">
                       {item.createdAt ? new Date(item.createdAt).toLocaleDateString('vi-VN') : '-'}
                     </td>
-                    <td className="px-2.5 py-2 text-center">
+                    <td className="px-2.5 py-2 text-center whitespace-nowrap">
                       <span className={`inline-block whitespace-nowrap px-2 py-0.5 rounded border text-[10px] font-bold ${
-                        item.isPending
+                        item.statusLabel === 'Chờ kiểm tra'
                           ? 'bg-amber-50 text-amber-700 border-amber-200'
-                          : item.statusLabel === 'Từ chối'
+                          : item.statusLabel === 'Chờ duyệt'
+                          ? 'bg-blue-50 text-blue-700 border-blue-200'
+                          : item.statusLabel === 'Chờ chuyển khoản'
+                          ? 'bg-violet-50 text-violet-700 border-violet-200'
+                          : item.statusLabel === 'Chờ xác nhận nhận tiền'
+                          ? 'bg-cyan-50 text-cyan-700 border-cyan-200'
+                          : item.statusLabel.includes('Từ chối')
                           ? 'bg-rose-50 text-rose-700 border-rose-200'
+                          : item.isPending
+                          ? 'bg-amber-50 text-amber-700 border-amber-200'
                           : 'bg-emerald-50 text-emerald-700 border-emerald-200'
                       }`}>
                         {item.statusLabel}
@@ -1839,26 +1858,23 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     {activeTab === 'pending' && (
                       <td className="px-2.5 py-2">
                         <div className="relative flex items-center justify-center">
-                          <button
-                            type="button"
-                            disabled={processingId === item.id}
-                            onClick={(e) => {
-                              const rect = e.currentTarget.getBoundingClientRect();
-                              const openUp = rect.bottom + 140 > window.innerHeight;
-                              setActionMenuPos({
-                                top: openUp ? rect.top - 4 : rect.bottom + 4,
-                                left: Math.max(8, rect.right - 160),
-                                openUp,
-                              });
-                              setOpenActionRowId((prev) => (prev === item.id ? null : item.id));
-                            }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#002060] hover:bg-blue-900 text-white font-bold text-[11px] cursor-pointer disabled:opacity-50 whitespace-nowrap"
-                          >
-                            <span>Thao tác</span>
-                            <span className="material-symbols-outlined text-[14px]">expand_more</span>
-                          </button>
-
-                          {openActionRowId === item.id && actionMenuPos && createPortal(
+                          {(() => {
+                            const hist = Array.isArray(item.raw?.history) ? item.raw.history : [];
+                            const last = hist.length > 0 ? hist[hist.length - 1] : null;
+                            const actor = last?.actorName || item.raw?.updatedBy || item.requester || '-';
+                            const ts = last?.timestamp || item.raw?.updatedAt || item.raw?.createdAt || item.date;
+                            const d = ts ? new Date(ts) : null;
+                            const timeStr = d && !Number.isNaN(d.getTime())
+                              ? `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`
+                              : (item.date || '-');
+                            return (
+                              <div className="flex flex-col items-center justify-center leading-tight">
+                                <span className="text-[11px] font-bold text-slate-800">{actor}</span>
+                                <span className="text-[10px] font-mono text-slate-500 tabular-nums">{timeStr}</span>
+                              </div>
+                            );
+                          })()}
+                          {false && openActionRowId === item.id && actionMenuPos && createPortal(
                             <>
                               <div
                                 className="fixed inset-0 z-[9998]"
