@@ -338,9 +338,10 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                 </tr>
               ) : (
                 filteredRequests.map((req, idx) => {
-                  const cfg = STATUS_CONFIG[req.status] || STATUS_CONFIG.PENDING_CHECK;
                   const reqItems = req.items || [];
                   const totalItems = reqItems.length;
+                  const allRejected = totalItems > 0 && reqItems.every((it: any) => it.currentStatus === 'Từ chối');
+                  const cfg = allRejected ? (STATUS_CONFIG.REJECTED || STATUS_CONFIG.PENDING_CHECK) : (STATUS_CONFIG[req.status] || STATUS_CONFIG.PENDING_CHECK);
                   const receivedCount = reqItems.filter((it: any) => it.currentStatus === 'Đã có hàng').length;
                   const orderedCount = reqItems.filter((it: any) => it.currentStatus === 'Đang giao hàng').length;
                   const orderingCount = reqItems.filter((it: any) => it.currentStatus === 'Đang đặt hàng').length;

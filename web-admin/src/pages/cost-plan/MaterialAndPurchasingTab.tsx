@@ -2985,7 +2985,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                             {subTab === 'TECH' && isPurchasingMode && (() => {
                               const curStatus = (pRecord as any)?.orderedStatus || (pRecord as any)?.orderStatus || (pRecord as any)?.purchaseStatus || '';
                               const hasActivePR = purchaseRequests.some(
-                                pr => !String(pr.status || '').startsWith('REJECTED') && (pr.items || []).some(it => it.id === plan.id)
+                                pr => !String(pr.status || '').startsWith('REJECTED') && (pr.items || []).some((it: any) => it.id === plan.id && it.currentStatus !== 'Từ chối')
                               );
                               const isLockedForPurchase = Boolean(
                                 hasActivePR ||
