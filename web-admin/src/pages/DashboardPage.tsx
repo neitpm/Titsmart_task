@@ -50,6 +50,8 @@ const ChartBox: React.FC<ChartBoxProps> = React.memo(({ title, badge, children }
   </div>
 ));
 
+let dashboardInitialLoaded = false;
+
 export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
   const projects = useRealtimeStore(s => s.projects);
@@ -66,6 +68,11 @@ export const DashboardPage: React.FC = () => {
   const inventoryTransactions = useRealtimeStore(s => s.inventoryTransactions);
   const fetchAccounting = useRealtimeStore(s => s.fetchAccounting);
   const fetchMaterials = useRealtimeStore(s => s.fetchMaterials);
+  const fetchProjects = useRealtimeStore(s => s.fetchProjects);
+  const fetchTasks = useRealtimeStore(s => s.fetchTasks);
+  const fetchEngineers = useRealtimeStore(s => s.fetchEngineers);
+  const fetchIssues = useRealtimeStore(s => s.fetchIssues);
+  const fetchFieldLogs = useRealtimeStore(s => s.fetchFieldLogs);
 
   const user = useAuthStore(s => s.user);
   const isDirectorUser = isDirector(user);
@@ -76,11 +83,23 @@ export const DashboardPage: React.FC = () => {
   const [attendanceTodayLogs, setAttendanceTodayLogs] = useState<any[]>([]);
   const filterRef = React.useRef<HTMLDivElement>(null);
 
-  // Tự động tải kế hoạch chi phí / chi tiêu nếu chưa tải về Store
+  // Chỉ tải dữ liệu 1 lần khi vào tab Tổng quan chung, các lần sau dùng cache từ Store + Realtime tự cập nhật
   useEffect(() => {
-    fetchAccounting();
-    fetchMaterials();
-  }, [fetchAccounting, fetchMaterials]);
+    if (dashboardInitialLoaded) return;
+    dashboardInitialLoaded = true;
+    void fetchProjects();
+    void fetchEngineers();
+    const timer = setTimeout(() => {
+      void Promise.all([
+        fetchTasks(),
+        fetchIssues(),
+        fetchFieldLogs(),
+        fetchAccounting(),
+        fetchMaterials(),
+      ]);
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [fetchProjects, fetchTasks, fetchEngineers, fetchIssues, fetchFieldLogs, fetchAccounting, fetchMaterials]);
 
   useEffect(() => {
     let isMounted = true;
@@ -1356,8 +1375,8 @@ export const DashboardPage: React.FC = () => {
                       <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: '#64748b' }} unit="%" axisLine={false} tickLine={false} />
                       <Tooltip formatter={(val: number) => [`${val}%`]} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '11px' }} />
                       <Legend verticalAlign="top" align="right" height={24} iconSize={10} wrapperStyle={{ fontSize: '10px' }} />
-                      <Line type="monotone" dataKey="Kế hoạch chuẩn (%)" stroke="#94a3b8" strokeDasharray="5 5" strokeWidth={2} dot={{ r: 3 }} />
-                      <Line type="monotone" dataKey="Thực tế luỹ kế (%)" stroke="#10b981" strokeWidth={3} dot={{ r: 4, fill: '#10b981' }} />
+                      <Line isAnimationActive={false} type="monotone" dataKey="Kế hoạch chuẩn (%)" stroke="#94a3b8" strokeDasharray="5 5" strokeWidth={2} dot={{ r: 3 }} />
+                      <Line isAnimationActive={false} type="monotone" dataKey="Thực tế luỹ kế (%)" stroke="#10b981" strokeWidth={3} dot={{ r: 4, fill: '#10b981' }} />
                     </LineChart>
                   </ResponsiveContainer>
                 </ChartBox>
@@ -1421,8 +1440,8 @@ export const DashboardPage: React.FC = () => {
                         <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 9, fill: '#64748b' }} tickFormatter={(v) => `${(v / 1000000).toFixed(0)}M`} />
                         <Tooltip cursor={{ fill: '#f8fafc' }} formatter={(val: number) => formatCurrency(val)} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '11px' }} />
                         <Legend verticalAlign="top" align="right" height={24} iconSize={10} wrapperStyle={{ fontSize: '10px' }} />
-                        <Bar dataKey="Doanh thu" fill="#0ea5e9" radius={[3, 3, 0, 0]} maxBarSize={16} />
-                        <Bar dataKey="Giá vốn thực tế" fill="#f43f5e" radius={[3, 3, 0, 0]} maxBarSize={16} />
+                        <Bar isAnimationActive={false} dataKey="Doanh thu" fill="#0ea5e9" radius={[3, 3, 0, 0]} maxBarSize={16} />
+                        <Bar isAnimationActive={false} dataKey="Giá vốn thực tế" fill="#f43f5e" radius={[3, 3, 0, 0]} maxBarSize={16} />
                       </BarChart>
                     )}
                   </ResponsiveContainer>
@@ -1437,9 +1456,9 @@ export const DashboardPage: React.FC = () => {
                       <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 9, fill: '#64748b' }} tickFormatter={(v) => `${(v / 1000000).toFixed(0)}M`} />
                       <Tooltip formatter={(val: number) => formatCurrency(val)} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '11px' }} />
                       <Legend verticalAlign="top" align="right" height={24} iconSize={10} wrapperStyle={{ fontSize: '10px' }} />
-                      <Bar dataKey="Tiền thu về (Inflow)" fill="#0ea5e9" radius={[3, 3, 0, 0]} maxBarSize={16} />
-                      <Bar dataKey="Tiền chi ra (Outflow)" fill="#f43f5e" radius={[3, 3, 0, 0]} maxBarSize={16} />
-                      <Line type="monotone" dataKey="Dòng tiền ròng (Net)" stroke="#10b981" strokeWidth={2.5} dot={{ r: 3 }} />
+                      <Bar isAnimationActive={false} dataKey="Tiền thu về (Inflow)" fill="#0ea5e9" radius={[3, 3, 0, 0]} maxBarSize={16} />
+                      <Bar isAnimationActive={false} dataKey="Tiền chi ra (Outflow)" fill="#f43f5e" radius={[3, 3, 0, 0]} maxBarSize={16} />
+                      <Line isAnimationActive={false} type="monotone" dataKey="Dòng tiền ròng (Net)" stroke="#10b981" strokeWidth={2.5} dot={{ r: 3 }} />
                     </ComposedChart>
                   </ResponsiveContainer>
                 </ChartBox>
@@ -1623,9 +1642,9 @@ export const DashboardPage: React.FC = () => {
                         <YAxis dataKey="name" type="category" tick={{ fontSize: isMobile ? 10 : 11, fill: '#475569' }} tickLine={false} axisLine={false} width={isMobile ? 100 : 140} />
                         <Tooltip cursor={{ fill: '#f8fafc' }} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '12px' }} />
                         <Legend layout="horizontal" verticalAlign="bottom" align="center" iconSize={10} wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
-                        <Bar dataKey="Hoàn thành" stackId="a" fill="#10b981" barSize={18} />
-                        <Bar dataKey="Đang làm" stackId="a" fill="#3b82f6" barSize={18} />
-                        <Bar dataKey="Quá hạn" stackId="a" fill="#ef4444" barSize={18} radius={[0, 4, 4, 0]}>
+                        <Bar isAnimationActive={false} dataKey="Hoàn thành" stackId="a" fill="#10b981" barSize={18} />
+                        <Bar isAnimationActive={false} dataKey="Đang làm" stackId="a" fill="#3b82f6" barSize={18} />
+                        <Bar isAnimationActive={false} dataKey="Quá hạn" stackId="a" fill="#ef4444" barSize={18} radius={[0, 4, 4, 0]}>
                           <LabelList dataKey="Tỷ lệ (%)" position="right" formatter={(val: number) => `${val}%`} style={{ fontSize: isMobile ? 9 : 11, fill: '#10b981', fontWeight: 700 }} />
                         </Bar>
                       </BarChart>

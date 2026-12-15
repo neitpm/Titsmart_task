@@ -91,6 +91,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
   const [fundApproveNote, setFundApproveNote] = useState('');
   const [fundActionType, setFundActionType] = useState<'APPROVE' | 'QUESTION' | 'REJECT'>('APPROVE');
   const [fundActionMenuOpen, setFundActionMenuOpen] = useState(false);
+  const [fundExportMenuOpen, setFundExportMenuOpen] = useState(false);
   const [fundAccDropdownOpen, setFundAccDropdownOpen] = useState(false);
   const [fundTransferAmount, setFundTransferAmount] = useState('');
   const [fundTransferDate, setFundTransferDate] = useState(new Date().toISOString().split('T')[0]);
@@ -659,6 +660,49 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
   };
 
   if (standaloneFundOnly && detailFundItem) {
+    const fr = detailFundItem.raw || {};
+    const st = String(fr.status || 'PENDING_CHECK').toUpperCase();
+    const createdDate = fr.createdAt ? new Date(fr.createdAt) : new Date();
+    const dateStr = `Ngày ${String(createdDate.getDate()).padStart(2, '0')} tháng ${String(createdDate.getMonth() + 1).padStart(2, '0')} năm ${createdDate.getFullYear()}`;
+    const slipCode = fr.requestCode || fr.code || detailFundItem.code || `YCQ-${String(fr.id || '').slice(0, 6).toUpperCase()}`;
+    const rawDocUrl = fr.transferDocUrl || fr.transfer_doc_url || '';
+    const uncList: { name: string; url: string }[] = (() => {
+      if (!rawDocUrl) return [];
+      try {
+        const parsed = JSON.parse(rawDocUrl);
+        if (Array.isArray(parsed)) {
+          return parsed.map((item: any, idx: number) =>
+            typeof item === 'string'
+              ? { name: `Chứng từ UNC #${idx + 1}`, url: item }
+              : { name: item.name || `Chứng từ UNC #${idx + 1}`, url: item.url || '' }
+          ).filter((x) => x.url);
+        }
+      } catch {
+        // not JSON
+      }
+      return String(rawDocUrl)
+        .split(',')
+        .map((u) => u.trim())
+        .filter(Boolean)
+        .map((url, idx) => ({ name: `Chứng từ UNC #${idx + 1}`, url }));
+    })();
+
+    const stepIdx =
+      st === 'COMPLETED' || st === 'APPROVED' ? 5
+      : st === 'TRANSFERRED' || st === 'TRANSFERRED_WAITING_CONFIRMATION' ? 4
+      : st === 'APPROVED_WAITING_TRANSFER' || st === 'APPROVED_WAITING_ACCOUNTING' || st === 'ACCOUNTING_PROCESSING' ? 3
+      : st === 'CHECKED_WAITING_APPROVAL' ? 2
+      : 1;
+    const isRejected = st === 'REJECTED' || st === 'REJECTED_BY_CHECKER';
+
+    const steps = [
+      { label: '1. Đề xuất', actor: fr.creatorName || fr.requesterName || detailFundItem.requester || '-', done: true },
+      { label: '2. Kiểm tra', actor: fr.checkerName || '-', done: !isRejected && stepIdx >= 2, active: !isRejected && stepIdx === 1 },
+      { label: '3. Phê duyệt', actor: fr.reviewerName || fr.approverName || '-', done: !isRejected && stepIdx >= 3, active: !isRejected && stepIdx === 2 },
+      { label: '4. Chuyển khoản', actor: fr.accountantName || '-', done: !isRejected && stepIdx >= 4, active: !isRejected && stepIdx === 3 },
+      { label: '5. Nhận tiền', actor: fr.creatorName || fr.requesterName || detailFundItem.requester || '-', done: !isRejected && stepIdx >= 5, active: !isRejected && stepIdx === 4 },
+    ];
+
     return (
       <Modal
         isOpen={!!detailFundItem}
@@ -667,40 +711,162 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
           setStandaloneFundOnly(false);
           onClose();
         }}
-        title={
-          detailFundItem.statusLabel === 'Chờ kiểm tra'
-            ? 'Xác nhận kiểm tra cấp quỹ'
-            : detailFundItem.statusLabel === 'Chờ chuyển khoản'
-            ? 'Xác nhận chuyển khoản cấp quỹ'
-            : 'Duyệt yêu cầu cấp quỹ'
-        }
-        size="sm"
+        title={`Xem trước Phiếu Yêu Cầu Cấp Quỹ [${slipCode}]`}
+        size="2xl"
         zIndexClass="z-[10000]"
         icon="account_balance_wallet"
       >
         <div className="space-y-3 text-xs">
-          <div className="bg-slate-50 p-3 rounded border border-slate-200 space-y-1.5">
-            <div>
-              <span className="text-slate-500">Dự án / Bộ phận: </span>
-              <span className="font-bold text-slate-800">{detailFundItem.project}</span>
+          {/* Formal Document Sheet (giống Phiếu Xuất Kho) */}
+          <div id="fund-request-print-sheet" className="bg-white" style={{ fontFamily: '"Times New Roman", Times, serif' }}>
+            <div className="flex items-start justify-between border-b border-slate-200 pb-3 mb-4">
+              <div className="space-y-0.5 text-[11px] text-slate-600">
+                <div className="font-bold text-[#002060] text-xs uppercase">ĐƠN VỊ: CÔNG TY TNHH TITSMART</div>
+                <div>Địa chỉ: 175/87/23 Đường số 2, Tổ 9, Kp1, phường Tăng Nhơn Phú, Tp. HCM</div>
+                <div>Bộ phận: Phòng Tài chính - Kế toán & Quản lý Dự án</div>
+              </div>
+              <img src="/logo.png" alt="TITSMART" className="h-10 object-contain" />
             </div>
-            <div>
-              <span className="text-slate-500">Người gửi: </span>
-              <span className="font-bold text-slate-800">{detailFundItem.requester}</span>
+
+            <div className="text-center mb-4">
+              <h2 className="text-base font-extrabold text-[#002060] uppercase tracking-wide">PHIẾU YÊU CẦU CẤP QUỸ</h2>
+              <div className="text-[11px] italic text-slate-500 mt-0.5">{dateStr}</div>
+              <div className="text-xs font-bold text-rose-600 mt-0.5">Số phiếu: {slipCode}</div>
             </div>
-            <div>
-              <span className="text-slate-500">Phụ trách: </span>
-              <span className="font-semibold text-slate-700">
-                KT: {detailFundItem.raw?.checkerName || '-'} • Duyệt: {detailFundItem.raw?.reviewerName || detailFundItem.raw?.approverName || '-'} • Kế toán: {detailFundItem.raw?.accountantName || '-'}
-              </span>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 mb-4 text-xs">
+              <div>
+                <span className="text-slate-500">Họ và tên người đề xuất: </span>
+                <span className="font-bold text-slate-800">{fr.creatorName || fr.requesterName || detailFundItem.requester}</span>
+              </div>
+              <div>
+                <span className="text-slate-500">Trạng thái hiện tại: </span>
+                <span className={`font-bold ${isRejected ? 'text-rose-600' : stepIdx === 5 ? 'text-emerald-700' : 'text-amber-700'}`}>
+                  {detailFundItem.statusLabel}
+                </span>
+              </div>
+              <div>
+                <span className="text-slate-500">Tên dự án / Công trình: </span>
+                <span className="font-bold text-slate-800">{fr.projectName || detailFundItem.project}</span>
+              </div>
+              <div>
+                <span className="text-slate-500">Mã dự án: </span>
+                <span className="font-bold text-slate-800">{fr.projectCode || '-'}</span>
+              </div>
             </div>
-            <div>
-              <span className="text-slate-500">Nội dung: </span>
-              <span className="font-semibold text-slate-800">{detailFundItem.title}</span>
+
+            <div className="overflow-x-auto mb-4">
+              <table className="w-full border-collapse border border-slate-300 text-xs">
+                <thead>
+                  <tr className="bg-[#002060] text-white">
+                    <th className="border border-slate-300 px-2.5 py-2 text-center w-12">STT</th>
+                    <th className="border border-slate-300 px-2.5 py-2 text-left">Mục đích sử dụng / Nội dung cấp quỹ</th>
+                    <th className="border border-slate-300 px-2.5 py-2 text-right w-36">Số tiền yêu cầu</th>
+                    <th className="border border-slate-300 px-2.5 py-2 text-right w-36">Số tiền thực chuyển</th>
+                    <th className="border border-slate-300 px-2.5 py-2 text-center w-32">Ngày chuyển</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td className="border border-slate-300 px-2.5 py-2 text-center">1</td>
+                    <td className="border border-slate-300 px-2.5 py-2 font-medium text-slate-800">
+                      {fr.purpose || fr.note || detailFundItem.title}
+                    </td>
+                    <td className="border border-slate-300 px-2.5 py-2 text-right font-bold text-slate-900">
+                      {(Number(fr.amount) || 0).toLocaleString('vi-VN')} đ
+                    </td>
+                    <td className="border border-slate-300 px-2.5 py-2 text-right font-bold text-emerald-700">
+                      {fr.transferAmount || fr.transfer_amount
+                        ? `${Number(fr.transferAmount || fr.transfer_amount).toLocaleString('vi-VN')} đ`
+                        : stepIdx >= 4
+                        ? `${(Number(fr.amount) || 0).toLocaleString('vi-VN')} đ`
+                        : '-'}
+                    </td>
+                    <td className="border border-slate-300 px-2.5 py-2 text-center text-slate-700">
+                      {fr.transferDate || fr.transfer_date
+                        ? new Date(fr.transferDate || fr.transfer_date).toLocaleDateString('vi-VN')
+                        : '-'}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
-            <div>
-              <span className="text-slate-500">Trạng thái: </span>
-              <span className="font-bold text-amber-700">{detailFundItem.statusLabel}</span>
+
+            {/* Quy trình phê duyệt */}
+            <div className="mb-4 p-3 bg-slate-50 border border-slate-200 rounded-lg">
+              <div className="font-bold text-[#002060] mb-2 uppercase text-[11px]">Quy trình phê duyệt cấp quỹ</div>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                {steps.map((s, i) => (
+                  <div
+                    key={i}
+                    className={`p-2 rounded border text-center ${
+                      s.done
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                        : s.active
+                        ? 'bg-amber-50 border-amber-300 text-amber-800'
+                        : 'bg-white border-slate-200 text-slate-400'
+                    }`}
+                  >
+                    <div className="font-bold text-[11px]">{s.label}</div>
+                    <div className="text-[10px] truncate mt-0.5" title={s.actor}>{s.actor}</div>
+                    <div className="text-[10px] font-semibold mt-0.5">
+                      {s.done ? '✓ Đã xong' : s.active ? '● Đang xử lý' : isRejected ? '✕ Đã hủy' : '○ Chờ'}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Chứng từ UNC */}
+            {uncList.length > 0 && (
+              <div className="mb-4 p-3 bg-blue-50/60 border border-blue-200 rounded-lg">
+                <div className="font-bold text-[#002060] mb-1.5 text-[11px] uppercase">
+                  Chứng từ Ủy nhiệm chi (UNC) / Bill chuyển tiền ({uncList.length})
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {uncList.map((doc, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setPreviewUncDoc(doc)}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white border border-blue-300 rounded text-blue-700 hover:bg-blue-50 font-semibold text-xs cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-[15px]">description</span>
+                      <span>{doc.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Signature blocks */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2 text-center text-[11px]">
+              <div>
+                <div className="font-bold text-slate-800">Người đề xuất</div>
+                <div className="italic text-slate-400 text-[10px]">(Ký, họ tên)</div>
+                <div className="mt-4 font-bold text-emerald-700">{fr.creatorName || fr.requesterName || detailFundItem.requester}</div>
+              </div>
+              <div>
+                <div className="font-bold text-slate-800">Người kiểm tra</div>
+                <div className="italic text-slate-400 text-[10px]">(Ký, họ tên)</div>
+                <div className={`mt-4 font-bold ${stepIdx >= 2 && !isRejected ? 'text-emerald-700' : 'text-slate-400'}`}>
+                  {fr.checkerName || '-'}
+                </div>
+              </div>
+              <div>
+                <div className="font-bold text-slate-800">Giám đốc / Người duyệt</div>
+                <div className="italic text-slate-400 text-[10px]">(Ký, họ tên)</div>
+                <div className={`mt-4 font-bold ${stepIdx >= 3 && !isRejected ? 'text-emerald-700' : 'text-slate-400'}`}>
+                  {fr.reviewerName || fr.approverName || '-'}
+                </div>
+              </div>
+              <div>
+                <div className="font-bold text-slate-800">Kế toán</div>
+                <div className="italic text-slate-400 text-[10px]">(Ký, họ tên)</div>
+                <div className={`mt-4 font-bold ${stepIdx >= 4 && !isRejected ? 'text-emerald-700' : 'text-slate-400'}`}>
+                  {fr.accountantName || '-'}
+                </div>
+              </div>
             </div>
           </div>
           {(detailFundItem as any).canAct ? (
@@ -1006,7 +1172,68 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
               </div>
             </>
           ) : (
-            <div className="flex justify-end pt-2">
+            <div className="flex justify-end items-center gap-2 pt-2">
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setFundExportMenuOpen((v) => !v)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-slate-300 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[15px]">upload_file</span>
+                  <span>Xuất file</span>
+                  <span className="material-symbols-outlined text-[14px]">expand_more</span>
+                </button>
+                {fundExportMenuOpen && (
+                  <div className="absolute right-0 bottom-full mb-1 w-40 bg-white border border-slate-200 rounded-lg shadow-lg py-1 z-50">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFundExportMenuOpen(false);
+                        const el = document.getElementById('fund-request-print-sheet');
+                        const w = window.open('', '_blank', 'width=900,height=700');
+                        if (w && el) {
+                          w.document.write(`<html><head><title>Phiếu Yêu Cầu Cấp Quỹ - ${slipCode}</title><style>body{font-family:"Times New Roman",Times,serif;padding:24px;color:#0f172a}table{width:100%;border-collapse:collapse}th,td{border:1px solid #cbd5e1;padding:6px 10px;font-size:12px}th{background:#002060;color:#fff}</style></head><body>${el.innerHTML}</body></html>`);
+                          w.document.close();
+                          setTimeout(() => { w.focus(); w.print(); }, 250);
+                        }
+                      }}
+                      className="w-full flex items-center gap-2 px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-[16px] text-rose-600">picture_as_pdf</span>
+                      <span>Xuất PDF</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFundExportMenuOpen(false);
+                        const rows = [
+                          ['PHIẾU YÊU CẦU CẤP QUỸ', slipCode],
+                          ['Ngày lập', dateStr],
+                          ['Người đề xuất', fr.creatorName || fr.requesterName || detailFundItem.requester],
+                          ['Dự án', fr.projectName || detailFundItem.project],
+                          ['Mã dự án', fr.projectCode || '-'],
+                          ['Mục đích sử dụng', fr.purpose || fr.note || detailFundItem.title],
+                          ['Số tiền yêu cầu', String(Number(fr.amount) || 0)],
+                          ['Số tiền thực chuyển', String(Number(fr.transferAmount || fr.transfer_amount || (stepIdx >= 4 ? fr.amount : 0)) || 0)],
+                          ['Trạng thái', detailFundItem.statusLabel],
+                        ];
+                        const csv = '\uFEFF' + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+                        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `PhieuCapQuy_${slipCode}.csv`;
+                        a.click();
+                        URL.revokeObjectURL(url);
+                      }}
+                      className="w-full flex items-center gap-2 px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-[16px] text-emerald-600">table_view</span>
+                      <span>Xuất Excel</span>
+                    </button>
+                  </div>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={() => {

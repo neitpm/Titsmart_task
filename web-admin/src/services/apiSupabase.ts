@@ -2239,6 +2239,7 @@ export const api = {
         if (error.code === 'PGRST204' || String(error.code).includes('400') || String(error.message).includes('column')) {
           delete payload.updated_at;
           delete payload.updated_by;
+          delete payload.company_id;
           const { data: retryResult, error: retryError } = await supabase.from('expenses').insert(payload).select().single();
           if (retryError) throw retryError;
           return toCamelCase(retryResult);

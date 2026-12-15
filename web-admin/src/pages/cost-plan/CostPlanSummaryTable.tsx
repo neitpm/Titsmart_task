@@ -228,7 +228,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
               title="Xem danh sách phiếu chi / yêu cầu xuất quỹ"
             >
               <span className="material-symbols-outlined text-[14px]">receipt_long</span>
-              <span>Danh sách phiếu chi</span>
+              <span>Danh sách yêu cầu</span>
               {(() => {
                 const pendingCount = (fundRequests || []).filter((fr: any) => {
                   if (currentProjectCode && fr.projectCode !== currentProjectCode) return false;
@@ -269,7 +269,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
           <div className="px-3 py-2 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
             <div className="text-xs font-bold text-[#002060] flex items-center gap-1.5">
               <span className="material-symbols-outlined text-[15px]">receipt_long</span>
-              <span>Danh sách phiếu chi</span>
+              <span>Danh sách yêu cầu</span>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
               <select
@@ -306,7 +306,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
               </button>
             </div>
           </div>
-          <div className="overflow-x-auto max-h-[260px] custom-scrollbar">
+          <div className="overflow-x-auto max-h-[calc(100vh-220px)] custom-scrollbar">
             <table className="w-full text-xs text-left border-collapse">
               <thead className="bg-slate-50 text-[11px] font-bold text-slate-600 border-b border-slate-200 sticky top-0 z-10">
                 <tr>
@@ -316,7 +316,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                   <th className="px-3 py-2 w-32 text-right">Số tiền</th>
                   <th className="px-3 py-2 w-28">Loại quỹ</th>
                   <th className="px-3 py-2">Mục đích sử dụng</th>
-                  <th className="px-3 py-2 w-32">Người gửi</th>
+                  <th className="px-3 py-2 w-32">Người lập</th>
                   <th className="px-3 py-2 w-36">KT / Duyệt</th>
                   <th className="px-3 py-2 w-32 text-center">Trạng thái</th>
                 </tr>
@@ -346,7 +346,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                         raw: fr,
                         statusUpper: st,
                         sortTime: fr.createdAt ? new Date(fr.createdAt).getTime() : 0,
-                        code: fr.requestCode || '-',
+                        code: fr.requestCode || fr.code || (fr.id ? `YCQ-${String(fr.id).slice(0, 6).toUpperCase()}` : '-'),
                         dateStr: fr.createdAt ? new Date(fr.createdAt).toLocaleDateString('vi-VN') : '-',
                         amount: Number(fr.amount) || 0,
                         typeLabel: fr.fundType || 'Yêu cầu cấp quỹ',
@@ -360,7 +360,12 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                     });
 
                   const expItems = (expenses || [])
-                    .filter((ex: any) => (Number(ex.amount) || 0) > 0 || (Number(ex.incomeAmount) || 0) > 0)
+                    .filter((ex: any) => {
+                      if (String(ex.notes || '').includes('[FUND_ID:') || String(ex.description || '').startsWith('Cấp quỹ hoàn tất:')) {
+                        return false;
+                      }
+                      return (Number(ex.amount) || 0) > 0 || (Number(ex.incomeAmount) || 0) > 0;
+                    })
                     .map((ex: any) => {
                       const isIncome = (Number(ex.incomeAmount) || 0) > 0 && (Number(ex.amount) || 0) === 0;
                       const amt = isIncome ? (Number(ex.incomeAmount) || 0) : (Number(ex.amount) || 0);
