@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Modal } from './Modal';
 import { CustomSelect } from './CustomSelect';
@@ -73,6 +73,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
   const [activeTab, setActiveTab] = useState<'pending' | 'done'>('pending');
   const [category, setCategory] = useState<ApprovalCategory>('ALL');
   const [projectFilter, setProjectFilter] = useState('ALL');
+  const [fundSigAction, setFundSigAction] = useState<'CHECK' | 'APPROVE' | 'TRANSFER' | 'RECEIVE' | null>(null);
+  const fundSigCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const fundSigDrawingRef = useRef(false);
   const [requesterFilter, setRequesterFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [fromDate, setFromDate] = useState('');
@@ -577,7 +580,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
         if (!approve) {
           await notifyUser(creatorId, 'Từ chối yêu cầu cấp quỹ', `${actorName} đã từ chối yêu cầu cấp quỹ ${amtStr} (${projLabel}).`);
         } else if (nextStatus === 'CHECKED_WAITING_APPROVAL') {
-          await notifyUser(fr.approverId, 'Yêu cầu cấp quỹ chờ duyệt', `${actorName} đã kiểm tra yêu cầu cấp quỹ ${amtStr} (${projLabel}). Vui lòng xem xét duyệt.`);
+          await notifyUser(fr.approverId || fr.reviewerId, 'Yêu cầu cấp quỹ chờ duyệt', `${actorName} đã kiểm tra yêu cầu cấp quỹ ${amtStr} (${projLabel}). Vui lòng xem xét duyệt.`);
           await notifyUser(creatorId, 'Đã kiểm tra yêu cầu cấp quỹ', `${actorName} đã kiểm tra yêu cầu cấp quỹ ${amtStr} (${projLabel}) và chuyển lên lãnh đạo duyệt.`);
         } else if (nextStatus === 'APPROVED_WAITING_ACCOUNTING') {
           await notifyUser(fr.accountantId, 'Yêu cầu cấp quỹ chờ cấp tiền', `${actorName} đã duyệt yêu cầu cấp quỹ ${amtStr} (${projLabel}). Vui lòng thực hiện chuyển khoản.`);
@@ -680,7 +683,11 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       } catch {
         // not JSON
       }
-      return String(rawDocUrl)
+      const trimmed = String(rawDocUrl).trim();
+      if (trimmed.startsWith('data:')) {
+        return [{ name: 'Chứng từ UNC #1', url: trimmed }];
+      }
+      return trimmed
         .split(',')
         .map((u) => u.trim())
         .filter(Boolean)
@@ -844,26 +851,38 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
               <div>
                 <div className="font-bold text-slate-800">Người đề xuất</div>
                 <div className="italic text-slate-400 text-[10px]">(Ký, họ tên)</div>
-                <div className="mt-4 font-bold text-emerald-700">{fr.creatorName || fr.requesterName || detailFundItem.requester}</div>
+                {fr.creatorSignature && (
+                  <img src={fr.creatorSignature} alt="Chữ ký người đề xuất" className="h-12 mx-auto object-contain my-1" />
+                )}
+                <div className={`${fr.creatorSignature ? 'mt-1' : 'mt-4'} font-bold text-emerald-700`}>{fr.creatorName || fr.requesterName || detailFundItem.requester}</div>
               </div>
               <div>
                 <div className="font-bold text-slate-800">Người kiểm tra</div>
                 <div className="italic text-slate-400 text-[10px]">(Ký, họ tên)</div>
-                <div className={`mt-4 font-bold ${stepIdx >= 2 && !isRejected ? 'text-emerald-700' : 'text-slate-400'}`}>
+                {fr.checkerSignature && (
+                  <img src={fr.checkerSignature} alt="Chữ ký người kiểm tra" className="h-12 mx-auto object-contain my-1" />
+                )}
+                <div className={`${fr.checkerSignature ? 'mt-1' : 'mt-4'} font-bold ${stepIdx >= 2 && !isRejected ? 'text-emerald-700' : 'text-slate-400'}`}>
                   {fr.checkerName || '-'}
                 </div>
               </div>
               <div>
                 <div className="font-bold text-slate-800">Giám đốc / Người duyệt</div>
                 <div className="italic text-slate-400 text-[10px]">(Ký, họ tên)</div>
-                <div className={`mt-4 font-bold ${stepIdx >= 3 && !isRejected ? 'text-emerald-700' : 'text-slate-400'}`}>
+                {fr.reviewerSignature && (
+                  <img src={fr.reviewerSignature} alt="Chữ ký người duyệt" className="h-12 mx-auto object-contain my-1" />
+                )}
+                <div className={`${fr.reviewerSignature ? 'mt-1' : 'mt-4'} font-bold ${stepIdx >= 3 && !isRejected ? 'text-emerald-700' : 'text-slate-400'}`}>
                   {fr.reviewerName || fr.approverName || '-'}
                 </div>
               </div>
               <div>
                 <div className="font-bold text-slate-800">Kế toán</div>
                 <div className="italic text-slate-400 text-[10px]">(Ký, họ tên)</div>
-                <div className={`mt-4 font-bold ${stepIdx >= 4 && !isRejected ? 'text-emerald-700' : 'text-slate-400'}`}>
+                {fr.accountantSignature && (
+                  <img src={fr.accountantSignature} alt="Chữ ký kế toán" className="h-12 mx-auto object-contain my-1" />
+                )}
+                <div className={`${fr.accountantSignature ? 'mt-1' : 'mt-4'} font-bold ${stepIdx >= 4 && !isRejected ? 'text-emerald-700' : 'text-slate-400'}`}>
                   {fr.accountantName || '-'}
                 </div>
               </div>
@@ -1097,7 +1116,16 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                           setFundFormError('Vui lòng tải lên chứng từ Ủy nhiệm chi (UNC) / Bill chuyển tiền.');
                           return;
                         }
-                        await handleAction(detailFundItem, true);
+                        const sigType =
+                          detailFundItem.statusLabel === 'Chờ kiểm tra'
+                            ? 'CHECK'
+                            : detailFundItem.statusLabel === 'Chờ chuyển khoản'
+                            ? 'TRANSFER'
+                            : detailFundItem.statusLabel === 'Chờ xác nhận nhận tiền'
+                            ? 'RECEIVE'
+                            : 'APPROVE';
+                        setFundSigAction(sigType);
+                        return;
                       }
                       setDetailFundItem(null);
                       setFundApproveNote('');
@@ -1177,14 +1205,67 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setFundExportMenuOpen((v) => !v)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-slate-300 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#002060] hover:bg-[#00184a] text-white text-xs font-semibold cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-[15px]">upload_file</span>
-                  <span>Xuất file</span>
-                  <span className="material-symbols-outlined text-[14px]">expand_more</span>
+                  <span>Thao tác</span>
+                  <span className="material-symbols-outlined text-[15px]">expand_more</span>
                 </button>
                 {fundExportMenuOpen && (
-                  <div className="absolute right-0 bottom-full mb-1 w-40 bg-white border border-slate-200 rounded-lg shadow-lg py-1 z-50">
+                  <div className="absolute right-0 bottom-full mb-1 w-48 bg-white border border-slate-200 rounded-lg shadow-lg py-1 z-50">
+                    {fr.status === 'PENDING_CHECK' && user?.id && fr.checkerId === user.id && (
+                      <>
+                        <button
+                          type="button"
+                          disabled={processingId === detailFundItem.id}
+                          onClick={() => { setFundExportMenuOpen(false); setFundSigAction('CHECK'); }}
+                          className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-50 cursor-pointer disabled:opacity-50"
+                        >
+                          <span className="material-symbols-outlined text-[16px]">check_circle</span>
+                          <span>Xác nhận kiểm tra</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={processingId === detailFundItem.id}
+                          onClick={async () => {
+                            setFundExportMenuOpen(false);
+                            await handleAction(detailFundItem, false);
+                            setDetailFundItem(null);
+                          }}
+                          className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer disabled:opacity-50"
+                        >
+                          <span className="material-symbols-outlined text-[16px]">cancel</span>
+                          <span>Từ chối</span>
+                        </button>
+                        <div className="my-1 border-t border-slate-100" />
+                      </>
+                    )}
+                    {fr.status === 'CHECKED_WAITING_APPROVAL' && user?.id && (fr.approverId || fr.reviewerId) === user.id && (
+                      <>
+                        <button
+                          type="button"
+                          disabled={processingId === detailFundItem.id}
+                          onClick={() => { setFundExportMenuOpen(false); setFundSigAction('APPROVE'); }}
+                          className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 cursor-pointer disabled:opacity-50"
+                        >
+                          <span className="material-symbols-outlined text-[16px]">verified</span>
+                          <span>Duyệt cấp quỹ</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={processingId === detailFundItem.id}
+                          onClick={async () => {
+                            setFundExportMenuOpen(false);
+                            await handleAction(detailFundItem, false);
+                            setDetailFundItem(null);
+                          }}
+                          className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer disabled:opacity-50"
+                        >
+                          <span className="material-symbols-outlined text-[16px]">cancel</span>
+                          <span>Từ chối</span>
+                        </button>
+                        <div className="my-1 border-t border-slate-100" />
+                      </>
+                    )}
                     <button
                       type="button"
                       onClick={() => {
@@ -1249,6 +1330,234 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
             </div>
           )}
         </div>
+        {previewUncDoc && (
+          <Modal
+            isOpen={!!previewUncDoc}
+            onClose={() => setPreviewUncDoc(null)}
+            title={previewUncDoc.name || 'Xem chứng từ UNC'}
+            size="xl"
+            zIndexClass="z-[10060]"
+            icon="description"
+          >
+            <div className="w-full max-h-[75vh] overflow-auto flex items-center justify-center bg-slate-100 rounded border border-slate-200 p-2">
+              {previewUncDoc.url.toLowerCase().includes('.pdf') || previewUncDoc.url.startsWith('data:application/pdf') ? (
+                <iframe src={previewUncDoc.url} className="w-full h-[70vh] rounded bg-white" title={previewUncDoc.name} />
+              ) : (
+                <img src={previewUncDoc.url} alt={previewUncDoc.name} className="max-w-full max-h-[70vh] object-contain rounded" />
+              )}
+            </div>
+            {fundSigAction && (
+          <Modal
+            isOpen={!!fundSigAction}
+            onClose={() => setFundSigAction(null)}
+            title={
+              fundSigAction === 'CHECK'
+                ? 'Ký xác nhận - Người kiểm tra'
+                : fundSigAction === 'APPROVE'
+                ? 'Ký xác nhận - Giám đốc / Người duyệt'
+                : fundSigAction === 'TRANSFER'
+                ? 'Ký xác nhận - Kế toán'
+                : 'Ký xác nhận - Người nhận tiền'
+            }
+            size="sm"
+            zIndexClass="z-[10070]"
+          >
+            <div className="space-y-3">
+              <div className="text-xs text-slate-500">Dùng chuột hoặc ngón tay vẽ chữ ký vào khung bên dưới:</div>
+              <canvas
+                ref={fundSigCanvasRef}
+                width={380}
+                height={160}
+                className="w-full h-40 border border-dashed border-slate-300 rounded bg-white cursor-crosshair touch-none"
+                onPointerDown={(e) => {
+                  const canvas = fundSigCanvasRef.current;
+                  if (!canvas) return;
+                  const ctx = canvas.getContext('2d');
+                  if (!ctx) return;
+                  const rect = canvas.getBoundingClientRect();
+                  const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+                  const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+                  ctx.strokeStyle = '#002060';
+                  ctx.lineWidth = 2.2;
+                  ctx.lineCap = 'round';
+                  ctx.beginPath();
+                  ctx.moveTo(x, y);
+                  fundSigDrawingRef.current = true;
+                }}
+                onPointerMove={(e) => {
+                  if (!fundSigDrawingRef.current) return;
+                  const canvas = fundSigCanvasRef.current;
+                  if (!canvas) return;
+                  const ctx = canvas.getContext('2d');
+                  if (!ctx) return;
+                  const rect = canvas.getBoundingClientRect();
+                  const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+                  const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+                  ctx.lineTo(x, y);
+                  ctx.stroke();
+                }}
+                onPointerUp={() => { fundSigDrawingRef.current = false; }}
+                onPointerLeave={() => { fundSigDrawingRef.current = false; }}
+              />
+              <div className="flex items-center justify-between pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const canvas = fundSigCanvasRef.current;
+                    if (!canvas) return;
+                    const ctx = canvas.getContext('2d');
+                    if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+                  }}
+                  className="px-3 py-1.5 rounded border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  Vẽ lại
+                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setFundSigAction(null)}
+                    className="px-3 py-1.5 rounded border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="button"
+                    disabled={processingId === detailFundItem.id}
+                    onClick={async () => {
+                      const sigDataUrl = fundSigCanvasRef.current?.toDataURL('image/png') || '';
+                      await handleAction(detailFundItem, true);
+                      const targetId = detailFundItem?.raw?.id || detailFundItem?.id;
+                      if (sigDataUrl && targetId) {
+                        try {
+                          const { data: latestRow } = await supabase.from('activity_logs').select('action').eq('id', targetId).single();
+                          const latestObj = latestRow?.action ? (typeof latestRow.action === 'string' ? JSON.parse(latestRow.action) : latestRow.action) : (detailFundItem.raw || {});
+                          if (fundSigAction === 'CHECK') latestObj.checkerSignature = sigDataUrl;
+                          if (fundSigAction === 'APPROVE') latestObj.reviewerSignature = sigDataUrl;
+                          if (fundSigAction === 'TRANSFER') latestObj.accountantSignature = sigDataUrl;
+                          if (fundSigAction === 'RECEIVE') latestObj.receiverSignature = sigDataUrl;
+                          await supabase.from('activity_logs').update({ action: JSON.stringify(latestObj) }).eq('id', targetId);
+                          window.dispatchEvent(new CustomEvent('titsmart-fund-updated'));
+                        } catch {}
+                      }
+                      setFundSigAction(null);
+                      setDetailFundItem(null);
+                    }}
+                    className="px-4 py-1.5 rounded bg-[#002060] hover:bg-[#00184a] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                  >
+                    Xác nhận ký
+                  </button>
+                </div>
+              </div>
+            </div>
+          </Modal>
+        )}
+      </Modal>
+        )}
+        {fundSigAction && (
+          <Modal
+            isOpen={!!fundSigAction}
+            onClose={() => setFundSigAction(null)}
+            title={
+              fundSigAction === 'CHECK'
+                ? 'Ký xác nhận - Người kiểm tra'
+                : fundSigAction === 'APPROVE'
+                ? 'Ký xác nhận - Giám đốc / Người duyệt'
+                : fundSigAction === 'TRANSFER'
+                ? 'Ký xác nhận - Kế toán'
+                : 'Ký xác nhận - Người nhận tiền'
+            }
+            size="sm"
+            zIndexClass="z-[10070]"
+          >
+            <div className="space-y-3">
+              <div className="text-xs text-slate-500">Dùng chuột hoặc ngón tay vẽ chữ ký vào khung bên dưới:</div>
+              <canvas
+                ref={fundSigCanvasRef}
+                width={380}
+                height={160}
+                className="w-full h-40 border border-dashed border-slate-300 rounded bg-white cursor-crosshair touch-none"
+                onPointerDown={(e) => {
+                  const canvas = fundSigCanvasRef.current;
+                  if (!canvas) return;
+                  const ctx = canvas.getContext('2d');
+                  if (!ctx) return;
+                  const rect = canvas.getBoundingClientRect();
+                  const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+                  const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+                  ctx.strokeStyle = '#002060';
+                  ctx.lineWidth = 2.2;
+                  ctx.lineCap = 'round';
+                  ctx.beginPath();
+                  ctx.moveTo(x, y);
+                  fundSigDrawingRef.current = true;
+                }}
+                onPointerMove={(e) => {
+                  if (!fundSigDrawingRef.current) return;
+                  const canvas = fundSigCanvasRef.current;
+                  if (!canvas) return;
+                  const ctx = canvas.getContext('2d');
+                  if (!ctx) return;
+                  const rect = canvas.getBoundingClientRect();
+                  const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+                  const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+                  ctx.lineTo(x, y);
+                  ctx.stroke();
+                }}
+                onPointerUp={() => { fundSigDrawingRef.current = false; }}
+                onPointerLeave={() => { fundSigDrawingRef.current = false; }}
+              />
+              <div className="flex items-center justify-between pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const canvas = fundSigCanvasRef.current;
+                    if (!canvas) return;
+                    const ctx = canvas.getContext('2d');
+                    if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+                  }}
+                  className="px-3 py-1.5 rounded border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  Vẽ lại
+                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setFundSigAction(null)}
+                    className="px-3 py-1.5 rounded border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="button"
+                    disabled={processingId === detailFundItem.id}
+                    onClick={async () => {
+                      const sigDataUrl = fundSigCanvasRef.current?.toDataURL('image/png') || '';
+                      await handleAction(detailFundItem, true);
+                      const targetId = detailFundItem?.raw?.id || detailFundItem?.id;
+                      if (sigDataUrl && targetId) {
+                        try {
+                          const { data: latestRow } = await supabase.from('activity_logs').select('action').eq('id', targetId).single();
+                          const latestObj = latestRow?.action ? (typeof latestRow.action === 'string' ? JSON.parse(latestRow.action) : latestRow.action) : (detailFundItem.raw || {});
+                          if (fundSigAction === 'CHECK') latestObj.checkerSignature = sigDataUrl;
+                          if (fundSigAction === 'APPROVE') latestObj.reviewerSignature = sigDataUrl;
+                          if (fundSigAction === 'TRANSFER') latestObj.accountantSignature = sigDataUrl;
+                          if (fundSigAction === 'RECEIVE') latestObj.receiverSignature = sigDataUrl;
+                          await supabase.from('activity_logs').update({ action: JSON.stringify(latestObj) }).eq('id', targetId);
+                          window.dispatchEvent(new CustomEvent('titsmart-fund-updated'));
+                        } catch {}
+                      }
+                      setFundSigAction(null);
+                      setDetailFundItem(null);
+                    }}
+                    className="px-4 py-1.5 rounded bg-[#002060] hover:bg-[#00184a] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                  >
+                    Xác nhận ký
+                  </button>
+                </div>
+              </div>
+            </div>
+          </Modal>
+        )}
       </Modal>
     );
   }
@@ -1454,6 +1763,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                                       setDetailPurchaseReq(item.raw);
                                     } else if (item.category === 'FUND') {
                                       setDetailFundItem(item);
+                                      setStandaloneFundOnly(true);
                                       setFundApproveNote('');
                                     } else {
                                       handleAction(item, true);
@@ -1866,7 +2176,112 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
               </button>
             </div>
           </div>
-        </Modal>
+          {fundSigAction && (
+          <Modal
+            isOpen={!!fundSigAction}
+            onClose={() => setFundSigAction(null)}
+            title={
+              fundSigAction === 'CHECK'
+                ? 'Ký xác nhận - Người kiểm tra'
+                : fundSigAction === 'APPROVE'
+                ? 'Ký xác nhận - Giám đốc / Người duyệt'
+                : fundSigAction === 'TRANSFER'
+                ? 'Ký xác nhận - Kế toán'
+                : 'Ký xác nhận - Người nhận tiền'
+            }
+            size="sm"
+            zIndexClass="z-[10070]"
+          >
+            <div className="space-y-3">
+              <div className="text-xs text-slate-500">Dùng chuột hoặc ngón tay vẽ chữ ký vào khung bên dưới:</div>
+              <canvas
+                ref={fundSigCanvasRef}
+                width={380}
+                height={160}
+                className="w-full h-40 border border-dashed border-slate-300 rounded bg-white cursor-crosshair touch-none"
+                onPointerDown={(e) => {
+                  const canvas = fundSigCanvasRef.current;
+                  if (!canvas) return;
+                  const ctx = canvas.getContext('2d');
+                  if (!ctx) return;
+                  const rect = canvas.getBoundingClientRect();
+                  const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+                  const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+                  ctx.strokeStyle = '#002060';
+                  ctx.lineWidth = 2.2;
+                  ctx.lineCap = 'round';
+                  ctx.beginPath();
+                  ctx.moveTo(x, y);
+                  fundSigDrawingRef.current = true;
+                }}
+                onPointerMove={(e) => {
+                  if (!fundSigDrawingRef.current) return;
+                  const canvas = fundSigCanvasRef.current;
+                  if (!canvas) return;
+                  const ctx = canvas.getContext('2d');
+                  if (!ctx) return;
+                  const rect = canvas.getBoundingClientRect();
+                  const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+                  const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+                  ctx.lineTo(x, y);
+                  ctx.stroke();
+                }}
+                onPointerUp={() => { fundSigDrawingRef.current = false; }}
+                onPointerLeave={() => { fundSigDrawingRef.current = false; }}
+              />
+              <div className="flex items-center justify-between pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const canvas = fundSigCanvasRef.current;
+                    if (!canvas) return;
+                    const ctx = canvas.getContext('2d');
+                    if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+                  }}
+                  className="px-3 py-1.5 rounded border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  Vẽ lại
+                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setFundSigAction(null)}
+                    className="px-3 py-1.5 rounded border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="button"
+                    disabled={processingId === detailFundItem.id}
+                    onClick={async () => {
+                      const sigDataUrl = fundSigCanvasRef.current?.toDataURL('image/png') || '';
+                      await handleAction(detailFundItem, true);
+                      const targetId = detailFundItem?.raw?.id || detailFundItem?.id;
+                      if (sigDataUrl && targetId) {
+                        try {
+                          const { data: latestRow } = await supabase.from('activity_logs').select('action').eq('id', targetId).single();
+                          const latestObj = latestRow?.action ? (typeof latestRow.action === 'string' ? JSON.parse(latestRow.action) : latestRow.action) : (detailFundItem.raw || {});
+                          if (fundSigAction === 'CHECK') latestObj.checkerSignature = sigDataUrl;
+                          if (fundSigAction === 'APPROVE') latestObj.reviewerSignature = sigDataUrl;
+                          if (fundSigAction === 'TRANSFER') latestObj.accountantSignature = sigDataUrl;
+                          if (fundSigAction === 'RECEIVE') latestObj.receiverSignature = sigDataUrl;
+                          await supabase.from('activity_logs').update({ action: JSON.stringify(latestObj) }).eq('id', targetId);
+                          window.dispatchEvent(new CustomEvent('titsmart-fund-updated'));
+                        } catch {}
+                      }
+                      setFundSigAction(null);
+                      setDetailFundItem(null);
+                    }}
+                    className="px-4 py-1.5 rounded bg-[#002060] hover:bg-[#00184a] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                  >
+                    Xác nhận ký
+                  </button>
+                </div>
+              </div>
+            </div>
+          </Modal>
+        )}
+      </Modal>
       )}
     </Modal>
       )}
@@ -2164,7 +2579,112 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
               </button>
             </div>
           </div>
-        </Modal>
+          {fundSigAction && (
+          <Modal
+            isOpen={!!fundSigAction}
+            onClose={() => setFundSigAction(null)}
+            title={
+              fundSigAction === 'CHECK'
+                ? 'Ký xác nhận - Người kiểm tra'
+                : fundSigAction === 'APPROVE'
+                ? 'Ký xác nhận - Giám đốc / Người duyệt'
+                : fundSigAction === 'TRANSFER'
+                ? 'Ký xác nhận - Kế toán'
+                : 'Ký xác nhận - Người nhận tiền'
+            }
+            size="sm"
+            zIndexClass="z-[10070]"
+          >
+            <div className="space-y-3">
+              <div className="text-xs text-slate-500">Dùng chuột hoặc ngón tay vẽ chữ ký vào khung bên dưới:</div>
+              <canvas
+                ref={fundSigCanvasRef}
+                width={380}
+                height={160}
+                className="w-full h-40 border border-dashed border-slate-300 rounded bg-white cursor-crosshair touch-none"
+                onPointerDown={(e) => {
+                  const canvas = fundSigCanvasRef.current;
+                  if (!canvas) return;
+                  const ctx = canvas.getContext('2d');
+                  if (!ctx) return;
+                  const rect = canvas.getBoundingClientRect();
+                  const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+                  const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+                  ctx.strokeStyle = '#002060';
+                  ctx.lineWidth = 2.2;
+                  ctx.lineCap = 'round';
+                  ctx.beginPath();
+                  ctx.moveTo(x, y);
+                  fundSigDrawingRef.current = true;
+                }}
+                onPointerMove={(e) => {
+                  if (!fundSigDrawingRef.current) return;
+                  const canvas = fundSigCanvasRef.current;
+                  if (!canvas) return;
+                  const ctx = canvas.getContext('2d');
+                  if (!ctx) return;
+                  const rect = canvas.getBoundingClientRect();
+                  const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+                  const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+                  ctx.lineTo(x, y);
+                  ctx.stroke();
+                }}
+                onPointerUp={() => { fundSigDrawingRef.current = false; }}
+                onPointerLeave={() => { fundSigDrawingRef.current = false; }}
+              />
+              <div className="flex items-center justify-between pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const canvas = fundSigCanvasRef.current;
+                    if (!canvas) return;
+                    const ctx = canvas.getContext('2d');
+                    if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+                  }}
+                  className="px-3 py-1.5 rounded border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  Vẽ lại
+                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setFundSigAction(null)}
+                    className="px-3 py-1.5 rounded border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="button"
+                    disabled={processingId === detailFundItem.id}
+                    onClick={async () => {
+                      const sigDataUrl = fundSigCanvasRef.current?.toDataURL('image/png') || '';
+                      await handleAction(detailFundItem, true);
+                      const targetId = detailFundItem?.raw?.id || detailFundItem?.id;
+                      if (sigDataUrl && targetId) {
+                        try {
+                          const { data: latestRow } = await supabase.from('activity_logs').select('action').eq('id', targetId).single();
+                          const latestObj = latestRow?.action ? (typeof latestRow.action === 'string' ? JSON.parse(latestRow.action) : latestRow.action) : (detailFundItem.raw || {});
+                          if (fundSigAction === 'CHECK') latestObj.checkerSignature = sigDataUrl;
+                          if (fundSigAction === 'APPROVE') latestObj.reviewerSignature = sigDataUrl;
+                          if (fundSigAction === 'TRANSFER') latestObj.accountantSignature = sigDataUrl;
+                          if (fundSigAction === 'RECEIVE') latestObj.receiverSignature = sigDataUrl;
+                          await supabase.from('activity_logs').update({ action: JSON.stringify(latestObj) }).eq('id', targetId);
+                          window.dispatchEvent(new CustomEvent('titsmart-fund-updated'));
+                        } catch {}
+                      }
+                      setFundSigAction(null);
+                      setDetailFundItem(null);
+                    }}
+                    className="px-4 py-1.5 rounded bg-[#002060] hover:bg-[#00184a] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                  >
+                    Xác nhận ký
+                  </button>
+                </div>
+              </div>
+            </div>
+          </Modal>
+        )}
+      </Modal>
       )}
     </Modal>
       )}
@@ -2412,7 +2932,112 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
               </button>
             </div>
           </div>
-        </Modal>
+          {fundSigAction && (
+          <Modal
+            isOpen={!!fundSigAction}
+            onClose={() => setFundSigAction(null)}
+            title={
+              fundSigAction === 'CHECK'
+                ? 'Ký xác nhận - Người kiểm tra'
+                : fundSigAction === 'APPROVE'
+                ? 'Ký xác nhận - Giám đốc / Người duyệt'
+                : fundSigAction === 'TRANSFER'
+                ? 'Ký xác nhận - Kế toán'
+                : 'Ký xác nhận - Người nhận tiền'
+            }
+            size="sm"
+            zIndexClass="z-[10070]"
+          >
+            <div className="space-y-3">
+              <div className="text-xs text-slate-500">Dùng chuột hoặc ngón tay vẽ chữ ký vào khung bên dưới:</div>
+              <canvas
+                ref={fundSigCanvasRef}
+                width={380}
+                height={160}
+                className="w-full h-40 border border-dashed border-slate-300 rounded bg-white cursor-crosshair touch-none"
+                onPointerDown={(e) => {
+                  const canvas = fundSigCanvasRef.current;
+                  if (!canvas) return;
+                  const ctx = canvas.getContext('2d');
+                  if (!ctx) return;
+                  const rect = canvas.getBoundingClientRect();
+                  const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+                  const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+                  ctx.strokeStyle = '#002060';
+                  ctx.lineWidth = 2.2;
+                  ctx.lineCap = 'round';
+                  ctx.beginPath();
+                  ctx.moveTo(x, y);
+                  fundSigDrawingRef.current = true;
+                }}
+                onPointerMove={(e) => {
+                  if (!fundSigDrawingRef.current) return;
+                  const canvas = fundSigCanvasRef.current;
+                  if (!canvas) return;
+                  const ctx = canvas.getContext('2d');
+                  if (!ctx) return;
+                  const rect = canvas.getBoundingClientRect();
+                  const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+                  const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+                  ctx.lineTo(x, y);
+                  ctx.stroke();
+                }}
+                onPointerUp={() => { fundSigDrawingRef.current = false; }}
+                onPointerLeave={() => { fundSigDrawingRef.current = false; }}
+              />
+              <div className="flex items-center justify-between pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const canvas = fundSigCanvasRef.current;
+                    if (!canvas) return;
+                    const ctx = canvas.getContext('2d');
+                    if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+                  }}
+                  className="px-3 py-1.5 rounded border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  Vẽ lại
+                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setFundSigAction(null)}
+                    className="px-3 py-1.5 rounded border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="button"
+                    disabled={processingId === detailFundItem.id}
+                    onClick={async () => {
+                      const sigDataUrl = fundSigCanvasRef.current?.toDataURL('image/png') || '';
+                      await handleAction(detailFundItem, true);
+                      const targetId = detailFundItem?.raw?.id || detailFundItem?.id;
+                      if (sigDataUrl && targetId) {
+                        try {
+                          const { data: latestRow } = await supabase.from('activity_logs').select('action').eq('id', targetId).single();
+                          const latestObj = latestRow?.action ? (typeof latestRow.action === 'string' ? JSON.parse(latestRow.action) : latestRow.action) : (detailFundItem.raw || {});
+                          if (fundSigAction === 'CHECK') latestObj.checkerSignature = sigDataUrl;
+                          if (fundSigAction === 'APPROVE') latestObj.reviewerSignature = sigDataUrl;
+                          if (fundSigAction === 'TRANSFER') latestObj.accountantSignature = sigDataUrl;
+                          if (fundSigAction === 'RECEIVE') latestObj.receiverSignature = sigDataUrl;
+                          await supabase.from('activity_logs').update({ action: JSON.stringify(latestObj) }).eq('id', targetId);
+                          window.dispatchEvent(new CustomEvent('titsmart-fund-updated'));
+                        } catch {}
+                      }
+                      setFundSigAction(null);
+                      setDetailFundItem(null);
+                    }}
+                    className="px-4 py-1.5 rounded bg-[#002060] hover:bg-[#00184a] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                  >
+                    Xác nhận ký
+                  </button>
+                </div>
+              </div>
+            </div>
+          </Modal>
+        )}
+      </Modal>
       )}
       {previewUncDoc && (
         <Modal
@@ -2430,7 +3055,112 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
               <img src={previewUncDoc.url} alt={previewUncDoc.name} className="max-w-full max-h-[70vh] object-contain rounded" />
             )}
           </div>
-        </Modal>
+          {fundSigAction && (
+          <Modal
+            isOpen={!!fundSigAction}
+            onClose={() => setFundSigAction(null)}
+            title={
+              fundSigAction === 'CHECK'
+                ? 'Ký xác nhận - Người kiểm tra'
+                : fundSigAction === 'APPROVE'
+                ? 'Ký xác nhận - Giám đốc / Người duyệt'
+                : fundSigAction === 'TRANSFER'
+                ? 'Ký xác nhận - Kế toán'
+                : 'Ký xác nhận - Người nhận tiền'
+            }
+            size="sm"
+            zIndexClass="z-[10070]"
+          >
+            <div className="space-y-3">
+              <div className="text-xs text-slate-500">Dùng chuột hoặc ngón tay vẽ chữ ký vào khung bên dưới:</div>
+              <canvas
+                ref={fundSigCanvasRef}
+                width={380}
+                height={160}
+                className="w-full h-40 border border-dashed border-slate-300 rounded bg-white cursor-crosshair touch-none"
+                onPointerDown={(e) => {
+                  const canvas = fundSigCanvasRef.current;
+                  if (!canvas) return;
+                  const ctx = canvas.getContext('2d');
+                  if (!ctx) return;
+                  const rect = canvas.getBoundingClientRect();
+                  const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+                  const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+                  ctx.strokeStyle = '#002060';
+                  ctx.lineWidth = 2.2;
+                  ctx.lineCap = 'round';
+                  ctx.beginPath();
+                  ctx.moveTo(x, y);
+                  fundSigDrawingRef.current = true;
+                }}
+                onPointerMove={(e) => {
+                  if (!fundSigDrawingRef.current) return;
+                  const canvas = fundSigCanvasRef.current;
+                  if (!canvas) return;
+                  const ctx = canvas.getContext('2d');
+                  if (!ctx) return;
+                  const rect = canvas.getBoundingClientRect();
+                  const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+                  const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+                  ctx.lineTo(x, y);
+                  ctx.stroke();
+                }}
+                onPointerUp={() => { fundSigDrawingRef.current = false; }}
+                onPointerLeave={() => { fundSigDrawingRef.current = false; }}
+              />
+              <div className="flex items-center justify-between pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const canvas = fundSigCanvasRef.current;
+                    if (!canvas) return;
+                    const ctx = canvas.getContext('2d');
+                    if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+                  }}
+                  className="px-3 py-1.5 rounded border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  Vẽ lại
+                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setFundSigAction(null)}
+                    className="px-3 py-1.5 rounded border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="button"
+                    disabled={processingId === detailFundItem.id}
+                    onClick={async () => {
+                      const sigDataUrl = fundSigCanvasRef.current?.toDataURL('image/png') || '';
+                      await handleAction(detailFundItem, true);
+                      const targetId = detailFundItem?.raw?.id || detailFundItem?.id;
+                      if (sigDataUrl && targetId) {
+                        try {
+                          const { data: latestRow } = await supabase.from('activity_logs').select('action').eq('id', targetId).single();
+                          const latestObj = latestRow?.action ? (typeof latestRow.action === 'string' ? JSON.parse(latestRow.action) : latestRow.action) : (detailFundItem.raw || {});
+                          if (fundSigAction === 'CHECK') latestObj.checkerSignature = sigDataUrl;
+                          if (fundSigAction === 'APPROVE') latestObj.reviewerSignature = sigDataUrl;
+                          if (fundSigAction === 'TRANSFER') latestObj.accountantSignature = sigDataUrl;
+                          if (fundSigAction === 'RECEIVE') latestObj.receiverSignature = sigDataUrl;
+                          await supabase.from('activity_logs').update({ action: JSON.stringify(latestObj) }).eq('id', targetId);
+                          window.dispatchEvent(new CustomEvent('titsmart-fund-updated'));
+                        } catch {}
+                      }
+                      setFundSigAction(null);
+                      setDetailFundItem(null);
+                    }}
+                    className="px-4 py-1.5 rounded bg-[#002060] hover:bg-[#00184a] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                  >
+                    Xác nhận ký
+                  </button>
+                </div>
+              </div>
+            </div>
+          </Modal>
+        )}
+      </Modal>
       )}
     </Modal>
   );

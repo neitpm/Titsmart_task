@@ -5676,6 +5676,7 @@ export const ProjectCostPlanPage: React.FC = () => {
               accountantId: '',
               accountantName: '',
               note: fundRequestForm.note || '',
+              creatorSignature: (document.getElementById('creator-fund-sig-canvas') as HTMLCanvasElement | null)?.toDataURL('image/png') || undefined,
               status: initialStatus
             });
           } catch (err: any) {
@@ -5985,6 +5986,56 @@ export const ProjectCostPlanPage: React.FC = () => {
               onChange={e => setFundRequestForm({ ...fundRequestForm, note: e.target.value })}
               className="w-full border rounded-lg p-2 text-sm min-h-16 focus:ring-1 focus:ring-primary focus:border-primary"
               placeholder="Ghi chú thêm nếu có..."
+            />
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-xs font-bold text-slate-700">Chữ ký người đề xuất</label>
+              <button
+                type="button"
+                onClick={() => {
+                  const canvas = document.getElementById('creator-fund-sig-canvas') as HTMLCanvasElement | null;
+                  const ctx = canvas?.getContext('2d');
+                  if (canvas && ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }}
+                className="text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+              >
+                Vẽ lại
+              </button>
+            </div>
+            <canvas
+              id="creator-fund-sig-canvas"
+              width={480}
+              height={120}
+              className="w-full h-28 border border-dashed border-slate-300 rounded-lg bg-white cursor-crosshair touch-none"
+              onPointerDown={(e) => {
+                const canvas = e.currentTarget;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return;
+                const rect = canvas.getBoundingClientRect();
+                const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+                const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+                ctx.strokeStyle = '#002060';
+                ctx.lineWidth = 2.2;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                canvas.dataset.drawing = '1';
+              }}
+              onPointerMove={(e) => {
+                const canvas = e.currentTarget;
+                if (canvas.dataset.drawing !== '1') return;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return;
+                const rect = canvas.getBoundingClientRect();
+                const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+                const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+                ctx.lineTo(x, y);
+                ctx.stroke();
+              }}
+              onPointerUp={(e) => { e.currentTarget.dataset.drawing = '0'; }}
+              onPointerLeave={(e) => { e.currentTarget.dataset.drawing = '0'; }}
             />
           </div>
 
@@ -7336,6 +7387,56 @@ export const ProjectCostPlanPage: React.FC = () => {
             />
           </div>
 
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-xs font-bold text-slate-700">Chữ ký người đề xuất</label>
+              <button
+                type="button"
+                onClick={() => {
+                  const canvas = document.getElementById('creator-fund-sig-canvas') as HTMLCanvasElement | null;
+                  const ctx = canvas?.getContext('2d');
+                  if (canvas && ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }}
+                className="text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+              >
+                Vẽ lại
+              </button>
+            </div>
+            <canvas
+              id="creator-fund-sig-canvas"
+              width={480}
+              height={120}
+              className="w-full h-28 border border-dashed border-slate-300 rounded-lg bg-white cursor-crosshair touch-none"
+              onPointerDown={(e) => {
+                const canvas = e.currentTarget;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return;
+                const rect = canvas.getBoundingClientRect();
+                const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+                const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+                ctx.strokeStyle = '#002060';
+                ctx.lineWidth = 2.2;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                canvas.dataset.drawing = '1';
+              }}
+              onPointerMove={(e) => {
+                const canvas = e.currentTarget;
+                if (canvas.dataset.drawing !== '1') return;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return;
+                const rect = canvas.getBoundingClientRect();
+                const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+                const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+                ctx.lineTo(x, y);
+                ctx.stroke();
+              }}
+              onPointerUp={(e) => { e.currentTarget.dataset.drawing = '0'; }}
+              onPointerLeave={(e) => { e.currentTarget.dataset.drawing = '0'; }}
+            />
+          </div>
+
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
@@ -7597,6 +7698,56 @@ export const ProjectCostPlanPage: React.FC = () => {
               placeholder="VD: Đã duyệt, chuyển tiền trước 11h hôm nay..."
               value={fundRequestApproveModal.note}
               onChange={(e) => setFundRequestApproveModal(prev => ({ ...prev, note: e.target.value }))}
+            />
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-xs font-bold text-slate-700">Chữ ký người đề xuất</label>
+              <button
+                type="button"
+                onClick={() => {
+                  const canvas = document.getElementById('creator-fund-sig-canvas') as HTMLCanvasElement | null;
+                  const ctx = canvas?.getContext('2d');
+                  if (canvas && ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }}
+                className="text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+              >
+                Vẽ lại
+              </button>
+            </div>
+            <canvas
+              id="creator-fund-sig-canvas"
+              width={480}
+              height={120}
+              className="w-full h-28 border border-dashed border-slate-300 rounded-lg bg-white cursor-crosshair touch-none"
+              onPointerDown={(e) => {
+                const canvas = e.currentTarget;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return;
+                const rect = canvas.getBoundingClientRect();
+                const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+                const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+                ctx.strokeStyle = '#002060';
+                ctx.lineWidth = 2.2;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                canvas.dataset.drawing = '1';
+              }}
+              onPointerMove={(e) => {
+                const canvas = e.currentTarget;
+                if (canvas.dataset.drawing !== '1') return;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return;
+                const rect = canvas.getBoundingClientRect();
+                const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+                const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+                ctx.lineTo(x, y);
+                ctx.stroke();
+              }}
+              onPointerUp={(e) => { e.currentTarget.dataset.drawing = '0'; }}
+              onPointerLeave={(e) => { e.currentTarget.dataset.drawing = '0'; }}
             />
           </div>
 
@@ -7913,6 +8064,56 @@ export const ProjectCostPlanPage: React.FC = () => {
             />
           </div>
 
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-xs font-bold text-slate-700">Chữ ký người đề xuất</label>
+              <button
+                type="button"
+                onClick={() => {
+                  const canvas = document.getElementById('creator-fund-sig-canvas') as HTMLCanvasElement | null;
+                  const ctx = canvas?.getContext('2d');
+                  if (canvas && ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }}
+                className="text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+              >
+                Vẽ lại
+              </button>
+            </div>
+            <canvas
+              id="creator-fund-sig-canvas"
+              width={480}
+              height={120}
+              className="w-full h-28 border border-dashed border-slate-300 rounded-lg bg-white cursor-crosshair touch-none"
+              onPointerDown={(e) => {
+                const canvas = e.currentTarget;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return;
+                const rect = canvas.getBoundingClientRect();
+                const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+                const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+                ctx.strokeStyle = '#002060';
+                ctx.lineWidth = 2.2;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                canvas.dataset.drawing = '1';
+              }}
+              onPointerMove={(e) => {
+                const canvas = e.currentTarget;
+                if (canvas.dataset.drawing !== '1') return;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return;
+                const rect = canvas.getBoundingClientRect();
+                const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+                const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+                ctx.lineTo(x, y);
+                ctx.stroke();
+              }}
+              onPointerUp={(e) => { e.currentTarget.dataset.drawing = '0'; }}
+              onPointerLeave={(e) => { e.currentTarget.dataset.drawing = '0'; }}
+            />
+          </div>
+
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
@@ -8186,6 +8387,56 @@ export const ProjectCostPlanPage: React.FC = () => {
               placeholder="VD: Đã chuyển qua Vietcombank vào TK cá nhân..."
               value={fundRequestTransferModal.note}
               onChange={(e) => setFundRequestTransferModal(prev => ({ ...prev, note: e.target.value }))}
+            />
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-xs font-bold text-slate-700">Chữ ký người đề xuất</label>
+              <button
+                type="button"
+                onClick={() => {
+                  const canvas = document.getElementById('creator-fund-sig-canvas') as HTMLCanvasElement | null;
+                  const ctx = canvas?.getContext('2d');
+                  if (canvas && ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }}
+                className="text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+              >
+                Vẽ lại
+              </button>
+            </div>
+            <canvas
+              id="creator-fund-sig-canvas"
+              width={480}
+              height={120}
+              className="w-full h-28 border border-dashed border-slate-300 rounded-lg bg-white cursor-crosshair touch-none"
+              onPointerDown={(e) => {
+                const canvas = e.currentTarget;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return;
+                const rect = canvas.getBoundingClientRect();
+                const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+                const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+                ctx.strokeStyle = '#002060';
+                ctx.lineWidth = 2.2;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                canvas.dataset.drawing = '1';
+              }}
+              onPointerMove={(e) => {
+                const canvas = e.currentTarget;
+                if (canvas.dataset.drawing !== '1') return;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return;
+                const rect = canvas.getBoundingClientRect();
+                const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+                const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+                ctx.lineTo(x, y);
+                ctx.stroke();
+              }}
+              onPointerUp={(e) => { e.currentTarget.dataset.drawing = '0'; }}
+              onPointerLeave={(e) => { e.currentTarget.dataset.drawing = '0'; }}
             />
           </div>
 

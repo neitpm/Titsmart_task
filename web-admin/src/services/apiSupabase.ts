@@ -4061,6 +4061,10 @@ export const api = {
 
       if (!rpcErr && rpcData) {
         const actionObj = typeof rpcData.action === 'string' ? JSON.parse(rpcData.action) : rpcData.action;
+        if ((input as any).creatorSignature) {
+          actionObj.creatorSignature = (input as any).creatorSignature;
+          await supabase.from('activity_logs').update({ action: JSON.stringify(actionObj) }).eq('id', rpcData.id);
+        }
         return { id: rpcData.id, ...actionObj };
       }
 
@@ -4078,6 +4082,7 @@ export const api = {
           purpose: input.purpose,
           reason: input.purpose,
           neededDate: input.neededDate,
+          creatorSignature: (input as any).creatorSignature || null,
           creatorId: input.creatorId || '',
           creatorName: input.creatorName,
           creatorTitle: input.creatorTitle || '',

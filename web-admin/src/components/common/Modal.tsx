@@ -186,7 +186,7 @@ export const Modal: React.FC<ModalProps> = ({
   return (
     <>
       <div data-modal-root="true" data-app-exit={zIndexClass.includes("999999") ? "true" : undefined} onClick={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} className={`fixed inset-0 ${zIndexClass} flex items-center justify-center bg-black/50 backdrop-blur-sm p-1.5 sm:p-4 pt-[calc(env(safe-area-inset-top,0px)+8px)] pb-[calc(env(safe-area-inset-bottom,0px)+8px)] md:pb-4 animate-fadeIn`}>
-        <div onClick={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} className={`bg-white rounded-2xl shadow-2xl border border-outline-variant w-full ${sizeClass} max-h-[90vh] overflow-hidden flex flex-col transition-all duration-200`}>
+        <div onClick={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} className={`bg-white rounded-xl shadow-lg border border-outline-variant w-full ${sizeClass} max-h-[90vh] overflow-hidden flex flex-col transition-colors duration-150`}>
           {/* Modal Header */}
           <div className="px-4 py-2 bg-surface-container-low border-b border-outline-variant flex justify-between items-center select-none shrink-0">
             <h3 className="text-sm font-bold text-primary flex items-center gap-1.5 truncate shrink-0">
@@ -214,10 +214,8 @@ export const Modal: React.FC<ModalProps> = ({
       {/* Exit confirmation dialog overlay when clicking X */}
       {showExitConfirm && (
         <div data-app-exit="true" className="fixed inset-0 z-[10000000] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
-          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl p-5 shadow-2xl max-w-sm w-full border border-slate-200 text-center animate-zoomIn space-y-4">
-            <div className="w-12 h-12 rounded-full bg-blue-50 text-primary border border-blue-100 flex items-center justify-center mx-auto">
-              <span className="material-symbols-outlined text-2xl">help_outline</span>
-            </div>
+          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-xl p-5 shadow-lg max-w-sm w-full border border-slate-200 text-center space-y-4">
+            <span className="material-symbols-outlined text-2xl text-slate-500">help_outline</span>
             <div>
               <h4 className="font-bold text-base text-slate-800">Xác nhận thoát</h4>
               <p className="text-xs text-slate-500 mt-1">
@@ -228,14 +226,14 @@ export const Modal: React.FC<ModalProps> = ({
               <button
                 type="button"
                 onClick={handleCancelExit}
-                className="px-4 py-2.5 rounded-xl text-xs font-bold border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 transition-colors flex-1 shadow-2xs"
+                className="px-4 py-2 rounded-lg text-xs font-semibold border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 transition-colors duration-150 flex-1"
               >
                 Hủy
               </button>
               <button
                 type="button"
                 onClick={handleConfirmExit}
-                className="px-4 py-2.5 rounded-xl text-xs font-bold bg-primary hover:bg-primary/90 text-white shadow-sm hover:shadow-md transition-all flex-1"
+                className="px-4 py-2 rounded-lg text-xs font-semibold bg-primary hover:bg-primary/90 text-white transition-colors duration-150 flex-1"
               >
                 Đồng ý
               </button>
