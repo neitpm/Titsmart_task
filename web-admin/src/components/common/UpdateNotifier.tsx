@@ -222,41 +222,18 @@ export const UpdateNotifier: React.FC = () => {
 
   return (
     <>
-      {/* ─── FLOATING BADGE NÚT TẢI LẠI (ĐÃ CHUẨN HÓA CHO CẢ MOBILE & DESKTOP) ─── */}
+      {/* ─── FLOATING NÚT CẬP NHẬT ─── */}
       {state.visible && (
-        <Modal
-          isOpen={state.visible}
-          onClose={() => {}}
-          title="Yêu cầu cập nhật phiên bản mới"
-          size="sm"
-          zIndexClass="z-[99999]"
-          icon="system_update"
-        >
-          <div className="space-y-3 text-xs">
-            <div className="bg-slate-50 p-3 rounded border border-slate-200 space-y-1">
-              <div>
-                <span className="text-slate-500">Phiên bản mới: </span>
-                <span className="font-mono font-bold text-[#002060]">v{state.version || ''}</span>
-              </div>
-              <p className="text-slate-600 leading-relaxed">
-                Hệ thống đã phát hành phiên bản mới với các bản sửa lỗi và tối ưu hiệu năng. Vui lòng cập nhật ngay để tiếp tục sử dụng.
-              </p>
-            </div>
-            <div className="flex justify-end pt-1">
-              <button
-                type="button"
-                onClick={handleRestart}
-                disabled={isUpdating}
-                className="px-3 py-1.5 rounded bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-60 cursor-pointer"
-              >
-                <span className={`material-symbols-outlined text-[15px] ${isUpdating ? 'animate-spin' : ''}`}>
-                  restart_alt
-                </span>
-                <span>{isUpdating ? 'Đang cập nhật...' : `Cập nhật ngay (v${state.version || ''})`}</span>
-              </button>
-            </div>
-          </div>
-        </Modal>
+        <div className="fixed bottom-4 right-4 z-[99999]">
+          <button
+            type="button"
+            onClick={handleRestart}
+            disabled={isUpdating}
+            className="px-4 py-2 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-lg disabled:opacity-60 cursor-pointer"
+          >
+            {isUpdating ? 'Đang cập nhật...' : 'Cập nhật'}
+          </button>
+        </div>
       )}
     </>
   );
