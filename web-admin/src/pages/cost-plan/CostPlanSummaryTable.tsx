@@ -1,4 +1,9 @@
 import React, { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuthStore } from '../../services/authStore';
+import { useRoleLevelStore } from '../../services/roleLevelStore';
+import { DirectFundTransferTab } from './DirectFundTransferTab';
+import { useRealtimeStore } from '../../services/realtimeStore';
 import { Modal } from '../../components/common/Modal';
 import { CustomSelect } from '@/components/common/CustomSelect';
 import { ProjectExpense, LaborPayroll } from '../../types';
@@ -43,11 +48,12 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
   onViewModeChange,
   onReviewFundRequest
 }) => {
+  const navigate = useNavigate();
   const [showAddFundModal, setShowAddFundModal] = useState(false);
   const [fundAmountInput, setFundAmountInput] = useState('');
   const [fundDateInput, setFundDateInput] = useState(new Date().toISOString().split('T')[0]);
   const [showPersonalModal, setShowPersonalModal] = useState(false);
-  const [internalViewMode, setInternalViewMode] = useState<'cards' | 'grid'>('grid'); // 'grid': Bảng dashboard nhân sự; 'cards': Danh sách phiếu chi
+  const [internalViewMode, setInternalViewMode] = useState<'cards' | 'grid' | 'direct'>('grid'); // 'grid': Bảng dashboard nhân sự; 'cards': Danh sách phiếu chi; 'direct': Cấp quỹ trực tiếp
   const [fundSearch, setFundSearch] = useState('');
   const [fundStatusFilter, setFundStatusFilter] = useState('ALL');
   const viewMode = controlledViewMode ?? internalViewMode;
@@ -249,6 +255,37 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                 ) : null;
               })()}
             </button>
+            {(() => {
+              const u = useAuthStore.getState().user as any;
+              const levels = useRoleLevelStore.getState().levels || [];
+              const minLvl = levels.length > 0 ? Math.min(...levels.map((l: any) => Number(l.level || 99))) : 1;
+              const matchedLevel = levels.find((l: any) => l.id === u?.roleLevelId || l.name === u?.role || l.name === u?.title);
+              const userLvl = Number(u?.roleLevel ?? u?.level ?? matchedLevel?.level ?? 99);
+              const isHighest =
+                u?.role === 'admin' ||
+                u?.username === 'admin' ||
+                u?.role === 'Quản trị viên' ||
+                u?.role === 'Giám đốc' ||
+                u?.title === 'Giám đốc' ||
+                u?.role === 'director' ||
+                (minLvl < 99 && userLvl <= minLvl);
+              if (!isHighest) return null;
+              return (
+                <button
+                  type="button"
+                  onClick={() => setViewMode('direct')}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1.5 transition-colors duration-150 cursor-pointer ${
+                    viewMode === 'direct'
+                      ? 'bg-white text-[#002060] shadow-xs'
+                      : 'text-slate-500 hover:text-slate-800 hover:bg-white/50'
+                  }`}
+                  title="Cấp quỹ & điều chuyển trực tiếp (chỉ dành cho cấp cao nhất)"
+                >
+                  <span className="material-symbols-outlined text-[14px]">account_balance_wallet</span>
+                  <span>Cấp quỹ trực tiếp</span>
+                </button>
+              );
+            })()}
           </div>
 
           <button
@@ -264,6 +301,14 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
       </div>
 
       {/* 2. DANH SÁCH PHIẾU CHI */}
+      {viewMode === 'direct' && (
+        <DirectFundTransferTab
+          user={useAuthStore.getState().user}
+          projects={useRealtimeStore.getState().projects || []}
+          engineers={useRealtimeStore.getState().engineers || []}
+          selectedProjectCode={currentProjectCode || ''}
+        />
+      )}
       {viewMode === 'cards' && (
         <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-2xs">
           <div className="px-3 py-2 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">

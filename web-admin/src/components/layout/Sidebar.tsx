@@ -190,35 +190,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
           },
           {
             label: 'Chi phí',
+            path: `/projects/${currentProject.id}/cost-plan?tab=EXPENSE`,
             icon: 'receipt_long',
             isActive: (pathname: string, search: string) => {
               if (!pathname.includes('/cost-plan')) return false;
               const sp = new URLSearchParams(search);
               const tab = sp.get('tab');
               return tab === 'EXPENSE' || tab === 'PAYMENT_REQUEST';
-            },
-            children: [
-              {
-                label: 'Sổ chi phí',
-                path: `/projects/${currentProject.id}/cost-plan?tab=EXPENSE`,
-                icon: 'receipt_long',
-                isActive: (pathname: string, search: string) => {
-                  if (!pathname.includes('/cost-plan')) return false;
-                  const sp = new URLSearchParams(search);
-                  return sp.get('tab') === 'EXPENSE';
-                }
-              },
-              {
-                label: 'Yêu cầu chi',
-                path: `/projects/${currentProject.id}/cost-plan?tab=PAYMENT_REQUEST`,
-                icon: 'request_quote',
-                isActive: (pathname: string, search: string) => {
-                  if (!pathname.includes('/cost-plan')) return false;
-                  const sp = new URLSearchParams(search);
-                  return sp.get('tab') === 'PAYMENT_REQUEST';
-                }
-              }
-            ]
+            }
           },
           {
             label: 'Hiệu quả tài chính',
@@ -234,6 +213,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
         ] : [
           {
             label: 'Chi phí',
+            path: `/projects/${currentProject.id}/cost-plan?tab=EXPENSE`,
             icon: 'receipt_long',
             isActive: (pathname: string, search: string) => {
               if (!pathname.includes('/cost-plan')) return false;
@@ -250,16 +230,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                   if (!pathname.includes('/cost-plan')) return false;
                   const sp = new URLSearchParams(search);
                   return sp.get('tab') === 'EXPENSE';
-                }
-              },
-              {
-                label: 'Yêu cầu chi',
-                path: `/projects/${currentProject.id}/cost-plan?tab=PAYMENT_REQUEST`,
-                icon: 'request_quote',
-                isActive: (pathname: string, search: string) => {
-                  if (!pathname.includes('/cost-plan')) return false;
-                  const sp = new URLSearchParams(search);
-                  return sp.get('tab') === 'PAYMENT_REQUEST';
                 }
               }
             ]

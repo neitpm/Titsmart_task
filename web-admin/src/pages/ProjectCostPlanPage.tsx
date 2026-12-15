@@ -17,6 +17,8 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsive
 import { MaterialAndPurchasingTab } from './cost-plan/MaterialAndPurchasingTab';
 import { StandardFilterToolbar } from '../components/common/StandardFilterToolbar';
 import { PaymentRequestTab } from './cost-plan/PaymentRequestTab';
+import { DirectFundTransferTab } from './cost-plan/DirectFundTransferTab';
+import { useRoleLevelStore } from '../services/roleLevelStore';
 import { FinancialPerformanceTab } from './cost-plan/FinancialPerformanceTab';
 import { ProjectCostOverviewTab } from './cost-plan/ProjectCostOverviewTab';
 import { supabase } from '../lib/supabase';
@@ -1585,7 +1587,7 @@ export const ProjectCostPlanPage: React.FC = () => {
       else if (activeTab === 'DOCS') outletContext.setSubTitle('Chứng từ');
       else if (activeTab === 'FINANCE') outletContext.setSubTitle('Thanh toán');
       else if (activeTab === 'EXPENSE') outletContext.setSubTitle('Chi phí');
-      else if (activeTab === 'PAYMENT_REQUEST') outletContext.setSubTitle('Yêu cầu thanh toán');
+      else if (activeTab === 'PAYMENT_REQUEST') outletContext.setSubTitle('Cấp quỹ trực tiếp');
       else if (activeTab === 'FUND_REQUEST') outletContext.setSubTitle('Yêu cầu xuất quỹ');
       else if (activeTab === 'PROFIT' || activeTab === 'FINANCIAL_PERFORMANCE') outletContext.setSubTitle('Hiệu quả tài chính');
       else outletContext.setSubTitle('');
@@ -3049,6 +3051,21 @@ export const ProjectCostPlanPage: React.FC = () => {
                   </div>
                 </div>
             ) : activeTab === 'PAYMENT_REQUEST' ? (
+              <DirectFundTransferTab
+                user={user}
+                projects={projects}
+                engineers={engineers}
+                selectedProjectCode={selectedProject}
+                onBackToExpense={() => {
+                  setActiveTab('EXPENSE');
+                  setSearchParams(prev => {
+                    const next = new URLSearchParams(prev);
+                    next.set('tab', 'EXPENSE');
+                    return next;
+                  });
+                }}
+              />
+            ) : false ? (
               <PaymentRequestTab
                 user={user}
                 projects={projects}
@@ -3202,24 +3219,28 @@ export const ProjectCostPlanPage: React.FC = () => {
                         <span className="material-symbols-outlined text-[18px] text-blue-600">account_balance_wallet</span>
                         <span>Tạo yêu cầu cấp quỹ</span>
                       </button>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setShowExpenseActionMenu(false);
-                          setActiveTab('PAYMENT_REQUEST');
-                          setSearchParams(prev => {
-                            const next = new URLSearchParams(prev);
-                            next.set('tab', 'PAYMENT_REQUEST');
-                            next.set('create', 'true');
-                            return next;
-                          });
-                        }}
-                        className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-indigo-700 hover:bg-indigo-50 cursor-pointer transition-colors border-t border-slate-100 mt-1 pt-1.5"
-                      >
-                        <span className="material-symbols-outlined text-[18px] text-indigo-600">payments</span>
-                        <span>Tạo yêu cầu thanh toán</span>
-                      </button>
+                      {(() => {
+                        const levels = useRoleLevelStore.getState().levels || [];
+                        const minLvl = levels.length > 0 ? Math.min(...levels.map((l: any) => Number(l.level || 99))) : 1;
+                        const matchedLevel = levels.find((l: any) => l.id === (user as any)?.roleLevelId || l.name === user?.role || l.name === (user as any)?.title);
+                        const userLvl = Number((user as any)?.roleLevel ?? (user as any)?.level ?? matchedLevel?.level ?? 99);
+                        const isHighest = user?.role === 'admin' || user?.username === 'admin' || user?.role === 'Quản trị viên' || user?.role === 'Giám đốc' || (user as any)?.title === 'Giám đốc' || user?.role === 'director' || (minLvl < 99 && userLvl <= minLvl);
+                        if (!isHighest) return null;
+                        return (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setShowExpenseActionMenu(false);
+                              window.dispatchEvent(new CustomEvent('titsmart-open-direct-fund'));
+                            }}
+                            className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-[#002060] hover:bg-blue-50 cursor-pointer transition-colors border-t border-slate-100 mt-1 pt-1.5"
+                          >
+                            <span className="material-symbols-outlined text-[18px] text-[#002060]">account_balance_wallet</span>
+                            <span>Cấp quỹ trực tiếp</span>
+                          </button>
+                        );
+                      })()}
                     </div>
                   )}
                 </div>
