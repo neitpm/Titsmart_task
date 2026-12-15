@@ -1745,7 +1745,7 @@ export const MaterialTrackingPage: React.FC = () => {
                 arrow_forward_ios
               </span>
               <h2 className="text-sm md:text-base font-bold text-slate-700 shrink-0">
-                {['overview', 'stock'].includes(String(activeTab).toLowerCase()) ? 'Tồn kho' : String(activeTab).toLowerCase() === 'import' ? 'Nhập kho' : String(activeTab).toLowerCase() === 'export' ? 'Xuất kho' : 'Cấp phát tài sản'}
+                {['overview', 'stock'].includes(String(activeTab).toLowerCase()) ? 'Tồn kho' : String(activeTab).toLowerCase() === 'transactions' ? 'Nhập / Xuất kho' : String(activeTab).toLowerCase() === 'import' ? 'Nhập kho' : String(activeTab).toLowerCase() === 'export' ? 'Xuất kho' : 'Cấp phát tài sản'}
               </h2>
             </div>
             <div
@@ -2642,6 +2642,120 @@ export const MaterialTrackingPage: React.FC = () => {
             </PullToRefresh>
           </>
         )}
+
+        {activeTab === 'TRANSACTIONS' && (() => {
+          const allTxs = [...(inventoryTransactions || [])]
+            .filter((tx: any) => {
+              if (projectId) {
+                const mat = (materials || []).find((m: any) => m.id === tx.materialId || m.code === tx.materialCode);
+                if (mat && mat.projectCode && mat.projectCode !== projectId && tx.sourceOrProject !== projectId) return false;
+              }
+              if (searchQuery.trim()) {
+                const q = searchQuery.toLowerCase();
+                const hit = String(tx.materialName || '').toLowerCase().includes(q) ||
+                  String(tx.materialCode || '').toLowerCase().includes(q) ||
+                  String(tx.notes || '').toLowerCase().includes(q) ||
+                  String(tx.receiverName || '').toLowerCase().includes(q);
+                if (!hit) return false;
+              }
+              return true;
+            })
+            .sort((a: any, b: any) => String(a.date || a.createdAt || '').localeCompare(String(b.date || b.createdAt || '')));
+
+          const runningMap: Record<string, number> = {};
+          const withBalance = allTxs.map((tx: any) => {
+            const key = tx.materialId || tx.materialCode || tx.materialName || 'unknown';
+            const prev = runningMap[key] || 0;
+            const qty = Number(tx.quantity || 0);
+            const next = tx.type === 'IMPORT' ? prev + qty : prev - qty;
+            runningMap[key] = next;
+            return { ...tx, _balanceAfter: next };
+          }).reverse();
+
+          return (
+            <PullToRefresh onRefresh={async () => { await fetchMaterials(projectId); }} className="w-full overflow-auto table-scrollbar custom-scrollbar flex-1 pb-16 md:pb-0">
+              <div className="px-3 py-2 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-20">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+                  <span>Tổng giao dịch: <strong className="text-slate-900 tabular-nums">{withBalance.length}</strong></span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsImportModalOpen(true)}
+                    className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+                  >
+                    + Nhập kho
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsExportSlipModalOpen(true)}
+                    className="px-2.5 py-1.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-semibold cursor-pointer"
+                  >
+                    Xuất kho
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsExportSlipListOpen(true)}
+                    className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+                  >
+                    Danh sách phiếu xuất
+                  </button>
+                </div>
+              </div>
+              <table className="w-full text-left border-collapse min-w-[1000px]">
+                <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
+                  <tr>
+                    <th className="p-2.5 whitespace-nowrap">Ngày GD</th>
+                    <th className="p-2.5 whitespace-nowrap">Loại</th>
+                    <th className="p-2.5 whitespace-nowrap">Mã vật tư</th>
+                    <th className="p-2.5 whitespace-nowrap">Tên vật tư</th>
+                    <th className="p-2.5 whitespace-nowrap">ĐVT</th>
+                    <th className="p-2.5 text-right whitespace-nowrap">Số lượng</th>
+                    <th className="p-2.5 text-right whitespace-nowrap">Còn lại</th>
+                    <th className="p-2.5 whitespace-nowrap">Dự án / Nguồn</th>
+                    <th className="p-2.5 whitespace-nowrap">Người nhận</th>
+                    <th className="p-2.5 whitespace-nowrap">Ghi chú</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-xs">
+                  {withBalance.length === 0 ? (
+                    <tr>
+                      <td colSpan={10} className="p-8 text-center text-slate-400">
+                        Chưa có giao dịch nhập/xuất kho nào.
+                      </td>
+                    </tr>
+                  ) : (
+                    withBalance.map((tx: any, idx: number) => {
+                      const isImp = tx.type === 'IMPORT';
+                      return (
+                        <tr key={tx.id || idx} className="hover:bg-slate-50">
+                          <td className="p-2.5 text-slate-600 tabular-nums whitespace-nowrap">{tx.date || '-'}</td>
+                          <td className="p-2.5 whitespace-nowrap">
+                            <span className={`px-2 py-0.5 rounded border text-[10px] font-bold ${isImp ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'}`}>
+                              {isImp ? 'Nhập kho' : 'Xuất kho'}
+                            </span>
+                          </td>
+                          <td className="p-2.5 font-mono text-[11px] text-slate-500 whitespace-nowrap">{tx.materialCode || '-'}</td>
+                          <td className="p-2.5 font-semibold text-slate-900">{tx.materialName || '-'}</td>
+                          <td className="p-2.5 text-slate-600 whitespace-nowrap">{tx.unit || '-'}</td>
+                          <td className={`p-2.5 text-right font-bold tabular-nums whitespace-nowrap ${isImp ? 'text-emerald-600' : 'text-amber-600'}`}>
+                            {isImp ? `+${tx.quantity}` : `-${tx.quantity}`}
+                          </td>
+                          <td className="p-2.5 text-right font-bold text-slate-900 tabular-nums whitespace-nowrap">
+                            {tx._balanceAfter}
+                          </td>
+                          <td className="p-2.5 text-slate-600">{tx.sourceOrProject || '-'}</td>
+                          <td className="p-2.5 text-slate-600 whitespace-nowrap">{tx.receiverName || '-'}</td>
+                          <td className="p-2.5 text-slate-500">{tx.notes || '-'}</td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </PullToRefresh>
+          );
+        })()}
 
         {activeTab === 'IMPORT' && (
           <PullToRefresh onRefresh={async () => { await fetchMaterials(projectId); }} className="w-full overflow-auto table-scrollbar custom-scrollbar flex-1 pb-16 md:pb-0">

@@ -250,23 +250,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
           }
         },
         {
-          label: 'Nhập kho',
-          path: `/projects/${currentProject.id}/inventory?tab=import`,
-          icon: 'login',
+          label: 'Nhập / Xuất kho',
+          path: `/projects/${currentProject.id}/inventory?tab=transactions`,
+          icon: 'swap_horiz',
           isActive: (pathname: string, search: string) => {
             if (!pathname.includes('/inventory')) return false;
             const sp = new URLSearchParams(search);
-            return sp.get('tab') === 'import';
-          }
-        },
-        {
-          label: 'Xuất kho',
-          path: `/projects/${currentProject.id}/inventory?tab=export`,
-          icon: 'logout',
-          isActive: (pathname: string, search: string) => {
-            if (!pathname.includes('/inventory')) return false;
-            const sp = new URLSearchParams(search);
-            return sp.get('tab') === 'export';
+            const t = sp.get('tab');
+            return t === 'transactions' || t === 'import' || t === 'export';
           }
         }
       ];
@@ -497,21 +488,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
         }
       },
       {
-        label: 'Nhập kho',
-        path: '/materials?tab=import',
-        icon: 'login',
+        label: 'Nhập / Xuất kho',
+        path: '/materials?tab=transactions',
+        icon: 'swap_horiz',
         isActive: (pathname: string, search: string) => {
           const sp = new URLSearchParams(search);
-          return pathname === '/materials' && sp.get('tab') === 'import';
-        }
-      },
-      {
-        label: 'Xuất kho',
-        path: '/materials?tab=export',
-        icon: 'logout',
-        isActive: (pathname: string, search: string) => {
-          const sp = new URLSearchParams(search);
-          return pathname === '/materials' && sp.get('tab') === 'export';
+          const t = sp.get('tab');
+          return pathname === '/materials' && (t === 'transactions' || t === 'import' || t === 'export');
         }
       },
       {

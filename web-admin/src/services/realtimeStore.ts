@@ -2856,13 +2856,14 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
         const currentUser = useAuthStore.getState().user;
         const currentDoc = get().documentTracks.find(d => d.id === id);
         const pCode = fields.projectCode || currentDoc?.projectCode || 'COMPANY';
+        const pName = get().projects.find(p => p.code === pCode || p.id === pCode)?.name || pCode;
         const targetScope = pCode;
         const docName = fields.contractName || currentDoc?.contractName || fields.contractNo || currentDoc?.contractNo || 'hồ sơ';
         const actorName = audit.updatedBy || currentUser?.name || currentUser?.username || 'Thành viên';
 
         get().addNotification({
           title: `Cập nhật hồ sơ: ${docName}`,
-          message: `[${pCode}] ${actorName} đã cập nhật hồ sơ: ${docName}`,
+          message: `[${pName}] ${actorName} đã cập nhật hồ sơ: ${docName}`,
           type: `document_update:::${targetScope}`,
           icon: 'description',
           link: `/document-tracking?project=${encodeURIComponent(pCode)}&highlight=${encodeURIComponent(docName)}`

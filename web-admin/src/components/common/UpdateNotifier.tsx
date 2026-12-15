@@ -222,14 +222,14 @@ export const UpdateNotifier: React.FC = () => {
 
   return (
     <>
-      {/* ─── FLOATING NÚT CẬP NHẬT ─── */}
+      {/* ─── KHÓA MÀN HÌNH & CHỈ HIỆN NÚT CẬP NHẬT ─── */}
       {state.visible && (
-        <div className="fixed bottom-4 right-4 z-[99999]">
+        <div className="fixed inset-0 z-[99999] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center">
           <button
             type="button"
             onClick={handleRestart}
             disabled={isUpdating}
-            className="px-4 py-2 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-lg disabled:opacity-60 cursor-pointer"
+            className="px-5 py-2.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-lg disabled:opacity-60 cursor-pointer"
           >
             {isUpdating ? 'Đang cập nhật...' : 'Cập nhật'}
           </button>

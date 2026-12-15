@@ -1230,7 +1230,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       if (req.items && req.items.length > 0) {
         for (const item of req.items) {
           if (item.id) {
-            await onUpdateMaterial(item.id, { orderedStatus: 'Chưa đặt hàng' });
+            await onUpdateMaterial(item.id, { orderedStatus: 'Từ chối' });
           }
         }
       }
@@ -2994,6 +2994,8 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                 curStatus === 'Đang đặt hàng' ||
                                 curStatus === 'Đang giao' ||
                                 curStatus === 'Đang giao hàng' ||
+                                curStatus === 'Đang đặt hàng' ||
+                                curStatus === 'Đã có hàng' ||
                                 curStatus === 'Đang xem xét' ||
                                 curStatus === 'Chờ duyệt'
                               );
