@@ -1,4 +1,4 @@
-
+﻿
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useLocation, useSearchParams, useNavigate, Navigate } from 'react-router-dom';
 import { CustomSelect } from '../components/common/CustomSelect';
@@ -1689,7 +1689,7 @@ export const TaskAssignmentPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsTaskFilterSheetOpen(true)}
-              className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer active:scale-95 transition-all shadow-2xs"
+              className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer transition-all shadow-2xs"
             >
               <span className="material-symbols-outlined text-sm">tune</span>
               <span>Lọc</span>
@@ -1701,7 +1701,7 @@ export const TaskAssignmentPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsDirectModalOpen(true)}
-              className="h-8 px-2.5 rounded-lg bg-[#002060] text-white text-[11px] font-bold shadow-2xs flex items-center gap-1 shrink-0 active:scale-95 transition-all cursor-pointer"
+              className="h-8 px-2.5 rounded-lg bg-[#002060] text-white text-[11px] font-bold shadow-2xs flex items-center gap-1 shrink-0 transition-all cursor-pointer"
             >
               <span className="material-symbols-outlined text-sm">add</span>
               <span>Giao việc</span>
@@ -2032,7 +2032,7 @@ export const TaskAssignmentPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsTaskFilterSheetOpen(true)}
-                className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer active:scale-95 transition-all shadow-2xs"
+                className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer transition-all shadow-2xs"
               >
                 <span className="material-symbols-outlined text-sm">tune</span>
                 <span>Lọc</span>
@@ -2046,7 +2046,7 @@ export const TaskAssignmentPage: React.FC = () => {
                   disabled={selectedTaskIds.length === 0}
                   onClick={() => setIsModalOpen(true)}
                   className={`h-8 px-2.5 rounded-lg text-[11px] font-bold shadow-2xs flex items-center gap-1 shrink-0 transition-all ${
-                    selectedTaskIds.length > 0 ? 'bg-[#002060] text-white cursor-pointer active:scale-95' : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                    selectedTaskIds.length > 0 ? 'bg-[#002060] text-white cursor-pointer' : 'bg-slate-200 text-slate-400 cursor-not-allowed'
                   }`}
                 >
                   <span className="material-symbols-outlined text-sm">send</span>
@@ -2622,7 +2622,7 @@ export const TaskAssignmentPage: React.FC = () => {
       {/* Modal Giao việc trực tiếp / Phát sinh */}
       {isDirectModalOpen && (
         <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3 sm:p-4 backdrop-blur-xs overflow-y-auto">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150 my-auto">
+          <div className="bg-white rounded-xl shadow-lg w-full max-w-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150 my-auto">
             {/* Modal Header */}
             <div className="px-5 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
               <h2 className="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
@@ -2815,7 +2815,7 @@ export const TaskAssignmentPage: React.FC = () => {
                   {directShowAttachMenu && (
                     <div className="relative">
                       <div className="fixed inset-0 z-40" onClick={() => setDirectShowAttachMenu(false)} />
-                      <div className="absolute right-0 top-1 z-50 bg-white rounded-xl shadow-2xl border border-slate-200 p-1.5 flex flex-col gap-1 min-w-[170px] animate-in fade-in zoom-in-95 duration-150">
+                      <div className="absolute right-0 top-1 z-50 bg-white rounded-xl shadow-lg border border-slate-200 p-1.5 flex flex-col gap-1 min-w-[170px] animate-in fade-in zoom-in-95 duration-150">
                         <button
                           type="button"
                           onClick={() => { setDirectShowAttachMenu(false); directCameraInputRef.current?.click(); }}
@@ -2872,7 +2872,7 @@ export const TaskAssignmentPage: React.FC = () => {
                 <button 
                   type="submit"
                   disabled={savingDirectTask || isDirectUploading}
-                  className="px-5 py-2 bg-primary hover:bg-primary/90 active:scale-95 text-white font-bold text-xs sm:text-sm rounded-lg shadow-xs transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                  className="px-5 py-2 bg-primary hover:bg-primary/90 text-white font-bold text-xs sm:text-sm rounded-lg shadow-xs transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[16px]">send</span>
                   <span>{savingDirectTask ? 'Đang gửi...' : 'Giao việc'}</span>
@@ -2885,7 +2885,7 @@ export const TaskAssignmentPage: React.FC = () => {
 
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+          <div className="bg-white rounded-xl shadow-lg w-full max-w-md flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
               <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
                 <span className="material-symbols-outlined text-primary">assignment_add</span>
@@ -3089,7 +3089,7 @@ export const TaskAssignmentPage: React.FC = () => {
                 {showAttachMenu && (
                   <>
                     <div className="fixed inset-0 z-40" onClick={() => setShowAttachMenu(false)} />
-                    <div className="absolute right-0 top-7 z-50 bg-white rounded-xl shadow-2xl border border-slate-200 p-1.5 flex flex-col gap-1 min-w-[170px] animate-in fade-in zoom-in-95 duration-150">
+                    <div className="absolute right-0 top-7 z-50 bg-white rounded-xl shadow-lg border border-slate-200 p-1.5 flex flex-col gap-1 min-w-[170px] animate-in fade-in zoom-in-95 duration-150">
                       <button
                         type="button"
                         onClick={() => {
@@ -3178,7 +3178,7 @@ export const TaskAssignmentPage: React.FC = () => {
             className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs"
             onClick={() => setIsTaskFilterSheetOpen(false)}
           />
-          <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-2xl z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto">
+          <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-lg z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
               <div className="flex items-center gap-1.5 font-bold text-sm text-slate-900">
                 <span className="material-symbols-outlined text-primary text-base">tune</span>

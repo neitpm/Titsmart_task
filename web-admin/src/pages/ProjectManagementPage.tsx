@@ -1426,7 +1426,7 @@ export const ProjectManagementPage: React.FC = () => {
               setPendingProjectTasks([]);
               setIsNewProjectModalOpen(true);
             }}
-            className="h-8 w-8 bg-[#002060] text-white rounded-[4px] flex items-center justify-center shrink-0 cursor-pointer active:scale-95 shadow-2xs"
+            className="h-8 w-8 bg-[#002060] hover:bg-[#00184a] text-white rounded-[4px] flex items-center justify-center shrink-0 cursor-pointer transition-colors duration-150"
             title="Tạo dự án mới"
           >
             <span className="material-symbols-outlined text-base">add</span>
@@ -1586,7 +1586,7 @@ export const ProjectManagementPage: React.FC = () => {
                 )}
 
                 {showFilterPopover && (
-                  <div className="absolute right-0 top-full mt-1.5 w-[310px] bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-[100] space-y-3">
+                  <div className="absolute right-0 top-full mt-1.5 w-[310px] bg-white border border-slate-200 rounded-xl shadow-md p-3.5 z-[100] space-y-3">
                     <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                       <span className="text-xs font-extrabold text-slate-800">Bộ lọc dự án</span>
                       {activeCount > 0 && (

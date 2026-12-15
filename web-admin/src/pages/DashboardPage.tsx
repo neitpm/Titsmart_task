@@ -1189,48 +1189,42 @@ export const DashboardPage: React.FC = () => {
         <div className="hidden md:grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-0 w-full min-w-0">
           
           {/* Card 1: Tổng dự án */}
-          <div onClick={() => navigate('/projects')} className="bg-white rounded-lg p-3 border border-slate-200 shadow-2xs hover:shadow-xs hover:border-slate-300 transition-all cursor-pointer flex flex-col justify-between min-w-0 group">
+          <div onClick={() => navigate('/projects')} className="bg-white rounded-lg p-3 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition-colors duration-150 cursor-pointer flex flex-col justify-between min-w-0 group">
             <div className="flex items-center gap-1.5 mb-1.5">
-              <div className="flex h-7 w-7 items-center justify-center rounded-md bg-blue-50 text-blue-700 shrink-0">
-                <span className="material-symbols-outlined text-[17px]">folder</span>
-              </div>
-              <h3 className="text-[11px] font-bold text-slate-600 uppercase tracking-tight truncate">Tổng dự án</h3>
+              <span className="material-symbols-outlined text-base text-slate-400 group-hover:text-slate-700 shrink-0">folder</span>
+              <h3 className="text-xs font-semibold text-slate-600 truncate">Tổng dự án</h3>
             </div>
-            <div className="text-xl font-black text-slate-900 truncate">{topMetrics.totalProjects}</div>
-            <div className="mt-1 text-[10px] font-semibold text-slate-500 truncate">
-              <span className="text-slate-800 font-bold">{topMetrics.activeProjects}</span> đang làm • <span className="text-emerald-700 font-bold">{topMetrics.completedProjects}</span> hoàn thành
+            <div className="text-xl font-bold text-slate-900 tabular-nums truncate">{topMetrics.totalProjects}</div>
+            <div className="mt-1 text-[11px] font-medium text-slate-500 truncate">
+              <span className="text-slate-800 font-semibold">{topMetrics.activeProjects}</span> đang làm, <span className="text-emerald-700 font-semibold">{topMetrics.completedProjects}</span> hoàn thành
             </div>
           </div>
 
           {/* Card 2: Doanh thu & Hợp đồng */}
-          <div onClick={() => navigate('/projects')} className="bg-white rounded-lg p-3 border border-slate-200 shadow-2xs hover:shadow-xs hover:border-slate-300 transition-all cursor-pointer flex flex-col justify-between min-w-0 group">
+          <div onClick={() => navigate('/projects')} className="bg-white rounded-lg p-3 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition-colors duration-150 cursor-pointer flex flex-col justify-between min-w-0 group">
             <div className="flex items-center gap-1.5 mb-1.5">
-              <div className="flex h-7 w-7 items-center justify-center rounded-md bg-indigo-50 text-indigo-700 shrink-0">
-                <span className="material-symbols-outlined text-[17px]">contract</span>
-              </div>
-              <h3 className="text-[11px] font-bold text-slate-600 uppercase tracking-tight truncate">Tổng Doanh thu</h3>
+              <span className="material-symbols-outlined text-base text-slate-400 group-hover:text-slate-700 shrink-0">contract</span>
+              <h3 className="text-xs font-semibold text-slate-600 truncate">Tổng doanh thu</h3>
             </div>
-            <div className="text-base sm:text-lg font-black text-slate-900 truncate" title={formatCurrency(financialOverview.totalApprovedRev)}>
+            <div className="text-base sm:text-lg font-bold text-slate-900 tabular-nums truncate" title={formatCurrency(financialOverview.totalApprovedRev)}>
               {formatCurrency(financialOverview.totalApprovedRev)}
             </div>
-            <div className="mt-1 text-[10px] font-semibold text-slate-500 truncate">
-              Nghiệm thu: <span className="text-blue-700 font-bold">{formatCurrency(financialOverview.totalAcceptedRev)}</span>
+            <div className="mt-1 text-[11px] font-medium text-slate-500 truncate">
+              Nghiệm thu: <span className="text-blue-700 font-semibold">{formatCurrency(financialOverview.totalAcceptedRev)}</span>
             </div>
           </div>
 
           {/* Card 3: Lợi nhuận P&L tạm tính */}
-          <div onClick={() => navigate('/projects')} className="bg-white rounded-lg p-3 border border-slate-200 shadow-2xs hover:shadow-xs hover:border-slate-300 transition-all cursor-pointer flex flex-col justify-between min-w-0 group">
+          <div onClick={() => navigate('/projects')} className="bg-white rounded-lg p-3 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition-colors duration-150 cursor-pointer flex flex-col justify-between min-w-0 group">
             <div className="flex items-center gap-1.5 mb-1.5">
-              <div className="flex h-7 w-7 items-center justify-center rounded-md bg-emerald-50 text-emerald-700 shrink-0">
-                <span className="material-symbols-outlined text-[17px]">trending_up</span>
-              </div>
-              <h3 className="text-[11px] font-bold text-slate-600 uppercase tracking-tight leading-tight">Lợi nhuận tạm tính</h3>
+              <span className="material-symbols-outlined text-base text-slate-400 group-hover:text-slate-700 shrink-0">trending_up</span>
+              <h3 className="text-xs font-semibold text-slate-600 leading-tight truncate">Lợi nhuận tạm tính</h3>
             </div>
-            <div className={`text-sm sm:text-base font-black break-words ${financialOverview.totalEstimatedProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`} title={formatCurrency(financialOverview.totalEstimatedProfit)}>
+            <div className={`text-sm sm:text-base font-bold tabular-nums break-words ${financialOverview.totalEstimatedProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`} title={formatCurrency(financialOverview.totalEstimatedProfit)}>
               {formatCurrency(financialOverview.totalEstimatedProfit)}
             </div>
-            <div className="mt-1 text-[10px] font-semibold text-slate-500 truncate">
-              Biên lãi: <span className="font-bold text-slate-800">{financialOverview.profitMargin}%</span> | Phải thu: {formatCurrency(financialOverview.totalReceivables)}
+            <div className="mt-1 text-[11px] font-medium text-slate-500 truncate">
+              Biên lãi: <span className="font-semibold text-slate-800">{financialOverview.profitMargin}%</span> · Phải thu: {formatCurrency(financialOverview.totalReceivables)}
             </div>
           </div>
 
@@ -1242,82 +1236,72 @@ export const DashboardPage: React.FC = () => {
                 el.scrollIntoView({ behavior: 'smooth' });
               }
             }} 
-            className="bg-white rounded-lg p-3 border border-slate-200 shadow-2xs hover:shadow-xs hover:border-slate-300 transition-all cursor-pointer flex flex-col justify-between min-w-0 group"
+            className="bg-white rounded-lg p-3 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition-colors duration-150 cursor-pointer flex flex-col justify-between min-w-0 group"
           >
             <div className="flex items-center gap-1.5 mb-1.5">
-              <div className="flex h-7 w-7 items-center justify-center rounded-md bg-amber-50 text-amber-700 shrink-0">
-                <span className="material-symbols-outlined text-[17px]">account_balance_wallet</span>
-              </div>
-              <h3 className="text-[11px] font-bold text-slate-600 uppercase tracking-tight truncate">Đã chi / Tồn quỹ</h3>
+              <span className="material-symbols-outlined text-base text-slate-400 group-hover:text-slate-700 shrink-0">account_balance_wallet</span>
+              <h3 className="text-xs font-semibold text-slate-600 truncate">Đã chi / Tồn quỹ</h3>
             </div>
-            <div className="text-base sm:text-lg font-black text-slate-900 truncate" title={formatCurrency(topMetrics.totalExpenseSpent)}>
+            <div className="text-base sm:text-lg font-bold text-slate-900 tabular-nums truncate" title={formatCurrency(topMetrics.totalExpenseSpent)}>
               {formatCurrency(topMetrics.totalExpenseSpent)}
             </div>
-            <div className="mt-1 text-[10px] font-semibold text-slate-500 truncate" title={`Tồn quỹ: ${formatCurrency(topMetrics.totalExpenseBalance)}`}>
-              Tồn: <span className={`font-bold ${topMetrics.totalExpenseBalance >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>{formatCurrency(topMetrics.totalExpenseBalance)}</span>
+            <div className="mt-1 text-[11px] font-medium text-slate-500 truncate" title={`Tồn quỹ: ${formatCurrency(topMetrics.totalExpenseBalance)}`}>
+              Tồn: <span className={`font-semibold ${topMetrics.totalExpenseBalance >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>{formatCurrency(topMetrics.totalExpenseBalance)}</span>
             </div>
           </div>
 
           {/* Card 5: Chấm công hôm nay */}
-          <div onClick={() => navigate('/attendance')} className="bg-white rounded-lg p-3 border border-slate-200 shadow-2xs hover:shadow-xs hover:border-slate-300 transition-all cursor-pointer flex flex-col justify-between min-w-0 group">
+          <div onClick={() => navigate('/attendance')} className="bg-white rounded-lg p-3 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition-colors duration-150 cursor-pointer flex flex-col justify-between min-w-0 group">
             <div className="flex items-center gap-1.5 mb-1.5">
-              <div className="flex h-7 w-7 items-center justify-center rounded-md bg-sky-50 text-sky-700 shrink-0">
-                <span className="material-symbols-outlined text-[17px]">how_to_reg</span>
-              </div>
-              <h3 className="text-[11px] font-bold text-slate-600 uppercase tracking-tight truncate">Chấm công hôm nay</h3>
+              <span className="material-symbols-outlined text-base text-slate-400 group-hover:text-slate-700 shrink-0">how_to_reg</span>
+              <h3 className="text-xs font-semibold text-slate-600 truncate">Chấm công hôm nay</h3>
             </div>
-            <div className="text-xl font-black text-slate-900 truncate">
-              {topMetrics.attendanceTodayCount} <span className="text-xs font-semibold text-slate-500">/ {topMetrics.activeEngineers}</span>
+            <div className="text-xl font-bold text-slate-900 tabular-nums truncate">
+              {topMetrics.attendanceTodayCount} <span className="text-xs font-medium text-slate-500">/ {topMetrics.activeEngineers}</span>
             </div>
-            <div className="mt-1 text-[10px] font-semibold text-slate-500 truncate">
-              <span className="text-slate-800 font-bold">
+            <div className="mt-1 text-[11px] font-medium text-slate-500 truncate">
+              <span className="text-slate-800 font-semibold">
                 {topMetrics.activeEngineers > 0 ? Math.round((topMetrics.attendanceTodayCount / topMetrics.activeEngineers) * 100) : 0}%
               </span> nhân sự đã điểm danh
             </div>
           </div>
 
           {/* Card 6: Hồ sơ dự án */}
-          <div onClick={() => navigate('/document-tracking')} className="bg-white rounded-lg p-3 border border-slate-200 shadow-2xs hover:shadow-xs hover:border-slate-300 transition-all cursor-pointer flex flex-col justify-between min-w-0 group">
+          <div onClick={() => navigate('/document-tracking')} className="bg-white rounded-lg p-3 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition-colors duration-150 cursor-pointer flex flex-col justify-between min-w-0 group">
             <div className="flex items-center gap-1.5 mb-1.5">
-              <div className="flex h-7 w-7 items-center justify-center rounded-md bg-rose-50 text-rose-700 shrink-0">
-                <span className="material-symbols-outlined text-[17px]">description</span>
-              </div>
-              <h3 className="text-[11px] font-bold text-slate-600 uppercase tracking-tight truncate">Hồ sơ pháp lý</h3>
+              <span className="material-symbols-outlined text-base text-slate-400 group-hover:text-slate-700 shrink-0">description</span>
+              <h3 className="text-xs font-semibold text-slate-600 truncate">Hồ sơ pháp lý</h3>
             </div>
-            <div className="text-xl font-black text-slate-900 truncate">{topMetrics.totalDocs}</div>
-            <div className="mt-1 text-[10px] font-semibold text-slate-500 truncate">
-              <span className="text-emerald-700 font-bold">{topMetrics.completedDocs}</span> đã hoàn thành/gửi
+            <div className="text-xl font-bold text-slate-900 tabular-nums truncate">{topMetrics.totalDocs}</div>
+            <div className="mt-1 text-[11px] font-medium text-slate-500 truncate">
+              <span className="text-emerald-700 font-semibold">{topMetrics.completedDocs}</span> đã hoàn thành/gửi
             </div>
           </div>
 
           {/* Card 7: Kho & Vật tư */}
-          <div onClick={() => navigate('/materials')} className="bg-white rounded-lg p-3 border border-slate-200 shadow-2xs hover:shadow-xs hover:border-slate-300 transition-all cursor-pointer flex flex-col justify-between min-w-0 group">
+          <div onClick={() => navigate('/materials')} className="bg-white rounded-lg p-3 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition-colors duration-150 cursor-pointer flex flex-col justify-between min-w-0 group">
             <div className="flex items-center gap-1.5 mb-1.5">
-              <div className="flex h-7 w-7 items-center justify-center rounded-md bg-violet-50 text-violet-700 shrink-0">
-                <span className="material-symbols-outlined text-[17px]">inventory_2</span>
-              </div>
-              <h3 className="text-[11px] font-bold text-slate-600 uppercase tracking-tight truncate">Kho & Vật tư</h3>
+              <span className="material-symbols-outlined text-base text-slate-400 group-hover:text-slate-700 shrink-0">inventory_2</span>
+              <h3 className="text-xs font-semibold text-slate-600 truncate">Kho & Vật tư</h3>
             </div>
-            <div className="text-xl font-black text-slate-900 truncate">{materials.length}</div>
-            <div className="mt-1 text-[10px] font-semibold text-slate-500 truncate">
-              <span className="text-slate-800 font-bold">{purchasingPlans.length}</span> đơn thu mua
+            <div className="text-xl font-bold text-slate-900 tabular-nums truncate">{materials.length}</div>
+            <div className="mt-1 text-[11px] font-medium text-slate-500 truncate">
+              <span className="text-slate-800 font-semibold">{purchasingPlans.length}</span> đơn thu mua
             </div>
           </div>
 
           {/* Card 8: Nhân sự */}
           <div 
             onClick={() => navigate('/personnel')} 
-            className="bg-white rounded-lg p-3 border border-slate-200 shadow-2xs transition-all flex flex-col justify-between min-w-0 group hover:shadow-xs hover:border-slate-300 cursor-pointer"
+            className="bg-white rounded-lg p-3 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition-colors duration-150 flex flex-col justify-between min-w-0 group cursor-pointer"
           >
             <div className="flex items-center gap-1.5 mb-1.5">
-              <div className="flex h-7 w-7 items-center justify-center rounded-md bg-teal-50 text-teal-700 shrink-0">
-                <span className="material-symbols-outlined text-[17px]">groups</span>
-              </div>
-              <h3 className="text-[11px] font-bold text-slate-600 uppercase tracking-tight truncate">Nhân sự</h3>
+              <span className="material-symbols-outlined text-base text-slate-400 group-hover:text-slate-700 shrink-0">groups</span>
+              <h3 className="text-xs font-semibold text-slate-600 truncate">Nhân sự</h3>
             </div>
-            <div className="text-xl font-black text-slate-900 truncate">{engineers.length}</div>
-            <div className="mt-1 text-[10px] font-semibold text-slate-500 truncate">
-              <span className="text-slate-800 font-bold">{topMetrics.activeEngineers}</span> đang hoạt động
+            <div className="text-xl font-bold text-slate-900 tabular-nums truncate">{engineers.length}</div>
+            <div className="mt-1 text-[11px] font-medium text-slate-500 truncate">
+              <span className="text-slate-800 font-semibold">{topMetrics.activeEngineers}</span> đang hoạt động
             </div>
           </div>
         </div>
@@ -1342,22 +1326,18 @@ export const DashboardPage: React.FC = () => {
                   <span className="material-symbols-outlined text-slate-500 text-lg">
                     {showModule1 ? 'keyboard_arrow_down' : 'keyboard_arrow_right'}
                   </span>
-                  <span className="flex h-6 w-6 items-center justify-center rounded-md bg-blue-50 text-blue-600">
-                    <span className="material-symbols-outlined text-base">cell_tower</span>
-                  </span>
-                  <h2 className="text-xs font-bold text-slate-900 uppercase tracking-tight">
+                  <span className="material-symbols-outlined text-base text-slate-500">cell_tower</span>
+                  <h2 className="text-xs font-bold text-slate-900">
                     1. Khối Dự Án & Tiến Độ Thi Công (Tất cả dự án)
                   </h2>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-3">
                   <button onClick={() => navigate('/projects?status=active')} className="text-xs font-semibold text-blue-600 hover:underline">
                     Đang triển khai ({displayEnhancedProjects.filter(p => p.status === 'active').length})
                   </button>
-                  <span className="text-slate-300">•</span>
                   <button onClick={() => navigate('/projects?status=completed')} className="text-xs font-semibold text-slate-500 hover:underline">
                     Hoàn thành ({displayEnhancedProjects.filter(p => p.status === 'completed').length})
                   </button>
-                  <span className="text-slate-300">•</span>
                   <button onClick={() => navigate('/projects?status=all')} className="text-xs font-bold text-primary hover:underline">
                     Xem tất cả →
                   </button>

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+﻿import React, { useState, useMemo, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { CustomSelect } from '../components/common/CustomSelect';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
@@ -580,7 +580,7 @@ export const MyTasksPage: React.FC = () => {
                   )}
 
                   {showDesktopFilterPopover && (
-                    <div className="absolute right-0 top-full mt-1.5 w-[290px] bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-[100] space-y-3">
+                    <div className="absolute right-0 top-full mt-1.5 w-[290px] bg-white border border-slate-200 rounded-xl shadow-md p-3.5 z-[100] space-y-3">
                       <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                         <span className="text-xs font-extrabold text-slate-800">Bộ lọc công việc</span>
                         {activeCount > 0 && (
@@ -678,7 +678,7 @@ export const MyTasksPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setIsMobileFilterSheetOpen(true)}
-          className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer active:scale-95 transition-all shadow-2xs"
+          className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer transition-all shadow-2xs"
         >
           <span className="material-symbols-outlined text-sm">tune</span>
           <span>Lọc</span>
@@ -1017,7 +1017,7 @@ export const MyTasksPage: React.FC = () => {
                             <>
                               <button 
                                 onClick={() => setDiscussionTask(t)}
-                                className="flex items-center gap-1 px-2.5 py-1.5 bg-orange-50 hover:bg-orange-100 border border-orange-300 text-orange-700 font-bold rounded-lg shadow-2xs transition-all active:scale-95"
+                                className="flex items-center gap-1 px-2.5 py-1.5 bg-orange-50 hover:bg-orange-100 border border-orange-300 text-orange-700 font-bold rounded-lg shadow-2xs transition-all"
                                 title="Gửi thắc mắc hoặc yêu cầu làm rõ cho người giao việc"
                               >
                                 <span className="material-symbols-outlined text-[14px]">help</span>
@@ -1025,7 +1025,7 @@ export const MyTasksPage: React.FC = () => {
                               </button>
                               <button 
                                 onClick={() => handleAcceptTask(t)} 
-                                className="flex items-center gap-1 px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white font-bold rounded-lg shadow-xs transition-all"
+                                className="flex items-center gap-1 px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-lg shadow-xs transition-all"
                               >
                                 <span className="material-symbols-outlined text-[14px]">check</span>
                                 Nhận việc
@@ -1044,7 +1044,7 @@ export const MyTasksPage: React.FC = () => {
                               </button>
                               <button 
                                 onClick={() => handleReportDone(t)} 
-                                className="flex items-center gap-1 px-3 py-1.5 bg-blue-500 hover:bg-blue-600 active:scale-95 text-white font-bold rounded-lg shadow-xs transition-all"
+                                className="flex items-center gap-1 px-3 py-1.5 bg-blue-500 hover:bg-blue-600 text-white font-bold rounded-lg shadow-xs transition-all"
                               >
                                 <span className="material-symbols-outlined text-[14px]">done_all</span>
                                 Báo cáo hoàn thành
@@ -1055,7 +1055,7 @@ export const MyTasksPage: React.FC = () => {
                             canUserApproveTask(user, t, engineers) ? (
                               <button 
                                 onClick={() => handleApproveTask(t)}
-                                className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-bold rounded-lg shadow-xs transition-all text-xs cursor-pointer"
+                                className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-lg shadow-xs transition-all text-xs cursor-pointer"
                                 title="Nghiệm thu và xác nhận hoàn thành công việc này"
                               >
                                 <span className="material-symbols-outlined text-[16px]">verified</span>
@@ -1077,7 +1077,7 @@ export const MyTasksPage: React.FC = () => {
                               <button 
                                 type="button"
                                 onClick={() => setDiscussionTask(t)}
-                                className="flex items-center gap-1 px-2.5 py-1 bg-orange-50 hover:bg-orange-100 border border-orange-300 text-orange-700 font-bold rounded-lg shadow-2xs transition-all text-xs cursor-pointer active:scale-95"
+                                className="flex items-center gap-1 px-2.5 py-1 bg-orange-50 hover:bg-orange-100 border border-orange-300 text-orange-700 font-bold rounded-lg shadow-2xs transition-all text-xs cursor-pointer"
                                 title="Gửi thắc mắc hoặc phản hồi về công việc"
                               >
                                 <span className="material-symbols-outlined text-[14px]">help</span>
@@ -1135,7 +1135,7 @@ export const MyTasksPage: React.FC = () => {
             className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs"
             onClick={() => setIsMobileFilterSheetOpen(false)}
           />
-          <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-2xl z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto">
+          <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-lg z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
               <div className="flex items-center gap-1.5 font-bold text-sm text-slate-900">
                 <span className="material-symbols-outlined text-primary text-base">tune</span>

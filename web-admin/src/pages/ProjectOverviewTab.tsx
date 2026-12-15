@@ -589,13 +589,13 @@ export const ProjectOverviewTab: React.FC = () => {
       <div className="md:hidden space-y-3.5 p-3 pb-16">
 
         {/* BLOCK 1: THÔNG TIN DỰ ÁN (Expandable card) */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-2xs space-y-2.5">
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs space-y-2.5">
           <div className="flex items-center justify-between cursor-pointer" onClick={() => setIsInfoExpanded(!isInfoExpanded)}>
             <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary text-lg">info</span>
-              <h3 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Thông tin dự án</h3>
+              <span className="material-symbols-outlined text-slate-500 text-lg">info</span>
+              <h3 className="text-xs font-bold text-slate-900">Thông tin dự án</h3>
             </div>
-            <span className={`material-symbols-outlined text-slate-400 text-lg transition-transform duration-200 ${isInfoExpanded ? 'rotate-180' : ''}`}>
+            <span className={`material-symbols-outlined text-slate-400 text-lg transition-transform duration-150 ${isInfoExpanded ? 'rotate-180' : ''}`}>
               expand_more
             </span>
           </div>
@@ -638,32 +638,32 @@ export const ProjectOverviewTab: React.FC = () => {
 
         {/* BLOCK 2: KPI ROW (2x2 grid cards) */}
         <div className="space-y-1.5">
-          <div className="text-xs font-extrabold text-slate-800 uppercase tracking-wider px-1">Chỉ số hạng mục</div>
+          <div className="text-xs font-bold text-slate-700 px-1">Chỉ số hạng mục</div>
           <div className="grid grid-cols-2 gap-2">
             <div className="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs flex flex-col justify-between h-[72px]">
-              <span className="text-[10.5px] font-extrabold text-slate-400 uppercase tracking-wider">Tổng hạng mục</span>
-              <span className="text-xl font-black text-slate-900 leading-none">{totalTasks}</span>
+              <span className="text-xs font-semibold text-slate-500">Tổng hạng mục</span>
+              <span className="text-xl font-bold text-slate-900 leading-none tabular-nums">{totalTasks}</span>
             </div>
             <div className="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs flex flex-col justify-between h-[72px]">
-              <span className="text-[10.5px] font-extrabold text-emerald-600 uppercase tracking-wider">Hoàn thành</span>
-              <span className="text-xl font-black text-emerald-600 leading-none">{completedTasks}</span>
+              <span className="text-xs font-semibold text-emerald-700">Hoàn thành</span>
+              <span className="text-xl font-bold text-emerald-600 leading-none tabular-nums">{completedTasks}</span>
             </div>
             <div className="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs flex flex-col justify-between h-[72px]">
-              <span className="text-[10.5px] font-extrabold text-blue-600 uppercase tracking-wider">Đang thực hiện</span>
-              <span className="text-xl font-black text-primary leading-none">{taskStatusCounts.inProgress}</span>
+              <span className="text-xs font-semibold text-blue-700">Đang thực hiện</span>
+              <span className="text-xl font-bold text-primary leading-none tabular-nums">{taskStatusCounts.inProgress}</span>
             </div>
             <div className="bg-white border border-rose-200 bg-rose-50/20 rounded-xl p-3 shadow-2xs flex flex-col justify-between h-[72px]">
-              <span className="text-[10.5px] font-extrabold text-rose-600 uppercase tracking-wider">Trễ hạn</span>
-              <span className="text-xl font-black text-rose-600 leading-none">{taskStatusCounts.overdue}</span>
+              <span className="text-xs font-semibold text-rose-700">Trễ hạn</span>
+              <span className="text-xl font-bold text-rose-600 leading-none tabular-nums">{taskStatusCounts.overdue}</span>
             </div>
           </div>
         </div>
 
         {/* BLOCK 3: TIẾN ĐỘ TỔNG THỂ */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs space-y-3">
+        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Tiến độ tổng thể</h3>
-            <span className="text-xs font-mono font-bold text-primary">{progressPercent}%</span>
+            <h3 className="text-xs font-bold text-slate-900">Tiến độ tổng thể</h3>
+            <span className="text-xs font-mono font-bold text-primary tabular-nums">{progressPercent}%</span>
           </div>
 
           {/* Progress Gauge */}
@@ -689,9 +689,9 @@ export const ProjectOverviewTab: React.FC = () => {
         </div>
 
         {/* BLOCK 4: NHÂN SỰ DỰ ÁN */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-2xs space-y-2.5">
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs space-y-2.5">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Nhân sự phụ trách ({projectEngineers.length})</h3>
+            <h3 className="text-xs font-bold text-slate-900">Nhân sự phụ trách ({projectEngineers.length})</h3>
           </div>
 
           <div className="flex items-center gap-2.5 overflow-x-auto pb-1 custom-scrollbar">
@@ -700,7 +700,7 @@ export const ProjectOverviewTab: React.FC = () => {
                 key={eng.id}
                 type="button"
                 onClick={() => setSelectedUserSheet(eng)}
-                className="flex flex-col items-center gap-1 shrink-0 p-2 rounded-xl border border-slate-200/80 bg-slate-50 hover:bg-slate-100 cursor-pointer active:scale-95 transition-all w-20 text-center"
+                className="flex flex-col items-center gap-1 shrink-0 p-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 cursor-pointer transition-colors duration-150 w-20 text-center"
               >
                 <div className="w-9 h-9 rounded-full bg-primary text-white font-bold text-xs flex items-center justify-center uppercase shadow-2xs">
                   {eng.name ? eng.name.charAt(0) : 'K'}
@@ -713,13 +713,13 @@ export const ProjectOverviewTab: React.FC = () => {
         </div>
 
         {/* BLOCK 5: GHI CHÚ DỰ ÁN */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-2xs space-y-2">
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs space-y-2">
           <div className="flex items-center justify-between cursor-pointer" onClick={() => setIsNotesExpanded(!isNotesExpanded)}>
             <div className="flex items-center gap-2">
               <span className="material-symbols-outlined text-slate-500 text-lg">notes</span>
-              <h3 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Ghi chú dự án</h3>
+              <h3 className="text-xs font-bold text-slate-900">Ghi chú dự án</h3>
             </div>
-            <span className={`material-symbols-outlined text-slate-400 text-lg transition-transform duration-200 ${isNotesExpanded ? 'rotate-180' : ''}`}>
+            <span className={`material-symbols-outlined text-slate-400 text-lg transition-transform duration-150 ${isNotesExpanded ? 'rotate-180' : ''}`}>
               expand_more
             </span>
           </div>
@@ -786,12 +786,10 @@ export const ProjectOverviewTab: React.FC = () => {
       <div className="hidden md:block bg-white border-b border-slate-200 shadow-2xs w-full">
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 divide-slate-100 lg:divide-x divide-slate-100">
           
-          <div onClick={() => canViewTasks && navigate(`/projects/${project.id}/tasks`)} className="p-3.5 flex flex-col justify-between cursor-pointer hover:bg-blue-50/40 group">
+          <div onClick={() => canViewTasks && navigate(`/projects/${project.id}/tasks`)} className="p-3.5 flex flex-col justify-between cursor-pointer hover:bg-slate-50 transition-colors duration-150 group">
             <div className="flex items-center justify-between gap-1 mb-1">
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-tight group-hover:text-blue-600 truncate">1. Tiến độ việc</span>
-              <span className="w-6 h-6 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                <span className="material-symbols-outlined text-[15px]">fact_check</span>
-              </span>
+              <span className="text-xs font-semibold text-slate-600 group-hover:text-blue-600 truncate">1. Tiến độ việc</span>
+              <span className="material-symbols-outlined text-base text-slate-400 group-hover:text-blue-600 shrink-0">fact_check</span>
             </div>
             <div className="my-1 flex items-baseline gap-1.5">
               <span className="text-2xl font-black text-slate-900 leading-none">{progressPercent}%</span>
@@ -805,12 +803,10 @@ export const ProjectOverviewTab: React.FC = () => {
             </div>
           </div>
 
-          <div onClick={() => navigate(`/projects/${project.id}/cost-plan`)} className="p-3.5 flex flex-col justify-between cursor-pointer hover:bg-emerald-50/40 group">
+          <div onClick={() => navigate(`/projects/${project.id}/cost-plan`)} className="p-3.5 flex flex-col justify-between cursor-pointer hover:bg-slate-50 transition-colors duration-150 group">
             <div className="flex items-center justify-between gap-1 mb-1">
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-tight group-hover:text-emerald-600 truncate">2. Doanh thu NT</span>
-              <span className="w-6 h-6 rounded-md bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                <span className="material-symbols-outlined text-[15px]">request_quote</span>
-              </span>
+              <span className="text-xs font-semibold text-slate-600 group-hover:text-emerald-600 truncate">2. Doanh thu NT</span>
+              <span className="material-symbols-outlined text-base text-slate-400 group-hover:text-emerald-600 shrink-0">request_quote</span>
             </div>
             <div className="my-1">
               <div className="text-lg font-black text-slate-900 leading-none truncate" title={formatCurrency(revenueAccepted)}>
