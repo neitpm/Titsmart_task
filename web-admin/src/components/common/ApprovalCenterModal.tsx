@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Modal } from './Modal';
+import { pushToUsers } from '../../services/notificationDispatchService';
 import { CustomSelect } from './CustomSelect';
 import { PurchaseRequestListModal } from '../purchasing/PurchaseRequestListModal';
 import { StandardFilterToolbar } from './StandardFilterToolbar';
@@ -574,6 +575,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
               link: `/projects/${fr.projectCode || 'all'}/cost-plan?tab=EXPENSE`,
               projectCode: fr.projectCode,
             } as any);
+            pushToUsers([uid], title, message, {
+              link: `/projects/${fr.projectCode || 'all'}/cost-plan?tab=EXPENSE`,
+            });
           } catch {}
         };
 
@@ -847,7 +851,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
             )}
 
             {/* Signature blocks */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2 text-center text-[11px]">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 pt-2 text-center text-[11px]">
               <div>
                 <div className="font-bold text-slate-800">Người đề xuất</div>
                 <div className="italic text-slate-400 text-[10px]">(Ký, họ tên)</div>
@@ -884,6 +888,16 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                 )}
                 <div className={`${fr.accountantSignature ? 'mt-1' : 'mt-4'} font-bold ${stepIdx >= 4 && !isRejected ? 'text-emerald-700' : 'text-slate-400'}`}>
                   {fr.accountantName || '-'}
+                </div>
+              </div>
+              <div>
+                <div className="font-bold text-slate-800">Người nhận tiền</div>
+                <div className="italic text-slate-400 text-[10px]">(Ký, họ tên)</div>
+                {fr.receiverSignature && (
+                  <img src={fr.receiverSignature} alt="Chữ ký người nhận tiền" className="h-12 mx-auto object-contain my-1" />
+                )}
+                <div className={`${fr.receiverSignature ? 'mt-1' : 'mt-4'} font-bold ${stepIdx >= 5 && !isRejected ? 'text-emerald-700' : 'text-slate-400'}`}>
+                  {stepIdx >= 5 ? (fr.creatorName || fr.requesterName || detailFundItem.requester || '-') : '-'}
                 </div>
               </div>
             </div>
@@ -1244,7 +1258,10 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                         <button
                           type="button"
                           disabled={processingId === detailFundItem.id}
-                          onClick={() => { setFundExportMenuOpen(false); setFundSigAction('APPROVE'); }}
+                          onClick={() => {
+                            setFundExportMenuOpen(false);
+                            setFundSigAction('APPROVE');
+                          }}
                           className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 cursor-pointer disabled:opacity-50"
                         >
                           <span className="material-symbols-outlined text-[16px]">verified</span>
@@ -1262,6 +1279,47 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                         >
                           <span className="material-symbols-outlined text-[16px]">cancel</span>
                           <span>Từ chối</span>
+                        </button>
+                        <div className="my-1 border-t border-slate-100" />
+                      </>
+                    )}
+                    {(fr.status === 'APPROVED_WAITING_ACCOUNTING' || fr.status === 'APPROVED_WAITING_TRANSFER' || fr.status === 'ACCOUNTING_PROCESSING') && user?.id && fr.accountantId === user.id && (
+                      <>
+                        <button
+                          type="button"
+                          disabled={processingId === detailFundItem.id}
+                          onClick={() => { setFundExportMenuOpen(false); setFundSigAction('TRANSFER'); }}
+                          className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-[#002060] hover:bg-blue-50 cursor-pointer disabled:opacity-50"
+                        >
+                          <span className="material-symbols-outlined text-[16px]">payments</span>
+                          <span>Xác nhận cấp tiền (CK)</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={processingId === detailFundItem.id}
+                          onClick={async () => {
+                            setFundExportMenuOpen(false);
+                            await handleAction(detailFundItem, false);
+                            setDetailFundItem(null);
+                          }}
+                          className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer disabled:opacity-50"
+                        >
+                          <span className="material-symbols-outlined text-[16px]">cancel</span>
+                          <span>Từ chối</span>
+                        </button>
+                        <div className="my-1 border-t border-slate-100" />
+                      </>
+                    )}
+                    {fr.status === 'TRANSFERRED_WAITING_CONFIRMATION' && user?.id && (fr.creatorId || fr.requesterId) === user.id && (
+                      <>
+                        <button
+                          type="button"
+                          disabled={processingId === detailFundItem.id}
+                          onClick={() => { setFundExportMenuOpen(false); setFundSigAction('RECEIVE'); }}
+                          className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 cursor-pointer disabled:opacity-50"
+                        >
+                          <span className="material-symbols-outlined text-[16px]">task_alt</span>
+                          <span>Xác nhận đã nhận tiền</span>
                         </button>
                         <div className="my-1 border-t border-slate-100" />
                       </>
@@ -1363,6 +1421,32 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
             zIndexClass="z-[10070]"
           >
             <div className="space-y-3">
+              {fundSigAction === 'APPROVE' && (
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Kế toán xử lý chuyển khoản <span className="text-rose-600">*</span>
+                  </label>
+                  <CustomSelect
+                    value={fundAccountantId || fr.accountantId || ''}
+                    onChange={(e) => setFundAccountantId(e.target.value)}
+                    className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:border-[#002060]"
+                  >
+                    <option value="">-- Chọn kế toán --</option>
+                    {(initialEngineers.length > 0 ? initialEngineers : (useRealtimeStore.getState().engineers || []))
+                      .filter((eng: any) => {
+                        const dept = String(eng.department || eng.departmentName || '').toLowerCase();
+                        const role = String(eng.role || '').toLowerCase();
+                        const title = String(eng.title || '').toLowerCase();
+                        return dept.includes('kế toán') || role.includes('kế toán') || title.includes('kế toán') || role === 'accountant';
+                      })
+                      .map((eng: any) => (
+                        <option key={eng.id} value={eng.id}>
+                          {eng.name} ({eng.title || eng.role || 'Kế toán'})
+                        </option>
+                      ))}
+                  </CustomSelect>
+                </div>
+              )}
               <div className="text-xs text-slate-500">Dùng chuột hoặc ngón tay vẽ chữ ký vào khung bên dưới:</div>
               <canvas
                 ref={fundSigCanvasRef}
@@ -1424,6 +1508,10 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     type="button"
                     disabled={processingId === detailFundItem.id}
                     onClick={async () => {
+                      if (fundSigAction === 'APPROVE' && !fundAccountantId && !fr.accountantId) {
+                        alert('Vui lòng chọn Kế toán xử lý chuyển khoản trước khi ký duyệt.');
+                        return;
+                      }
                       const sigDataUrl = fundSigCanvasRef.current?.toDataURL('image/png') || '';
                       await handleAction(detailFundItem, true);
                       const targetId = detailFundItem?.raw?.id || detailFundItem?.id;
@@ -1470,6 +1558,32 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
             zIndexClass="z-[10070]"
           >
             <div className="space-y-3">
+              {fundSigAction === 'APPROVE' && (
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Kế toán xử lý chuyển khoản <span className="text-rose-600">*</span>
+                  </label>
+                  <CustomSelect
+                    value={fundAccountantId || fr.accountantId || ''}
+                    onChange={(e) => setFundAccountantId(e.target.value)}
+                    className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:border-[#002060]"
+                  >
+                    <option value="">-- Chọn kế toán --</option>
+                    {(initialEngineers.length > 0 ? initialEngineers : (useRealtimeStore.getState().engineers || []))
+                      .filter((eng: any) => {
+                        const dept = String(eng.department || eng.departmentName || '').toLowerCase();
+                        const role = String(eng.role || '').toLowerCase();
+                        const title = String(eng.title || '').toLowerCase();
+                        return dept.includes('kế toán') || role.includes('kế toán') || title.includes('kế toán') || role === 'accountant';
+                      })
+                      .map((eng: any) => (
+                        <option key={eng.id} value={eng.id}>
+                          {eng.name} ({eng.title || eng.role || 'Kế toán'})
+                        </option>
+                      ))}
+                  </CustomSelect>
+                </div>
+              )}
               <div className="text-xs text-slate-500">Dùng chuột hoặc ngón tay vẽ chữ ký vào khung bên dưới:</div>
               <canvas
                 ref={fundSigCanvasRef}
@@ -1531,6 +1645,10 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     type="button"
                     disabled={processingId === detailFundItem.id}
                     onClick={async () => {
+                      if (fundSigAction === 'APPROVE' && !fundAccountantId && !fr.accountantId) {
+                        alert('Vui lòng chọn Kế toán xử lý chuyển khoản trước khi ký duyệt.');
+                        return;
+                      }
                       const sigDataUrl = fundSigCanvasRef.current?.toDataURL('image/png') || '';
                       await handleAction(detailFundItem, true);
                       const targetId = detailFundItem?.raw?.id || detailFundItem?.id;
@@ -1762,7 +1880,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                                     if (item.category === 'PURCHASE') {
                                       setDetailPurchaseReq(item.raw);
                                     } else if (item.category === 'FUND') {
-                                      setDetailFundItem(item);
+                                      setDetailFundItem({ ...item, canAct: true } as any);
                                       setStandaloneFundOnly(true);
                                       setFundApproveNote('');
                                     } else {
@@ -2193,6 +2311,32 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
             zIndexClass="z-[10070]"
           >
             <div className="space-y-3">
+              {fundSigAction === 'APPROVE' && (
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Kế toán xử lý chuyển khoản <span className="text-rose-600">*</span>
+                  </label>
+                  <CustomSelect
+                    value={fundAccountantId || fr.accountantId || ''}
+                    onChange={(e) => setFundAccountantId(e.target.value)}
+                    className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:border-[#002060]"
+                  >
+                    <option value="">-- Chọn kế toán --</option>
+                    {(initialEngineers.length > 0 ? initialEngineers : (useRealtimeStore.getState().engineers || []))
+                      .filter((eng: any) => {
+                        const dept = String(eng.department || eng.departmentName || '').toLowerCase();
+                        const role = String(eng.role || '').toLowerCase();
+                        const title = String(eng.title || '').toLowerCase();
+                        return dept.includes('kế toán') || role.includes('kế toán') || title.includes('kế toán') || role === 'accountant';
+                      })
+                      .map((eng: any) => (
+                        <option key={eng.id} value={eng.id}>
+                          {eng.name} ({eng.title || eng.role || 'Kế toán'})
+                        </option>
+                      ))}
+                  </CustomSelect>
+                </div>
+              )}
               <div className="text-xs text-slate-500">Dùng chuột hoặc ngón tay vẽ chữ ký vào khung bên dưới:</div>
               <canvas
                 ref={fundSigCanvasRef}
@@ -2254,6 +2398,10 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     type="button"
                     disabled={processingId === detailFundItem.id}
                     onClick={async () => {
+                      if (fundSigAction === 'APPROVE' && !fundAccountantId && !fr.accountantId) {
+                        alert('Vui lòng chọn Kế toán xử lý chuyển khoản trước khi ký duyệt.');
+                        return;
+                      }
                       const sigDataUrl = fundSigCanvasRef.current?.toDataURL('image/png') || '';
                       await handleAction(detailFundItem, true);
                       const targetId = detailFundItem?.raw?.id || detailFundItem?.id;
@@ -2596,6 +2744,32 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
             zIndexClass="z-[10070]"
           >
             <div className="space-y-3">
+              {fundSigAction === 'APPROVE' && (
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Kế toán xử lý chuyển khoản <span className="text-rose-600">*</span>
+                  </label>
+                  <CustomSelect
+                    value={fundAccountantId || fr.accountantId || ''}
+                    onChange={(e) => setFundAccountantId(e.target.value)}
+                    className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:border-[#002060]"
+                  >
+                    <option value="">-- Chọn kế toán --</option>
+                    {(initialEngineers.length > 0 ? initialEngineers : (useRealtimeStore.getState().engineers || []))
+                      .filter((eng: any) => {
+                        const dept = String(eng.department || eng.departmentName || '').toLowerCase();
+                        const role = String(eng.role || '').toLowerCase();
+                        const title = String(eng.title || '').toLowerCase();
+                        return dept.includes('kế toán') || role.includes('kế toán') || title.includes('kế toán') || role === 'accountant';
+                      })
+                      .map((eng: any) => (
+                        <option key={eng.id} value={eng.id}>
+                          {eng.name} ({eng.title || eng.role || 'Kế toán'})
+                        </option>
+                      ))}
+                  </CustomSelect>
+                </div>
+              )}
               <div className="text-xs text-slate-500">Dùng chuột hoặc ngón tay vẽ chữ ký vào khung bên dưới:</div>
               <canvas
                 ref={fundSigCanvasRef}
@@ -2657,6 +2831,10 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     type="button"
                     disabled={processingId === detailFundItem.id}
                     onClick={async () => {
+                      if (fundSigAction === 'APPROVE' && !fundAccountantId && !fr.accountantId) {
+                        alert('Vui lòng chọn Kế toán xử lý chuyển khoản trước khi ký duyệt.');
+                        return;
+                      }
                       const sigDataUrl = fundSigCanvasRef.current?.toDataURL('image/png') || '';
                       await handleAction(detailFundItem, true);
                       const targetId = detailFundItem?.raw?.id || detailFundItem?.id;
@@ -2949,6 +3127,32 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
             zIndexClass="z-[10070]"
           >
             <div className="space-y-3">
+              {fundSigAction === 'APPROVE' && (
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Kế toán xử lý chuyển khoản <span className="text-rose-600">*</span>
+                  </label>
+                  <CustomSelect
+                    value={fundAccountantId || fr.accountantId || ''}
+                    onChange={(e) => setFundAccountantId(e.target.value)}
+                    className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:border-[#002060]"
+                  >
+                    <option value="">-- Chọn kế toán --</option>
+                    {(initialEngineers.length > 0 ? initialEngineers : (useRealtimeStore.getState().engineers || []))
+                      .filter((eng: any) => {
+                        const dept = String(eng.department || eng.departmentName || '').toLowerCase();
+                        const role = String(eng.role || '').toLowerCase();
+                        const title = String(eng.title || '').toLowerCase();
+                        return dept.includes('kế toán') || role.includes('kế toán') || title.includes('kế toán') || role === 'accountant';
+                      })
+                      .map((eng: any) => (
+                        <option key={eng.id} value={eng.id}>
+                          {eng.name} ({eng.title || eng.role || 'Kế toán'})
+                        </option>
+                      ))}
+                  </CustomSelect>
+                </div>
+              )}
               <div className="text-xs text-slate-500">Dùng chuột hoặc ngón tay vẽ chữ ký vào khung bên dưới:</div>
               <canvas
                 ref={fundSigCanvasRef}
@@ -3010,6 +3214,10 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     type="button"
                     disabled={processingId === detailFundItem.id}
                     onClick={async () => {
+                      if (fundSigAction === 'APPROVE' && !fundAccountantId && !fr.accountantId) {
+                        alert('Vui lòng chọn Kế toán xử lý chuyển khoản trước khi ký duyệt.');
+                        return;
+                      }
                       const sigDataUrl = fundSigCanvasRef.current?.toDataURL('image/png') || '';
                       await handleAction(detailFundItem, true);
                       const targetId = detailFundItem?.raw?.id || detailFundItem?.id;
@@ -3072,6 +3280,32 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
             zIndexClass="z-[10070]"
           >
             <div className="space-y-3">
+              {fundSigAction === 'APPROVE' && (
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Kế toán xử lý chuyển khoản <span className="text-rose-600">*</span>
+                  </label>
+                  <CustomSelect
+                    value={fundAccountantId || fr.accountantId || ''}
+                    onChange={(e) => setFundAccountantId(e.target.value)}
+                    className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:border-[#002060]"
+                  >
+                    <option value="">-- Chọn kế toán --</option>
+                    {(initialEngineers.length > 0 ? initialEngineers : (useRealtimeStore.getState().engineers || []))
+                      .filter((eng: any) => {
+                        const dept = String(eng.department || eng.departmentName || '').toLowerCase();
+                        const role = String(eng.role || '').toLowerCase();
+                        const title = String(eng.title || '').toLowerCase();
+                        return dept.includes('kế toán') || role.includes('kế toán') || title.includes('kế toán') || role === 'accountant';
+                      })
+                      .map((eng: any) => (
+                        <option key={eng.id} value={eng.id}>
+                          {eng.name} ({eng.title || eng.role || 'Kế toán'})
+                        </option>
+                      ))}
+                  </CustomSelect>
+                </div>
+              )}
               <div className="text-xs text-slate-500">Dùng chuột hoặc ngón tay vẽ chữ ký vào khung bên dưới:</div>
               <canvas
                 ref={fundSigCanvasRef}
@@ -3133,6 +3367,10 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     type="button"
                     disabled={processingId === detailFundItem.id}
                     onClick={async () => {
+                      if (fundSigAction === 'APPROVE' && !fundAccountantId && !fr.accountantId) {
+                        alert('Vui lòng chọn Kế toán xử lý chuyển khoản trước khi ký duyệt.');
+                        return;
+                      }
                       const sigDataUrl = fundSigCanvasRef.current?.toDataURL('image/png') || '';
                       await handleAction(detailFundItem, true);
                       const targetId = detailFundItem?.raw?.id || detailFundItem?.id;

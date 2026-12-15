@@ -1693,16 +1693,26 @@ export const MaterialTrackingPage: React.FC = () => {
           currentProjectCode={projectCodeFilter}
           initialSlip={viewingExportSlip}
           onSubmitExport={async (payload) => {
-            const companyId = (useRealtimeStore.getState() as any)?.currentUser?.companyId || (useRealtimeStore.getState() as any)?.currentCompanyId || '00000000-0000-0000-0000-000000000001';
-            for (const item of payload.goodsItems) {
-              if (item.materialId && item.quantity > 0) {
-                await useRealtimeStore.getState().addInventoryTransaction({
-                  materialId: item.materialId,
-                  materialCode: item.code,
-                  materialName: item.name,
+            const store = useRealtimeStore.getState();
+            const companyId = (store as any)?.currentUser?.companyId || (store as any)?.currentCompanyId || '00000000-0000-0000-0000-000000000001';
+            const allItems = [...(payload.goodsItems || []), ...(payload.equipmentItems || [])];
+            for (const item of allItems) {
+              if (item.quantity > 0) {
+                const matchedMat = !item.materialId
+                  ? (store.materials || []).find((m: any) =>
+                      (item.code && m.code === item.code) ||
+                      (item.name && m.name === item.name)
+                    )
+                  : null;
+                const targetMaterialId = item.materialId || matchedMat?.id || '';
+                if (!targetMaterialId) continue;
+                await store.addInventoryTransaction({
+                  materialId: targetMaterialId,
+                  materialCode: item.code || matchedMat?.code || '',
+                  materialName: item.name || matchedMat?.name || '',
                   type: 'EXPORT',
                   quantity: item.quantity,
-                  unit: item.unit || 'Cái',
+                  unit: item.unit || matchedMat?.unit || 'Cái',
                   date: payload.exportDate,
                   companyId,
                   sourceOrProject: payload.projectName || payload.projectCode || '',
