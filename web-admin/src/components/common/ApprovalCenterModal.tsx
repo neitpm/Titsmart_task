@@ -11,7 +11,7 @@ import { useAuthStore } from '../../services/authStore';
 import { useRealtimeStore } from '../../services/realtimeStore';
 import { getUserRankLevel, isTechnicalAdminUser } from '../../utils/taskPermission';
 
-export type ApprovalCategory = 'ALL' | 'PURCHASE' | 'FUND' | 'PAYMENT' | 'LEAVE' | 'ADJUSTMENT';
+export type ApprovalCategory = 'ALL' | 'PURCHASE' | 'FUND' | 'PAYMENT' | 'LEAVE' | 'ADJUSTMENT' | 'ASSET';
 
 interface ApprovalItem {
   id: string;
@@ -283,7 +283,8 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       const isStep1Pending = (st === 'PENDING' || st === 'CHỜ DUYỆT') && (canApproveLeave1 || l.step1ReviewerId === user.id);
       const isStep2Pending = (st === 'STEP1_APPROVED' || st === 'CHỜ BAN GĐ') && (canApproveLeave2 || l.step2ReviewerId === user.id);
       const isPending = isStep1Pending || isStep2Pending;
-      const isDone = st === 'APPROVED' || st === 'REJECTED' || st === 'ĐÃ DUYỆT' || st === 'TỪ CHỐI';
+      const isLeaveRelated = isHighest || canApproveLeave1 || canApproveLeave2 || l.step1ReviewerId === user.id || l.step2ReviewerId === user.id || l.userId === user.id;
+      const isDone = (st === 'APPROVED' || st === 'REJECTED' || st === 'ĐÃ DUYỆT' || st === 'TỪ CHỐI') && isLeaveRelated;
       if (!isPending && !isDone) return;
       list.push({
         id: `leave-${l.id}`,
@@ -360,6 +361,33 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
         raw: pr,
       });
     });
+
+    // 6. Yêu cầu cấp phát tài sản
+    try {
+      const rawAssetReqs = localStorage.getItem('titsmart_asset_requests');
+      const assetReqs: any[] = rawAssetReqs ? JSON.parse(rawAssetReqs) : [];
+      assetReqs.forEach((req) => {
+        const isCheckPending = (req.status === 'PENDING_CHECK' || req.status === 'PENDING') && (req.checkerId === user.id || isHighest);
+        const isApprovePending = req.status === 'CHECKED_WAITING_APPROVAL' && (req.approverId === user.id || isHighest);
+        const isPending = isCheckPending || isApprovePending;
+        const isRelated = isHighest || req.checkerId === user.id || req.approverId === user.id || req.creatorId === user.id;
+        const isDone = (req.status === 'APPROVED' || req.status === 'REJECTED') && isRelated;
+        if (!isPending && !isDone) return;
+        list.push({
+          id: `asset-${req.id}`,
+          category: 'ASSET',
+          categoryLabel: 'Cấp phát tài sản',
+          code: req.materialCode || 'CPTS',
+          title: `${req.materialName || 'Thiết bị'} (SL: ${req.quantity || 1})`,
+          project: req.project || 'Kho Tổng',
+          requester: req.creatorName || req.receiverName || '-',
+          createdAt: req.createdAt || '',
+          statusLabel: isCheckPending ? 'Chờ kiểm tra' : isApprovePending ? 'Chờ duyệt' : req.status === 'REJECTED' ? 'Từ chối' : 'Đã cấp phát',
+          isPending,
+          raw: req,
+        });
+      });
+    } catch {}
 
     // 4. Yêu cầu cấp quỹ
     fundRequests.forEach((fr) => {
@@ -1755,6 +1783,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     { value: 'PAYMENT', label: 'Thanh toán' },
                     { value: 'LEAVE', label: 'Nghỉ phép' },
                     { value: 'ADJUSTMENT', label: 'Bù công' },
+                    { value: 'ASSET', label: 'Cấp phát tài sản' },
                   ],
                 },
                 {
@@ -1849,9 +1878,15 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                       } else if (item.category === 'ADJUSTMENT') {
                         onClose();
                         window.location.hash = '#/attendance?tab=adjustment';
+                      } else if (item.category === 'LEAVE') {
+                        onClose();
+                        window.location.hash = '#/attendance?tab=leave';
+                      } else if (item.category === 'ASSET') {
+                        onClose();
+                        window.location.hash = '#/materials?tab=assets';
                       }
                     }}
-                    className={`hover:bg-slate-50/70 ${(item.category === 'FUND' || item.category === 'PURCHASE' || item.category === 'ADJUSTMENT') ? 'cursor-pointer' : ''}`}
+                    className={`hover:bg-slate-50/70 ${(item.category === 'FUND' || item.category === 'PURCHASE' || item.category === 'ADJUSTMENT' || item.category === 'LEAVE' || item.category === 'ASSET') ? 'cursor-pointer' : ''}`}
                   >
                     <td className="px-2.5 py-2 text-center text-slate-500 whitespace-nowrap">{idx + 1}</td>
                     <td className="px-2.5 py-2 font-bold text-slate-700 whitespace-nowrap">{item.categoryLabel}</td>
@@ -1927,18 +1962,28 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                                     } else if (item.category === 'ADJUSTMENT') {
                                       onClose();
                                       window.location.hash = '#/attendance?tab=adjustment';
+                                    } else if (item.category === 'LEAVE') {
+                                      onClose();
+                                      window.location.hash = '#/attendance?tab=leave';
+                                    } else if (item.category === 'ASSET') {
+                                      onClose();
+                                      window.location.hash = '#/materials?tab=assets';
                                     } else {
                                       handleAction(item, true);
                                     }
                                   }}
                                   className="w-full px-3 py-1.5 text-[11px] font-semibold text-[#002060] hover:bg-blue-50 flex items-center gap-2 cursor-pointer"
                                 >
-                                  <span className="material-symbols-outlined text-[15px]">{item.category === 'ADJUSTMENT' ? 'open_in_new' : 'check'}</span>
+                                  <span className="material-symbols-outlined text-[15px]">{(item.category === 'ADJUSTMENT' || item.category === 'LEAVE' || item.category === 'ASSET') ? 'open_in_new' : 'check'}</span>
                                   <span>
                                     {item.category === 'PURCHASE'
                                       ? 'Kiểm tra chi tiết'
                                       : item.category === 'ADJUSTMENT'
                                       ? 'Đi tới tab Bù công'
+                                      : item.category === 'LEAVE'
+                                      ? 'Đi tới tab Xin nghỉ'
+                                      : item.category === 'ASSET'
+                                      ? 'Đi tới Cấp phát tài sản'
                                       : item.statusLabel === 'Chờ kiểm tra'
                                       ? 'Xác nhận kiểm tra'
                                       : item.statusLabel === 'Chờ chuyển khoản'
@@ -1948,7 +1993,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                                       : 'Duyệt'}
                                   </span>
                                 </button>
-                                {item.category !== 'ADJUSTMENT' && (
+                                {item.category !== 'ADJUSTMENT' && item.category !== 'LEAVE' && item.category !== 'ASSET' && (
                                   <>
                                 <button
                                   type="button"

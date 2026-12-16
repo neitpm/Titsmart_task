@@ -144,7 +144,36 @@ export const MaterialTrackingPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [isExportSlipOpen, setIsExportSlipOpen] = useState(false);
   const [isExportSlipListOpen, setIsExportSlipListOpen] = useState(false);
+  const [slipListTab, setSlipListTab] = useState<'EXPORT' | 'IMPORT'>('EXPORT');
+  const [slipSearch, setSlipSearch] = useState('');
+  const [isSlipFilterOpen, setIsSlipFilterOpen] = useState(false);
+  const [slipFilterProject, setSlipFilterProject] = useState('');
+  const [slipFilterDateFrom, setSlipFilterDateFrom] = useState('');
+  const [slipFilterDateTo, setSlipFilterDateTo] = useState('');
   const [confirmDeleteSlip, setConfirmDeleteSlip] = useState<any | null>(null);
+  const [isAssetReqOpen, setIsAssetReqOpen] = useState(false);
+  const [isAssetReqListOpen, setIsAssetReqListOpen] = useState(false);
+  const [assetReqMaterialId, setAssetReqMaterialId] = useState('');
+  const [assetReqQty, setAssetReqQty] = useState(1);
+  const [assetReqProject, setAssetReqProject] = useState('');
+  const [assetReqReceiverId, setAssetReqReceiverId] = useState('');
+  const [assetReqCheckerId, setAssetReqCheckerId] = useState('');
+  const [assetReqApproverId, setAssetReqApproverId] = useState('');
+  const [assetReqNote, setAssetReqNote] = useState('');
+  const [assetReqSignature, setAssetReqSignature] = useState('');
+  const assetSigCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const isDrawingAssetSig = useRef(false);
+  const [returnSignature, setReturnSignature] = useState('');
+  const returnSigCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const isDrawingReturnSig = useRef(false);
+  const [assetRequests, setAssetRequests] = useState<any[]>(() => {
+    try {
+      const raw = localStorage.getItem('titsmart_asset_requests');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
   const [viewingExportSlip, setViewingExportSlip] = useState<any | null>(null);
   const [openActionMenuId, setOpenActionMenuId] = useState<string | null>(null);
   const isSubmittingRef = useRef(false);
@@ -482,6 +511,8 @@ export const MaterialTrackingPage: React.FC = () => {
   const [filterCategory, setFilterCategory] = useState('');
   const [filterName, setFilterName] = useState('');
   const [filterUnit, setFilterUnit] = useState('');
+  const [filterCreator, setFilterCreator] = useState('');
+  const [txKindFilter, setTxKindFilter] = useState<'ALL' | 'MATERIAL' | 'CCDC'>('ALL');
   const [filterReceiver, setFilterReceiver] = useState('');
   const [filterStockStatus, setFilterStockStatus] = useState<'ALL' | 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
@@ -1579,12 +1610,192 @@ export const MaterialTrackingPage: React.FC = () => {
         <Modal
           isOpen={isExportSlipListOpen}
           onClose={() => setIsExportSlipListOpen(false)}
-          title="Danh sách Phiếu Xuất Kho"
+          title={
+            <div className="flex items-center justify-between gap-4 w-full min-w-[900px] pr-4">
+              <span>Danh sách Phiếu Nhập / Xuất Kho</span>
+              <div className="ml-auto flex items-center gap-4">
+              <div className="flex items-center gap-3 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setSlipListTab('IMPORT')}
+                  className={`py-1 font-bold border-b-2 transition-colors cursor-pointer ${
+                    slipListTab === 'IMPORT'
+                      ? 'border-[#002060] text-[#002060]'
+                      : 'border-transparent text-slate-500 hover:text-slate-700'
+                  }`}
+                >
+                  Phiếu Nhập Kho
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSlipListTab('EXPORT')}
+                  className={`py-1 font-bold border-b-2 transition-colors cursor-pointer ${
+                    slipListTab === 'EXPORT'
+                      ? 'border-[#002060] text-[#002060]'
+                      : 'border-transparent text-slate-500 hover:text-slate-700'
+                  }`}
+                >
+                  Phiếu Xuất Kho
+                </button>
+              </div>
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setIsSlipFilterOpen((v) => !v)}
+                    className={`px-2 py-1 rounded-lg text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                      (slipFilterProject || slipFilterDateFrom || slipFilterDateTo)
+                        ? 'bg-blue-50 text-[#002060]'
+                        : 'text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[15px]">tune</span>
+                    <span>Lọc</span>
+                  </button>
+                  {isSlipFilterOpen && (
+                    <div className="absolute right-0 top-full mt-1.5 w-64 bg-white border border-slate-200 rounded-lg shadow-lg p-3 z-50 space-y-2.5 text-left font-normal">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">Dự án / Nguồn</label>
+                        <input
+                          type="text"
+                          value={slipFilterProject}
+                          onChange={(e) => setSlipFilterProject(e.target.value)}
+                          placeholder="Nhập tên dự án..."
+                          className="w-full px-2.5 py-1 text-xs border border-slate-200 rounded focus:outline-none focus:border-[#002060]"
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">Từ ngày</label>
+                          <input
+                            type="date"
+                            value={slipFilterDateFrom}
+                            onChange={(e) => setSlipFilterDateFrom(e.target.value)}
+                            className="w-full px-2 py-1 text-[11px] border border-slate-200 rounded focus:outline-none focus:border-[#002060]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">Đến ngày</label>
+                          <input
+                            type="date"
+                            value={slipFilterDateTo}
+                            onChange={(e) => setSlipFilterDateTo(e.target.value)}
+                            className="w-full px-2 py-1 text-[11px] border border-slate-200 rounded focus:outline-none focus:border-[#002060]"
+                          />
+                        </div>
+                      </div>
+                      <div className="flex justify-between pt-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSlipFilterProject('');
+                            setSlipFilterDateFrom('');
+                            setSlipFilterDateTo('');
+                          }}
+                          className="text-[11px] font-semibold text-rose-600 hover:underline cursor-pointer"
+                        >
+                          Xóa lọc
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setIsSlipFilterOpen(false)}
+                          className="px-2.5 py-1 rounded text-[11px] font-semibold bg-[#002060] text-white cursor-pointer"
+                        >
+                          Đóng
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+                <div className="relative w-56">
+                  <span className="material-symbols-outlined text-[15px] text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2">search</span>
+                  <input
+                    type="text"
+                    value={slipSearch}
+                    onChange={(e) => setSlipSearch(e.target.value)}
+                    placeholder="Tìm số phiếu, dự án, vật tư..."
+                    className="w-full pl-8 pr-2.5 py-1.5 text-xs font-normal border border-slate-200 !rounded-lg bg-white focus:outline-none focus:border-[#002060]"
+                  />
+                </div>
+              </div>
+            </div>
+          }
           size="xl"
           icon="receipt_long"
         >
-          <div>
-            {(() => {
+          <div className="p-0">
+            {slipListTab === 'IMPORT' ? (() => {
+              const importTxs = inventoryTransactions.filter((t) => {
+                if (t.type !== 'IMPORT') return false;
+                if (slipFilterProject && !(t.sourceOrProject || '').toLowerCase().includes(slipFilterProject.toLowerCase())) return false;
+                if (slipFilterDateFrom && t.date && t.date < slipFilterDateFrom) return false;
+                if (slipFilterDateTo && t.date && t.date > slipFilterDateTo) return false;
+                if (!slipSearch.trim()) return true;
+                const q = slipSearch.toLowerCase();
+                return `${t.materialName || ''} ${t.sourceOrProject || ''} ${t.performedByName || ''}`.toLowerCase().includes(q);
+              });
+              if (importTxs.length === 0) {
+                return <div className="py-10 text-center text-xs text-slate-400 italic">Chưa có phiếu nhập kho nào.</div>;
+              }
+              return (
+                <div className="overflow-hidden">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
+                      <tr>
+                        <th className="py-2 px-2.5 w-10 text-center">STT</th>
+                        <th className="py-2 px-2.5">Ngày nhập</th>
+                        <th className="py-2 px-2.5">Vật tư / Thiết bị</th>
+                        <th className="py-2 px-2.5 text-right">SL</th>
+                        <th className="py-2 px-2.5">ĐVT</th>
+                        <th className="py-2 px-2.5">Nguồn nhập</th>
+                        <th className="py-2 px-2.5">Người lập</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {importTxs.map((t: any, idx: number) => (
+                        <tr
+                          key={t.id || idx}
+                          onClick={() => {
+                            const slipNo = `PNK-NB/${new Date(t.date || Date.now()).getFullYear()}/${String(idx + 1).padStart(3, '0')}`;
+                            setViewingExportSlip({
+                              slipNo,
+                              exportDate: t.date || new Date().toISOString().split('T')[0],
+                              receiverName: t.sourceOrProject || '',
+                              receiverDept: 'Nhà cung cấp / Nguồn nhập',
+                              projectCode: '',
+                              projectName: t.sourceOrProject || 'Kho Tổng',
+                              reason: t.notes || 'Nhập kho vật tư, hàng hóa',
+                              location: 'Kho Tổng - Công ty TNHH Titsmart',
+                              goodsItems: [{
+                                id: t.id || `imp-${idx}`,
+                                materialId: t.materialId,
+                                code: t.materialCode || '',
+                                name: t.materialName || '',
+                                unit: t.unit || 'Cái',
+                                quantity: Number(t.quantity) || 1,
+                                serialNumber: '',
+                                note: t.notes || '',
+                              }],
+                              equipmentItems: [],
+                            });
+                            setIsExportSlipListOpen(false);
+                            setIsExportSlipOpen(true);
+                          }}
+                          className="hover:bg-blue-50/40 cursor-pointer"
+                        >
+                          <td className="py-2 px-2.5 text-center text-slate-400">{idx + 1}</td>
+                          <td className="py-2 px-2.5 text-slate-600 whitespace-nowrap">{t.date ? new Date(t.date).toLocaleDateString('vi-VN') : '-'}</td>
+                          <td className="py-2 px-2.5 font-semibold text-slate-800">{t.materialName || '-'}</td>
+                          <td className="py-2 px-2.5 text-right font-bold text-emerald-700">+{t.quantity}</td>
+                          <td className="py-2 px-2.5 text-slate-500">{t.unit || '-'}</td>
+                          <td className="py-2 px-2.5 text-slate-700">{t.sourceOrProject || '-'}</td>
+                          <td className="py-2 px-2.5 text-slate-600">{t.performedByName || t.performedBy || t.createdByName || '-'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              );
+            })() : (() => {
               let slips: any[] = [];
               try {
                 const raw = localStorage.getItem('titsmart_export_slips');
@@ -1594,11 +1805,25 @@ export const MaterialTrackingPage: React.FC = () => {
                 const curProj = projects.find((p) => p.id === projectId || p.code === projectId);
                 slips = slips.filter((s) => s.projectCode === projectId || (curProj && s.projectCode === curProj.code));
               }
+              if (slipFilterProject) {
+                const fp = slipFilterProject.toLowerCase();
+                slips = slips.filter((s) => `${s.projectName || ''} ${s.projectCode || ''}`.toLowerCase().includes(fp));
+              }
+              if (slipFilterDateFrom) {
+                slips = slips.filter((s) => !s.exportDate || s.exportDate >= slipFilterDateFrom);
+              }
+              if (slipFilterDateTo) {
+                slips = slips.filter((s) => !s.exportDate || s.exportDate <= slipFilterDateTo);
+              }
+              if (slipSearch.trim()) {
+                const q = slipSearch.toLowerCase();
+                slips = slips.filter((s) => `${s.slipNo || ''} ${s.projectName || ''} ${s.receiverName || ''}`.toLowerCase().includes(q));
+              }
               if (slips.length === 0) {
                 return <div className="py-10 text-center text-xs text-slate-400 italic">Chưa có phiếu xuất kho nào được lưu.</div>;
               }
               return (
-                <div className="border border-slate-200 rounded overflow-hidden">
+                <div className="overflow-hidden">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
                       <tr>
@@ -1726,17 +1951,28 @@ export const MaterialTrackingPage: React.FC = () => {
         <ExportSlipModal
           isOpen={isExportSlipOpen}
           onClose={() => {
+            const wasViewing = !!viewingExportSlip;
             setIsExportSlipOpen(false);
             setViewingExportSlip(null);
+            if (wasViewing) setIsExportSlipListOpen(true);
           }}
           materials={materials}
           projects={projects}
           currentProjectCode={projectCodeFilter}
           initialSlip={viewingExportSlip}
+          mode={viewingExportSlip?.slipNo?.startsWith('PNK-') ? 'IMPORT' : 'EXPORT'}
           onSubmitExport={async (payload) => {
             const store = useRealtimeStore.getState();
             const companyId = (store as any)?.currentUser?.companyId || (store as any)?.currentCompanyId || '00000000-0000-0000-0000-000000000001';
-            const allItems = [...(payload.goodsItems || []), ...(payload.equipmentItems || [])];
+            const allItems = [
+              ...(payload.goodsItems || []).map((it: any) => ({ ...it, _isEquipment: false })),
+              ...(payload.equipmentItems || []).map((it: any) => ({ ...it, _isEquipment: true })),
+            ];
+            const matchedEng = (engineers || []).find((e: any) => {
+              const nm = (e.name || e.fullName || '').trim().toLowerCase();
+              const rec = (payload.receiverName || '').trim().toLowerCase();
+              return nm && rec && (nm === rec || nm.includes(rec) || rec.includes(nm));
+            });
             for (const item of allItems) {
               if (item.quantity > 0) {
                 const matchedMat = !item.materialId
@@ -1747,6 +1983,10 @@ export const MaterialTrackingPage: React.FC = () => {
                   : null;
                 const targetMaterialId = item.materialId || matchedMat?.id || '';
                 if (!targetMaterialId) continue;
+                const baseNote = `[${payload.slipNo}] Người nhận: ${payload.receiverName} | S/N: ${item.serialNumber || '-'} | ${item.note || payload.reason}`;
+                const assetSuffix = item._isEquipment
+                  ? ` [ASSET_INFO:${JSON.stringify({ receiverId: matchedEng?.id || '', isAsset: true, custodyStatus: 'IN_USE', ownership: 'COMPANY_OWNED', returnDate: '', returnTxId: '' })}]`
+                  : '';
                 await store.addInventoryTransaction({
                   materialId: targetMaterialId,
                   materialCode: item.code || matchedMat?.code || '',
@@ -1757,8 +1997,11 @@ export const MaterialTrackingPage: React.FC = () => {
                   date: payload.exportDate,
                   companyId,
                   sourceOrProject: payload.projectName || payload.projectCode || '',
+                  receiverId: item._isEquipment ? (matchedEng?.id || '') : undefined,
                   receiverName: payload.receiverName || '',
-                  notes: `[${payload.slipNo}] Người nhận: ${payload.receiverName} | S/N: ${item.serialNumber || '-'} | ${item.note || payload.reason}`,
+                  isAsset: item._isEquipment || undefined,
+                  custodyStatus: item._isEquipment ? 'IN_USE' : undefined,
+                  notes: `${baseNote}${assetSuffix}`,
                 } as any);
               }
             }
@@ -1789,12 +2032,66 @@ export const MaterialTrackingPage: React.FC = () => {
                 {['overview', 'stock'].includes(String(activeTab).toLowerCase()) ? 'Tồn kho' : String(activeTab).toLowerCase() === 'transactions' ? 'Nhập / Xuất kho' : String(activeTab).toLowerCase() === 'import' ? 'Nhập kho' : String(activeTab).toLowerCase() === 'export' ? 'Xuất kho' : 'Cấp phát tài sản'}
               </h2>
             </div>
+            {String(activeTab).toLowerCase() === 'transactions' && (
+              <div className="ml-auto mr-2 inline-flex items-center gap-4">
+                {([
+                  { id: 'ALL', label: 'Tất cả' },
+                  { id: 'MATERIAL', label: 'Vật tư' },
+                  { id: 'CCDC', label: 'Công cụ dụng cụ' },
+                ] as const).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setTxKindFilter(opt.id)}
+                    className={`py-1 text-xs font-bold border-b-2 transition-colors cursor-pointer ${
+                      txKindFilter === opt.id
+                        ? 'border-[#002060] text-[#002060]'
+                        : 'border-transparent text-slate-500 hover:text-slate-700'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            )}
             <div
               id="materials-header-toolbar"
-              className={`hidden md:flex items-center gap-2 ml-auto ${
+              className={`hidden md:flex items-center gap-2 ${
+                String(activeTab).toLowerCase() === 'transactions' ? '' : 'ml-auto'
+              } ${
                 ['overview', 'stock'].includes(String(activeTab).toLowerCase()) ? 'mr-12' : ''
               }`}
             />
+            {String(activeTab).toLowerCase() === 'assets' && (
+              <div className="mr-14 shrink-0">
+                <CustomSelect
+                  value=""
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    if (v === 'create') {
+                      const curUser = (useRealtimeStore.getState() as any)?.currentUser;
+                      setAssetReqMaterialId('');
+                      setAssetReqQty(1);
+                      setAssetReqProject('');
+                      setAssetReqReceiverId(curUser?.id || '');
+                      setAssetReqCheckerId('');
+                      setAssetReqApproverId('');
+                      setAssetReqNote('');
+                      setAssetReqSignature('');
+                      setIsAssetReqOpen(true);
+                    }
+                    if (v === 'list') {
+                      setIsAssetReqListOpen(true);
+                    }
+                  }}
+                  placeholder="Thao tác"
+                  className="!bg-[#002060] !text-white !border-[#002060] font-semibold text-xs py-1.5 px-3 !rounded-lg"
+                >
+                  <option value="create">Yêu cầu cấp phát tài sản</option>
+                  <option value="list">Danh sách phiếu yêu cầu ({assetRequests.length})</option>
+                </CustomSelect>
+              </div>
+            )}
             {String(activeTab).toLowerCase() === 'transactions' && (
               <div className="mr-14 shrink-0">
                 <CustomSelect
@@ -2086,6 +2383,7 @@ export const MaterialTrackingPage: React.FC = () => {
                                 setFilterCategory('');
                                 setFilterName('');
                                 setFilterUnit('');
+                                setFilterCreator('');
                                 setFilterDateFrom('');
                                 setFilterDateTo('');
                               }}
@@ -2754,6 +3052,7 @@ export const MaterialTrackingPage: React.FC = () => {
               <table className="w-full text-left border-collapse min-w-[1000px]">
                 <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase sticky top-0 z-10">
                   <tr>
+                    <th className="p-2.5 whitespace-nowrap">Người lập</th>
                     <th className="p-2.5 whitespace-nowrap">Ngày GD</th>
                     <th className="p-2.5 whitespace-nowrap">Loại</th>
                     <th className="p-2.5 whitespace-nowrap">Mã vật tư</th>
@@ -2771,22 +3070,40 @@ export const MaterialTrackingPage: React.FC = () => {
                 <tbody className="divide-y divide-slate-100 text-xs">
                   {withBalance.length === 0 ? (
                     <tr>
-                      <td colSpan={10} className="p-8 text-center text-slate-400">
+                      <td colSpan={12} className="p-8 text-center text-slate-400">
                         Chưa có giao dịch nhập/xuất kho nào.
                       </td>
                     </tr>
                   ) : (
-                    withBalance.map((tx: any, idx: number) => {
+                    withBalance.filter((tx: any) => {
+                      if (txKindFilter === 'ALL') return true;
+                      const isCcdc = tx.isAsset || tx.custodyStatus === 'IN_USE' || tx.custodyStatus === 'RETURNED' || (tx.notes || '').includes('[ASSET_INFO:') || (tx.notes || '').includes('[CCDC]');
+                      if (txKindFilter === 'CCDC') return tx.type === 'IMPORT' && isCcdc;
+                      return !isCcdc;
+                    }).map((tx: any, idx: number) => {
                       const isImp = tx.type === 'IMPORT';
+                      const isAssetTx = !isImp && (tx.isAsset || tx.custodyStatus === 'IN_USE' || tx.custodyStatus === 'RETURNED' || (tx.notes || '').includes('[ASSET_INFO:'));
+                      const cleanTxNote = (tx.notes || '').replace(/\[ASSET_INFO:[\s\S]*?\]/g, '').trim();
                       return (
                         <tr key={tx.id || idx} className="hover:bg-slate-50">
+                          <td className="p-2.5 text-slate-600 whitespace-nowrap">{tx.performedByName || tx.performedBy || tx.createdByName || tx.creatorName || '-'}</td>
                           <td className="p-2.5 text-slate-600 tabular-nums whitespace-nowrap">
                             {tx.date ? (Number.isNaN(new Date(tx.date).getTime()) ? tx.date : new Date(tx.date).toLocaleDateString('vi-VN')) : '-'}
                           </td>
                           <td className="p-2.5 whitespace-nowrap">
-                            <span className={`px-2 py-0.5 rounded border text-[10px] font-bold ${isImp ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'}`}>
-                              {isImp ? 'Nhập kho' : 'Xuất kho'}
-                            </span>
+                            {isImp ? (
+                              <span className="px-2 py-0.5 rounded border text-[10px] font-bold bg-emerald-50 text-emerald-700 border-emerald-200">
+                                Nhập kho
+                              </span>
+                            ) : isAssetTx ? (
+                              <span className="px-2 py-0.5 rounded border text-[10px] font-bold bg-indigo-50 text-indigo-700 border-indigo-200">
+                                Xuất công cụ dụng cụ (Thu hồi)
+                              </span>
+                            ) : (
+                              <span className="px-2 py-0.5 rounded border text-[10px] font-bold bg-amber-50 text-amber-700 border-amber-200">
+                                Xuất vật tư (Tiêu hao)
+                              </span>
+                            )}
                           </td>
                           <td className="p-2.5 font-mono text-[11px] text-slate-500 whitespace-nowrap">{tx.materialCode || '-'}</td>
                           <td className="p-2.5 font-semibold text-slate-900">{tx.materialName || '-'}</td>
@@ -2805,7 +3122,7 @@ export const MaterialTrackingPage: React.FC = () => {
                           </td>
                           <td className="p-2.5 text-slate-600">{tx.sourceOrProject || '-'}</td>
                           <td className="p-2.5 text-slate-600 whitespace-nowrap">{tx.receiverName || '-'}</td>
-                          <td className="p-2.5 text-slate-500">{tx.notes || '-'}</td>
+                          <td className="p-2.5 text-slate-500">{cleanTxNote || '-'}</td>
                         </tr>
                       );
                     })
@@ -2914,94 +3231,111 @@ export const MaterialTrackingPage: React.FC = () => {
 
         {/* TAB 4: TÀI SẢN & CÔNG CỤ CẤP PHÁT CHO NHÂN SỰ / DỰ ÁN */}
         {activeTab === 'ASSETS' && (() => {
-          const assetTxs = inventoryTransactions.filter(tx => tx.type === 'EXPORT' && (tx.isAsset || tx.custodyStatus === 'IN_USE' || tx.custodyStatus === 'RETURNED'));
+          const assetTxs = inventoryTransactions.filter(tx => {
+            if (tx.type !== 'EXPORT' || !(tx.isAsset || tx.custodyStatus === 'IN_USE' || tx.custodyStatus === 'RETURNED')) return false;
+            const mat = materials.find(m => m.id === tx.materialId || (tx.materialCode && m.code === tx.materialCode));
+            if (filterProject && tx.sourceOrProject !== filterProject && mat?.projectCode !== filterProject) return false;
+            if (filterCategory && mat?.category !== filterCategory) return false;
+            if (filterName && tx.materialName !== filterName) return false;
+            if (filterUnit && (tx.unit || mat?.unit) !== filterUnit) return false;
+            if (filterCreator) {
+              const creator = (tx.performedByName || tx.performedBy || tx.createdByName || tx.creatorName || '').toLowerCase();
+              if (!creator.includes(filterCreator.toLowerCase())) return false;
+            }
+            if (filterDateFrom && tx.date && tx.date < filterDateFrom) return false;
+            if (filterDateTo && tx.date && tx.date > filterDateTo) return false;
+            if (searchQuery) {
+              const q = searchQuery.toLowerCase();
+              const hay = `${tx.materialName || ''} ${tx.materialCode || ''} ${tx.sourceOrProject || ''} ${tx.receiverName || ''}`.toLowerCase();
+              if (!hay.includes(q)) return false;
+            }
+            return true;
+          });
           const inUseCount = assetTxs.filter(t => t.custodyStatus !== 'RETURNED').length;
           const returnedCount = assetTxs.filter(t => t.custodyStatus === 'RETURNED').length;
 
           return (
             <div className="flex-1 flex flex-col min-h-0">
-              <div className="px-3 py-2 bg-indigo-50/60 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-indigo-700 text-lg">badge</span>
-                  <span className="font-bold text-indigo-950">Quản lý Tài sản / Công cụ cấp phát cho Nhân sự & Dự án</span>
-                  <span className="text-slate-500">|</span>
-                  <span className="text-slate-600">Đang bàn giao nắm giữ: <b className="text-amber-700">{inUseCount}</b></span>
-                  <span className="text-slate-500">|</span>
-                  <span className="text-slate-600">Đã hoàn trả về kho: <b className="text-emerald-700">{returnedCount}</b></span>
-                </div>
-                <div className="text-[11px] text-indigo-800 bg-white/80 px-2.5 py-1 rounded border border-indigo-200">
-                  <span className="font-bold">Quyền sở hữu:</span> 100% thuộc Công ty, nhân sự có trách nhiệm bảo quản & hoàn trả khi hoàn thành công việc.
-                </div>
-              </div>
 
               <PullToRefresh onRefresh={async () => { await fetchMaterials(projectId); }} className="w-full overflow-auto table-scrollbar custom-scrollbar flex-1 pb-16 md:pb-0">
-                <table className="w-full text-left border-collapse min-w-[1050px]">
+                <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-slate-200 text-slate-700 font-extrabold text-[11px] uppercase tracking-wider sticky top-0 shadow-2xs z-10">
-                      <th className="p-3 bg-slate-50 whitespace-nowrap">Ngày Giao</th>
-                      <th className="p-3 bg-slate-50 whitespace-nowrap">Mã Thiết Bị</th>
-                      <th className="p-3 min-w-56 bg-slate-50 whitespace-nowrap">Tên Tài Sản / Thiết Bị</th>
-                      <th className="p-3 text-slate-500 bg-slate-50 whitespace-nowrap">Quy Cách / Thông Số</th>
-                      <th className="p-3 text-right bg-slate-50 whitespace-nowrap">SL</th>
-                      <th className="p-3 text-center bg-slate-50 whitespace-nowrap">ĐVT</th>
-                      <th className="p-3 bg-slate-50 whitespace-nowrap">Dự Án / Nơi Sử Dụng</th>
-                      <th className="p-3 bg-slate-50 whitespace-nowrap">Nhân Sự Chịu Trách Nhiệm</th>
-                      <th className="p-3 text-center bg-slate-50 whitespace-nowrap">Trạng Thái Nắm Giữ</th>
-                      <th className="p-3 bg-slate-50 whitespace-nowrap">Quyền Sở Hữu</th>
-                      <th className="p-3 text-center bg-slate-50 whitespace-nowrap">Thao Tác</th>
+                    <tr className="border-b border-slate-200 text-slate-600 font-bold text-[11px] uppercase tracking-wider sticky top-0 shadow-2xs z-10 bg-slate-50">
+                      <th className="py-2.5 px-3 whitespace-nowrap">Người lập</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">Ngày giao</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">Mã thiết bị</th>
+                      <th className="py-2.5 px-3 min-w-[220px]">Tên tài sản / thiết bị</th>
+                      <th className="py-2.5 px-3 text-right whitespace-nowrap">SL</th>
+                      <th className="py-2.5 px-3 text-center whitespace-nowrap">ĐVT</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">Dự án / Nơi sử dụng</th>
+                      <th className="py-2.5 px-3 whitespace-nowrap">Nhân sự phụ trách</th>
+                      <th className="py-2.5 px-3 text-center whitespace-nowrap">Trạng thái</th>
+                      <th className="py-2.5 px-3 text-center whitespace-nowrap">Thao tác</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 text-xs font-medium text-slate-700">
+                  <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
                     {assetTxs.map((tx) => {
                       const isReturned = tx.custodyStatus === 'RETURNED';
+                      const cleanNote = (tx.notes || '').replace(/\[ASSET_INFO:[\s\S]*?\]/g, '').trim();
+                      let resolvedReceiver = tx.receiverName;
+                      if (!resolvedReceiver && tx.notes) {
+                        const m = tx.notes.match(/\[ASSET_INFO:(\{[\s\S]*?\})\]/);
+                        if (m) {
+                          try {
+                            const info = JSON.parse(m[1]);
+                            if (info.receiverId) {
+                              const eng = (engineers || []).find((e: any) => e.id === info.receiverId);
+                              if (eng) resolvedReceiver = eng.name || eng.fullName;
+                            }
+                          } catch {}
+                        }
+                      }
                       return (
-                        <tr key={tx.id} className={`hover:bg-slate-50 transition-colors ${isReturned ? 'bg-slate-50/50 opacity-75' : ''}`}>
-                          <td className="p-3 font-bold text-slate-900">{tx.date ? new Date(tx.date).toLocaleDateString("vi-VN") : "-"}</td>
-                          <td className="p-3 font-mono text-indigo-700 font-semibold">{cleanCodeString(tx.materialCode, tx.materialName)}</td>
-                          <td className="p-3 font-bold text-slate-800">
-                            <div>{tx.materialName}</div>
-                            {tx.notes && <div className="text-[11px] text-slate-400 font-normal italic mt-0.5">{tx.notes}</div>}
+                        <tr key={tx.id} className={`hover:bg-slate-50/80 transition-colors ${isReturned ? 'bg-slate-50/50 opacity-75' : ''}`}>
+                          <td className="py-2.5 px-3 whitespace-nowrap text-slate-600">
+                            {tx.performedByName || tx.performedBy || tx.createdByName || tx.creatorName || '-'}
                           </td>
-                          <td className="p-3 text-slate-500">{tx.specs || '-'}</td>
-                          <td className="p-3 text-right font-bold text-indigo-700">{tx.quantity.toLocaleString('vi-VN')}</td>
-                          <td className="p-3 text-center text-slate-500">{tx.unit}</td>
-                          <td className="p-3 font-semibold text-slate-800">{tx.sourceOrProject || 'Tại công trình'}</td>
-                          <td className="p-3">
-                            <div className="font-bold text-slate-900 flex items-center gap-1.5">
+                          <td className="py-2.5 px-3 font-semibold text-slate-800 whitespace-nowrap">{tx.date ? new Date(tx.date).toLocaleDateString("vi-VN") : "-"}</td>
+                          <td className="py-2.5 px-3 font-mono text-indigo-700 font-semibold whitespace-nowrap">{cleanCodeString(tx.materialCode, tx.materialName)}</td>
+                          <td className="py-2.5 px-3">
+                            <div className="font-semibold text-slate-800">{tx.materialName}</div>
+                            {tx.specs && <div className="text-[11px] text-slate-500 mt-0.5">{tx.specs}</div>}
+                            {cleanNote && <div className="text-[11px] text-slate-400 italic mt-0.5">{cleanNote}</div>}
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-bold text-indigo-700 whitespace-nowrap">{tx.quantity.toLocaleString('vi-VN')}</td>
+                          <td className="py-2.5 px-3 text-center text-slate-500 whitespace-nowrap">{tx.unit}</td>
+                          <td className="py-2.5 px-3 font-medium text-slate-800">{tx.sourceOrProject || 'Tại công trình'}</td>
+                          <td className="py-2.5 px-3 whitespace-nowrap">
+                            <div className="font-semibold text-slate-800 flex items-center gap-1.5">
                               <span className="material-symbols-outlined text-[15px] text-slate-400">person</span>
-                              <span>{tx.receiverName || 'Chưa chỉ định'}</span>
+                              <span>{resolvedReceiver || 'Chưa chỉ định'}</span>
                             </div>
                           </td>
-                          <td className="p-3 text-center">
+                          <td className="py-2.5 px-3 text-center whitespace-nowrap">
                             {isReturned ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                                <span className="material-symbols-outlined text-[12px]">check_circle</span>
-                                Đã trả về kho {tx.returnDate ? `(${new Date(tx.returnDate).toLocaleDateString('vi-VN')})` : ''}
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                <span className="material-symbols-outlined text-[13px]">check_circle</span>
+                                Đã trả kho {tx.returnDate ? `(${new Date(tx.returnDate).toLocaleDateString('vi-VN')})` : ''}
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 animate-pulse">
-                                <span className="material-symbols-outlined text-[12px]">schedule</span>
-                                Đang nắm giữ / Sử dụng
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                                <span className="material-symbols-outlined text-[13px]">schedule</span>
+                                Đang nắm giữ
                               </span>
                             )}
                           </td>
-                          <td className="p-3">
-                            <span className="text-[11px] font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
-                              Của Công Ty
-                            </span>
-                          </td>
-                          <td className="p-3 text-center">
+                          <td className="py-2.5 px-3 text-center whitespace-nowrap">
                             {!isReturned ? (
                               <button
                                 type="button"
                                 onClick={() => handleOpenAssetAction(tx)}
-                                className="px-2.5 py-1 text-xs font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 rounded border border-indigo-200 transition-colors inline-flex items-center gap-1 cursor-pointer"
+                                className="px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 rounded-lg border border-indigo-200 transition-colors inline-flex items-center gap-1 cursor-pointer"
                               >
                                 <span className="material-symbols-outlined text-[14px]">swap_horiz</span>
                                 <span>Hoàn trả / Chuyển giao</span>
                               </button>
                             ) : (
-                              <span className="text-slate-400 text-xs italic">Đã xong</span>
+                              <span className="text-slate-400 text-[11px] italic">Đã xong</span>
                             )}
                           </td>
                         </tr>
@@ -3009,7 +3343,7 @@ export const MaterialTrackingPage: React.FC = () => {
                     })}
                     {assetTxs.length === 0 && (
                       <tr>
-                        <td colSpan={11} className="p-8 text-center text-slate-500">
+                        <td colSpan={10} className="p-8 text-center text-slate-500">
                           Chưa có tài sản hoặc thiết bị nào được cấp phát cho nhân viên / dự án. Khi xuất kho, hãy đánh dấu <b>"Cấp phát Thiết bị / Tài sản công ty"</b> để theo dõi hoàn trả tại đây.
                         </td>
                       </tr>
@@ -3017,6 +3351,360 @@ export const MaterialTrackingPage: React.FC = () => {
                   </tbody>
                 </table>
               </PullToRefresh>
+
+              <Modal
+                isOpen={isAssetReqListOpen}
+                onClose={() => setIsAssetReqListOpen(false)}
+                title="Danh sách phiếu yêu cầu cấp phát tài sản"
+                size="xl"
+              >
+                <div>
+                  {assetRequests.length === 0 ? (
+                    <div className="py-10 text-center text-xs text-slate-400 italic">Chưa có phiếu yêu cầu cấp phát tài sản nào.</div>
+                  ) : (
+                  <div className="border border-slate-200 rounded overflow-hidden">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+                        <tr>
+                          <th className="py-2 px-3">Ngày YC</th>
+                          <th className="py-2 px-3">Thiết bị / Tài sản</th>
+                          <th className="py-2 px-3 text-right">SL</th>
+                          <th className="py-2 px-3">Dự án / Nơi sử dụng</th>
+                          <th className="py-2 px-3">Người nhận</th>
+                          <th className="py-2 px-3">KT / Duyệt</th>
+                          <th className="py-2 px-3 text-center">Chữ ký</th>
+                          <th className="py-2 px-3 text-center">Trạng thái</th>
+                          <th className="py-2 px-3 text-center">Thao tác</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {assetRequests.map((req) => {
+                          const curUser = (useRealtimeStore.getState() as any)?.currentUser;
+                          const isHighestUser = curUser?.role === 'ADMIN' || curUser?.role === 'DIRECTOR' || (curUser?.roleLevel != null && Number(curUser.roleLevel) === 1);
+                          const isCheckStep = req.status === 'PENDING_CHECK' || req.status === 'PENDING';
+                          const isApproveStep = req.status === 'CHECKED_WAITING_APPROVAL';
+                          const canCheck = isCheckStep && (isHighestUser || !req.checkerId || req.checkerId === curUser?.id);
+                          const canApprove = isApproveStep && (isHighestUser || !req.approverId || req.approverId === curUser?.id);
+                          return (
+                          <tr key={req.id} className="hover:bg-slate-50/70">
+                            <td className="py-2 px-3 whitespace-nowrap">{req.createdAt ? new Date(req.createdAt).toLocaleDateString('vi-VN') : '-'}</td>
+                            <td className="py-2 px-3 font-semibold text-slate-800">{req.materialName}</td>
+                            <td className="py-2 px-3 text-right font-bold text-indigo-700">{req.quantity}</td>
+                            <td className="py-2 px-3">{req.project || '-'}</td>
+                            <td className="py-2 px-3">{req.receiverName || '-'}</td>
+                            <td className="py-2 px-3 text-[11px] text-slate-600">
+                              <div>KT: {req.checkerName || '-'}</div>
+                              <div>Duyệt: {req.approverName || '-'}</div>
+                            </td>
+                            <td className="py-2 px-3 text-center">
+                              {req.creatorSignature ? (
+                                <img src={req.creatorSignature} alt="Chữ ký" className="h-7 mx-auto object-contain border border-slate-200 rounded bg-white px-1" />
+                              ) : (
+                                <span className="text-[11px] text-slate-400 italic">Chưa ký</span>
+                              )}
+                            </td>
+                            <td className="py-2 px-3 text-center">
+                              {req.status === 'APPROVED' ? (
+                                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Đã cấp phát</span>
+                              ) : req.status === 'REJECTED' ? (
+                                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">Từ chối</span>
+                              ) : isApproveStep ? (
+                                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">Chờ duyệt</span>
+                              ) : (
+                                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">Chờ kiểm tra</span>
+                              )}
+                            </td>
+                            <td className="py-2 px-3 text-center whitespace-nowrap">
+                              {(canCheck || canApprove) ? (
+                                <div className="inline-flex items-center gap-1.5">
+                                  {canCheck && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const next = assetRequests.map((x) => x.id === req.id ? { ...x, status: 'CHECKED_WAITING_APPROVAL' } : x);
+                                        setAssetRequests(next);
+                                        try { localStorage.setItem('titsmart_asset_requests', JSON.stringify(next)); } catch {}
+                                      }}
+                                      className="px-2 py-1 rounded text-[11px] font-semibold text-white bg-blue-600 hover:bg-blue-700 cursor-pointer"
+                                    >
+                                      Xác nhận KT
+                                    </button>
+                                  )}
+                                  {canApprove && (
+                                    <button
+                                      type="button"
+                                      onClick={async () => {
+                                        const companyId = curUser?.companyId || (useRealtimeStore.getState() as any)?.currentCompanyId || '00000000-0000-0000-0000-000000000001';
+                                        await useRealtimeStore.getState().addInventoryTransaction({
+                                          materialId: req.materialId,
+                                          materialCode: req.materialCode || '',
+                                          materialName: req.materialName,
+                                          type: 'EXPORT',
+                                          quantity: Number(req.quantity) || 1,
+                                          unit: req.unit || 'Cái',
+                                          date: new Date().toISOString().split('T')[0],
+                                          companyId,
+                                          sourceOrProject: req.project || 'Tại công trình',
+                                          receiverId: req.receiverId,
+                                          receiverName: req.receiverName,
+                                          isAsset: true,
+                                          custodyStatus: 'IN_USE',
+                                          notes: `${req.note ? req.note + ' ' : ''}[ASSET_INFO:${JSON.stringify({ receiverId: req.receiverId, isAsset: true, custodyStatus: 'IN_USE', ownership: 'COMPANY_OWNED', returnDate: '', returnTxId: '' })}]`,
+                                        } as any);
+                                        const next = assetRequests.map((x) => x.id === req.id ? { ...x, status: 'APPROVED' } : x);
+                                        setAssetRequests(next);
+                                        try { localStorage.setItem('titsmart_asset_requests', JSON.stringify(next)); } catch {}
+                                        await fetchMaterials(projectId);
+                                      }}
+                                      className="px-2 py-1 rounded text-[11px] font-semibold text-white bg-emerald-600 hover:bg-emerald-700 cursor-pointer"
+                                    >
+                                      Duyệt & Cấp
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const next = assetRequests.map((x) => x.id === req.id ? { ...x, status: 'REJECTED' } : x);
+                                      setAssetRequests(next);
+                                      try { localStorage.setItem('titsmart_asset_requests', JSON.stringify(next)); } catch {}
+                                    }}
+                                    className="px-2 py-1 rounded text-[11px] font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 cursor-pointer"
+                                  >
+                                    Từ chối
+                                  </button>
+                                </div>
+                              ) : (
+                                <span className="text-slate-400 text-[11px] italic">-</span>
+                              )}
+                            </td>
+                          </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                  )}
+                </div>
+              </Modal>
+
+              <Modal
+                isOpen={isAssetReqOpen}
+                onClose={() => setIsAssetReqOpen(false)}
+                title="Yêu cầu cấp phát tài sản / thiết bị"
+                size="md"
+              >
+                <div className="space-y-2.5">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Thiết bị / Tài sản *</label>
+                    <CustomSelect
+                      value={assetReqMaterialId}
+                      onChange={(e) => setAssetReqMaterialId(e.target.value)}
+                      searchable
+                      className="text-xs py-1.5 px-2.5 !rounded"
+                    >
+                      <option value="">-- Chọn thiết bị / tài sản trong kho --</option>
+                      {materials.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.name} (Tồn: {m.currentStock ?? 0} {m.unit || 'Cái'})
+                        </option>
+                      ))}
+                    </CustomSelect>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Số lượng *</label>
+                      <input
+                        type="number"
+                        min={1}
+                        value={assetReqQty}
+                        onChange={(e) => setAssetReqQty(Math.max(1, Number(e.target.value) || 1))}
+                        className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded focus:outline-none focus:border-[#002060]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Nhân sự nhận *</label>
+                      <CustomSelect
+                        value={assetReqReceiverId}
+                        onChange={(e) => setAssetReqReceiverId(e.target.value)}
+                        searchable
+                        className="text-xs py-1.5 px-2.5 !rounded"
+                      >
+                        <option value="">-- Chọn nhân sự --</option>
+                        {(engineers || []).map((eng: any) => (
+                          <option key={eng.id} value={eng.id}>
+                            {eng.name || eng.fullName}
+                          </option>
+                        ))}
+                      </CustomSelect>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Dự án / Nơi sử dụng *</label>
+                    <input
+                      type="text"
+                      value={assetReqProject}
+                      onChange={(e) => setAssetReqProject(e.target.value)}
+                      placeholder="VD: Trạm biến áp 110kV..."
+                      className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded focus:outline-none focus:border-[#002060]"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Người kiểm tra *</label>
+                      <CustomSelect
+                        value={assetReqCheckerId}
+                        onChange={(e) => setAssetReqCheckerId(e.target.value)}
+                        searchable
+                        className="text-xs py-1.5 px-2.5 !rounded"
+                      >
+                        <option value="">-- Chọn người kiểm tra --</option>
+                        {(engineers || []).map((eng: any) => (
+                          <option key={eng.id} value={eng.id}>
+                            {eng.name || eng.fullName}
+                          </option>
+                        ))}
+                      </CustomSelect>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">Người duyệt cuối cùng *</label>
+                      <CustomSelect
+                        value={assetReqApproverId}
+                        onChange={(e) => setAssetReqApproverId(e.target.value)}
+                        searchable
+                        className="text-xs py-1.5 px-2.5 !rounded"
+                      >
+                        <option value="">-- Chọn người duyệt --</option>
+                        {(engineers || []).map((eng: any) => (
+                          <option key={eng.id} value={eng.id}>
+                            {eng.name || eng.fullName}
+                          </option>
+                        ))}
+                      </CustomSelect>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Lý do / Ghi chú</label>
+                    <input
+                      type="text"
+                      value={assetReqNote}
+                      onChange={(e) => setAssetReqNote(e.target.value)}
+                      placeholder="Ghi chú thêm (nếu có)"
+                      className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded focus:outline-none focus:border-[#002060]"
+                    />
+                  </div>
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-xs font-semibold text-slate-700">Chữ ký người đề xuất *</label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const canvas = assetSigCanvasRef.current;
+                          if (canvas) {
+                            const ctx = canvas.getContext('2d');
+                            ctx?.clearRect(0, 0, canvas.width, canvas.height);
+                          }
+                          setAssetReqSignature('');
+                        }}
+                        className="text-[11px] text-slate-500 hover:text-[#002060] cursor-pointer"
+                      >
+                        Vẽ lại
+                      </button>
+                    </div>
+                    <canvas
+                      ref={assetSigCanvasRef}
+                      width={440}
+                      height={90}
+                      onMouseDown={(e) => {
+                        const canvas = assetSigCanvasRef.current;
+                        if (!canvas) return;
+                        isDrawingAssetSig.current = true;
+                        const rect = canvas.getBoundingClientRect();
+                        const ctx = canvas.getContext('2d');
+                        if (ctx) {
+                          ctx.strokeStyle = '#002060';
+                          ctx.lineWidth = 2;
+                          ctx.lineCap = 'round';
+                          ctx.beginPath();
+                          ctx.moveTo((e.clientX - rect.left) * (canvas.width / rect.width), (e.clientY - rect.top) * (canvas.height / rect.height));
+                        }
+                      }}
+                      onMouseMove={(e) => {
+                        if (!isDrawingAssetSig.current) return;
+                        const canvas = assetSigCanvasRef.current;
+                        if (!canvas) return;
+                        const rect = canvas.getBoundingClientRect();
+                        const ctx = canvas.getContext('2d');
+                        if (ctx) {
+                          ctx.lineTo((e.clientX - rect.left) * (canvas.width / rect.width), (e.clientY - rect.top) * (canvas.height / rect.height));
+                          ctx.stroke();
+                        }
+                      }}
+                      onMouseUp={() => {
+                        if (!isDrawingAssetSig.current) return;
+                        isDrawingAssetSig.current = false;
+                        const canvas = assetSigCanvasRef.current;
+                        if (canvas) setAssetReqSignature(canvas.toDataURL('image/png'));
+                      }}
+                      onMouseLeave={() => {
+                        if (!isDrawingAssetSig.current) return;
+                        isDrawingAssetSig.current = false;
+                        const canvas = assetSigCanvasRef.current;
+                        if (canvas) setAssetReqSignature(canvas.toDataURL('image/png'));
+                      }}
+                      className="w-full h-[90px] border border-slate-300 rounded bg-white cursor-crosshair"
+                    />
+                  </div>
+                  <div className="flex items-center justify-end gap-2 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setIsAssetReqOpen(false)}
+                      className="px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 cursor-pointer"
+                    >
+                      Hủy
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!assetReqMaterialId || !assetReqProject.trim() || !assetReqCheckerId || !assetReqApproverId || !assetReqSignature}
+                      onClick={() => {
+                        const mat = materials.find((m) => m.id === assetReqMaterialId);
+                        const eng = (engineers || []).find((e: any) => e.id === assetReqReceiverId);
+                        const chk = (engineers || []).find((e: any) => e.id === assetReqCheckerId);
+                        const app = (engineers || []).find((e: any) => e.id === assetReqApproverId);
+                        const curUser = (useRealtimeStore.getState() as any)?.currentUser;
+                        if (!mat) return;
+                        const newReq = {
+                          id: `ar-${Date.now()}`,
+                          materialId: mat.id,
+                          materialCode: mat.code,
+                          materialName: mat.name,
+                          unit: mat.unit || 'Cái',
+                          quantity: assetReqQty,
+                          project: assetReqProject.trim(),
+                          receiverId: assetReqReceiverId,
+                          receiverName: eng ? (eng.name || eng.fullName) : '',
+                          checkerId: assetReqCheckerId,
+                          checkerName: chk ? (chk.name || chk.fullName) : '',
+                          approverId: assetReqApproverId,
+                          approverName: app ? (app.name || app.fullName) : '',
+                          creatorId: curUser?.id || '',
+                          creatorName: curUser?.name || curUser?.fullName || '',
+                          creatorSignature: assetReqSignature,
+                          note: assetReqNote.trim(),
+                          status: 'PENDING_CHECK',
+                          createdAt: new Date().toISOString(),
+                        };
+                        const next = [newReq, ...assetRequests];
+                        setAssetRequests(next);
+                        try { localStorage.setItem('titsmart_asset_requests', JSON.stringify(next)); } catch {}
+                        setIsAssetReqOpen(false);
+                      }}
+                      className="px-3.5 py-2 rounded-lg text-xs font-semibold text-white bg-[#002060] hover:bg-[#00184a] disabled:opacity-50 cursor-pointer"
+                    >
+                      Gửi yêu cầu
+                    </button>
+                  </div>
+                </div>
+              </Modal>
             </div>
           );
         })()}
@@ -3287,7 +3975,7 @@ export const MaterialTrackingPage: React.FC = () => {
         <form onSubmit={handleSubmitTransaction} className="space-y-3 text-xs">
           {/* 1. Kho / Dự án & Chọn Vật tư */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-            <div className="md:col-span-5">
+            <div className={transactionType === 'IMPORT' ? 'md:col-span-4' : 'md:col-span-5'}>
               <label className="block font-semibold text-slate-700 mb-1">Kho / Dự án</label>
               <CustomSelect
                 value={txFilterProject}
@@ -3305,7 +3993,20 @@ export const MaterialTrackingPage: React.FC = () => {
               </CustomSelect>
             </div>
 
-            <div className="md:col-span-7">
+            {transactionType === 'IMPORT' && (
+              <div className="md:col-span-3">
+                <label className="block font-semibold text-slate-700 mb-1">Phân loại</label>
+                <CustomSelect
+                  value={txIsAsset ? 'CCDC' : 'MATERIAL'}
+                  onChange={(e) => setTxIsAsset(e.target.value === 'CCDC')}
+                  className="w-full px-2.5 py-1.5 text-xs !rounded"
+                >
+                  <option value="MATERIAL">Vật tư</option>
+                  <option value="CCDC">Công cụ dụng cụ</option>
+                </CustomSelect>
+              </div>
+            )}
+            <div className={transactionType === 'IMPORT' ? 'md:col-span-5' : 'md:col-span-7'}>
               <div className="flex items-center justify-between mb-1">
                 <label className="block font-semibold text-slate-700">Vật tư / Thiết bị *</label>
                 {transactionType === 'IMPORT' && (
@@ -3565,15 +4266,26 @@ export const MaterialTrackingPage: React.FC = () => {
         {selectedAssetTx && (
           <form onSubmit={handleConfirmAssetAction} className="space-y-4 text-xs">
             {/* Thông tin tài sản đang chọn */}
-            <div className="p-3 bg-indigo-50/70 border border-indigo-200 rounded-lg text-indigo-950 space-y-1">
-              <div className="font-extrabold text-sm text-indigo-900">
+            <div className="p-3 bg-slate-50 border border-slate-200 rounded text-slate-800 space-y-1">
+              <div className="font-bold text-xs text-[#002060]">
                 [{selectedAssetTx.materialCode}] {selectedAssetTx.materialName}
               </div>
-              <div className="grid grid-cols-2 gap-2 pt-1 text-[11px] text-slate-700">
-                <div>Số lượng: <b className="text-indigo-800">{selectedAssetTx.quantity} {selectedAssetTx.unit}</b></div>
-                <div>Ngày xuất giao ban đầu: <b>{new Date(selectedAssetTx.date).toLocaleDateString('vi-VN')}</b></div>
-                <div>Đang sử dụng tại: <b>{selectedAssetTx.sourceOrProject}</b></div>
-                <div>Người chịu trách nhiệm hiện tại: <b className="text-amber-800">{selectedAssetTx.receiverName || 'Chưa rõ'}</b></div>
+              <div className="grid grid-cols-2 gap-2 pt-1 text-[11px] text-slate-600">
+                <div>Số lượng: <b className="text-[#002060]">{selectedAssetTx.quantity} {selectedAssetTx.unit}</b></div>
+                <div>Ngày xuất giao ban đầu: <b className="text-slate-800">{new Date(selectedAssetTx.date).toLocaleDateString('vi-VN')}</b></div>
+                <div>Đang sử dụng tại: <b className="text-slate-800">{selectedAssetTx.sourceOrProject}</b></div>
+                <div>Người chịu trách nhiệm hiện tại: <b className="text-slate-800">{(() => {
+                  if (selectedAssetTx.receiverName) return selectedAssetTx.receiverName;
+                  const m = (selectedAssetTx.notes || '').match(/\[ASSET_INFO:(\{[\s\S]*?\})\]/);
+                  if (m) {
+                    try {
+                      const info = JSON.parse(m[1]);
+                      const eng = (engineers || []).find((e: any) => e.id === info.receiverId);
+                      if (eng) return eng.name || eng.fullName;
+                    } catch {}
+                  }
+                  return 'Chưa rõ';
+                })()}</b></div>
               </div>
             </div>
 
@@ -3584,32 +4296,30 @@ export const MaterialTrackingPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setReturnActionType('WAREHOUSE')}
-                  className={`p-2.5 rounded-lg border text-left cursor-pointer transition-all flex items-start gap-2 ${
+                  className={`p-2.5 rounded border text-left cursor-pointer transition-all flex items-start gap-2 ${
                     returnActionType === 'WAREHOUSE'
-                      ? 'border-emerald-500 bg-emerald-50/80 text-emerald-950 ring-2 ring-emerald-500/20'
+                      ? 'border-[#002060] bg-blue-50/60 text-[#002060]'
                       : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
                   }`}
                 >
-                  <span className="material-symbols-outlined text-[18px] text-emerald-600 mt-0.5">warehouse</span>
+                  <span className={`material-symbols-outlined text-[18px] mt-0.5 ${returnActionType === 'WAREHOUSE' ? 'text-[#002060]' : 'text-slate-400'}`}>warehouse</span>
                   <div>
                     <div className="font-bold">Thu hồi về Kho Tổng</div>
-                    <div className="text-[10px] text-slate-500 mt-0.5">Nhân sự hoàn trả máy móc về kho công ty</div>
                   </div>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setReturnActionType('TRANSFER_STAFF')}
-                  className={`p-2.5 rounded-lg border text-left cursor-pointer transition-all flex items-start gap-2 ${
+                  className={`p-2.5 rounded border text-left cursor-pointer transition-all flex items-start gap-2 ${
                     returnActionType === 'TRANSFER_STAFF'
-                      ? 'border-indigo-500 bg-indigo-50/80 text-indigo-950 ring-2 ring-indigo-500/20'
+                      ? 'border-[#002060] bg-blue-50/60 text-[#002060]'
                       : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
                   }`}
                 >
-                  <span className="material-symbols-outlined text-[18px] text-indigo-600 mt-0.5">group</span>
+                  <span className={`material-symbols-outlined text-[18px] mt-0.5 ${returnActionType === 'TRANSFER_STAFF' ? 'text-[#002060]' : 'text-slate-400'}`}>group</span>
                   <div>
                     <div className="font-bold">Bàn giao Nhân sự khác</div>
-                    <div className="text-[10px] text-slate-500 mt-0.5">Chuyển trách nhiệm người giữ tại hiện trường</div>
                   </div>
                 </button>
               </div>
@@ -3624,7 +4334,7 @@ export const MaterialTrackingPage: React.FC = () => {
                   required
                   value={newCustodianId}
                   onChange={(e) => setNewCustodianId(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white text-xs"
+                  className="px-2.5 py-1.5 text-xs !rounded"
                 >
                   <option value="">-- Chọn nhân viên tiếp nhận bàn giao --</option>
                   {engineers.map((eng) => (
@@ -3643,7 +4353,7 @@ export const MaterialTrackingPage: React.FC = () => {
                     required
                     value={returnDate}
                     onChange={(e) => setReturnDate(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white text-xs"
+                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded focus:border-[#002060] focus:outline-none bg-white text-xs"
                   />
                 </div>
                 <div>
@@ -3656,7 +4366,7 @@ export const MaterialTrackingPage: React.FC = () => {
                     max={selectedAssetTx.quantity}
                     value={returnQuantity}
                     onChange={(e) => setReturnQuantity(Number(e.target.value))}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white text-xs font-semibold"
+                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded focus:border-[#002060] focus:outline-none bg-white text-xs font-semibold"
                   />
                 </div>
               </div>
@@ -3669,22 +4379,85 @@ export const MaterialTrackingPage: React.FC = () => {
                 placeholder="VD: Thiết bị hoạt động tốt, có biên bản bàn giao số 01..."
                 value={returnNotes}
                 onChange={(e) => setReturnNotes(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white text-xs"
+                className="w-full px-2.5 py-1.5 border border-slate-300 rounded focus:border-[#002060] focus:outline-none bg-white text-xs"
+              />
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block font-bold text-slate-700">Chữ ký xác nhận *</label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const canvas = returnSigCanvasRef.current;
+                    if (canvas) {
+                      const ctx = canvas.getContext('2d');
+                      ctx?.clearRect(0, 0, canvas.width, canvas.height);
+                    }
+                    setReturnSignature('');
+                  }}
+                  className="text-[11px] text-slate-500 hover:text-[#002060] cursor-pointer"
+                >
+                  Vẽ lại
+                </button>
+              </div>
+              <canvas
+                ref={returnSigCanvasRef}
+                width={440}
+                height={90}
+                onMouseDown={(e) => {
+                  const canvas = returnSigCanvasRef.current;
+                  if (!canvas) return;
+                  isDrawingReturnSig.current = true;
+                  const rect = canvas.getBoundingClientRect();
+                  const ctx = canvas.getContext('2d');
+                  if (ctx) {
+                    ctx.strokeStyle = '#002060';
+                    ctx.lineWidth = 2;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo((e.clientX - rect.left) * (canvas.width / rect.width), (e.clientY - rect.top) * (canvas.height / rect.height));
+                  }
+                }}
+                onMouseMove={(e) => {
+                  if (!isDrawingReturnSig.current) return;
+                  const canvas = returnSigCanvasRef.current;
+                  if (!canvas) return;
+                  const rect = canvas.getBoundingClientRect();
+                  const ctx = canvas.getContext('2d');
+                  if (ctx) {
+                    ctx.lineTo((e.clientX - rect.left) * (canvas.width / rect.width), (e.clientY - rect.top) * (canvas.height / rect.height));
+                    ctx.stroke();
+                  }
+                }}
+                onMouseUp={() => {
+                  if (!isDrawingReturnSig.current) return;
+                  isDrawingReturnSig.current = false;
+                  const canvas = returnSigCanvasRef.current;
+                  if (canvas) setReturnSignature(canvas.toDataURL('image/png'));
+                }}
+                onMouseLeave={() => {
+                  if (!isDrawingReturnSig.current) return;
+                  isDrawingReturnSig.current = false;
+                  const canvas = returnSigCanvasRef.current;
+                  if (canvas) setReturnSignature(canvas.toDataURL('image/png'));
+                }}
+                className="w-full h-[90px] border border-slate-300 rounded bg-white cursor-crosshair"
               />
             </div>
 
             <div className="pt-3 flex justify-end gap-2 border-t border-slate-100">
               <button
                 type="button"
-                onClick={() => { setIsReturnModalOpen(false); setSelectedAssetTx(null); }}
-                className="px-4 py-1.5 border border-slate-200 rounded-lg font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                onClick={() => { setIsReturnModalOpen(false); setSelectedAssetTx(null); setReturnSignature(''); }}
+                className="px-3.5 py-1.5 bg-slate-100 rounded font-semibold text-slate-600 hover:bg-slate-200 cursor-pointer"
               >
                 Hủy
               </button>
               <button
                 type="submit"
-                disabled={loading || (returnActionType === 'TRANSFER_STAFF' && !newCustodianId)}
-                className="px-5 py-1.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-lg font-bold flex items-center gap-1 cursor-pointer shadow-xs"
+                disabled={loading || !returnSignature || (returnActionType === 'TRANSFER_STAFF' && !newCustodianId)}
+                className="px-4 py-1.5 bg-[#002060] hover:bg-[#00184a] disabled:opacity-50 text-white rounded font-semibold flex items-center gap-1 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[16px]">check</span>
                 Xác nhận {returnActionType === 'WAREHOUSE' ? 'Thu hồi về kho' : 'Bàn giao nhân sự'}

@@ -39,6 +39,7 @@ interface ExportSlipModalProps {
     goodsItems: ExportSlipItem[];
     equipmentItems: ExportSlipItem[];
   }) => Promise<void>;
+  mode?: 'EXPORT' | 'IMPORT';
 }
 
 const createEmptyRow = (): ExportSlipItem => ({
@@ -343,7 +344,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
     };
 
     addSection('A. HÀNG HÓA (Vật tư tiêu hao / Phụ kiện)', goodsItems);
-    addSection('B. MÁY MÓC, THIẾT BỊ (Công cụ dụng cụ / Tài sản)', equipmentItems);
+    addSection('B. CÔNG CỤ DỤNG CỤ (Tài sản cho mượn / Phải thu hồi)', equipmentItems);
 
     ws.addRow([]);
     const sigHeader = ws.addRow(['', 'Người nhận hàng', '', '', '', 'Thủ kho', '']);
@@ -622,7 +623,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="font-bold text-[#002060]">
-                B. MÁY MÓC, THIẾT BỊ <span className="font-normal italic text-slate-500">(Công cụ dụng cụ / Tài sản cho mượn thi công – Phải thu hồi)</span>
+                B. CÔNG CỤ DỤNG CỤ <span className="font-normal italic text-slate-500">(Tài sản cho mượn thi công – Phải thu hồi)</span>
               </span>
               <button
                 type="button"

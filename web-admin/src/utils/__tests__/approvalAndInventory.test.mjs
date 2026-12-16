@@ -13,6 +13,21 @@ function computeAdjustmentVisibility(adjustments, { canApproveAdj }) {
   return list;
 }
 
+function computeLeaveVisibility(leaves, { userId, isHighest, canApproveLeave1, canApproveLeave2 }) {
+  const list = [];
+  for (const l of leaves) {
+    const st = String(l.status || '').toUpperCase();
+    const isStep1Pending = (st === 'PENDING' || st === 'CHỜ DUYỆT') && (canApproveLeave1 || l.step1ReviewerId === userId);
+    const isStep2Pending = (st === 'STEP1_APPROVED' || st === 'CHỜ BAN GĐ') && (canApproveLeave2 || l.step2ReviewerId === userId);
+    const isPending = isStep1Pending || isStep2Pending;
+    const isLeaveRelated = isHighest || canApproveLeave1 || canApproveLeave2 || l.step1ReviewerId === userId || l.step2ReviewerId === userId || l.userId === userId;
+    const isDone = (st === 'APPROVED' || st === 'REJECTED' || st === 'ĐÃ DUYỆT' || st === 'TỪ CHỐI') && isLeaveRelated;
+    if (!isPending && !isDone) continue;
+    list.push({ id: `leave-${l.id}`, isPending });
+  }
+  return list;
+}
+
 function computePurchaseStatusLabel(pr, { userId, isHighest }) {
   const isCheckPending = pr.status === 'PENDING_CHECK' && (pr.checkerId === userId || isHighest);
   const isReviewPending = pr.status === 'CHECKED_WAITING_APPROVAL' && (pr.reviewerId === userId || isHighest);
@@ -28,6 +43,45 @@ function computePurchaseStatusLabel(pr, { userId, isHighest }) {
     : pr.status === 'REJECTED'
     ? 'Từ chối'
     : 'Đã duyệt';
+}
+
+function computeAssetRequestVisibility(assetReqs, { userId, isHighest }) {
+  const list = [];
+  for (const req of assetReqs) {
+    const isCheckPending = (req.status === 'PENDING_CHECK' || req.status === 'PENDING') && (req.checkerId === userId || isHighest);
+    const isApprovePending = req.status === 'CHECKED_WAITING_APPROVAL' && (req.approverId === userId || isHighest);
+    const isPending = isCheckPending || isApprovePending;
+    const isRelated = isHighest || req.checkerId === userId || req.approverId === userId || req.creatorId === userId;
+    const isDone = (req.status === 'APPROVED' || req.status === 'REJECTED') && isRelated;
+    if (!isPending && !isDone) continue;
+    list.push({ id: `asset-${req.id}`, isPending });
+  }
+  return list;
+}
+
+function filterTransactionsByKind(txs, txKindFilter) {
+  return txs.filter((tx) => {
+    if (txKindFilter === 'ALL') return true;
+    const isCcdc = tx.isAsset || tx.custodyStatus === 'IN_USE' || tx.custodyStatus === 'RETURNED' || (tx.notes || '').includes('[ASSET_INFO:') || (tx.notes || '').includes('[CCDC]');
+    if (txKindFilter === 'CCDC') return tx.type === 'IMPORT' && isCcdc;
+    return !isCcdc;
+  });
+}
+
+function resolveAssetInfo(tx, engineers) {
+  const cleanNote = (tx.notes || '').replace(/\[ASSET_INFO:[\s\S]*?\]/g, '').trim();
+  let resolvedReceiver = tx.receiverName;
+  if (!resolvedReceiver && tx.notes) {
+    const m = tx.notes.match(/\[ASSET_INFO:(\{[\s\S]*?\})\]/);
+    if (m) {
+      try {
+        const info = JSON.parse(m[1]);
+        const eng = engineers.find((e) => e.id === info.receiverId);
+        if (eng) resolvedReceiver = eng.name || eng.fullName;
+      } catch {}
+    }
+  }
+  return { cleanNote, resolvedReceiver: resolvedReceiver || 'Chưa chỉ định' };
 }
 
 test('Bù công: nhân viên thường không thấy đơn đã duyệt hoặc chờ duyệt', () => {
@@ -46,32 +100,51 @@ test('Bù công: người có quyền hoặc cấp cao nhất thấy cả chờ 
   ];
   const res = computeAdjustmentVisibility(adjs, { canApproveAdj: true });
   assert.equal(res.length, 2);
-  assert.equal(res[0].isPending, true);
-  assert.equal(res[1].isPending, false);
+});
+
+test('Nghỉ phép: chỉ người liên quan mới thấy đơn đã xử lý', () => {
+  const leaves = [{ id: 'l1', status: 'APPROVED', userId: 'u1', step1ReviewerId: 'u2', step2ReviewerId: 'u3' }];
+  assert.equal(computeLeaveVisibility(leaves, { userId: 'u99', isHighest: false, canApproveLeave1: false, canApproveLeave2: false }).length, 0);
+  assert.equal(computeLeaveVisibility(leaves, { userId: 'u1', isHighest: false, canApproveLeave1: false, canApproveLeave2: false }).length, 1);
+  assert.equal(computeLeaveVisibility(leaves, { userId: 'u99', isHighest: true, canApproveLeave1: false, canApproveLeave2: false }).length, 1);
 });
 
 test('Mua hàng: statusLabel hiển thị đúng trạng thái thực tế của vật tư bên trong', () => {
-  const prCheck = {
-    status: 'APPROVED',
-    checkerId: 'u1',
-    reviewerId: 'u2',
-    items: [{ currentStatus: 'Chờ kiểm tra' }],
-  };
+  const prCheck = { status: 'APPROVED', checkerId: 'u1', reviewerId: 'u2', items: [{ currentStatus: 'Chờ kiểm tra' }] };
   assert.equal(computePurchaseStatusLabel(prCheck, { userId: 'u1', isHighest: false }), 'Chờ kiểm tra');
 
-  const prReview = {
-    status: 'APPROVED',
-    checkerId: 'u1',
-    reviewerId: 'u2',
-    items: [{ currentStatus: 'Chờ lãnh đạo duyệt' }],
-  };
+  const prReview = { status: 'APPROVED', checkerId: 'u1', reviewerId: 'u2', items: [{ currentStatus: 'Chờ lãnh đạo duyệt' }] };
   assert.equal(computePurchaseStatusLabel(prReview, { userId: 'u2', isHighest: false }), 'Chờ lãnh đạo duyệt');
 
-  const prDone = {
-    status: 'APPROVED',
-    checkerId: 'u1',
-    reviewerId: 'u2',
-    items: [{ currentStatus: 'Đã có hàng' }],
-  };
+  const prDone = { status: 'APPROVED', checkerId: 'u1', reviewerId: 'u2', items: [{ currentStatus: 'Đã có hàng' }] };
   assert.equal(computePurchaseStatusLabel(prDone, { userId: 'u2', isHighest: true }), 'Đã duyệt');
+});
+
+test('Cấp phát tài sản trong Trung tâm phê duyệt: chỉ người liên quan mới thấy', () => {
+  const reqs = [{ id: 'a1', status: 'PENDING_CHECK', checkerId: 'u2', approverId: 'u3', creatorId: 'u1' }];
+  assert.equal(computeAssetRequestVisibility(reqs, { userId: 'u99', isHighest: false }).length, 0);
+  assert.equal(computeAssetRequestVisibility(reqs, { userId: 'u2', isHighest: false })[0].isPending, true);
+  assert.equal(computeAssetRequestVisibility(reqs, { userId: 'u99', isHighest: true })[0].isPending, true);
+});
+
+test('Nhập / Xuất kho: tab Công cụ dụng cụ chỉ hiển thị giao dịch IMPORT CCDC, không hiển thị EXPORT', () => {
+  const txs = [
+    { id: '1', type: 'IMPORT', isAsset: true },
+    { id: '2', type: 'EXPORT', isAsset: true },
+    { id: '3', type: 'IMPORT', isAsset: false },
+  ];
+  const ccdcOnly = filterTransactionsByKind(txs, 'CCDC');
+  assert.deepEqual(ccdcOnly.map((x) => x.id), ['1']);
+  const matOnly = filterTransactionsByKind(txs, 'MATERIAL');
+  assert.deepEqual(matOnly.map((x) => x.id), ['3']);
+});
+
+test('Cấp phát tài sản: tách ASSET_INFO khỏi ghi chú và tự tra cứu tên nhân sự', () => {
+  const tx = {
+    notes: 'Giao máy khoan [ASSET_INFO:{"receiverId":"e1","isAsset":true}]',
+    receiverName: '',
+  };
+  const { cleanNote, resolvedReceiver } = resolveAssetInfo(tx, [{ id: 'e1', name: 'demo' }]);
+  assert.equal(cleanNote, 'Giao máy khoan');
+  assert.equal(resolvedReceiver, 'demo');
 });

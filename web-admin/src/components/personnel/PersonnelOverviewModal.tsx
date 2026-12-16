@@ -110,6 +110,15 @@ export const PersonnelOverviewModal: React.FC<PersonnelOverviewModalProps> = ({
     return inventoryTransactions.filter(tx => {
       if (tx.type !== 'EXPORT') return false;
       if (tx.receiverId && tx.receiverId === person.id) return true;
+      if (tx.notes) {
+        const m = String(tx.notes).match(/\[ASSET_INFO:(\{[\s\S]*?\})\]/);
+        if (m) {
+          try {
+            const info = JSON.parse(m[1]);
+            if (info.receiverId && info.receiverId === person.id) return true;
+          } catch {}
+        }
+      }
       const recName = String(tx.receiverName || '').trim().toLowerCase();
       const notes = String(tx.notes || '').trim().toLowerCase();
       if (recName && personName && (recName === personName || recName.includes(personName) || personName.includes(recName))) return true;
