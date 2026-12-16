@@ -267,6 +267,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       .on('postgres_changes', { event: '*', schema: 'public', table: 'payment_requests' }, () => loadAll())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'leave_requests' }, () => loadAll())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'attendance_adjustments' }, () => loadAll())
+      .on('broadcast', { event: 'approval-updated' }, () => loadAll())
       .subscribe();
     return () => {
       supabase.removeChannel(channel);
@@ -330,14 +331,14 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
         pr.status !== 'RECEIVED' &&
         pr.status !== 'REJECTED' &&
         (pr.items || []).some((it: any) => !['Đã có hàng', 'Từ chối'].includes(it.currentStatus || ''));
+      const isPurchaseRelated = pr.checkerId === user.id || pr.reviewerId === user.id || (pr as any).creatorId === user.id || isHighest;
+      const isFinalPurchase = pr.status === 'RECEIVED' || pr.status === 'REJECTED' || ((pr.items || []).length > 0 && (pr.items || []).every((it: any) => ['Đã có hàng', 'Từ chối'].includes(it.currentStatus || '')));
       const isPending =
         isCheckPending ||
         isReviewPending ||
-        (hasUnfinishedItems && (pr.checkerId === user.id || pr.reviewerId === user.id || isHighest));
-      const isDone =
-        !isPending &&
-        (pr.status === 'APPROVED' || pr.status === 'ORDERED' || pr.status === 'RECEIVED' || pr.status === 'REJECTED') &&
-        (pr.checkerId === user.id || pr.reviewerId === user.id || isHighest);
+        (hasUnfinishedItems && isPurchaseRelated) ||
+        (!isFinalPurchase && isPurchaseRelated);
+      const isDone = !isPending && isFinalPurchase && isPurchaseRelated;
       if (!isPending && !isDone) return;
       const projObj = projects.find((p) => p.code === pr.projectCode);
       const projDisplayName = projObj?.name || (pr.projectName && pr.projectName !== pr.projectCode ? pr.projectName : pr.projectCode) || '-';
@@ -412,7 +413,17 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
         project: projDisplayName,
         requester: fr.requesterName || fr.creatorName || '-',
         createdAt: fr.createdAt || fr.neededDate || '',
-        statusLabel: isCheck ? 'Chờ kiểm tra' : isApprove ? 'Chờ duyệt' : isTransfer ? 'Chờ chuyển khoản' : isConfirmReceipt ? 'Chờ xác nhận nhận tiền' : st === 'REJECTED' ? 'Từ chối' : 'Đã hoàn tất',
+        statusLabel: (st === 'PENDING_CHECK' || st === 'PENDING')
+          ? 'Chờ kiểm tra'
+          : st === 'CHECKED_WAITING_APPROVAL'
+          ? 'Chờ duyệt'
+          : (st === 'APPROVED_WAITING_ACCOUNTING' || st === 'APPROVED_WAITING_TRANSFER' || st === 'ACCOUNTING_PROCESSING')
+          ? 'Chờ chuyển khoản'
+          : (st === 'TRANSFERRED_WAITING_CONFIRMATION' || st === 'TRANSFERRED')
+          ? 'Chờ xác nhận nhận tiền'
+          : (st === 'REJECTED' || st === 'REJECTED_BY_CHECKER')
+          ? 'Từ chối'
+          : 'Đã hoàn tất',
         isPending,
         raw: fr,
       });
@@ -594,6 +605,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
         }
         try {
           window.dispatchEvent(new CustomEvent('titsmart-fund-requests-updated'));
+          supabase.channel(`approval-center-rt-${user.id}`).send({ type: 'broadcast', event: 'approval-updated', payload: {} });
         } catch {}
 
         const amtStr = `${Number(fr.amount || 0).toLocaleString('vi-VN')} đ`;

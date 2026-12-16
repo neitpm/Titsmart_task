@@ -613,10 +613,10 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                     Tổng cộng toàn dự án:
                   </td>
                   <td className="py-2.5 px-3 text-right text-blue-900 font-bold">
-                    {money(summary.totalProjectFund)} đ
+                    {money(summary.totalProjectFund - Object.values(summary.bySpender).reduce((s, d) => s + (d.transferredOut || 0), 0))} đ
                   </td>
                   <td className="py-2.5 px-3 text-right text-indigo-900 font-bold">
-                    {money(summary.totalChi)} đ
+                    {money(summary.totalChi - Object.values(summary.bySpender).reduce((s, d) => s + (d.transferredOut || 0), 0))} đ
                   </td>
                   <td className={`py-2.5 px-3 text-right font-black ${summary.tonCuoiKy < 0 ? 'text-red-600' : 'text-emerald-700'}`}>
                     {money(summary.tonCuoiKy)} đ
