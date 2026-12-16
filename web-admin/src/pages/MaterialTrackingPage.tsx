@@ -512,6 +512,7 @@ export const MaterialTrackingPage: React.FC = () => {
   const [filterName, setFilterName] = useState('');
   const [filterUnit, setFilterUnit] = useState('');
   const [filterCreator, setFilterCreator] = useState('');
+  const [txTypeFilter, setTxTypeFilter] = useState('');
   const [txKindFilter, setTxKindFilter] = useState<'ALL' | 'MATERIAL' | 'CCDC'>('ALL');
   const [filterReceiver, setFilterReceiver] = useState('');
   const [filterStockStatus, setFilterStockStatus] = useState<'ALL' | 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK'>('ALL');
@@ -1090,6 +1091,16 @@ export const MaterialTrackingPage: React.FC = () => {
         if (filterCategory && ((mat?.category) || 'Vật tư chung') !== filterCategory) return false;
         if (filterName && (tx.materialName || mat?.name) !== filterName) return false;
         if (filterUnit && (tx.unit || mat?.unit) !== filterUnit) return false;
+        if (filterCreator) {
+          const creator = (tx.performedByName || tx.performedBy || tx.createdByName || tx.creatorName || '').toLowerCase();
+          if (!creator.includes(filterCreator.toLowerCase())) return false;
+        }
+        if (txTypeFilter) {
+          const isCcdc = tx.isAsset || tx.custodyStatus === 'IN_USE' || tx.custodyStatus === 'RETURNED' || (tx.notes || '').includes('[ASSET_INFO:') || (tx.notes || '').includes('[CCDC]');
+          if (txTypeFilter === 'IMPORT' && tx.type !== 'IMPORT') return false;
+          if (txTypeFilter === 'EXPORT_MAT' && (tx.type !== 'EXPORT' || isCcdc)) return false;
+          if (txTypeFilter === 'EXPORT_CCDC' && (tx.type !== 'EXPORT' || !isCcdc)) return false;
+        }
         if (filterReceiver && (tx.receiverName || tx.supplierName || tx.performedBy || '') !== filterReceiver) return false;
 
         if (filterDate) {
@@ -1140,6 +1151,16 @@ export const MaterialTrackingPage: React.FC = () => {
         if (filterCategory && ((mat?.category) || 'Vật tư chung') !== filterCategory) return false;
         if (filterName && (tx.materialName || mat?.name) !== filterName) return false;
         if (filterUnit && (tx.unit || mat?.unit) !== filterUnit) return false;
+        if (filterCreator) {
+          const creator = (tx.performedByName || tx.performedBy || tx.createdByName || tx.creatorName || '').toLowerCase();
+          if (!creator.includes(filterCreator.toLowerCase())) return false;
+        }
+        if (txTypeFilter) {
+          const isCcdc = tx.isAsset || tx.custodyStatus === 'IN_USE' || tx.custodyStatus === 'RETURNED' || (tx.notes || '').includes('[ASSET_INFO:') || (tx.notes || '').includes('[CCDC]');
+          if (txTypeFilter === 'IMPORT' && tx.type !== 'IMPORT') return false;
+          if (txTypeFilter === 'EXPORT_MAT' && (tx.type !== 'EXPORT' || isCcdc)) return false;
+          if (txTypeFilter === 'EXPORT_CCDC' && (tx.type !== 'EXPORT' || !isCcdc)) return false;
+        }
         if (filterReceiver && (tx.receiverName || tx.supplierName || tx.performedBy || '') !== filterReceiver) return false;
 
         if (filterDate) {
@@ -1462,6 +1483,13 @@ export const MaterialTrackingPage: React.FC = () => {
 
     const commitTransaction = async () => {
       if (loading || isSubmittingRef.current) return;
+      if (transactionType === 'EXPORT') {
+        const avail = Number(material.currentStock ?? 0);
+        if (avail <= 0 || Number(txQuantity) > avail) {
+          alert(`Không thể xuất kho! Tồn kho hiện tại của "${material.name}" là ${avail} ${material.unit || ''}.`);
+          return;
+        }
+      }
       isSubmittingRef.current = true;
       setLoading(true);
       setLoadingMessage('Đang xử lý...');
@@ -1968,6 +1996,22 @@ export const MaterialTrackingPage: React.FC = () => {
               ...(payload.goodsItems || []).map((it: any) => ({ ...it, _isEquipment: false })),
               ...(payload.equipmentItems || []).map((it: any) => ({ ...it, _isEquipment: true })),
             ];
+            for (const item of allItems) {
+              if (item.quantity > 0) {
+                const matchedMat = (store.materials || []).find((m: any) =>
+                  (item.materialId && m.id === item.materialId) ||
+                  (item.code && m.code === item.code) ||
+                  (item.name && m.name === item.name)
+                );
+                if (matchedMat) {
+                  const avail = Number(matchedMat.currentStock ?? 0);
+                  if (avail <= 0 || Number(item.quantity) > avail) {
+                    alert(`Không thể xuất kho! "${matchedMat.name}" chỉ còn tồn ${avail} ${matchedMat.unit || ''}.`);
+                    return;
+                  }
+                }
+              }
+            }
             const matchedEng = (engineers || []).find((e: any) => {
               const nm = (e.name || e.fullName || '').trim().toLowerCase();
               const rec = (payload.receiverName || '').trim().toLowerCase();
@@ -2032,7 +2076,7 @@ export const MaterialTrackingPage: React.FC = () => {
                 {['overview', 'stock'].includes(String(activeTab).toLowerCase()) ? 'Tồn kho' : String(activeTab).toLowerCase() === 'transactions' ? 'Nhập / Xuất kho' : String(activeTab).toLowerCase() === 'import' ? 'Nhập kho' : String(activeTab).toLowerCase() === 'export' ? 'Xuất kho' : 'Cấp phát tài sản'}
               </h2>
             </div>
-            {String(activeTab).toLowerCase() === 'transactions' && (
+            {(String(activeTab).toLowerCase() === 'transactions' || (!!projectId && String(activeTab).toLowerCase() === 'overview')) && (
               <div className="ml-auto mr-2 inline-flex items-center gap-4">
                 {([
                   { id: 'ALL', label: 'Tất cả' },
@@ -2087,40 +2131,22 @@ export const MaterialTrackingPage: React.FC = () => {
                   placeholder="Thao tác"
                   className="!bg-[#002060] !text-white !border-[#002060] font-semibold text-xs py-1.5 px-3 !rounded-lg"
                 >
-                  <option value="create">Yêu cầu cấp phát tài sản</option>
-                  <option value="list">Danh sách phiếu yêu cầu ({assetRequests.length})</option>
+                  <option value="create" className="font-bold text-[#002060]">Yêu cầu cấp phát tài sản</option>
+                  <option value="list" className="font-bold text-slate-800">Danh sách phiếu yêu cầu ({assetRequests.length})</option>
                 </CustomSelect>
               </div>
             )}
-            {String(activeTab).toLowerCase() === 'transactions' && (
+            {(String(activeTab).toLowerCase() === 'transactions' || (!!projectId && String(activeTab).toLowerCase() === 'overview')) && (
               <div className="mr-14 shrink-0">
-                <CustomSelect
-                  value=""
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    if (v === 'import') {
-                      setTransactionType('IMPORT');
-                      setIsTransactionModalOpen(true);
-                    }
-                    if (v === 'export') setIsExportSlipOpen(true);
-                    if (v === 'list') setIsExportSlipListOpen(true);
+                <WarehouseActionDropdown
+                  buttonLabel="Thao tác"
+                  onImportClick={() => {
+                    setTransactionType('IMPORT');
+                    setIsTransactionModalOpen(true);
                   }}
-                  className="h-8 px-3 rounded-lg bg-[#002060] text-white text-xs font-semibold border border-[#002060] cursor-pointer"
-                >
-                  <option value="" hidden className="hidden">Thao tác</option>
-                  <option value="import" className="font-bold text-emerald-700">Nhập kho</option>
-                  <option value="export" className="font-bold text-[#002060]">Xuất kho</option>
-                  <option value="list" className="font-bold text-slate-800">
-                    {(() => {
-                      try {
-                        const slips = JSON.parse(localStorage.getItem('titsmart_export_slips') || '[]');
-                        return Array.isArray(slips) && slips.length > 0 ? `Danh sách phiếu xuất (${slips.length})` : 'Danh sách phiếu xuất';
-                      } catch {
-                        return 'Danh sách phiếu xuất';
-                      }
-                    })()}
-                  </option>
-                </CustomSelect>
+                  onExportClick={() => setIsExportSlipOpen(true)}
+                  onSlipListClick={() => setIsExportSlipListOpen(true)}
+                />
               </div>
             )}
             {String(activeTab).toLowerCase() === 'import' && (
@@ -2203,6 +2229,7 @@ export const MaterialTrackingPage: React.FC = () => {
                 <WarehouseActionDropdown
                   onImportClick={() => handleOpenTransaction('IMPORT')}
                   onExportClick={() => handleOpenTransaction('EXPORT')}
+                  onSlipListClick={() => setIsExportSlipListOpen(true)}
                   buttonLabel=""
                   buttonClassName="!h-8 !px-2"
                 />
@@ -2226,6 +2253,28 @@ export const MaterialTrackingPage: React.FC = () => {
 
       {portalNode && createPortal(
         <div className="flex items-center gap-1.5 flex-nowrap">
+          {(String(activeTab).toLowerCase() === 'transactions' || String(activeTab).toLowerCase() === 'overview') && (
+            <div className="mr-2 inline-flex items-center gap-3">
+              {([
+                { id: 'ALL', label: 'Tất cả' },
+                { id: 'MATERIAL', label: 'Vật tư' },
+                { id: 'CCDC', label: 'Công cụ dụng cụ' },
+              ] as const).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setTxKindFilter(opt.id)}
+                  className={`py-1 text-xs font-bold border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+                    txKindFilter === opt.id
+                      ? 'border-[#002060] text-[#002060]'
+                      : 'border-transparent text-slate-500 hover:text-slate-700'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          )}
           <div id="materials-header-toolbar" className="hidden md:flex items-center gap-1.5" />
           <input 
             type="file" 
@@ -2280,6 +2329,7 @@ export const MaterialTrackingPage: React.FC = () => {
               <WarehouseActionDropdown
                 onImportClick={() => handleOpenTransaction('IMPORT')}
                 onExportClick={() => handleOpenTransaction('EXPORT')}
+                onSlipListClick={() => setIsExportSlipListOpen(true)}
               />
             )}
           </div>
@@ -2310,6 +2360,7 @@ export const MaterialTrackingPage: React.FC = () => {
                 <WarehouseActionDropdown
                   onImportClick={() => handleOpenTransaction('IMPORT')}
                   onExportClick={() => handleOpenTransaction('EXPORT')}
+                  onSlipListClick={() => setIsExportSlipListOpen(true)}
                   buttonLabel=""
                   buttonClassName="!h-8 !px-2"
                 />
@@ -2384,6 +2435,7 @@ export const MaterialTrackingPage: React.FC = () => {
                                 setFilterName('');
                                 setFilterUnit('');
                                 setFilterCreator('');
+                                setTxTypeFilter('');
                                 setFilterDateFrom('');
                                 setFilterDateTo('');
                               }}
@@ -2438,6 +2490,33 @@ export const MaterialTrackingPage: React.FC = () => {
                           </CustomSelect>
                         </div>
 
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-500 mb-1">Người lập</label>
+                          <CustomSelect
+                            value={filterCreator}
+                            onChange={(e) => setFilterCreator(e.target.value)}
+                            searchable
+                            className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-primary"
+                          >
+                            <option value="">Tất cả người lập</option>
+                            {Array.from(new Set(inventoryTransactions.map(t => t.performedByName || t.performedBy || t.createdByName || t.creatorName).filter(Boolean))).map((c: any) => (
+                              <option key={c} value={c}>{c}</option>
+                            ))}
+                          </CustomSelect>
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-500 mb-1">Loại giao dịch</label>
+                          <CustomSelect
+                            value={txTypeFilter}
+                            onChange={(e) => setTxTypeFilter(e.target.value)}
+                            className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-primary"
+                          >
+                            <option value="">Tất cả loại</option>
+                            <option value="IMPORT">Nhập kho</option>
+                            <option value="EXPORT_MAT">Xuất vật tư (Tiêu hao)</option>
+                            <option value="EXPORT_CCDC">Xuất công cụ dụng cụ (Thu hồi)</option>
+                          </CustomSelect>
+                        </div>
                         <div>
                           <label className="block text-[11px] font-bold text-slate-500 mb-1">Đơn vị tính (ĐVT)</label>
                           <CustomSelect
@@ -3234,10 +3313,28 @@ export const MaterialTrackingPage: React.FC = () => {
           const assetTxs = inventoryTransactions.filter(tx => {
             if (tx.type !== 'EXPORT' || !(tx.isAsset || tx.custodyStatus === 'IN_USE' || tx.custodyStatus === 'RETURNED')) return false;
             const mat = materials.find(m => m.id === tx.materialId || (tx.materialCode && m.code === tx.materialCode));
+            if (projectId) {
+              const curProj = projects.find(p => p.id === projectId || p.code === projectId);
+              const pCode = curProj?.code || projectId;
+              const pName = curProj?.name || '';
+              const matchMat = mat?.projectCode === pCode || mat?.projectCode === projectId;
+              const matchSource = tx.sourceOrProject === pCode || (pName && tx.sourceOrProject === pName);
+              if (!matchSource && !(!tx.sourceOrProject && matchMat)) return false;
+            }
             if (filterProject && tx.sourceOrProject !== filterProject && mat?.projectCode !== filterProject) return false;
             if (filterCategory && mat?.category !== filterCategory) return false;
             if (filterName && tx.materialName !== filterName) return false;
             if (filterUnit && (tx.unit || mat?.unit) !== filterUnit) return false;
+        if (filterCreator) {
+          const creator = (tx.performedByName || tx.performedBy || tx.createdByName || tx.creatorName || '').toLowerCase();
+          if (!creator.includes(filterCreator.toLowerCase())) return false;
+        }
+        if (txTypeFilter) {
+          const isCcdc = tx.isAsset || tx.custodyStatus === 'IN_USE' || tx.custodyStatus === 'RETURNED' || (tx.notes || '').includes('[ASSET_INFO:') || (tx.notes || '').includes('[CCDC]');
+          if (txTypeFilter === 'IMPORT' && tx.type !== 'IMPORT') return false;
+          if (txTypeFilter === 'EXPORT_MAT' && (tx.type !== 'EXPORT' || isCcdc)) return false;
+          if (txTypeFilter === 'EXPORT_CCDC' && (tx.type !== 'EXPORT' || !isCcdc)) return false;
+        }
             if (filterCreator) {
               const creator = (tx.performedByName || tx.performedBy || tx.createdByName || tx.creatorName || '').toLowerCase();
               if (!creator.includes(filterCreator.toLowerCase())) return false;

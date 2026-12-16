@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 export interface WarehouseActionDropdownProps {
   onImportClick: () => void;
   onExportClick: () => void;
+  onSlipListClick?: () => void;
   buttonLabel?: string;
   className?: string;
   buttonClassName?: string;
@@ -13,7 +14,8 @@ export interface WarehouseActionDropdownProps {
 export const WarehouseActionDropdown: React.FC<WarehouseActionDropdownProps> = ({
   onImportClick,
   onExportClick,
-  buttonLabel = 'Nhập / Xuất kho',
+  onSlipListClick,
+  buttonLabel = 'Thao tác',
   className = '',
   buttonClassName = '',
   disabled = false,
@@ -127,6 +129,21 @@ export const WarehouseActionDropdown: React.FC<WarehouseActionDropdownProps> = (
             <span className="material-symbols-outlined text-base text-amber-600">arrow_upward</span>
             <span>Xuất Kho</span>
           </button>
+
+          {onSlipListClick && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsOpen(false);
+                onSlipListClick();
+              }}
+              className="w-full px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-[#002060] flex items-center gap-2 cursor-pointer transition-colors"
+            >
+              <span className="material-symbols-outlined text-base text-[#002060]">receipt_long</span>
+              <span>Danh sách phiếu</span>
+            </button>
+          )}
         </div>,
         document.body
       )}

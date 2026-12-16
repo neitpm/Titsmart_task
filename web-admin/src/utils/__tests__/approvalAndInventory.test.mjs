@@ -148,3 +148,41 @@ test('Cấp phát tài sản: tách ASSET_INFO khỏi ghi chú và tự tra cứ
   assert.equal(cleanNote, 'Giao máy khoan');
   assert.equal(resolvedReceiver, 'demo');
 });
+
+function canExportQuantity(currentStock, exportQty) {
+  const avail = Number(currentStock ?? 0);
+  if (avail <= 0 || Number(exportQty) > avail) return false;
+  return true;
+}
+
+function filterProjectAssets(txs, projectId, projects) {
+  return txs.filter((tx) => {
+    if (tx.type !== 'EXPORT' || !(tx.isAsset || tx.custodyStatus === 'IN_USE' || tx.custodyStatus === 'RETURNED')) return false;
+    if (projectId) {
+      const curProj = projects.find((p) => p.id === projectId || p.code === projectId);
+      const pCode = curProj?.code || projectId;
+      const pName = curProj?.name || '';
+      const matchSource = tx.sourceOrProject === pCode || (pName && tx.sourceOrProject === pName);
+      if (!matchSource) return false;
+    }
+    return true;
+  });
+}
+
+test('Chặn xuất kho khi tồn kho <= 0 hoặc xuất vượt quá tồn kho', () => {
+  assert.equal(canExportQuantity(0, 1), false);
+  assert.equal(canExportQuantity(-2, 1), false);
+  assert.equal(canExportQuantity(3, 4), false);
+  assert.equal(canExportQuantity(3, 3), true);
+  assert.equal(canExportQuantity(5, 2), true);
+});
+
+test('Kho Dự án > Cấp phát tài sản: chỉ hiển thị tài sản thuộc đúng dự án đang mở', () => {
+  const projects = [{ id: 'p1', code: 'TBA-TL', name: 'Trạm biến áp 110kV KCN Thanh Lộc' }];
+  const txs = [
+    { id: '1', type: 'EXPORT', isAsset: true, sourceOrProject: 'Trạm biến áp 110kV KCN Thanh Lộc' },
+    { id: '2', type: 'EXPORT', isAsset: true, sourceOrProject: 'dsa' },
+  ];
+  const res = filterProjectAssets(txs, 'p1', projects);
+  assert.deepEqual(res.map((x) => x.id), ['1']);
+});

@@ -248,6 +248,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
             const t = sp.get('tab');
             return t === 'transactions' || t === 'import' || t === 'export';
           }
+        },
+        {
+          label: 'Cấp phát tài sản',
+          path: `/projects/${currentProject.id}/inventory?tab=assets`,
+          icon: 'badge',
+          isActive: (pathname: string, search: string) => {
+            if (!pathname.includes('/inventory')) return false;
+            const sp = new URLSearchParams(search);
+            return sp.get('tab') === 'assets';
+          }
         }
       ];
 
