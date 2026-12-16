@@ -1018,7 +1018,8 @@ export const DashboardPage: React.FC = () => {
           {/* BLOCK 2: SYSTEM MODULE KPI CARDS (Dự án, Chi phí, Công lương, Hồ sơ) */}
           <div className="bg-white border-b border-[#E2E8F0]">
             {/* Category Switcher Tabs */}
-            <div className="flex items-center gap-1 overflow-x-auto custom-scrollbar px-3 py-1.5 bg-slate-100/80 border-b border-[#E2E8F0]">
+            <div className="overflow-hidden bg-slate-100/80 border-b border-[#E2E8F0]">
+              <div className="flex items-center gap-1 overflow-x-auto no-scrollbar px-3 py-1.5 -mb-3">
               {[
                 { key: 'overview', label: 'Tổng quan', icon: 'analytics' },
                 { key: 'tasks', label: 'Công việc', icon: 'fact_check' },
@@ -1040,6 +1041,7 @@ export const DashboardPage: React.FC = () => {
                   <span>{mTab.label}</span>
                 </button>
               ))}
+              </div>
             </div>
 
             {/* 2x2 Dynamic Grid Card */}
