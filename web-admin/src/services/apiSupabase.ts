@@ -460,7 +460,10 @@ export const api = {
         });
       } catch (err) {
         console.warn('[Projects] Error fetching projects:', err);
-        return [];
+        // Không trả về [] khi lỗi: nếu không, lỗi mạng hoặc phiên đăng nhập hết hạn
+        // sẽ bị coi là "không có dự án nào" và ghi đè dữ liệu đã lưu trên máy.
+        // Ném lỗi để store giữ nguyên danh sách hiện có.
+        throw err;
       }
     },
     getById: async (id: string) => {
