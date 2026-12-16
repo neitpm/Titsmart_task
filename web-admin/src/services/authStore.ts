@@ -810,6 +810,29 @@ if (typeof window !== 'undefined') {
   // Đã bỏ kiểm tra Supabase Auth Token (onAuthStateChange) để giữ phiên đăng nhập bình thường
 }
 
+// Khi mở app, nếu trên máy còn thông tin đăng nhập nhưng phiên Supabase đã mất (hết hạn,
+// refresh token lỗi), mọi truy vấn cloud trả về rỗng mà không báo lỗi và app hiển thị
+// "không có dữ liệu". Khi đó yêu cầu đăng nhập lại. Lỗi tạm thời (mất mạng) thì giữ phiên.
+const ensureSupabaseSession = async (): Promise<void> => {
+  if (!useAuthStore.getState().user) return;
+  try {
+    const { data, error } = await supabase.auth.getSession();
+    if (error) return;
+    if (!data?.session) {
+      try {
+        sessionStorage.setItem('titsmart_login_notice', 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để tải dữ liệu.');
+      } catch (_) {}
+      await useAuthStore.getState().logout();
+    }
+  } catch (_) {
+    // Không đăng xuất khi không kiểm tra được phiên
+  }
+};
+
+if (typeof window !== 'undefined') {
+  void ensureSupabaseSession();
+}
+
 // Khôi phục phiên đăng nhập từ Capacitor Native Preferences nếu WebView bị xóa localStorage sau khi cập nhật app
 if (typeof window !== 'undefined' && !useAuthStore.getState().user) {
   Preferences.get({ key: 'titsmart_auth_user' })
@@ -821,6 +844,7 @@ if (typeof window !== 'undefined' && !useAuthStore.getState().user) {
       if (parsed && (parsed.id || parsed.username || parsed.email)) {
         saveSession(parsed);
         useAuthStore.setState({ user: parsed });
+        void ensureSupabaseSession();
       }
     })
     .catch(() => {});
