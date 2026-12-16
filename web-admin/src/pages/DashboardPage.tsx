@@ -771,9 +771,9 @@ export const DashboardPage: React.FC = () => {
       }, 0) / dated.length;
       return {
         month,
-        "Kế hoạch theo hạn (%)": Math.round(planned * 100),
+        "Kế hoạch chuẩn (%)": Math.round(planned * 100),
         // Hệ thống chưa lưu lịch sử tiến độ nên thực tế chỉ có điểm của tháng hiện tại
-        "Thực tế hiện tại (%)": isCurrent ? actualNow : null,
+        "Thực tế lũy kế (%)": isCurrent ? actualNow : null,
       };
     });
   }, [tasks, targetCodes]);
@@ -1436,9 +1436,9 @@ export const DashboardPage: React.FC = () => {
 
               {showModule1 && (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-0 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
-                {/* 1.1 S-Curve: kế hoạch theo hạn công việc vs tiến độ hiện tại */}
+                {/* 1.1 Tiến độ thi công: kế hoạch chuẩn (theo hạn) vs thực tế lũy kế */}
                 <ChartBox
-                  title="S-Curve: kế hoạch theo hạn vs tiến độ hiện tại (%)"
+                  title="1. Tiến độ thi công (S-curve)"
                   badge={<span className="text-[10px] font-semibold text-slate-500 shrink-0" title="Hệ thống chưa lưu lịch sử tiến độ nên thực tế chỉ có điểm hiện tại">Thực tế: điểm hiện tại</span>}
                 >
                   <ResponsiveContainer width="100%" height="100%" debounce={100}>
@@ -1449,18 +1449,23 @@ export const DashboardPage: React.FC = () => {
                       </div>
                     ) : (
                       <LineChart data={sCurveData} margin={{ top: 12, right: 20, left: -10, bottom: 5 }}>
-                        <CartesianGrid vertical={false} stroke="#e2e8f0" />
+                        <CartesianGrid vertical={false} stroke="#cbd5e1" strokeDasharray="3 3" />
                         <XAxis dataKey="month" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                        <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: '#64748b' }} unit="%" axisLine={false} tickLine={false} />
-                        <Tooltip formatter={(val: number) => [`${val}%`]} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '11px' }} />
-                        <Legend verticalAlign="top" align="right" height={24} iconSize={10} wrapperStyle={{ fontSize: '10px' }} />
-                        <Line isAnimationActive={false} type="monotone" dataKey="Kế hoạch theo hạn (%)" stroke="#94a3b8" strokeDasharray="5 5" strokeWidth={2} dot={{ r: 3 }} />
-                        <Line isAnimationActive={false} type="monotone" dataKey="Thực tế hiện tại (%)" stroke="#10b981" strokeWidth={3} dot={{ r: 5, fill: '#10b981' }}>
-                          <LabelList dataKey="Thực tế hiện tại (%)" position="top" formatter={(v: number | null) => (v == null ? '' : `${v}%`)} style={{ fontSize: 11, fill: '#0f172a', fontWeight: 700 }} />
+                        <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tick={{ fontSize: 10, fill: '#64748b' }} unit="%" axisLine={false} tickLine={false} />
+                        <Tooltip formatter={(val: any, name: any) => [`${val}%`, name]} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '11px' }} />
+                        <Line isAnimationActive={false} type="monotone" dataKey="Kế hoạch chuẩn (%)" stroke="#94a3b8" strokeWidth={2} strokeDasharray="6 4" dot={{ r: 3, fill: '#94a3b8', strokeWidth: 0 }} />
+                        <Line isAnimationActive={false} type="monotone" dataKey="Thực tế lũy kế (%)" stroke="#10b981" strokeWidth={2.5} dot={{ r: 4, fill: '#10b981', strokeWidth: 0 }}>
+                          <LabelList dataKey="Thực tế lũy kế (%)" position="top" formatter={(v: number | null) => (v == null ? '' : `${v}%`)} style={{ fontSize: 11, fill: '#0f172a', fontWeight: 700 }} />
                         </Line>
                       </LineChart>
                     )}
                   </ResponsiveContainer>
+                  {sCurveData.length > 0 && (
+                    <div className="absolute top-2 left-12 z-10 flex flex-col gap-1 text-[10px] font-semibold text-slate-600 pointer-events-none">
+                      <span className="flex items-center gap-1.5"><svg width="18" height="6" aria-hidden="true"><line x1="0" y1="3" x2="18" y2="3" stroke="#94a3b8" strokeWidth="2" strokeDasharray="4 3" /></svg>Kế hoạch chuẩn (%)</span>
+                      <span className="flex items-center gap-1.5"><svg width="18" height="6" aria-hidden="true"><line x1="0" y1="3" x2="18" y2="3" stroke="#10b981" strokeWidth="2.5" /></svg>Thực tế lũy kế (%)</span>
+                    </div>
+                  )}
                 </ChartBox>
 
 {/* 1.2 Xếp hạng tiến độ thi công */}
@@ -1511,42 +1516,42 @@ export const DashboardPage: React.FC = () => {
 
               {showModule2 && (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-0 divide-y md:divide-y-0 md:divide-x divide-slate-200">
-                {/* 2.1 P&L So sánh */}
-                <ChartBox title="Doanh thu vs Giá vốn P&L Dự án">
+                {/* 2.1 Doanh thu vs giá vốn theo dự án: thanh ngang nhóm */}
+                <ChartBox title="Doanh thu vs giá vốn theo dự án">
                   <ResponsiveContainer width="100%" height="100%" debounce={100}>
                     {projectPnLData.length === 0 ? (
                       <div className="h-full flex items-center justify-center text-xs text-slate-400">Chưa có dữ liệu doanh thu / giá vốn</div>
                     ) : (
-                      <BarChart data={projectPnLData} margin={{ top: 10, right: 15, left: 0, bottom: 20 }}>
-                        <CartesianGrid vertical={false} stroke="#e2e8f0" />
-                        <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} interval={0} angle={-15} textAnchor="end" height={35} />
-                        <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 10, fill: '#64748b' }} tickFormatter={formatAxisMoney} />
+                      <BarChart data={projectPnLData} layout="vertical" margin={{ top: 8, right: 24, left: 4, bottom: 4 }} barCategoryGap="20%">
+                        <CartesianGrid horizontal={false} stroke="#e2e8f0" />
+                        <XAxis type="number" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} tickFormatter={formatAxisMoney} />
+                        <YAxis dataKey="name" type="category" width={isMobile ? 104 : 150} tick={{ fontSize: isMobile ? 10 : 11, fill: '#475569' }} axisLine={false} tickLine={false} tickFormatter={(s: string) => (s.length > 24 ? `${s.slice(0, 23)}…` : s)} />
                         <Tooltip cursor={{ fill: '#f8fafc' }} formatter={(val: number) => formatCurrency(val)} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '11px' }} />
-                        <Legend verticalAlign="top" align="right" height={24} iconSize={10} wrapperStyle={{ fontSize: '10px' }} />
-                        <Bar isAnimationActive={false} dataKey="Doanh thu" fill="#0ea5e9" radius={[3, 3, 0, 0]} maxBarSize={16} />
-                        <Bar isAnimationActive={false} dataKey="Giá vốn thực tế" fill="#f43f5e" radius={[3, 3, 0, 0]} maxBarSize={16} />
+                        <Legend verticalAlign="bottom" height={22} iconSize={8} wrapperStyle={{ fontSize: '10px' }} />
+                        <Bar isAnimationActive={false} dataKey="Doanh thu" fill="#3b82f6" radius={[0, 3, 3, 0]} maxBarSize={10} />
+                        <Bar isAnimationActive={false} dataKey="Giá vốn thực tế" fill="#f43f5e" radius={[0, 3, 3, 0]} maxBarSize={10} />
                       </BarChart>
                     )}
                   </ResponsiveContainer>
                 </ChartBox>
 
-                {/* 2.2 Dòng tiền Vào - Ra */}
-                <ChartBox title="Dòng tiền Vào - Ra & Tiền ròng (Cash Flow)">
+                {/* 2.2 Dòng tiền vào - ra & tiền ròng: cột nhóm + đường */}
+                <ChartBox title="Dòng tiền vào - ra & tiền ròng (Cash Flow)">
                   <ResponsiveContainer width="100%" height="100%" debounce={100}>
-                    <ComposedChart data={cashFlowComparisonData} margin={{ top: 12, right: 15, left: 0, bottom: 15 }}>
+                    <ComposedChart data={cashFlowComparisonData} margin={{ top: 12, right: 15, left: 0, bottom: 4 }}>
                       <CartesianGrid vertical={false} stroke="#e2e8f0" />
                       <XAxis dataKey="month" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
                       <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 10, fill: '#64748b' }} tickFormatter={formatAxisMoney} />
                       <Tooltip formatter={(val: number) => formatCurrency(val)} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '11px' }} />
-                      <Legend verticalAlign="top" align="right" height={24} iconSize={10} wrapperStyle={{ fontSize: '10px' }} />
-                      <Bar isAnimationActive={false} dataKey="Tiền thu về (Inflow)" fill="#0ea5e9" radius={[3, 3, 0, 0]} maxBarSize={16} />
+                      <Legend verticalAlign="bottom" height={22} iconSize={8} wrapperStyle={{ fontSize: '10px' }} />
+                      <Bar isAnimationActive={false} dataKey="Tiền thu về (Inflow)" fill="#3b82f6" radius={[3, 3, 0, 0]} maxBarSize={16} />
                       <Bar isAnimationActive={false} dataKey="Tiền chi ra (Outflow)" fill="#f43f5e" radius={[3, 3, 0, 0]} maxBarSize={16} />
-                      <Line isAnimationActive={false} type="monotone" dataKey="Dòng tiền ròng (Net)" stroke="#10b981" strokeWidth={2.5} dot={{ r: 3 }} />
+                      <Line isAnimationActive={false} type="monotone" dataKey="Dòng tiền ròng (Net)" stroke="#10b981" strokeWidth={2.5} dot={{ r: 3.5, fill: '#10b981' }} />
                     </ComposedChart>
                   </ResponsiveContainer>
                 </ChartBox>
 
-                {/* 2.3 Cơ cấu chi phí */}
+{/* 2.3 Cơ cấu chi phí */}
                 <ChartBox title="Cơ cấu chi phí (Vật tư - Nhân công - Quản lý)">
                   <ResponsiveContainer width="100%" height="100%" debounce={100}>
                     {costStructureData.length === 0 ? (
