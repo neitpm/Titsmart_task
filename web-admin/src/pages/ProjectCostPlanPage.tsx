@@ -1615,6 +1615,7 @@ export const ProjectCostPlanPage: React.FC = () => {
     }
   });
   const [fundRequestOpen, setFundRequestOpen] = useState(false);
+  const [isSubmittingFundReq, setIsSubmittingFundReq] = useState(false);
   const [fundRequestListOpen, setFundRequestListOpen] = useState(false);
   const [fundRequestsLoading, setFundRequestsLoading] = useState(false);
 
@@ -5646,6 +5647,7 @@ export const ProjectCostPlanPage: React.FC = () => {
             triggerToast('Vui lòng chọn Người duyệt cuối cùng!', 'warning');
             return;
           }
+          setIsSubmittingFundReq(true);
 
           // Ràng buộc Người kiểm tra và Người duyệt không được là cùng một người trừ khi bật cho phép kiêm nhiệm hoặc chọn thẳng người cấp cao nhất
           if (fundRequestForm.checkerId && fundRequestForm.reviewerId && fundRequestForm.checkerId === fundRequestForm.reviewerId && !allowDirect && !allowDualRole && !isCheckerHighest) {
@@ -5772,6 +5774,7 @@ export const ProjectCostPlanPage: React.FC = () => {
             note: ''
           });
           setFundRequestOpen(false);
+          setIsSubmittingFundReq(false);
           broadcastRealtimeSync('activity_logs');
           window.dispatchEvent(new CustomEvent('titsmart_fund_requests_updated'));
           triggerToast('Đã gửi yêu cầu cấp quỹ thành công!', 'success');
@@ -6071,12 +6074,24 @@ export const ProjectCostPlanPage: React.FC = () => {
             </button>
             <button
               type="submit"
-              className="px-4 py-2 bg-primary hover:bg-primary-dark text-white rounded-lg text-sm font-bold shadow-xs transition-colors"
+              disabled={isSubmittingFundReq}
+              className="px-4 py-2 bg-primary hover:bg-primary-dark disabled:opacity-50 text-white rounded-lg text-sm font-bold shadow-xs transition-colors"
             >
-              Gửi yêu cầu
+              {isSubmittingFundReq ? 'Đang gửi...' : 'Gửi yêu cầu'}
             </button>
           </div>
         </form>
+        {isSubmittingFundReq && (
+          <div className="fixed inset-0 z-[9999] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl shadow-2xl border border-slate-100 p-6 max-w-xs w-full text-center space-y-3">
+              <div className="w-11 h-11 mx-auto rounded-full bg-blue-50 flex items-center justify-center">
+                <div className="w-6 h-6 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
+              </div>
+              <div className="text-sm font-bold text-slate-800">Đang gửi yêu cầu cấp quỹ</div>
+              <div className="text-xs text-slate-500">Vui lòng đợi trong giây lát, hệ thống đang lưu dữ liệu...</div>
+            </div>
+          </div>
+        )}
       </Modal>
 
       {/* MODAL DUYỆT / QUẢN LÝ YÊU CẦU CẤP QUỸ */}
@@ -6422,7 +6437,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                           )}
                           {isTransferredWaiting && (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
-                              Đã chuyển - Chờ xác nhận
+                              Chờ xác nhận nhận tiền
                             </span>
                           )}
                           {isDiscrepancy && (
@@ -6917,7 +6932,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                           )}
                           {isTransferredWaiting && (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
-                              Đã chuyển - Chờ xác nhận
+                              Chờ xác nhận nhận tiền
                             </span>
                           )}
                           {isDiscrepancy && (

@@ -261,7 +261,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
     if (!user) return;
     loadAll();
     const channel = supabase
-      .channel(`approval-center-rt-${user.id}`)
+      .channel('approval-center-rt-global')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'purchase_requests' }, () => loadAll())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'fund_requests' }, () => loadAll())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'payment_requests' }, () => loadAll())
@@ -605,7 +605,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
         }
         try {
           window.dispatchEvent(new CustomEvent('titsmart-fund-requests-updated'));
-          supabase.channel(`approval-center-rt-${user.id}`).send({ type: 'broadcast', event: 'approval-updated', payload: {} });
+          supabase.channel('approval-center-rt-global').send({ type: 'broadcast', event: 'approval-updated', payload: {} });
         } catch {}
 
         const amtStr = `${Number(fr.amount || 0).toLocaleString('vi-VN')} đ`;
@@ -705,7 +705,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
           }
         );
       }
-      await loadAll();
+      void loadAll();
     } catch (err) {
       console.error('ApprovalCenter action error:', err);
     } finally {
@@ -1884,7 +1884,14 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     key={item.id}
                     onClick={() => {
                       if (item.category === 'FUND') {
-                        setDetailFundItem({ ...item, canAct: true } as any);
+                        const fr = item.raw;
+                        const st = String(fr.status || '');
+                        const canActFund =
+                          ((st === 'PENDING_CHECK' || st === 'PENDING') && (fr.checkerId ? (fr.checkerId === user?.id || isHighest) : isHighest)) ||
+                          (st === 'CHECKED_WAITING_APPROVAL' && (fr.approverId ? (fr.approverId === user?.id || isHighest) : (perms.includes('APPROVE_FUND_REQUEST' as any) || isHighest))) ||
+                          ((st === 'APPROVED_WAITING_TRANSFER' || st === 'APPROVED_WAITING_ACCOUNTING' || st === 'ACCOUNTING_PROCESSING') && (fr.accountantId ? (fr.accountantId === user?.id || isHighest) : (perms.includes('PROCESS_FUND_TRANSFER' as any) || isHighest))) ||
+                          ((st === 'TRANSFERRED_WAITING_CONFIRMATION' || st === 'TRANSFERRED') && (fr.creatorId === user?.id || fr.requesterId === user?.id || (fr.creatorName && (fr.creatorName === user?.name || fr.creatorName === user?.username)) || (fr.requesterName && (fr.requesterName === user?.name || fr.requesterName === user?.username)) || isHighest));
+                        setDetailFundItem({ ...item, canAct: canActFund } as any);
                         setStandaloneFundOnly(true);
                       } else if (item.category === 'PURCHASE') {
                         setDetailPurchaseReq(item.raw);
@@ -3510,10 +3517,13 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       )}
       {processingId &&
         createPortal(
-          <div className="fixed inset-0 z-[9999] bg-slate-900/40 backdrop-blur-[1px] flex items-center justify-center">
-            <div className="bg-white rounded-xl shadow-xl px-5 py-4 flex items-center gap-3 border border-slate-200">
-              <div className="w-5 h-5 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
-              <span className="text-xs font-bold text-slate-700">Đang xử lý, vui lòng đợi...</span>
+          <div className="fixed inset-0 z-[99999] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl shadow-2xl border border-slate-100 p-6 max-w-xs w-full text-center space-y-3">
+              <div className="w-11 h-11 mx-auto rounded-full bg-blue-50 flex items-center justify-center">
+                <div className="w-6 h-6 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
+              </div>
+              <div className="text-sm font-bold text-slate-800">Đang xử lý xác nhận</div>
+              <div className="text-xs text-slate-500">Vui lòng đợi trong giây lát, hệ thống đang lưu chữ ký và trạng thái...</div>
             </div>
           </div>,
           document.body
