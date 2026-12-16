@@ -134,7 +134,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
       const isFundRow = (exp.content || '').trim().toLowerCase() === 'quỹ';
       const chi = isFundRow ? 0 : Number(exp.totalAmount || 0);
       const quy = Number(exp.incomeAmount || 0);
-      const isTransfer = (exp.content || '').toLowerCase().includes('chuyển quỹ') || (exp.description || '').toLowerCase().includes('chuyển quỹ');
+      const isTransfer = chi > 0 && quy === 0 && ((exp.content || '').toLowerCase().includes('chuyển quỹ') || (exp.description || '').toLowerCase().includes('chuyển quỹ'));
       
       if (!bySpender[name].transferredOut) bySpender[name].transferredOut = 0;
       if (!bySpender[name].realSpent) bySpender[name].realSpent = 0;

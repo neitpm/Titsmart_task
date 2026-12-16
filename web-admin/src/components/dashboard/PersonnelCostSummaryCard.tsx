@@ -79,17 +79,26 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
       const isFundRow = (exp.content || '').trim().toLowerCase() === 'quỹ';
       const spent = isFundRow ? 0 : Number(exp.totalAmount || 0);
       const fund = Number(exp.incomeAmount || 0);
+      const isTransfer = spent > 0 && fund === 0 && ((exp.content || '').toLowerCase().includes('chuyển quỹ') || (exp.description || '').toLowerCase().includes('chuyển quỹ'));
 
-      bySpender[name].totalFund += fund;
-      bySpender[name].totalSpent += spent;
-      if (spent > 0) bySpender[name].count += 1;
+      if (isTransfer) {
+        bySpender[name].totalFund -= spent;
+      } else {
+        bySpender[name].totalFund += fund;
+        bySpender[name].totalSpent += spent;
+        if (spent > 0) bySpender[name].count += 1;
+      }
       if (pCode) {
         bySpender[name].projects.add(pCode);
         if (!bySpender[name].projectDetails[pCode]) {
           bySpender[name].projectDetails[pCode] = { fund: 0, spent: 0, lastCreator: '' };
         }
-        bySpender[name].projectDetails[pCode].fund += fund;
-        bySpender[name].projectDetails[pCode].spent += spent;
+        if (isTransfer) {
+          bySpender[name].projectDetails[pCode].fund -= spent;
+        } else {
+          bySpender[name].projectDetails[pCode].fund += fund;
+          bySpender[name].projectDetails[pCode].spent += spent;
+        }
         const creator = (exp as any).createdByName || (exp as any).updatedBy || (exp as any).created_by_name || '';
         if (creator && creator !== 'Hệ thống') {
           (bySpender[name].projectDetails[pCode] as any).lastCreator = creator;
