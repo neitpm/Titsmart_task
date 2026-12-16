@@ -1,3 +1,4 @@
+import { openLinkNativeAware, printCurrentView, isNativeApp } from '../../utils/nativeFileUtils';
 import React, { useState, useRef, useEffect } from 'react';
 import * as XLSX from 'xlsx';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.mjs?url';
@@ -241,6 +242,10 @@ export const FileViewerItem: React.FC<FileViewerItemProps> = ({ url, index }) =>
   };
 
   const handlePrint = () => {
+    if (isNativeApp()) {
+      void printCurrentView('TaiLieu');
+      return;
+    }
     if (pdfPageImageUrl) {
       const win = window.open('');
       if (win) {
@@ -496,6 +501,7 @@ export const FileViewerItem: React.FC<FileViewerItemProps> = ({ url, index }) =>
               download
               target="_blank"
               rel="noreferrer"
+              onClick={openLinkNativeAware}
               className="flex items-center gap-1 bg-blue-600 hover:bg-blue-500 text-white px-2 py-1 rounded text-[11px] font-bold shadow-xs transition-colors"
               title="Tải tệp PDF về máy"
             >
@@ -622,6 +628,7 @@ export const FileViewerItem: React.FC<FileViewerItemProps> = ({ url, index }) =>
             download
             target="_blank"
             rel="noreferrer"
+            onClick={openLinkNativeAware}
             className="flex items-center gap-1 bg-primary text-white h-[26px] px-2.5 rounded-md text-[11px] font-bold hover:opacity-90 active:scale-95 transition-all shadow-xs"
           >
             <span className="material-symbols-outlined text-[13px]">download</span> Tải về
@@ -667,6 +674,7 @@ export const FileViewerItem: React.FC<FileViewerItemProps> = ({ url, index }) =>
                       download
                       target="_blank"
                       rel="noreferrer"
+                      onClick={openLinkNativeAware}
                       className="px-4 py-2 bg-primary text-white text-xs font-bold rounded-lg shadow-sm flex items-center gap-1.5 cursor-pointer"
                     >
                       <span className="material-symbols-outlined text-base">download</span> Tải tệp về máy
@@ -798,6 +806,7 @@ export const FileViewerItem: React.FC<FileViewerItemProps> = ({ url, index }) =>
                         download
                         target="_blank"
                         rel="noreferrer"
+                        onClick={openLinkNativeAware}
                         className="px-4 py-2 bg-primary text-white text-xs font-bold rounded-lg shadow-sm flex items-center gap-1.5 cursor-pointer"
                       >
                         <span className="material-symbols-outlined text-base">download</span> Tải tệp về máy

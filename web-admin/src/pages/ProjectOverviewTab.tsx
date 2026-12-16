@@ -1,3 +1,4 @@
+import { openExternalUrl } from '../utils/nativeFileUtils';
 import React, { useMemo, useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useRealtimeStore } from '../services/realtimeStore';
@@ -614,7 +615,7 @@ export const ProjectOverviewTab: React.FC = () => {
                 <span className="text-slate-500 font-medium">Địa điểm:</span>
                 <button
                   type="button"
-                  onClick={() => window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(project.location || project.name)}`, '_blank')}
+                  onClick={() => { void openExternalUrl(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(project.location || project.name)}`); }}
                   className="text-primary font-bold text-left hover:underline truncate inline-flex items-center gap-1 cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-xs">location_on</span>

@@ -1,3 +1,4 @@
+import { printCurrentView } from '../utils/nativeFileUtils';
 import React, { useState, useMemo } from 'react';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { useNavigate } from 'react-router-dom';
@@ -334,7 +335,7 @@ export const ActivityLogPage: React.FC = () => {
             <ImportExportDropdown
               onExportExcel={handleExportExcel}
               onExportCsv={handleExportExcel}
-              onExportPdf={() => window.print()}
+              onExportPdf={() => printCurrentView()}
               onExportWord={handleExportExcel}
               buttonClassName="!h-8"
             />

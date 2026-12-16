@@ -1,3 +1,4 @@
+import { printCurrentView } from '../utils/nativeFileUtils';
 import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { useParams, useSearchParams, useOutletContext } from 'react-router-dom';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
@@ -418,7 +419,7 @@ export const DocumentTrackingPage: React.FC = () => {
               importLabel="Nhập Excel"
               onExportExcel={handleExportCurrentExcel}
               onExportCsv={handleExportCurrentExcel}
-              onExportPdf={() => window.print()}
+              onExportPdf={() => printCurrentView()}
               onExportWord={handleExportCurrentExcel}
             />
 
@@ -494,7 +495,7 @@ export const DocumentTrackingPage: React.FC = () => {
               importLabel="Nhập Excel"
               onExportExcel={handleExportCurrentExcel}
               onExportCsv={handleExportCurrentExcel}
-              onExportPdf={() => window.print()}
+              onExportPdf={() => printCurrentView()}
               onExportWord={handleExportCurrentExcel}
             />
 
@@ -617,7 +618,7 @@ export const DocumentTrackingPage: React.FC = () => {
                 importLabel="Nhập Excel"
                 onExportExcel={handleExportCurrentExcel}
                 onExportCsv={handleExportCurrentExcel}
-                onExportPdf={() => window.print()}
+                onExportPdf={() => printCurrentView()}
                 onExportWord={handleExportCurrentExcel}
                 buttonLabel=""
                 buttonClassName="!h-8 !px-2 rounded-lg border border-slate-200 bg-white"

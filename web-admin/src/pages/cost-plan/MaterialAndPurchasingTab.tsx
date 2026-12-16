@@ -1,3 +1,6 @@
+import { doubleTapTouch } from '../../utils/touchUtils';
+import { printCurrentView } from '../../utils/nativeFileUtils';
+import { openExternalUrl } from '../../utils/nativeFileUtils';
 import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useRealtimeStore } from '../../services/realtimeStore';
@@ -228,7 +231,7 @@ const renderAutoFilesByType = (plan: ProjectMaterialPlan, type: string, onFileCl
                <button
                  key={`f-${counter}`}
                  type="button"
-                 onClick={(e) => { e.stopPropagation(); onFileClick ? onFileClick(url, d.text || type) : window.open(url, '_blank'); }}
+                 onClick={(e) => { e.stopPropagation(); onFileClick ? onFileClick(url, d.text || type) : void openExternalUrl(url); }}
                  className="text-blue-500 hover:text-blue-700 transition-colors flex items-center justify-center cursor-pointer"
                  title={d.text || type}
                >
@@ -2305,7 +2308,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
               <ImportExportDropdown
                 onExportExcel={onExportExcel}
                 onExportCsv={onExportExcel}
-                onExportPdf={() => window.print()}
+                onExportPdf={() => printCurrentView()}
                 onExportWord={onExportExcel}
                 buttonClassName="!h-8 !text-[11px]"
               />
@@ -2918,7 +2921,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                             <span className="flex-1 min-w-0 cursor-pointer hover:underline truncate md:whitespace-normal md:overflow-visible break-words leading-tight text-[11px] sm:text-xs" onClick={(e) => { e.stopPropagation(); onEditMaterial?.(plan); }} title={plan.jobContent || plan.name || plan.content}>
                               {stripSectionSttPrefix(plan.stt, plan.jobContent || plan.name || plan.content)}
                             </span>
-                            <div className="absolute right-1 top-1/2 -translate-y-1/2 hidden group-hover:flex items-center gap-0.5 bg-[#eff6ff]/95 backdrop-blur-xs pl-1.5 py-0.5 shadow-[-6px_0_10px_-2px_#eff6ff] z-20">
+                            <div className="absolute right-1 top-1/2 -translate-y-1/2 flex md:hidden md:group-hover:flex items-center gap-0.5 bg-[#eff6ff]/95 backdrop-blur-xs pl-1.5 py-0.5 shadow-[-6px_0_10px_-2px_#eff6ff] z-20">
                               {onAddSubtask && subTab !== 'FINANCE' && (
                                 <button onClick={(e) => { e.stopPropagation(); onAddSubtask(plan, suggestedStt); }} className="p-0.5 rounded text-blue-400 hover:text-blue-700 hover:bg-blue-100 transition-colors inline-flex items-center" title="Thêm hạng mục mới">
                                   <span className="material-symbols-outlined text-[13px]">add_circle</span>
@@ -2960,14 +2963,15 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                   const rowClass = `group transition-colors border-b border-slate-50 ${rowBg} hover:bg-slate-100`;
                   const paddingLeft = depth > 0 ? `${(depth - 1) * 0.3}rem` : '0';
 
-                  return (
-                    <tr key={plan.id} onDoubleClick={() => {
+                  const openPlanRow = () => {
                       if (subTab === 'FINANCE') {
                         if (pRecord) onEditPurchasing(pRecord, 'FINANCE');
                       } else {
                         onEditMaterial(plan);
                       }
-                    }} className={rowClass}>
+                    };
+                  return (
+                    <tr key={plan.id} onDoubleClick={openPlanRow} onTouchEnd={doubleTapTouch(openPlanRow)} className={rowClass}>
                       {/* STT */}
                       <td style={{ width: "var(--stt-width)", minWidth: "var(--stt-width)", maxWidth: "var(--stt-width)" }} className={`py-0.5 sm:py-1 px-1 ${stickyBg} group-hover:bg-slate-100 border-r border-slate-200 text-center font-mono whitespace-nowrap tracking-tighter ${sttStyle}`}>
                         {editingCell?.id === plan.id && editingCell?.field === 'stt' && !editingCell.isPurchasing ? (
@@ -3038,7 +3042,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                   {plan.jobContent || plan.name || plan.content}
                                 </span>
                                 
-                                <div className="absolute right-1 top-1/2 -translate-y-1/2 hidden group-hover:flex items-center gap-0.5 bg-white/95 group-hover:bg-slate-100/95 backdrop-blur-xs pl-1.5 py-0.5 shadow-[-6px_0_10px_-2px_rgba(241,245,249,0.9)] z-20">
+                                <div className="absolute right-1 top-1/2 -translate-y-1/2 flex md:hidden md:group-hover:flex items-center gap-0.5 bg-white/95 group-hover:bg-slate-100/95 backdrop-blur-xs pl-1.5 py-0.5 shadow-[-6px_0_10px_-2px_rgba(241,245,249,0.9)] z-20">
                                 {onAddSubtask && subTab !== 'FINANCE' && (
                                   <button onClick={(e) => { e.stopPropagation(); onAddSubtask(plan, suggestedStt); }} className="p-0.5 rounded text-slate-400 hover:text-blue-600 hover:bg-slate-200 transition-colors inline-flex items-center flex-shrink-0" title="thêm hạng mục mới">
                                     <span className="material-symbols-outlined text-[13px]">add_circle</span>

@@ -1,3 +1,4 @@
+import { openExternalUrl } from '../../utils/nativeFileUtils';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useRealtimeStore, generateTaskDueNotifications } from '../../services/realtimeStore';
@@ -812,11 +813,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
         (window as any).electronAPI.installUpdate();
       } else if (isCapacitorNative) {
         const downloadUrl = `https://github.com/neitpm/Titsmart_task/releases/download/v${availableUpdateVersion}/TITSMART-v${availableUpdateVersion}.apk`;
-        try {
-          window.open(downloadUrl, '_system');
-        } catch (_) {
-          window.location.href = downloadUrl;
-        }
+        openExternalUrl(downloadUrl).catch(() => { window.location.href = downloadUrl; });
       } else {
         (async () => {
           try {
@@ -1710,7 +1707,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
                         <button
                           type="button"
                           onClick={(e) => handleDismissNotification(e, notification.id)}
-                          className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-all cursor-pointer"
+                          className="opacity-100 md:opacity-0 md:group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-all cursor-pointer"
                           title="Xóa thông báo này"
                         >
                           <span className="material-symbols-outlined text-[15px] block">close</span>
@@ -1924,7 +1921,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
                       <button
                         type="button"
                         onClick={(e) => handleDismissNotification(e, notification.id)}
-                        className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-all cursor-pointer"
+                        className="opacity-100 md:opacity-0 md:group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-all cursor-pointer"
                         title="Xóa thông báo này"
                       >
                         <span className="material-symbols-outlined text-[15px] block">close</span>

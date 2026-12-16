@@ -7,6 +7,7 @@ import { CustomSelect } from '../common/CustomSelect';
 import { useRealtimeStore } from '../../services/realtimeStore';
 import { pushToUsers } from '../../services/notificationDispatchService';
 import { Material, Project } from '../../types';
+import { saveBlobFile } from '../../utils/nativeFileUtils';
 
 export interface ExportSlipItem {
   id: string;
@@ -248,7 +249,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
       heightLeft -= pageHeight - margin * 2;
     }
 
-    pdf.save(`Phieu_xuat_kho_${slipNo || 'XK'}.pdf`);
+    await saveBlobFile(pdf.output('blob'), `Phieu_xuat_kho_${slipNo || 'XK'}.pdf`);
   };
 
   const handleExportExcel = async () => {
@@ -358,12 +359,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
 
     const buffer = await wb.xlsx.writeBuffer();
     const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `Phieu_xuat_kho_${slipNo || 'XK'}.xlsx`;
-    a.click();
-    URL.revokeObjectURL(url);
+    await saveBlobFile(blob, `Phieu_xuat_kho_${slipNo || 'XK'}.xlsx`);
   };
 
   const renderSerialInputs = (row: ExportSlipItem, listType: 'goods' | 'equipment') => {

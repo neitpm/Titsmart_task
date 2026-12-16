@@ -913,7 +913,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
                           e.stopPropagation();
                           openAddModal(cell.dateStr);
                         }}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity w-5 h-5 rounded bg-blue-100 hover:bg-primary text-primary hover:text-white flex items-center justify-center text-xs cursor-pointer shadow-2xs"
+                        className="opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity w-5 h-5 rounded bg-blue-100 hover:bg-primary text-primary hover:text-white flex items-center justify-center text-xs cursor-pointer shadow-2xs"
                         title={`Thêm công việc cho ngày ${cell.dateStr}`}
                       >
                         <span className="material-symbols-outlined text-[13px]">add</span>
