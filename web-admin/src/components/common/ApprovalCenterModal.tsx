@@ -1329,11 +1329,25 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                       onClick={() => {
                         setFundExportMenuOpen(false);
                         const el = document.getElementById('fund-request-print-sheet');
-                        const w = window.open('', '_blank', 'width=900,height=700');
-                        if (w && el) {
-                          w.document.write(`<html><head><title>Phiếu Yêu Cầu Cấp Quỹ - ${slipCode}</title><style>body{font-family:"Times New Roman",Times,serif;padding:24px;color:#0f172a}table{width:100%;border-collapse:collapse}th,td{border:1px solid #cbd5e1;padding:6px 10px;font-size:12px}th{background:#002060;color:#fff}</style></head><body>${el.innerHTML}</body></html>`);
-                          w.document.close();
-                          setTimeout(() => { w.focus(); w.print(); }, 250);
+                        if (!el) return;
+                        const iframe = document.createElement('iframe');
+                        iframe.style.position = 'fixed';
+                        iframe.style.right = '0';
+                        iframe.style.bottom = '0';
+                        iframe.style.width = '0';
+                        iframe.style.height = '0';
+                        iframe.style.border = '0';
+                        document.body.appendChild(iframe);
+                        const doc = iframe.contentWindow?.document;
+                        if (doc) {
+                          doc.open();
+                          doc.write(`<html><head><title>Phiếu Yêu Cầu Cấp Quỹ - ${slipCode}</title><style>body{font-family:"Times New Roman",Times,serif;padding:24px;color:#0f172a}table{width:100%;border-collapse:collapse}th,td{border:1px solid #cbd5e1;padding:6px 10px;font-size:12px}th{background:#002060;color:#fff}img{max-height:48px}</style></head><body>${el.innerHTML}</body></html>`);
+                          doc.close();
+                          setTimeout(() => {
+                            iframe.contentWindow?.focus();
+                            iframe.contentWindow?.print();
+                            setTimeout(() => document.body.removeChild(iframe), 1000);
+                          }, 250);
                         }
                       }}
                       className="w-full flex items-center gap-2 px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 cursor-pointer"
@@ -1362,7 +1376,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                         const a = document.createElement('a');
                         a.href = url;
                         a.download = `PhieuCapQuy_${slipCode}.csv`;
+                        document.body.appendChild(a);
                         a.click();
+                        document.body.removeChild(a);
                         URL.revokeObjectURL(url);
                       }}
                       className="w-full flex items-center gap-2 px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 cursor-pointer"
@@ -1830,8 +1846,8 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                   >
                     <td className="px-2.5 py-2 text-center text-slate-500 whitespace-nowrap">{idx + 1}</td>
                     <td className="px-2.5 py-2 font-bold text-slate-700 whitespace-nowrap">{item.categoryLabel}</td>
-                    <td className="px-2.5 py-2 text-slate-800 whitespace-nowrap" title={item.title}>{item.title}</td>
-                    <td className="px-2.5 py-2 text-slate-700 whitespace-nowrap" title={item.project}>{item.project}</td>
+                    <td className="px-2 py-2 text-slate-800 whitespace-nowrap max-w-[240px] truncate" title={item.title}>{item.title}</td>
+                    <td className="px-2 py-2 text-slate-700 whitespace-nowrap max-w-[180px] truncate" title={item.project}>{item.project}</td>
                     <td className="px-2.5 py-2 text-slate-700 font-medium whitespace-nowrap">{item.requester}</td>
                     <td className="px-2.5 py-2 text-center text-slate-500 whitespace-nowrap">
                       {item.createdAt ? new Date(item.createdAt).toLocaleDateString('vi-VN') : '-'}

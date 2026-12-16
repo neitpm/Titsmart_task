@@ -4105,8 +4105,8 @@ export const api = {
           id,
           icon: 'FUND_REQUEST',
           action: JSON.stringify(payloadObj),
-          user_name: input.creatorName,
-          project_name: input.projectName || input.projectCode,
+          user: input.creatorName,
+          project: input.projectName || input.projectCode,
           timestamp: nowIso,
         });
         if (insErr) {

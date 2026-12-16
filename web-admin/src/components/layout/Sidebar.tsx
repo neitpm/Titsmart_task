@@ -239,17 +239,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
 
       const inventorySubItems = [
         {
-          label: 'Tồn kho',
-          path: `/projects/${currentProject.id}/inventory?tab=overview`,
-          icon: 'inventory_2',
-          isActive: (pathname: string, search: string) => {
-            if (!pathname.includes('/inventory')) return false;
-            const sp = new URLSearchParams(search);
-            const tab = sp.get('tab');
-            return !tab || tab === 'overview' || tab === 'inventory';
-          }
-        },
-        {
           label: 'Nhập / Xuất kho',
           path: `/projects/${currentProject.id}/inventory?tab=transactions`,
           icon: 'swap_horiz',
@@ -478,15 +467,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
     ];
 
     const materialSubItems = [
-      {
-        label: 'Tồn kho',
-        path: '/materials?tab=stock',
-        icon: 'inventory_2',
-        isActive: (pathname: string, search: string) => {
-          const sp = new URLSearchParams(search);
-          return pathname === '/materials' && (sp.get('tab') === 'stock' || sp.get('tab') === 'inventory');
-        }
-      },
       {
         label: 'Nhập / Xuất kho',
         path: '/materials?tab=transactions',

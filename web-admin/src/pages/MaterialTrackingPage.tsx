@@ -404,8 +404,9 @@ export const MaterialTrackingPage: React.FC = () => {
     }
   }, [searchParams, setSearchParams]);
 
-  const getInitialTab = (): 'OVERVIEW' | 'STOCK' | 'IMPORT' | 'EXPORT' | 'ASSETS' => {
+  const getInitialTab = (): 'OVERVIEW' | 'STOCK' | 'TRANSACTIONS' | 'IMPORT' | 'EXPORT' | 'ASSETS' => {
     const t = searchParams.get('tab')?.toUpperCase();
+    if (t === 'TRANSACTIONS' || t === 'NHAP_XUAT') return 'TRANSACTIONS';
     if (t === 'IMPORT' || t === 'NHAP_KHO' || t === 'NHAP') return 'IMPORT';
     if (t === 'EXPORT' || t === 'XUAT_KHO' || t === 'XUAT') return 'EXPORT';
     if (t === 'STOCK' || t === 'INVENTORY' || t === 'TON_KHO') return 'STOCK';
@@ -413,7 +414,7 @@ export const MaterialTrackingPage: React.FC = () => {
     return 'OVERVIEW';
   };
 
-  const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'STOCK' | 'IMPORT' | 'EXPORT' | 'ASSETS'>(getInitialTab);
+  const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'STOCK' | 'TRANSACTIONS' | 'IMPORT' | 'EXPORT' | 'ASSETS'>(getInitialTab);
 
   // Column widths for Inventory Stock Table
   const defaultStockColWidths = useMemo(() => ({
@@ -441,7 +442,9 @@ export const MaterialTrackingPage: React.FC = () => {
 
   useEffect(() => {
     const t = searchParams.get('tab')?.toUpperCase();
-    if (t === 'IMPORT' || t === 'NHAP_KHO' || t === 'NHAP') {
+    if (t === 'TRANSACTIONS' || t === 'NHAP_XUAT') {
+      if (activeTab !== 'TRANSACTIONS') setActiveTab('TRANSACTIONS');
+    } else if (t === 'IMPORT' || t === 'NHAP_KHO' || t === 'NHAP') {
       if (activeTab !== 'IMPORT') setActiveTab('IMPORT');
     } else if (t === 'EXPORT' || t === 'XUAT_KHO' || t === 'XUAT') {
       if (activeTab !== 'EXPORT') setActiveTab('EXPORT');
@@ -1754,6 +1757,31 @@ export const MaterialTrackingPage: React.FC = () => {
                 ['overview', 'stock'].includes(String(activeTab).toLowerCase()) ? 'mr-12' : ''
               }`}
             />
+            {String(activeTab).toLowerCase() === 'transactions' && (
+              <div className="mr-14 shrink-0">
+                <CustomSelect
+                  value=""
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    if (v === 'import') {
+                      setTransactionType('IMPORT');
+                      setIsTransactionModalOpen(true);
+                    }
+                    if (v === 'export') {
+                      setTransactionType('EXPORT');
+                      setIsTransactionModalOpen(true);
+                    }
+                    if (v === 'list') setIsExportSlipListOpen(true);
+                  }}
+                  className="h-8 px-3 rounded-lg bg-[#002060] text-white text-xs font-semibold border border-[#002060] cursor-pointer"
+                >
+                  <option value="" hidden className="hidden">Thao tác</option>
+                  <option value="import" className="font-bold text-emerald-700">Nhập kho</option>
+                  <option value="export" className="font-bold text-[#002060]">Xuất kho</option>
+                  <option value="list" className="font-bold text-slate-800">Danh sách phiếu xuất</option>
+                </CustomSelect>
+              </div>
+            )}
             {String(activeTab).toLowerCase() === 'import' && (
               <button
                 type="button"
@@ -2658,6 +2686,11 @@ export const MaterialTrackingPage: React.FC = () => {
                   String(tx.receiverName || '').toLowerCase().includes(q);
                 if (!hit) return false;
               }
+              if (filterDateFrom || filterDateTo) {
+                const txDate = String(tx.date || tx.createdAt || '').slice(0, 10);
+                if (filterDateFrom && txDate < filterDateFrom) return false;
+                if (filterDateTo && txDate > filterDateTo) return false;
+              }
               return true;
             })
             .sort((a: any, b: any) => String(a.date || a.createdAt || '').localeCompare(String(b.date || b.createdAt || '')));
@@ -2674,36 +2707,8 @@ export const MaterialTrackingPage: React.FC = () => {
 
           return (
             <PullToRefresh onRefresh={async () => { await fetchMaterials(projectId); }} className="w-full overflow-auto table-scrollbar custom-scrollbar flex-1 pb-16 md:pb-0">
-              <div className="px-3 py-2 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-20">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
-                  <span>Tổng giao dịch: <strong className="text-slate-900 tabular-nums">{withBalance.length}</strong></span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setIsImportModalOpen(true)}
-                    className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
-                  >
-                    + Nhập kho
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsExportSlipModalOpen(true)}
-                    className="px-2.5 py-1.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-semibold cursor-pointer"
-                  >
-                    Xuất kho
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsExportSlipListOpen(true)}
-                    className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
-                  >
-                    Danh sách phiếu xuất
-                  </button>
-                </div>
-              </div>
               <table className="w-full text-left border-collapse min-w-[1000px]">
-                <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
+                <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase sticky top-0 z-10">
                   <tr>
                     <th className="p-2.5 whitespace-nowrap">Ngày GD</th>
                     <th className="p-2.5 whitespace-nowrap">Loại</th>
@@ -2712,7 +2717,9 @@ export const MaterialTrackingPage: React.FC = () => {
                     <th className="p-2.5 whitespace-nowrap">ĐVT</th>
                     <th className="p-2.5 text-right whitespace-nowrap">Số lượng</th>
                     <th className="p-2.5 text-right whitespace-nowrap">Còn lại</th>
-                    <th className="p-2.5 whitespace-nowrap">Dự án / Nguồn</th>
+                    <th className="p-2.5 text-right whitespace-nowrap">Đơn giá (đ)</th>
+                    <th className="p-2.5 text-right whitespace-nowrap">Thành tiền (đ)</th>
+                    <th className="p-2.5 whitespace-nowrap">Dự án</th>
                     <th className="p-2.5 whitespace-nowrap">Người nhận</th>
                     <th className="p-2.5 whitespace-nowrap">Ghi chú</th>
                   </tr>
@@ -2729,7 +2736,9 @@ export const MaterialTrackingPage: React.FC = () => {
                       const isImp = tx.type === 'IMPORT';
                       return (
                         <tr key={tx.id || idx} className="hover:bg-slate-50">
-                          <td className="p-2.5 text-slate-600 tabular-nums whitespace-nowrap">{tx.date || '-'}</td>
+                          <td className="p-2.5 text-slate-600 tabular-nums whitespace-nowrap">
+                            {tx.date ? (Number.isNaN(new Date(tx.date).getTime()) ? tx.date : new Date(tx.date).toLocaleDateString('vi-VN')) : '-'}
+                          </td>
                           <td className="p-2.5 whitespace-nowrap">
                             <span className={`px-2 py-0.5 rounded border text-[10px] font-bold ${isImp ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'}`}>
                               {isImp ? 'Nhập kho' : 'Xuất kho'}
@@ -2743,6 +2752,12 @@ export const MaterialTrackingPage: React.FC = () => {
                           </td>
                           <td className="p-2.5 text-right font-bold text-slate-900 tabular-nums whitespace-nowrap">
                             {tx._balanceAfter}
+                          </td>
+                          <td className="p-2.5 text-right text-slate-600 tabular-nums whitespace-nowrap">
+                            {Number(tx.unitPrice || 0) > 0 ? Number(tx.unitPrice).toLocaleString('vi-VN') : '-'}
+                          </td>
+                          <td className={`p-2.5 text-right font-semibold tabular-nums whitespace-nowrap ${isImp ? 'text-emerald-700' : 'text-amber-700'}`}>
+                            {Number(tx.totalAmount || (Number(tx.unitPrice || 0) * Number(tx.quantity || 0)) || 0).toLocaleString('vi-VN')}
                           </td>
                           <td className="p-2.5 text-slate-600">{tx.sourceOrProject || '-'}</td>
                           <td className="p-2.5 text-slate-600 whitespace-nowrap">{tx.receiverName || '-'}</td>
