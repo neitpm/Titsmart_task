@@ -1,3 +1,4 @@
+import { openLinkNativeAware } from '../../utils/nativeFileUtils';
 import React, { useState, useEffect, useRef } from 'react';
 import { Task } from '../../types';
 import { TaskDiscussionItem, parseTaskDiscussions, appendTaskDiscussion } from '../../utils/taskDiscussion';
@@ -442,6 +443,7 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
                               download={msg.fileName || 'file_dinh_kem'}
                               target="_blank"
                               rel="noreferrer"
+                              onClick={openLinkNativeAware}
                               className={`flex items-center gap-2 p-2 rounded-lg border transition-all ${isMsgFromMe ? 'bg-blue-800/80 hover:bg-blue-800 border-blue-700 text-white' : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-800'}`}
                             >
                               <span className="material-symbols-outlined text-[22px] text-amber-500 shrink-0">

@@ -1,6 +1,7 @@
 import ExcelJS from 'exceljs';
 import { Engineer, LeaveRequest, AttendanceAdjustmentRequest } from '../types';
 import { calculateYearLeaveAccrual } from './leaveAccrualRules';
+import { saveBlobFile } from './nativeFileUtils';
 
 export interface AttendanceMonthlyExportOptions {
   month: number; // 1 - 12
@@ -501,12 +502,5 @@ export async function exportMonthlyAttendanceTitsmart({
   // 7. XUẤT FILE CHO TRÌNH DUYỆT TẢI VỀ
   const buffer = await workbook.xlsx.writeBuffer();
   const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-  const url = window.URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = `BANG_CHAM_CONG_T${month}_${year}_TITSMART.xlsx`;
-  document.body.appendChild(anchor);
-  anchor.click();
-  document.body.removeChild(anchor);
-  window.URL.revokeObjectURL(url);
+  await saveBlobFile(blob, `BANG_CHAM_CONG_T${month}_${year}_TITSMART.xlsx`);
 }

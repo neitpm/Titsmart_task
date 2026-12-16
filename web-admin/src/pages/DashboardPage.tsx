@@ -79,7 +79,7 @@ export const DashboardPage: React.FC = () => {
   const [selectedProjects, setSelectedProjects] = useState<string[]>([]);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [projectSearchQuery, setProjectSearchQuery] = useState('');
-  const [mobileKpiTab, setMobileKpiTab] = useState<'tasks' | 'finance' | 'attendance' | 'documents'>('tasks');
+  const [mobileKpiTab, setMobileKpiTab] = useState<'overview' | 'tasks' | 'finance' | 'attendance' | 'documents'>('overview');
   const [attendanceTodayLogs, setAttendanceTodayLogs] = useState<any[]>([]);
   const filterRef = React.useRef<HTMLDivElement>(null);
 
@@ -951,6 +951,7 @@ export const DashboardPage: React.FC = () => {
             {/* Category Switcher Tabs */}
             <div className="flex items-center gap-1 overflow-x-auto custom-scrollbar px-3 py-1.5 bg-slate-100/80 border-b border-[#E2E8F0]">
               {[
+                { key: 'overview', label: 'Tổng quan', icon: 'analytics' },
                 { key: 'tasks', label: 'Công việc', icon: 'fact_check' },
                 { key: 'finance', label: 'Chi phí & Quỹ', icon: 'account_balance_wallet' },
                 { key: 'attendance', label: 'Công & Lương', icon: 'fingerprint' },
@@ -974,6 +975,50 @@ export const DashboardPage: React.FC = () => {
 
             {/* 2x2 Dynamic Grid Card */}
             <div className="grid grid-cols-2">
+              {mobileKpiTab === 'overview' && (
+                <>
+                  <div onClick={() => navigate('/projects')} className="min-h-[84px] p-3 border-r border-b border-[#E2E8F0] border-l-2 border-l-[#2563EB] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
+                    <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider truncate">Tổng dự án</div>
+                    <div className="text-2xl font-bold font-mono text-[#1E293B] leading-none">{topMetrics.totalProjects}</div>
+                    <div className="text-[10px] font-semibold text-slate-500 truncate"><span className="text-slate-800 font-bold">{topMetrics.activeProjects}</span> đang làm • <span className="text-emerald-700 font-bold">{topMetrics.completedProjects}</span> hoàn thành</div>
+                  </div>
+                  <div onClick={() => navigate('/projects')} className="min-h-[84px] p-3 border-b border-[#E2E8F0] border-l-2 border-l-[#6366F1] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
+                    <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider truncate">Tổng doanh thu</div>
+                    <div className="text-base font-bold font-mono text-[#1E293B] leading-none truncate">{formatCurrency(financialOverview.totalApprovedRev)}</div>
+                    <div className="text-[10px] font-semibold text-slate-500 truncate">Nghiệm thu: <span className="text-blue-700 font-bold">{formatCurrency(financialOverview.totalAcceptedRev)}</span></div>
+                  </div>
+                  <div onClick={() => navigate('/projects')} className="min-h-[84px] p-3 border-r border-b border-[#E2E8F0] border-l-2 border-l-[#10B981] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
+                    <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider truncate">Lợi nhuận tạm tính</div>
+                    <div className={`text-base font-bold font-mono leading-none truncate ${financialOverview.totalEstimatedProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>{formatCurrency(financialOverview.totalEstimatedProfit)}</div>
+                    <div className="text-[10px] font-semibold text-slate-500 truncate">Biên lãi: <span className="font-bold text-slate-800">{financialOverview.profitMargin}%</span> | Phải thu: {formatCurrency(financialOverview.totalReceivables)}</div>
+                  </div>
+                  <div onClick={() => navigate('/cost-plan?tab=EXPENSE')} className="min-h-[84px] p-3 border-b border-[#E2E8F0] border-l-2 border-l-[#F59E0B] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
+                    <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider truncate">Đã chi / Tồn quỹ</div>
+                    <div className="text-base font-bold font-mono text-[#1E293B] leading-none truncate">{formatCurrency(topMetrics.totalExpenseSpent)}</div>
+                    <div className="text-[10px] font-semibold text-slate-500 truncate">Tồn: <span className={`font-bold ${topMetrics.totalExpenseBalance >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>{formatCurrency(topMetrics.totalExpenseBalance)}</span></div>
+                  </div>
+                  <div onClick={() => navigate('/attendance')} className="min-h-[84px] p-3 border-r border-b border-[#E2E8F0] border-l-2 border-l-[#0EA5E9] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
+                    <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider truncate">Chấm công hôm nay</div>
+                    <div className="text-2xl font-bold font-mono text-[#1E293B] leading-none">{topMetrics.attendanceTodayCount} <span className="text-xs font-semibold text-slate-500">/ {topMetrics.activeEngineers}</span></div>
+                    <div className="text-[10px] font-semibold text-slate-500 truncate"><span className="text-slate-800 font-bold">{topMetrics.activeEngineers > 0 ? Math.round((topMetrics.attendanceTodayCount / topMetrics.activeEngineers) * 100) : 0}%</span> nhân sự đã điểm danh</div>
+                  </div>
+                  <div onClick={() => navigate('/document-tracking')} className="min-h-[84px] p-3 border-b border-[#E2E8F0] border-l-2 border-l-[#F43F5E] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
+                    <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider truncate">Hồ sơ pháp lý</div>
+                    <div className="text-2xl font-bold font-mono text-[#1E293B] leading-none">{topMetrics.totalDocs}</div>
+                    <div className="text-[10px] font-semibold text-slate-500 truncate"><span className="text-emerald-700 font-bold">{topMetrics.completedDocs}</span> đã hoàn thành/gửi</div>
+                  </div>
+                  <div onClick={() => navigate('/materials')} className="min-h-[84px] p-3 border-r border-[#E2E8F0] border-l-2 border-l-[#8B5CF6] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
+                    <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider truncate">Kho & Vật tư</div>
+                    <div className="text-2xl font-bold font-mono text-[#1E293B] leading-none">{materials.length}</div>
+                    <div className="text-[10px] font-semibold text-slate-500 truncate"><span className="text-slate-800 font-bold">{purchasingPlans.length}</span> đơn thu mua</div>
+                  </div>
+                  <div onClick={() => navigate('/personnel')} className="min-h-[84px] p-3 border-l-2 border-l-[#14B8A6] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
+                    <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider truncate">Nhân sự</div>
+                    <div className="text-2xl font-bold font-mono text-[#1E293B] leading-none">{engineers.length}</div>
+                    <div className="text-[10px] font-semibold text-slate-500 truncate"><span className="text-slate-800 font-bold">{topMetrics.activeEngineers}</span> đang hoạt động</div>
+                  </div>
+                </>
+              )}
               {mobileKpiTab === 'tasks' && (
                 <>
                   <div onClick={() => navigate('/my-tasks')} className="h-[74px] p-3 border-r border-b border-[#E2E8F0] border-l-2 border-l-[#2563EB] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">

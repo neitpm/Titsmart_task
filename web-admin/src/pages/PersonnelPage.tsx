@@ -1,3 +1,4 @@
+import { printCurrentView } from '../utils/nativeFileUtils';
 import { Permission, Engineer } from '../types';
 import { getDefaultPermissions, hasPermission, isDirector } from '../services/authStore';
 import React, { useMemo, useState, useRef, useEffect } from 'react';
@@ -1017,7 +1018,7 @@ export const PersonnelPage: React.FC = () => {
               <ImportExportDropdown
                 onExportExcel={handleExportExcel}
                 onExportCsv={handleExportExcel}
-                onExportPdf={() => window.print()}
+                onExportPdf={() => printCurrentView()}
                 onExportWord={handleExportExcel}
               />
             </div>
@@ -1150,7 +1151,7 @@ export const PersonnelPage: React.FC = () => {
             <ImportExportDropdown
               onExportExcel={handleExportExcel}
               onExportCsv={handleExportExcel}
-              onExportPdf={() => window.print()}
+              onExportPdf={() => printCurrentView()}
               onExportWord={handleExportExcel}
             />
 

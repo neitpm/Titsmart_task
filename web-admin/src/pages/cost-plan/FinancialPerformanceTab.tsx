@@ -1,3 +1,4 @@
+import { printCurrentView } from '../../utils/nativeFileUtils';
 import React, { useMemo, useState } from 'react';
 import { useRealtimeStore } from '../../services/realtimeStore';
 import { calculateProjectFinancialPerformance, formatMoney } from '../../utils/financialPerformanceUtils';
@@ -91,7 +92,7 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
           <span className="text-xs font-bold text-slate-900 uppercase">Hiệu quả tài chính P&L</span>
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={() => printCurrentView()}
             className="flex items-center gap-1 px-3 py-1.5 bg-primary text-white rounded-lg text-xs font-bold shadow-2xs active:scale-95 transition-all cursor-pointer"
           >
             <span className="material-symbols-outlined text-sm">download</span>

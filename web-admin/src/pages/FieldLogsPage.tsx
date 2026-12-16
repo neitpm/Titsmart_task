@@ -1,3 +1,4 @@
+import { printCurrentView } from '../utils/nativeFileUtils';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import * as XLSX from 'xlsx';
@@ -524,7 +525,7 @@ export const FieldLogsPage: React.FC = () => {
           <ImportExportDropdown
             onExportExcel={handleExportExcel}
             onExportCsv={handleExportExcel}
-            onExportPdf={() => window.print()}
+            onExportPdf={() => printCurrentView()}
             onExportWord={handleExportExcel}
           />
         </div>
@@ -555,7 +556,7 @@ export const FieldLogsPage: React.FC = () => {
                       <ImportExportDropdown
                         onExportExcel={handleExportExcel}
                         onExportCsv={handleExportExcel}
-                        onExportPdf={() => window.print()}
+                        onExportPdf={() => printCurrentView()}
                         onExportWord={handleExportExcel}
                         buttonLabel=""
                         buttonClassName="!h-8 !px-2"

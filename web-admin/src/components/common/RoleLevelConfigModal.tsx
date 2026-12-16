@@ -257,7 +257,7 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
                           e.stopPropagation();
                           handleDelete(lvl);
                         }}
-                        className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-red-600 rounded transition-opacity"
+                        className="opacity-100 md:opacity-0 md:group-hover:opacity-100 p-1 text-slate-400 hover:text-red-600 rounded transition-opacity"
                         title="Xóa cấp này"
                       >
                         <span className="material-symbols-outlined text-sm">delete</span>

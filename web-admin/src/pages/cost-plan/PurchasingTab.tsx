@@ -1,3 +1,4 @@
+import { doubleTapTouch } from '../../utils/touchUtils';
 import React, { useMemo } from 'react';
 import { ProjectPurchasing, getStatusColorStyle, PURCHASE_STATUS_OPTIONS } from '../../types';
 import { CustomSelect } from '@/components/common/CustomSelect';
@@ -718,7 +719,7 @@ export const PurchasingTab: React.FC<PurchasingTabProps> = ({
                 const rowClass = `group transition-colors border-b border-slate-50 ${rowBg} hover:bg-slate-100`;
 
                 return (
-                <tr key={pur.id} onDoubleClick={() => onEdit(pur, subTab)} className={rowClass}>
+                <tr key={pur.id} onDoubleClick={() => onEdit(pur, subTab)} onTouchEnd={doubleTapTouch(() => onEdit(pur, subTab))} className={rowClass}>
                   {/* STT */}
                   <td style={{ width: "var(--stt-width)", minWidth: "var(--stt-width)", maxWidth: "var(--stt-width)" }} className={`sticky left-0 z-10 ${stickyBg} group-hover:bg-slate-100 border-r border-slate-200 px-1 py-1 text-center font-mono whitespace-nowrap overflow-hidden text-ellipsis leading-tight ${sttStyle}`}>
                     {editingCell?.id === pur.id && editingCell?.field === 'stt' ? (

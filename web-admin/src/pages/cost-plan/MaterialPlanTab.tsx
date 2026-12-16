@@ -1,3 +1,4 @@
+import { doubleTapTouch } from '../../utils/touchUtils';
 import React, { useMemo, useState } from 'react';
 import { ProjectMaterialPlan, getStatusColorStyle, PURCHASE_STATUS_OPTIONS, CONSTRUCTION_STATUS_OPTIONS } from '../../types';
 import { CustomSelect } from '@/components/common/CustomSelect';
@@ -801,7 +802,7 @@ export const MaterialPlanTab: React.FC<MaterialPlanTabProps> = ({
               const paddingLeft = `${depth * 0.6}rem`;
 
               return (
-                <tr key={plan.id} onDoubleClick={() => onEdit(plan)} className={rowClass}>
+                <tr key={plan.id} onDoubleClick={() => onEdit(plan)} onTouchEnd={doubleTapTouch(() => onEdit(plan))} className={rowClass}>
                   {/* STT */}
                   <td style={{ width: "var(--stt-width)", minWidth: "var(--stt-width)", maxWidth: "var(--stt-width)" }} className={`sticky left-0 z-10 ${stickyBg} group-hover:bg-slate-100 border-r border-slate-200 p-0 align-top text-center font-mono whitespace-nowrap overflow-hidden text-ellipsis ${sttStyle}`}>
                     {editingCell?.id === plan.id && editingCell?.field === 'stt' ? (
@@ -841,7 +842,7 @@ export const MaterialPlanTab: React.FC<MaterialPlanTabProps> = ({
                           {plan.jobContent}
                         </span>
                         
-                        <div className="absolute right-1 top-1/2 -translate-y-1/2 hidden group-hover:flex items-center bg-white/95 group-hover:bg-slate-100/95 backdrop-blur-xs pl-1.5 py-0.5 shadow-[-6px_0_10px_-2px_rgba(241,245,249,0.9)] z-20 transition-opacity">
+                        <div className="absolute right-1 top-1/2 -translate-y-1/2 flex md:hidden md:group-hover:flex items-center bg-white/95 group-hover:bg-slate-100/95 backdrop-blur-xs pl-1.5 py-0.5 shadow-[-6px_0_10px_-2px_rgba(241,245,249,0.9)] z-20 transition-opacity">
                         {onAddSubtask && (
                           <button onClick={(e) => { e.stopPropagation(); onAddSubtask(plan, suggestedStt); }} className="ml-1 p-0.5 rounded text-slate-400 hover:text-blue-600 hover:bg-slate-200 transition-colors inline-flex items-center flex-shrink-0" title="thêm hạng mục mới">
                             <span className="material-symbols-outlined text-[13px]">add_circle</span>
