@@ -2965,7 +2965,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                     </div>
                     <button
                       type="button"
-                      onClick={() => setIsFundRequestModalOpen(true)}
+                      onClick={() => setFundRequestOpen(true)}
                       className="px-2.5 py-1 rounded bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
                     >
                       <span className="material-symbols-outlined text-[14px]">add</span>
@@ -3412,7 +3412,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                 onTransferFund={handleExpenseTransferFund}
                 onAllocateFund={handleExpenseAllocateFund}
                 fundRequests={fundRequests}
-                onOpenFundRequestModal={() => setIsFundRequestModalOpen(true)}
+                onOpenFundRequestModal={() => setFundRequestOpen(true)}
                 viewMode={expenseViewMode}
                 onViewModeChange={setExpenseViewMode}
                 onReviewFundRequest={(fr) => {

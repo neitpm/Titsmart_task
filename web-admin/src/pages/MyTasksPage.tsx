@@ -826,7 +826,7 @@ export const MyTasksPage: React.FC = () => {
                                     {isAssignee && isDoing && (
                                       <button
                                         type="button"
-                                        onClick={() => handleOpenReportModal(t)}
+                                        onClick={() => handleReportDone(t)}
                                         className="px-2 py-1 rounded bg-[#002060] hover:bg-blue-900 text-white text-[11px] font-bold cursor-pointer"
                                       >
                                         Báo cáo
