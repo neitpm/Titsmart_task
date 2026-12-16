@@ -3,12 +3,30 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { CustomSelect } from '../components/common/CustomSelect';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { useRealtimeStore, calculateTaskProgressFromStatuses } from '../services/realtimeStore';
-import { useAuthStore } from '../services/authStore';
+import { useAuthStore, hasPermission, isSystemAdmin, isDirector } from '../services/authStore';
 import { Task } from '../types';
 import { TaskDiscussionModal } from '../components/tasks/TaskDiscussionModal';
 import { Toast } from '../components/common/Toast';
 import { appendTaskDiscussion, getLatestDiscussion } from '../utils/taskDiscussion';
 import { isUserTaskAssignee, isUserTaskAssigner, isUserTaskFollower, getTaskFollowerNames, isTaskReadyForAssignment, getTaskDiscussionSenderRole, canUserApproveTask } from '../utils/taskPermission';
+
+type StatusKey = 'all' | 'pending' | 'in_progress' | 'review' | 'completed' | 'overdue';
+type GroupSortMode = 'status' | 'due' | 'name';
+
+const STATUS_CHIPS: { key: StatusKey; label: string; idle: string; active: string }[] = [
+  { key: 'all', label: 'Tất cả', idle: 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50', active: 'bg-[#002060] border-[#002060] text-white' },
+  { key: 'overdue', label: 'Trễ hạn', idle: 'bg-rose-50 border-rose-200 text-rose-700', active: 'bg-rose-600 border-rose-600 text-white' },
+  { key: 'pending', label: 'Chờ nhận', idle: 'bg-slate-100 border-slate-200 text-slate-700', active: 'bg-slate-700 border-slate-700 text-white' },
+  { key: 'in_progress', label: 'Đang làm', idle: 'bg-amber-50 border-amber-200 text-amber-700', active: 'bg-amber-500 border-amber-500 text-white' },
+  { key: 'review', label: 'Chờ nghiệm thu', idle: 'bg-indigo-50 border-indigo-200 text-indigo-700', active: 'bg-indigo-600 border-indigo-600 text-white' },
+  { key: 'completed', label: 'Hoàn thành', idle: 'bg-emerald-50 border-emerald-200 text-emerald-700', active: 'bg-emerald-600 border-emerald-600 text-white' },
+];
+
+const SORT_OPTIONS: { key: GroupSortMode; label: string }[] = [
+  { key: 'status', label: 'Trạng thái' },
+  { key: 'due', label: 'Hạn chót' },
+  { key: 'name', label: 'Tên A–Z' },
+];
 
 export const MyTasksPage: React.FC = () => {
   const navigate = useNavigate();
@@ -18,7 +36,7 @@ export const MyTasksPage: React.FC = () => {
   const updateTask = useRealtimeStore(state => state.updateTask);
   const materialPlans = useRealtimeStore(state => state.materialPlans);
   const user = useAuthStore(state => state.user);
-  const isAdmin = user?.role === 'ADMIN' || user?.role === 'DIRECTOR' || user?.role === 'DEPUTY_DIRECTOR';
+  const canCreateTask = isDirector(user) || isSystemAdmin(user) || user?.role === 'pm' || hasPermission(user, 'ASSIGN_TASKS');
   const [searchParams] = useSearchParams();
 
   const [toastState, setToastState] = useState({ show: false, message: '', type: 'success' as 'success' | 'info' | 'warning' });
@@ -38,8 +56,10 @@ export const MyTasksPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'in_progress' | 'review' | 'completed' | 'overdue'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [filterProjectCode, setFilterProjectCode] = useState('all');
-  const [isMobileFilterSheetOpen, setIsMobileFilterSheetOpen] = useState(false);
-  const [showDesktopFilterPopover, setShowDesktopFilterPopover] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
+  const [groupSort, setGroupSort] = useState<Record<string, GroupSortMode>>({});
+  const [sortPanelOpen, setSortPanelOpen] = useState<string | null>(null);
 
   const [highlightTaskId, setHighlightTaskId] = useState<string | null>(null);
   const [highlightKeyword, setHighlightKeyword] = useState<string | null>(null);
@@ -282,11 +302,8 @@ export const MyTasksPage: React.FC = () => {
   }, [displayedTasks, projects, category]);
 
   const [collapsedProjects, setCollapsedProjects] = useState<Record<string, boolean>>({});
-  const toggleProjectCollapse = (pCode: string) => {
-    setCollapsedProjects(prev => ({
-      ...prev,
-      [pCode]: !prev[pCode]
-    }));
+  const toggleProjectCollapse = (pCode: string, currentlyCollapsed: boolean) => {
+    setCollapsedProjects(prev => ({ ...prev, [pCode]: !currentlyCollapsed }));
   };
 
   useEffect(() => {
@@ -526,179 +543,574 @@ export const MyTasksPage: React.FC = () => {
     }
   };
 
-  return (
-    <div className="flex flex-col h-full bg-slate-50 w-full overflow-hidden">
-      {/* Top Header Bar */}
-      <div className="border-b border-slate-200 bg-white shadow-xs px-3 md:pr-20 py-2.5 md:py-0 md:h-12 flex flex-col md:flex-row justify-between items-start md:items-center gap-2.5 md:gap-2 relative z-50 shrink-0 no-drag-region electron-no-drag" style={{ WebkitAppRegion: 'no-drag' } as any}>
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2 md:gap-4 w-full md:w-auto min-w-0">
-          <div className="flex items-center gap-1.5 shrink-0 h-7 sm:h-8 md:h-auto pr-12 md:pr-0">
-            <MobileMenuTrigger />
-            <span className="page-title text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0">
-              Công việc
-            </span>
-            <span className="material-symbols-outlined text-slate-400 text-[13px] shrink-0 select-none">
-              arrow_forward_ios
-            </span>
-            <h1 className="text-sm md:text-base font-bold text-slate-700 shrink-0">
-              {assignmentScope === 'following' 
-                ? 'Công việc liên quan' 
-                : (category === 'direct' ? 'Phát sinh' : 'Việc của tôi')}
-            </h1>
-          </div>
+  // ───── Helpers hiển thị ─────
+  const pageTitle = assignmentScope === 'following'
+    ? 'Công việc liên quan'
+    : (category === 'direct' ? 'Phát sinh' : 'Việc của tôi');
+
+  const chipCounts: Record<StatusKey, number> = {
+    all: stats.all,
+    overdue: stats.overdue,
+    pending: stats.pending,
+    in_progress: stats.inProgress,
+    review: stats.review,
+    completed: stats.completed,
+  };
+
+  const detailTask = detailTaskId ? (tasks.find(t => t.id === detailTaskId) || null) : null;
+
+  const isTaskOverdue = (t: Task) =>
+    t.status !== 'Hoàn thành' && !!t.dueDate && new Date(t.dueDate) < new Date();
+
+  const getStatusMeta = (t: Task, overdue: boolean): { label: string; cls: string } => {
+    if (overdue) return { label: 'Trễ hạn', cls: 'bg-rose-50 text-rose-700 ring-rose-200' };
+    if (t.status === 'Hoàn thành') return { label: 'Hoàn thành', cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200' };
+    if (t.status === 'Chờ nghiệm thu') return { label: 'Chờ nghiệm thu', cls: 'bg-indigo-50 text-indigo-700 ring-indigo-200' };
+    if (t.status === 'Có thắc mắc') return { label: 'Có thắc mắc', cls: 'bg-orange-50 text-orange-700 ring-orange-200' };
+    if (t.status === 'Đang làm') return { label: 'Đang làm', cls: 'bg-amber-50 text-amber-700 ring-amber-200' };
+    if (!t.status || t.status === 'Chưa làm' || t.status === 'Chờ nhận việc') {
+      return { label: 'Chờ nhận việc', cls: 'bg-slate-100 text-slate-600 ring-slate-200' };
+    }
+    return { label: t.status, cls: 'bg-slate-100 text-slate-600 ring-slate-200' };
+  };
+
+  const assignerNameOf = (t: Task) => (t.assignerName ? String(t.assignerName).split('|')[0] : 'Quản lý');
+  const assigneeNameOf = (t: Task) => (t.assignedEngineerName ? String(t.assignedEngineerName).split('|')[0] : 'Chưa nhận');
+
+  const dueTimeOf = (t: Task) => {
+    const ms = t.dueDate ? new Date(t.dueDate).getTime() : NaN;
+    return Number.isNaN(ms) ? Number.MAX_SAFE_INTEGER : ms;
+  };
+
+  // Sắp xếp trong từng nhóm dự án; công việc đang highlight luôn đứng đầu
+  const sortGroupTasks = (list: Task[], mode: GroupSortMode): Task[] => {
+    if (mode === 'status') return list;
+    const sorted = [...list].sort((a, b) =>
+      mode === 'due'
+        ? dueTimeOf(a) - dueTimeOf(b)
+        : (a.name || '').localeCompare(b.name || '', 'vi')
+    );
+    const hi = highlightTaskId ? sorted.findIndex(t => t.id === highlightTaskId) : -1;
+    if (hi > 0) {
+      const [hit] = sorted.splice(hi, 1);
+      sorted.unshift(hit);
+    }
+    return sorted;
+  };
+
+  const renderSearchInput = (heightCls: string, autoFocus = false) => (
+    <div className="relative w-full">
+      <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[18px] pointer-events-none">
+        search
+      </span>
+      <input
+        type="text"
+        autoFocus={autoFocus}
+        placeholder="Tìm công việc, người giao..."
+        value={searchQuery}
+        onChange={(e) => setSearchQuery(e.target.value)}
+        className={`w-full pl-8 pr-8 ${heightCls} bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-200 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#002060] focus:border-[#002060] transition-all font-medium`}
+      />
+      {searchQuery && (
+        <button
+          type="button"
+          onClick={() => setSearchQuery('')}
+          className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+          aria-label="Xóa tìm kiếm"
+        >
+          <span className="material-symbols-outlined text-[16px]">close</span>
+        </button>
+      )}
+    </div>
+  );
+
+  // Thẻ công việc trên mobile (chạm để mở chi tiết)
+  const renderMobileCard = (t: Task) => {
+    const overdue = isTaskOverdue(t);
+    const meta = getStatusMeta(t, overdue);
+    const latest = getLatestDiscussion(t.notes, t.issue);
+    const hasQuestion = t.status === 'Có thắc mắc' || latest?.type === 'question';
+    const isMatch = Boolean(
+      (highlightTaskId && t.id === highlightTaskId) ||
+      (highlightKeyword && (t.name || '').toLowerCase().includes(highlightKeyword))
+    );
+    return (
+      <div
+        key={t.id}
+        role="button"
+        tabIndex={0}
+        onClick={() => {
+          setIsHighlightActive(false);
+          setDetailTaskId(t.id);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setDetailTaskId(t.id);
+          }
+        }}
+        className={`w-full text-left bg-white rounded-xl border p-3.5 transition-colors active:bg-slate-50 cursor-pointer ${
+          isMatch
+            ? 'highlighted-task-card ring-2 ring-[#002060]/60 border-[#002060]/40'
+            : 'border-slate-200 hover:border-slate-300'
+        }`}
+      >
+        <div className="flex items-start justify-between gap-2.5">
+          <h3 className="flex-1 min-w-0 text-[15px] font-bold text-slate-900 leading-snug line-clamp-2">
+            {t.name}
+          </h3>
+          <span className={`shrink-0 mt-0.5 px-2 py-0.5 rounded-full text-[11px] font-semibold ring-1 ring-inset whitespace-nowrap ${meta.cls}`}>
+            {meta.label}
+          </span>
         </div>
 
-        <div className="hidden md:flex items-center gap-2 w-full md:w-auto shrink-0 flex-wrap sm:flex-nowrap">
-          {/* Nút Lọc gộp Trạng thái + Dự án */}
-          <div className="relative shrink-0">
-            {(() => {
-              const activeCount = [
-                statusFilter !== 'all' ? statusFilter : '',
-                category === 'project' && filterProjectCode !== 'all' ? filterProjectCode : '',
-              ].filter(Boolean).length;
-              return (
-                <>
+        {t.sectionName && t.sectionName !== t.name && t.sectionName !== 'Giao việc trực tiếp' && (
+          <p className="mt-1 text-xs text-slate-500 truncate">{t.sectionName}</p>
+        )}
+
+        <div className="mt-2.5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-x-3 gap-y-1 flex-wrap min-w-0 text-xs text-slate-500">
+            <span className="flex items-center gap-1 min-w-0 max-w-[55%]">
+              <span className="material-symbols-outlined text-[15px] text-slate-400 shrink-0">person</span>
+              <span className="truncate">{assigneeNameOf(t)}</span>
+            </span>
+            {t.dueDate && (
+              <span className={`flex items-center gap-1 whitespace-nowrap ${overdue ? 'text-rose-600 font-semibold' : ''}`}>
+                <span className="material-symbols-outlined text-[15px] text-slate-400 shrink-0">event</span>
+                Hạn: {new Date(t.dueDate).toLocaleDateString('vi-VN')}
+              </span>
+            )}
+            {hasQuestion && (
+              <span className="flex items-center gap-1 whitespace-nowrap text-orange-600 font-semibold">
+                <span className="material-symbols-outlined text-[15px] shrink-0">chat</span>
+                Thắc mắc
+              </span>
+            )}
+          </div>
+          {t.volume ? (
+            <span className="shrink-0 px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 text-[11px] font-bold whitespace-nowrap">
+              KL: {t.volume} {t.unit || ''}
+            </span>
+          ) : null}
+        </div>
+      </div>
+    );
+  };
+
+  // Bảng gọn cho desktop (giữ nguyên thao tác cũ)
+  const renderDesktopTable = (list: Task[]) => (
+    <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+      <table className="w-full text-xs text-left border-collapse">
+        <thead className="bg-slate-50 text-slate-500 font-bold uppercase text-[10px] border-b border-slate-200 whitespace-nowrap">
+          <tr>
+            <th className="py-2 px-3 text-center w-10">STT</th>
+            <th className="py-2 px-3">Công việc</th>
+            <th className="py-2 px-3 w-36">Người giao</th>
+            <th className="py-2 px-3 w-36">Người nhận</th>
+            <th className="py-2 px-3 w-28 text-right">Khối lượng</th>
+            <th className="py-2 px-3 w-32 text-center">Trạng thái</th>
+            <th className="py-2 px-3 w-44 text-right">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100">
+          {list.map((t, idx) => {
+            const meta = getStatusMeta(t, isTaskOverdue(t));
+            const isWaiting = t.status === 'Chờ nhận việc' || t.status === 'Chưa làm';
+            const isDoing = t.status === 'Đang làm';
+            const isAssignee = isUserTaskAssignee(user, t, engineers);
+            return (
+              <tr key={t.id} className="hover:bg-slate-50/80 transition-colors">
+                <td className="py-2 px-3 text-center text-slate-400 font-mono">{idx + 1}</td>
+                <td className="py-2 px-3 min-w-0">
                   <button
                     type="button"
-                    onClick={() => setShowDesktopFilterPopover((prev) => !prev)}
-                    className={`h-[34px] px-2.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
-                      activeCount > 0 || showDesktopFilterPopover
-                        ? 'bg-blue-50 text-[#002060]'
-                        : 'bg-transparent text-slate-600 hover:bg-slate-100'
-                    }`}
+                    onClick={() => setDetailTaskId(t.id)}
+                    className="text-left font-bold text-slate-800 hover:text-[#002060] line-clamp-2 cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-[16px]">tune</span>
-                    <span>Lọc</span>
-                    {activeCount > 0 && (
-                      <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[10px] font-bold">
-                        {activeCount}
-                      </span>
-                    )}
+                    {t.name}
                   </button>
+                  {t.category && <div className="text-[10px] text-slate-400 uppercase mt-0.5">{t.category}</div>}
+                </td>
+                <td className="py-2 px-3 text-slate-600 truncate max-w-[140px]">{assignerNameOf(t)}</td>
+                <td className="py-2 px-3 font-medium text-slate-700 truncate max-w-[140px]">{assigneeNameOf(t)}</td>
+                <td className="py-2 px-3 text-right font-mono text-slate-600 whitespace-nowrap">
+                  {t.volume ? `${t.volume} ${t.unit || ''}` : '—'}
+                </td>
+                <td className="py-2 px-3 text-center whitespace-nowrap">
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ring-1 ring-inset ${meta.cls}`}>
+                    {meta.label}
+                  </span>
+                </td>
+                <td className="py-2 px-3 text-right whitespace-nowrap">
+                  <div className="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setDiscussionTask(t)}
+                      className="px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-semibold cursor-pointer"
+                    >
+                      Trao đổi
+                    </button>
+                    {isAssignee && isWaiting && (
+                      <button
+                        type="button"
+                        onClick={() => handleAcceptTask(t)}
+                        className="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer"
+                      >
+                        Nhận việc
+                      </button>
+                    )}
+                    {isAssignee && isDoing && (
+                      <button
+                        type="button"
+                        onClick={() => handleReportDone(t)}
+                        className="px-2 py-1 rounded bg-[#002060] hover:bg-blue-900 text-white text-[11px] font-bold cursor-pointer"
+                      >
+                        Báo cáo
+                      </button>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
 
-                  {showDesktopFilterPopover && (
-                    <div className="fixed inset-0 z-40" onClick={() => setShowDesktopFilterPopover(false)} />
-                  )}
+  // Bottom sheet chi tiết công việc (mobile) / hộp thoại (desktop)
+  const renderDetailSheet = (t: Task) => {
+    const overdue = isTaskOverdue(t);
+    const meta = getStatusMeta(t, overdue);
+    const proj = projects.find(p => p.code === t.projectCode);
+    const isRealProject = Boolean(t.projectCode) && t.projectCode !== 'COMPANY' && t.projectCode !== 'OTHER';
+    const isAssignee = isUserTaskAssignee(user, t, engineers);
+    const isFollowerOnly = !isAssignee && isUserTaskFollower(user, t, engineers);
+    const isWaiting = t.status === 'Chờ nhận việc' || t.status === 'Chưa làm';
+    const hasQuestion = t.status === 'Có thắc mắc';
+    const isDoing = t.status === 'Đang làm';
+    const isWaitingApproval = t.status === 'Chờ nghiệm thu';
+    const followers = getTaskFollowerNames(t, engineers);
+    const latest = getLatestDiscussion(t.notes, t.issue);
+    const canAccept = (isWaiting || hasQuestion) && isAssignee;
+    const canReport = isDoing && isAssignee;
+    const canApprove = isWaitingApproval && canUserApproveTask(user, t, engineers);
 
-                  {showDesktopFilterPopover && (
-                    <div className="absolute right-0 top-full mt-1.5 w-[290px] bg-white border border-slate-200 rounded-xl shadow-md p-3.5 z-[100] space-y-3">
-                      <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                        <span className="text-xs font-extrabold text-slate-800">Bộ lọc công việc</span>
-                        {activeCount > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setStatusFilter('all');
-                              setFilterProjectCode('all');
-                            }}
-                            className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
-                          >
-                            Xóa bộ lọc
-                          </button>
-                        )}
-                      </div>
+    const openDiscussion = () => {
+      setDetailTaskId(null);
+      setDiscussionTask(t);
+    };
 
-                      <div>
-                        <label className="block text-[11px] font-bold text-slate-500 mb-1">Trạng thái</label>
-                        <CustomSelect
-                          value={statusFilter}
-                          onChange={(e) => setStatusFilter(e.target.value as any)}
-                          className="w-full h-[32px] text-xs font-semibold bg-white border-slate-200"
-                        >
-                          <option value="all">Tất cả ({stats.all})</option>
-                          <option value="pending">Chờ nhận ({stats.pending})</option>
-                          <option value="in_progress">Đang làm ({stats.inProgress})</option>
-                          <option value="review">Chờ nghiệm thu ({stats.review})</option>
-                          <option value="completed">Hoàn thành ({stats.completed})</option>
-                        </CustomSelect>
-                      </div>
+    const row = (label: string, icon: string, value: React.ReactNode, valueCls = 'text-slate-800') => (
+      <div key={label} className="flex items-start justify-between gap-3 py-2.5">
+        <dt className="flex items-center gap-1.5 text-xs text-slate-500 shrink-0">
+          <span className="material-symbols-outlined text-[16px] text-slate-400">{icon}</span>
+          {label}
+        </dt>
+        <dd className={`text-sm font-semibold text-right min-w-0 break-words ${valueCls}`}>{value}</dd>
+      </div>
+    );
 
-                      {category === 'project' && (
-                        <div>
-                          <label className="block text-[11px] font-bold text-slate-500 mb-1">Dự án</label>
-                          <CustomSelect
-                            value={filterProjectCode}
-                            onChange={(e) => setFilterProjectCode(e.target.value)}
-                            searchable={true}
-                            placeholder="-- Tất cả dự án --"
-                            className="w-full h-[32px] text-xs font-semibold bg-white border-slate-200"
-                          >
-                            <option value="all">-- Tất cả dự án --</option>
-                            {myProjects.map((p) => (
-                              <option key={p.id} value={p.code}>{p.name}</option>
-                            ))}
-                          </CustomSelect>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </>
-              );
-            })()}
+    return (
+      <div className="fixed inset-0 z-[70] flex items-end md:items-center justify-center">
+        <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs" onClick={() => setDetailTaskId(null)} />
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t.name}
+          className="relative w-full md:max-w-lg bg-white rounded-t-2xl md:rounded-2xl shadow-xl flex flex-col max-h-[88vh]"
+        >
+          <div className="md:hidden flex justify-center pt-2">
+            <span className="h-1 w-10 rounded-full bg-slate-300" />
           </div>
 
-          {/* Search box */}
-          <div className="relative w-full sm:w-60 md:w-72 lg:w-80 shrink-0">
-            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">search</span>
-            <input
-              type="text"
-              placeholder="Tìm công việc, người giao..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-7 py-1.5 bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-200 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-primary focus:border-primary transition-all font-medium h-[34px]"
-            />
-            {searchQuery && (
+          <div className="flex items-start gap-3 px-4 pt-2 pb-3 border-b border-slate-100">
+            <div className="min-w-0 flex-1">
+              <p className="flex items-center gap-1 text-[11px] font-semibold text-slate-500 min-w-0">
+                <span className="material-symbols-outlined text-[14px] shrink-0">folder</span>
+                <span className="truncate">{proj?.name || t.projectName || t.projectCode}</span>
+              </p>
+              <h2 className="mt-0.5 text-base font-bold text-slate-900 leading-snug">{t.name}</h2>
+              {t.sectionName && t.sectionName !== t.name && t.sectionName !== 'Giao việc trực tiếp' && (
+                <p className="mt-0.5 text-xs text-slate-500">{t.sectionName}</p>
+              )}
+              <span className={`mt-2 inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold ring-1 ring-inset ${meta.cls}`}>
+                {meta.label}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDetailTaskId(null)}
+              aria-label="Đóng"
+              className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[20px]">close</span>
+            </button>
+          </div>
+
+          <div className="flex-1 overflow-y-auto px-4 py-1">
+            <dl className="divide-y divide-slate-100">
+              {row('Người giao việc', 'person_add', assignerNameOf(t))}
+              {row('Người nhận việc', 'engineering', assigneeNameOf(t), 'text-blue-700')}
+              {followers.length > 0 && row('Người theo dõi', 'visibility', followers.join(', '), 'text-teal-700')}
+              {t.dueDate && row(
+                'Hạn chót',
+                'event',
+                new Date(t.dueDate).toLocaleDateString('vi-VN'),
+                overdue ? 'text-rose-600' : 'text-slate-800'
+              )}
+              {row('Khối lượng', 'straighten', t.volume ? `${t.volume} ${t.unit || ''}` : 'Việc trực tiếp')}
+            </dl>
+
+            {latest && (
               <button
                 type="button"
-                onClick={() => setSearchQuery('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                onClick={openDiscussion}
+                className={`mt-2 mb-3 w-full text-left p-3 rounded-xl border cursor-pointer transition-colors ${
+                  latest.type === 'question'
+                    ? 'bg-orange-50 hover:bg-orange-100 border-orange-200 text-orange-950'
+                    : 'bg-blue-50/70 hover:bg-blue-100/70 border-blue-200/60 text-blue-900'
+                }`}
               >
-                <span className="material-symbols-outlined text-[14px]">close</span>
+                <span className="flex items-center justify-between text-[11px] font-bold mb-0.5">
+                  <span>{latest.type === 'question' ? 'Thắc mắc gần nhất' : 'Trao đổi gần nhất'}</span>
+                  <span className="text-[10px] underline">Xem trao đổi</span>
+                </span>
+                <span className="block text-xs font-medium line-clamp-2 italic">
+                  "{latest.content || (latest.fileType === 'image' ? 'Đã gửi 1 hình ảnh đính kèm' : (latest.fileName ? `Tệp đính kèm: ${latest.fileName}` : 'Đã đính kèm tệp tin'))}"
+                </span>
               </button>
+            )}
+
+            {isRealProject && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDetailTaskId(null);
+                  navigate(`/projects/${encodeURIComponent(t.projectCode)}/tasks?taskId=${encodeURIComponent(t.id)}&highlight=${encodeURIComponent(t.name)}`);
+                }}
+                className="my-2 w-full h-9 rounded-lg border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[16px]">open_in_new</span>
+                Xem trong Tiến độ dự án
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] border-t border-slate-100">
+            <button
+              type="button"
+              onClick={openDiscussion}
+              className="h-10 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-bold flex items-center gap-1.5 shrink-0 hover:bg-slate-50 cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[16px]">chat</span>
+              {isFollowerOnly ? 'Theo dõi & trao đổi' : (hasQuestion ? 'Thắc mắc' : 'Trao đổi')}
+            </button>
+            {canAccept && (
+              <button
+                type="button"
+                onClick={() => handleAcceptTask(t)}
+                className="flex-1 h-10 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[16px]">check</span>
+                Nhận việc
+              </button>
+            )}
+            {canReport && (
+              <button
+                type="button"
+                onClick={() => handleReportDone(t)}
+                className="flex-1 h-10 rounded-xl bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[16px]">done_all</span>
+                Báo cáo hoàn thành
+              </button>
+            )}
+            {canApprove && (
+              <button
+                type="button"
+                onClick={() => handleApproveTask(t)}
+                className="flex-1 h-10 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[16px]">verified</span>
+                Nghiệm thu
+              </button>
+            )}
+            {isWaitingApproval && !canApprove && (
+              <span className="flex-1 text-center text-xs font-semibold text-slate-500">Đang chờ nghiệm thu</span>
             )}
           </div>
         </div>
       </div>
+    );
+  };
 
-      {/* MOBILE SUB-TOOLBAR FILTERS (Single Row - All Filters Grouped Into Bottom Sheet) */}
-      <div className="md:hidden bg-white border-b border-slate-200 p-2 flex items-center gap-2 shrink-0">
-        <div className="relative flex-1 min-w-0">
-          <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">
-            search
-          </span>
-          <input
-            type="text"
-            placeholder="Tìm công việc, người giao..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-2 h-8 text-[11px] font-medium focus:outline-none focus:border-primary focus:bg-white transition-all"
-          />
+  // Một nhóm dự án: thanh tiêu đề (thu gọn/mở) + thanh sắp xếp + danh sách việc
+  const renderGroup = (group: { projectCode: string; projectName: string; tasks: Task[] }, index: number) => {
+    const isRealProject = group.projectCode !== 'COMPANY' && group.projectCode !== 'OTHER';
+    const hasHighlight = Boolean(highlightTaskId && group.tasks.some(t => t.id === highlightTaskId));
+    const explicit = collapsedProjects[group.projectCode];
+    const isCollapsed = explicit !== undefined ? explicit : !(index === 0 || hasHighlight);
+    const sortMode: GroupSortMode = groupSort[group.projectCode] || 'status';
+    const sortOpen = !isCollapsed && sortPanelOpen === group.projectCode;
+    const list = sortGroupTasks(group.tasks, sortMode);
+
+    return (
+      <section key={group.projectCode} className="space-y-2">
+        <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-xl pr-1.5 pl-1 py-1 shadow-2xs">
+          <button
+            type="button"
+            onClick={() => toggleProjectCollapse(group.projectCode, isCollapsed)}
+            aria-expanded={!isCollapsed}
+            className="flex-1 min-w-0 flex items-center gap-2 px-2 py-1.5 rounded-lg text-left hover:bg-slate-50 cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-[18px] text-[#002060] shrink-0">
+              {isRealProject ? 'folder' : 'flash_on'}
+            </span>
+            <h2 className="min-w-0 truncate text-sm font-bold text-slate-900" title={group.projectName}>
+              {group.projectName}
+            </h2>
+            <span className="shrink-0 text-xs font-semibold text-slate-500">({group.tasks.length})</span>
+            <span className={`material-symbols-outlined ml-auto text-[20px] text-slate-400 shrink-0 transition-transform duration-200 ${isCollapsed ? '' : 'rotate-90'}`}>
+              chevron_right
+            </span>
+          </button>
+          {!isCollapsed && (
+            <button
+              type="button"
+              onClick={() => setSortPanelOpen(prev => (prev === group.projectCode ? null : group.projectCode))}
+              aria-expanded={sortOpen}
+              className={`shrink-0 h-7 px-2 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                sortOpen ? 'bg-blue-50 text-[#002060]' : 'text-slate-500 hover:bg-slate-100'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[15px]">tune</span>
+              <span className="sm:hidden">Sắp xếp</span>
+              <span className="hidden sm:inline">Lọc &amp; Sắp xếp</span>
+            </button>
+          )}
         </div>
 
-        {/* Filter Trigger Button (Mobile Only) */}
-        <button
-          type="button"
-          onClick={() => setIsMobileFilterSheetOpen(true)}
-          className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer transition-all shadow-2xs"
-        >
-          <span className="material-symbols-outlined text-sm">tune</span>
-          <span>Lọc</span>
-          {(filterProjectCode !== 'all' || statusFilter !== 'all') && (
-            <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
+        {sortOpen && (
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar px-0.5">
+            <span className="shrink-0 text-[11px] font-semibold text-slate-500">Sắp xếp:</span>
+            {SORT_OPTIONS.map(opt => (
+              <button
+                key={opt.key}
+                type="button"
+                onClick={() => setGroupSort(prev => ({ ...prev, [group.projectCode]: opt.key }))}
+                className={`shrink-0 h-7 px-2.5 rounded-full border text-[11px] font-bold cursor-pointer transition-colors ${
+                  sortMode === opt.key
+                    ? 'bg-[#002060] border-[#002060] text-white'
+                    : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {!isCollapsed && (
+          <>
+            <div className="md:hidden space-y-2">
+              {list.map(t => renderMobileCard(t))}
+            </div>
+            <div className="hidden md:block">
+              {renderDesktopTable(list)}
+            </div>
+          </>
+        )}
+      </section>
+    );
+  };
+
+  return (
+    <div className="flex flex-col h-full bg-slate-50 w-full overflow-hidden">
+      {/* ── Header: menu · breadcrumb · tìm kiếm (chừa chỗ bên phải cho chuông thông báo nổi) ── */}
+      <header
+        className="bg-white border-b border-slate-200 shrink-0 relative z-50 no-drag-region electron-no-drag"
+        style={{ WebkitAppRegion: 'no-drag' } as any}
+      >
+        <div className="flex items-center gap-2 h-14 md:h-12 px-3 md:px-4 pr-14 md:pr-20">
+          <MobileMenuTrigger />
+          <span className="w-1 h-5 rounded-full bg-[#002060] shrink-0" aria-hidden="true" />
+          <nav className="flex items-center gap-1.5 min-w-0 flex-1 text-sm" aria-label="Vị trí hiện tại">
+            <span className="page-title text-[11px] font-extrabold tracking-wider uppercase text-slate-500 shrink-0">
+              Công việc
+            </span>
+            <span className="material-symbols-outlined text-[13px] text-slate-400 shrink-0 select-none">chevron_right</span>
+            <h1 className="font-bold text-slate-900 truncate">{pageTitle}</h1>
+          </nav>
+          <button
+            type="button"
+            onClick={() => setIsSearchOpen(v => !v)}
+            aria-label={isSearchOpen ? 'Đóng tìm kiếm' : 'Tìm kiếm'}
+            aria-expanded={isSearchOpen}
+            className="md:hidden w-9 h-9 rounded-full flex items-center justify-center text-slate-600 hover:bg-slate-100 active:scale-95 cursor-pointer shrink-0"
+          >
+            <span className="material-symbols-outlined text-[22px]">{isSearchOpen ? 'close' : 'search'}</span>
+          </button>
+          <div className="hidden md:block w-64 lg:w-80 shrink-0">
+            {renderSearchInput('h-9')}
+          </div>
+        </div>
+        {isSearchOpen && (
+          <div className="md:hidden px-3 pb-2.5">
+            {renderSearchInput('h-10', true)}
+          </div>
+        )}
+      </header>
+
+      {/* ── Thanh lọc ngang: dự án + trạng thái (cuộn ngang) ── */}
+      <div className="bg-white border-b border-slate-200 shrink-0 overflow-hidden">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar px-3 md:px-4 pt-2.5 pb-5 -mb-3">
+          {category === 'project' && (
+            <div className="shrink-0 flex items-center gap-1 h-8 pl-3 pr-1 rounded-full border border-slate-200 bg-slate-50 max-w-[75vw] md:max-w-xs">
+              <span className="text-[11px] font-semibold text-slate-500 shrink-0">Dự án:</span>
+              <div className="min-w-0 flex-1">
+                <CustomSelect
+                  value={filterProjectCode}
+                  onChange={(e) => setFilterProjectCode(e.target.value)}
+                  searchable={true}
+                  className="w-full h-7 text-xs font-bold bg-transparent border-0 shadow-none rounded-full cursor-pointer"
+                >
+                  <option value="all">Tất cả dự án ({myProjects.length})</option>
+                  {myProjects.map((p) => (
+                    <option key={p.id} value={p.code}>{p.name}</option>
+                  ))}
+                </CustomSelect>
+              </div>
+            </div>
           )}
-        </button>
+          {STATUS_CHIPS.map((c) => (
+            <button
+              key={c.key}
+              type="button"
+              onClick={() => setStatusFilter(c.key)}
+              aria-pressed={statusFilter === c.key}
+              className={`shrink-0 h-8 px-3 rounded-full border text-xs font-bold whitespace-nowrap inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                statusFilter === c.key ? c.active : c.idle
+              }`}
+            >
+              {c.label}
+              <span className="tabular-nums opacity-80">({chipCounts[c.key]})</span>
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* Main Content Area */}
-      <div className="flex-1 overflow-hidden flex flex-col w-full">
-        <div className="w-full h-full overflow-auto custom-scrollbar bg-white p-0 pb-20 space-y-2">
+      {/* ── Danh sách nhóm theo dự án ── */}
+      <main className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
+        <div className="max-w-6xl mx-auto w-full px-3 md:px-4 pt-3 pb-24 space-y-3">
           {displayedTasks.length === 0 ? (
-            <div className="py-16 text-center text-slate-500 font-medium bg-white rounded-2xl border border-dashed border-slate-300 flex flex-col items-center justify-center gap-2">
-              <span className="material-symbols-outlined text-4xl text-slate-400">
+            <div className="py-14 px-6 text-center bg-white rounded-xl border border-dashed border-slate-300 flex flex-col items-center gap-2">
+              <span className="material-symbols-outlined text-4xl text-slate-300">
                 {statusFilter === 'completed' ? 'task_alt' : statusFilter === 'pending' ? 'pending_actions' : 'assignment_late'}
               </span>
               <p className="text-sm font-bold text-slate-700">
-                {statusFilter === 'completed' 
-                  ? 'Chưa có công việc nào đã hoàn thành.' 
+                {statusFilter === 'completed'
+                  ? 'Chưa có công việc nào đã hoàn thành.'
                   : statusFilter === 'pending'
                   ? 'Chưa có công việc nào đang chờ nhận.'
                   : statusFilter === 'review'
@@ -712,402 +1124,34 @@ export const MyTasksPage: React.FC = () => {
                   ? (category === 'direct'
                     ? 'Các công việc phát sinh bạn được thêm vào theo dõi sẽ hiển thị tại đây.'
                     : 'Các công việc dự án bạn được thêm vào theo dõi (CC) sẽ hiển thị tại đây.')
-                  : (category === 'direct' 
+                  : (category === 'direct'
                     ? 'Các công việc phát sinh/giao trực tiếp bạn đảm nhiệm sẽ hiển thị tại đây.'
                     : 'Các công việc dự án bạn trực tiếp đảm nhiệm sẽ hiển thị tại đây.')}
               </p>
             </div>
           ) : (
-            tasksByProject.map((group) => {
-              const isRealProject = group.projectCode && group.projectCode !== 'COMPANY' && group.projectCode !== 'OTHER';
-              const isCollapsed = !!collapsedProjects[group.projectCode];
-              return (
-                <div key={group.projectCode} className="space-y-1.5 w-full">
-                  {/* Project Section Accordion Header */}
-                  <div 
-                    onClick={() => toggleProjectCollapse(group.projectCode)}
-                    className="flex items-center justify-between bg-white hover:bg-slate-50 border border-slate-200 px-3 py-2 rounded-lg shadow-xs cursor-pointer select-none transition-all group w-full"
-                  >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className={`material-symbols-outlined text-slate-400 group-hover:text-primary text-xl transition-transform duration-200 shrink-0 ${isCollapsed ? '' : 'rotate-90'}`}>
-                        chevron_right
-                      </span>
-                      <span className="material-symbols-outlined text-primary text-[18px] shrink-0">
-                        {isRealProject ? 'cell_tower' : 'flash_on'}
-                      </span>
-                      <h2 className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-primary transition-colors truncate" title={group.projectName}>
-                        {group.projectName}
-                      </h2>
-                      <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
-                        {group.tasks.length} công việc
-                      </span>
-                    </div>
-
-                    {isRealProject && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          navigate(`/projects/${encodeURIComponent(group.projectCode)}/tasks`);
-                        }}
-                        className="text-xs font-semibold text-slate-500 hover:text-primary hover:underline flex items-center gap-1 shrink-0 ml-2 cursor-pointer transition-colors"
-                        title="Xem toàn bộ tiến độ dự án"
-                      >
-                        <span className="hidden sm:inline">Tiến độ dự án</span>
-                        <span className="material-symbols-outlined text-sm">open_in_new</span>
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Desktop Compact Table for this project */}
-                  {!isCollapsed && (
-                    <div className="hidden md:block bg-white border border-slate-200 overflow-x-auto">
-                      <table className="w-full text-xs text-left border-collapse">
-                        <thead className="bg-slate-50 text-slate-600 font-bold uppercase text-[10px] border-b border-slate-200 whitespace-nowrap">
-                          <tr>
-                            <th className="py-2 px-3 text-center w-10">STT</th>
-                            <th className="py-2 px-3">Công việc</th>
-                            <th className="py-2 px-3 w-36">Người giao</th>
-                            <th className="py-2 px-3 w-36">Người nhận</th>
-                            <th className="py-2 px-3 w-28 text-right">Khối lượng</th>
-                            <th className="py-2 px-3 w-32 text-center">Trạng thái</th>
-                            <th className="py-2 px-3 w-44 text-right">Thao tác</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                          {group.tasks.map((t, idx) => {
-                            const isWaiting = t.status === 'Chờ nhận việc' || t.status === 'Chưa làm';
-                            const isDoing = t.status === 'Đang làm';
-                            const isCompleted = t.status === 'Hoàn thành';
-                            const isAssignee = isUserTaskAssignee(user, t, engineers);
-                            const assigneeLabel = t.assignedEngineerName ? String(t.assignedEngineerName).split('|')[0] : 'Chưa nhận';
-                            const assignerLabel = t.assignerName ? String(t.assignerName).split('|')[0] : 'Quản lý';
-                            return (
-                              <tr key={t.id} className="hover:bg-slate-50/80 transition-colors">
-                                <td className="py-2 px-3 text-center text-slate-400 font-mono">{idx + 1}</td>
-                                <td className="py-2 px-3">
-                                  <div className="font-bold text-slate-800 line-clamp-2">{t.name}</div>
-                                  {t.category && <div className="text-[10px] text-slate-400 uppercase mt-0.5">{t.category}</div>}
-                                </td>
-                                <td className="py-2 px-3 text-slate-600 truncate max-w-[140px]">{assignerLabel}</td>
-                                <td className="py-2 px-3 font-medium text-slate-700 truncate max-w-[140px]">{assigneeLabel}</td>
-                                <td className="py-2 px-3 text-right font-mono text-slate-600 whitespace-nowrap">
-                                  {t.volume ? `${t.volume} ${t.unit || ''}` : '—'}
-                                </td>
-                                <td className="py-2 px-3 text-center whitespace-nowrap">
-                                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                                    isCompleted ? 'bg-emerald-50 text-emerald-700' :
-                                    isDoing ? 'bg-blue-50 text-blue-700' :
-                                    isWaiting ? 'bg-slate-100 text-slate-700' :
-                                    'bg-amber-50 text-amber-700'
-                                  }`}>
-                                    {t.status}
-                                  </span>
-                                </td>
-                                <td className="py-2 px-3 text-right whitespace-nowrap">
-                                  <div className="inline-flex items-center gap-1.5">
-                                    <button
-                                      type="button"
-                                      onClick={() => setDiscussionTask(t)}
-                                      className="px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-semibold cursor-pointer"
-                                      title="Xem trao đổi / Thắc mắc"
-                                    >
-                                      Trao đổi
-                                    </button>
-                                    {isAssignee && isWaiting && (
-                                      <button
-                                        type="button"
-                                        onClick={() => handleAcceptTask(t)}
-                                        className="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer"
-                                      >
-                                        Nhận việc
-                                      </button>
-                                    )}
-                                    {isAssignee && isDoing && (
-                                      <button
-                                        type="button"
-                                        onClick={() => handleReportDone(t)}
-                                        className="px-2 py-1 rounded bg-[#002060] hover:bg-blue-900 text-white text-[11px] font-bold cursor-pointer"
-                                      >
-                                        Báo cáo
-                                      </button>
-                                    )}
-                                  </div>
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-
-                  {/* Mobile Task Cards Grid for this project */}
-                  {!isCollapsed && (
-                    <div className="md:hidden grid grid-cols-1 gap-3.5 w-full">
-                      {group.tasks.map((t) => {
-                const p = projects.find(proj => proj.code === t.projectCode);
-                const isWaiting = t.status === 'Chờ nhận việc' || t.status === 'Chưa làm';
-                const hasQuestion = t.status === 'Có thắc mắc';
-                const isDoing = t.status === 'Đang làm';
-                const isWaitingApproval = t.status === 'Chờ nghiệm thu';
-                const isCompleted = t.status === 'Hoàn thành';
-                const isOverdue = t.status !== 'Hoàn thành' && t.dueDate && new Date(t.dueDate) < new Date();
-                const isMatch = Boolean(
-                  (highlightTaskId && t.id === highlightTaskId) ||
-                  (highlightKeyword && (t.name || '').toLowerCase().includes(highlightKeyword))
-                );
-                const latestDiscussion = getLatestDiscussion(t.notes, t.issue);
-                
-                const isAssignee = isUserTaskAssignee(user, t, engineers);
-                const isFollowerOnly = !isAssignee && isUserTaskFollower(user, t, engineers);
-
-                return (
-                  <div 
-                    key={t.id} 
-                    onClick={() => setIsHighlightActive(false)}
-                    className={`flex flex-col bg-white border rounded-xl shadow-xs overflow-hidden transition-all hover:shadow-md ${
-                      isMatch
-                        ? 'highlighted-task-card ring-2 ring-primary ring-offset-2 border-primary/40'
-                        : 'border-slate-200 hover:border-slate-300'
-                    }`}
-                  >
-                    {/* Card Header */}
-                    <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-50/80 text-xs font-semibold text-slate-700 flex justify-between items-center">
-                      <div 
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (t.projectCode && t.projectCode !== 'COMPANY') {
-                            navigate(`/projects/${encodeURIComponent(t.projectCode)}/tasks?taskId=${encodeURIComponent(t.id)}&highlight=${encodeURIComponent(t.name)}`);
-                          }
-                        }}
-                        className={`flex items-center gap-1.5 truncate pr-2 ${t.projectCode && t.projectCode !== 'COMPANY' ? 'hover:underline cursor-pointer text-slate-900 hover:text-primary transition-colors font-bold' : 'font-bold'}`}
-                        title={t.projectCode && t.projectCode !== 'COMPANY' ? 'Bấm để xem công việc tại bảng Tiến độ công việc dự án' : undefined}
-                      >
-                        <span className="material-symbols-outlined text-[15px] text-slate-400">
-                          {category === 'direct' ? 'flash_on' : 'folder'}
-                        </span>
-                        <span className="truncate">
-                          {category === 'direct' ? (p?.name || t.projectCode || 'Nội bộ Công ty') : (p?.name || t.projectCode)}
-                        </span>
-                        {t.projectCode && t.projectCode !== 'COMPANY' && (
-                          <span className="material-symbols-outlined text-[13px] text-slate-400 opacity-70 hover:opacity-100 shrink-0">
-                            open_in_new
-                          </span>
-                        )}
-                      </div>
-                      
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        {isFollowerOnly && (
-                          <span className="px-2 py-0.5 rounded-md font-semibold text-[10px] bg-slate-100 text-slate-600 border border-slate-200 flex items-center gap-1">
-                            <span className="material-symbols-outlined text-[12px]">visibility</span>
-                            Theo dõi
-                          </span>
-                        )}
-                        <span className="px-2.5 py-0.5 rounded-md font-semibold text-[11px] bg-slate-100 text-slate-700 border border-slate-200">
-                          {isOverdue && !isCompleted ? 'Trễ hạn' : (t.status === 'Chưa làm' ? 'Chờ nhận việc' : (t.status || 'Chờ nhận việc'))}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Card Body */}
-                    <div className="p-4 flex-1 flex flex-col">
-                      <div className="flex items-start justify-between gap-2 mb-1">
-                        <h3 
-                          onClick={(e) => {
-                            if (t.projectCode && t.projectCode !== 'COMPANY') {
-                              e.stopPropagation();
-                              navigate(`/projects/${encodeURIComponent(t.projectCode)}/tasks?taskId=${encodeURIComponent(t.id)}&highlight=${encodeURIComponent(t.name)}`);
-                            }
-                          }}
-                          className={`font-bold text-slate-800 text-sm leading-snug ${
-                            t.projectCode && t.projectCode !== 'COMPANY' 
-                              ? 'hover:text-primary hover:underline cursor-pointer transition-colors' 
-                              : ''
-                          }`}
-                          title={t.projectCode && t.projectCode !== 'COMPANY' ? 'Bấm để mở đúng vị trí công việc trong bảng Tiến độ dự án' : undefined}
-                        >
-                          {t.name}
-                        </h3>
-                      </div>
-                      {t.sectionName && t.sectionName !== t.name && t.sectionName !== 'Giao việc trực tiếp' && (
-                        <p className="text-xs text-slate-500 mb-2">{t.sectionName}</p>
-                      )}
-
-                      {/* Information block */}
-                      <div className="my-2 space-y-1.5 text-xs text-slate-600 bg-slate-50/90 p-2.5 rounded-lg border border-slate-100">
-                        <div className="flex items-center justify-between">
-                          <span className="text-slate-500 font-medium flex items-center gap-1.5">
-                            <span className="material-symbols-outlined text-[15px] text-amber-600">person_add</span>
-                            Người giao việc:
-                          </span>
-                          <span className="font-bold text-slate-800">{t.assignerName || 'Quản lý'}</span>
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-slate-500 font-medium flex items-center gap-1.5">
-                            <span className="material-symbols-outlined text-[15px] text-blue-600">engineering</span>
-                            Người nhận việc:
-                          </span>
-                          <span className="font-bold text-blue-700">{t.assignedEngineerName?.split('|')[0] || 'Chưa nhận'}</span>
-                        </div>
-                        {(() => {
-                          const followers = getTaskFollowerNames(t, engineers);
-                          return followers.length > 0 ? (
-                            <div className="flex items-center justify-between">
-                              <span className="text-slate-500 font-medium flex items-center gap-1.5">
-                                <span className="material-symbols-outlined text-[15px] text-teal-600">visibility</span>
-                                Người theo dõi:
-                              </span>
-                              <span className="font-bold text-teal-700 truncate max-w-[180px]" title={followers.join(', ')}>
-                                {followers.join(', ')}
-                              </span>
-                            </div>
-                          ) : null;
-                        })()}
-                        {t.dueDate && (
-                          <div className="flex items-center justify-between">
-                            <span className="text-slate-500 font-medium flex items-center gap-1.5">
-                              <span className="material-symbols-outlined text-[15px] text-rose-500">event</span>
-                              Hạn chót:
-                            </span>
-                            <span className={`font-bold ${isOverdue ? 'text-rose-600' : 'text-slate-700'}`}>
-                              {new Date(t.dueDate).toLocaleDateString('vi-VN')}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Latest discussion snippet */}
-                      {latestDiscussion && (
-                        <div 
-                          onClick={() => setDiscussionTask(t)}
-                          className={`mb-2 p-2 rounded-lg cursor-pointer transition-colors border ${
-                            latestDiscussion.type === 'question'
-                              ? 'bg-orange-50 hover:bg-orange-100 border-orange-200 text-orange-950'
-                              : 'bg-blue-50/70 hover:bg-blue-100/70 border-blue-200/60 text-blue-900'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between text-[11px] font-bold mb-0.5">
-                            <span className="flex items-center gap-1">
-                              <span className={`material-symbols-outlined text-[13px] ${latestDiscussion.type === 'question' ? 'text-orange-600' : 'text-blue-600'}`}>
-                                {latestDiscussion.type === 'question' ? 'help_center' : latestDiscussion.type === 'assign_note' ? 'assignment' : (latestDiscussion.fileUrl ? 'attach_file' : 'chat')}
-                              </span>
-                              {latestDiscussion.type === 'assign_note' ? 'Ghi chú giao việc' : latestDiscussion.type === 'question' ? 'Thắc mắc' : 'Phản hồi người giao'}
-                            </span>
-                            <span className="text-[10px] text-blue-600 font-semibold underline">Xem trao đổi</span>
-                          </div>
-                          <p className="text-xs font-medium line-clamp-2 italic">
-                            "{latestDiscussion.content || (latestDiscussion.fileType === 'image' ? 'Đã gửi 1 hình ảnh đính kèm' : (latestDiscussion.fileName ? `Tệp đính kèm: ${latestDiscussion.fileName}` : 'Đã đính kèm tệp tin'))}"
-                          </p>
-                        </div>
-                      )}
-
-                      {/* Card Footer Actions */}
-                      <div className="mt-auto pt-3 flex items-center justify-between text-xs font-medium text-slate-600 border-t border-slate-100 gap-2 flex-wrap">
-                        {t.volume ? (
-                          <span className="bg-slate-100 px-2 py-1 rounded-md font-semibold text-slate-700 border border-slate-200/60 shrink-0">
-                            KL: {t.volume} {t.unit}
-                          </span>
-                        ) : (
-                          <span className="text-slate-400 text-[11px] italic">Việc trực tiếp</span>
-                        )}
-                        
-                        <div className="flex items-center gap-2 shrink-0">
-                          {(isWaiting || hasQuestion) && isAssignee && (
-                            <>
-                              <button 
-                                onClick={() => setDiscussionTask(t)}
-                                className="flex items-center gap-1 px-2.5 py-1.5 bg-orange-50 hover:bg-orange-100 border border-orange-300 text-orange-700 font-bold rounded-lg shadow-2xs transition-all"
-                                title="Gửi thắc mắc hoặc yêu cầu làm rõ cho người giao việc"
-                              >
-                                <span className="material-symbols-outlined text-[14px]">help</span>
-                                Thắc mắc
-                              </button>
-                              <button 
-                                onClick={() => handleAcceptTask(t)} 
-                                className="flex items-center gap-1 px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-lg shadow-xs transition-all"
-                              >
-                                <span className="material-symbols-outlined text-[14px]">check</span>
-                                Nhận việc
-                              </button>
-                            </>
-                          )}
-                          {isDoing && isAssignee && (
-                            <>
-                              <button 
-                                onClick={() => setDiscussionTask(t)}
-                                className="flex items-center gap-1 px-2 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg shadow-2xs transition-all text-[11px]"
-                                title="Xem trao đổi / ghi chú"
-                              >
-                                <span className="material-symbols-outlined text-[14px]">chat</span>
-                                Trao đổi
-                              </button>
-                              <button 
-                                onClick={() => handleReportDone(t)} 
-                                className="flex items-center gap-1 px-3 py-1.5 bg-blue-500 hover:bg-blue-600 text-white font-bold rounded-lg shadow-xs transition-all"
-                              >
-                                <span className="material-symbols-outlined text-[14px]">done_all</span>
-                                Báo cáo hoàn thành
-                              </button>
-                            </>
-                          )}
-                          {isWaitingApproval && (
-                            canUserApproveTask(user, t, engineers) ? (
-                              <button 
-                                onClick={() => handleApproveTask(t)}
-                                className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-lg shadow-xs transition-all text-xs cursor-pointer"
-                                title="Nghiệm thu và xác nhận hoàn thành công việc này"
-                              >
-                                <span className="material-symbols-outlined text-[16px]">verified</span>
-                                Nghiệm thu hoàn thành
-                              </button>
-                            ) : (
-                              <span className="text-slate-700 font-semibold flex items-center gap-1 bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200 text-xs">
-                                <span className="material-symbols-outlined text-[16px] text-slate-500">hourglass_top</span>
-                                Chờ nghiệm thu
-                              </span>
-                            )
-                          )}
-                          {isCompleted && (
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-slate-700 font-semibold flex items-center gap-1 bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200 text-xs">
-                                <span className="material-symbols-outlined text-[16px] text-slate-500">verified</span>
-                                Đã nghiệm thu
-                              </span>
-                              <button 
-                                type="button"
-                                onClick={() => setDiscussionTask(t)}
-                                className="flex items-center gap-1 px-2.5 py-1 bg-orange-50 hover:bg-orange-100 border border-orange-300 text-orange-700 font-bold rounded-lg shadow-2xs transition-all text-xs cursor-pointer"
-                                title="Gửi thắc mắc hoặc phản hồi về công việc"
-                              >
-                                <span className="material-symbols-outlined text-[14px]">help</span>
-                                Thắc mắc
-                              </button>
-                            </div>
-                          )}
-                          {isFollowerOnly && !isWaitingApproval && !isCompleted && (
-                            <button 
-                              onClick={() => setDiscussionTask(t)}
-                              className="flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 font-semibold rounded-lg shadow-2xs transition-all text-[11px]"
-                            >
-                              <span className="material-symbols-outlined text-[14px] text-slate-500">chat</span>
-                              Theo dõi & Trao đổi
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            <>
+              {tasksByProject.map((group, index) => renderGroup(group, index))}
+              <p className="pt-1 text-center text-[11px] text-slate-500">
+                Đang hiển thị <span className="font-bold text-slate-700">{displayedTasks.length}/{myCategoryTasks.length}</span> việc · Chạm vào việc để mở chi tiết
+              </p>
+            </>
           )}
         </div>
-      );
-    })
-  )}
-</div>
-    </div>
+      </main>
+
+      {/* ── Nút tạo công việc nổi (chỉ người có quyền giao việc) ── */}
+      {canCreateTask && (
+        <button
+          type="button"
+          onClick={() => navigate(`/task-assignment?tab=${category === 'direct' ? 'direct' : 'project_tasks'}`)}
+          aria-label="Tạo công việc mới"
+          title="Tạo công việc mới"
+          className="fixed right-4 bottom-4 z-40 w-[52px] h-[52px] rounded-full bg-[#1D4ED8] hover:bg-blue-800 text-white shadow-lg shadow-blue-900/30 flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
+        >
+          <span className="material-symbols-outlined text-[26px]">add</span>
+        </button>
+      )}
 
       {/* Discussion Modal */}
       {discussionTask && (
@@ -1126,100 +1170,10 @@ export const MyTasksPage: React.FC = () => {
         />
       )}
 
+      {/* Chi tiết công việc */}
+      {detailTask && renderDetailSheet(detailTask)}
+
       <Toast show={toastState.show} message={toastState.message} type={toastState.type} />
-
-      {/* MOBILE TASK FILTER BOTTOM SHEET */}
-      {isMobileFilterSheetOpen && (
-        <div className="fixed inset-0 z-50 md:hidden flex flex-col justify-end">
-          <div
-            className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs"
-            onClick={() => setIsMobileFilterSheetOpen(false)}
-          />
-          <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-lg z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <div className="flex items-center gap-1.5 font-bold text-sm text-slate-900">
-                <span className="material-symbols-outlined text-primary text-base">tune</span>
-                <span>Bộ lọc Việc của tôi</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsMobileFilterSheetOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-600"
-              >
-                <span className="material-symbols-outlined text-lg">close</span>
-              </button>
-            </div>
-
-            {/* Filter 1: Trạng thái công việc */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Trạng thái công việc</label>
-              <div className="grid grid-cols-2 gap-1.5">
-                {[
-                  { key: 'all', label: `Tất cả (${stats.all})` },
-                  { key: 'pending', label: `Chờ nhận (${stats.pending})` },
-                  { key: 'in_progress', label: `Đang làm (${stats.inProgress})` },
-                  { key: 'review', label: `Chờ nghiệm thu (${stats.review})` },
-                  { key: 'completed', label: `Hoàn thành (${stats.completed})` },
-                ].map((st) => (
-                  <button
-                    key={st.key}
-                    type="button"
-                    onClick={() => setStatusFilter(st.key as any)}
-                    className={`py-2 px-2.5 rounded-lg text-xs font-bold border text-center transition-all cursor-pointer ${
-                      statusFilter === st.key
-                        ? 'bg-[#002060] text-white border-[#002060] shadow-2xs'
-                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    {st.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Filter 2: Chọn Dự án */}
-            {category === 'project' && (
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Dự án</label>
-                <CustomSelect
-                  value={filterProjectCode}
-                  onChange={(e) => setFilterProjectCode(e.target.value)}
-                  searchable={true}
-                  className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-xl cursor-pointer"
-                >
-                  <option value="all">Toàn bộ Dự án ({myProjects.length})</option>
-                  {myProjects.map(p => (
-                    <option key={p.id} value={p.code}>[{p.code}] {p.name}</option>
-                  ))}
-                </CustomSelect>
-              </div>
-            )}
-
-            {/* Action Buttons */}
-            <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={() => {
-                  setStatusFilter('all');
-                  setFilterProjectCode('all');
-                  setSearchQuery('');
-                  setIsMobileFilterSheetOpen(false);
-                }}
-                className="flex-1 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 font-bold text-xs cursor-pointer"
-              >
-                Xóa bộ lọc
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsMobileFilterSheetOpen(false)}
-                className="flex-1 py-2.5 rounded-xl bg-[#002060] text-white font-bold text-xs shadow-2xs cursor-pointer"
-              >
-                Áp dụng
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };
