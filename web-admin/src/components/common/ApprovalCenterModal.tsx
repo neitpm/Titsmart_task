@@ -3496,6 +3496,16 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
         )}
       </Modal>
       )}
+      {processingId &&
+        createPortal(
+          <div className="fixed inset-0 z-[9999] bg-slate-900/40 backdrop-blur-[1px] flex items-center justify-center">
+            <div className="bg-white rounded-xl shadow-xl px-5 py-4 flex items-center gap-3 border border-slate-200">
+              <div className="w-5 h-5 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
+              <span className="text-xs font-bold text-slate-700">Đang xử lý, vui lòng đợi...</span>
+            </div>
+          </div>,
+          document.body
+        )}
     </Modal>
   );
 };
@@ -3690,16 +3700,6 @@ export const ApprovalCenterButton: React.FC = () => {
             document.body
           )
         : null}
-      {processingId &&
-        createPortal(
-          <div className="fixed inset-0 z-[9999] bg-slate-900/40 backdrop-blur-[1px] flex items-center justify-center">
-            <div className="bg-white rounded-xl shadow-xl px-5 py-4 flex items-center gap-3 border border-slate-200">
-              <div className="w-5 h-5 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
-              <span className="text-xs font-bold text-slate-700">Đang xử lý, vui lòng đợi...</span>
-            </div>
-          </div>,
-          document.body
-        )}
     </>
   );
 };
