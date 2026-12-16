@@ -126,6 +126,9 @@ export const DashboardPage: React.FC = () => {
     return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val);
   };
 
+  // Tiền hiển thị trên mobile: dùng "đ" thay cho ký hiệu ₫ (bị gạch chân trên một số font)
+  const formatMoneyMobile = (val: number) => `${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(Math.round(val || 0))} đ`;
+
   // 1. DỮ LIỆU DỰ ÁN
   const enhancedProjects = useMemo(() => {
     const visibleProjects = projects
@@ -948,42 +951,58 @@ export const DashboardPage: React.FC = () => {
                   <div onClick={() => navigate('/projects')} className="min-h-[84px] p-3 border-r border-b border-[#E2E8F0] border-l-2 border-l-[#2563EB] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
                     <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider truncate">Tổng dự án</div>
                     <div className="text-2xl font-bold font-mono text-[#1E293B] leading-none">{topMetrics.totalProjects}</div>
-                    <div className="text-[10px] font-semibold text-slate-500 truncate"><span className="text-slate-800 font-bold">{topMetrics.activeProjects}</span> đang làm • <span className="text-emerald-700 font-bold">{topMetrics.completedProjects}</span> hoàn thành</div>
+                    <div className="text-[10px] font-semibold text-slate-500 truncate">
+                      {topMetrics.totalProjects === 0 ? 'Chưa có dự án nào' : (<><span className="text-slate-800 font-bold">{topMetrics.activeProjects}</span> đang làm • <span className="text-emerald-700 font-bold">{topMetrics.completedProjects}</span> hoàn thành</>)}
+                    </div>
                   </div>
                   <div onClick={() => navigate('/projects')} className="min-h-[84px] p-3 border-b border-[#E2E8F0] border-l-2 border-l-[#6366F1] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
                     <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider truncate">Tổng doanh thu</div>
-                    <div className="text-base font-bold font-mono text-[#1E293B] leading-none truncate">{formatCurrency(financialOverview.totalApprovedRev)}</div>
-                    <div className="text-[10px] font-semibold text-slate-500 truncate">Nghiệm thu: <span className="text-blue-700 font-bold">{formatCurrency(financialOverview.totalAcceptedRev)}</span></div>
+                    <div className="text-base font-bold font-mono text-[#1E293B] leading-none truncate">{formatMoneyMobile(financialOverview.totalApprovedRev)}</div>
+                    <div className="text-[10px] font-semibold text-slate-500 truncate">
+                      {financialOverview.totalApprovedRev === 0 ? 'Chưa có doanh thu ghi nhận' : (<>Nghiệm thu: <span className="text-blue-700 font-bold">{formatMoneyMobile(financialOverview.totalAcceptedRev)}</span></>)}
+                    </div>
                   </div>
-                  <div onClick={() => navigate('/projects')} className="min-h-[84px] p-3 border-r border-b border-[#E2E8F0] border-l-2 border-l-[#10B981] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
+                  <div onClick={() => navigate('/projects')} className="min-h-[84px] p-3 border-r border-[#E2E8F0] border-l-2 border-l-[#10B981] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
                     <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider truncate">Lợi nhuận tạm tính</div>
-                    <div className={`text-base font-bold font-mono leading-none truncate ${financialOverview.totalEstimatedProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>{formatCurrency(financialOverview.totalEstimatedProfit)}</div>
-                    <div className="text-[10px] font-semibold text-slate-500 truncate">Biên lãi: <span className="font-bold text-slate-800">{financialOverview.profitMargin}%</span> | Phải thu: {formatCurrency(financialOverview.totalReceivables)}</div>
+                    <div className={`text-base font-bold font-mono leading-none truncate ${financialOverview.totalEstimatedProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>{formatMoneyMobile(financialOverview.totalEstimatedProfit)}</div>
+                    <div className="text-[10px] font-semibold text-slate-500 truncate">
+                      {financialOverview.totalApprovedRev === 0 && financialOverview.totalEstimatedProfit === 0 ? 'Chưa có dữ liệu tài chính' : (<>Biên lãi: <span className="font-bold text-slate-800">{financialOverview.profitMargin}%</span> | Phải thu: {formatMoneyMobile(financialOverview.totalReceivables)}</>)}
+                    </div>
                   </div>
                   <div onClick={() => navigate('/cost-plan?tab=EXPENSE')} className="min-h-[84px] p-3 border-b border-[#E2E8F0] border-l-2 border-l-[#F59E0B] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
                     <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider truncate">Đã chi / Tồn quỹ</div>
-                    <div className="text-base font-bold font-mono text-[#1E293B] leading-none truncate">{formatCurrency(topMetrics.totalExpenseSpent)}</div>
-                    <div className="text-[10px] font-semibold text-slate-500 truncate">Tồn: <span className={`font-bold ${topMetrics.totalExpenseBalance >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>{formatCurrency(topMetrics.totalExpenseBalance)}</span></div>
+                    <div className="text-base font-bold font-mono text-[#1E293B] leading-none truncate">{formatMoneyMobile(topMetrics.totalExpenseSpent)}</div>
+                    <div className="text-[10px] font-semibold text-slate-500 truncate">
+                      {topMetrics.totalExpenseSpent === 0 && topMetrics.totalExpenseBalance === 0 ? 'Chưa có chi phí ghi nhận' : (<>Tồn: <span className={`font-bold ${topMetrics.totalExpenseBalance >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>{formatMoneyMobile(topMetrics.totalExpenseBalance)}</span></>)}
+                    </div>
                   </div>
                   <div onClick={() => navigate('/attendance')} className="min-h-[84px] p-3 border-r border-b border-[#E2E8F0] border-l-2 border-l-[#0EA5E9] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
                     <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider truncate">Chấm công hôm nay</div>
                     <div className="text-2xl font-bold font-mono text-[#1E293B] leading-none">{topMetrics.attendanceTodayCount} <span className="text-xs font-semibold text-slate-500">/ {topMetrics.activeEngineers}</span></div>
-                    <div className="text-[10px] font-semibold text-slate-500 truncate"><span className="text-slate-800 font-bold">{topMetrics.activeEngineers > 0 ? Math.round((topMetrics.attendanceTodayCount / topMetrics.activeEngineers) * 100) : 0}%</span> nhân sự đã điểm danh</div>
+                    <div className="text-[10px] font-semibold text-slate-500 truncate">
+                      {topMetrics.activeEngineers === 0 ? 'Chưa có nhân sự hoạt động' : (<><span className="text-slate-800 font-bold">{Math.round((topMetrics.attendanceTodayCount / topMetrics.activeEngineers) * 100)}%</span> nhân sự đã điểm danh</>)}
+                    </div>
                   </div>
                   <div onClick={() => navigate('/document-tracking')} className="min-h-[84px] p-3 border-b border-[#E2E8F0] border-l-2 border-l-[#F43F5E] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
                     <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider truncate">Hồ sơ pháp lý</div>
                     <div className="text-2xl font-bold font-mono text-[#1E293B] leading-none">{topMetrics.totalDocs}</div>
-                    <div className="text-[10px] font-semibold text-slate-500 truncate"><span className="text-emerald-700 font-bold">{topMetrics.completedDocs}</span> đã hoàn thành/gửi</div>
+                    <div className="text-[10px] font-semibold text-slate-500 truncate">
+                      {topMetrics.totalDocs === 0 ? 'Chưa có hồ sơ pháp lý' : (<><span className="text-emerald-700 font-bold">{topMetrics.completedDocs}</span> đã hoàn thành/gửi</>)}
+                    </div>
                   </div>
                   <div onClick={() => navigate('/materials')} className="min-h-[84px] p-3 border-r border-[#E2E8F0] border-l-2 border-l-[#8B5CF6] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
                     <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider truncate">Kho & Vật tư</div>
                     <div className="text-2xl font-bold font-mono text-[#1E293B] leading-none">{materials.length}</div>
-                    <div className="text-[10px] font-semibold text-slate-500 truncate"><span className="text-slate-800 font-bold">{purchasingPlans.length}</span> đơn thu mua</div>
+                    <div className="text-[10px] font-semibold text-slate-500 truncate">
+                      {materials.length === 0 ? 'Chưa có vật tư trong kho' : (<><span className="text-slate-800 font-bold">{purchasingPlans.length}</span> đơn thu mua</>)}
+                    </div>
                   </div>
                   <div onClick={() => navigate('/personnel')} className="min-h-[84px] p-3 border-l-2 border-l-[#14B8A6] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
                     <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider truncate">Nhân sự</div>
                     <div className="text-2xl font-bold font-mono text-[#1E293B] leading-none">{engineers.length}</div>
-                    <div className="text-[10px] font-semibold text-slate-500 truncate"><span className="text-slate-800 font-bold">{topMetrics.activeEngineers}</span> đang hoạt động</div>
+                    <div className="text-[10px] font-semibold text-slate-500 truncate">
+                      {engineers.length === 0 ? 'Chưa có nhân sự' : (<><span className="text-slate-800 font-bold">{topMetrics.activeEngineers}</span> đang hoạt động</>)}
+                    </div>
                   </div>
                 </>
               )}
@@ -1012,19 +1031,19 @@ export const DashboardPage: React.FC = () => {
                 <>
                   <div onClick={() => navigate('/cost-plan?tab=EXPENSE')} className="h-[74px] p-3 border-r border-b border-[#E2E8F0] border-l-2 border-l-[#10B981] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
                     <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider">ĐÃ CHI TIÊU</div>
-                    <div className="text-base font-bold font-mono text-[#10B981] leading-none truncate">{formatCurrency(financialOverview.totalActualCosts || topMetrics.totalExpenseSpent)} đ</div>
+                    <div className="text-base font-bold font-mono text-[#10B981] leading-none truncate">{formatMoneyMobile(financialOverview.totalActualCosts || topMetrics.totalExpenseSpent)}</div>
                   </div>
                   <div onClick={() => navigate('/cost-plan?tab=FINANCE')} className="h-[74px] p-3 border-b border-[#E2E8F0] border-l-2 border-l-[#2563EB] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
                     <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider">QUỸ DỰ KIẾN</div>
-                    <div className="text-base font-bold font-mono text-[#2563EB] leading-none truncate">{formatCurrency(financialOverview.totalApprovedRev || topMetrics.totalExpenseFund)} đ</div>
+                    <div className="text-base font-bold font-mono text-[#2563EB] leading-none truncate">{formatMoneyMobile(financialOverview.totalApprovedRev || topMetrics.totalExpenseFund)}</div>
                   </div>
                   <div onClick={() => navigate('/cost-plan?tab=PROFIT')} className="h-[74px] p-3 border-r border-[#E2E8F0] border-l-2 border-l-[#8B5CF6] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
                     <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider">LN DỰ KIẾN</div>
-                    <div className="text-base font-bold font-mono text-[#8B5CF6] leading-none truncate">{formatCurrency(financialOverview.totalEstimatedProfit)} đ</div>
+                    <div className="text-base font-bold font-mono text-[#8B5CF6] leading-none truncate">{formatMoneyMobile(financialOverview.totalEstimatedProfit)}</div>
                   </div>
                   <div onClick={() => navigate('/cost-plan?tab=PAYMENT_REQUEST')} className="h-[74px] p-3 border-l-2 border-l-[#F59E0B] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
                     <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider">THỰC THU QUỸ</div>
-                    <div className="text-base font-bold font-mono text-[#F59E0B] leading-none truncate">{formatCurrency(financialOverview.totalCashInflow)} đ</div>
+                    <div className="text-base font-bold font-mono text-[#F59E0B] leading-none truncate">{formatMoneyMobile(financialOverview.totalCashInflow)}</div>
                   </div>
                 </>
               )}
