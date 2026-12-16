@@ -304,7 +304,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
     adjustments.forEach((a) => {
       const st = String(a.status || '').toUpperCase();
       const isPending = (st === 'PENDING' || st === 'STEP1_APPROVED' || st === 'CHỜ DUYỆT') && canApproveAdj;
-      const isDone = st === 'APPROVED' || st === 'REJECTED' || st === 'ĐÃ DUYỆT' || st === 'TỪ CHỐI';
+      const isDone = (st === 'APPROVED' || st === 'REJECTED' || st === 'ĐÃ DUYỆT' || st === 'TỪ CHỐI') && canApproveAdj;
       if (!isPending && !isDone) return;
       list.push({
         id: `adj-${a.id}`,
@@ -349,7 +349,13 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
         project: projDisplayName,
         requester: pr.creatorName || '-',
         createdAt: pr.createdAt || '',
-        statusLabel: isCheckPending ? 'Chờ kiểm tra' : isReviewPending ? 'Chờ lãnh đạo duyệt' : pr.status === 'REJECTED' ? 'Từ chối' : 'Đã duyệt',
+        statusLabel: isCheckPending || (hasUnfinishedItems && (pr.items || []).some((it: any) => !it.currentStatus || it.currentStatus === 'Chờ kiểm tra'))
+          ? 'Chờ kiểm tra'
+          : isReviewPending || (hasUnfinishedItems && (pr.items || []).some((it: any) => it.currentStatus === 'Chờ lãnh đạo duyệt'))
+          ? 'Chờ lãnh đạo duyệt'
+          : pr.status === 'REJECTED'
+          ? 'Từ chối'
+          : 'Đã duyệt',
         isPending,
         raw: pr,
       });
@@ -1840,9 +1846,12 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                         setStandaloneFundOnly(true);
                       } else if (item.category === 'PURCHASE') {
                         setDetailPurchaseReq(item.raw);
+                      } else if (item.category === 'ADJUSTMENT') {
+                        onClose();
+                        window.location.hash = '#/attendance?tab=adjustment';
                       }
                     }}
-                    className={`hover:bg-slate-50/70 ${(item.category === 'FUND' || item.category === 'PURCHASE') ? 'cursor-pointer' : ''}`}
+                    className={`hover:bg-slate-50/70 ${(item.category === 'FUND' || item.category === 'PURCHASE' || item.category === 'ADJUSTMENT') ? 'cursor-pointer' : ''}`}
                   >
                     <td className="px-2.5 py-2 text-center text-slate-500 whitespace-nowrap">{idx + 1}</td>
                     <td className="px-2.5 py-2 font-bold text-slate-700 whitespace-nowrap">{item.categoryLabel}</td>
@@ -1915,16 +1924,21 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                                       setDetailFundItem({ ...item, canAct: true } as any);
                                       setStandaloneFundOnly(true);
                                       setFundApproveNote('');
+                                    } else if (item.category === 'ADJUSTMENT') {
+                                      onClose();
+                                      window.location.hash = '#/attendance?tab=adjustment';
                                     } else {
                                       handleAction(item, true);
                                     }
                                   }}
                                   className="w-full px-3 py-1.5 text-[11px] font-semibold text-[#002060] hover:bg-blue-50 flex items-center gap-2 cursor-pointer"
                                 >
-                                  <span className="material-symbols-outlined text-[15px]">check</span>
+                                  <span className="material-symbols-outlined text-[15px]">{item.category === 'ADJUSTMENT' ? 'open_in_new' : 'check'}</span>
                                   <span>
                                     {item.category === 'PURCHASE'
                                       ? 'Kiểm tra chi tiết'
+                                      : item.category === 'ADJUSTMENT'
+                                      ? 'Đi tới tab Bù công'
                                       : item.statusLabel === 'Chờ kiểm tra'
                                       ? 'Xác nhận kiểm tra'
                                       : item.statusLabel === 'Chờ chuyển khoản'
@@ -1934,6 +1948,8 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                                       : 'Duyệt'}
                                   </span>
                                 </button>
+                                {item.category !== 'ADJUSTMENT' && (
+                                  <>
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -1958,6 +1974,8 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                                   <span className="material-symbols-outlined text-[15px]">close</span>
                                   <span>Từ chối</span>
                                 </button>
+                                  </>
+                                )}
                               </div>
                             </>,
                             document.body

@@ -144,6 +144,7 @@ export const MaterialTrackingPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [isExportSlipOpen, setIsExportSlipOpen] = useState(false);
   const [isExportSlipListOpen, setIsExportSlipListOpen] = useState(false);
+  const [confirmDeleteSlip, setConfirmDeleteSlip] = useState<any | null>(null);
   const [viewingExportSlip, setViewingExportSlip] = useState<any | null>(null);
   const [openActionMenuId, setOpenActionMenuId] = useState<string | null>(null);
   const isSubmittingRef = useRef(false);
@@ -1574,6 +1575,7 @@ export const MaterialTrackingPage: React.FC = () => {
   return (
     <div className="flex flex-col flex-1 h-full bg-slate-50 relative overflow-hidden">
       {isExportSlipListOpen && (
+        <>
         <Modal
           isOpen={isExportSlipListOpen}
           onClose={() => setIsExportSlipListOpen(false)}
@@ -1581,7 +1583,7 @@ export const MaterialTrackingPage: React.FC = () => {
           size="xl"
           icon="receipt_long"
         >
-          <div className="p-3">
+          <div>
             {(() => {
               let slips: any[] = [];
               try {
@@ -1641,33 +1643,7 @@ export const MaterialTrackingPage: React.FC = () => {
                           <td className="py-2 px-2.5 text-center" onClick={(e) => e.stopPropagation()}>
                             <button
                               type="button"
-                              onClick={async () => {
-                                const companyId = (useRealtimeStore.getState() as any)?.currentUser?.companyId || (useRealtimeStore.getState() as any)?.currentCompanyId || '00000000-0000-0000-0000-000000000001';
-                                for (const item of [...(s.goodsItems || []), ...(s.equipmentItems || [])]) {
-                                  if (item.materialId && Number(item.quantity) > 0) {
-                                    await useRealtimeStore.getState().addInventoryTransaction({
-                                      materialId: item.materialId,
-                                      materialCode: item.code,
-                                      materialName: item.name,
-                                      type: 'IMPORT',
-                                      quantity: Number(item.quantity),
-                                      unit: item.unit || 'Cái',
-                                      date: new Date().toISOString().split('T')[0],
-                                      companyId,
-                                      sourceOrProject: `Hoàn kho do xóa phiếu ${s.slipNo}`,
-                                      notes: `Hoàn trả tồn kho khi xóa phiếu xuất [${s.slipNo}]`,
-                                    } as any);
-                                  }
-                                }
-                                try {
-                                  const raw = localStorage.getItem('titsmart_export_slips');
-                                  const all = raw ? JSON.parse(raw) : [];
-                                  localStorage.setItem('titsmart_export_slips', JSON.stringify(all.filter((x: any) => x.slipNo !== s.slipNo)));
-                                } catch {}
-                                await fetchMaterials(projectId);
-                                setIsExportSlipListOpen(false);
-                                setTimeout(() => setIsExportSlipListOpen(true), 50);
-                              }}
+                              onClick={() => setConfirmDeleteSlip(s)}
                               title="Xóa phiếu & hoàn trả tồn kho"
                               className="p-1 rounded text-rose-600 hover:bg-rose-50 cursor-pointer"
                             >
@@ -1683,6 +1659,68 @@ export const MaterialTrackingPage: React.FC = () => {
             })()}
           </div>
         </Modal>
+
+        <Modal
+          isOpen={!!confirmDeleteSlip}
+          onClose={() => setConfirmDeleteSlip(null)}
+          title="Xác nhận xóa phiếu xuất kho"
+          size="sm"
+        >
+          {confirmDeleteSlip && (
+            <div className="space-y-4">
+              <p className="text-sm text-slate-600">
+                Bạn có chắc chắn muốn xóa phiếu xuất kho{' '}
+                <span className="font-mono font-bold text-[#002060]">{confirmDeleteSlip.slipNo}</span>?
+                Số lượng vật tư đã xuất trong phiếu sẽ được hoàn trả lại tồn kho.
+              </p>
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteSlip(null)}
+                  className="px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const s = confirmDeleteSlip;
+                    setConfirmDeleteSlip(null);
+                    const companyId = (useRealtimeStore.getState() as any)?.currentUser?.companyId || (useRealtimeStore.getState() as any)?.currentCompanyId || '00000000-0000-0000-0000-000000000001';
+                    for (const item of [...(s.goodsItems || []), ...(s.equipmentItems || [])]) {
+                      if (item.materialId && Number(item.quantity) > 0) {
+                        await useRealtimeStore.getState().addInventoryTransaction({
+                          materialId: item.materialId,
+                          materialCode: item.code,
+                          materialName: item.name,
+                          type: 'IMPORT',
+                          quantity: Number(item.quantity),
+                          unit: item.unit || 'Cái',
+                          date: new Date().toISOString().split('T')[0],
+                          companyId,
+                          sourceOrProject: `Hoàn kho do xóa phiếu ${s.slipNo}`,
+                          notes: `Hoàn trả tồn kho khi xóa phiếu xuất [${s.slipNo}]`,
+                        } as any);
+                      }
+                    }
+                    try {
+                      const raw = localStorage.getItem('titsmart_export_slips');
+                      const all = raw ? JSON.parse(raw) : [];
+                      localStorage.setItem('titsmart_export_slips', JSON.stringify(all.filter((x: any) => x.slipNo !== s.slipNo)));
+                    } catch {}
+                    await fetchMaterials(projectId);
+                    setIsExportSlipListOpen(false);
+                    setTimeout(() => setIsExportSlipListOpen(true), 50);
+                  }}
+                  className="px-3.5 py-2 rounded-lg text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 transition-colors cursor-pointer"
+                >
+                  Xác nhận xóa
+                </button>
+              </div>
+            </div>
+          )}
+        </Modal>
+        </>
       )}
       {isExportSlipOpen && (
         <ExportSlipModal
@@ -1767,10 +1805,7 @@ export const MaterialTrackingPage: React.FC = () => {
                       setTransactionType('IMPORT');
                       setIsTransactionModalOpen(true);
                     }
-                    if (v === 'export') {
-                      setTransactionType('EXPORT');
-                      setIsTransactionModalOpen(true);
-                    }
+                    if (v === 'export') setIsExportSlipOpen(true);
                     if (v === 'list') setIsExportSlipListOpen(true);
                   }}
                   className="h-8 px-3 rounded-lg bg-[#002060] text-white text-xs font-semibold border border-[#002060] cursor-pointer"
@@ -1778,7 +1813,16 @@ export const MaterialTrackingPage: React.FC = () => {
                   <option value="" hidden className="hidden">Thao tác</option>
                   <option value="import" className="font-bold text-emerald-700">Nhập kho</option>
                   <option value="export" className="font-bold text-[#002060]">Xuất kho</option>
-                  <option value="list" className="font-bold text-slate-800">Danh sách phiếu xuất</option>
+                  <option value="list" className="font-bold text-slate-800">
+                    {(() => {
+                      try {
+                        const slips = JSON.parse(localStorage.getItem('titsmart_export_slips') || '[]');
+                        return Array.isArray(slips) && slips.length > 0 ? `Danh sách phiếu xuất (${slips.length})` : 'Danh sách phiếu xuất';
+                      } catch {
+                        return 'Danh sách phiếu xuất';
+                      }
+                    })()}
+                  </option>
                 </CustomSelect>
               </div>
             )}
@@ -3264,19 +3308,21 @@ export const MaterialTrackingPage: React.FC = () => {
             <div className="md:col-span-7">
               <div className="flex items-center justify-between mb-1">
                 <label className="block font-semibold text-slate-700">Vật tư / Thiết bị *</label>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setIsTransactionModalOpen(false);
-                    setIsPlaceOrderModalOpen(true);
-                  }}
-                  className="text-[11px] text-[#002060] font-semibold hover:underline flex items-center gap-0.5 cursor-pointer"
-                  title="Tạo mã vật tư mới vào danh mục kho"
-                >
-                  <span className="material-symbols-outlined text-[13px]">add_circle</span>
-                  Thêm vật tư mới
-                </button>
+                {transactionType === 'IMPORT' && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setIsTransactionModalOpen(false);
+                      setIsPlaceOrderModalOpen(true);
+                    }}
+                    className="text-[11px] text-[#002060] font-semibold hover:underline flex items-center gap-0.5 cursor-pointer"
+                    title="Tạo mã vật tư mới vào danh mục kho"
+                  >
+                    <span className="material-symbols-outlined text-[13px]">add_circle</span>
+                    Thêm vật tư mới
+                  </button>
+                )}
               </div>
               <CustomSelect
                 required
