@@ -186,3 +186,21 @@ test('Kho Dự án > Cấp phát tài sản: chỉ hiển thị tài sản thu�
   const res = filterProjectAssets(txs, 'p1', projects);
   assert.deepEqual(res.map((x) => x.id), ['1']);
 });
+
+function computeFundVisibility(fr, { userId, isHighest }) {
+  const st = String(fr.status || '');
+  const isFundRelated = fr.checkerId === userId || fr.approverId === userId || fr.accountantId === userId || fr.creatorId === userId || isHighest;
+  const isFinalFund = st === 'COMPLETED' || st === 'REJECTED' || st === 'REJECTED_BY_CHECKER';
+  const isPending = !isFinalFund && isFundRelated;
+  const isDone = isFinalFund && isFundRelated;
+  return { isPending, isDone };
+}
+
+test('Cấp quỹ: giữ ở tab đầu khi đang chạy quy trình, chuyển sang Đã xử lý khi kết thúc', () => {
+  const frInProgress = { status: 'CHECKED_WAITING_APPROVAL', creatorId: 'u1', checkerId: 'u2', approverId: 'u3', accountantId: 'u4' };
+  assert.deepEqual(computeFundVisibility(frInProgress, { userId: 'u2', isHighest: false }), { isPending: true, isDone: false });
+  assert.deepEqual(computeFundVisibility(frInProgress, { userId: 'u99', isHighest: false }), { isPending: false, isDone: false });
+
+  const frDone = { status: 'COMPLETED', creatorId: 'u1', checkerId: 'u2', approverId: 'u3', accountantId: 'u4' };
+  assert.deepEqual(computeFundVisibility(frDone, { userId: 'u2', isHighest: false }), { isPending: false, isDone: true });
+});

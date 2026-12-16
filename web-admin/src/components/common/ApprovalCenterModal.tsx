@@ -396,9 +396,10 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       const isApprove = st === 'CHECKED_WAITING_APPROVAL' && (fr.approverId ? (fr.approverId === user.id || isHighest) : (perms.includes('APPROVE_FUND_REQUEST' as any) || isHighest));
       const isTransfer = (st === 'APPROVED_WAITING_TRANSFER' || st === 'APPROVED_WAITING_ACCOUNTING' || st === 'ACCOUNTING_PROCESSING') && (fr.accountantId ? (fr.accountantId === user.id || isHighest) : (perms.includes('PROCESS_FUND_TRANSFER' as any) || isHighest));
       const isConfirmReceipt = (st === 'TRANSFERRED_WAITING_CONFIRMATION' || st === 'TRANSFERRED') && (fr.creatorId === user.id || fr.requesterId === user.id || (fr.creatorName && (fr.creatorName === user.name || fr.creatorName === user.username)) || (fr.requesterName && (fr.requesterName === user.name || fr.requesterName === user.username)) || isHighest);
-      const isPending = isCheck || isApprove || isTransfer || isConfirmReceipt;
-      const isDone = (st === 'COMPLETED' || st === 'TRANSFERRED' || st === 'TRANSFERRED_WAITING_CONFIRMATION' || st === 'REJECTED' || st === 'REJECTED_BY_CHECKER') &&
-        (fr.checkerId === user.id || fr.approverId === user.id || fr.accountantId === user.id || perms.includes('CHECK_FUND_REQUEST' as any) || perms.includes('APPROVE_FUND_REQUEST' as any) || perms.includes('PROCESS_FUND_TRANSFER' as any) || isHighest);
+      const isFundRelated = fr.checkerId === user.id || fr.approverId === user.id || fr.accountantId === user.id || fr.creatorId === user.id || fr.requesterId === user.id || perms.includes('CHECK_FUND_REQUEST' as any) || perms.includes('APPROVE_FUND_REQUEST' as any) || perms.includes('PROCESS_FUND_TRANSFER' as any) || isHighest;
+      const isFinalFund = st === 'COMPLETED' || st === 'REJECTED' || st === 'REJECTED_BY_CHECKER';
+      const isPending = (isCheck || isApprove || isTransfer || isConfirmReceipt) || (!isFinalFund && isFundRelated);
+      const isDone = isFinalFund && isFundRelated;
       if (!isPending && !isDone) return;
       const projObj = projects.find((p) => p.code === fr.projectCode);
       const projDisplayName = projObj?.name || fr.projectName || fr.projectCode || '-';
@@ -1276,7 +1277,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                           disabled={processingId === detailFundItem.id}
                           onClick={async () => {
                             setFundExportMenuOpen(false);
-                            await handleAction(detailFundItem, false);
+                            await handleAction(detailFundItem, false, fundApproveNote);
                             setDetailFundItem(null);
                           }}
                           className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer disabled:opacity-50"
@@ -1306,7 +1307,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                           disabled={processingId === detailFundItem.id}
                           onClick={async () => {
                             setFundExportMenuOpen(false);
-                            await handleAction(detailFundItem, false);
+                            await handleAction(detailFundItem, false, fundApproveNote);
                             setDetailFundItem(null);
                           }}
                           className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer disabled:opacity-50"
@@ -1333,7 +1334,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                           disabled={processingId === detailFundItem.id}
                           onClick={async () => {
                             setFundExportMenuOpen(false);
-                            await handleAction(detailFundItem, false);
+                            await handleAction(detailFundItem, false, fundApproveNote);
                             setDetailFundItem(null);
                           }}
                           className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer disabled:opacity-50"
@@ -3689,6 +3690,16 @@ export const ApprovalCenterButton: React.FC = () => {
             document.body
           )
         : null}
+      {processingId &&
+        createPortal(
+          <div className="fixed inset-0 z-[9999] bg-slate-900/40 backdrop-blur-[1px] flex items-center justify-center">
+            <div className="bg-white rounded-xl shadow-xl px-5 py-4 flex items-center gap-3 border border-slate-200">
+              <div className="w-5 h-5 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
+              <span className="text-xs font-bold text-slate-700">Đang xử lý, vui lòng đợi...</span>
+            </div>
+          </div>,
+          document.body
+        )}
     </>
   );
 };
