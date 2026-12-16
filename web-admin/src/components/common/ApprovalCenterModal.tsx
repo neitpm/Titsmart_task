@@ -3675,7 +3675,7 @@ export const ApprovalCenterButton: React.FC = () => {
           try { localStorage.removeItem('titsmart_approval_btn_pos'); } catch {}
         }}
         style={displayPos ? { position: 'fixed', left: `${displayPos.x}px`, top: `${displayPos.y}px` } : undefined}
-        className={`fixed z-[9989] w-11 h-11 sm:w-12 sm:h-12 rounded-full sm:rounded-xl bg-blue-900 text-white shadow-xl flex items-center justify-center hover:bg-blue-800 hover:scale-105 active:scale-95 transition-[background-color,transform] duration-200 cursor-grab active:cursor-grabbing select-none overflow-visible border-2 border-white/20 ${displayPos ? '' : 'bottom-[calc(env(safe-area-inset-bottom,0px)+145px)] sm:bottom-24 right-3 sm:right-5'}`}
+        className={`fixed z-[9989] w-11 h-11 sm:w-12 sm:h-12 rounded-full sm:rounded-xl bg-blue-900 text-white shadow-xl flex items-center justify-center hover:bg-blue-800 hover:scale-105 active:scale-95 transition-[background-color,transform] duration-200 cursor-grab active:cursor-grabbing select-none overflow-visible border-2 border-white/20 ${displayPos ? '' : 'bottom-[calc(env(safe-area-inset-bottom,0px)+193px)] sm:bottom-24 right-3 sm:right-5'}`}
         title="Trung tâm Phê duyệt (Chạm & vuốt để kéo vị trí, nhấp đúp để đặt lại vị trí)"
       >
         <span className="material-symbols-outlined text-[20px] sm:text-[22px] pointer-events-none">fact_check</span>

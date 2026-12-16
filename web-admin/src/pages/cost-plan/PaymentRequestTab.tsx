@@ -903,7 +903,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
       </div>
 
       {/* FAB FOR MOBILE (Tạo yêu cầu chi / cấp quỹ) */}
-      <div className="md:hidden fixed bottom-4 right-4 z-40">
+      <div className="md:hidden fixed bottom-[calc(env(safe-area-inset-bottom,0px)+64px)] right-4 z-40">
         <button
           type="button"
           onClick={() => setIsCreateTypeSheetOpen(true)}

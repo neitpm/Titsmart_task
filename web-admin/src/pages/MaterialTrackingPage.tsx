@@ -2712,7 +2712,7 @@ export const MaterialTrackingPage: React.FC = () => {
       </div>
 
       {/* FAB FOR MOBILE (Nhập / Xuất kho) */}
-      <div className="md:hidden fixed bottom-4 right-4 z-40">
+      <div className="md:hidden fixed bottom-[calc(env(safe-area-inset-bottom,0px)+64px)] right-4 z-40">
         <button
           type="button"
           onClick={() => handleOpenTransaction(activeTab === 'EXPORT' ? 'EXPORT' : 'IMPORT')}

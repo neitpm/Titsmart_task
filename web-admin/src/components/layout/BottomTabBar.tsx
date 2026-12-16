@@ -1,53 +1,79 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { PRIMARY_TABS, TabItem } from '../../utils/iconMapping';
+import { useUIStore } from '../../services/uiStore';
 
-interface BottomTabBarProps {
-  onOpenDrawer: () => void;
+type BottomTabKey = 'dashboard' | 'projects' | 'tasks' | 'attendance' | 'menu';
+
+interface BottomTab {
+  key: BottomTabKey;
+  label: string;
+  icon: string;
+  path?: string;
 }
 
-export const BottomTabBar: React.FC<BottomTabBarProps> = ({ onOpenDrawer }) => {
+const BOTTOM_TABS: BottomTab[] = [
+  { key: 'dashboard', label: 'Tổng quan', icon: 'analytics', path: '/dashboard' },
+  { key: 'projects', label: 'Dự án', icon: 'cell_tower', path: '/projects' },
+  { key: 'tasks', label: 'Công việc', icon: 'checklist', path: '/my-tasks' },
+  { key: 'attendance', label: 'Chấm công', icon: 'fingerprint', path: '/attendance' },
+  { key: 'menu', label: 'Menu', icon: 'menu' },
+];
+
+// Các đường dẫn coi là đang ở đúng mục đó
+const ACTIVE_PATHS: Record<string, string[]> = {
+  dashboard: ['/dashboard', '/'],
+  projects: ['/projects'],
+  tasks: ['/my-tasks', '/task-assignment'],
+  attendance: ['/attendance'],
+};
+
+export const BottomTabBar: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const setIsMobileDrawerOpen = useUIStore((s) => s.setIsMobileDrawerOpen);
 
-  const isTabActive = (item: TabItem) => {
-    if (item.path === '/dashboard') return location.pathname === '/dashboard' || location.pathname === '/';
-    return location.pathname.startsWith(item.path.split('?')[0]);
+  const isActive = (key: BottomTabKey) => {
+    const paths = ACTIVE_PATHS[key] || [];
+    return paths.some((p) => (p === '/' ? location.pathname === '/' : location.pathname.startsWith(p)));
   };
 
   return (
-    <div className="md:hidden fixed bottom-0 left-0 right-0 z-[9990] bg-white border-t border-slate-200 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] h-[56px] px-1 flex items-center justify-around no-drag-region electron-no-drag pb-[env(safe-area-inset-bottom,0px)]">
-      {PRIMARY_TABS.map((tab) => {
-        const active = isTabActive(tab);
+    <nav
+      aria-label="Điều hướng chính"
+      className="md:hidden shrink-0 relative z-40 h-14 bg-white border-t border-slate-200 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] flex items-stretch justify-around px-1"
+    >
+      {BOTTOM_TABS.map((tab) => {
+        const active = tab.path ? isActive(tab.key) : false;
+        const content = (
+          <>
+            <span className={`material-symbols-outlined text-[22px] leading-none ${active ? 'font-bold' : ''}`}>{tab.icon}</span>
+            <span className={`text-[10px] leading-tight truncate max-w-full mt-0.5 ${active ? 'font-extrabold' : 'font-semibold'}`}>{tab.label}</span>
+          </>
+        );
+        const className = `flex-1 min-w-0 flex flex-col items-center justify-center cursor-pointer select-none active:scale-95 transition-all ${
+          active ? 'text-[#002060]' : 'text-slate-500 hover:text-slate-700'
+        }`;
+
+        if (tab.key === 'menu') {
+          return (
+            <button key={tab.key} type="button" onClick={() => setIsMobileDrawerOpen(true)} className={className} aria-label="Mở menu">
+              {content}
+            </button>
+          );
+        }
+
         return (
           <button
-            key={tab.id}
+            key={tab.key}
             type="button"
-            onClick={() => navigate(tab.path)}
-            className={`flex-1 flex flex-col items-center justify-center py-1 cursor-pointer transition-all active:scale-95 ${
-              active ? 'text-[#002060] font-extrabold' : 'text-slate-400 font-semibold hover:text-slate-600'
-            }`}
+            onClick={() => tab.path && navigate(tab.path)}
+            className={className}
+            aria-current={active ? 'page' : undefined}
           >
-            <span className={`material-symbols-outlined text-[20px] transition-transform ${active ? 'scale-110' : ''}`}>
-              {tab.icon}
-            </span>
-            <span className="text-[10px] tracking-tight leading-tight mt-0.5 truncate max-w-[56px]">
-              {tab.label}
-            </span>
+            {content}
           </button>
         );
       })}
-
-      {/* Hamburger Drawer Menu Trigger */}
-      <button
-        type="button"
-        onClick={onOpenDrawer}
-        className="flex-1 flex flex-col items-center justify-center py-1 text-slate-500 font-semibold hover:text-slate-900 cursor-pointer active:scale-95 transition-all"
-        title="Mở menu danh sách tính năng"
-      >
-        <span className="material-symbols-outlined text-[20px]">menu</span>
-        <span className="text-[10px] tracking-tight leading-tight mt-0.5 truncate">Menu</span>
-      </button>
-    </div>
+    </nav>
   );
 };
