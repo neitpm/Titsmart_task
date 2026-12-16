@@ -7,7 +7,7 @@ import { isUserMemberOfProject } from '../utils/projectMemberUtils';
 import { isTaskSectionHeaderItem, isTaskActuallyDone, getTaskEffectiveProgress } from '../types';
 import { PersonnelCostSummaryCard } from '../components/dashboard/PersonnelCostSummaryCard';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
-import { CustomSelect } from '../components/common/CustomSelect';
+
 import { calculateProjectFinancialPerformance } from '../utils/financialPerformanceUtils';
 import { 
   ResponsiveContainer, 
@@ -48,6 +48,35 @@ const ChartBox: React.FC<ChartBoxProps> = React.memo(({ title, badge, children }
     </div>
   </div>
 ));
+
+// Ngày hôm nay theo giờ địa phương. toISOString() dùng UTC nên trước 7h sáng (giờ VN) bị lùi 1 ngày.
+const localDateKey = (d: Date = new Date()): string =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+// Rút gọn số tiền cho trục biểu đồ: 800000 -> 800k, 1500000 -> 1.5tr, 2000000000 -> 2tỷ
+const formatAxisMoney = (v: number): string => {
+  const abs = Math.abs(v);
+  const short = (n: number) => n.toFixed(1).replace(/\.0$/, '');
+  if (abs >= 1_000_000_000) return `${short(v / 1_000_000_000)}tỷ`;
+  if (abs >= 1_000_000) return `${short(v / 1_000_000)}tr`;
+  if (abs >= 1_000) return `${Math.round(v / 1_000)}k`;
+  return `${Math.round(v)}`;
+};
+
+// Tooltip biểu đồ tròn: giá trị kèm tỷ trọng (%) của phần đang rê chuột
+const withShare = (data: { value: number }[], format: (v: number) => string) =>
+  (val: number, name: string): [string, string] => {
+    const total = data.reduce((s, d) => s + d.value, 0) || 1;
+    return [`${format(val)} · ${Math.round((val / total) * 100)}%`, name];
+  };
+
+// Chú thích thang màu tiến độ (biểu đồ xếp hạng tiến độ thi công)
+const PROGRESS_LEGEND = [
+  { value: '100%', type: 'square' as const, color: '#10b981' },
+  { value: '60–99%', type: 'square' as const, color: '#3b82f6' },
+  { value: '30–59%', type: 'square' as const, color: '#f59e0b' },
+  { value: '<30%', type: 'square' as const, color: '#94a3b8' },
+];
 
 export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
@@ -233,7 +262,7 @@ export const DashboardPage: React.FC = () => {
     const activeEngineers = engineers.filter(e => !e.isLocked && !(e as any).is_locked).length;
 
     // Chấm công hôm nay (lọc theo dự án nếu đang chọn 1 dự án cụ thể)
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = localDateKey();
     const todayLogs = attendanceTodayLogs.filter(l => {
       if (!l || !l.checkInTime) return false;
       const logDate = String(l.checkInTime).slice(0, 10);
@@ -279,7 +308,7 @@ export const DashboardPage: React.FC = () => {
       (t.assignedEngineerId && t.assignedEngineerId.includes(currentUser.id)) ||
       ((t as any).assignedEngineerName && (t as any).assignedEngineerName.includes(currentUser.name))
     ));
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = localDateKey();
     return {
       total: myTasks.length,
       inProgress: myTasks.filter(t => t.status === 'Đang làm' || t.status === 'in_progress').length,
@@ -362,7 +391,7 @@ export const DashboardPage: React.FC = () => {
 
   // 5. BIỂU ĐỒ TRẠNG THÁI CÔNG VIỆC HỆ THỐNG
   const globalTaskStatusData = useMemo(() => {
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = localDateKey();
     const relevantTasks = tasks.filter(t => !isTaskSectionHeaderItem(t) && targetCodes.includes(t.projectCode));
 
     let completed = 0;
@@ -436,7 +465,7 @@ export const DashboardPage: React.FC = () => {
 
   // 8. BIỂU ĐỒ KPI CÔNG VIỆC NHÂN VIÊN
   const kpiData = useMemo(() => {
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = localDateKey();
     const relevantTasks = tasks.filter(t => !t.isSectionHeader && targetCodes.includes(t.projectCode));
     const engList = engineers.filter(e => !e.isLocked && !(e as any).is_locked);
     
@@ -667,41 +696,57 @@ export const DashboardPage: React.FC = () => {
     }));
   }, [expenses, targetCodes]);
 
-  // 15. BIỂU ĐỒ ĐƯỜNG CONG CHỮ S (S-CURVE: KẾ HOẠCH VS THỰC TẾ LUỸ KẾ %)
+  // 15. BIỂU ĐỒ S-CURVE: KẾ HOẠCH TÍNH TỪ NGÀY BẮT ĐẦU / HẠN CỦA CÔNG VIỆC VS TIẾN ĐỘ HIỆN TẠI (KHÔNG MÔ PHỎNG)
   const sCurveData = useMemo(() => {
+    const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+    const dated = tasks
+      .filter(t => !isTaskSectionHeaderItem(t) && targetCodes.includes(t.projectCode))
+      .map(t => ({
+        start: String(t.startDate || t.dueDate || '').split('T')[0],
+        due: String(t.dueDate || t.startDate || '').split('T')[0],
+        progress: getTaskEffectiveProgress(t),
+      }))
+      .filter(x => DATE_RE.test(x.start) && DATE_RE.test(x.due));
+    if (dated.length === 0) return [];
+
+    const toTime = (key: string) => new Date(`${key}T00:00:00`).getTime();
     const now = new Date();
-    const months: string[] = [];
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      months.push(`T${d.getMonth() + 1}/${d.getFullYear().toString().slice(2)}`);
+    const firstStart = new Date(Math.min(...dated.map(x => toTime(x.start))));
+    const lastDue = new Date(Math.max(...dated.map(x => toTime(x.due)), now.getTime()));
+    const firstMonth = new Date(firstStart.getFullYear(), firstStart.getMonth(), 1);
+    const endMonth = new Date(lastDue.getFullYear(), lastDue.getMonth(), 1);
+    // Giới hạn 24 tháng gần nhất để nhãn trục còn đọc được
+    const floorMonth = new Date(endMonth.getFullYear(), endMonth.getMonth() - 23, 1);
+    const fromMonth = firstMonth.getTime() > floorMonth.getTime() ? firstMonth : floorMonth;
+
+    const actualNow = Math.round((dated.reduce((s, x) => s + x.progress, 0) / dated.length) * 100);
+    const rows: { month: string; monthEnd: number; isCurrent: boolean }[] = [];
+    for (let d = fromMonth; d.getTime() <= endMonth.getTime(); d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
+      rows.push({
+        month: `T${d.getMonth() + 1}/${d.getFullYear().toString().slice(2)}`,
+        monthEnd: new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59).getTime(),
+        isCurrent: d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth(),
+      });
     }
 
-    // Tính tỷ lệ hoàn thành trung bình của các dự án hiện tại
-    const avgProgress = displayEnhancedProjects.length > 0 
-      ? Math.round(displayEnhancedProjects.reduce((s, p) => s + p.progress, 0) / displayEnhancedProjects.length)
-      : 0;
-
-    // Mô phỏng đường S-Curve thực tế và kế hoạch theo chu kỳ 6 tháng gần nhất
-    const basePlan = [15, 32, 55, 75, 90, 100];
-    const actualStep = Math.max(5, Math.round(avgProgress / 5));
-    
-    return months.map((month, idx) => {
-      const planVal = Math.min(100, basePlan[idx] || 100);
-      let actualVal: number | null = null;
-      if (idx <= 4) {
-        actualVal = Math.min(100, Math.round(actualStep * (idx + 1) * 0.9));
-      } else {
-        actualVal = avgProgress;
-      }
+    return rows.map(({ month, monthEnd, isCurrent }) => {
+      // Kế hoạch: mỗi công việc tiến đều từ ngày bắt đầu đến hạn, rồi lấy trung bình các công việc
+      const planned = dated.reduce((sum, x) => {
+        const s = toTime(x.start);
+        const e = toTime(x.due);
+        if (e <= s) return sum + (monthEnd >= e ? 1 : 0);
+        return sum + Math.min(1, Math.max(0, (monthEnd - s) / (e - s)));
+      }, 0) / dated.length;
       return {
         month,
-        "Kế hoạch chuẩn (%)": planVal,
-        "Thực tế luỹ kế (%)": actualVal
+        "Kế hoạch theo hạn (%)": Math.round(planned * 100),
+        // Hệ thống chưa lưu lịch sử tiến độ nên thực tế chỉ có điểm của tháng hiện tại
+        "Thực tế hiện tại (%)": isCurrent ? actualNow : null,
       };
     });
-  }, [displayEnhancedProjects]);
+  }, [tasks, targetCodes]);
 
-  // 16. BIỂU ĐỒ DÒNG TIỀN VÀO - RA (CASH FLOW: INFLOW VS OUTFLOW & NET CASH FLOW)
+// 16. BIỂU ĐỒ DÒNG TIỀN VÀO - RA (CASH FLOW: INFLOW VS OUTFLOW & NET CASH FLOW)
   const cashFlowComparisonData = useMemo(() => {
     const map = new Map<string, { inflow: number; outflow: number }>();
     const now = new Date();
@@ -822,7 +867,7 @@ export const DashboardPage: React.FC = () => {
             >
               <div className="flex items-center gap-2 min-w-0">
                 <span className="material-symbols-outlined text-[18px] text-slate-400 shrink-0">filter_list</span>
-                <span className="truncate">{selectedProjects.length === 0 ? 'So sánh tất cả dự án' : `Đang so sánh ${selectedProjects.length} dự án`}</span>
+                <span className="truncate">{selectedProjects.length === 0 ? `Tất cả dự án (${enhancedProjects.length})` : `Đang chọn ${selectedProjects.length}/${enhancedProjects.length} dự án`}</span>
               </div>
               <span className="material-symbols-outlined text-[20px] text-slate-400 shrink-0">{isFilterOpen ? 'expand_less' : 'expand_more'}</span>
             </button>
@@ -830,7 +875,7 @@ export const DashboardPage: React.FC = () => {
             {isFilterOpen && (
               <div className="absolute top-full left-0 mt-1.5 w-full sm:w-80 max-w-[calc(100vw-24px)] bg-white border border-slate-200 shadow-xl rounded-lg z-50 overflow-hidden flex flex-col">
                 <div className="p-3 border-b border-slate-100 flex justify-between items-center bg-slate-50">
-                  <span className="font-bold text-sm text-slate-700">Chọn dự án so sánh</span>
+                  <span className="font-bold text-sm text-slate-700">Lọc theo dự án</span>
                   <button 
                     onClick={() => setSelectedProjects([])}
                     className="text-xs text-primary hover:underline font-medium"
@@ -891,28 +936,9 @@ export const DashboardPage: React.FC = () => {
         {/* MOBILE DASHBOARD SCREEN (Enterprise Jira / Linear Data Style) */}
         <div className="md:hidden w-full bg-white text-[#1E293B] font-sans pb-12">
 
-          {/* BLOCK 1: PROJECT FILTER SELECT (100% Width - No Horizontal Overflow) */}
-          <div className="pt-3 px-4 space-y-2">
-            <CustomSelect
-              value={selectedProjects.length === 1 ? selectedProjects[0] : 'all'}
-              onChange={(e) => {
-                const val = e.target.value;
-                if (val === 'all') setSelectedProjects([]);
-                else setSelectedProjects([val]);
-              }}
-              searchable={true}
-              placeholder="Tất cả dự án"
-              className="w-full h-[38px] text-xs font-bold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-3 cursor-pointer"
-            >
-              <option value="all">Toàn bộ dự án ({enhancedProjects.length})</option>
-              {enhancedProjects.map((p) => (
-                <option key={p.code} value={p.code}>
-                  [{p.code}] {p.name}
-                </option>
-              ))}
-            </CustomSelect>
-
-            <div className="text-[12px] font-medium text-[#64748B] border-b border-[#E2E8F0] pb-2">
+          {/* BLOCK 1: số dự án đang triển khai (bộ lọc dự án nằm trên thanh tiêu đề) */}
+          <div className="pt-2 px-4 space-y-2">
+<div className="text-[12px] font-medium text-[#64748B] border-b border-[#E2E8F0] pb-2">
               {topMetrics.activeProjects} dự án đang triển khai
             </div>
           </div>
@@ -1398,28 +1424,41 @@ export const DashboardPage: React.FC = () => {
 
               {showModule1 && (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-0 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
-                {/* 1.1 Đường cong S-Curve */}
-                <ChartBox title="Đường cong tiến độ S-Curve (Kế hoạch vs Thực tế luỹ kế %)">
+                {/* 1.1 S-Curve: kế hoạch theo hạn công việc vs tiến độ hiện tại */}
+                <ChartBox
+                  title="S-Curve: kế hoạch theo hạn vs tiến độ hiện tại (%)"
+                  badge={<span className="text-[10px] font-semibold text-slate-500 shrink-0" title="Hệ thống chưa lưu lịch sử tiến độ nên thực tế chỉ có điểm hiện tại">Thực tế: điểm hiện tại</span>}
+                >
                   <ResponsiveContainer width="100%" height="100%" debounce={100}>
-                    <LineChart data={sCurveData} margin={{ top: 12, right: 20, left: -10, bottom: 5 }}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                      <XAxis dataKey="month" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                      <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: '#64748b' }} unit="%" axisLine={false} tickLine={false} />
-                      <Tooltip formatter={(val: number) => [`${val}%`]} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '11px' }} />
-                      <Legend verticalAlign="top" align="right" height={24} iconSize={10} wrapperStyle={{ fontSize: '10px' }} />
-                      <Line type="monotone" dataKey="Kế hoạch chuẩn (%)" stroke="#94a3b8" strokeDasharray="5 5" strokeWidth={2} dot={{ r: 3 }} />
-                      <Line type="monotone" dataKey="Thực tế luỹ kế (%)" stroke="#10b981" strokeWidth={3} dot={{ r: 4, fill: '#10b981' }} />
-                    </LineChart>
+                    {sCurveData.length === 0 ? (
+                      <div className="h-full flex flex-col items-center justify-center text-slate-400 gap-1.5">
+                        <span className="material-symbols-outlined text-3xl text-slate-300">show_chart</span>
+                        <span className="text-xs font-medium">Chưa có công việc có ngày bắt đầu / hạn hoàn thành</span>
+                      </div>
+                    ) : (
+                      <LineChart data={sCurveData} margin={{ top: 12, right: 20, left: -10, bottom: 5 }}>
+                        <CartesianGrid vertical={false} stroke="#e2e8f0" />
+                        <XAxis dataKey="month" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
+                        <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: '#64748b' }} unit="%" axisLine={false} tickLine={false} />
+                        <Tooltip formatter={(val: number) => [`${val}%`]} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '11px' }} />
+                        <Legend verticalAlign="top" align="right" height={24} iconSize={10} wrapperStyle={{ fontSize: '10px' }} />
+                        <Line type="monotone" dataKey="Kế hoạch theo hạn (%)" stroke="#94a3b8" strokeDasharray="5 5" strokeWidth={2} dot={{ r: 3 }} />
+                        <Line type="monotone" dataKey="Thực tế hiện tại (%)" stroke="#10b981" strokeWidth={3} dot={{ r: 5, fill: '#10b981' }}>
+                          <LabelList dataKey="Thực tế hiện tại (%)" position="top" formatter={(v: number | null) => (v == null ? '' : `${v}%`)} style={{ fontSize: 11, fill: '#0f172a', fontWeight: 700 }} />
+                        </Line>
+                      </LineChart>
+                    )}
                   </ResponsiveContainer>
                 </ChartBox>
 
-                {/* 1.2 Xếp hạng tiến độ thi công */}
+{/* 1.2 Xếp hạng tiến độ thi công */}
                 <ChartBox title="Xếp hạng tiến độ thi công thực tế (%)">
                   <ResponsiveContainer width="100%" height="100%" debounce={100}>
                     <BarChart data={progressData} margin={{ top: 10, right: 35, left: 0, bottom: 0 }} layout="vertical">
-                      <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
+                      <CartesianGrid horizontal={false} stroke="#e2e8f0" />
                       <XAxis type="number" domain={[0, 100]} hide />
                       <YAxis dataKey="name" type="category" tick={{ fontSize: isMobile ? 10 : 11, fill: '#475569' }} tickLine={false} axisLine={false} width={yAxisWidth} />
+                      <Legend verticalAlign="bottom" height={22} iconSize={8} wrapperStyle={{ fontSize: '10px' }} payload={PROGRESS_LEGEND} />
                       <Tooltip cursor={{ fill: '#f8fafc' }} formatter={(val: number) => [`${val}%`, 'Tiến độ']} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
                       <Bar dataKey="Tiến độ (%)" radius={[0, 4, 4, 0]} maxBarSize={18}>
                         <LabelList dataKey="Tiến độ (%)" position="right" formatter={(val: number) => `${val}%`} style={{ fontSize: isMobile ? 10 : 11, fill: '#475569', fontWeight: 600 }} />
@@ -1467,9 +1506,9 @@ export const DashboardPage: React.FC = () => {
                       <div className="h-full flex items-center justify-center text-xs text-slate-400">Chưa có dữ liệu doanh thu / giá vốn</div>
                     ) : (
                       <BarChart data={projectPnLData} margin={{ top: 10, right: 15, left: 0, bottom: 20 }}>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                        <XAxis dataKey="name" tick={{ fontSize: 9, fill: '#64748b' }} axisLine={false} tickLine={false} interval={0} angle={-15} textAnchor="end" height={35} />
-                        <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 9, fill: '#64748b' }} tickFormatter={(v) => `${(v / 1000000).toFixed(0)}M`} />
+                        <CartesianGrid vertical={false} stroke="#e2e8f0" />
+                        <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} interval={0} angle={-15} textAnchor="end" height={35} />
+                        <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 10, fill: '#64748b' }} tickFormatter={formatAxisMoney} />
                         <Tooltip cursor={{ fill: '#f8fafc' }} formatter={(val: number) => formatCurrency(val)} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '11px' }} />
                         <Legend verticalAlign="top" align="right" height={24} iconSize={10} wrapperStyle={{ fontSize: '10px' }} />
                         <Bar dataKey="Doanh thu" fill="#0ea5e9" radius={[3, 3, 0, 0]} maxBarSize={16} />
@@ -1483,9 +1522,9 @@ export const DashboardPage: React.FC = () => {
                 <ChartBox title="Dòng tiền Vào - Ra & Tiền ròng (Cash Flow)">
                   <ResponsiveContainer width="100%" height="100%" debounce={100}>
                     <ComposedChart data={cashFlowComparisonData} margin={{ top: 12, right: 15, left: 0, bottom: 15 }}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                      <CartesianGrid vertical={false} stroke="#e2e8f0" />
                       <XAxis dataKey="month" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                      <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 9, fill: '#64748b' }} tickFormatter={(v) => `${(v / 1000000).toFixed(0)}M`} />
+                      <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 10, fill: '#64748b' }} tickFormatter={formatAxisMoney} />
                       <Tooltip formatter={(val: number) => formatCurrency(val)} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '11px' }} />
                       <Legend verticalAlign="top" align="right" height={24} iconSize={10} wrapperStyle={{ fontSize: '10px' }} />
                       <Bar dataKey="Tiền thu về (Inflow)" fill="#0ea5e9" radius={[3, 3, 0, 0]} maxBarSize={16} />
@@ -1513,7 +1552,7 @@ export const DashboardPage: React.FC = () => {
                         >
                           {costStructureData.map((e, i) => <Cell key={i} fill={e.color} />)}
                         </Pie>
-                        <Tooltip formatter={(val: number) => formatCurrency(val)} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '11px' }} />
+                        <Tooltip formatter={withShare(costStructureData, formatCurrency)} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '11px' }} />
                         <Legend verticalAlign="bottom" height={32} iconSize={9} wrapperStyle={{ fontSize: '10px' }} />
                       </PieChart>
                     )}
@@ -1652,7 +1691,7 @@ export const DashboardPage: React.FC = () => {
                         >
                           {globalTaskStatusData.map((e, i) => <Cell key={i} fill={e.color} />)}
                         </Pie>
-                        <Tooltip formatter={(val: number) => [`${val} công việc`, 'Số lượng']} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '11px' }} />
+                        <Tooltip formatter={withShare(globalTaskStatusData, (v) => `${v} công việc`)} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '11px' }} />
                         <Legend verticalAlign="bottom" height={32} iconSize={9} wrapperStyle={{ fontSize: '10px' }} />
                       </PieChart>
                     )}
@@ -1668,8 +1707,8 @@ export const DashboardPage: React.FC = () => {
                         <span className="text-xs font-medium">Chưa có dữ liệu công việc nhân viên</span>
                       </div>
                     ) : (
-                      <BarChart data={kpiData} margin={{ top: 10, right: isMobile ? 35 : 45, left: 0, bottom: 0 }} layout="vertical">
-                        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
+                      <BarChart data={kpiData} margin={{ top: 10, right: isMobile ? 56 : 64, left: 0, bottom: 0 }} layout="vertical">
+                        <CartesianGrid horizontal={false} stroke="#e2e8f0" />
                         <XAxis type="number" hide />
                         <YAxis dataKey="name" type="category" tick={{ fontSize: isMobile ? 10 : 11, fill: '#475569' }} tickLine={false} axisLine={false} width={isMobile ? 100 : 140} />
                         <Tooltip cursor={{ fill: '#f8fafc' }} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '12px' }} />
@@ -1677,7 +1716,7 @@ export const DashboardPage: React.FC = () => {
                         <Bar dataKey="Hoàn thành" stackId="a" fill="#10b981" barSize={18} />
                         <Bar dataKey="Đang làm" stackId="a" fill="#3b82f6" barSize={18} />
                         <Bar dataKey="Quá hạn" stackId="a" fill="#ef4444" barSize={18} radius={[0, 4, 4, 0]}>
-                          <LabelList dataKey="Tỷ lệ (%)" position="right" formatter={(val: number) => `${val}%`} style={{ fontSize: isMobile ? 9 : 11, fill: '#10b981', fontWeight: 700 }} />
+                          <LabelList dataKey="Tỷ lệ (%)" position="right" formatter={(val: number) => `${val}% xong`} style={{ fontSize: isMobile ? 10 : 11, fill: '#0f172a', fontWeight: 700 }} />
                         </Bar>
                       </BarChart>
                     )}
@@ -1714,7 +1753,7 @@ export const DashboardPage: React.FC = () => {
                 <div className={showModule4 ? 'h-[270px] w-full' : 'hidden'}>
                   <ResponsiveContainer width="100%" height="100%" debounce={100}>
                     <BarChart data={documentPipelineData} layout="vertical" margin={{ top: 10, right: 40, left: 10, bottom: 5 }}>
-                      <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
+                      <CartesianGrid horizontal={false} stroke="#e2e8f0" />
                       <XAxis type="number" domain={[0, 100]} hide />
                       <YAxis dataKey="step" type="category" tick={{ fontSize: 10, fill: '#475569' }} tickLine={false} axisLine={false} width={135} />
                       <Tooltip formatter={(val: number) => [`${val}%`, 'Tỷ lệ hoàn tất']} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '11px' }} />
@@ -1762,7 +1801,7 @@ export const DashboardPage: React.FC = () => {
                         >
                           {inventoryCategoryData.map((e, i) => <Cell key={i} fill={e.color} />)}
                         </Pie>
-                        <Tooltip formatter={(val: number) => [`${val} đơn vị`, 'Số lượng tồn']} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '11px' }} />
+                        <Tooltip formatter={withShare(inventoryCategoryData, (v) => `${v} đơn vị`)} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '11px' }} />
                         <Legend verticalAlign="bottom" height={32} iconSize={9} wrapperStyle={{ fontSize: '10px' }} />
                       </PieChart>
                     )}
@@ -1824,7 +1863,7 @@ export const DashboardPage: React.FC = () => {
                         >
                           {issueData.map((e, i) => <Cell key={i} fill={e.color} />)}
                         </Pie>
-                        <Tooltip formatter={(val: number) => [`${val} sự cố`, 'Số lượng']} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '11px' }} />
+                        <Tooltip formatter={withShare(issueData, (v) => `${v} sự cố`)} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '11px' }} />
                         <Legend verticalAlign="bottom" height={36} iconSize={10} wrapperStyle={{ fontSize: '11px' }} />
                       </PieChart>
                     )}
@@ -1841,7 +1880,7 @@ export const DashboardPage: React.FC = () => {
                       </div>
                     ) : (
                       <BarChart data={fieldLogsData} margin={{ top: 10, right: 35, left: 0, bottom: 0 }} layout="vertical">
-                        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
+                        <CartesianGrid horizontal={false} stroke="#e2e8f0" />
                         <XAxis type="number" hide />
                         <YAxis dataKey="name" type="category" tick={{ fontSize: isMobile ? 10 : 11, fill: '#475569' }} tickLine={false} axisLine={false} width={yAxisWidth} />
                         <Tooltip cursor={{ fill: '#f8fafc' }} formatter={(val: number) => [`${val} nhật ký`, 'Số lượng']} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
