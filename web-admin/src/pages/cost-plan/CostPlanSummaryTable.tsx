@@ -6,6 +6,7 @@ import { DirectFundTransferTab } from './DirectFundTransferTab';
 import { useRealtimeStore } from '../../services/realtimeStore';
 import { Modal } from '../../components/common/Modal';
 import { CustomSelect } from '@/components/common/CustomSelect';
+import { useRealtimeStore } from '@/store/realtimeStore';
 import { ProjectExpense, LaborPayroll } from '../../types';
 
 interface CostPlanSummaryTableProps {
@@ -539,10 +540,10 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                           </div>
                         </td>
                         <td className="py-2 px-3 text-right font-semibold text-slate-800">
-                          {money(data.quy)}
+                          {money(data.quy - (data.transferredOut || 0))}
                         </td>
                         <td className="py-2 px-3 text-right font-semibold text-slate-800">
-                          {money(data.chi)}
+                          {money(data.realSpent || 0)}
                         </td>
                         <td className={`py-2 px-3 text-right font-bold ${isOver ? 'text-red-600' : 'text-emerald-700'}`}>
                           {money(ton)}
@@ -894,13 +895,23 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">Người nhận quỹ ở DA đích</label>
-                <input
-                  type="text"
+                <CustomSelect
                   value={transferToSpender}
                   onChange={(e) => setTransferToSpender(e.target.value)}
-                  placeholder={transferFromSpender === 'DỰ ÁN' ? 'Mặc định: DỰ ÁN' : transferFromSpender}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold focus:ring-2 focus:ring-primary focus:outline-none bg-white"
-                />
+                  searchable
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold bg-white"
+                >
+                  <option value="">{transferFromSpender === 'DỰ ÁN' ? '-- Mặc định: DỰ ÁN --' : `-- Mặc định: ${transferFromSpender} --`}</option>
+                  <option value="DỰ ÁN">DỰ ÁN</option>
+                  {(useRealtimeStore.getState().engineers || []).map((eng: any) => {
+                    const nm = eng.name || eng.fullName || eng.username;
+                    return nm ? (
+                      <option key={eng.id} value={nm}>
+                        {nm}
+                      </option>
+                    ) : null;
+                  })}
+                </CustomSelect>
               </div>
 
               <div>
