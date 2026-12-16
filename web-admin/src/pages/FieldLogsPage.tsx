@@ -642,7 +642,7 @@ export const FieldLogsPage: React.FC = () => {
         </PullToRefresh>
 
       {/* PRIMARY CAMERA FAB FOR MOBILE (Chụp ảnh hiện trường 1-chạm) */}
-      <div className="md:hidden fixed bottom-[calc(env(safe-area-inset-bottom,0px)+64px)] right-4 z-40">
+      <div className="md:hidden fixed bottom-4 right-4 z-40">
         <button
           type="button"
           onClick={() => setIsUploadOpen(true)}

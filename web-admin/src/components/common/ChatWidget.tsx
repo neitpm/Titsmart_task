@@ -1359,7 +1359,7 @@ export const ChatWidget: React.FC = () => {
           className={`fixed z-[9990] touch-none select-none pointer-events-auto ${
             position
               ? ''
-              : 'right-3 sm:right-5 bottom-[calc(env(safe-area-inset-bottom,0px)+120px)] sm:bottom-5'
+              : 'right-3 sm:right-5 bottom-[calc(env(safe-area-inset-bottom,0px)+72px)] sm:bottom-5'
           }`}
         >
           <button
