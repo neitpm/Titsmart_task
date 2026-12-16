@@ -36,6 +36,31 @@ interface ChartBoxProps {
   children: React.ReactNode;
 }
 
+// Màu chữ chú thích trạng thái công việc (đậm hơn màu biểu đồ để đọc được trên nền nhạt)
+const TASK_STATUS_TEXT: Record<string, string> = {
+  'Hoàn thành': '#047857',
+  'Đang làm': '#1d4ed8',
+  'Quá hạn': '#b91c1c',
+  'Chưa làm': '#475569',
+};
+
+// Nhãn % nằm giữa từng cung của biểu đồ tròn; cung dưới 5% bỏ nhãn để khỏi chồng chữ
+const renderDonutPercent = ({ cx, cy, midAngle, innerRadius, outerRadius, percent }: any) => {
+  if (!percent || percent < 0.05) return null;
+  const RAD = Math.PI / 180;
+  const r = innerRadius + (outerRadius - innerRadius) * 0.5;
+  const x = cx + r * Math.cos(-midAngle * RAD);
+  const y = cy + r * Math.sin(-midAngle * RAD);
+  return (
+    <text x={x} y={y} fill="#ffffff" textAnchor="middle" dominantBaseline="central" fontSize={11} fontWeight={700}>
+      {`${Math.round(percent * 100)}%`}
+    </text>
+  );
+};
+
+// Nhãn % trong đoạn thanh chồng; đoạn dưới 8% bỏ nhãn
+const pctInsideBar = (v: any) => (Number(v) >= 8 ? `${Math.round(Number(v))}%` : '');
+
 const ChartBox: React.FC<ChartBoxProps> = React.memo(({ title, badge, children }) => (
   <div 
     className="flex flex-col bg-white rounded-lg border border-slate-200 shadow-2xs h-[290px] min-w-0 w-full max-w-full overflow-hidden"
@@ -455,6 +480,9 @@ export const DashboardPage: React.FC = () => {
     ].filter(d => d.value > 0);
   }, [tasks, targetCodes]);
 
+  // Tổng số công việc để hiển thị ở giữa donut và tính % chú thích
+  const globalTaskStatusTotal = useMemo(() => globalTaskStatusData.reduce((s, d) => s + d.value, 0), [globalTaskStatusData]);
+
   // 6. BIỂU ĐỒ TIẾN ĐỘ CUNG ỨNG VẬT TƯ (%)
   const materialProgressData = useMemo(() => {
     return displayEnhancedProjects
@@ -548,6 +576,18 @@ export const DashboardPage: React.FC = () => {
 
     return results;
   }, [tasks, engineers, targetCodes]);
+
+  // 8b. Tỷ lệ % theo trạng thái cho thanh ngang chồng: mỗi nhân viên tương ứng 100% việc của họ
+  const kpiPercentData = useMemo(() => kpiData.map(d => {
+    const t = d.total > 0 ? d.total : 1;
+    return {
+      name: d.name,
+      'Hoàn thành': (d['Hoàn thành'] / t) * 100,
+      'Đang làm': (d['Đang làm'] / t) * 100,
+      'Quá hạn': (d['Quá hạn'] / t) * 100,
+      'Tỷ lệ (%)': d['Tỷ lệ (%)'],
+    };
+  }), [kpiData]);
 
   // 9. BIỂU ĐỒ SỰ CỐ & VẤN ĐỀ DỰ ÁN
   const issueData = useMemo(() => {
@@ -1690,33 +1730,54 @@ export const DashboardPage: React.FC = () => {
               </div>
 
               <div className={showModule3 ? 'grid grid-cols-1 md:grid-cols-2 gap-0 divide-y md:divide-y-0 md:divide-x divide-slate-200' : 'hidden'}>
-                {/* 3.1 Phân bổ trạng thái việc */}
-                <ChartBox title="Phân bổ trạng thái công việc toàn hệ thống">
+                {/* 3.1 Trạng thái công việc toàn hệ thống: donut có tổng ở giữa, chú thích dạng nhãn bên dưới */}
+                <ChartBox title="Trạng thái công việc toàn hệ thống">
                   <ResponsiveContainer width="100%" height="100%" debounce={100}>
                     {globalTaskStatusData.length === 0 ? (
                       <div className="h-full flex items-center justify-center text-sm text-slate-400">Chưa có dữ liệu công việc</div>
                     ) : (
                       <PieChart>
-                        <Pie 
-                          data={globalTaskStatusData} 
-                          cx="50%" 
-                          cy="48%" 
-                          innerRadius="48%" 
-                          outerRadius="78%" 
-                          dataKey="value" 
-                          stroke="none"
+                        <Pie
+                          data={globalTaskStatusData}
+                          cx="50%"
+                          cy="44%"
+                          innerRadius="56%"
+                          outerRadius="80%"
+                          dataKey="value"
+                          stroke="#ffffff"
+                          strokeWidth={2}
+                          labelLine={false}
+                          label={renderDonutPercent}
                         >
                           {globalTaskStatusData.map((e, i) => <Cell key={i} fill={e.color} />)}
                         </Pie>
                         <Tooltip formatter={withShare(globalTaskStatusData, (v) => `${v} công việc`)} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '11px' }} />
-                        <Legend verticalAlign="bottom" height={32} iconSize={9} wrapperStyle={{ fontSize: '10px' }} />
                       </PieChart>
                     )}
                   </ResponsiveContainer>
+                  {globalTaskStatusData.length > 0 && (
+                    <>
+                      <div className="absolute left-1/2 top-[44%] -translate-x-1/2 -translate-y-1/2 text-center pointer-events-none">
+                        <div className="text-2xl font-extrabold text-slate-900 leading-none">{globalTaskStatusTotal}</div>
+                        <div className="text-xs font-semibold text-slate-500 mt-0.5">việc</div>
+                      </div>
+                      <div className="absolute bottom-1 inset-x-2 flex flex-wrap justify-center gap-1.5 pointer-events-none">
+                        {globalTaskStatusData.map(d => (
+                          <span
+                            key={d.name}
+                            className="inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-semibold whitespace-nowrap"
+                            style={{ color: TASK_STATUS_TEXT[d.name] ?? '#475569', borderColor: `${d.color}66`, backgroundColor: `${d.color}14` }}
+                          >
+                            {d.name} ({Math.round((d.value / globalTaskStatusTotal) * 100)}%)
+                          </span>
+                        ))}
+                      </div>
+                    </>
+                  )}
                 </ChartBox>
 
-                {/* 3.2 Tải công việc theo kỹ sư */}
-                <ChartBox title="KPI & Khối lượng công việc nhân viên (Xong - Đang làm - Quá hạn)">
+                {/* 3.2 KPI nhân viên: thanh ngang chồng; mỗi đoạn là tỷ lệ việc theo trạng thái, số bên phải là tỷ lệ hoàn thành */}
+                <ChartBox title="KPI & khối lượng công việc nhân viên">
                   <ResponsiveContainer width="100%" height="100%" debounce={100}>
                     {kpiData.length === 0 ? (
                       <div className="flex flex-col items-center justify-center h-full text-slate-400 gap-1.5">
@@ -1724,16 +1785,21 @@ export const DashboardPage: React.FC = () => {
                         <span className="text-xs font-medium">Chưa có dữ liệu công việc nhân viên</span>
                       </div>
                     ) : (
-                      <BarChart data={kpiData} margin={{ top: 10, right: isMobile ? 56 : 64, left: 0, bottom: 0 }} layout="vertical">
+                      <BarChart data={kpiPercentData} margin={{ top: 8, right: isMobile ? 44 : 52, left: 0, bottom: 0 }} layout="vertical" barCategoryGap="24%">
                         <CartesianGrid horizontal={false} stroke="#e2e8f0" />
-                        <XAxis type="number" hide />
+                        <XAxis type="number" domain={[0, 100]} hide />
                         <YAxis dataKey="name" type="category" tick={{ fontSize: isMobile ? 10 : 11, fill: '#475569' }} tickLine={false} axisLine={false} width={isMobile ? 100 : 140} />
-                        <Tooltip cursor={{ fill: '#f8fafc' }} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '12px' }} />
-                        <Legend layout="horizontal" verticalAlign="bottom" align="center" iconSize={10} wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
-                        <Bar isAnimationActive={false} dataKey="Hoàn thành" stackId="a" fill="#10b981" barSize={18} />
-                        <Bar isAnimationActive={false} dataKey="Đang làm" stackId="a" fill="#3b82f6" barSize={18} />
+                        <Tooltip formatter={(v: any, name: any) => [`${Math.round(Number(v))}%`, name]} cursor={{ fill: '#f8fafc' }} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '12px' }} />
+                        <Legend verticalAlign="bottom" align="center" iconSize={10} wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
+                        <Bar isAnimationActive={false} dataKey="Hoàn thành" stackId="a" fill="#10b981" barSize={18}>
+                          <LabelList dataKey="Hoàn thành" position="center" formatter={pctInsideBar} style={{ fontSize: 10, fill: '#ffffff', fontWeight: 600 }} />
+                        </Bar>
+                        <Bar isAnimationActive={false} dataKey="Đang làm" stackId="a" fill="#3b82f6" barSize={18}>
+                          <LabelList dataKey="Đang làm" position="center" formatter={pctInsideBar} style={{ fontSize: 10, fill: '#ffffff', fontWeight: 600 }} />
+                        </Bar>
                         <Bar isAnimationActive={false} dataKey="Quá hạn" stackId="a" fill="#ef4444" barSize={18} radius={[0, 4, 4, 0]}>
-                          <LabelList dataKey="Tỷ lệ (%)" position="right" formatter={(val: number) => `${val}% xong`} style={{ fontSize: isMobile ? 10 : 11, fill: '#0f172a', fontWeight: 700 }} />
+                          <LabelList dataKey="Quá hạn" position="center" formatter={pctInsideBar} style={{ fontSize: 10, fill: '#ffffff', fontWeight: 600 }} />
+                          <LabelList dataKey="Tỷ lệ (%)" position="right" formatter={(val: number) => `${val}%`} style={{ fontSize: isMobile ? 10 : 11, fill: '#0f172a', fontWeight: 700 }} />
                         </Bar>
                       </BarChart>
                     )}
