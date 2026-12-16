@@ -1,3 +1,4 @@
+import { saveBlobFile } from '../utils/nativeFileUtils';
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { platformAuthClient } from '../services/platformAuthClient';
@@ -620,12 +621,7 @@ export const CompanyAdminPortalPage: React.FC = () => {
     if (auditFilter.to) params.set('to', auditFilter.to);
     try {
       const blob = await apiFetch(`/api/v1/companies/${data.companyId}/audit-logs?${params}`, { headers: { Accept: 'text/csv' } }) as Blob;
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `audit-logs-${data.companyId}-${new Date().toISOString().slice(0, 10)}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
+      await saveBlobFile(blob, `audit-logs-${data.companyId}-${new Date().toISOString().slice(0, 10)}.csv`);
     } catch (e) {
       showMsg(e instanceof Error ? e.message : 'Không xuất được CSV', 'err');
     }

@@ -1,3 +1,4 @@
+import { doubleTapTouch } from '../../utils/touchUtils';
 import React, { useState, useEffect } from 'react';
 import { ProjectMaterialPlan } from '../../types';
 import { ImageUpload } from '../../components/common/ImageUpload';
@@ -635,7 +636,7 @@ export const DocumentCertificateTab: React.FC<DocumentCertificateTabProps> = ({
           </thead>
           <tbody className="divide-y divide-slate-100 bg-white text-xs text-slate-700">
             {rows.map((item, index) => (
-              <tr key={item.id} onDoubleClick={() => openEdit(item)} className="group align-top hover:bg-slate-50/60 cursor-pointer">
+              <tr key={item.id} onDoubleClick={() => openEdit(item)} onTouchEnd={doubleTapTouch(() => openEdit(item))} className="group align-top hover:bg-slate-50/60 cursor-pointer">
                 <td className="sticky left-0 z-10 w-10 min-w-[40px] bg-white group-hover:bg-slate-50/60 border-r border-slate-100 px-2 py-2.5 text-center font-mono font-bold text-slate-400">{index + 1}</td>
                 <td className="sticky left-[40px] z-10 bg-white group-hover:bg-slate-50/60 border-r border-slate-100 px-2 py-2.5 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] font-bold text-slate-900">
                   <div className="w-[165px] line-clamp-3 break-words leading-snug" title={item.jobContent}>{item.jobContent}</div>

@@ -1,3 +1,4 @@
+import { printCurrentView } from '../utils/nativeFileUtils';
 import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { createPortal } from 'react-dom';
@@ -1834,7 +1835,7 @@ export const MaterialTrackingPage: React.FC = () => {
                 <ImportExportDropdown
                   onExportExcel={handleExportExcel}
                   onExportCsv={handleExportExcel}
-                  onExportPdf={() => window.print()}
+                  onExportPdf={() => printCurrentView()}
                   onExportWord={handleExportExcel}
                   buttonLabel=""
                   buttonClassName="!h-8 !px-2"
@@ -1861,7 +1862,7 @@ export const MaterialTrackingPage: React.FC = () => {
             <ImportExportDropdown
               onExportExcel={handleExportExcel}
               onExportCsv={handleExportExcel}
-              onExportPdf={() => window.print()}
+              onExportPdf={() => printCurrentView()}
               onExportWord={handleExportExcel}
             />
           </div>
@@ -1941,7 +1942,7 @@ export const MaterialTrackingPage: React.FC = () => {
                 <ImportExportDropdown
                   onExportExcel={handleExportExcel}
                   onExportCsv={handleExportExcel}
-                  onExportPdf={() => window.print()}
+                  onExportPdf={() => printCurrentView()}
                   onExportWord={handleExportExcel}
                   buttonLabel=""
                   buttonClassName="!h-8 !px-2"

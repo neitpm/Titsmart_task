@@ -1,3 +1,4 @@
+import { printCurrentView } from '../../utils/nativeFileUtils';
 import React, { useState } from 'react';
 import { Modal } from '../common/Modal';
 import { MonthlyPayrollItem } from '../../types';
@@ -26,7 +27,7 @@ export const PayrollSlipViewModal: React.FC<PayrollSlipViewModalProps> = ({
   const [isDisputeModalOpen, setIsDisputeModalOpen] = useState(false);
 
   const handlePrint = () => {
-    window.print();
+    printCurrentView();
   };
 
   const isSigned = payrollItem.signatureStatus === 'signed';

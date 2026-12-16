@@ -1,3 +1,4 @@
+import { printCurrentView } from '../utils/nativeFileUtils';
 import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import * as XLSX from 'xlsx';
@@ -3149,7 +3150,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                   <ImportExportDropdown
                         onExportExcel={handleExportExcel}
                         onExportCsv={handleExportExcel}
-                        onExportPdf={() => window.print()}
+                        onExportPdf={() => printCurrentView()}
                         onExportWord={handleExportExcel}
                         buttonClassName="!h-8 !px-2 sm:!px-2.5"
                       />

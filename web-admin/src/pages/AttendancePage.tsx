@@ -1,3 +1,4 @@
+import { printCurrentView } from '../utils/nativeFileUtils';
 import React, { useState, useEffect, useRef } from 'react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Cell } from 'recharts';
 import { useSearchParams } from 'react-router-dom';
@@ -16,6 +17,7 @@ import { ImportExportDropdown } from '../components/common/ImportExportDropdown'
 import * as XLSX from 'xlsx';
 import { exportToStyledExcel } from '../utils/excelExportUtils';
 import { exportMonthlyAttendanceTitsmart } from '../utils/exportMonthlyAttendance';
+import { saveWorkbookFile } from '../utils/nativeFileUtils';
 import { calculateYearLeaveAccrual, YearLeaveBalanceSummary } from '../utils/leaveAccrualRules';
 import { isHighestLevelPerson, isTechnicalAdminUser, getHighestRankLeader, getUserRankLevel } from '../utils/taskPermission';
 
@@ -663,12 +665,12 @@ export const AttendancePage: React.FC = () => {
       const worksheet = XLSX.utils.json_to_sheet(exportData);
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(workbook, worksheet, 'ChamCong');
-      XLSX.writeFile(workbook, `BangChamCong_${today}.csv`, { bookType: 'csv' });
+      await saveWorkbookFile(workbook, `BangChamCong_${today}.csv`, 'csv');
     } else if (format === 'docx') {
       const worksheet = XLSX.utils.json_to_sheet(exportData);
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(workbook, worksheet, 'ChamCong');
-      XLSX.writeFile(workbook, `BangChamCong_${today}.docx`, { bookType: 'xlsx' });
+      await saveWorkbookFile(workbook, `BangChamCong_${today}.xlsx`, 'xlsx');
     } else {
       await exportToStyledExcel({
         fileName: `BangChamCong_${today}.xlsx`,
@@ -710,12 +712,12 @@ export const AttendancePage: React.FC = () => {
       const worksheet = XLSX.utils.json_to_sheet(exportData);
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(workbook, worksheet, 'XinNghiPheP');
-      XLSX.writeFile(workbook, `BangNghiPhep_${today}.csv`, { bookType: 'csv' });
+      await saveWorkbookFile(workbook, `BangNghiPhep_${today}.csv`, 'csv');
     } else if (format === 'docx') {
       const worksheet = XLSX.utils.json_to_sheet(exportData);
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(workbook, worksheet, 'XinNghiPheP');
-      XLSX.writeFile(workbook, `BangNghiPhep_${today}.docx`, { bookType: 'xlsx' });
+      await saveWorkbookFile(workbook, `BangNghiPhep_${today}.xlsx`, 'xlsx');
     } else {
       await exportToStyledExcel({
         fileName: `BangNghiPhep_${today}.xlsx`,
@@ -1365,12 +1367,12 @@ export const AttendancePage: React.FC = () => {
       const worksheet = XLSX.utils.json_to_sheet(exportData);
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(workbook, worksheet, 'ChamCongBu');
-      XLSX.writeFile(workbook, `BangChamCongBu_${today}.csv`, { bookType: 'csv' });
+      await saveWorkbookFile(workbook, `BangChamCongBu_${today}.csv`, 'csv');
     } else if (format === 'docx') {
       const worksheet = XLSX.utils.json_to_sheet(exportData);
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(workbook, worksheet, 'ChamCongBu');
-      XLSX.writeFile(workbook, `BangChamCongBu_${today}.docx`, { bookType: 'xlsx' });
+      await saveWorkbookFile(workbook, `BangChamCongBu_${today}.xlsx`, 'xlsx');
     } else {
       await exportToStyledExcel({
         fileName: `BangChamCongBu_${today}.xlsx`,
@@ -2107,7 +2109,7 @@ export const AttendancePage: React.FC = () => {
                   <ImportExportDropdown
                     onExportExcel={handleExportMonthlyTitsmart}
                     onExportCsv={() => handleExportExcel('csv')}
-                    onExportPdf={() => window.print()}
+                    onExportPdf={() => printCurrentView()}
                     onExportWord={() => handleExportExcel('docx')}
                     buttonClassName="!h-8"
                   />
@@ -2283,7 +2285,7 @@ export const AttendancePage: React.FC = () => {
                 <ImportExportDropdown
                   onExportExcel={() => handleExportLeavesExcel('xlsx')}
                   onExportCsv={() => handleExportLeavesExcel('csv')}
-                  onExportPdf={() => window.print()}
+                  onExportPdf={() => printCurrentView()}
                   onExportWord={() => handleExportLeavesExcel('docx')}
                   buttonClassName="!h-8"
                 />
@@ -2448,7 +2450,7 @@ export const AttendancePage: React.FC = () => {
                 <ImportExportDropdown
                   onExportExcel={() => handleExportAdjustmentsExcel('xlsx')}
                   onExportCsv={() => handleExportAdjustmentsExcel('csv')}
-                  onExportPdf={() => window.print()}
+                  onExportPdf={() => printCurrentView()}
                   onExportWord={() => handleExportAdjustmentsExcel('docx')}
                   buttonClassName="!h-8"
                 />

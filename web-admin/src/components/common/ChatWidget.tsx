@@ -1,3 +1,4 @@
+import { openLinkNativeAware } from '../../utils/nativeFileUtils';
 import React, { useEffect, useState, useRef } from 'react';
 import { useAuthStore } from '../../services/authStore';
 import { useRealtimeStore } from '../../services/realtimeStore';
@@ -801,6 +802,7 @@ export const ChatWidget: React.FC = () => {
                                     download={msg.fileName || 'file_dinh_kem'}
                                     target="_blank"
                                     rel="noreferrer"
+                                    onClick={openLinkNativeAware}
                                     className={`flex items-center gap-2 p-2 rounded-lg border transition-all ${isMe ? 'bg-blue-800/80 hover:bg-blue-800 border-blue-700 text-white' : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-800'}`}
                                   >
                                     <span className="material-symbols-outlined text-[24px] text-amber-400 shrink-0">
@@ -1142,6 +1144,7 @@ export const ChatWidget: React.FC = () => {
                                           download={msg.fileName || 'file_dinh_kem'}
                                           target="_blank"
                                           rel="noreferrer"
+                                          onClick={openLinkNativeAware}
                                           className={`flex items-center gap-2 p-2 rounded-lg border transition-all ${isMe ? 'bg-blue-800/80 hover:bg-blue-800 border-blue-700 text-white' : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-800'}`}
                                         >
                                           <span className="material-symbols-outlined text-[24px] text-amber-400 shrink-0">

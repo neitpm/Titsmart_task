@@ -1,4 +1,5 @@
 import ExcelJS from 'exceljs';
+import { saveBlobFile } from './nativeFileUtils';
 
 export interface ExportColumnConfig {
   header: string;
@@ -298,12 +299,5 @@ export async function exportToStyledExcel({
   });
 
   const finalFileName = fileName.endsWith('.xlsx') ? fileName : `${fileName}.xlsx`;
-  const url = window.URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = finalFileName;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  window.URL.revokeObjectURL(url);
+  await saveBlobFile(blob, finalFileName);
 }

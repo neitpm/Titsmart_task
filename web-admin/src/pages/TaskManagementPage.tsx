@@ -1,3 +1,5 @@
+import { doubleTapTouch } from '../utils/touchUtils';
+import { saveBlobFile } from '../utils/nativeFileUtils';
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams, useParams, useLocation } from 'react-router-dom';
@@ -79,17 +81,7 @@ type ExportFileFormat = 'xlsx' | 'csv' | 'pdf' | 'docx';
 
 const todayStamp = () => new Date().toISOString().split('T')[0];
 
-const downloadBlob = (content: BlobPart, fileName: string, type: string) => {
-  const blob = new Blob([content], { type });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
-};
+const downloadBlob = (content: BlobPart, fileName: string, type: string): Promise<void> => saveBlobFile(new Blob([content], { type }), fileName);
 
 const escapeHtml = (value: unknown) => String(value ?? '')
   .replace(/&/g, '&amp;')
@@ -1927,7 +1919,7 @@ const hasSyncedRef = useRef(false);
 
     if (format === 'csv') {
       const csv = XLSX.utils.sheet_to_csv(worksheet);
-      downloadBlob(`﻿${csv}`, `${baseFileName}.csv`, 'text/csv;charset=utf-8;');
+      await downloadBlob(`﻿${csv}`, `${baseFileName}.csv`, 'text/csv;charset=utf-8;');
       return;
     }
 
@@ -1948,7 +1940,7 @@ const hasSyncedRef = useRef(false);
         pdf.text(wrapped, 12, y);
         y += Math.max(7, wrapped.length * 4);
       });
-      pdf.save(`${baseFileName}.pdf`);
+      await saveBlobFile(pdf.output('blob'), `${baseFileName}.pdf`);
       return;
     }
 
@@ -1957,7 +1949,7 @@ const hasSyncedRef = useRef(false);
     )).join('');
     const headerHtml = Object.keys(exportData[0] || {}).map((key) => `<th>${escapeHtml(key)}</th>`).join('');
     const docHtml = `<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif}table{border-collapse:collapse;width:100%;font-size:11px}th,td{border:1px solid #cbd5e1;padding:4px;text-align:left}th{background:#eff6ff}</style></head><body><h2>Tiến Độ Cng Việc</h2><table><thead><tr>${headerHtml}</tr></thead><tbody>${rowsHtml}</tbody></table></body></html>`;
-    downloadBlob(docHtml, `${baseFileName}.docx`, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document;charset=utf-8;');
+    await downloadBlob(docHtml, `${baseFileName}.docx`, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document;charset=utf-8;');
   };
   const applyOcrToNewTaskForm = (data: WebOcrExtractedData) => {
     const matchedProject = data.projectName
@@ -3454,7 +3446,7 @@ const hasSyncedRef = useRef(false);
                             <span onClick={() => handleOpenEditModal(t)} className="cursor-pointer hover:underline flex-1 min-w-[160px] whitespace-normal break-words leading-tight" title={t.name}>
                               {formatSectionTitle(t.stt, t.name)}
                             </span>
-                            <div className="absolute right-1.5 top-1/2 -translate-y-1/2 hidden group-hover:flex items-center gap-1 bg-[#eff6ff]/95 backdrop-blur-xs pl-2 py-0.5 shadow-[-6px_0_10px_-2px_#eff6ff] z-20">
+                            <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex md:hidden md:group-hover:flex items-center gap-1 bg-[#eff6ff]/95 backdrop-blur-xs pl-2 py-0.5 shadow-[-6px_0_10px_-2px_#eff6ff] z-20">
                               {hasPermission(authStore.user, 'ASSIGN_TASKS') && (
                                 <button
                                   onClick={(e) => {
@@ -3578,7 +3570,7 @@ const hasSyncedRef = useRef(false);
                   const rowClass = `group hover:bg-slate-100 transition-colors border-b border-slate-50 ${isHighlighted ? 'highlighted-task-row system-row-highlighted' : rowBg}`;
 
                   return (
-                    <tr key={t.id} className={rowClass} onDoubleClick={() => handleOpenEditModal(t)}>
+                    <tr key={t.id} className={rowClass} onDoubleClick={() => handleOpenEditModal(t)} onTouchEnd={doubleTapTouch(() => handleOpenEditModal(t))}>
                       <td style={{ width: "var(--stt-width)", minWidth: "var(--stt-width)", maxWidth: "var(--stt-width)" }} className={`py-1.5 px-0 ${stickyBg} group-hover:bg-slate-100 border-r border-slate-200 font-mono text-center whitespace-nowrap tracking-tighter text-[11px] ${sttStyle}`}>
                         {editingCell?.id === t.id && editingCell?.field === 'stt' ? (
                           <input type="text" value={tempValue} onChange={(e) => setTempValue(e.target.value)} onBlur={() => saveEditing(t)} onKeyDown={(e) => { if (e.key === 'Enter') saveEditing(t); if (e.key === 'Escape') setEditingCell(null); }} autoFocus className="w-full text-center border rounded px-0 py-0.5 bg-white text-slate-900 font-bold focus:outline-primary text-[10px]" />
@@ -3594,7 +3586,7 @@ const hasSyncedRef = useRef(false);
                             <div className="flex items-center gap-1 min-w-0 w-full">
                               {depth > 1 && <span className="material-symbols-outlined text-[12px] text-slate-400 flex-shrink-0">subdirectory_arrow_right</span>}
                               <span onClick={() => startEditing(t.id, 'name', t.name)} className="flex-1 min-w-0 cursor-pointer hover:underline hover:text-blue-600 block break-words leading-snug">{t.name}</span>
-                              <div className="absolute right-1.5 top-1/2 -translate-y-1/2 hidden group-hover:flex items-center gap-0.5 bg-white/95 group-hover:bg-slate-100/95 backdrop-blur-xs pl-2 py-0.5 shadow-[-6px_0_10px_-2px_rgba(241,245,249,0.9)] z-20">
+                              <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex md:hidden md:group-hover:flex items-center gap-0.5 bg-white/95 group-hover:bg-slate-100/95 backdrop-blur-xs pl-2 py-0.5 shadow-[-6px_0_10px_-2px_rgba(241,245,249,0.9)] z-20">
                                 <button onClick={(e) => { e.stopPropagation(); handleAddSubtask(t); }} className="p-0.5 rounded text-slate-400 hover:text-blue-600 hover:bg-slate-200 transition-all inline-flex items-center" title="Thêm mục con"><span className="material-symbols-outlined text-[13px]">add_circle</span></button>
                                 <button onClick={(e) => { e.stopPropagation(); confirmDeleteTask(t); }} className="p-0.5 rounded text-slate-400 hover:text-red-600 hover:bg-red-100 transition-all inline-flex items-center" title="Xoá"><span className="material-symbols-outlined text-[13px]">delete</span></button>
                               </div>

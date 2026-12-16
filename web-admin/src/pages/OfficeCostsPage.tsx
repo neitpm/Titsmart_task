@@ -1,3 +1,4 @@
+import { printCurrentView } from '../utils/nativeFileUtils';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { useSearchParams } from 'react-router-dom';
@@ -437,7 +438,7 @@ export const OfficeCostsPage: React.FC = () => {
             importLabel="Nhập từ file"
             onExportExcel={handleExportExcel}
             onExportCsv={handleExportExcel}
-            onExportPdf={() => window.print()}
+            onExportPdf={() => printCurrentView()}
             onExportWord={handleExportExcel}
           />
 
@@ -520,7 +521,7 @@ export const OfficeCostsPage: React.FC = () => {
                 importLabel="Nhập từ file"
                 onExportExcel={handleExportExcel}
                 onExportCsv={handleExportExcel}
-                onExportPdf={() => window.print()}
+                onExportPdf={() => printCurrentView()}
                 onExportWord={handleExportExcel}
                 buttonLabel=""
                 buttonClassName="!h-9 !px-2"

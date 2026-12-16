@@ -1,3 +1,4 @@
+import { openExternalUrl } from '../utils/nativeFileUtils';
 import React, { useEffect, useMemo, useState } from 'react';
 import DOMPurify from 'dompurify';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
@@ -991,7 +992,7 @@ export const EmailPage: React.FC = () => {
                       setStatusMsg({ type: 'err', text: res.error || 'Không tạo được link đăng nhập Google.' });
                       return;
                     }
-                    window.open(res.url, '_blank', 'noopener,noreferrer');
+                    await openExternalUrl(res.url);
                     setIsWaitingOAuth(true);
                     setStatusMsg({ type: 'ok', text: 'Đang chờ bạn xác nhận trên trình duyệt... App sẽ tự động cập nhật ngay khi xong.' });
                   }}

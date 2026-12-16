@@ -1,3 +1,4 @@
+import { openExternalUrl } from '../../utils/nativeFileUtils';
 import React, { useEffect, useState, useCallback } from 'react';
 import type { UpdateStatusPayload } from '@/types/electron';
 import { useUIStore } from '../../services/uiStore';
@@ -182,11 +183,7 @@ export const UpdateNotifier: React.FC = () => {
       const downloadUrl = (state.message && state.message.startsWith('http')) 
         ? state.message 
         : `https://github.com/neitpm/Titsmart_task/releases/download/v${state.version || availableUpdateVersion}/TITSMART-v${state.version || availableUpdateVersion}.apk`;
-      try {
-        window.open(downloadUrl, '_system');
-      } catch (_) {
-        window.location.href = downloadUrl;
-      }
+      openExternalUrl(downloadUrl).catch(() => { window.location.href = downloadUrl; });
       setTimeout(() => {
         setIsRestarting(false);
         setIsUpdatingApp(false);

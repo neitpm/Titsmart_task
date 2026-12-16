@@ -1500,7 +1500,7 @@ export const SettingsPage: React.FC = () => {
                                     e.stopPropagation();
                                     handleDeleteRoleLevel(lvl);
                                   }}
-                                  className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-red-600 transition-opacity"
+                                  className="opacity-100 md:opacity-0 md:group-hover:opacity-100 p-1 text-slate-400 hover:text-red-600 transition-opacity"
                                   title="Xóa cấp này"
                                 >
                                   <span className="material-symbols-outlined text-sm">delete</span>

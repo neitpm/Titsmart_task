@@ -1,3 +1,4 @@
+import { saveBlobFile } from '../utils/nativeFileUtils';
 
 
 import React, { useMemo, useState, useRef, useEffect } from 'react';
@@ -2198,7 +2199,7 @@ export const ProjectManagementPage: React.FC = () => {
 
                       {/* Thao tác nút nhỏ trên góc khi hover */}
                       <div
-                        className="absolute top-2 right-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity bg-white/95 px-1 py-0.5 rounded-lg border border-slate-200 shadow-xs z-10"
+                        className="absolute top-2 right-2 flex items-center gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity bg-white/95 px-1 py-0.5 rounded-lg border border-slate-200 shadow-xs z-10"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <button
@@ -3505,12 +3506,7 @@ export const ProjectManagementPage: React.FC = () => {
 
                 const buffer = await wb.xlsx.writeBuffer();
                 const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = 'Mau_Phu_Luc_Du_An_TITSMART.xlsx';
-                a.click();
-                URL.revokeObjectURL(url);
+                await saveBlobFile(blob, 'Mau_Phu_Luc_Du_An_TITSMART.xlsx');
               }}
               className="px-2.5 py-1 bg-white border border-blue-300 text-[#002060] rounded hover:bg-blue-100 text-[11px] font-bold cursor-pointer shrink-0"
             >
