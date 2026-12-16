@@ -2413,7 +2413,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     Kế toán xử lý chuyển khoản <span className="text-rose-600">*</span>
                   </label>
                   <CustomSelect
-                    value={fundAccountantId || fr.accountantId || ''}
+                    value={fundAccountantId || detailFundItem?.raw?.accountantId || ''}
                     onChange={(e) => setFundAccountantId(e.target.value)}
                     className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:border-[#002060]"
                   >
@@ -2494,7 +2494,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     type="button"
                     disabled={processingId === detailFundItem.id}
                     onClick={async () => {
-                      if (fundSigAction === 'APPROVE' && !fundAccountantId && !fr.accountantId) {
+                      if (fundSigAction === 'APPROVE' && !fundAccountantId && !detailFundItem?.raw?.accountantId) {
                         alert('Vui lòng chọn Kế toán xử lý chuyển khoản trước khi ký duyệt.');
                         return;
                       }
@@ -2846,7 +2846,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     Kế toán xử lý chuyển khoản <span className="text-rose-600">*</span>
                   </label>
                   <CustomSelect
-                    value={fundAccountantId || fr.accountantId || ''}
+                    value={fundAccountantId || detailFundItem?.raw?.accountantId || ''}
                     onChange={(e) => setFundAccountantId(e.target.value)}
                     className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:border-[#002060]"
                   >
@@ -2927,7 +2927,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     type="button"
                     disabled={processingId === detailFundItem.id}
                     onClick={async () => {
-                      if (fundSigAction === 'APPROVE' && !fundAccountantId && !fr.accountantId) {
+                      if (fundSigAction === 'APPROVE' && !fundAccountantId && !detailFundItem?.raw?.accountantId) {
                         alert('Vui lòng chọn Kế toán xử lý chuyển khoản trước khi ký duyệt.');
                         return;
                       }
@@ -3229,7 +3229,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     Kế toán xử lý chuyển khoản <span className="text-rose-600">*</span>
                   </label>
                   <CustomSelect
-                    value={fundAccountantId || fr.accountantId || ''}
+                    value={fundAccountantId || detailFundItem?.raw?.accountantId || ''}
                     onChange={(e) => setFundAccountantId(e.target.value)}
                     className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:border-[#002060]"
                   >
@@ -3310,7 +3310,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     type="button"
                     disabled={processingId === detailFundItem.id}
                     onClick={async () => {
-                      if (fundSigAction === 'APPROVE' && !fundAccountantId && !fr.accountantId) {
+                      if (fundSigAction === 'APPROVE' && !fundAccountantId && !detailFundItem?.raw?.accountantId) {
                         alert('Vui lòng chọn Kế toán xử lý chuyển khoản trước khi ký duyệt.');
                         return;
                       }
@@ -3382,7 +3382,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     Kế toán xử lý chuyển khoản <span className="text-rose-600">*</span>
                   </label>
                   <CustomSelect
-                    value={fundAccountantId || fr.accountantId || ''}
+                    value={fundAccountantId || detailFundItem?.raw?.accountantId || ''}
                     onChange={(e) => setFundAccountantId(e.target.value)}
                     className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:border-[#002060]"
                   >
@@ -3463,7 +3463,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     type="button"
                     disabled={processingId === detailFundItem.id}
                     onClick={async () => {
-                      if (fundSigAction === 'APPROVE' && !fundAccountantId && !fr.accountantId) {
+                      if (fundSigAction === 'APPROVE' && !fundAccountantId && !detailFundItem?.raw?.accountantId) {
                         alert('Vui lòng chọn Kế toán xử lý chuyển khoản trước khi ký duyệt.');
                         return;
                       }

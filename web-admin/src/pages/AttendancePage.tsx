@@ -164,6 +164,7 @@ export const AttendancePage: React.FC = () => {
   const canViewAll = isHighestLevelPerson(user) || (user?.permissions || []).includes('VIEW_ALL_ATTENDANCE' as any);
   const [reviewAdj, setReviewAdj] = useState<any>(null);
   const [reviewAdjStep, setReviewAdjStep] = useState<'step1' | 'step2'>('step1');
+  const [reviewAdjNote, setReviewAdjNote] = useState('');
   const [deleteAdjId, setDeleteAdjId] = useState<string | null>(null);
   const [isGpsScanning, setIsGpsScanning] = useState(false);
   const [gpsData, setGpsData] = useState<any>(null);
@@ -363,9 +364,9 @@ export const AttendancePage: React.FC = () => {
       const saved = await api.attendance.saveConfig(newConfig, user?.name || user?.username || 'Admin');
       setAttendanceConfig(saved);
       setShowConfigModal(false);
-      triggerToast('Đã lưu cấu hình hình thức chấm công!', 'success');
+      showToast('Đã lưu cấu hình hình thức chấm công!', 'success');
     } catch (err: any) {
-      triggerToast(err?.message || 'Lỗi khi lưu cấu hình', 'error');
+      showToast(err?.message || 'Lỗi khi lưu cấu hình', 'error');
     }
   };
 

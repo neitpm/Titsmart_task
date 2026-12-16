@@ -2431,7 +2431,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                   <div className="flex items-center gap-2 pt-1 border-t border-slate-100" onClick={(e) => e.stopPropagation()}>
                     <button
                       type="button"
-                      onClick={() => handleFastDocClick(p, 'CO')}
+                      onClick={() => handleDocBadgeClick(p, 'CO')}
                       className="flex-1 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-primary font-bold text-[11px] hover:bg-blue-100 transition-colors flex items-center justify-center gap-1 cursor-pointer"
                     >
                       <span className="material-symbols-outlined text-sm">description</span>
@@ -2439,7 +2439,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleFastDocClick(p, 'CQ')}
+                      onClick={() => handleDocBadgeClick(p, 'CQ')}
                       className="flex-1 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 font-bold text-[11px] hover:bg-amber-100 transition-colors flex items-center justify-center gap-1 cursor-pointer"
                     >
                       <span className="material-symbols-outlined text-sm">verified</span>
@@ -2535,7 +2535,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                 key={p.id}
                 onClick={() => {
                   if (subTab === 'TECH' && isPurchasingMode) {
-                    toggleSelectId(p.id);
+                    toggleSelectRow(p.id);
                   } else {
                     onEditMaterial(p);
                   }
@@ -2553,7 +2553,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                       <input
                         type="checkbox"
                         checked={selectedIds.has(p.id)}
-                        onChange={() => toggleSelectId(p.id)}
+                        onChange={() => toggleSelectRow(p.id)}
                         className="w-4 h-4 text-primary rounded border-slate-300 focus:ring-primary shrink-0 mt-0.5 cursor-pointer"
                       />
                     )}
@@ -2570,7 +2570,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                       value={orderStatus}
                       onChange={(e) => {
                         const newStatus = e.target.value;
-                        handleUpdateMaterialPlanSync(p.id, 'orderedStatus', newStatus);
+                        onUpdateMaterial(p.id, { orderedStatus: newStatus });
                       }}
                       className={`text-[10.5px] font-bold h-6.5 rounded-lg border px-2 py-0 outline-none cursor-pointer appearance-none pr-5 transition-all ${
                         isOrderedDone
