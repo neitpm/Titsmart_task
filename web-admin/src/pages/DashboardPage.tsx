@@ -10,6 +10,15 @@ import { PersonnelCostSummaryCard } from '../components/dashboard/PersonnelCostS
 import { ExecutiveChartsSection } from '../components/dashboard/ExecutiveChartsSection';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { CustomSelect } from '../components/common/CustomSelect';
+import {
+  buildDashboardCacheKey,
+  dashboardPerf,
+  fetchDashboardChartsRpc,
+  fetchDashboardOverview,
+  getCachedDashboardOverview,
+  invalidateDashboardCache,
+  type DashboardOverviewData,
+} from '../services/dashboardService';
 import { useTableDisplay, TablePaginationFooter } from '../components/common/TablePagination';
 import { calculateProjectFinancialPerformance } from '../utils/financialPerformanceUtils';
 import { 
@@ -84,48 +93,218 @@ export const DashboardPage: React.FC = () => {
   const [projectSearchQuery, setProjectSearchQuery] = useState('');
   const [mobileKpiTab, setMobileKpiTab] = useState<'overview' | 'tasks' | 'finance' | 'attendance' | 'documents'>('overview');
   const [attendanceTodayLogs, setAttendanceTodayLogs] = useState<any[]>([]);
+  const [overviewData, setOverviewData] = useState<DashboardOverviewData | null>(null);
+  const [overviewLoading, setOverviewLoading] = useState(false);
+  const [overviewError, setOverviewError] = useState<string | null>(null);
   const [chartsLoading, setChartsLoading] = useState(false);
   const [chartsError, setChartsError] = useState<string | null>(null);
+  const [tablesLoading, setTablesLoading] = useState(false);
+  const [chartsInView, setChartsInView] = useState(false);
+  const [tablesInView, setTablesInView] = useState(false);
+  const [perfTick, setPerfTick] = useState(0);
+
   const filterRef = React.useRef<HTMLDivElement>(null);
+  const chartsSectionRef = React.useRef<HTMLDivElement>(null);
+  const tablesSectionRef = React.useRef<HTMLDivElement>(null);
+  const chartsLoadedKeyRef = React.useRef<string>('');
+  const tablesLoadedRef = React.useRef<boolean>(false);
 
-  // Chỉ tải dữ liệu 1 lần khi vào tab Tổng quan chung, các lần sau dùng cache từ Store + Realtime tự cập nhật
+  const dashboardFilterParams = useMemo(
+    () => ({
+      companyId: (user as any)?.companyId || 'default',
+      userId: user?.id,
+      role: user?.role,
+      projectCodes: selectedProjects,
+    }),
+    [user, selectedProjects]
+  );
+  const filterCacheKey = useMemo(() => buildDashboardCacheKey(dashboardFilterParams), [dashboardFilterParams]);
+
+  // ƯU TIÊN 1: Chỉ tải danh sách dự án tối giản + KPI/Cảnh báo tổng hợp (dùng Cache + AbortController)
   useEffect(() => {
-    if (dashboardInitialLoaded) return;
-    dashboardInitialLoaded = true;
-    setChartsLoading(true);
-    setChartsError(null);
-    void fetchProjects();
-    void fetchEngineers();
-    const timer = setTimeout(() => {
-      void Promise.all([
-        fetchTasks(),
-        fetchIssues(),
-        fetchFieldLogs(),
-        fetchAccounting(),
-        fetchMaterials(),
-      ])
-        .catch((err: any) => setChartsError(err?.message || 'Không thể tải dữ liệu biểu đồ'))
-        .finally(() => setChartsLoading(false));
-    }, 150);
-    return () => clearTimeout(timer);
-  }, [fetchProjects, fetchTasks, fetchEngineers, fetchIssues, fetchFieldLogs, fetchAccounting, fetchMaterials]);
+    if (projects.length === 0) {
+      void fetchProjects();
+    }
+    if (engineers.length === 0) {
+      void fetchEngineers();
+    }
 
+    const controller = new AbortController();
+    const cached = getCachedDashboardOverview(dashboardFilterParams);
+    if (cached.data) {
+      setOverviewData(cached.data);
+      dashboardPerf.cacheHit = true;
+      setPerfTick((v) => v + 1);
+      if (cached.isFresh) {
+        setOverviewLoading(false);
+        return () => controller.abort();
+      }
+    } else {
+      dashboardPerf.cacheHit = false;
+      setOverviewLoading(true);
+    }
+
+    setOverviewError(null);
+    fetchDashboardOverview(dashboardFilterParams, controller.signal)
+      .then(({ data, staleRequest }) => {
+        if (staleRequest || controller.signal.aborted) return;
+        if (data) setOverviewData(data);
+        setPerfTick((v) => v + 1);
+      })
+      .catch((err: any) => {
+        if (controller.signal.aborted) return;
+        setOverviewError(err?.message || 'Không thể tải dữ liệu tổng quan');
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setOverviewLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [filterCacheKey]);
+
+  // Chỉ tải chấm công hôm nay (không tải toàn bộ lịch sử attendance)
   useEffect(() => {
     let isMounted = true;
-    const refreshAttendance = () => api.attendance.getAll().then(logs => {
-      if (isMounted && Array.isArray(logs)) {
-        setAttendanceTodayLogs(logs);
+    const todayStr = new Date().toISOString().split('T')[0];
+    const refreshAttendanceToday = async () => {
+      try {
+        if (isCloudSupabase) {
+          const { data } = await supabase
+            .from('attendance_logs')
+            .select('id, user_id, user_name, project_code, project_name, check_in_time')
+            .gte('check_in_time', `${todayStr}T00:00:00`)
+            .lte('check_in_time', `${todayStr}T23:59:59`)
+            .limit(300);
+          if (isMounted && Array.isArray(data)) {
+            setAttendanceTodayLogs(
+              data.map((r: any) => ({
+                id: r.id,
+                userId: r.user_id,
+                userName: r.user_name,
+                projectCode: r.project_code,
+                projectName: r.project_name,
+                checkInTime: r.check_in_time,
+              }))
+            );
+          }
+        }
+      } catch (err) {
+        console.warn('Dashboard fetch today attendance err:', err);
       }
-    }).catch(err => {
-      console.warn('Dashboard fetch attendance logs err:', err);
-    });
-    refreshAttendance();
-    window.addEventListener('titsmart_attendance_updated', refreshAttendance);
+    };
+
+    refreshAttendanceToday();
+    let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+    const onAttendanceChanged = () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        invalidateDashboardCache('attendance');
+        void refreshAttendanceToday();
+        void fetchDashboardOverview(dashboardFilterParams).then(({ data }) => {
+          if (isMounted && data) setOverviewData(data);
+        });
+      }, 800);
+    };
+    window.addEventListener('titsmart_attendance_updated', onAttendanceChanged);
     return () => {
       isMounted = false;
-      window.removeEventListener('titsmart_attendance_updated', refreshAttendance);
+      if (debounceTimer) clearTimeout(debounceTimer);
+      window.removeEventListener('titsmart_attendance_updated', onAttendanceChanged);
     };
-  }, []);
+  }, [filterCacheKey]);
+
+  // ƯU TIÊN 2: Chỉ tải khu Biểu đồ khi xuất hiện trong viewport
+  useEffect(() => {
+    const node = chartsSectionRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      setChartsInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setChartsInView(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '120px' }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [projects.length]);
+
+  useEffect(() => {
+    if (!chartsInView) return;
+    if (chartsLoadedKeyRef.current === filterCacheKey) return;
+    chartsLoadedKeyRef.current = filterCacheKey;
+
+    const controller = new AbortController();
+    setChartsLoading(true);
+    setChartsError(null);
+
+    void Promise.all([
+      fetchDashboardChartsRpc(dashboardFilterParams, controller.signal),
+      tasks.length === 0 ? fetchTasks() : Promise.resolve(),
+      issues.length === 0 ? fetchIssues() : Promise.resolve(),
+      expenses.length === 0 ? fetchAccounting() : Promise.resolve(),
+    ])
+      .then(() => {
+        if (!controller.signal.aborted) setPerfTick((v) => v + 1);
+      })
+      .catch((err: any) => {
+        if (!controller.signal.aborted) {
+          setChartsError(err?.message || 'Không thể tải dữ liệu biểu đồ');
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setChartsLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [chartsInView, filterCacheKey]);
+
+  // ƯU TIÊN 3: Chỉ tải dữ liệu bảng chi tiết khi người dùng cuộn tới khu bảng
+  useEffect(() => {
+    const node = tablesSectionRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      setTablesInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setTablesInView(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '120px' }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [projects.length]);
+
+  useEffect(() => {
+    if (!tablesInView || tablesLoadedRef.current) return;
+    tablesLoadedRef.current = true;
+    if (expenses.length > 0) return;
+
+    const t0 = performance.now();
+    setTablesLoading(true);
+    void fetchAccounting()
+      .finally(() => {
+        dashboardPerf.tablesMs = Math.round(performance.now() - t0);
+        setTablesLoading(false);
+        setPerfTick((v) => v + 1);
+      });
+  }, [tablesInView, expenses.length, fetchAccounting]);
+
+  // Debounce realtime invalidation khi có thay đổi cục bộ trong store
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      invalidateDashboardCache('all');
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [tasks.length, expenses.length, materials.length, documentTracks.length]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -222,24 +401,18 @@ export const DashboardPage: React.FC = () => {
 
   const targetCodes = useMemo(() => displayEnhancedProjects.map(p => p.code), [displayEnhancedProjects]);
 
-  // TOP SUMMARY METRICS
-  const [rpcSummary, setRpcSummary] = useState<any>(null);
-  useEffect(() => {
-    if (!isCloudSupabase || dashboardSummaryRpcMissing) return;
-    supabase.rpc('get_dashboard_summary').then(({ data, error }) => {
-      if (error) {
-        dashboardSummaryRpcMissing = true;
-        return;
-      }
-      if (data) setRpcSummary(data);
-    });
-  }, []);
-
+  // TOP SUMMARY METRICS (Ưu tiên lấy từ overviewData đã aggregate để hiển thị tức thì)
   const topMetrics = useMemo(() => {
-    const totalProjects = displayEnhancedProjects.length;
-    const activeProjects = displayEnhancedProjects.filter(p => p.status !== 'completed' && p.status !== 'on_hold').length;
-    const completedProjects = displayEnhancedProjects.filter(p => p.status === 'completed').length;
-    const totalContractValue = displayEnhancedProjects.reduce((sum, p) => sum + (p.contractValue || 0), 0);
+    const totalProjects = displayEnhancedProjects.length || overviewData?.projects.total || 0;
+    const activeProjects = displayEnhancedProjects.length > 0
+      ? displayEnhancedProjects.filter(p => p.status !== 'completed' && p.status !== 'on_hold').length
+      : (overviewData?.projects.active || 0);
+    const completedProjects = displayEnhancedProjects.length > 0
+      ? displayEnhancedProjects.filter(p => p.status === 'completed').length
+      : (overviewData?.projects.completed || 0);
+    const totalContractValue = displayEnhancedProjects.length > 0
+      ? displayEnhancedProjects.reduce((sum, p) => sum + (p.contractValue || 0), 0)
+      : (overviewData?.projects.contractValue || 0);
     const totalActualCost = displayEnhancedProjects.reduce((sum, p) => sum + (p.totalCost || 0), 0);
     const costPercent = totalContractValue > 0 ? Math.round((totalActualCost / totalContractValue) * 100) : 0;
 
@@ -250,9 +423,9 @@ export const DashboardPage: React.FC = () => {
     });
     let totalExpenseFund = 0;
     let totalExpenseSpent = 0;
-    if (targetExpenses.length === 0 && rpcSummary) {
-      totalExpenseFund = Number(rpcSummary.totalIncome || 0);
-      totalExpenseSpent = Number(rpcSummary.totalExpense || 0);
+    if (targetExpenses.length === 0 && overviewData) {
+      totalExpenseFund = Number(overviewData.finance.totalIncome || 0);
+      totalExpenseSpent = Number(overviewData.finance.totalExpense || 0);
     } else {
       targetExpenses.forEach(exp => {
         const isFundRow = (exp.content || '').trim().toLowerCase() === 'quỹ';
@@ -265,12 +438,14 @@ export const DashboardPage: React.FC = () => {
     const totalExpenseBalance = totalExpenseFund - totalExpenseSpent;
 
     const allTasks = tasks.filter(t => !isTaskSectionHeaderItem(t) && targetCodes.includes(t.projectCode));
-    const totalTasksCount = allTasks.length;
-    const completedTasksCount = allTasks.filter(t => isTaskActuallyDone(t)).length;
+    const totalTasksCount = allTasks.length > 0 ? allTasks.length : (overviewData?.tasks.total || 0);
+    const completedTasksCount = allTasks.length > 0
+      ? allTasks.filter(t => isTaskActuallyDone(t)).length
+      : (overviewData?.tasks.completed || 0);
     const taskPercent = totalTasksCount > 0 ? Math.round((completedTasksCount / totalTasksCount) * 100) : 0;
 
     const allDocs = documentTracks ? documentTracks.filter(d => targetCodes.includes(d.projectCode || (d as any).projectId)) : [];
-    const totalDocs = allDocs.length;
+    const totalDocs = allDocs.length > 0 ? allDocs.length : (overviewData?.documents.total || 0);
     const completedDocs = allDocs.filter(d => {
       const s = (d.docStatus || '').toLowerCase();
       return s.includes('gửi') || s.includes('nộp') || s.includes('ký') || d.isCompleted;
@@ -296,7 +471,9 @@ export const DashboardPage: React.FC = () => {
       return true;
     });
     const uniqueCheckedInUsers = new Set(todayLogs.map(l => l.userId || l.userName).filter(Boolean));
-    const attendanceTodayCount = uniqueCheckedInUsers.size;
+    const attendanceTodayCount = uniqueCheckedInUsers.size > 0
+      ? uniqueCheckedInUsers.size
+      : (overviewData?.attendance.todayCount || 0);
 
     return {
       totalProjects,
@@ -316,7 +493,7 @@ export const DashboardPage: React.FC = () => {
       totalExpenseSpent,
       totalExpenseBalance
     };
-  }, [displayEnhancedProjects, targetCodes, tasks, documentTracks, engineers, attendanceTodayLogs, expenses]);
+  }, [displayEnhancedProjects, targetCodes, tasks, documentTracks, engineers, attendanceTodayLogs, expenses, overviewData]);
 
   // Thống kê công việc của tôi trên Mobile
   const myTaskStats = useMemo(() => {
@@ -1408,24 +1585,84 @@ export const DashboardPage: React.FC = () => {
         ) : (
           <div className="space-y-0 pb-6 w-full min-w-0">
 
-            {/* ======================================================== */}
-            {/* KHU BIỂU ĐỒ ĐIỀU HÀNH (TỐI ĐA 5 BIỂU ĐỒ DỮ LIỆU THẬT) */}
-            {/* ======================================================== */}
-            <ExecutiveChartsSection
-              projects={displayEnhancedProjects}
-              tasks={tasks}
-              issues={issues}
-              expenses={expenses}
-              laborPayrolls={laborPayrolls}
-              purchasingPlans={purchasingPlans}
-              targetCodes={targetCodes}
-              isLoading={chartsLoading}
-              loadError={chartsError}
-              formatCurrency={formatCurrency}
-            />
+            {/* CẢNH BÁO RỦI RO CẦN XỬ LÝ (Tối đa 10 dòng, tải ngay ở Ưu tiên 1) */}
+            {(overviewLoading || overviewError || (overviewData?.riskAlerts && overviewData.riskAlerts.length > 0)) && (
+              <div className="bg-white border-b border-slate-200">
+                <div className="px-3 py-2 border-b border-slate-100 flex items-center justify-between">
+                  <h2 className="text-xs font-bold text-[#002060] uppercase tracking-wider">
+                    Cảnh báo rủi ro cần xử lý ({overviewData?.riskAlerts?.length || 0}/10)
+                  </h2>
+                  {overviewLoading && (
+                    <span className="text-[11px] text-slate-400">Đang cập nhật...</span>
+                  )}
+                </div>
+                {overviewError ? (
+                  <div className="px-3 py-3 text-xs text-rose-600">{overviewError}</div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs text-left border-collapse">
+                      <thead className="bg-slate-50 text-slate-500 font-bold text-[11px] border-b border-slate-200">
+                        <tr>
+                          <th className="py-1.5 px-3">Loại</th>
+                          <th className="py-1.5 px-3">Nội dung / Đối tượng</th>
+                          <th className="py-1.5 px-3">Dự án</th>
+                          <th className="py-1.5 px-3">Ngày hạn</th>
+                          <th className="py-1.5 px-3">Cảnh báo</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {(overviewData?.riskAlerts || []).slice(0, 10).map((alert) => (
+                          <tr
+                            key={`${alert.kind}-${alert.id}`}
+                            onClick={() => {
+                              if (alert.kind === 'TASK') navigate('/tasks-overview');
+                              else if (alert.kind === 'DOC') navigate('/document-tracking');
+                              else navigate('/materials?tab=overview');
+                            }}
+                            className="hover:bg-slate-50 cursor-pointer"
+                          >
+                            <td className="py-1.5 px-3 font-semibold text-[#002060] whitespace-nowrap">
+                              {alert.kind === 'TASK' ? 'Công việc' : alert.kind === 'DOC' ? 'Hồ sơ' : 'Kho vật tư'}
+                            </td>
+                            <td className="py-1.5 px-3 font-medium text-slate-800 max-w-[260px] truncate">{alert.title}</td>
+                            <td className="py-1.5 px-3 text-slate-600 max-w-[180px] truncate">{alert.project || '-'}</td>
+                            <td className="py-1.5 px-3 tabular-nums text-rose-600 whitespace-nowrap">{alert.ref_date || '-'}</td>
+                            <td className="py-1.5 px-3 text-rose-700 font-medium whitespace-nowrap">{alert.reason}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
 
-            {/* BẢNG TỔNG HỢP DOANH THU & LỢI NHUẬN THEO DỰ ÁN */}
-            <div id="profit-summary-table" className="bg-white border-b border-slate-200 rounded-none p-0 space-y-0">
+            {/* ======================================================== */}
+            {/* KHU BIỂU ĐỒ ĐIỀU HÀNH (Lazy load khi vào viewport) */}
+            {/* ======================================================== */}
+            <div ref={chartsSectionRef}>
+              <ExecutiveChartsSection
+                projects={displayEnhancedProjects}
+                tasks={tasks}
+                issues={issues}
+                expenses={expenses}
+                laborPayrolls={laborPayrolls}
+                purchasingPlans={purchasingPlans}
+                targetCodes={targetCodes}
+                isLoading={chartsLoading}
+                loadError={chartsError}
+                formatCurrency={formatCurrency}
+              />
+            </div>
+
+            {/* BẢNG TỔNG HỢP DOANH THU & LỢI NHUẬN THEO DỰ ÁN (Lazy load khi vào viewport) */}
+            <div ref={tablesSectionRef} id="profit-summary-table" className="bg-white border-b border-slate-200 rounded-none p-0 space-y-0">
+              {tablesLoading && (
+                <div className="px-3 py-2 flex items-center gap-2 text-xs text-slate-500 border-b border-slate-100">
+                  <span className="w-3.5 h-3.5 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
+                  <span>Đang tải dữ liệu bảng tổng hợp...</span>
+                </div>
+              )}
               <div
                 onClick={() => setShowProfitTable(v => !v)}
                 className="flex items-center justify-between border-b border-slate-100 px-3 py-2 cursor-pointer select-none"
@@ -1504,6 +1741,17 @@ export const DashboardPage: React.FC = () => {
                 projects={projects}
                 selectedProjectCodes={selectedProjects.length > 0 ? selectedProjects : undefined}
               />
+            </div>
+
+            {/* Thanh đo hiệu năng tải trang gọn */}
+            <div className="px-3 py-1.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400">
+              <span>
+                Hiệu năng Tổng quan: KPI {dashboardPerf.overviewMs ?? '-'}ms · Biểu đồ {dashboardPerf.chartsMs ?? '-'}ms · Bảng {dashboardPerf.tablesMs ?? '-'}ms
+              </span>
+              <span data-perf-tick={perfTick}>
+                Request: {dashboardPerf.requestCount} · Nguồn: {dashboardPerf.cacheHit ? 'Cache + Nền' : 'Server'}
+                {dashboardPerf.lastUpdatedAt ? ` · Cập nhật ${dashboardPerf.lastUpdatedAt}` : ''}
+              </span>
             </div>
 
           </div>
