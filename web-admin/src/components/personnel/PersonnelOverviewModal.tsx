@@ -139,10 +139,10 @@ export const PersonnelOverviewModal: React.FC<PersonnelOverviewModalProps> = ({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-2 sm:p-4">
-      <div className="bg-white w-full max-w-6xl h-[92vh] border border-slate-300 flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-2 sm:p-3">
+      <div className="bg-white w-[96vw] max-w-[1400px] h-[92vh] rounded-md border border-slate-300 flex flex-col overflow-hidden">
         {/* Compact Fixed Header */}
-        <div className="px-4 py-3 border-b border-slate-200 bg-white flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="px-4 py-2.5 border-b border-slate-200 bg-white flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 bg-[#002060] text-white flex items-center justify-center font-semibold text-sm shrink-0">
               {person.avatar ? (

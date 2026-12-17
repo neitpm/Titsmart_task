@@ -359,7 +359,7 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
           ) : (
             <div className="border border-slate-200 bg-white overflow-x-auto">
               <table className="w-full text-xs">
-                <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
+                <thead className="bg-slate-50 text-slate-600 border-b border-slate-200 sticky top-0 z-10">
                   <tr>
                     <th className="text-left px-3 py-2 font-medium">Mã dự án</th>
                     <th className="text-left px-3 py-2 font-medium">Tên dự án</th>
@@ -468,7 +468,7 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
           ) : (
             <div className="border border-slate-200 bg-white overflow-x-auto">
               <table className="w-full text-xs">
-                <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
+                <thead className="bg-slate-50 text-slate-600 border-b border-slate-200 sticky top-0 z-10">
                   <tr>
                     <th className="text-left px-3 py-2 font-medium">Tên việc</th>
                     <th className="text-left px-3 py-2 font-medium">Dự án</th>
@@ -581,7 +581,7 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
             ) : (
               <div className="border border-slate-200 bg-white overflow-x-auto">
                 <table className="w-full text-xs">
-                  <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
+                  <thead className="bg-slate-50 text-slate-600 border-b border-slate-200 sticky top-0 z-10">
                     <tr>
                       <th className="text-left px-3 py-2 font-medium">Ngày</th>
                       <th className="text-left px-3 py-2 font-medium">Dự án</th>
@@ -667,7 +667,7 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
           ) : (
             <div className="border border-slate-200 bg-white overflow-x-auto">
               <table className="w-full text-xs">
-                <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
+                <thead className="bg-slate-50 text-slate-600 border-b border-slate-200 sticky top-0 z-10">
                   <tr>
                     <th className="text-left px-3 py-2 font-medium">Mã</th>
                     <th className="text-left px-3 py-2 font-medium">Tên vật tư / đồ nghề</th>
@@ -806,7 +806,7 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
           ) : (
             <div className="border border-slate-200 bg-white overflow-x-auto">
               <table className="w-full text-xs">
-                <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
+                <thead className="bg-slate-50 text-slate-600 border-b border-slate-200 sticky top-0 z-10">
                   <tr>
                     <th className="text-left px-3 py-2 font-medium">Tên kế hoạch / Công việc</th>
                     <th className="text-left px-3 py-2 font-medium">Dự án</th>
