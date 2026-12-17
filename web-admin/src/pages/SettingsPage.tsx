@@ -15,6 +15,7 @@ import { registerWebDeviceToken } from '../services/notificationDispatchService'
 import { requestSystemNotificationPermission, sendSystemNotification } from '../services/systemNotificationService';
 import { exportToStyledExcel } from '../utils/excelExportUtils';
 import { api } from '../services/apiSupabase';
+import { PersonalOverviewTab } from '../components/settings/PersonalOverviewTab';
 
 type SettingsTab = 'general' | 'roles' | 'categories' | 'appearance' | 'notifications' | 'activity_logs' | 'account';
 
@@ -450,7 +451,7 @@ export const SettingsPage: React.FC = () => {
   const fetchActivityLogs = useRealtimeStore(state => state.fetchActivityLogs);
   const personalTasks = tasks.filter((task: any) => String(task.assignedEngineerId || '').toLowerCase() === String(user?.id || '').toLowerCase() || String(task.assignedEngineerName || '').trim().toLowerCase() === String(user?.name || '').trim().toLowerCase());
   const personalProjects = projects.filter((project: any) => (currentEngineer?.projectCodes || []).some(code => String(code).toLowerCase() === String(project.code || project.id).toLowerCase()));
-  const [personalTab, setPersonalTab] = useState<'profile' | 'overview' | 'attendance' | 'leave' | 'contract' | 'projects' | 'payroll' | 'journal'>('profile');
+  const [personalTab, setPersonalTab] = useState<'profile' | 'overview' | 'attendance' | 'leave' | 'contract' | 'projects' | 'payroll' | 'journal'>('overview');
   const [isPersonalMenuOpen, setIsPersonalMenuOpen] = useState(true);
   const [isAppSettingsMenuOpen, setIsAppSettingsMenuOpen] = useState(true);
   const [isEditingProfile, setIsEditingProfile] = useState(false);
@@ -461,6 +462,7 @@ export const SettingsPage: React.FC = () => {
   });
   const [personalAttendance, setPersonalAttendance] = useState<any[]>([]);
   const [personalLeaves, setPersonalLeaves] = useState<any[]>([]);
+  const [personalAdjustments, setPersonalAdjustments] = useState<any[]>([]);
   const [personalPayroll, setPersonalPayroll] = useState<any[]>([]);
   useEffect(() => {
     if (!currentEngineer || isEditingProfile) return;
@@ -503,10 +505,16 @@ export const SettingsPage: React.FC = () => {
   };
   useEffect(() => {
     if (!user || activeTab !== 'account') return;
-    Promise.all([api.attendance.getByUser(user.id, user.name), api.leaves.getAll(), api.payroll.getAll(new Date().getMonth() + 1, new Date().getFullYear())]).then(([attendance, leaves, payroll]) => {
+    Promise.all([
+      api.attendance.getByUser(user.id, user.name),
+      api.leaves.getAll(),
+      api.adjustments.getAll(),
+      api.payroll.getAll(new Date().getMonth() + 1, new Date().getFullYear()),
+    ]).then(([attendance, leaves, adjustments, payroll]) => {
       setPersonalAttendance(Array.isArray(attendance) ? attendance : []);
       const names = [user.name, currentEngineer?.name].filter(Boolean).map(value => String(value).trim().toLowerCase());
       setPersonalLeaves((Array.isArray(leaves) ? leaves : []).filter((item: any) => names.includes(String(item.userName || item.employeeName || item.requesterName || '').trim().toLowerCase()) || String(item.userId || item.employeeId || '') === String(user.id)));
+      setPersonalAdjustments((Array.isArray(adjustments) ? adjustments : []).filter((item: any) => names.includes(String(item.userName || '').trim().toLowerCase()) || String(item.userId || '') === String(user.id)));
       setPersonalPayroll((Array.isArray(payroll) ? payroll : []).filter((item: any) => String(item.userId || item.user_id || '') === String(user.id) || names.includes(String(item.userName || item.employeeName || '').trim().toLowerCase())));
     }).catch(() => {});
   }, [activeTab, user, currentEngineer]);
@@ -1065,15 +1073,32 @@ export const SettingsPage: React.FC = () => {
             {/* Giao diện & Tiện ích cá nhân (Tất cả tài khoản đều có) */}
             <div>
               <nav className="space-y-1">
-                <button type="button" onClick={() => { const wasAccount = activeTab === 'account'; setActiveTab('account'); setPersonalTab('profile'); setIsPersonalMenuOpen(open => wasAccount ? !open : true); }} className={`w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-md text-xs font-bold transition-all text-left cursor-pointer ${activeTab === 'account' ? 'bg-slate-100 text-slate-900' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}>
+                <button type="button" onClick={() => { const wasOverview = activeTab === 'account' && personalTab === 'overview'; setActiveTab('account'); setPersonalTab('overview'); setIsPersonalMenuOpen(open => wasOverview ? !open : true); }} className={`w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-md text-xs font-bold transition-all text-left cursor-pointer ${activeTab === 'account' && personalTab === 'overview' ? 'bg-slate-100 text-slate-900' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}>
                   <span className="flex items-center gap-2.5 whitespace-nowrap"><span className="material-symbols-outlined text-lg">dashboard_customize</span><span>Tổng quan cá nhân</span></span>
                 </button>
-                {isPersonalMenuOpen && <div className="ml-3 border-l-2 border-blue-100 pl-3 space-y-0.5">
+                {isPersonalMenuOpen && <div className="ml-3 border-l-2 border-blue-100 pl-2 space-y-0.5">
                   {([
+                    ['overview', 'Tổng quan', 'dashboard'],
                     ['profile', 'Tài khoản', 'account_circle'], ['attendance', 'Chấm công', 'fingerprint'], ['leave', 'Nghỉ phép', 'event_busy'],
                     ['contract', 'Hợp đồng', 'description'], ['projects', 'Dự án', 'folder_open'],
                     ['payroll', 'Bảng lương', 'payments'], ['journal', 'Nhật ký cá nhân', 'history'],
-                  ] as const).map(([key, label, icon]) => <button key={key} type="button" onClick={() => { setActiveTab('account'); setPersonalTab(key); setIsPersonalMenuOpen(true); }} className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs font-semibold text-left ${activeTab === 'account' && personalTab === key ? 'bg-slate-100 text-slate-900' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'}`}><span className="material-symbols-outlined text-[16px] text-slate-400">{icon}</span><span>{label}</span></button>)}
+                  ] as const).map(([key, label, icon], idx) => (
+                    <React.Fragment key={key}>
+                      {idx === 1 && <div className="my-1 border-t border-slate-200" />}
+                      <button
+                        type="button"
+                        onClick={() => { setActiveTab('account'); setPersonalTab(key); setIsPersonalMenuOpen(true); }}
+                        className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-none text-xs text-left border-l-[3px] transition-colors cursor-pointer ${
+                          activeTab === 'account' && personalTab === key
+                            ? 'border-l-[#002060] bg-blue-50/70 text-[#002060] font-semibold'
+                            : 'border-l-transparent bg-transparent text-slate-600 hover:bg-slate-100/70 hover:text-slate-900 font-medium'
+                        }`}
+                      >
+                        <span className={`material-symbols-outlined text-[16px] ${activeTab === 'account' && personalTab === key ? 'text-[#002060]' : 'text-slate-400'}`}>{icon}</span>
+                        <span>{label}</span>
+                      </button>
+                    </React.Fragment>
+                  ))}
                 </div>}
                 <button
                   type="button"
@@ -2412,11 +2437,51 @@ export const SettingsPage: React.FC = () => {
             {activeTab === 'account' && (
               <div className="space-y-6 animate-in fade-in duration-150">
                 <div>
-                  <h1 className="text-xl font-extrabold text-slate-900">Tài khoản</h1>
+                  <h1 className="text-xl font-extrabold text-slate-900">
+                    {personalTab === 'overview'
+                      ? 'Tổng quan cá nhân'
+                      : personalTab === 'profile'
+                      ? 'Tài khoản'
+                      : personalTab === 'attendance'
+                      ? 'Chấm công cá nhân'
+                      : personalTab === 'leave'
+                      ? 'Nghỉ phép cá nhân'
+                      : personalTab === 'contract'
+                      ? 'Hợp đồng với công ty'
+                      : personalTab === 'projects'
+                      ? 'Dự án đang tham gia'
+                      : personalTab === 'payroll'
+                      ? 'Bảng lương cá nhân'
+                      : 'Nhật ký cá nhân'}
+                  </h1>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Quản lý thông tin đăng nhập và đổi mật khẩu bảo vệ tài khoản của bạn.
+                    {personalTab === 'overview'
+                      ? 'Kiểm soát hồ sơ cá nhân, công việc cần xử lý, bảo mật tài khoản và cấu hình đang áp dụng.'
+                      : 'Quản lý thông tin đăng nhập và đổi mật khẩu bảo vệ tài khoản của bạn.'}
                   </p>
                 </div>
+
+                {personalTab === 'overview' && (
+                  <PersonalOverviewTab
+                    user={user}
+                    currentEngineer={currentEngineer}
+                    personalAttendance={personalAttendance}
+                    personalLeaves={personalLeaves}
+                    personalAdjustments={personalAdjustments}
+                    personalPayroll={personalPayroll}
+                    personalTasks={personalTasks}
+                    personalProjects={personalProjects}
+                    activityLogs={activityLogs}
+                    onSelectPersonalTab={(tab) => setPersonalTab(tab)}
+                    onSelectSettingsTab={(tab) => setActiveTab(tab)}
+                    onEditProfile={() => {
+                      setPersonalTab('profile');
+                      setIsEditingProfile(true);
+                    }}
+                    onChangePassword={() => setIsChangePasswordOpen(true)}
+                    onLogout={() => setIsConfirmLogoutOpen(true)}
+                  />
+                )}
 
                 {personalTab === 'profile' && <div className="bg-white rounded-lg border border-slate-200 shadow-2xs p-6 space-y-4">
                   <div className="flex items-center gap-4 pb-4 border-b border-slate-100">
