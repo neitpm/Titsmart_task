@@ -624,75 +624,115 @@ export const MyTasksPage: React.FC = () => {
     </div>
   );
 
-  // Thẻ công việc trên mobile (chạm để mở chi tiết)
+  // Mở chi tiết công việc (dùng chung cho thẻ đầy đủ và thẻ thu gọn)
+  const openTaskDetail = (id: string) => {
+    setIsHighlightActive(false);
+    setDetailTaskId(id);
+  };
+
+  // Việc đang được highlight (từ URL hoặc từ khóa tìm kiếm)
+  const isHighlightMatch = (t: Task) => Boolean(
+    (highlightTaskId && t.id === highlightTaskId) ||
+    (highlightKeyword && (t.name || '').toLowerCase().includes(highlightKeyword))
+  );
+
+  const cardBorderOf = (t: Task) => (
+    isHighlightMatch(t)
+      ? 'highlighted-task-card ring-2 ring-[#002060]/60 border-[#002060]/40'
+      : 'border-slate-200 hover:border-slate-300'
+  );
+
+  const dueTextOf = (t: Task) => (t.dueDate ? new Date(t.dueDate).toLocaleDateString('vi-VN') : '—');
+
+  // Thẻ đầy đủ (mục đầu nhóm hoặc việc đang highlight): tên, phân hệ, lưới 2 cột thông tin
   const renderMobileCard = (t: Task) => {
     const overdue = isTaskOverdue(t);
     const meta = getStatusMeta(t, overdue);
     const latest = getLatestDiscussion(t.notes, t.issue);
     const hasQuestion = t.status === 'Có thắc mắc' || latest?.type === 'question';
-    const isMatch = Boolean(
-      (highlightTaskId && t.id === highlightTaskId) ||
-      (highlightKeyword && (t.name || '').toLowerCase().includes(highlightKeyword))
-    );
+    const followers = (t.followerNames || []).filter(Boolean);
+    const subtitleParts: string[] = [];
+    if (t.sectionName && t.sectionName !== t.name && t.sectionName !== 'Giao việc trực tiếp') subtitleParts.push(t.sectionName);
+    if (t.volume) subtitleParts.push(`KL: ${t.volume}${t.unit ? ` ${t.unit}` : ''}`);
     return (
       <div
         key={t.id}
         role="button"
         tabIndex={0}
-        onClick={() => {
-          setIsHighlightActive(false);
-          setDetailTaskId(t.id);
-        }}
+        onClick={() => openTaskDetail(t.id)}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            setDetailTaskId(t.id);
+            openTaskDetail(t.id);
           }
         }}
-        className={`w-full text-left bg-white rounded-xl border p-3.5 transition-colors active:bg-slate-50 cursor-pointer ${
-          isMatch
-            ? 'highlighted-task-card ring-2 ring-[#002060]/60 border-[#002060]/40'
-            : 'border-slate-200 hover:border-slate-300'
-        }`}
+        className={`w-full text-left bg-white rounded-lg border px-3.5 py-3 cursor-pointer active:bg-slate-50 transition-colors ${cardBorderOf(t)}`}
       >
-        <div className="flex items-start justify-between gap-2.5">
-          <h3 className="flex-1 min-w-0 text-[15px] font-bold text-slate-900 leading-snug line-clamp-2">
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="min-w-0 flex-1 text-[15px] font-semibold text-slate-900 leading-snug line-clamp-2">
             {t.name}
           </h3>
-          <span className={`shrink-0 mt-0.5 px-2 py-0.5 rounded-full text-[11px] font-semibold ring-1 ring-inset whitespace-nowrap ${meta.cls}`}>
+          <span className={`shrink-0 mt-0.5 px-1.5 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap ${meta.cls}`}>
             {meta.label}
           </span>
         </div>
-
-        {t.sectionName && t.sectionName !== t.name && t.sectionName !== 'Giao việc trực tiếp' && (
-          <p className="mt-1 text-xs text-slate-500 truncate">{t.sectionName}</p>
+        {subtitleParts.length > 0 && (
+          <p className="mt-0.5 text-xs text-slate-500 truncate">{subtitleParts.join(' · ')}</p>
         )}
 
-        <div className="mt-2.5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-x-3 gap-y-1 flex-wrap min-w-0 text-xs text-slate-500">
-            <span className="flex items-center gap-1 min-w-0 max-w-[55%]">
-              <span className="material-symbols-outlined text-[15px] text-slate-400 shrink-0">person</span>
-              <span className="truncate">{assigneeNameOf(t)}</span>
-            </span>
-            {t.dueDate && (
-              <span className={`flex items-center gap-1 whitespace-nowrap ${overdue ? 'text-rose-600 font-semibold' : ''}`}>
-                <span className="material-symbols-outlined text-[15px] text-slate-400 shrink-0">event</span>
-                Hạn: {new Date(t.dueDate).toLocaleDateString('vi-VN')}
-              </span>
-            )}
-            {hasQuestion && (
-              <span className="flex items-center gap-1 whitespace-nowrap text-orange-600 font-semibold">
-                <span className="material-symbols-outlined text-[15px] shrink-0">chat</span>
-                Thắc mắc
-              </span>
-            )}
+        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs">
+          <div className="min-w-0">
+            <dt className="text-slate-400">Người giao</dt>
+            <dd className="truncate font-medium text-slate-700">{assignerNameOf(t)}</dd>
           </div>
-          {t.volume ? (
-            <span className="shrink-0 px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 text-[11px] font-bold whitespace-nowrap">
-              KL: {t.volume} {t.unit || ''}
-            </span>
-          ) : null}
+          <div className="min-w-0">
+            <dt className="text-slate-400">Người nhận</dt>
+            <dd className="truncate font-medium text-slate-700">{assigneeNameOf(t)}</dd>
+          </div>
+          <div className="min-w-0">
+            <dt className="text-slate-400">Hạn chót</dt>
+            <dd className={`font-medium ${overdue ? 'text-rose-600' : 'text-slate-700'}`}>{dueTextOf(t)}</dd>
+          </div>
+          <div className="min-w-0">
+            <dt className="text-slate-400">Theo dõi</dt>
+            <dd className="truncate font-medium text-slate-700">{followers.length ? followers.join(', ') : '—'}</dd>
+          </div>
+        </dl>
+
+        {hasQuestion && (
+          <p className="mt-2.5 text-xs font-semibold text-orange-700">Có thắc mắc cần phản hồi</p>
+        )}
+      </div>
+    );
+  };
+
+  // Thẻ thu gọn (các việc còn lại trong nhóm): tên + trạng thái, người giao + hạn chót
+  const renderCompactCard = (t: Task) => {
+    const overdue = isTaskOverdue(t);
+    const meta = getStatusMeta(t, overdue);
+    return (
+      <div
+        key={t.id}
+        role="button"
+        tabIndex={0}
+        onClick={() => openTaskDetail(t.id)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openTaskDetail(t.id);
+          }
+        }}
+        className={`w-full text-left bg-white rounded-lg border px-3 py-2.5 cursor-pointer active:bg-slate-50 transition-colors ${cardBorderOf(t)}`}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <p className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900">{t.name}</p>
+          <span className={`shrink-0 px-1.5 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap ${meta.cls}`}>
+            {meta.label}
+          </span>
         </div>
+        <p className={`mt-1 truncate text-xs ${overdue ? 'text-rose-600' : 'text-slate-500'}`}>
+          Giao: {assignerNameOf(t)} · Hạn: {dueTextOf(t)}
+        </p>
       </div>
     );
   };
@@ -957,7 +997,7 @@ export const MyTasksPage: React.FC = () => {
 
     return (
       <section key={group.projectCode} className="space-y-2">
-        <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-xl pr-1.5 pl-1 py-1 shadow-2xs">
+        <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-xl pr-1.5 pl-1 py-1">
           <button
             type="button"
             onClick={() => toggleProjectCollapse(group.projectCode, isCollapsed)}
@@ -1014,7 +1054,7 @@ export const MyTasksPage: React.FC = () => {
         {!isCollapsed && (
           <>
             <div className="md:hidden space-y-2">
-              {list.map(t => renderMobileCard(t))}
+              {list.map((t, i) => (i === 0 || isHighlightMatch(t) ? renderMobileCard(t) : renderCompactCard(t)))}
             </div>
             <div className="hidden md:block">
               {renderDesktopTable(list)}
