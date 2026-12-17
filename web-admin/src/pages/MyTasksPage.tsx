@@ -18,7 +18,7 @@ const STATUS_CHIPS: { key: StatusKey; label: string; idle: string; active: strin
   { key: 'overdue', label: 'Trễ hạn', idle: 'bg-rose-50 border-rose-200 text-rose-700', active: 'bg-rose-600 border-rose-600 text-white' },
   { key: 'pending', label: 'Chờ nhận', idle: 'bg-slate-100 border-slate-200 text-slate-700', active: 'bg-slate-700 border-slate-700 text-white' },
   { key: 'in_progress', label: 'Đang làm', idle: 'bg-amber-50 border-amber-200 text-amber-700', active: 'bg-amber-500 border-amber-500 text-white' },
-  { key: 'review', label: 'Chờ nghiệm thu', idle: 'bg-indigo-50 border-indigo-200 text-indigo-700', active: 'bg-indigo-600 border-indigo-600 text-white' },
+  { key: 'review', label: 'Chờ nghiệm thu', idle: 'bg-amber-50 border-amber-200 text-amber-800', active: 'bg-amber-700 border-amber-700 text-white' },
   { key: 'completed', label: 'Hoàn thành', idle: 'bg-emerald-50 border-emerald-200 text-emerald-700', active: 'bg-emerald-600 border-emerald-600 text-white' },
 ];
 
@@ -565,7 +565,7 @@ export const MyTasksPage: React.FC = () => {
   const getStatusMeta = (t: Task, overdue: boolean): { label: string; cls: string } => {
     if (overdue) return { label: 'Trễ hạn', cls: 'bg-rose-50 text-rose-700 ring-rose-200' };
     if (t.status === 'Hoàn thành') return { label: 'Hoàn thành', cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200' };
-    if (t.status === 'Chờ nghiệm thu') return { label: 'Chờ nghiệm thu', cls: 'bg-indigo-50 text-indigo-700 ring-indigo-200' };
+    if (t.status === 'Chờ nghiệm thu') return { label: 'Chờ nghiệm thu', cls: 'bg-amber-50 text-amber-800 ring-amber-200' };
     if (t.status === 'Có thắc mắc') return { label: 'Có thắc mắc', cls: 'bg-orange-50 text-orange-700 ring-orange-200' };
     if (t.status === 'Đang làm') return { label: 'Đang làm', cls: 'bg-amber-50 text-amber-700 ring-amber-200' };
     if (!t.status || t.status === 'Chưa làm' || t.status === 'Chờ nhận việc') {
