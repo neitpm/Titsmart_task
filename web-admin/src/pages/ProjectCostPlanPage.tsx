@@ -5777,6 +5777,10 @@ export const ProjectCostPlanPage: React.FC = () => {
           setIsSubmittingFundReq(false);
           broadcastRealtimeSync('activity_logs');
           window.dispatchEvent(new CustomEvent('titsmart_fund_requests_updated'));
+          window.dispatchEvent(new CustomEvent('titsmart-fund-requests-updated'));
+          try {
+            supabase.channel('approval-center-rt-global').send({ type: 'broadcast', event: 'approval-updated', payload: {} });
+          } catch {}
           triggerToast('Đã gửi yêu cầu cấp quỹ thành công!', 'success');
         }}>
           <div className="rounded-lg bg-blue-50 border border-blue-100 p-3 text-xs text-blue-800">

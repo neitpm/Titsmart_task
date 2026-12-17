@@ -190,7 +190,11 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       void loadAll();
     };
     window.addEventListener('titsmart-fund-requests-updated', handler);
-    return () => window.removeEventListener('titsmart-fund-requests-updated', handler);
+    window.addEventListener('titsmart_fund_requests_updated', handler);
+    return () => {
+      window.removeEventListener('titsmart-fund-requests-updated', handler);
+      window.removeEventListener('titsmart_fund-requests-updated', handler);
+    };
   }, []);
 
   useEffect(() => {
@@ -335,13 +339,11 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
         pr.status !== 'REJECTED' &&
         (pr.items || []).some((it: any) => !['Đã có hàng', 'Từ chối'].includes(it.currentStatus || ''));
       const isPurchaseRelated = pr.checkerId === user.id || pr.reviewerId === user.id || (pr as any).creatorId === user.id || isHighest;
-      const isFinalPurchase = pr.status === 'RECEIVED' || pr.status === 'REJECTED' || ((pr.items || []).length > 0 && (pr.items || []).every((it: any) => ['Đã có hàng', 'Từ chối'].includes(it.currentStatus || '')));
-      const isPending =
-        isCheckPending ||
-        isReviewPending ||
-        (hasUnfinishedItems && isPurchaseRelated) ||
-        (!isFinalPurchase && isPurchaseRelated);
-      const isDone = !isPending && isFinalPurchase && isPurchaseRelated;
+      const isPending = isCheckPending || isReviewPending;
+      const isDone =
+        !isPending &&
+        (pr.status === 'APPROVED' || pr.status === 'ORDERED' || pr.status === 'RECEIVED' || pr.status === 'REJECTED') &&
+        isPurchaseRelated;
       if (!isPending && !isDone) return;
       const projObj = projects.find((p) => p.code === pr.projectCode);
       const projDisplayName = projObj?.name || (pr.projectName && pr.projectName !== pr.projectCode ? pr.projectName : pr.projectCode) || '-';
@@ -515,7 +517,12 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
     );
   }, [baseItems, category, projectFilter, requesterFilter, statusFilter, fromDate, toDate, searchQuery]);
 
-  const handleAction = async (item: ApprovalItem, approve: boolean, reason?: string) => {
+  const handleAction = async (
+    item: ApprovalItem,
+    approve: boolean,
+    reason?: string,
+    sigOverride?: { action: 'CHECK' | 'APPROVE' | 'TRANSFER' | 'RECEIVE'; dataUrl: string }
+  ) => {
     if (!user) return;
     setProcessingId(item.id);
     try {
@@ -579,7 +586,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
         const st = String(fr.status || '');
         const nextStatus = !approve
           ? 'REJECTED'
-          : (st === 'PENDING_CHECK' || st === 'PENDING') && !isHighest
+          : (st === 'PENDING_CHECK' || st === 'PENDING')
           ? 'CHECKED_WAITING_APPROVAL'
           : st === 'CHECKED_WAITING_APPROVAL'
           ? 'APPROVED_WAITING_ACCOUNTING'
@@ -587,8 +594,8 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
           ? 'TRANSFERRED_WAITING_CONFIRMATION'
           : 'COMPLETED';
         const fn = (api as any).fundRequests?.review || (api as any).fundRequests?.update;
+        const accUser = effectiveFundUsers.find((u: any) => u.id === fundAccountantId);
         if (fn) {
-          const accUser = effectiveFundUsers.find((u: any) => u.id === fundAccountantId);
           await fn(fr.id, {
             status: nextStatus,
             reviewerId: user.id,
@@ -606,6 +613,22 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
               : {}),
           });
         }
+        setFundRequests((prev) =>
+          prev.map((x) =>
+            x.id === fr.id
+              ? {
+                  ...x,
+                  status: nextStatus,
+                  reviewerId: user.id,
+                  reviewerName: actorName,
+                  updatedAt: nowIso,
+                  ...(nextStatus === 'APPROVED_WAITING_ACCOUNTING' && fundAccountantId
+                    ? { accountantId: fundAccountantId, accountantName: accUser?.name || accUser?.username || x.accountantName || '' }
+                    : {}),
+                }
+              : x
+          )
+        );
         try {
           window.dispatchEvent(new CustomEvent('titsmart-fund-requests-updated'));
           supabase.channel('approval-center-rt-global').send({ type: 'broadcast', event: 'approval-updated', payload: {} });
@@ -707,6 +730,21 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
             timestamp: nowIso,
           }
         );
+      }
+      if (sigOverride?.dataUrl) {
+        const targetId = item?.raw?.id || item?.id;
+        if (targetId) {
+          try {
+            const { data: latestRow } = await supabase.from('activity_logs').select('action').eq('id', targetId).single();
+            const latestObj = latestRow?.action ? (typeof latestRow.action === 'string' ? JSON.parse(latestRow.action) : latestRow.action) : (item.raw || {});
+            if (sigOverride.action === 'CHECK') latestObj.checkerSignature = sigOverride.dataUrl;
+            if (sigOverride.action === 'APPROVE') latestObj.reviewerSignature = sigOverride.dataUrl;
+            if (sigOverride.action === 'TRANSFER') latestObj.accountantSignature = sigOverride.dataUrl;
+            if (sigOverride.action === 'RECEIVE') latestObj.receiverSignature = sigOverride.dataUrl;
+            await supabase.from('activity_logs').update({ action: JSON.stringify(latestObj) }).eq('id', targetId);
+            window.dispatchEvent(new CustomEvent('titsmart-fund-updated'));
+          } catch {}
+        }
       }
       void loadAll();
     } catch (err) {
@@ -1579,21 +1617,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                         return;
                       }
                       const sigDataUrl = fundSigCanvasRef.current?.toDataURL('image/png') || '';
-                      await handleAction(detailFundItem, true);
-                      const targetId = detailFundItem?.raw?.id || detailFundItem?.id;
-                      if (sigDataUrl && targetId) {
-                        try {
-                          const { data: latestRow } = await supabase.from('activity_logs').select('action').eq('id', targetId).single();
-                          const latestObj = latestRow?.action ? (typeof latestRow.action === 'string' ? JSON.parse(latestRow.action) : latestRow.action) : (detailFundItem.raw || {});
-                          if (fundSigAction === 'CHECK') latestObj.checkerSignature = sigDataUrl;
-                          if (fundSigAction === 'APPROVE') latestObj.reviewerSignature = sigDataUrl;
-                          if (fundSigAction === 'TRANSFER') latestObj.accountantSignature = sigDataUrl;
-                          if (fundSigAction === 'RECEIVE') latestObj.receiverSignature = sigDataUrl;
-                          await supabase.from('activity_logs').update({ action: JSON.stringify(latestObj) }).eq('id', targetId);
-                          window.dispatchEvent(new CustomEvent('titsmart-fund-updated'));
-                        } catch {}
-                      }
+                      const curAction = fundSigAction;
                       setFundSigAction(null);
+                      await handleAction(detailFundItem, true, undefined, curAction ? { action: curAction, dataUrl: sigDataUrl } : undefined);
                       setDetailFundItem(null);
                     }}
                     className="px-4 py-1.5 rounded bg-[#002060] hover:bg-[#00184a] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
@@ -1716,21 +1742,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                         return;
                       }
                       const sigDataUrl = fundSigCanvasRef.current?.toDataURL('image/png') || '';
-                      await handleAction(detailFundItem, true);
-                      const targetId = detailFundItem?.raw?.id || detailFundItem?.id;
-                      if (sigDataUrl && targetId) {
-                        try {
-                          const { data: latestRow } = await supabase.from('activity_logs').select('action').eq('id', targetId).single();
-                          const latestObj = latestRow?.action ? (typeof latestRow.action === 'string' ? JSON.parse(latestRow.action) : latestRow.action) : (detailFundItem.raw || {});
-                          if (fundSigAction === 'CHECK') latestObj.checkerSignature = sigDataUrl;
-                          if (fundSigAction === 'APPROVE') latestObj.reviewerSignature = sigDataUrl;
-                          if (fundSigAction === 'TRANSFER') latestObj.accountantSignature = sigDataUrl;
-                          if (fundSigAction === 'RECEIVE') latestObj.receiverSignature = sigDataUrl;
-                          await supabase.from('activity_logs').update({ action: JSON.stringify(latestObj) }).eq('id', targetId);
-                          window.dispatchEvent(new CustomEvent('titsmart-fund-updated'));
-                        } catch {}
-                      }
+                      const curAction = fundSigAction;
                       setFundSigAction(null);
+                      await handleAction(detailFundItem, true, undefined, curAction ? { action: curAction, dataUrl: sigDataUrl } : undefined);
                       setDetailFundItem(null);
                     }}
                     className="px-4 py-1.5 rounded bg-[#002060] hover:bg-[#00184a] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
@@ -1742,6 +1756,19 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
             </div>
           </Modal>
         )}
+        {processingId &&
+          createPortal(
+            <div className="fixed inset-0 z-[99999] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+              <div className="bg-white rounded-2xl shadow-2xl border border-slate-100 p-6 max-w-xs w-full text-center space-y-3">
+                <div className="w-11 h-11 mx-auto rounded-full bg-blue-50 flex items-center justify-center">
+                  <div className="w-6 h-6 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
+                </div>
+                <div className="text-sm font-bold text-slate-800">Đang xử lý xác nhận</div>
+                <div className="text-xs text-slate-500">Vui lòng đợi trong giây lát, hệ thống đang lưu chữ ký và trạng thái...</div>
+              </div>
+            </div>,
+            document.body
+          )}
       </Modal>
     );
   }
@@ -2521,21 +2548,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                         return;
                       }
                       const sigDataUrl = fundSigCanvasRef.current?.toDataURL('image/png') || '';
-                      await handleAction(detailFundItem, true);
-                      const targetId = detailFundItem?.raw?.id || detailFundItem?.id;
-                      if (sigDataUrl && targetId) {
-                        try {
-                          const { data: latestRow } = await supabase.from('activity_logs').select('action').eq('id', targetId).single();
-                          const latestObj = latestRow?.action ? (typeof latestRow.action === 'string' ? JSON.parse(latestRow.action) : latestRow.action) : (detailFundItem.raw || {});
-                          if (fundSigAction === 'CHECK') latestObj.checkerSignature = sigDataUrl;
-                          if (fundSigAction === 'APPROVE') latestObj.reviewerSignature = sigDataUrl;
-                          if (fundSigAction === 'TRANSFER') latestObj.accountantSignature = sigDataUrl;
-                          if (fundSigAction === 'RECEIVE') latestObj.receiverSignature = sigDataUrl;
-                          await supabase.from('activity_logs').update({ action: JSON.stringify(latestObj) }).eq('id', targetId);
-                          window.dispatchEvent(new CustomEvent('titsmart-fund-updated'));
-                        } catch {}
-                      }
+                      const curAction = fundSigAction;
                       setFundSigAction(null);
+                      await handleAction(detailFundItem, true, undefined, curAction ? { action: curAction, dataUrl: sigDataUrl } : undefined);
                       setDetailFundItem(null);
                     }}
                     className="px-4 py-1.5 rounded bg-[#002060] hover:bg-[#00184a] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
@@ -2954,21 +2969,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                         return;
                       }
                       const sigDataUrl = fundSigCanvasRef.current?.toDataURL('image/png') || '';
-                      await handleAction(detailFundItem, true);
-                      const targetId = detailFundItem?.raw?.id || detailFundItem?.id;
-                      if (sigDataUrl && targetId) {
-                        try {
-                          const { data: latestRow } = await supabase.from('activity_logs').select('action').eq('id', targetId).single();
-                          const latestObj = latestRow?.action ? (typeof latestRow.action === 'string' ? JSON.parse(latestRow.action) : latestRow.action) : (detailFundItem.raw || {});
-                          if (fundSigAction === 'CHECK') latestObj.checkerSignature = sigDataUrl;
-                          if (fundSigAction === 'APPROVE') latestObj.reviewerSignature = sigDataUrl;
-                          if (fundSigAction === 'TRANSFER') latestObj.accountantSignature = sigDataUrl;
-                          if (fundSigAction === 'RECEIVE') latestObj.receiverSignature = sigDataUrl;
-                          await supabase.from('activity_logs').update({ action: JSON.stringify(latestObj) }).eq('id', targetId);
-                          window.dispatchEvent(new CustomEvent('titsmart-fund-updated'));
-                        } catch {}
-                      }
+                      const curAction = fundSigAction;
                       setFundSigAction(null);
+                      await handleAction(detailFundItem, true, undefined, curAction ? { action: curAction, dataUrl: sigDataUrl } : undefined);
                       setDetailFundItem(null);
                     }}
                     className="px-4 py-1.5 rounded bg-[#002060] hover:bg-[#00184a] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
@@ -3337,21 +3340,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                         return;
                       }
                       const sigDataUrl = fundSigCanvasRef.current?.toDataURL('image/png') || '';
-                      await handleAction(detailFundItem, true);
-                      const targetId = detailFundItem?.raw?.id || detailFundItem?.id;
-                      if (sigDataUrl && targetId) {
-                        try {
-                          const { data: latestRow } = await supabase.from('activity_logs').select('action').eq('id', targetId).single();
-                          const latestObj = latestRow?.action ? (typeof latestRow.action === 'string' ? JSON.parse(latestRow.action) : latestRow.action) : (detailFundItem.raw || {});
-                          if (fundSigAction === 'CHECK') latestObj.checkerSignature = sigDataUrl;
-                          if (fundSigAction === 'APPROVE') latestObj.reviewerSignature = sigDataUrl;
-                          if (fundSigAction === 'TRANSFER') latestObj.accountantSignature = sigDataUrl;
-                          if (fundSigAction === 'RECEIVE') latestObj.receiverSignature = sigDataUrl;
-                          await supabase.from('activity_logs').update({ action: JSON.stringify(latestObj) }).eq('id', targetId);
-                          window.dispatchEvent(new CustomEvent('titsmart-fund-updated'));
-                        } catch {}
-                      }
+                      const curAction = fundSigAction;
                       setFundSigAction(null);
+                      await handleAction(detailFundItem, true, undefined, curAction ? { action: curAction, dataUrl: sigDataUrl } : undefined);
                       setDetailFundItem(null);
                     }}
                     className="px-4 py-1.5 rounded bg-[#002060] hover:bg-[#00184a] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
@@ -3490,21 +3481,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                         return;
                       }
                       const sigDataUrl = fundSigCanvasRef.current?.toDataURL('image/png') || '';
-                      await handleAction(detailFundItem, true);
-                      const targetId = detailFundItem?.raw?.id || detailFundItem?.id;
-                      if (sigDataUrl && targetId) {
-                        try {
-                          const { data: latestRow } = await supabase.from('activity_logs').select('action').eq('id', targetId).single();
-                          const latestObj = latestRow?.action ? (typeof latestRow.action === 'string' ? JSON.parse(latestRow.action) : latestRow.action) : (detailFundItem.raw || {});
-                          if (fundSigAction === 'CHECK') latestObj.checkerSignature = sigDataUrl;
-                          if (fundSigAction === 'APPROVE') latestObj.reviewerSignature = sigDataUrl;
-                          if (fundSigAction === 'TRANSFER') latestObj.accountantSignature = sigDataUrl;
-                          if (fundSigAction === 'RECEIVE') latestObj.receiverSignature = sigDataUrl;
-                          await supabase.from('activity_logs').update({ action: JSON.stringify(latestObj) }).eq('id', targetId);
-                          window.dispatchEvent(new CustomEvent('titsmart-fund-updated'));
-                        } catch {}
-                      }
+                      const curAction = fundSigAction;
                       setFundSigAction(null);
+                      await handleAction(detailFundItem, true, undefined, curAction ? { action: curAction, dataUrl: sigDataUrl } : undefined);
                       setDetailFundItem(null);
                     }}
                     className="px-4 py-1.5 rounded bg-[#002060] hover:bg-[#00184a] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
