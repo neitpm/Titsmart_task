@@ -644,8 +644,8 @@ export const MyTasksPage: React.FC = () => {
 
   const dueTextOf = (t: Task) => (t.dueDate ? new Date(t.dueDate).toLocaleDateString('vi-VN') : '—');
 
-  // Thẻ đầy đủ (việc nổi bật của nhóm): dự án + trạng thái, tên, phân hệ, khối thông tin có icon, hàng nút dưới
-  const renderMobileCard = (t: Task, projectName: string) => {
+  // Thẻ đầy đủ (việc nổi bật của nhóm): tên + trạng thái trên một dòng, phân hệ, khối thông tin, nút Thắc mắc
+  const renderMobileCard = (t: Task) => {
     const overdue = isTaskOverdue(t);
     const meta = getStatusMeta(t, overdue);
     const latest = getLatestDiscussion(t.notes, t.issue);
@@ -664,22 +664,17 @@ export const MyTasksPage: React.FC = () => {
             openTaskDetail(t.id);
           }
         }}
-        className={`w-full text-left bg-white rounded-lg border px-3.5 py-3 cursor-pointer active:bg-slate-50 transition-colors ${cardBorderOf(t)}`}
+        className={`w-full text-left bg-white rounded-lg border px-3 py-2.5 cursor-pointer active:bg-slate-50 transition-colors ${cardBorderOf(t)}`}
       >
-        <div className="flex items-center justify-between gap-3">
-          <p className="min-w-0 flex-1 flex items-center gap-1 text-xs text-slate-500">
-            <span className="material-symbols-outlined text-[15px] shrink-0">folder</span>
-            <span className="truncate">{projectName}</span>
-          </p>
-          <span className={`shrink-0 px-1.5 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap ${meta.cls}`}>
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="min-w-0 flex-1 text-[15px] font-semibold text-slate-900 leading-snug line-clamp-2">{t.name}</h3>
+          <span className={`shrink-0 mt-0.5 px-1.5 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap ${meta.cls}`}>
             {meta.label}
           </span>
         </div>
-
-        <h3 className="mt-2 text-[15px] font-semibold text-slate-900 leading-snug line-clamp-2">{t.name}</h3>
         {subtitle && <p className="mt-0.5 text-xs text-slate-500 truncate">{subtitle}</p>}
 
-        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-lg bg-slate-50 px-3 py-2.5 text-xs">
+        <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-md bg-slate-50 px-2.5 py-2 text-xs">
           <div className="min-w-0">
             <dt className="flex items-center gap-1 text-slate-500">
               <span className="material-symbols-outlined text-[14px]">send</span>Giao
@@ -706,9 +701,9 @@ export const MyTasksPage: React.FC = () => {
           </div>
         </dl>
 
-        <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
+        <div className="mt-2 flex items-center justify-between gap-2">
           {t.volume ? (
-            <span className="px-2 py-1 rounded-md bg-slate-100 text-[11px] font-semibold text-slate-600 whitespace-nowrap">
+            <span className="px-1.5 py-0.5 rounded bg-slate-100 text-[11px] font-semibold text-slate-600 whitespace-nowrap">
               KL: {t.volume} {t.unit || ''}
             </span>
           ) : <span />}
@@ -718,11 +713,11 @@ export const MyTasksPage: React.FC = () => {
               e.stopPropagation();
               setDiscussionTask(t);
             }}
-            className={`h-8 px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
+            className={`h-7 px-2.5 rounded-md border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
               hasQuestion ? 'border-orange-300 bg-orange-50 text-orange-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
             }`}
           >
-            <span className="material-symbols-outlined text-[15px]">chat</span>
+            <span className="material-symbols-outlined text-[14px]">chat</span>
             {hasQuestion ? 'Có thắc mắc' : 'Thắc mắc'}
           </button>
         </div>
@@ -1080,7 +1075,7 @@ export const MyTasksPage: React.FC = () => {
         {!isCollapsed && (
           <>
             <div className="md:hidden space-y-2">
-              {featured && renderMobileCard(featured, group.projectName)}
+              {featured && renderMobileCard(featured)}
               {rest.length > 0 && (
                 <div className="space-y-2 pt-1">
                   <p className="px-0.5 text-[11px] font-bold uppercase tracking-wide text-slate-500">
@@ -1120,13 +1115,13 @@ export const MyTasksPage: React.FC = () => {
             {renderSearchInput('h-9')}
           </div>
         </div>
-        <div className="md:hidden flex items-center gap-2 px-3 py-2.5 bg-white border-b border-slate-200">
-          <div className="min-w-0 flex-1">{renderSearchInput('h-10')}</div>
+        <div className="md:hidden flex items-center gap-2 px-3 py-2 bg-white border-b border-slate-200">
+          <div className="min-w-0 flex-1">{renderSearchInput('h-9')}</div>
           <button
             type="button"
             onClick={() => setIsFilterOpen(v => !v)}
             aria-expanded={isFilterOpen}
-            className={`shrink-0 h-10 px-3 rounded-lg border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+            className={`shrink-0 h-9 px-3 rounded-lg border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
               isFilterOpen || statusFilter !== 'all' || filterProjectCode !== 'all'
                 ? 'border-[#002060] bg-blue-50 text-[#002060]'
                 : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
