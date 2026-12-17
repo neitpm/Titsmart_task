@@ -437,8 +437,8 @@ export async function loadPersonnelProfileData(
   try {
     const { data: logs } = await supabase
       .from('activity_logs')
-      .select('id, created_at, action, description, project_code')
-      .or(`user_id.eq.${identity.id},actor_id.eq.${identity.id}`)
+      .select('id, created_at, action, project_code')
+      .eq('user_id', identity.id)
       .order('created_at', { ascending: false })
       .limit(12);
     if (Array.isArray(logs)) {
@@ -448,7 +448,7 @@ export async function loadPersonnelProfileData(
           time: l.created_at,
           type: 'LOG',
           title: l.action || 'Hoạt động',
-          detail: l.description || '—',
+          detail: l.project_code || '—',
           projectCode: l.project_code,
         });
       });

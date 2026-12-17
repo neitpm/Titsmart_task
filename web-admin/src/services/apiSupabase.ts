@@ -2239,10 +2239,21 @@ export const api = {
           return toCamelCase(retryResult);
         }
         if (error.code === 'PGRST204' || String(error.code).includes('400') || String(error.message).includes('column')) {
-          delete payload.updated_at;
-          delete payload.updated_by;
-          delete payload.company_id;
-          const { data: retryResult, error: retryError } = await supabase.from('expenses').insert(payload).select().single();
+          // Chỉ giữ các cột thực sự tồn tại trong bảng expenses (tránh lỗi 400 do cột lạ)
+          const expenseKeys = ['id', 'date', 'content', 'amount', 'category', 'payment_method', 'requester', 'status', 'notes', 'project_code', 'created_at', 'stt', 'description', 'unit', 'quantity', 'unit_price', 'tax_amount', 'total_amount', 'income_amount', 'balance_fund', 'invoice_url', 'spender_name', 'updated_by', 'updated_at', 'fund_request_id', 'vat_percent', 'actual_received', 'pic'];
+          const cleaned: any = {};
+          for (const key of Object.keys(payload)) {
+            if (expenseKeys.includes(key)) cleaned[key] = payload[key];
+          }
+          let { data: retryResult, error: retryError } = await supabase.from('expenses').insert(cleaned).select().single();
+          if (retryError) {
+            delete cleaned.updated_at;
+            delete cleaned.updated_by;
+            delete cleaned.fund_request_id;
+            const second = await supabase.from('expenses').insert(cleaned).select().single();
+            retryResult = second.data;
+            retryError = second.error;
+          }
           if (retryError) throw retryError;
           return toCamelCase(retryResult);
         }
@@ -3145,6 +3156,7 @@ export const api = {
     }) => {
       const { data: row, error: fetchErr } = await supabase.from('activity_logs').select('action').eq('id', id).maybeSingle();
       if (fetchErr) throw fetchErr;
+      if (!row) throw new Error('Không tìm thấy bản ghi.');
       const payloadData = typeof row.action === 'string' ? JSON.parse(row.action) : row.action;
       payloadData.checkOutTime = new Date().toISOString();
       if (input.checkOutImage) payloadData.checkOutImage = input.checkOutImage;
@@ -3344,6 +3356,7 @@ export const api = {
     }) => {
       const { data: row, error: fetchErr } = await supabase.from('activity_logs').select('action').eq('id', id).maybeSingle();
       if (fetchErr) throw fetchErr;
+      if (!row) throw new Error('Không tìm thấy bản ghi.');
       const payloadData = typeof row.action === 'string' ? JSON.parse(row.action) : row.action;
       payloadData.status = reviewData.status;
 
@@ -3508,6 +3521,7 @@ export const api = {
     }) => {
       const { data: row, error: fetchErr } = await supabase.from('activity_logs').select('action').eq('id', id).maybeSingle();
       if (fetchErr) throw fetchErr;
+      if (!row) throw new Error('Không tìm thấy bản ghi.');
       const payloadData = typeof row.action === 'string' ? JSON.parse(row.action) : row.action;
       payloadData.status = reviewData.status;
 

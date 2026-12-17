@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Modal } from '../common/Modal';
 import { uploadAttachment } from '../../utils/fileUploadHelper';
 import { numberToVietnameseWords } from '../../utils/currencyToWords';
@@ -192,8 +193,9 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
     sigDrawingRef.current = false;
   };
 
-  return (
-    <Modal
+  return createPortal(
+    <div className="relative z-[100050]">
+      <Modal
       isOpen={isOpen}
       onClose={onClose}
       noPadding
@@ -542,6 +544,8 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
           </div>
         </div>
       )}
-    </Modal>
+      </Modal>
+    </div>,
+    document.body
   );
 };
