@@ -487,9 +487,20 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
 
     const materialSubItems = [
       {
+        label: 'Tổng quan',
+        path: '/materials?tab=overview',
+        icon: 'dashboard',
+        isActive: (pathname: string, search: string) => {
+          const sp = new URLSearchParams(search);
+          const t = sp.get('tab');
+          return pathname === '/materials' && (!t || t === 'overview');
+        }
+      },
+      {
         label: 'Nhập / Xuất kho',
         path: '/materials?tab=transactions',
         icon: 'swap_horiz',
+        dividerBefore: true,
         isActive: (pathname: string, search: string) => {
           const sp = new URLSearchParams(search);
           const t = sp.get('tab');
@@ -745,6 +756,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                                 const sp = new URLSearchParams(location.search);
                                 const t = sp.get('tab');
                                 if (location.pathname === '/document-tracking' && (!t || t === 'overview')) {
+                                  toggleSubMenu(item.label);
+                                } else {
+                                  setOpenSubMenus(prev => ({ ...prev, [item.label]: true }));
+                                }
+                                return;
+                              }
+                              if (item.label === 'Tổng kho') {
+                                const sp = new URLSearchParams(location.search);
+                                const t = sp.get('tab');
+                                if (location.pathname === '/materials' && (!t || t === 'overview')) {
                                   toggleSubMenu(item.label);
                                 } else {
                                   setOpenSubMenus(prev => ({ ...prev, [item.label]: true }));

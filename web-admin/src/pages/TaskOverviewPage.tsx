@@ -4,6 +4,7 @@ import { useRealtimeStore } from '../services/realtimeStore';
 import { useAuthStore, hasPermission } from '../services/authStore';
 import { CustomSelect } from '../components/common/CustomSelect';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
+import { useTableDisplay, TablePaginationFooter } from '../components/common/TablePagination';
 import type { Task } from '../types';
 
 type TimeRangePreset = 'today' | '7d' | '30d' | 'custom';
@@ -251,6 +252,9 @@ export const TaskOverviewPage: React.FC = () => {
       .filter((r) => r.total > 0)
       .sort((a, b) => b.overdue - a.overdue || b.total - a.total);
   }, [scopedProjects, baseTasksForAction, filterProject, todayStr]);
+
+  const myActionPagination = useTableDisplay(myActionTasks, `${filterProject}|${filterAssignee}|${timePreset}`, 'task-overview-my-action');
+  const projectProgressPagination = useTableDisplay(projectProgressRows, `${filterProject}|${filterAssignee}|${timePreset}`, 'task-overview-project-progress');
 
   // E. "Kế hoạch 7 ngày tới"
   const next7DaysPlan = useMemo(() => {
@@ -558,9 +562,10 @@ export const TaskOverviewPage: React.FC = () => {
                 {myActionTasks.length === 0 ? (
                   <div className="p-6 text-center text-xs text-slate-400">Chưa có dữ liệu phù hợp</div>
                 ) : (
-                  <div className="overflow-x-auto">
+                  <>
+                  <div onScroll={myActionPagination.handleScroll} className="overflow-x-auto overflow-y-auto max-h-[380px]">
                     <table className="w-full text-left border-collapse text-xs">
-                      <thead className="bg-slate-50 text-slate-500 font-bold text-[11px] border-b border-slate-200">
+                      <thead className="sticky top-0 z-10 bg-slate-50 text-slate-500 font-bold text-[11px] border-b border-slate-200">
                         <tr>
                           <th className="py-2 px-3">Công việc</th>
                           <th className="py-2 px-3">Dự án</th>
@@ -570,7 +575,7 @@ export const TaskOverviewPage: React.FC = () => {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
-                        {myActionTasks.map((t) => {
+                        {myActionPagination.displayedItems.map((t) => {
                           const due = parseDay(t.dueDate);
                           const overdue = isTaskOverdue(t, todayStr);
                           const prio = PRIORITY_BADGE_MAP[t.priority || 'Medium'] || PRIORITY_BADGE_MAP.Medium;
@@ -606,6 +611,8 @@ export const TaskOverviewPage: React.FC = () => {
                       </tbody>
                     </table>
                   </div>
+                  <TablePaginationFooter pagination={myActionPagination} unitLabel="việc" />
+                  </>
                 )}
               </section>
 
@@ -671,9 +678,10 @@ export const TaskOverviewPage: React.FC = () => {
               {projectProgressRows.length === 0 ? (
                 <div className="p-6 text-center text-xs text-slate-400">Chưa có dữ liệu phù hợp</div>
               ) : (
-                <div className="overflow-x-auto">
+                <>
+                <div onScroll={projectProgressPagination.handleScroll} className="overflow-x-auto overflow-y-auto max-h-[380px]">
                   <table className="w-full text-left border-collapse text-xs">
-                    <thead className="bg-slate-50 text-slate-500 font-bold text-[11px] border-b border-slate-200">
+                    <thead className="sticky top-0 z-10 bg-slate-50 text-slate-500 font-bold text-[11px] border-b border-slate-200">
                       <tr>
                         <th className="py-2 px-3">Dự án</th>
                         <th className="py-2 px-3 text-right">Tổng việc</th>
@@ -685,7 +693,7 @@ export const TaskOverviewPage: React.FC = () => {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {projectProgressRows.map((row) => (
+                      {projectProgressPagination.displayedItems.map((row) => (
                         <tr
                           key={row.id || row.code}
                           onClick={() => navigate(`/projects/${row.id}/tasks`)}
@@ -714,6 +722,8 @@ export const TaskOverviewPage: React.FC = () => {
                     </tbody>
                   </table>
                 </div>
+                <TablePaginationFooter pagination={projectProgressPagination} unitLabel="dự án" />
+                </>
               )}
             </section>
 

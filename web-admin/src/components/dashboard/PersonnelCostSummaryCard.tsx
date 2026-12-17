@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ProjectExpense, Project } from '../../types';
+import { useTableDisplay, TablePaginationFooter } from '../common/TablePagination';
 
 interface PersonnelCostSummaryProps {
   expenses: ProjectExpense[];
@@ -148,6 +149,12 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
     });
   }, [summaryData.list, searchName, filterStatus]);
 
+  const listPagination = useTableDisplay(
+    filteredList,
+    `${searchName}|${filterStatus}|${(selectedProjectCodes || []).join(',')}`,
+    'dashboard-personnel-cost'
+  );
+
   // Điều hướng vào chi tiết chi phí dự án (mở thẳng tab Chi phí - EXPENSE)
   const handleGoToProjectCost = (projectCode: string, spenderName?: string) => {
     const proj = projects.find(p => p.code === projectCode || p.id === projectCode);
@@ -256,7 +263,7 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
             Không tìm thấy nhân sự phù hợp
           </div>
         ) : (
-          filteredList.map((item) => {
+          listPagination.displayedItems.map((item) => {
             const isExpanded = expandedSpender === item.name;
             const projectCodesList = Array.from(item.projects);
             const isNegative = item.balance < 0;
@@ -335,7 +342,10 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
       </div>
 
       {/* DESKTOP MAIN TABLE */}
-      <div className="hidden md:block overflow-x-auto custom-scrollbar max-h-[420px]">
+      <div
+        onScroll={listPagination.handleScroll}
+        className="hidden md:block overflow-x-auto overflow-y-auto custom-scrollbar max-h-[420px]"
+      >
         <table className="w-full text-left border-collapse min-w-[750px] text-xs">
           <thead className="sticky top-0 z-10 bg-slate-100/95 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-tight">
             <tr>
@@ -357,7 +367,10 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
                 </td>
               </tr>
             ) : (
-              filteredList.map((item, idx) => {
+              listPagination.displayedItems.map((item, idx) => {
+                const rowNumber = listPagination.mode === 'pagination'
+                  ? (listPagination.page - 1) * listPagination.pageSize + idx + 1
+                  : idx + 1;
                 const isOver = item.balance < 0;
                 const projectList = Array.from(item.projects);
                 const isExpanded = expandedSpender === item.name;
@@ -376,7 +389,7 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
                       onClick={() => setExpandedSpender(isExpanded ? null : item.name)}
                     >
                       <td className="py-2 px-3 text-center text-slate-400 text-[11px] font-mono">
-                        {idx + 1}
+                        {rowNumber}
                       </td>
                       <td className="py-2 px-3 font-bold text-slate-900">
                         <div className="flex items-center gap-2">
@@ -534,6 +547,7 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
           </tfoot>
         </table>
       </div>
+      <TablePaginationFooter pagination={listPagination} unitLabel="nhân sự" />
       </>
       )}
 

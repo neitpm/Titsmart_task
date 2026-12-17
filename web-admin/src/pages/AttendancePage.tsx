@@ -11,6 +11,7 @@ import { uploadAttachment } from '../utils/fileUploadHelper';
 import { Modal } from '../components/common/Modal';
 import { ConfirmModal } from '../components/common/ConfirmModal';
 import { CustomSelect } from '../components/common/CustomSelect';
+import { useTableDisplay, TablePaginationFooter } from '../components/common/TablePagination';
 import { Toast } from '../components/common/Toast';
 import { TabOverview } from '../components/common/TabOverview';
 import { ImportExportDropdown } from '../components/common/ImportExportDropdown';
@@ -1769,6 +1770,12 @@ export const AttendancePage: React.FC = () => {
     });
   }, [logs, tab, user, filterDateFrom, filterDateTo, filterUser, filterLogType, filterLogProject, searchQuery, canViewAll, engineers]);
 
+  const logsPagination = useTableDisplay(
+    filteredLogs,
+    `${tab}|${filterDateFrom}|${filterDateTo}|${filterUser}|${filterLogType}|${filterLogProject}|${searchQuery}`,
+    'attendance-overview-logs'
+  );
+
   const todayStr = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
 
   return (
@@ -2652,7 +2659,8 @@ export const AttendancePage: React.FC = () => {
               ) : filteredLogs.length === 0 ? (
                 <div className="p-8 text-center text-slate-400 text-sm">Chưa có bản ghi chấm công nào.</div>
               ) : (
-                <div className="w-full overflow-x-auto table-scrollbar custom-scrollbar flex-1">
+                <>
+                <div onScroll={logsPagination.handleScroll} className="w-full overflow-x-auto overflow-y-auto table-scrollbar custom-scrollbar flex-1">
                   <table className="w-full text-left border-collapse text-xs table-fixed min-w-[900px]">
                   <colgroup>
                     <col style={{ width: colWidths.col_user }} />
@@ -2698,7 +2706,7 @@ export const AttendancePage: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {filteredLogs.map((log) => (
+                    {logsPagination.displayedItems.map((log) => (
                       <tr key={log.id} className="hover:bg-slate-50 transition-colors">
                         <td className="p-3 font-bold text-slate-800">{log.userName}</td>
                         <td className="p-3 whitespace-nowrap">
@@ -2785,6 +2793,8 @@ export const AttendancePage: React.FC = () => {
                   </tbody>
                 </table>
               </div>
+              <TablePaginationFooter pagination={logsPagination} unitLabel="lượt" />
+              </>
             )}
             </PullToRefresh>
           </div>

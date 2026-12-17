@@ -12,6 +12,7 @@ import {
 import { DocumentTrack } from '@/types';
 import { useRealtimeStore } from '@/services/realtimeStore';
 import { CustomSelect } from '@/components/common/CustomSelect';
+import { useTableDisplay, TablePaginationFooter } from '@/components/common/TablePagination';
 import { formatCurrency, calculateDocumentDueInfo, formatDateDisplay } from './documentConstants';
 
 interface DocumentOverviewTabProps {
@@ -412,6 +413,9 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
     return list;
   }, [filteredBaseDocs, quickFilter, sortField, sortAsc]);
 
+  const priorityPagination = useTableDisplay(priorityQueue, `${flowFilter}|${timePreset}|${scopeProject}`, 'doc-overview-priority');
+  const trackingPagination = useTableDisplay(keyTrackingDocs, `${flowFilter}|${timePreset}|${scopeProject}|${quickFilter}|${sortField}|${sortAsc}`, 'doc-overview-tracking');
+
   const applyMetricFilter = (flow: 'input' | 'output', filter: QuickMetricFilter) => {
     setFlowFilter(flow);
     setQuickFilter(filter);
@@ -644,9 +648,10 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
             {priorityQueue.length === 0 ? (
               <div className="p-5 text-center text-xs text-slate-400">Không có hồ sơ nào cần ưu tiên xử lý trong phạm vi lọc</div>
             ) : (
-              <div className="overflow-x-auto">
+              <>
+              <div onScroll={priorityPagination.handleScroll} className="overflow-x-auto overflow-y-auto max-h-[380px]">
                 <table className="w-full text-left border-collapse text-xs">
-                  <thead className="bg-slate-50 text-slate-500 font-bold text-[11px] border-b border-slate-200">
+                  <thead className="sticky top-0 z-10 bg-slate-50 text-slate-500 font-bold text-[11px] border-b border-slate-200">
                     <tr>
                       <th className="py-2 px-3">Mã hồ sơ</th>
                       <th className="py-2 px-3">Loại</th>
@@ -659,7 +664,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {priorityQueue.map(({ doc, remaining, due, reasons }) => (
+                    {priorityPagination.displayedItems.map(({ doc, remaining, due, reasons }) => (
                       <tr
                         key={doc.id}
                         onClick={() => onViewDetail(doc)}
@@ -680,6 +685,8 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
                   </tbody>
                 </table>
               </div>
+              <TablePaginationFooter pagination={priorityPagination} unitLabel="hồ sơ" />
+              </>
             )}
           </section>
 
@@ -833,9 +840,10 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
             {keyTrackingDocs.length === 0 ? (
               <div className="p-6 text-center text-xs text-slate-400">Chưa có hồ sơ phù hợp với bộ lọc</div>
             ) : (
-              <div className="overflow-x-auto">
+              <>
+              <div onScroll={trackingPagination.handleScroll} className="overflow-x-auto overflow-y-auto max-h-[420px]">
                 <table className="w-full text-left border-collapse text-xs">
-                  <thead className="bg-slate-50 text-slate-600 font-bold text-[11px] border-b border-slate-200">
+                  <thead className="sticky top-0 z-10 bg-slate-50 text-slate-600 font-bold text-[11px] border-b border-slate-200">
                     <tr>
                       <th className="py-2 px-3 cursor-pointer" onClick={() => toggleSort('code')}>Mã hồ sơ</th>
                       <th className="py-2 px-3">Loại</th>
@@ -851,7 +859,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {keyTrackingDocs.map((d) => {
+                    {trackingPagination.displayedItems.map((d) => {
                       const { proposed, approved, paid, remaining } = getDocAmounts(d);
                       const due = calculateDocumentDueInfo(d);
                       return (
@@ -875,6 +883,8 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
                   </tbody>
                 </table>
               </div>
+              <TablePaginationFooter pagination={trackingPagination} unitLabel="hồ sơ" />
+              </>
             )}
           </section>
         </>

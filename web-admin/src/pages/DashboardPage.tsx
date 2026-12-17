@@ -10,6 +10,7 @@ import { PersonnelCostSummaryCard } from '../components/dashboard/PersonnelCostS
 import { ExecutiveChartsSection } from '../components/dashboard/ExecutiveChartsSection';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { CustomSelect } from '../components/common/CustomSelect';
+import { useTableDisplay, TablePaginationFooter } from '../components/common/TablePagination';
 import { calculateProjectFinancialPerformance } from '../utils/financialPerformanceUtils';
 import { 
   ResponsiveContainer, 
@@ -679,6 +680,8 @@ export const DashboardPage: React.FC = () => {
         color: colors[idx % colors.length]
       }));
   }, [materials, targetCodes]);
+
+  const pnlPagination = useTableDisplay(projectPnLData, selectedProjects.join(','), 'dashboard-pnl');
 
   // 14. BIỂU ĐỒ XU HƯỚNG DÒNG TIỀN VÀ CHI PHÍ TOÀN HỆ THỐNG (AREA / TREND CHART)
   const monthlySystemExpenseTrend = useMemo(() => {
@@ -1443,6 +1446,7 @@ export const DashboardPage: React.FC = () => {
                 </span>
               </div>
               {showProfitTable && (
+                <>
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs text-left border-collapse">
                     <thead className="bg-slate-50 text-slate-600 font-bold uppercase text-[10px] border-b border-slate-200">
@@ -1461,14 +1465,17 @@ export const DashboardPage: React.FC = () => {
                           <td colSpan={6} className="py-6 text-center text-slate-400">Chưa có dữ liệu doanh thu / chi phí</td>
                         </tr>
                       ) : (
-                        projectPnLData.map((row: any, idx: number) => {
+                        pnlPagination.displayedItems.map((row: any, idx: number) => {
+                          const rowNumber = pnlPagination.mode === 'pagination'
+                            ? (pnlPagination.page - 1) * pnlPagination.pageSize + idx + 1
+                            : idx + 1;
                           const rev = Number(row['Doanh thu'] || 0);
                           const cost = Number(row['Giá vốn thực tế'] || 0);
                           const profit = rev - cost;
                           const margin = rev > 0 ? Math.round((profit / rev) * 100) : 0;
                           return (
                             <tr key={row.name || idx} className="hover:bg-slate-50/80">
-                              <td className="py-2 px-3 text-center text-slate-400 tabular-nums">{idx + 1}</td>
+                              <td className="py-2 px-3 text-center text-slate-400 tabular-nums">{rowNumber}</td>
                               <td className="py-2 px-3 font-bold text-slate-800">{row.fullName || row.name}</td>
                               <td className="py-2 px-3 text-right tabular-nums text-blue-700 font-semibold">{formatCurrency(rev)}</td>
                               <td className="py-2 px-3 text-right tabular-nums text-rose-600 font-semibold">{formatCurrency(cost)}</td>
@@ -1485,6 +1492,8 @@ export const DashboardPage: React.FC = () => {
                     </tbody>
                   </table>
                 </div>
+                <TablePaginationFooter pagination={pnlPagination} unitLabel="dự án" />
+                </>
               )}
             </div>
 
