@@ -267,7 +267,10 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       .on('postgres_changes', { event: '*', schema: 'public', table: 'payment_requests' }, () => loadAll())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'leave_requests' }, () => loadAll())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'attendance_adjustments' }, () => loadAll())
-      .on('broadcast', { event: 'approval-updated' }, () => loadAll())
+      .on('broadcast', { event: 'approval-updated' }, () => {
+        loadAll();
+        try { window.dispatchEvent(new CustomEvent('titsmart-fund-requests-updated')); } catch {}
+      })
       .subscribe();
     return () => {
       supabase.removeChannel(channel);
@@ -397,7 +400,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       const isApprove = st === 'CHECKED_WAITING_APPROVAL' && (fr.approverId ? (fr.approverId === user.id || isHighest) : (perms.includes('APPROVE_FUND_REQUEST' as any) || isHighest));
       const isTransfer = (st === 'APPROVED_WAITING_TRANSFER' || st === 'APPROVED_WAITING_ACCOUNTING' || st === 'ACCOUNTING_PROCESSING') && (fr.accountantId ? (fr.accountantId === user.id || isHighest) : (perms.includes('PROCESS_FUND_TRANSFER' as any) || isHighest));
       const isConfirmReceipt = (st === 'TRANSFERRED_WAITING_CONFIRMATION' || st === 'TRANSFERRED') && (fr.creatorId === user.id || fr.requesterId === user.id || (fr.creatorName && (fr.creatorName === user.name || fr.creatorName === user.username)) || (fr.requesterName && (fr.requesterName === user.name || fr.requesterName === user.username)) || isHighest);
-      const isFundRelated = fr.checkerId === user.id || fr.approverId === user.id || fr.accountantId === user.id || fr.creatorId === user.id || fr.requesterId === user.id || perms.includes('CHECK_FUND_REQUEST' as any) || perms.includes('APPROVE_FUND_REQUEST' as any) || perms.includes('PROCESS_FUND_TRANSFER' as any) || isHighest;
+      const isFundRelated = fr.checkerId === user.id || fr.approverId === user.id || fr.accountantId === user.id || fr.creatorId === user.id || fr.requesterId === user.id || (fr.creatorName && (fr.creatorName === user.name || fr.creatorName === user.username)) || (fr.requesterName && (fr.requesterName === user.name || fr.requesterName === user.username)) || perms.includes('CHECK_FUND_REQUEST' as any) || perms.includes('APPROVE_FUND_REQUEST' as any) || perms.includes('PROCESS_FUND_TRANSFER' as any) || isHighest;
       const isFinalFund = st === 'COMPLETED' || st === 'REJECTED' || st === 'REJECTED_BY_CHECKER';
       const isPending = (isCheck || isApprove || isTransfer || isConfirmReceipt) || (!isFinalFund && isFundRelated);
       const isDone = isFinalFund && isFundRelated;
