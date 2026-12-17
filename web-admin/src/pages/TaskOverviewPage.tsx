@@ -424,7 +424,7 @@ export const TaskOverviewPage: React.FC = () => {
               value={filterProject}
               onChange={(e) => setFilterProject(e.target.value)}
               searchable
-              className="text-xs py-1.5 px-2.5 !rounded-lg bg-white border-slate-200"
+              className="text-xs py-1.5 px-2.5 !rounded-lg bg-white border border-slate-200"
             >
               <option value="">Tất cả dự án</option>
               {scopedProjects.map((p) => (
@@ -442,7 +442,7 @@ export const TaskOverviewPage: React.FC = () => {
                 value={filterAssignee}
                 onChange={(e) => setFilterAssignee(e.target.value)}
                 searchable
-                className="text-xs py-1.5 px-2.5 !rounded-lg bg-white border-slate-200"
+                className="text-xs py-1.5 px-2.5 !rounded-lg bg-white border border-slate-200"
               >
                 <option value="">Tất cả nhân sự</option>
                 <option value="__UNASSIGNED__">Chưa phân công</option>

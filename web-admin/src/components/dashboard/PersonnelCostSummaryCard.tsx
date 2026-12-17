@@ -190,22 +190,20 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
         </button>
 
         {/* METRICS SUMMARY QUICK BADGES */}
-        <div className="flex items-center gap-1.5 flex-wrap text-xs">
-          <div className="bg-white border border-slate-200 rounded-lg px-2 py-0.5 shadow-2xs">
-            <span className="text-slate-500 text-[10px]">Tổng quỹ: </span>
+        <div className="flex items-center gap-3 flex-wrap text-xs">
+          <div className="px-1 py-0.5">
+            <span className="text-slate-500 text-[11px]">Tổng quỹ: </span>
             <strong className="text-blue-700 font-bold text-xs">{money(summaryData.grandFund)} đ</strong>
           </div>
-          <div className="bg-white border border-slate-200 rounded-lg px-2 py-0.5 shadow-2xs">
-            <span className="text-slate-500 text-[10px]">Tổng đã chi: </span>
+          <span className="text-slate-300">|</span>
+          <div className="px-1 py-0.5">
+            <span className="text-slate-500 text-[11px]">Tổng đã chi: </span>
             <strong className="text-indigo-700 font-bold text-xs">{money(summaryData.grandSpent)} đ</strong>
           </div>
-          <div className={`border rounded-lg px-2 py-0.5 shadow-2xs ${
-            summaryData.grandBalance < 0 
-              ? 'bg-red-50 border-red-200 text-red-700' 
-              : 'bg-emerald-50 border-emerald-200 text-emerald-800'
-          }`}>
-            <span className="text-[10px] opacity-80">Tổng tồn: </span>
-            <strong className="font-bold text-xs">{money(summaryData.grandBalance)} đ</strong>
+          <span className="text-slate-300">|</span>
+          <div className="px-1 py-0.5">
+            <span className="text-slate-500 text-[11px]">Tổng tồn: </span>
+            <strong className={`font-bold text-xs ${summaryData.grandBalance < 0 ? 'text-red-600' : 'text-emerald-700'}`}>{money(summaryData.grandBalance)} đ</strong>
           </div>
         </div>
       </div>
@@ -407,12 +405,12 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
                         {money(item.balance)}
                       </td>
                       <td className="py-2 px-3 text-center">
-                        <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold ${
+                        <span className={`inline-block text-[11px] font-bold ${
                           isOver
-                            ? 'bg-red-100 text-red-700 border border-red-200'
+                            ? 'text-red-700'
                             : item.balance === 0
-                              ? 'bg-slate-100 text-slate-600'
-                              : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                              ? 'text-slate-600'
+                              : 'text-emerald-700'
                         }`}>
                           {isOver ? 'Âm quỹ' : item.balance === 0 ? 'Hết quỹ' : 'Còn giữ quỹ'}
                         </span>
