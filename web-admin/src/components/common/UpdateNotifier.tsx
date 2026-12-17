@@ -113,6 +113,8 @@ export const UpdateNotifier: React.FC = () => {
 
   // ─── Web & Mobile In-App Update Checker (GitHub Releases) ───
   const checkWebVersion = useCallback(async () => {
+    // Build thử nghiệm (npm run android:emu) đặt VITE_DISABLE_UPDATE_CHECK=true để không bị bản release trên GitHub ghi đè
+    if (import.meta.env.VITE_DISABLE_UPDATE_CHECK === 'true') return;
     try {
       const response = await fetch('https://api.github.com/repos/neitpm/Titsmart_task/releases/latest', {
         headers: { 'Accept': 'application/vnd.github.v3+json' }

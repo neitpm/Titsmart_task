@@ -19,6 +19,9 @@ if ($devices.Count -eq 0) { throw 'No emulator/device connected. Start the emula
 $device = if ($devices -contains 'emulator-5554') { 'emulator-5554' } else { $devices[0] }
 Write-Host "Device: $device"
 
+# Test builds never offer in-app updates, so a GitHub release cannot overwrite them
+$env:VITE_DISABLE_UPDATE_CHECK = 'true'
+
 Set-Location $webAdmin
 Write-Host '== 1/3 Build web bundle (mobile, production)'
 npx vite build --config vite.config.mobile.ts --mode production
