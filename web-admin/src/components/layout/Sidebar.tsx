@@ -571,9 +571,20 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
 
     const personnelSubItems = [
       {
+        label: 'Tổng quan',
+        path: '/personnel',
+        icon: 'dashboard',
+        isActive: (pathname: string, search: string) => {
+          const sp = new URLSearchParams(search);
+          const tab = sp.get('tab');
+          return pathname === '/personnel' && (!tab || tab === 'overview');
+        }
+      },
+      {
         label: 'Phòng ban',
         path: '/personnel?tab=department',
         icon: 'corporate_fare',
+        dividerBefore: true,
         isActive: (pathname: string, search: string) => {
           const sp = new URLSearchParams(search);
           return pathname === '/personnel' && sp.get('tab') === 'department';
@@ -785,6 +796,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                               if (item.label === 'Công và lương') {
                                 const sp = new URLSearchParams(location.search);
                                 if (location.pathname === '/attendance' && sp.get('tab') === 'overview') {
+                                  toggleSubMenu(item.label);
+                                } else {
+                                  setOpenSubMenus(prev => ({ ...prev, [item.label]: true }));
+                                }
+                                return;
+                              }
+                              if (item.label === 'Tổ chức') {
+                                const sp = new URLSearchParams(location.search);
+                                const t = sp.get('tab');
+                                if (location.pathname === '/personnel' && (!t || t === 'overview')) {
                                   toggleSubMenu(item.label);
                                 } else {
                                   setOpenSubMenus(prev => ({ ...prev, [item.label]: true }));
