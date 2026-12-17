@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { View, ActivityIndicator, StyleSheet, Text } from 'react-native';
 import * as Notifications from 'expo-notifications';
-import { AppNavigator } from './src/navigation/AppNavigator';
+import { AppNavigatorWithDrawer } from './src/navigation/AppNavigatorWithDrawer';
 import { useAuthStore } from './src/services/authStore';
 import { MobileUpdateModal } from './src/components/MobileUpdateModal';
 import { registerForPushNotificationsAsync } from './src/services/notificationService';
@@ -41,7 +41,7 @@ export default function App() {
 
   return (
     <NavigationContainer>
-      <AppNavigator />
+      <AppNavigatorWithDrawer />
       <MobileUpdateModal />
     </NavigationContainer>
   );

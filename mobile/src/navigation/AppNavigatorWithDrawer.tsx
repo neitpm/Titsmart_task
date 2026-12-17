@@ -18,7 +18,6 @@ import { ActivityLogScreen } from '../screens/ActivityLogScreen';
 import { AccountScreen } from '../screens/AccountScreen';
 import { useAuthStore } from '../services/authStore';
 import { DrawerMenu } from '../components/DrawerMenu';
-import { getIconFromMaterialName, TAB_ICONS, TAB_LABELS } from '../utils/iconMapping';
 
 const Stack = createNativeStackNavigator();
 
@@ -45,28 +44,6 @@ const MainTabsWithDrawer = () => {
 
   const ActiveComponent = SCREEN_MAP[activeTab];
 
-  const renderBottomTab = (screenName: ScreenName) => {
-    const isActive = activeTab === screenName;
-    const icon = getIconFromMaterialName(TAB_ICONS[screenName]);
-    const label = TAB_LABELS[screenName];
-
-    return (
-      <TouchableOpacity
-        key={screenName}
-        style={[styles.bottomTab, isActive && styles.activeBottomTab]}
-        onPress={() => setActiveTab(screenName)}
-        activeOpacity={0.7}
-      >
-        <Text style={[styles.tabIcon, isActive && styles.activeTabIcon]}>
-          {icon}
-        </Text>
-        <Text style={[styles.tabLabel, isActive && styles.activeTabLabel]}>
-          {label}
-        </Text>
-      </TouchableOpacity>
-    );
-  };
-
   return (
     <View style={styles.container}>
       {/* Screen Content */}
@@ -74,20 +51,14 @@ const MainTabsWithDrawer = () => {
         <ActiveComponent />
       </View>
 
-      {/* Bottom Tab Bar */}
-      <View style={styles.bottomTabBar}>
-        {PRIMARY_TABS.map(renderBottomTab)}
-
-        {/* Menu Button */}
-        <TouchableOpacity
-          style={styles.bottomTab}
-          onPress={() => setDrawerVisible(true)}
-          activeOpacity={0.7}
-        >
-          <Text style={styles.tabIcon}>☰</Text>
-          <Text style={styles.tabLabel}>Thêm</Text>
-        </TouchableOpacity>
-      </View>
+      {/* Nút menu nổi (thay cho bottom tab bar) */}
+      <TouchableOpacity
+        style={styles.menuFab}
+        onPress={() => setDrawerVisible(true)}
+        activeOpacity={0.8}
+      >
+        <Text style={styles.menuFabIcon}>☰</Text>
+      </TouchableOpacity>
 
       {/* Drawer Menu */}
       <DrawerMenu
@@ -123,39 +94,24 @@ const styles = StyleSheet.create({
   screenContainer: {
     flex: 1,
   },
-  bottomTabBar: {
-    flexDirection: 'row',
-    backgroundColor: '#ffffff',
-    borderTopWidth: 1,
-    borderTopColor: '#e2e8f0',
-    height: 60,
-    paddingBottom: 8,
-    paddingTop: 6,
-  },
-  bottomTab: {
-    flex: 1,
+  menuFab: {
+    position: 'absolute',
+    right: 16,
+    bottom: 24,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#00236f',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 4,
+    elevation: 6,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
   },
-  activeBottomTab: {
-    backgroundColor: '#f1f5f9',
-  },
-  tabIcon: {
-    fontSize: 20,
-    marginBottom: 4,
-  },
-  activeTabIcon: {
-    fontSize: 22,
-  },
-  tabLabel: {
-    fontSize: 10,
-    fontWeight: '600',
-    color: '#94a3b8',
-    textAlign: 'center',
-  },
-  activeTabLabel: {
-    color: '#00236f',
-    fontWeight: '700',
+  menuFabIcon: {
+    fontSize: 24,
+    color: '#ffffff',
   },
 });

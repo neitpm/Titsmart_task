@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, Text, StyleSheet, FlatList, RefreshControl, TextInput, TouchableOpacity, SafeAreaView } from 'react-native';
+import { View, Text, StyleSheet, FlatList, RefreshControl, TextInput, SafeAreaView } from 'react-native';
 import { useDataStore } from '../services/dataStore';
 import { Project, getStatusColor } from '../types';
 
@@ -7,7 +7,6 @@ export const ProjectsScreen = () => {
   const { projects, fetchProjects, isLoading } = useDataStore();
   const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'completed' | 'on_hold'>('all');
 
   useEffect(() => {
     fetchProjects();
@@ -20,12 +19,11 @@ export const ProjectsScreen = () => {
   };
 
   const filteredProjects = projects.filter(p => {
-    const matchStatus = statusFilter === 'all' || p.status === statusFilter;
     const matchSearch = !search || 
       p.name.toLowerCase().includes(search.toLowerCase()) || 
       p.code.toLowerCase().includes(search.toLowerCase()) ||
       p.location.toLowerCase().includes(search.toLowerCase());
-    return matchStatus && matchSearch;
+    return matchSearch;
   });
 
   const renderProjectItem = ({ item }: { item: Project }) => {
@@ -69,7 +67,6 @@ export const ProjectsScreen = () => {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Tất cả dự án ({filteredProjects.length})</Text>
         <TextInput
           style={styles.searchInput}
           placeholder="Tìm theo tên, mã dự án, địa điểm..."
@@ -77,24 +74,6 @@ export const ProjectsScreen = () => {
           value={search}
           onChangeText={setSearch}
         />
-        <View style={styles.filterRow}>
-          {[
-            { key: 'all', label: 'Tất cả' },
-            { key: 'active', label: 'Đang làm' },
-            { key: 'completed', label: 'Hoàn thành' },
-            { key: 'on_hold', label: 'Tạm dừng' }
-          ].map(btn => (
-            <TouchableOpacity
-              key={btn.key}
-              style={[styles.filterBtn, statusFilter === btn.key && styles.filterBtnActive]}
-              onPress={() => setStatusFilter(btn.key as any)}
-            >
-              <Text style={[styles.filterBtnText, statusFilter === btn.key && styles.filterBtnTextActive]}>
-                {btn.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
       </View>
 
       <FlatList
@@ -112,13 +91,7 @@ export const ProjectsScreen = () => {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f8fafc' },
   header: { padding: 16, backgroundColor: '#ffffff', borderBottomWidth: 1, borderBottomColor: '#e2e8f0' },
-  headerTitle: { fontSize: 20, fontWeight: 'bold', color: '#0f172a', marginBottom: 12 },
-  searchInput: { backgroundColor: '#f1f5f9', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8, fontSize: 14, color: '#0f172a', marginBottom: 12 },
-  filterRow: { flexDirection: 'row', gap: 8 },
-  filterBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: '#f1f5f9' },
-  filterBtnActive: { backgroundColor: '#00236f' },
-  filterBtnText: { fontSize: 12, color: '#475569', fontWeight: '500' },
-  filterBtnTextActive: { color: '#ffffff', fontWeight: 'bold' },
+  searchInput: { backgroundColor: '#f1f5f9', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8, fontSize: 14, color: '#0f172a' },
   listContent: { padding: 16 },
   card: { backgroundColor: '#ffffff', borderRadius: 12, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: '#e2e8f0' },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
