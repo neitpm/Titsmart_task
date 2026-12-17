@@ -509,9 +509,20 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
 
     const documentSubItems = [
       {
+        label: 'Tổng quan',
+        path: '/document-tracking',
+        icon: 'dashboard',
+        isActive: (pathname: string, search: string) => {
+          const sp = new URLSearchParams(search);
+          const t = sp.get('tab');
+          return pathname === '/document-tracking' && (!t || t === 'overview');
+        }
+      },
+      {
         label: 'Chưa phân loại',
         path: '/document-tracking?tab=unclassified',
         icon: 'help_outline',
+        dividerBefore: true,
         isActive: (pathname: string, search: string) => {
           const sp = new URLSearchParams(search);
           return pathname === '/document-tracking' && sp.get('tab') === 'unclassified';
@@ -724,6 +735,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                             if (hasChildren) {
                               if (item.label === 'Công việc') {
                                 if (location.pathname === '/tasks-overview') {
+                                  toggleSubMenu(item.label);
+                                } else {
+                                  setOpenSubMenus(prev => ({ ...prev, [item.label]: true }));
+                                }
+                                return;
+                              }
+                              if (item.label === 'Quản lý hồ sơ') {
+                                const sp = new URLSearchParams(location.search);
+                                const t = sp.get('tab');
+                                if (location.pathname === '/document-tracking' && (!t || t === 'overview')) {
                                   toggleSubMenu(item.label);
                                 } else {
                                   setOpenSubMenus(prev => ({ ...prev, [item.label]: true }));

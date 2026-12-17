@@ -380,7 +380,7 @@ export const TaskOverviewPage: React.FC = () => {
 
         <div className="flex flex-wrap items-center gap-2 ml-auto shrink-0">
           {/* Bộ lọc thời gian */}
-          <div className="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs font-semibold">
+          <div className="inline-flex items-center border-b border-slate-200 text-xs">
             {([
               { id: 'today', label: 'Hôm nay' },
               { id: '7d', label: '7 ngày' },
@@ -391,8 +391,10 @@ export const TaskOverviewPage: React.FC = () => {
                 key={opt.id}
                 type="button"
                 onClick={() => setTimePreset(opt.id)}
-                className={`px-2.5 py-1 rounded transition-colors cursor-pointer ${
-                  timePreset === opt.id ? 'bg-[#002060] text-white' : 'text-slate-600 hover:text-slate-900'
+                className={`px-2.5 py-1.5 -mb-px border-b-2 transition-colors cursor-pointer ${
+                  timePreset === opt.id
+                    ? 'border-[#002060] text-[#002060] font-bold'
+                    : 'border-transparent text-slate-500 hover:text-slate-800 font-semibold'
                 }`}
               >
                 {opt.label}

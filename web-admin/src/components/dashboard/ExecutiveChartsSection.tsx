@@ -598,14 +598,16 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
             isEmpty={!workloadVolume.hasAny}
             emptyText="Chưa có dữ liệu khối lượng công việc trong kỳ (createdAt / completedAt / dueDate)"
             rightSlot={
-              <div className="inline-flex items-center bg-slate-100 p-0.5 rounded border border-slate-200 text-[10px] font-semibold">
+              <div className="inline-flex items-center border-b border-slate-200 text-[11px]">
                 {([7, 14] as const).map((d) => (
                   <button
                     key={d}
                     type="button"
                     onClick={() => setWorkloadDays(d)}
-                    className={`px-2 py-0.5 rounded-xs cursor-pointer ${
-                      workloadDays === d ? 'bg-[#002060] text-white' : 'text-slate-600 hover:text-slate-900'
+                    className={`px-2 py-0.5 -mb-px border-b-2 transition-colors cursor-pointer ${
+                      workloadDays === d
+                        ? 'border-[#002060] text-[#002060] font-bold'
+                        : 'border-transparent text-slate-500 hover:text-slate-800 font-semibold'
                     }`}
                   >
                     {d} ngày
