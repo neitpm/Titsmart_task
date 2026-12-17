@@ -18,6 +18,7 @@ import { useUIStore } from '../../services/uiStore';
 import { ImportExportDropdown } from '../../components/common/ImportExportDropdown';
 import { PurchaseRequestModal } from '../../components/purchasing/PurchaseRequestModal';
 import { PurchaseRequestListModal } from '../../components/purchasing/PurchaseRequestListModal';
+import { emitPurchaseRequestUpdated, mergePurchaseRequestIfNewer, subscribePurchaseRequestUpdated } from '../../services/purchaseRequestService';
 import { PurchaseOrderConfirmationData } from '../../components/purchasing/ConfirmPurchaseOrderModal';
 import { GoodsReceiptConfirmationData } from '../../components/purchasing/ConfirmGoodsReceiptModal';
 import { api } from '../../services/apiSupabase';
@@ -398,20 +399,17 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
 
   useEffect(() => {
     fetchPurchaseRequests();
-    const onLocalSync = () => {
-      fetchPurchaseRequests();
-      broadcastPurchasingUpdate();
-    };
-    window.addEventListener('titsmart-purchasing-updated', onLocalSync);
-    const channel = supabase
-      .channel(`purchasing-rt-${selectedProject || 'all'}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'purchase_requests' }, () => fetchPurchaseRequests())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'project_purchasing' }, () => fetchPurchaseRequests())
-      .on('broadcast', { event: 'purchasing_updated' }, () => fetchPurchaseRequests())
-      .subscribe();
+    const unsubCanonical = subscribePurchaseRequestUpdated(async (detail) => {
+      if (!detail.requestId) return;
+      try {
+        const fresh = await api.purchaseRequests.getById(detail.requestId);
+        if (fresh) {
+          setPurchaseRequests((prev) => mergePurchaseRequestIfNewer(prev, fresh));
+        }
+      } catch {}
+    });
     return () => {
-      window.removeEventListener('titsmart-purchasing-updated', onLocalSync);
-      supabase.removeChannel(channel);
+      unsubCanonical();
     };
   }, [selectedProject]);
 
@@ -1130,8 +1128,15 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
   const handleApprovePurchaseByChecker = async (req: PurchaseRequest, note?: string) => {
     try {
       const nowIso = new Date().toISOString();
+      const actorName = user?.name || user?.username || 'Người kiểm tra';
+      const nextItems = (req.items || []).map((it: any) =>
+        ['', 'Chưa đặt hàng', 'Chờ kiểm tra'].includes(it.currentStatus || '')
+          ? { ...it, currentStatus: 'Chờ duyệt', updatedBy: actorName, updatedAt: nowIso }
+          : it
+      );
       const updated = await api.purchaseRequests.update(req.id, {
-        status: 'CHECKED_WAITING_APPROVAL'
+        status: 'CHECKED_WAITING_APPROVAL',
+        items: nextItems,
       }, {
         action: 'Xác nhận kiểm tra kỹ thuật',
         actorId: user?.id,
@@ -1157,6 +1162,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       }
 
       setPurchaseRequests(prev => prev.map(r => r.id === req.id ? updated : r));
+      emitPurchaseRequestUpdated({ requestId: req.id, projectCode: req.projectCode, status: 'CHECKED_WAITING_APPROVAL', version: updated?.version });
       showToast(`Đã xác nhận kiểm tra đơn ${req.code} thành công! Đã chuyển tiếp Lãnh đạo phê duyệt.`, 'success');
     } catch (err: any) {
       showToast('Lỗi khi duyệt kiểm tra: ' + err.message, 'error');
@@ -1166,8 +1172,15 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
   const handleApprovePurchaseByReviewer = async (req: PurchaseRequest, note?: string) => {
     try {
       const nowIso = new Date().toISOString();
+      const actorName = user?.name || user?.username || 'Lãnh đạo';
+      const nextItems = (req.items || []).map((it: any) =>
+        !['Đã có hàng', 'Từ chối'].includes(it.currentStatus || '')
+          ? { ...it, currentStatus: 'Đang đặt hàng', updatedBy: actorName, updatedAt: nowIso }
+          : it
+      );
       const updated = await api.purchaseRequests.update(req.id, {
-        status: 'APPROVED'
+        status: 'APPROVED',
+        items: nextItems,
       }, {
         action: 'Lãnh đạo phê duyệt mua hàng',
         actorId: user?.id,
@@ -1202,6 +1215,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       }
 
       setPurchaseRequests(prev => prev.map(r => r.id === req.id ? updated : r));
+      emitPurchaseRequestUpdated({ requestId: req.id, projectCode: req.projectCode, status: 'APPROVED', version: updated?.version });
       showToast(`Đã phê duyệt mua hàng đơn ${req.code}! Trạng thái vật tư đã chuyển sang "Đang đặt hàng".`, 'success');
     } catch (err: any) {
       showToast('Lỗi khi phê duyệt mua hàng: ' + err.message, 'error');
@@ -1211,8 +1225,15 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
   const handleRejectPurchase = async (req: PurchaseRequest, note?: string) => {
     try {
       const nowIso = new Date().toISOString();
+      const actorName = user?.name || user?.username || 'Người duyệt';
+      const nextItems = (req.items || []).map((it: any) =>
+        it.currentStatus !== 'Đã có hàng'
+          ? { ...it, currentStatus: 'Từ chối', updatedBy: actorName, updatedAt: nowIso }
+          : it
+      );
       const updated = await api.purchaseRequests.update(req.id, {
-        status: 'REJECTED'
+        status: 'REJECTED',
+        items: nextItems,
       }, {
         action: 'Từ chối yêu cầu mua hàng',
         actorId: user?.id,

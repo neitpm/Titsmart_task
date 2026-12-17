@@ -12,8 +12,18 @@ import { useRealtimeStore } from '../../services/realtimeStore';
 import { getUserRankLevel, isTechnicalAdminUser } from '../../utils/taskPermission';
 import { uploadAttachment } from '../../utils/fileUploadHelper';
 import { numberToVietnameseWords } from '../../utils/currencyToWords';
+import {
+  emitPurchaseRequestUpdated,
+  getPurchaseActionQueueType,
+  getPurchaseStatusMeta,
+  isPurchaseRelatedToUser,
+  isPurchaseTerminal,
+  subscribePurchaseRequestUpdated,
+  mergePurchaseRequestIfNewer,
+} from '../../services/purchaseRequestService';
 
 export type ApprovalCategory = 'ALL' | 'PURCHASE' | 'FUND' | 'PAYMENT' | 'LEAVE' | 'ADJUSTMENT' | 'ASSET';
+export type ApprovalQueueGroup = 'ALL' | 'check' | 'approve' | 'order' | 'receive' | 'reconcile';
 
 interface ApprovalItem {
   id: string;
@@ -24,8 +34,12 @@ interface ApprovalItem {
   project: string;
   requester: string;
   createdAt: string;
+  neededDate?: string;
   statusLabel: string;
   isPending: boolean;
+  queueGroup?: Exclude<ApprovalQueueGroup, 'ALL'> | 'tracking';
+  isOverdueOrError?: boolean;
+  isUrgent?: boolean;
   raw: any;
 }
 
@@ -75,6 +89,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
 
   const [activeTab, setActiveTab] = useState<'pending' | 'done'>('pending');
   const [category, setCategory] = useState<ApprovalCategory>('ALL');
+  const [queueFilter, setQueueFilter] = useState<ApprovalQueueGroup>('ALL');
   const [projectFilter, setProjectFilter] = useState('ALL');
   const [fundSigAction, setFundSigAction] = useState<'CHECK' | 'APPROVE' | 'TRANSFER' | 'RECEIVE' | null>(null);
   const fundSigCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -310,7 +325,6 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
     loadAll();
     const channel = supabase
       .channel('approval-center-rt-global')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'purchase_requests' }, () => loadAll())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'fund_requests' }, () => loadAll())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'payment_requests' }, () => loadAll())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'leave_requests' }, () => loadAll())
@@ -320,7 +334,18 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
         try { window.dispatchEvent(new CustomEvent('titsmart-fund-requests-updated')); } catch {}
       })
       .subscribe();
+    const unsubCanonicalPurchase = subscribePurchaseRequestUpdated(async (detail) => {
+      if (!detail.requestId) return;
+      try {
+        const fresh = await api.purchaseRequests.getById(detail.requestId);
+        if (fresh) {
+          setPurchaseRequests((prev) => mergePurchaseRequestIfNewer(prev, fresh));
+          setDetailPurchaseReq((cur: any) => (cur && cur.id === fresh.id && Number(fresh.version ?? 0) >= Number(cur.version ?? 0) ? fresh : cur));
+        }
+      } catch {}
+    });
     return () => {
+      unsubCanonicalPurchase();
       supabase.removeChannel(channel);
     };
   }, [user?.id]);
@@ -374,40 +399,37 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       });
     });
 
-    // 3. Yêu cầu mua hàng
+    // 3. Yêu cầu mua hàng (Single source of truth từ purchaseRequestService)
     purchaseRequests.forEach((pr) => {
-      const isCheckPending = pr.status === 'PENDING_CHECK' && (pr.checkerId === user.id || isHighest);
-      const isReviewPending = pr.status === 'CHECKED_WAITING_APPROVAL' && (pr.reviewerId === user.id || isHighest);
-      const hasUnfinishedItems =
-        pr.status !== 'RECEIVED' &&
-        pr.status !== 'REJECTED' &&
-        (pr.items || []).some((it: any) => !['Đã có hàng', 'Từ chối'].includes(it.currentStatus || ''));
-      const isPurchaseRelated = pr.checkerId === user.id || pr.reviewerId === user.id || (pr as any).creatorId === user.id || isHighest;
-      const isPending = isCheckPending || isReviewPending;
-      const isDone =
-        !isPending &&
-        (pr.status === 'APPROVED' || pr.status === 'ORDERED' || pr.status === 'RECEIVED' || pr.status === 'REJECTED') &&
-        isPurchaseRelated;
+      const itemsList = Array.isArray(pr.items) ? pr.items : [];
+      const isFinalPurchase = isPurchaseTerminal(pr.status);
+      const isPurchaseRelated = isPurchaseRelatedToUser(pr, user);
+      const queueType = getPurchaseActionQueueType(pr, user);
+      const isPending = !isFinalPurchase && (queueType !== null || isPurchaseRelated);
+      const isDone = isFinalPurchase && isPurchaseRelated;
       if (!isPending && !isDone) return;
       const projObj = projects.find((p) => p.code === pr.projectCode);
       const projDisplayName = projObj?.name || (pr.projectName && pr.projectName !== pr.projectCode ? pr.projectName : pr.projectCode) || '-';
+      const statusMeta = getPurchaseStatusMeta(pr.status);
+      const todayStart = new Date().setHours(0, 0, 0, 0);
+      const isOverdueOrError =
+        pr.status === 'WAREHOUSE_SYNC_ERROR' ||
+        (!isFinalPurchase && Boolean(pr.neededDate) && new Date(pr.neededDate).getTime() < todayStart);
       list.push({
         id: `pr-${pr.id}`,
         category: 'PURCHASE',
         categoryLabel: 'Mua hàng',
         code: pr.code || 'YCMH',
-        title: `${(pr.items || []).length} mục vật tư — ${pr.reason || ''}`,
+        title: `${itemsList.length} mục vật tư — ${pr.reason || ''}`,
         project: projDisplayName,
         requester: pr.creatorName || '-',
         createdAt: pr.createdAt || '',
-        statusLabel: isCheckPending || (hasUnfinishedItems && (pr.items || []).some((it: any) => !it.currentStatus || it.currentStatus === 'Chờ kiểm tra'))
-          ? 'Chờ kiểm tra'
-          : isReviewPending || (hasUnfinishedItems && (pr.items || []).some((it: any) => it.currentStatus === 'Chờ lãnh đạo duyệt'))
-          ? 'Chờ lãnh đạo duyệt'
-          : pr.status === 'REJECTED'
-          ? 'Từ chối'
-          : 'Đã duyệt',
+        neededDate: pr.neededDate || '',
+        statusLabel: statusMeta.label,
         isPending,
+        queueGroup: queueType || 'tracking',
+        isOverdueOrError,
+        isUrgent: pr.priority === 'urgent',
         raw: pr,
       });
     });
@@ -534,8 +556,30 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
     return [{ value: 'ALL', label: 'Tất cả' }, ...unique.map((s) => ({ value: s, label: s }))];
   }, [baseItems]);
 
+  const queueCounts = useMemo(() => {
+    const counts = { check: 0, approve: 0, order: 0, receive: 0, reconcile: 0 };
+    pendingItems.forEach((it) => {
+      if (it.queueGroup && it.queueGroup in counts) {
+        counts[it.queueGroup as keyof typeof counts] += 1;
+      } else if (it.statusLabel === 'Chờ kiểm tra' || it.statusLabel === 'Chờ kiểm tra kỹ thuật') {
+        counts.check += 1;
+      } else if (it.statusLabel.includes('Chờ duyệt') || it.statusLabel.includes('Chờ phê duyệt')) {
+        counts.approve += 1;
+      }
+    });
+    return counts;
+  }, [pendingItems]);
+
   const displayedItems = useMemo(() => {
     let filtered = category === 'ALL' ? baseItems : baseItems.filter((i) => i.category === category);
+    if (activeTab === 'pending' && queueFilter !== 'ALL') {
+      filtered = filtered.filter((i) => {
+        if (i.queueGroup === queueFilter) return true;
+        if (queueFilter === 'check') return i.statusLabel === 'Chờ kiểm tra' || i.statusLabel === 'Chờ kiểm tra kỹ thuật';
+        if (queueFilter === 'approve') return i.statusLabel.includes('Chờ duyệt') || i.statusLabel.includes('Chờ phê duyệt');
+        return false;
+      });
+    }
     if (projectFilter !== 'ALL') filtered = filtered.filter((i) => i.project === projectFilter);
     if (requesterFilter !== 'ALL') filtered = filtered.filter((i) => i.requester === requesterFilter);
     if (statusFilter !== 'ALL') filtered = filtered.filter((i) => i.statusLabel === statusFilter);
@@ -559,7 +603,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
         i.categoryLabel.toLowerCase().includes(q) ||
         i.statusLabel.toLowerCase().includes(q)
     );
-  }, [baseItems, category, projectFilter, requesterFilter, statusFilter, fromDate, toDate, searchQuery]);
+  }, [baseItems, activeTab, category, queueFilter, projectFilter, requesterFilter, statusFilter, fromDate, toDate, searchQuery]);
 
   const handleAction = async (
     item: ApprovalItem,
@@ -595,25 +639,53 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
         });
       } else if (item.category === 'PURCHASE') {
         const pr = item.raw;
+        const st = String(pr.status || '');
         const nextStatus = !approve
           ? 'REJECTED'
-          : pr.status === 'PENDING_CHECK' && !isHighest
+          : st === 'PENDING_CHECK' || st === 'PENDING' || !st
           ? 'CHECKED_WAITING_APPROVAL'
           : 'APPROVED';
+        const nextItemStatus =
+          nextStatus === 'REJECTED'
+            ? 'Từ chối'
+            : nextStatus === 'CHECKED_WAITING_APPROVAL'
+            ? 'Chờ duyệt'
+            : 'Đang đặt hàng';
+        const nextItems = (Array.isArray(pr.items) ? pr.items : []).map((it: any) => {
+          const cur = String(it.currentStatus || '');
+          if (cur === 'Đã có hàng' || cur === 'Từ chối') return it;
+          if (nextStatus === 'CHECKED_WAITING_APPROVAL' && cur && !['Chưa đặt hàng', 'Chờ kiểm tra'].includes(cur)) return it;
+          return {
+            ...it,
+            currentStatus: nextItemStatus,
+            updatedBy: actorName,
+            updatedAt: nowIso,
+          };
+        });
         await api.purchaseRequests.update(
           pr.id,
-          { status: nextStatus },
+          { status: nextStatus, items: nextItems },
           {
-            action: approve ? 'Phê duyệt từ Trung tâm Phê duyệt' : 'Từ chối từ Trung tâm Phê duyệt',
+            action: !approve
+              ? 'Từ chối từ Trung tâm Phê duyệt'
+              : nextStatus === 'CHECKED_WAITING_APPROVAL'
+              ? 'Xác nhận kiểm tra từ Trung tâm Phê duyệt'
+              : 'Phê duyệt từ Trung tâm Phê duyệt',
             actorId: user.id,
             actorName,
             actorRole: (user as any).title || user.role || 'Người duyệt',
             timestamp: nowIso,
-            note: approve ? 'Đã duyệt' : 'Từ chối',
+            note: !approve ? 'Từ chối' : nextStatus === 'CHECKED_WAITING_APPROVAL' ? 'Đã kiểm tra' : 'Đã duyệt mua',
           }
+        );
+        setPurchaseRequests((prev) =>
+          prev.map((x) =>
+            x.id === pr.id ? { ...x, status: nextStatus, items: nextItems, updatedAt: nowIso } : x
+          )
         );
         try {
           window.dispatchEvent(new CustomEvent('titsmart-purchasing-updated'));
+          supabase.channel('approval-center-rt-global').send({ type: 'broadcast', event: 'approval-updated', payload: {} });
           supabase.channel(`purchasing-rt-${pr.projectCode || 'all'}`).send({
             type: 'broadcast',
             event: 'purchasing_updated',
@@ -1907,29 +1979,67 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       }
     >
       <div className="space-y-0">
+        {activeTab === 'pending' && (queueCounts.check > 0 || queueCounts.approve > 0 || queueCounts.order > 0 || queueCounts.receive > 0 || queueCounts.reconcile > 0) && (
+          <div className="px-3 bg-white border-b border-slate-200 flex flex-wrap items-center gap-3 text-xs">
+            <button
+              type="button"
+              onClick={() => setQueueFilter('ALL')}
+              className={`py-1.5 border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+                queueFilter === 'ALL'
+                  ? 'border-[#002060] text-[#002060] font-bold'
+                  : 'border-transparent text-slate-500 hover:text-slate-800 font-medium'
+              }`}
+            >
+              Tất cả ({pendingItems.length})
+            </button>
+            {([
+              ['check', 'Cần tôi kiểm tra', queueCounts.check],
+              ['approve', 'Cần tôi phê duyệt', queueCounts.approve],
+              ['order', 'Cần tôi đặt hàng', queueCounts.order],
+              ['receive', 'Cần tôi xác nhận nhận hàng', queueCounts.receive],
+              ['reconcile', 'Cần tôi đối soát / chứng từ', queueCounts.reconcile],
+            ] as const)
+              .filter(([, , cnt]) => cnt > 0)
+              .map(([key, label, cnt]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setQueueFilter(key)}
+                  className={`py-1.5 border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+                    queueFilter === key
+                      ? 'border-[#002060] text-[#002060] font-bold'
+                      : 'border-transparent text-slate-500 hover:text-slate-800 font-medium'
+                  }`}
+                >
+                  {label} ({cnt})
+                </button>
+              ))}
+          </div>
+        )}
         {/* BẢNG DANH SÁCH (DESKTOP) */}
         <div className="hidden md:block border-b border-slate-200 overflow-x-auto max-h-[65vh] min-h-[360px]">
           <table className="w-full text-xs text-left">
             <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200 sticky top-0">
               <tr>
                 <th className="px-2.5 py-2 w-10 text-center">STT</th>
-                <th className="px-2.5 py-2 w-24">Loại</th>
+                <th className="px-2.5 py-2 w-24">Mã phiếu</th>
+                <th className="px-2.5 py-2 w-20">Loại</th>
                 <th className="px-2.5 py-2">Nội dung</th>
                 <th className="px-2.5 py-2 w-36">Dự án / Bộ phận</th>
-                <th className="px-2.5 py-2 w-32">Người gửi</th>
-                <th className="px-2.5 py-2 w-24 text-center">Ngày</th>
-                <th className="px-2.5 py-2 w-28 text-center">Trạng thái</th>
-                {activeTab === 'pending' && <th className="px-2.5 py-2 w-36 text-center">Người cập nhật</th>}
+                <th className="px-2.5 py-2 w-28">Người tạo</th>
+                <th className="px-2.5 py-2 w-24 text-center">Hạn / Ngày</th>
+                <th className="px-2.5 py-2 w-32 text-center">Trạng thái</th>
+                {activeTab === 'pending' && <th className="px-2.5 py-2 w-32 text-center">Người cập nhật</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 bg-white">
               {loading && displayedItems.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="p-8 text-center text-slate-400">Đang tải danh sách cần duyệt...</td>
+                  <td colSpan={9} className="p-8 text-center text-slate-400">Đang tải danh sách cần duyệt...</td>
                 </tr>
               ) : displayedItems.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="p-8 text-center text-slate-400 italic">
+                  <td colSpan={9} className="p-8 text-center text-slate-400 italic">
                     {activeTab === 'pending' ? 'Không có yêu cầu nào đang chờ bạn duyệt.' : 'Chưa có lịch sử xử lý.'}
                   </td>
                 </tr>
@@ -1961,15 +2071,22 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                         window.location.hash = '#/materials?tab=assets';
                       }
                     }}
-                    className={`hover:bg-slate-50/70 ${(item.category === 'FUND' || item.category === 'PURCHASE' || item.category === 'ADJUSTMENT' || item.category === 'LEAVE' || item.category === 'ASSET') ? 'cursor-pointer' : ''}`}
+                    className={`hover:bg-slate-50/70 border-l-[3px] ${
+                      item.isOverdueOrError
+                        ? 'border-l-rose-600'
+                        : item.isUrgent
+                        ? 'border-l-amber-500'
+                        : 'border-l-transparent'
+                    } ${(item.category === 'FUND' || item.category === 'PURCHASE' || item.category === 'ADJUSTMENT' || item.category === 'LEAVE' || item.category === 'ASSET') ? 'cursor-pointer' : ''}`}
                   >
                     <td className="px-2.5 py-2 text-center text-slate-500 whitespace-nowrap">{idx + 1}</td>
-                    <td className="px-2.5 py-2 font-bold text-slate-700 whitespace-nowrap">{item.categoryLabel}</td>
-                    <td className="px-2 py-2 text-slate-800 whitespace-nowrap max-w-[240px] truncate" title={item.title}>{item.title}</td>
-                    <td className="px-2 py-2 text-slate-700 whitespace-nowrap max-w-[180px] truncate" title={item.project}>{item.project}</td>
+                    <td className="px-2.5 py-2 font-mono font-bold text-[#002060] whitespace-nowrap">{item.code}</td>
+                    <td className="px-2.5 py-2 font-semibold text-slate-700 whitespace-nowrap">{item.categoryLabel}</td>
+                    <td className="px-2 py-2 text-slate-800 whitespace-nowrap max-w-[230px] truncate" title={item.title}>{item.title}</td>
+                    <td className="px-2 py-2 text-slate-700 whitespace-nowrap max-w-[160px] truncate" title={item.project}>{item.project}</td>
                     <td className="px-2.5 py-2 text-slate-700 font-medium whitespace-nowrap">{item.requester}</td>
                     <td className="px-2.5 py-2 text-center text-slate-500 whitespace-nowrap">
-                      {item.createdAt ? new Date(item.createdAt).toLocaleDateString('vi-VN') : '-'}
+                      {(item.neededDate || item.createdAt) ? new Date(item.neededDate || item.createdAt).toLocaleDateString('vi-VN') : '-'}
                     </td>
                     <td className="px-2.5 py-2 text-center whitespace-nowrap">
                       <span className={`inline-block whitespace-nowrap px-2 py-0.5 rounded border text-[10px] font-bold ${

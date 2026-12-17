@@ -4377,170 +4377,199 @@ export const api = {
 
   purchaseRequests: {
     getAll: async (options?: { page?: number; pageSize?: number }) => {
-      try {
-        const page = options?.page || 1;
-        const pageSize = options?.pageSize;
+      const { mapDbRowToPurchaseRequest } = await import('./purchaseRequestService');
+      const page = options?.page || 1;
+      const pageSize = options?.pageSize;
 
-        let query = supabase
-          .from('activity_logs')
-          .select('*', { count: 'exact' })
-          .eq('icon', 'PURCHASE_REQUEST')
-          .order('timestamp', { ascending: false });
+      let query = supabase
+        .from('purchase_requests')
+        .select('*, purchase_request_items(*), purchase_request_history(*)', { count: 'exact' })
+        .order('created_at', { ascending: false });
 
-        if (pageSize && pageSize > 0) {
-          const from = (page - 1) * pageSize;
-          const to = from + pageSize - 1;
-          query = query.range(from, to);
-        }
-
-        let { data, error, count } = await query;
-        if (error) {
-          let retryQuery = supabase
-            .from('activity_logs')
-            .select('*', { count: 'exact' })
-            .eq('icon', 'PURCHASE_REQUEST')
-            .order('timestamp', { ascending: false });
-
-          if (pageSize && pageSize > 0) {
-            const from = (page - 1) * pageSize;
-            const to = from + pageSize - 1;
-            retryQuery = retryQuery.range(from, to);
-          }
-          const res = await retryQuery;
-          data = res.data;
-          error = res.error;
-          count = res.count;
-        }
-
-        if (error) return [];
-
-        const list: any = (data || []).map(row => {
-          try {
-            const payload = typeof row.action === 'string' ? JSON.parse(row.action) : row.action;
-            return { ...payload, id: row.id };
-          } catch { return null; }
-        }).filter(Boolean);
-
-        list.totalCount = count ?? list.length;
-        list.page = page;
-        list.pageSize = pageSize;
-        return list;
-      } catch (err) {
-        return [];
+      if (pageSize && pageSize > 0) {
+        const from = (page - 1) * pageSize;
+        const to = from + pageSize - 1;
+        query = query.range(from, to);
       }
+
+      const { data: tableRows, error, count } = await query;
+      if (error) {
+        console.error('[purchaseRequests.getAll Error]:', error);
+        throw new Error(error.message || 'Không thể tải danh sách yêu cầu mua hàng');
+      }
+
+      const list: any = (tableRows || []).map((row: any) => mapDbRowToPurchaseRequest(row));
+      list.totalCount = count ?? list.length;
+      list.page = page;
+      list.pageSize = pageSize;
+      return list;
     },
     getById: async (id: string) => {
-      try {
-        const { data, error } = await supabase
-          .from('activity_logs')
-          .select('*')
-          .eq('id', id)
-          .single();
-
-        if (error || !data) return null;
-        const payload = typeof data.action === 'string' ? JSON.parse(data.action) : data.action;
-        return { id: data.id, ...payload };
-      } catch (err) {
-        return null;
+      const { mapDbRowToPurchaseRequest } = await import('./purchaseRequestService');
+      const { data: tableRow, error } = await supabase
+        .from('purchase_requests')
+        .select('*, purchase_request_items(*), purchase_request_history(*)')
+        .eq('id', id)
+        .maybeSingle();
+      if (error) {
+        throw new Error(error.message || 'Không thể tải chi tiết yêu cầu mua hàng');
       }
+      return tableRow ? mapDbRowToPurchaseRequest(tableRow) : null;
     },
     create: async (input: Partial<import('../types').PurchaseRequest>) => {
+      const { mapDbRowToPurchaseRequest, normalizePurchaseItem, emitPurchaseRequestUpdated } = await import('./purchaseRequestService');
       const nowIso = new Date().toISOString();
+      const companyId = getCurrentCompanyId();
       const code = input.code || `YCMH-${Date.now().toString().slice(-6)}`;
-      const payload: import('../types').PurchaseRequest = {
-        id: '',
-        code,
-        projectCode: input.projectCode || 'COMPANY',
-        projectName: input.projectName || input.projectCode || 'Công trình',
-        creatorId: input.creatorId || '',
-        creatorName: input.creatorName || '',
-        creatorTitle: input.creatorTitle || '',
-        checkerId: input.checkerId || '',
-        checkerName: input.checkerName || '',
-        checkerTitle: input.checkerTitle || '',
-        reviewerId: input.reviewerId || '',
-        reviewerName: input.reviewerName || '',
-        reviewerTitle: input.reviewerTitle || '',
-        neededDate: input.neededDate || nowIso.split('T')[0],
-        priority: input.priority || 'normal',
-        reason: input.reason || '',
-        note: input.note || '',
-        status: input.status || 'PENDING_CHECK',
-        items: input.items || [],
-        createdAt: nowIso,
-        history: [
-          {
-            action: 'Lập yêu cầu mua hàng',
-            actorId: input.creatorId || '',
-            actorName: input.creatorName || 'Người đề xuất',
-            actorRole: input.creatorTitle || 'Người đề xuất',
-            timestamp: nowIso,
-            note: input.reason || input.note || 'Tạo yêu cầu mua hàng'
-          }
-        ]
-      };
+      const normalizedItems = (input.items || []).map((it: any) =>
+        normalizePurchaseItem({ ...it, currentStatus: it.currentStatus || 'Chưa đặt' })
+      );
 
-      const { data, error } = await supabase
-        .from('activity_logs')
+      const { data: createdRow, error: createErr } = await supabase
+        .from('purchase_requests')
         .insert({
-          user: payload.creatorName,
-          project: payload.projectCode,
-          icon: 'PURCHASE_REQUEST',
-          action: JSON.stringify(payload),
-          timestamp: nowIso,
-          badge_bg: 'bg-amber-50',
-          icon_color: 'text-amber-600'
+          code,
+          company_id: companyId || null,
+          project_code: input.projectCode || 'COMPANY',
+          project_name: input.projectName || input.projectCode || 'Công trình',
+          creator_id: input.creatorId || '',
+          creator_name: input.creatorName || '',
+          creator_title: input.creatorTitle || '',
+          checker_id: input.checkerId || '',
+          checker_name: input.checkerName || '',
+          checker_title: input.checkerTitle || '',
+          reviewer_id: input.reviewerId || '',
+          reviewer_name: input.reviewerName || '',
+          reviewer_title: input.reviewerTitle || '',
+          purchaser_id: input.purchaserId || '',
+          purchaser_name: input.purchaserName || '',
+          needed_date: input.neededDate || nowIso.split('T')[0],
+          priority: input.priority || 'normal',
+          reason: input.reason || '',
+          note: input.note || '',
+          status: input.status || 'PENDING_CHECK',
+          warehouse_mode: input.warehouseMode || 'project_direct',
+          version: 1,
+          updated_by: input.creatorName || '',
         })
         .select()
         .single();
 
-      if (error) {
-        console.error('[createPurchaseRequest Error]:', error);
-        throw error;
+      if (createErr || !createdRow) {
+        throw new Error(createErr?.message || 'Không thể tạo yêu cầu mua hàng');
       }
 
-      payload.id = data.id;
-      return payload;
+      if (normalizedItems.length > 0) {
+        const { error: itemsErr } = await supabase.from('purchase_request_items').insert(
+          normalizedItems.map((it) => ({
+            purchase_request_id: createdRow.id,
+            material_plan_id: it.materialPlanId || it.id,
+            stt: it.stt || '',
+            name: it.name,
+            unit: it.unit || '',
+            plan_quantity: Number(it.planQuantity || 0),
+            requested_quantity: Number(it.requestedQuantity || it.quantity || 0),
+            approved_quantity: Number(it.approvedQuantity || it.requestedQuantity || it.quantity || 0),
+            ordered_quantity: Number(it.orderedQuantity || 0),
+            received_quantity: Number(it.receivedQuantity || 0),
+            remaining_quantity: Number(it.remainingQuantity ?? it.requestedQuantity ?? it.quantity ?? 0),
+            returned_quantity: Number(it.returnedQuantity || 0),
+            item_status: it.currentStatus || 'Chưa đặt',
+            note: it.note || '',
+            updated_by: input.creatorName || '',
+          }))
+        );
+        if (itemsErr) throw new Error(itemsErr.message);
+      }
+
+      await supabase.from('purchase_request_history').insert({
+        purchase_request_id: createdRow.id,
+        action: 'CREATE',
+        actor_id: input.creatorId || '',
+        actor_name: input.creatorName || 'Người đề xuất',
+        actor_role: input.creatorTitle || 'Người đề xuất',
+        prev_status: null,
+        next_status: input.status || 'PENDING_CHECK',
+        reason: input.reason || input.note || 'Tạo yêu cầu mua hàng',
+      });
+
+      const full = await api.purchaseRequests.getById(createdRow.id);
+      const result = full || mapDbRowToPurchaseRequest({ ...createdRow, items: normalizedItems });
+      emitPurchaseRequestUpdated({
+        requestId: result.id,
+        projectCode: result.projectCode,
+        status: result.status,
+        version: result.version || 1,
+      });
+      return result;
+    },
+    transition: async (params: {
+      requestId: string;
+      action: import('./purchaseRequestService').PurchaseTransitionAction;
+      expectedVersion?: number;
+      note?: string;
+      itemsPatch?: any[];
+      poData?: any;
+    }) => {
+      const { transitionPurchaseRequestRpc } = await import('./purchaseRequestService');
+      return transitionPurchaseRequestRpc(params);
+    },
+    confirmReceipt: async (params: {
+      requestId: string;
+      expectedVersion?: number;
+      receivedDate: string;
+      warehouseMode: 'project_direct' | 'general_then_transfer';
+      note?: string;
+      items: { id: string; receivedQuantity: number; specs?: string; note?: string }[];
+    }) => {
+      const { confirmPurchaseGoodsReceiptRpc } = await import('./purchaseRequestService');
+      return confirmPurchaseGoodsReceiptRpc(params);
     },
     update: async (id: string, updates: Partial<import('../types').PurchaseRequest>, auditEntry?: import('../types').PurchaseRequestAuditLog) => {
-      const { data: existing, error: getErr } = await supabase
-        .from('activity_logs')
-        .select('*')
-        .eq('id', id)
-        .single();
-
-      if (getErr || !existing) throw new Error('Không tìm thấy yêu cầu mua hàng');
-
-      const currentPayload = typeof existing.action === 'string' ? JSON.parse(existing.action) : existing.action;
-      const history = Array.isArray(currentPayload.history) ? [...currentPayload.history] : [];
-      if (auditEntry) {
-        history.push(auditEntry);
-      }
-
-      const mergedPayload: import('../types').PurchaseRequest = {
-        ...currentPayload,
-        ...updates,
-        id,
-        history
+      const { transitionPurchaseRequestRpc } = await import('./purchaseRequestService');
+      const statusToAction: Record<string, import('./purchaseRequestService').PurchaseTransitionAction> = {
+        CHECKED_WAITING_APPROVAL: 'CHECK',
+        APPROVED: 'APPROVE',
+        ORDERED: 'ORDER',
+        DOCUMENT_RECONCILIATION: 'RECONCILE',
+        COMPLETED: 'COMPLETE',
+        REJECTED: 'REJECT',
+        CANCELLED: 'CANCEL',
+        PAUSED: 'PAUSE',
+        RE_APPROVAL_REQUIRED: 'REQUEST_REAPPROVAL',
       };
-
-      const { error: updateErr } = await supabase
-        .from('activity_logs')
-        .update({
-          action: JSON.stringify(mergedPayload),
-          timestamp: new Date().toISOString()
-        })
-        .eq('id', id);
-
-      if (updateErr) {
-        console.error('[updatePurchaseRequest Error]:', updateErr);
-        throw updateErr;
+      const action = updates.status ? statusToAction[updates.status] : undefined;
+      if (!action) {
+        throw new Error('Mọi thay đổi trạng thái yêu cầu mua hàng bắt buộc đi qua RPC nghiệp vụ.');
       }
-
-      return mergedPayload;
+      const itemsPatch = Array.isArray(updates.items)
+        ? updates.items.map((it: any) => ({
+            id: it.id,
+            itemStatus: it.currentStatus,
+            approvedQuantity: it.approvedQuantity,
+            orderedQuantity: it.orderedQuantity,
+            remainingQuantity: it.remainingQuantity,
+            supplierName: it.supplierName,
+            unitPrice: it.unitPrice,
+            vatPercent: it.vatPercent,
+            totalAmount: it.totalAmount,
+            paidAmount: it.paidAmount,
+            expectedDate: it.expectedDate,
+            docType: it.docType,
+            attachmentUrl: it.attachmentUrl,
+            attachmentName: it.attachmentName,
+          }))
+        : undefined;
+      return transitionPurchaseRequestRpc({
+        requestId: id,
+        action,
+        expectedVersion: (updates as any).expectedVersion ?? updates.version,
+        note: auditEntry?.note,
+        itemsPatch,
+      });
     },
     delete: async (id: string) => {
-      const { error } = await supabase.from('activity_logs').delete().eq('id', id);
+      const { error } = await supabase.from('purchase_requests').delete().eq('id', id);
       if (error) throw error;
       return { success: true };
     }

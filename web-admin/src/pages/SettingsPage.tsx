@@ -1275,7 +1275,6 @@ export const SettingsPage: React.FC = () => {
                   }`}
                 >
                   <span className="flex items-center gap-2 whitespace-nowrap"><span className="material-symbols-outlined text-[18px]">tune</span><span>Cài đặt ứng dụng</span></span>
-                  <span className="material-symbols-outlined text-[16px] text-slate-400">{isAppSettingsMenuOpen ? 'expand_less' : 'expand_more'}</span>
                 </button>
                 {isAppSettingsMenuOpen && (
                   <div className="ml-2 border-l border-slate-200 pl-1 space-y-0.5">

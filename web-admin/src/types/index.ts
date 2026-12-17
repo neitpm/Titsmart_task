@@ -1309,37 +1309,86 @@ export const getTaskEffectiveProgress = (task: any): number => {
   return calculateAutoProgressRatio(task.purchaseStatus, task.constrStatus);
 };
 
-export type PurchaseRequestStatus = 
-  | 'PENDING_CHECK'              // Chờ người kiểm tra xác nhận
-  | 'CHECKED_WAITING_APPROVAL'   // Đã kiểm tra - Chờ Lãnh đạo duyệt
-  | 'APPROVED'                   // Lãnh đạo đã duyệt - Chuyển bộ phận mua hàng
-  | 'ORDERED'                    // Đang giao hàng
-  | 'RECEIVED'                   // Đã nhận hàng & nhập kho
-  | 'REJECTED';                  // Bị từ chối
+export type PurchaseRequestStatus =
+  | 'DRAFT'                     // Nháp
+  | 'PENDING_CHECK'             // Chờ kiểm tra kỹ thuật
+  | 'CHECKED_WAITING_APPROVAL'  // Chờ phê duyệt
+  | 'APPROVED'                  // Đã duyệt – chờ đặt hàng
+  | 'ORDERED'                   // Đã đặt hàng / chờ giao
+  | 'PARTIAL_RECEIVED'          // Nhận một phần
+  | 'RECEIVED'                  // Đã nhận đủ / nhập kho hoàn tất
+  | 'DOCUMENT_RECONCILIATION'   // Đối soát chứng từ
+  | 'COMPLETED'                 // Hoàn tất
+  | 'REJECTED'                  // Từ chối
+  | 'CANCELLED'                 // Hủy
+  | 'PAUSED'                    // Tạm dừng
+  | 'SHORT_DELIVERY'            // Giao thiếu / chờ bổ sung
+  | 'WAREHOUSE_SYNC_ERROR'      // Lỗi đồng bộ kho
+  | 'RETURNED'                  // Trả hàng
+  | 'RE_APPROVAL_REQUIRED';     // Chờ duyệt lại
+
+export type PurchaseItemStatus =
+  | 'Chưa đặt'
+  | 'Chờ kiểm tra'
+  | 'Chờ duyệt'
+  | 'Đang đặt hàng'
+  | 'Đang giao'
+  | 'Nhận một phần'
+  | 'Đã nhận đủ'
+  | 'Từ chối'
+  | 'Trả hàng';
 
 export interface PurchaseRequestItem {
-  id: string;                    // materialPlanId
+  id: string;                    // materialPlanId hoặc purchase_request_items.id
+  materialPlanId?: string;
   stt?: string;
   name: string;                  // Tên vật tư
+  materialName?: string;
   unit?: string;                 // ĐVT
+  planQuantity?: number;         // Số lượng kế hoạch
   quantity?: number;             // Số lượng đề nghị mua
-  planQuantity?: number;         // Số lượng kế hoạch dự án ban đầu
-  note?: string;                 // Ghi chú
-  currentStatus?: string;
+  requestedQuantity?: number;
+  approvedQuantity?: number;     // Số lượng được duyệt
+  orderedQuantity?: number;      // Số lượng thực đặt
+  receivedQuantity?: number;     // Số lượng đã nhận lũy kế
+  remainingQuantity?: number;    // Số lượng còn chờ nhận
+  returnedQuantity?: number;     // Số lượng trả lại/hủy
+  note?: string;
+  currentStatus?: string;        // PurchaseItemStatus
+  supplierName?: string;
+  unitPrice?: number;
+  vatPercent?: number;
+  totalAmount?: number;
+  paidAmount?: number;
+  expectedDate?: string;
+  actualReceivedDate?: string;
+  serialSpecs?: string;
+  docType?: string;
+  attachmentUrl?: string;
+  attachmentName?: string;
+  updatedBy?: string;
+  updatedAt?: string;
 }
 
 export interface PurchaseRequestAuditLog {
+  id?: string;
   action: string;
   actorId?: string;
   actorName: string;
   actorRole?: string;
+  prevStatus?: string;
+  nextStatus?: string;
   timestamp: string;
   note?: string;
+  quantitySnapshot?: any;
+  amountSnapshot?: number;
+  attachmentUrl?: string;
 }
 
 export interface PurchaseRequest {
   id: string;
   code: string;
+  companyId?: string;
   projectCode: string;
   projectName?: string;
   creatorId?: string;
@@ -1351,12 +1400,22 @@ export interface PurchaseRequest {
   reviewerId?: string;
   reviewerName?: string;
   reviewerTitle?: string;
+  purchaserId?: string;
+  purchaserName?: string;
   neededDate?: string;
   priority?: 'normal' | 'urgent';
   reason?: string;
   note?: string;
   status: PurchaseRequestStatus;
-  items: PurchaseRequestItem[];
+  warehouseMode?: 'project_direct' | 'general_then_transfer';
+  version?: number;
+  purchaseOrderId?: string;
+  goodsReceiptId?: string;
+  inputDocumentId?: string;
+  paymentRequestId?: string;
   createdAt: string;
+  updatedAt?: string;
+  updatedBy?: string;
+  items: PurchaseRequestItem[];
   history?: PurchaseRequestAuditLog[];
 }
