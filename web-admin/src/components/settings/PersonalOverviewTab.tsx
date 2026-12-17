@@ -16,6 +16,9 @@ interface PersonalOverviewTabProps {
   personalTasks: Task[];
   personalProjects: Project[];
   activityLogs: ActivityLog[];
+  isLoading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   onSelectPersonalTab: (
     tab: 'overview' | 'profile' | 'attendance' | 'leave' | 'contract' | 'projects' | 'payroll' | 'journal'
   ) => void;
@@ -109,6 +112,9 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
   personalTasks,
   personalProjects,
   activityLogs,
+  isLoading = false,
+  error = null,
+  onRetry,
   onSelectPersonalTab,
   onSelectSettingsTab,
   onEditProfile,
@@ -249,7 +255,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
   const isInactive = Boolean(currentEngineer?.isLocked || currentEngineer?.isActive === false);
 
   return (
-    <div className="bg-white border border-slate-200 divide-y divide-slate-200 text-slate-800">
+    <div className="bg-white border-b border-slate-200 divide-y divide-slate-200 text-slate-800">
       {/* 1. Hồ sơ hiện tại */}
       <section className="p-3.5 space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -327,6 +333,25 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
       </section>
 
       {/* 2. Việc cần tôi xử lý */}
+      {isLoading ? (
+        <section className="px-3 py-5 flex items-center justify-center gap-2 text-xs text-slate-500">
+          <span className="w-4 h-4 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
+          <span>Đang tải dữ liệu...</span>
+        </section>
+      ) : error ? (
+        <section className="px-3 py-4 text-center space-y-1.5">
+          <div className="text-xs text-rose-600">{error}</div>
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="px-2.5 py-1 border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+            >
+              Thử lại
+            </button>
+          )}
+        </section>
+      ) : (
       <section className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 bg-white">
         <button
           type="button"
@@ -396,6 +421,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
           <div className="text-[10px] text-[#002060] mt-0.5">Cài đặt thông báo →</div>
         </button>
       </section>
+      )}
 
       {/* 3. Thông tin cá nhân liên quan công việc */}
       <section className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">

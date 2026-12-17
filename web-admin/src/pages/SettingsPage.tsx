@@ -16,6 +16,15 @@ import { requestSystemNotificationPermission, sendSystemNotification } from '../
 import { exportToStyledExcel } from '../utils/excelExportUtils';
 import { api } from '../services/apiSupabase';
 import { PersonalOverviewTab } from '../components/settings/PersonalOverviewTab';
+import {
+  PersonalAttendanceSubTab,
+  PersonalLeaveSubTab,
+  PersonalProjectsSubTab,
+  PersonalPayrollSubTab,
+  PersonalJournalSubTab,
+  formatPersonalActivityAction,
+} from '../components/settings/PersonalSubTabs';
+import { useTableDisplay, TablePaginationFooter } from '../components/common/TablePagination';
 
 type SettingsTab = 'general' | 'roles' | 'categories' | 'appearance' | 'notifications' | 'activity_logs' | 'account';
 
@@ -464,6 +473,8 @@ export const SettingsPage: React.FC = () => {
   const [personalLeaves, setPersonalLeaves] = useState<any[]>([]);
   const [personalAdjustments, setPersonalAdjustments] = useState<any[]>([]);
   const [personalPayroll, setPersonalPayroll] = useState<any[]>([]);
+  const [personalDataLoading, setPersonalDataLoading] = useState(false);
+  const [personalDataError, setPersonalDataError] = useState<string | null>(null);
   useEffect(() => {
     if (!currentEngineer || isEditingProfile) return;
     setProfileDraft({
@@ -503,21 +514,33 @@ export const SettingsPage: React.FC = () => {
       setIsSavingProfile(false);
     }
   };
-  useEffect(() => {
-    if (!user || activeTab !== 'account') return;
-    Promise.all([
-      api.attendance.getByUser(user.id, user.name),
-      api.leaves.getAll(),
-      api.adjustments.getAll(),
-      api.payroll.getAll(new Date().getMonth() + 1, new Date().getFullYear()),
-    ]).then(([attendance, leaves, adjustments, payroll]) => {
+  const loadPersonalData = React.useCallback(async () => {
+    if (!user) return;
+    setPersonalDataLoading(true);
+    setPersonalDataError(null);
+    try {
+      const [attendance, leaves, adjustments, payroll] = await Promise.all([
+        api.attendance.getByUser(user.id, user.name),
+        api.leaves.getAll(),
+        api.adjustments.getAll(),
+        api.payroll.getAll(new Date().getMonth() + 1, new Date().getFullYear()),
+      ]);
       setPersonalAttendance(Array.isArray(attendance) ? attendance : []);
       const names = [user.name, currentEngineer?.name].filter(Boolean).map(value => String(value).trim().toLowerCase());
       setPersonalLeaves((Array.isArray(leaves) ? leaves : []).filter((item: any) => names.includes(String(item.userName || item.employeeName || item.requesterName || '').trim().toLowerCase()) || String(item.userId || item.employeeId || '') === String(user.id)));
       setPersonalAdjustments((Array.isArray(adjustments) ? adjustments : []).filter((item: any) => names.includes(String(item.userName || '').trim().toLowerCase()) || String(item.userId || '') === String(user.id)));
       setPersonalPayroll((Array.isArray(payroll) ? payroll : []).filter((item: any) => String(item.userId || item.user_id || '') === String(user.id) || names.includes(String(item.userName || item.employeeName || '').trim().toLowerCase())));
-    }).catch(() => {});
-  }, [activeTab, user, currentEngineer]);
+    } catch (err: any) {
+      setPersonalDataError(err?.message || 'Không thể tải dữ liệu cá nhân. Vui lòng thử lại.');
+    } finally {
+      setPersonalDataLoading(false);
+    }
+  }, [user, currentEngineer]);
+
+  useEffect(() => {
+    if (!user || activeTab !== 'account') return;
+    loadPersonalData();
+  }, [activeTab, loadPersonalData]);
   const attendanceCompleted = personalAttendance.filter((item: any) => item.checkOutTime || item.check_out_time).length;
   const leaveApproved = personalLeaves.filter((item: any) => String(item.status || '').toLowerCase().includes('duyệt') || String(item.status || '').toLowerCase() === 'approved').length;
   const tasksDone = personalTasks.filter((task: any) => task.isDone || String(task.status || '').toLowerCase().includes('hoàn thành')).length;
@@ -733,6 +756,12 @@ export const SettingsPage: React.FC = () => {
     });
   }, [activityLogs, logModuleFilter, logDateFrom, logDateTo, logSearchQuery]);
 
+  const activityLogsPagination = useTableDisplay(
+    filteredLogs,
+    `${logModuleFilter}|${logDateFrom}|${logDateTo}|${logSearchQuery}`,
+    'settings-activity-logs'
+  );
+
   const handleExportLogs = async () => {
     if (filteredLogs.length === 0) {
       triggerToast('Không có dữ liệu nhật ký để xuất!', 'warning');
@@ -757,11 +786,43 @@ export const SettingsPage: React.FC = () => {
   return (
     <div className="flex flex-col flex-1 min-h-full bg-slate-50 relative overflow-hidden">
       {/* Top Header Bar synchronized pl-3 */}
-      <section className="bg-white border-b border-slate-200 px-3 h-12 flex items-center shadow-sm shrink-0">
+      <section className="bg-white border-b border-slate-200 px-3 h-12 flex items-center gap-2 shadow-sm shrink-0">
         <MobileMenuTrigger />
-        <h2 className="page-title text-base md:text-lg font-extrabold text-slate-900 uppercase tracking-wide">
+        <h2 className="page-title text-base md:text-lg font-extrabold text-slate-900 border-l-4 border-[#002060] pl-2 uppercase tracking-wide shrink-0">
           CÀI ĐẶT VÀ CÁ NHÂN
         </h2>
+        <span className="material-symbols-outlined text-slate-400 text-[13px] shrink-0 select-none">
+          arrow_forward_ios
+        </span>
+        <span className="text-sm md:text-base font-bold text-slate-700 truncate">
+          {activeTab === 'account'
+            ? personalTab === 'overview'
+              ? 'Tổng quan cá nhân'
+              : personalTab === 'profile'
+              ? 'Tài khoản'
+              : personalTab === 'attendance'
+              ? 'Chấm công cá nhân'
+              : personalTab === 'leave'
+              ? 'Nghỉ phép cá nhân'
+              : personalTab === 'contract'
+              ? 'Hợp đồng của tôi'
+              : personalTab === 'projects'
+              ? 'Dự án đang tham gia'
+              : personalTab === 'payroll'
+              ? 'Bảng lương cá nhân'
+              : 'Nhật ký cá nhân'
+            : activeTab === 'appearance'
+            ? 'Giao diện'
+            : activeTab === 'notifications'
+            ? 'Thông báo'
+            : activeTab === 'activity_logs'
+            ? 'Nhật ký hoạt động'
+            : activeTab === 'roles'
+            ? 'Phân quyền & Cấp bậc'
+            : activeTab === 'categories'
+            ? 'Danh mục nội bộ công ty'
+            : 'Thông tin chung & Thương hiệu'}
+        </span>
       </section>
 
       {/* MOBILE GROUPED SETTINGS TABLE (iOS / Material3 Settings Pane) */}
@@ -1074,7 +1135,7 @@ export const SettingsPage: React.FC = () => {
             <div>
               <nav className="space-y-1">
                 <button type="button" onClick={() => { const wasOverview = activeTab === 'account' && personalTab === 'overview'; setActiveTab('account'); setPersonalTab('overview'); setIsPersonalMenuOpen(open => wasOverview ? !open : true); }} className={`w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-md text-xs font-bold transition-all text-left cursor-pointer ${activeTab === 'account' && personalTab === 'overview' ? 'bg-slate-100 text-slate-900' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}>
-                  <span className="flex items-center gap-2.5 whitespace-nowrap"><span className="material-symbols-outlined text-lg">dashboard_customize</span><span>Tổng quan cá nhân</span></span>
+                  <span className="flex items-center gap-2.5 whitespace-nowrap"><span className="material-symbols-outlined text-lg">person</span><span>Cá nhân</span></span>
                 </button>
                 {isPersonalMenuOpen && <div className="ml-3 border-l-2 border-blue-100 pl-2 space-y-0.5">
                   {([
@@ -1156,8 +1217,8 @@ export const SettingsPage: React.FC = () => {
         </aside>
 
         {/* Right Settings Body */}
-        <main className="flex-1 bg-slate-50 overflow-y-auto p-4 md:p-8 custom-scrollbar">
-          <div className="max-w-5xl mx-auto space-y-6">
+        <main className="flex-1 bg-white overflow-y-auto p-0 custom-scrollbar">
+          <div className="w-full space-y-0">
 
             {/* TAB 1: THÔNG TIN & THƯƠNG HIỆU */}
             {activeTab === 'general' && !isGeneralStaff && (
@@ -1336,7 +1397,7 @@ export const SettingsPage: React.FC = () => {
 
                 {/* Cấu hình Quy trình Cấp Quỹ (Company Admin) */}
                 {isAdmin && (
-                  <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs p-6 space-y-4">
+                  <div className="bg-white border border-slate-200 p-4 space-y-3">
                     <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
                       <span className="material-symbols-outlined text-xl text-primary">account_balance_wallet</span>
                       <div>
@@ -1875,15 +1936,8 @@ export const SettingsPage: React.FC = () => {
 
             {/* TAB 3: GIAO DIỆN THANH ĐIỀU HƯỚNG */}
             {activeTab === 'appearance' && (
-              <div className="space-y-6 animate-in fade-in duration-150">
-                <div>
-                  <h1 className="text-xl font-extrabold text-slate-900">Giao diện thanh điều hướng</h1>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Tùy chỉnh hành vi hiển thị và tương tác của thanh menu bên trái màn hình.
-                  </p>
-                </div>
-
-                <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs p-6 space-y-4">
+              <div className="space-y-0 animate-in fade-in duration-150">
+                <div className="bg-white border-b border-slate-200 p-3 space-y-2.5">
                   <div className="flex items-center justify-between p-4 rounded-xl bg-slate-50 border border-slate-200/80">
                     <div className="flex items-center gap-3">
                       <span className="material-symbols-outlined text-xl text-slate-600">side_navigation</span>
@@ -2131,15 +2185,8 @@ export const SettingsPage: React.FC = () => {
 
             {/* TAB 4: THÔNG BÁO & CHUÔNG */}
             {activeTab === 'notifications' && (
-              <div className="space-y-6 animate-in fade-in duration-150">
-                <div>
-                  <h1 className="text-xl font-extrabold text-slate-900">Thông báo & Chuông điện thoại</h1>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Cấu hình nhận chuông cuộc gọi/công việc mới khi tắt ứng dụng và các tiện ích chuông trên app.
-                  </p>
-                </div>
-
-                <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs p-6 space-y-4">
+              <div className="space-y-0 animate-in fade-in duration-150">
+                <div className="bg-white border-b border-slate-200 p-3 space-y-2.5">
                   {/* Row 1: Push Notifications */}
                   <div className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
                     <div className="flex items-center gap-3">
@@ -2289,39 +2336,9 @@ export const SettingsPage: React.FC = () => {
 
             {/* TAB 5: NHẬT KÝ HOẠT ĐỘNG */}
             {activeTab === 'activity_logs' && canViewLogs && (
-              <div className="space-y-4 animate-in fade-in duration-150">
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                  <div>
-                    <h1 className="text-xl font-extrabold text-slate-900">Nhật ký hoạt động hệ thống</h1>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Theo dõi lịch sử thao tác của các tài khoản và nhân sự trong toàn bộ dự án.
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleExportLogs}
-                      className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 hover:bg-slate-50 text-emerald-700 flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
-                    >
-                      <span className="material-symbols-outlined text-sm text-emerald-600">file_download</span>
-                      <span>Xuất Excel</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        fetchActivityLogs();
-                        triggerToast('Đã tải lại nhật ký mới nhất!', 'info');
-                      }}
-                      className="p-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 transition-colors shadow-2xs cursor-pointer"
-                      title="Làm mới"
-                    >
-                      <span className="material-symbols-outlined text-base">refresh</span>
-                    </button>
-                  </div>
-                </div>
-
+              <div className="space-y-0 animate-in fade-in duration-150">
                 {/* Filter Toolbar */}
-                <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-2xs flex flex-wrap items-center gap-2">
+                <div className="bg-white px-3 py-2 border-b border-slate-200 flex flex-wrap items-center gap-2">
                   <div className="relative flex-1 min-w-[180px]">
                     <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">search</span>
                     <input
@@ -2384,83 +2401,70 @@ export const SettingsPage: React.FC = () => {
                   )}
                 </div>
 
-                {/* Logs List Container */}
-                <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
-                  <div className="p-3 bg-slate-50/70 border-b border-slate-100 flex items-center justify-between text-xs text-slate-500 font-medium">
-                    <span>Tổng số: <strong className="text-primary font-mono">{filteredLogs.length}</strong> thao tác</span>
+                {/* Logs Table Container */}
+                <div className="bg-white border border-slate-200 overflow-hidden">
+                  <div className="px-3 py-2 bg-slate-50/70 border-b border-slate-200 flex items-center justify-between text-xs text-slate-500 font-medium">
+                    <span>Tổng số: <strong className="text-[#002060] font-mono">{filteredLogs.length}</strong> thao tác</span>
                   </div>
 
-                  <div className="max-h-[500px] overflow-y-auto divide-y divide-slate-100 custom-scrollbar">
-                    {filteredLogs.length === 0 ? (
-                      <div className="p-12 text-center text-slate-400 text-xs">
-                        Không tìm thấy nhật ký hoạt động nào phù hợp.
+                  {filteredLogs.length === 0 ? (
+                    <div className="p-8 text-center text-slate-400 text-xs">
+                      Không tìm thấy nhật ký hoạt động nào phù hợp.
+                    </div>
+                  ) : (
+                    <>
+                      <div onScroll={activityLogsPagination.handleScroll} className="max-h-[480px] overflow-x-auto overflow-y-auto custom-scrollbar">
+                        <table className="w-full text-left border-collapse text-xs">
+                          <thead className="sticky top-0 z-10 bg-slate-50 text-slate-500 font-bold text-[11px] border-b border-slate-200">
+                            <tr>
+                              <th className="py-2 px-3 whitespace-nowrap">Thời gian</th>
+                              <th className="py-2 px-3 whitespace-nowrap">Người thực hiện</th>
+                              <th className="py-2 px-3">Hành động</th>
+                              <th className="py-2 px-3 whitespace-nowrap">Đối tượng</th>
+                              <th className="py-2 px-3 whitespace-nowrap">Kết quả</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {activityLogsPagination.displayedItems.map((log) => {
+                              const timeStr = parseTime(log.timestamp);
+                              const dateStr = parseDateKey(log.timestamp);
+                              return (
+                                <tr
+                                  key={log.id}
+                                  onClick={() => setSelectedDetailLog(log)}
+                                  className="hover:bg-slate-50 cursor-pointer"
+                                >
+                                  <td className="py-2 px-3 whitespace-nowrap tabular-nums text-slate-600">
+                                    {timeStr} · {formatDateLabel(dateStr)}
+                                  </td>
+                                  <td className="py-2 px-3 whitespace-nowrap font-semibold text-slate-800">
+                                    {log.user || 'Hệ thống'}
+                                  </td>
+                                  <td className="py-2 px-3 text-slate-700 max-w-[360px] truncate" title={formatPersonalActivityAction(log.action, log.project)}>
+                                    {formatPersonalActivityAction(log.action, log.project)}
+                                  </td>
+                                  <td className="py-2 px-3 whitespace-nowrap text-[#002060] font-medium">
+                                    {log.project || 'Toàn hệ thống'}
+                                  </td>
+                                  <td className="py-2 px-3 whitespace-nowrap text-emerald-700 font-semibold">
+                                    Đã ghi nhận
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
                       </div>
-                    ) : (
-                      filteredLogs.map((log) => {
-                        const timeStr = parseTime(log.timestamp);
-                        const dateStr = parseDateKey(log.timestamp);
-                        return (
-                          <div
-                            key={log.id}
-                            onClick={() => setSelectedDetailLog(log)}
-                            className="p-3 hover:bg-slate-50/80 transition-colors cursor-pointer flex items-start justify-between gap-3"
-                          >
-                            <div className="flex items-start gap-3 min-w-0 flex-1">
-                              <div className="w-8 h-8 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center text-primary shrink-0 mt-0.5">
-                                <span className="material-symbols-outlined text-base">history</span>
-                              </div>
-                              <div className="min-w-0 flex-1">
-                                <div className="text-xs text-slate-800 font-semibold leading-relaxed break-words">
-                                  {log.action}
-                                </div>
-                                <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-400 flex-wrap">
-                                  <span className="font-bold text-slate-600">{log.user || 'Hệ thống'}</span>
-                                  <span>•</span>
-                                  <span className="font-mono text-primary">{log.project || 'Toàn hệ thống'}</span>
-                                </div>
-                              </div>
-                            </div>
-                            <div className="text-right shrink-0">
-                              <span className="text-[11px] font-mono font-bold text-slate-600 block">{timeStr}</span>
-                              <span className="text-[10px] text-slate-400">{formatDateLabel(dateStr)}</span>
-                            </div>
-                          </div>
-                        );
-                      })
-                    )}
-                  </div>
+                      <TablePaginationFooter pagination={activityLogsPagination} unitLabel="thao tác" />
+                    </>
+                  )}
                 </div>
               </div>
             )}
 
             {/* TAB 6: TÀI KHOẢN & MẬT KHẨU */}
             {activeTab === 'account' && (
-              <div className="space-y-6 animate-in fade-in duration-150">
-                <div>
-                  <h1 className="text-xl font-extrabold text-slate-900">
-                    {personalTab === 'overview'
-                      ? 'Tổng quan cá nhân'
-                      : personalTab === 'profile'
-                      ? 'Tài khoản'
-                      : personalTab === 'attendance'
-                      ? 'Chấm công cá nhân'
-                      : personalTab === 'leave'
-                      ? 'Nghỉ phép cá nhân'
-                      : personalTab === 'contract'
-                      ? 'Hợp đồng với công ty'
-                      : personalTab === 'projects'
-                      ? 'Dự án đang tham gia'
-                      : personalTab === 'payroll'
-                      ? 'Bảng lương cá nhân'
-                      : 'Nhật ký cá nhân'}
-                  </h1>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    {personalTab === 'overview'
-                      ? 'Kiểm soát hồ sơ cá nhân, công việc cần xử lý, bảo mật tài khoản và cấu hình đang áp dụng.'
-                      : 'Quản lý thông tin đăng nhập và đổi mật khẩu bảo vệ tài khoản của bạn.'}
-                  </p>
-                </div>
-
+              <div className="space-y-0 animate-in fade-in duration-150">
                 {personalTab === 'overview' && (
                   <PersonalOverviewTab
                     user={user}
@@ -2472,6 +2476,9 @@ export const SettingsPage: React.FC = () => {
                     personalTasks={personalTasks}
                     personalProjects={personalProjects}
                     activityLogs={activityLogs}
+                    isLoading={personalDataLoading}
+                    error={personalDataError}
+                    onRetry={loadPersonalData}
                     onSelectPersonalTab={(tab) => setPersonalTab(tab)}
                     onSelectSettingsTab={(tab) => setActiveTab(tab)}
                     onEditProfile={() => {
@@ -2483,21 +2490,21 @@ export const SettingsPage: React.FC = () => {
                   />
                 )}
 
-                {personalTab === 'profile' && <div className="bg-white rounded-lg border border-slate-200 shadow-2xs p-6 space-y-4">
-                  <div className="flex items-center gap-4 pb-4 border-b border-slate-100">
-                    <div className="w-16 h-16 rounded-md bg-primary/10 text-primary flex items-center justify-center font-bold text-2xl border border-primary/20 overflow-hidden">
+                {personalTab === 'profile' && <div className="bg-white border-b border-slate-200 p-3 space-y-3">
+                  <div className="flex items-center gap-3 pb-3 border-b border-slate-200">
+                    <div className="w-12 h-12 rounded bg-slate-100 text-[#002060] flex items-center justify-center font-bold text-xl border border-slate-200 overflow-hidden shrink-0">
                       {currentEngineer?.avatar ? <img src={currentEngineer.avatar} alt="Ảnh người dùng" className="w-full h-full object-cover" /> : (user?.name ? user.name.charAt(0).toUpperCase() : 'A')}
                     </div>
                     <div>
-                      <h3 className="text-base font-extrabold text-slate-900">{user?.name || user?.username}</h3>
+                      <h3 className="text-sm font-bold text-slate-900">{user?.name || user?.username}</h3>
                       <p className="text-xs text-slate-500">Tên đăng nhập: <strong className="font-mono text-slate-700">{user?.username}</strong></p>
-                  <span className="inline-block mt-1 px-2.5 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-primary border border-blue-200">
+                      <span className="inline-block mt-1 px-2 py-0.5 text-[10px] font-bold bg-blue-50 text-[#002060] border border-blue-200">
                         {user?.role === 'admin' ? 'Quản trị viên (Admin)' : (user?.title || user?.role || 'Nhân viên')}
                       </span>
                     </div>
                   </div>
 
-                  {isEditingProfile && <div className="grid grid-cols-1 md:grid-cols-2 gap-3 border-b border-slate-100 pb-4">
+                  {isEditingProfile && <div className="grid grid-cols-1 md:grid-cols-2 gap-3 border-b border-slate-200 pb-3">
                     {([
                       ['name', 'Họ tên', 'text'], ['email', 'Email', 'email'], ['phone', 'Số điện thoại', 'tel'],
                       ['joinDate', 'Ngày vào công ty', 'date'], ['address', 'Địa chỉ', 'text'], ['identityNumber', 'Số CCCD', 'text'],
@@ -2505,16 +2512,16 @@ export const SettingsPage: React.FC = () => {
                     ] as const).map(([key, label, type]) => (
                       <label key={key} className="block">
                         <span className="mb-1 block text-[10px] font-bold uppercase text-slate-400">{label}</span>
-                        <input type={type} value={profileDraft[key]} onChange={e => setProfileDraft(prev => ({ ...prev, [key]: e.target.value }))} className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-primary focus:ring-1 focus:ring-primary/20" />
+                        <input type={type} value={profileDraft[key]} onChange={e => setProfileDraft(prev => ({ ...prev, [key]: e.target.value }))} className="w-full border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:border-[#002060]" />
                       </label>
                     ))}
                     <div className="md:col-span-2 flex justify-end gap-2 pt-1">
-                      <button type="button" onClick={() => setIsEditingProfile(false)} disabled={isSavingProfile} className="rounded-md border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50">Hủy</button>
-                      <button type="button" onClick={handleSaveProfile} disabled={isSavingProfile} className="rounded-md bg-primary px-3 py-2 text-xs font-bold text-white hover:bg-primary/90 disabled:opacity-50">{isSavingProfile ? 'Đang lưu...' : 'Lưu thay đổi'}</button>
+                      <button type="button" onClick={() => setIsEditingProfile(false)} disabled={isSavingProfile} className="border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50 cursor-pointer">Hủy</button>
+                      <button type="button" onClick={handleSaveProfile} disabled={isSavingProfile} className="bg-[#002060] px-3 py-1.5 text-xs font-bold text-white hover:opacity-90 disabled:opacity-50 cursor-pointer">{isSavingProfile ? 'Đang lưu...' : 'Lưu thay đổi'}</button>
                     </div>
                   </div>}
 
-                  {!isEditingProfile && <div className="grid grid-cols-1 md:grid-cols-2 gap-3 border-b border-slate-100 pb-4">
+                  {!isEditingProfile && <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 divide-y divide-slate-100 border-b border-slate-200 pb-2 text-xs">
                     {[
                       ['Email', user?.email || currentEngineer?.email],
                       ['Số điện thoại', user?.phone || currentEngineer?.phone],
@@ -2524,47 +2531,72 @@ export const SettingsPage: React.FC = () => {
                       ['Liên hệ khẩn cấp', currentEngineer?.emergencyContactName],
                       ['SĐT khẩn cấp', currentEngineer?.emergencyPhone],
                     ].map(([label, value]) => (
-                      <div key={label} className="border border-slate-200 rounded-md bg-slate-50 px-3 py-2">
-                        <div className="text-[10px] font-bold uppercase text-slate-400">{label}</div>
-                        <div className="mt-0.5 text-xs font-semibold text-slate-700 break-words">{value || 'Chưa cập nhật'}</div>
+                      <div key={label} className="py-2 flex items-center justify-between gap-3">
+                        <span className="text-slate-500">{label}</span>
+                        <span className={`font-semibold break-words text-right ${value ? 'text-slate-800' : 'text-amber-700'}`}>{value || 'Chưa cập nhật'}</span>
                       </div>
                     ))}
                   </div>}
                   {!isEditingProfile && <div className="flex justify-end gap-2 pt-1">
                     <div className="relative min-w-52">
-                      <button type="button" onClick={() => setIsAccountActionMenuOpen(open => !open)} className="flex w-full items-center justify-between rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800 shadow-2xs hover:bg-slate-50">
+                      <button type="button" onClick={() => setIsAccountActionMenuOpen(open => !open)} className="flex w-full items-center justify-between border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 hover:bg-slate-50 cursor-pointer">
                         <span>Thao tác tài khoản</span><span className="material-symbols-outlined text-base text-slate-500">{isAccountActionMenuOpen ? 'expand_less' : 'expand_more'}</span>
                       </button>
-                      {isAccountActionMenuOpen && <div className="absolute right-0 z-30 mt-1 w-full overflow-hidden rounded-md border border-slate-200 bg-white p-1 shadow-lg">
-                        <button type="button" onClick={() => { setIsEditingProfile(true); setIsAccountActionMenuOpen(false); }} className="block w-full rounded px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100">Chỉnh sửa thông tin</button>
-                        <button type="button" onClick={() => { setIsChangePasswordOpen(true); setIsAccountActionMenuOpen(false); }} className="block w-full rounded px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100">Đổi mật khẩu</button>
-                        <button type="button" onClick={() => { setIsConfirmLogoutOpen(true); setIsAccountActionMenuOpen(false); }} className="block w-full rounded px-3 py-2 text-left text-xs font-semibold text-red-600 hover:bg-red-50">Đăng xuất</button>
+                      {isAccountActionMenuOpen && <div className="absolute right-0 z-30 mt-1 w-full overflow-hidden border border-slate-200 bg-white p-1 shadow-md">
+                        <button type="button" onClick={() => { setIsEditingProfile(true); setIsAccountActionMenuOpen(false); }} className="block w-full px-2.5 py-1.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer">Chỉnh sửa thông tin</button>
+                        <button type="button" onClick={() => { setIsChangePasswordOpen(true); setIsAccountActionMenuOpen(false); }} className="block w-full px-2.5 py-1.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer">Đổi mật khẩu</button>
+                        <button type="button" onClick={() => { setIsConfirmLogoutOpen(true); setIsAccountActionMenuOpen(false); }} className="block w-full px-2.5 py-1.5 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer">Đăng xuất</button>
                       </div>}
                     </div>
                   </div>}
 
                 </div>}
 
-                {personalTab !== 'overview' && personalTab !== 'profile' && <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-2xs">
-                  {personalTab === 'attendance' && (() => {
-                    const fmtDt = (v?: string) => {
-                      if (!v) return '-';
-                      const d = new Date(v);
-                      return Number.isNaN(d.getTime()) ? v : d.toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-                    };
-                    const fmtDate = (v?: string) => {
-                      if (!v) return '-';
-                      const d = new Date(v);
-                      return Number.isNaN(d.getTime()) ? v : d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
-                    };
-                    return <><h3 className="mb-3 text-base font-extrabold text-slate-800">Chấm công cá nhân</h3><div className="mb-4 grid grid-cols-3 gap-3">{[['Tổng ngày công', personalAttendance.length], ['Đã chấm ra', attendanceCompleted], ['Chưa chấm ra', Math.max(0, personalAttendance.length - attendanceCompleted)]].map(([label, value]) => <div key={String(label)} className="rounded-md border border-slate-200 bg-slate-50 p-3"><div className="text-xs font-semibold text-slate-500">{label}</div><div className="mt-1 text-xl font-bold text-primary tabular-nums">{value}</div></div>)}</div><div className="mb-3 h-2 bg-slate-100 rounded-full overflow-hidden"><div className="h-2 bg-primary rounded-full" style={{ width: `${personalAttendance.length ? Math.round(attendanceCompleted / personalAttendance.length * 100) : 0}%` }} /></div>{personalAttendance.slice(0, 20).map((item: any, index) => <div key={item.id || index} className="grid grid-cols-3 gap-3 border-b border-slate-100 py-2 text-xs tabular-nums"><span className="font-medium text-slate-700">{fmtDate(item.checkInTime || item.check_in_time || item.date)}</span><span className="text-slate-600">Vào: {fmtDt(item.checkInTime || item.check_in_time)}</span><span className="text-slate-600">Ra: {fmtDt(item.checkOutTime || item.check_out_time)}</span></div>)}{!personalAttendance.length && <p className="text-xs text-slate-400">Chưa có dữ liệu chấm công trên local.</p>}</>;
-                  })()}
-                  {personalTab === 'leave' && <><h3 className="mb-3 text-base font-extrabold text-slate-800">Nghỉ phép cá nhân</h3><div className="mb-4 grid grid-cols-3 gap-3">{[['Tổng đơn', personalLeaves.length], ['Đã duyệt', leaveApproved], ['Đang chờ', Math.max(0, personalLeaves.length - leaveApproved)]].map(([label, value]) => <div key={String(label)} className="rounded-md border border-slate-200 bg-slate-50 p-3"><div className="text-[10px] font-bold uppercase text-slate-400">{label}</div><div className="mt-1 text-xl font-extrabold text-primary">{value}</div></div>)}</div>{personalLeaves.map((item: any, index) => <div key={item.id || index} className="border-b border-slate-100 py-3 text-xs"><b>{item.leaveType || item.type || 'Nghỉ phép'}</b><span className="ml-3 text-slate-500">{item.startDate || item.start_date || '-'} → {item.endDate || item.end_date || '-'}</span><span className="ml-3 text-primary">{item.status || 'Chờ duyệt'}</span></div>)}{!personalLeaves.length && <p className="text-xs text-slate-400">Chưa có đơn nghỉ phép cá nhân trên local.</p>}</>}
-                  {personalTab === 'contract' && <><h3 className="mb-3 text-base font-extrabold text-slate-800">Hợp đồng với công ty</h3><div className="grid grid-cols-2 gap-3 text-xs"><div className="rounded-md bg-slate-50 p-3">Loại hợp đồng: Chưa cập nhật</div><div className="rounded-md bg-slate-50 p-3">Số hợp đồng: Chưa cập nhật</div><div className="rounded-md bg-slate-50 p-3">Ngày ký: Chưa cập nhật</div><div className="rounded-md bg-slate-50 p-3">Ngày kết thúc: Chưa cập nhật</div></div><p className="mt-3 text-xs text-slate-400">Local hiện chưa có bảng dữ liệu hợp đồng.</p></>}
-                  {personalTab === 'projects' && <><h3 className="mb-3 text-base font-extrabold text-slate-800">Dự án đang tham gia</h3><div className="mb-4 grid grid-cols-3 gap-3">{[['Tổng dự án', personalProjects.length], ['Tổng công việc', personalTasks.length], ['Hoàn thành', tasksDone]].map(([label, value]) => <div key={String(label)} className="rounded-md border border-slate-200 bg-slate-50 p-3"><div className="text-[10px] font-bold uppercase text-slate-400">{label}</div><div className="mt-1 text-xl font-extrabold text-primary">{value}</div></div>)}</div>{personalProjects.map((project: any) => <div key={project.id} className="border-b border-slate-100 py-3 text-xs"><b>{project.name}</b><span className="ml-3 text-slate-500">{project.code || project.id}</span></div>)}{!personalProjects.length && <p className="text-xs text-slate-400">Chưa có dự án được gán.</p>}</>}
-                  {personalTab === 'payroll' && <><h3 className="mb-3 text-base font-extrabold text-slate-800">Bảng lương cá nhân</h3><div className="mb-4 grid grid-cols-2 gap-3"><div className="rounded-md border border-slate-200 bg-slate-50 p-3"><div className="text-[10px] font-bold uppercase text-slate-400">Số kỳ lương</div><div className="mt-1 text-xl font-extrabold text-primary">{personalPayroll.length}</div></div><div className="rounded-md border border-slate-200 bg-slate-50 p-3"><div className="text-[10px] font-bold uppercase text-slate-400">Trạng thái</div><div className="mt-1 text-sm font-extrabold text-primary">{personalPayroll.length ? 'Có dữ liệu' : 'Chưa cập nhật'}</div></div></div>{personalPayroll.map((item: any, index) => <div key={item.id || index} className="grid grid-cols-3 gap-3 border-b border-slate-100 py-3 text-xs"><span>Tháng {item.month || '-'}/{item.year || '-'}</span><span>Thực lĩnh: {item.netSalary || item.net_salary || item.takeHomePay || '-'}</span><span>{item.status || item.signatureStatus || 'Chưa xác nhận'}</span></div>)}{!personalPayroll.length && <p className="text-xs text-slate-400">Chưa có bảng lương cá nhân trên local.</p>}</>}
-                  {personalTab === 'journal' && <><h3 className="mb-3 text-base font-extrabold text-slate-800">Nhật ký cá nhân</h3><p className="text-xs text-slate-500">Các thao tác và dữ liệu cá nhân liên quan đến chấm công, nghỉ phép, công việc và bảng lương sẽ hiển thị tại đây.</p></>}
-                </div>}
+                {personalTab === 'attendance' && (
+                  <PersonalAttendanceSubTab
+                    logs={personalAttendance}
+                    loading={personalDataLoading}
+                    error={personalDataError}
+                    onRetry={loadPersonalData}
+                  />
+                )}
+
+                {personalTab === 'leave' && (
+                  <PersonalLeaveSubTab
+                    leaves={personalLeaves}
+                    currentEngineer={currentEngineer}
+                    loading={personalDataLoading}
+                    error={personalDataError}
+                    onRetry={loadPersonalData}
+                  />
+                )}
+
+                {personalTab === 'contract' && (
+                  <div className="bg-white border border-slate-200 p-6 text-center text-xs text-slate-500">
+                    Chưa có hợp đồng được ghi nhận (Hệ thống chưa có bảng dữ liệu hợp đồng lao động).
+                  </div>
+                )}
+
+                {personalTab === 'projects' && (
+                  <PersonalProjectsSubTab
+                    projects={personalProjects}
+                    tasks={personalTasks}
+                    user={user}
+                  />
+                )}
+
+                {personalTab === 'payroll' && (
+                  <PersonalPayrollSubTab
+                    payrolls={personalPayroll}
+                    loading={personalDataLoading}
+                    error={personalDataError}
+                    onRetry={loadPersonalData}
+                  />
+                )}
+
+                {personalTab === 'journal' && (
+                  <PersonalJournalSubTab logs={activityLogs} user={user} />
+                )}
               </div>
             )}
 
