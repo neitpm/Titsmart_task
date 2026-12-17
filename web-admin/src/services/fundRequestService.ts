@@ -1,0 +1,454 @@
+import { supabase } from '../lib/supabase';
+import { isHighestLevelPerson } from '../utils/taskPermission';
+import { hasPermission } from './authStore';
+
+export type FundRequestStatus =
+  | 'DRAFT'
+  | 'PENDING_CHECK'
+  | 'CHECKED_WAITING_APPROVAL'
+  | 'APPROVED_WAITING_ACCOUNTING'
+  | 'ACCOUNTING_PROCESSING'
+  | 'TRANSFERRED_WAITING_CONFIRMATION'
+  | 'COMPLETED'
+  | 'REJECTED'
+  | 'NEED_MORE_INFO';
+
+export interface FundRequestAuditLog {
+  id?: string;
+  action: string;
+  actorId?: string;
+  actorName: string;
+  actorRole?: string;
+  prevStatus?: string;
+  nextStatus?: string;
+  timestamp: string;
+  note?: string;
+  amountSnapshot?: number;
+  attachmentUrl?: string;
+  signatureUrl?: string;
+}
+
+export interface FundRequest {
+  id: string;
+  code: string;
+  requestCode?: string;
+  companyId?: string;
+  projectCode: string;
+  projectName?: string;
+  type: string;
+  amount: number;
+  purpose: string;
+  reason?: string;
+  neededDate?: string;
+  creatorId?: string;
+  requesterId?: string;
+  creatorName: string;
+  requesterName?: string;
+  creatorTitle?: string;
+  creatorSignature?: string;
+  checkerId?: string;
+  checkerName?: string;
+  checkerTitle?: string;
+  checkerSignature?: string;
+  reviewerId?: string;
+  approverId?: string;
+  reviewerName?: string;
+  approverName?: string;
+  reviewerTitle?: string;
+  reviewerSignature?: string;
+  accountantId?: string;
+  accountantName?: string;
+  accountantSignature?: string;
+  receiverSignature?: string;
+  transferAmount?: number;
+  transferDate?: string;
+  transactionCode?: string;
+  transferDocUrl?: string;
+  transferNote?: string;
+  receivedAmount?: number;
+  note?: string;
+  status: FundRequestStatus;
+  previousStatusBeforeInfo?: string;
+  version: number;
+  updatedBy?: string;
+  createdAt: string;
+  updatedAt?: string;
+  history: FundRequestAuditLog[];
+}
+
+export const FUND_REQUEST_UPDATED_EVENT = 'fund-request-updated';
+
+export interface FundRequestUpdatedDetail {
+  requestId: string;
+  projectCode?: string;
+  status?: FundRequestStatus | string;
+  version?: number;
+  updatedAt: string;
+}
+
+export const emitFundRequestUpdated = (
+  detail: Omit<FundRequestUpdatedDetail, 'updatedAt'> & { updatedAt?: string }
+) => {
+  const payload: FundRequestUpdatedDetail = {
+    ...detail,
+    updatedAt: detail.updatedAt || new Date().toISOString(),
+  };
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(FUND_REQUEST_UPDATED_EVENT, { detail: payload }));
+  }
+  try {
+    supabase.channel('fund-request-rt-global').send({
+      type: 'broadcast',
+      event: FUND_REQUEST_UPDATED_EVENT,
+      payload,
+    });
+  } catch {}
+};
+
+export const subscribeFundRequestUpdated = (
+  handler: (detail: FundRequestUpdatedDetail) => void
+): (() => void) => {
+  const onDomEvent = (ev: Event) => {
+    const custom = ev as CustomEvent<FundRequestUpdatedDetail>;
+    if (custom.detail?.requestId) handler(custom.detail);
+  };
+  if (typeof window !== 'undefined') {
+    window.addEventListener(FUND_REQUEST_UPDATED_EVENT, onDomEvent);
+  }
+  const channel = supabase
+    .channel(`fr-sync-${Math.random().toString(36).slice(2, 8)}`)
+    .on('broadcast', { event: FUND_REQUEST_UPDATED_EVENT }, (msg: any) => {
+      if (msg?.payload?.requestId) handler(msg.payload as FundRequestUpdatedDetail);
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'fund_requests' }, (payload: any) => {
+      const row = payload.new || payload.old;
+      if (row?.id) {
+        handler({
+          requestId: row.id,
+          projectCode: row.project_code,
+          status: row.status,
+          version: row.version,
+          updatedAt: row.updated_at || new Date().toISOString(),
+        });
+      }
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'fund_request_history' }, (payload: any) => {
+      const row = payload.new || payload.old;
+      if (row?.fund_request_id) {
+        handler({
+          requestId: row.fund_request_id,
+          updatedAt: row.created_at || new Date().toISOString(),
+        });
+      }
+    })
+    .subscribe();
+
+  return () => {
+    if (typeof window !== 'undefined') {
+      window.removeEventListener(FUND_REQUEST_UPDATED_EVENT, onDomEvent);
+    }
+    supabase.removeChannel(channel);
+  };
+};
+
+export const FUND_STATUS_META: Record<
+  FundRequestStatus,
+  { label: string; badge: string; isTerminal?: boolean }
+> = {
+  DRAFT: { label: 'Nháp', badge: 'bg-slate-100 text-slate-700 border-slate-300' },
+  PENDING_CHECK: { label: 'Chờ kiểm tra', badge: 'bg-amber-50 text-amber-700 border-amber-200' },
+  CHECKED_WAITING_APPROVAL: { label: 'Chờ duyệt', badge: 'bg-blue-50 text-blue-700 border-blue-200' },
+  APPROVED_WAITING_ACCOUNTING: { label: 'Chờ chuyển khoản', badge: 'bg-violet-50 text-violet-700 border-violet-200' },
+  ACCOUNTING_PROCESSING: { label: 'Đang xử lý chuyển tiền', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+  TRANSFERRED_WAITING_CONFIRMATION: { label: 'Chờ xác nhận nhận tiền', badge: 'bg-cyan-50 text-cyan-700 border-cyan-200' },
+  COMPLETED: { label: 'Hoàn tất', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200', isTerminal: true },
+  REJECTED: { label: 'Từ chối', badge: 'bg-rose-50 text-rose-700 border-rose-200', isTerminal: true },
+  NEED_MORE_INFO: { label: 'Cần bổ sung thông tin', badge: 'bg-orange-50 text-orange-700 border-orange-200' },
+};
+
+export const getFundStatusMeta = (status?: string) => {
+  const key = String(status || 'PENDING_CHECK') as FundRequestStatus;
+  return (
+    FUND_STATUS_META[key] || {
+      label: status || 'Chờ kiểm tra',
+      badge: 'bg-slate-100 text-slate-700 border-slate-200',
+    }
+  );
+};
+
+export const isFundTerminal = (status?: string): boolean => {
+  const key = String(status || '') as FundRequestStatus;
+  return Boolean(FUND_STATUS_META[key]?.isTerminal);
+};
+
+const isSelfCreator = (fr: FundRequest, user: any): boolean => {
+  if (!user || !fr) return false;
+  const uid = String(user.id || '');
+  if (uid && (String(fr.creatorId || '') === uid || String(fr.requesterId || '') === uid)) return true;
+  const uName = String(user.name || '').trim().toLowerCase();
+  const cName = String(fr.creatorName || fr.requesterName || '').trim().toLowerCase();
+  return Boolean(uName && cName && uName === cName);
+};
+
+export const canCheckFund = (fr: FundRequest, user: any): boolean => {
+  if (!user || !fr) return false;
+  if (fr.status !== 'PENDING_CHECK') return false;
+  if (isSelfCreator(fr, user)) return false;
+  if (isHighestLevelPerson(user)) return true;
+  return Boolean(fr.checkerId && String(fr.checkerId) === String(user.id));
+};
+
+export const canApproveFund = (fr: FundRequest, user: any): boolean => {
+  if (!user || !fr) return false;
+  if (fr.status !== 'CHECKED_WAITING_APPROVAL') return false;
+  if (isSelfCreator(fr, user)) return false;
+  if (isHighestLevelPerson(user)) return true;
+  const revId = fr.reviewerId || fr.approverId;
+  if (revId && String(revId) === String(user.id)) return true;
+  return !revId && hasPermission(user, 'APPROVE_FUND_REQUEST');
+};
+
+export const canAcceptTransferFund = (fr: FundRequest, user: any): boolean => {
+  if (!user || !fr) return false;
+  if (fr.status !== 'APPROVED_WAITING_ACCOUNTING') return false;
+  if (isHighestLevelPerson(user)) return true;
+  if (fr.accountantId && String(fr.accountantId) === String(user.id)) return true;
+  return !fr.accountantId && hasPermission(user, 'PROCESS_FUND_TRANSFER');
+};
+
+export const canConfirmTransferFund = (fr: FundRequest, user: any): boolean => {
+  if (!user || !fr) return false;
+  if (!['APPROVED_WAITING_ACCOUNTING', 'ACCOUNTING_PROCESSING'].includes(fr.status)) return false;
+  if (isHighestLevelPerson(user)) return true;
+  if (fr.accountantId && String(fr.accountantId) === String(user.id)) return true;
+  return !fr.accountantId && hasPermission(user, 'PROCESS_FUND_TRANSFER');
+};
+
+export const canConfirmReceiptFund = (fr: FundRequest, user: any): boolean => {
+  if (!user || !fr) return false;
+  if (fr.status !== 'TRANSFERRED_WAITING_CONFIRMATION') return false;
+  if (isHighestLevelPerson(user)) return true;
+  return isSelfCreator(fr, user);
+};
+
+export const canRejectOrNeedInfoFund = (fr: FundRequest, user: any): boolean => {
+  if (!user || !fr) return false;
+  if (isFundTerminal(fr.status)) return false;
+  if (isHighestLevelPerson(user)) return true;
+  return canCheckFund(fr, user) || canApproveFund(fr, user) || canConfirmTransferFund(fr, user);
+};
+
+export const getFundActionQueueType = (
+  fr: FundRequest,
+  user: any
+): 'check' | 'approve' | 'reconcile' | 'receive' | null => {
+  if (canCheckFund(fr, user)) return 'check';
+  if (canApproveFund(fr, user)) return 'approve';
+  if (canConfirmTransferFund(fr, user)) return 'reconcile';
+  if (canConfirmReceiptFund(fr, user)) return 'receive';
+  return null;
+};
+
+export const isFundRelatedToUser = (fr: FundRequest, user: any): boolean => {
+  if (!user || !fr) return false;
+  if (isHighestLevelPerson(user)) return true;
+  if (getFundActionQueueType(fr, user) !== null) return true;
+  const uid = String(user.id || '');
+  return (
+    isSelfCreator(fr, user) ||
+    String(fr.checkerId || '') === uid ||
+    String(fr.reviewerId || fr.approverId || '') === uid ||
+    String(fr.accountantId || '') === uid ||
+    hasPermission(user, 'CHECK_FUND_REQUEST') ||
+    hasPermission(user, 'APPROVE_FUND_REQUEST') ||
+    hasPermission(user, 'PROCESS_FUND_TRANSFER')
+  );
+};
+
+export const mergeFundRequestIfNewer = (
+  list: FundRequest[],
+  incoming: FundRequest | null | undefined
+): FundRequest[] => {
+  if (!incoming?.id) return list;
+  const idx = list.findIndex((r) => r.id === incoming.id);
+  if (idx === -1) return [incoming, ...list];
+  const existing = list[idx];
+  const incVer = Number(incoming.version ?? 0);
+  const curVer = Number(existing.version ?? 0);
+  if (incVer > 0 && curVer > 0 && incVer < curVer) {
+    return list;
+  }
+  const next = [...list];
+  next[idx] = incoming;
+  return next;
+};
+
+export const mapDbRowToFundRequest = (row: any): FundRequest => {
+  const history: FundRequestAuditLog[] = Array.isArray(row.fund_request_history)
+    ? row.fund_request_history
+        .map((h: any) => ({
+          id: h.id,
+          action: h.action,
+          actorId: h.actor_id,
+          actorName: h.actor_name,
+          actorRole: h.actor_role,
+          prevStatus: h.prev_status,
+          nextStatus: h.next_status,
+          timestamp: h.created_at,
+          note: h.reason,
+          amountSnapshot: h.amount_snapshot ? Number(h.amount_snapshot) : undefined,
+          attachmentUrl: h.attachment_url,
+          signatureUrl: h.signature_url,
+        }))
+        .sort((a: any, b: any) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime())
+    : Array.isArray(row.history)
+    ? row.history
+    : [];
+
+  return {
+    id: row.id,
+    code: row.code || row.requestCode || '',
+    requestCode: row.code || row.requestCode || '',
+    companyId: row.company_id || row.companyId,
+    projectCode: row.project_code || row.projectCode || '',
+    projectName: row.project_name || row.projectName || '',
+    type: row.type || 'Tạm ứng',
+    amount: Number(row.amount || 0),
+    purpose: row.purpose || row.reason || '',
+    reason: row.purpose || row.reason || '',
+    neededDate: row.needed_date || row.neededDate || '',
+    creatorId: row.creator_id || row.creatorId || '',
+    requesterId: row.creator_id || row.requesterId || '',
+    creatorName: row.creator_name || row.creatorName || '',
+    requesterName: row.creator_name || row.requesterName || '',
+    creatorTitle: row.creator_title || row.creatorTitle || '',
+    creatorSignature: row.creator_signature || row.creatorSignature,
+    checkerId: row.checker_id || row.checkerId || '',
+    checkerName: row.checker_name || row.checkerName || '',
+    checkerTitle: row.checker_title || row.checkerTitle || '',
+    checkerSignature: row.checker_signature || row.checkerSignature,
+    reviewerId: row.reviewer_id || row.reviewerId || '',
+    approverId: row.reviewer_id || row.approverId || '',
+    reviewerName: row.reviewer_name || row.reviewerName || '',
+    approverName: row.reviewer_name || row.approverName || '',
+    reviewerTitle: row.reviewer_title || row.reviewerTitle || '',
+    reviewerSignature: row.reviewer_signature || row.reviewerSignature,
+    accountantId: row.accountant_id || row.accountantId || '',
+    accountantName: row.accountant_name || row.accountantName || '',
+    accountantSignature: row.accountant_signature || row.accountantSignature,
+    receiverSignature: row.receiver_signature || row.receiverSignature,
+    transferAmount: row.transfer_amount !== null && row.transfer_amount !== undefined ? Number(row.transfer_amount) : row.transferAmount,
+    transferDate: row.transfer_date || row.transferDate,
+    transactionCode: row.transaction_code || row.transactionCode,
+    transferDocUrl: row.transfer_doc_url || row.transferDocUrl,
+    transferNote: row.transfer_note || row.transferNote,
+    receivedAmount: row.received_amount !== null && row.received_amount !== undefined ? Number(row.received_amount) : row.receivedAmount,
+    note: row.note || '',
+    status: (row.status || 'PENDING_CHECK') as FundRequestStatus,
+    previousStatusBeforeInfo: row.previous_status_before_info || row.previousStatusBeforeInfo,
+    version: Number(row.version ?? 1),
+    updatedBy: row.updated_by || row.updatedBy,
+    createdAt: row.created_at || row.createdAt || new Date().toISOString(),
+    updatedAt: row.updated_at || row.updatedAt,
+    history,
+  };
+};
+
+export const createFundRequestRpc = async (input: {
+  projectCode: string;
+  projectName?: string;
+  amount: number;
+  type?: string;
+  purpose: string;
+  neededDate: string;
+  checkerId?: string;
+  checkerName?: string;
+  checkerTitle?: string;
+  reviewerId?: string;
+  reviewerName?: string;
+  reviewerTitle?: string;
+  accountantId?: string;
+  accountantName?: string;
+  note?: string;
+  creatorSignature?: string;
+  isDraft?: boolean;
+}): Promise<FundRequest> => {
+  const { data, error } = await supabase.rpc('create_fund_request', {
+    p_project_code: input.projectCode,
+    p_project_name: input.projectName || input.projectCode,
+    p_amount: Number(input.amount || 0),
+    p_type: input.type || 'Tạm ứng',
+    p_purpose: input.purpose,
+    p_needed_date: input.neededDate || null,
+    p_checker_id: input.checkerId || null,
+    p_checker_name: input.checkerName || null,
+    p_checker_title: input.checkerTitle || null,
+    p_reviewer_id: input.reviewerId || null,
+    p_reviewer_name: input.reviewerName || null,
+    p_reviewer_title: input.reviewerTitle || null,
+    p_accountant_id: input.accountantId || null,
+    p_accountant_name: input.accountantName || null,
+    p_note: input.note || null,
+    p_creator_signature: input.creatorSignature || null,
+    p_is_draft: Boolean(input.isDraft),
+  });
+  if (error) {
+    throw new Error(error.message || 'Lỗi tạo yêu cầu cấp quỹ trên máy chủ');
+  }
+  const mapped = mapDbRowToFundRequest(data);
+  emitFundRequestUpdated({
+    requestId: mapped.id,
+    projectCode: mapped.projectCode,
+    status: mapped.status,
+    version: mapped.version,
+    updatedAt: mapped.updatedAt,
+  });
+  return mapped;
+};
+
+export const reviewFundRequestRpc = async (params: {
+  requestId: string;
+  targetStatus: FundRequestStatus;
+  expectedVersion?: number;
+  accountantId?: string;
+  accountantName?: string;
+  transferAmount?: number | null;
+  transferDate?: string | null;
+  transactionCode?: string | null;
+  transferDocUrl?: string | null;
+  transferNote?: string | null;
+  receivedAmount?: number | null;
+  signature?: string | null;
+  note?: string | null;
+}): Promise<FundRequest> => {
+  const { data, error } = await supabase.rpc('review_fund_request', {
+    p_request_id: params.requestId,
+    p_target_status: params.targetStatus,
+    p_expected_version: params.expectedVersion ?? null,
+    p_accountant_id: params.accountantId || null,
+    p_accountant_name: params.accountantName || null,
+    p_transfer_amount: params.transferAmount ?? null,
+    p_transfer_date: params.transferDate || null,
+    p_transaction_code: params.transactionCode || null,
+    p_transfer_doc_url: params.transferDocUrl || null,
+    p_transfer_note: params.transferNote || null,
+    p_received_amount: params.receivedAmount ?? null,
+    p_signature: params.signature || null,
+    p_note: params.note || null,
+  });
+  if (error) {
+    throw new Error(error.message || 'Lỗi cập nhật trạng thái yêu cầu cấp quỹ');
+  }
+  if (!data) {
+    throw new Error('RPC review_fund_request không trả về dữ liệu phiếu');
+  }
+  const mapped = mapDbRowToFundRequest(data);
+  emitFundRequestUpdated({
+    requestId: mapped.id,
+    projectCode: mapped.projectCode,
+    status: mapped.status,
+    version: mapped.version,
+    updatedAt: mapped.updatedAt,
+  });
+  return mapped;
+};

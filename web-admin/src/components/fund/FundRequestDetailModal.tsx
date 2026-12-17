@@ -1,0 +1,547 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Modal } from '../common/Modal';
+import { uploadAttachment } from '../../utils/fileUploadHelper';
+import { numberToVietnameseWords } from '../../utils/currencyToWords';
+import {
+  FundRequest,
+  FundRequestStatus,
+  canAcceptTransferFund,
+  canApproveFund,
+  canCheckFund,
+  canConfirmReceiptFund,
+  canConfirmTransferFund,
+  canRejectOrNeedInfoFund,
+  getFundStatusMeta,
+  reviewFundRequestRpc,
+} from '../../services/fundRequestService';
+import { api } from '../../services/apiSupabase';
+
+interface FundRequestDetailModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  request: FundRequest | null;
+  currentUser: any;
+  accountantOptions?: { id: string; name: string; title?: string }[];
+  onUpdated?: (updated: FundRequest) => void;
+  onOpenProject?: (projectCode: string) => void;
+}
+
+const TIMELINE_STEPS: { key: FundRequestStatus; label: string }[] = [
+  { key: 'PENDING_CHECK', label: '1. Kiểm tra' },
+  { key: 'CHECKED_WAITING_APPROVAL', label: '2. Phê duyệt' },
+  { key: 'APPROVED_WAITING_ACCOUNTING', label: '3. Chờ kế toán' },
+  { key: 'ACCOUNTING_PROCESSING', label: '4. Đang xử lý' },
+  { key: 'TRANSFERRED_WAITING_CONFIRMATION', label: '5. Đã chuyển tiền' },
+  { key: 'COMPLETED', label: '6. Hoàn tất' },
+];
+
+const STEP_ORDER = TIMELINE_STEPS.map((s) => s.key);
+
+export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
+  isOpen,
+  onClose,
+  request,
+  currentUser,
+  accountantOptions = [],
+  onUpdated,
+  onOpenProject,
+}) => {
+  const [req, setReq] = useState<FundRequest | null>(request);
+  const [submitting, setSubmitting] = useState(false);
+  const [uploadingUnc, setUploadingUnc] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const [note, setNote] = useState('');
+  const [accountantId, setAccountantId] = useState('');
+  const [transferAmount, setTransferAmount] = useState('');
+  const [transferDate, setTransferDate] = useState('');
+  const [transactionCode, setTransactionCode] = useState('');
+  const [transferDocUrl, setTransferDocUrl] = useState('');
+  const [receivedAmount, setReceivedAmount] = useState('');
+
+  const sigCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const sigDrawingRef = useRef(false);
+  const [hasSig, setHasSig] = useState(false);
+
+  useEffect(() => {
+    if (!request) {
+      setReq(null);
+      return;
+    }
+    setReq(request);
+    setErrorMsg(null);
+    setNote('');
+    setAccountantId(request.accountantId || '');
+    const amt = Number(request.transferAmount || request.amount || 0);
+    setTransferAmount(amt > 0 ? amt.toLocaleString('vi-VN') : '');
+    setTransferDate(request.transferDate || new Date().toISOString().split('T')[0]);
+    setTransactionCode(request.transactionCode || '');
+    setTransferDocUrl(request.transferDocUrl || '');
+    setReceivedAmount(amt > 0 ? amt.toLocaleString('vi-VN') : '');
+    setHasSig(false);
+    if (sigCanvasRef.current) {
+      const ctx = sigCanvasRef.current.getContext('2d');
+      ctx?.clearRect(0, 0, sigCanvasRef.current.width, sigCanvasRef.current.height);
+    }
+  }, [request, isOpen]);
+
+  if (!isOpen || !req) return null;
+
+  const statusMeta = getFundStatusMeta(req.status);
+  const curStepIdx = STEP_ORDER.indexOf(req.status);
+
+  const canCheck = canCheckFund(req, currentUser);
+  const canApprove = canApproveFund(req, currentUser);
+  const canAccept = canAcceptTransferFund(req, currentUser);
+  const canTransfer = canConfirmTransferFund(req, currentUser);
+  const canConfirmReceipt = canConfirmReceiptFund(req, currentUser);
+  const canReject = canRejectOrNeedInfoFund(req, currentUser);
+  const hasAnyAction = canCheck || canApprove || canAccept || canTransfer || canConfirmReceipt || canReject;
+
+  const getSignatureDataUrl = (): string | null => {
+    if (!hasSig || !sigCanvasRef.current) return null;
+    return sigCanvasRef.current.toDataURL('image/png');
+  };
+
+  const runTransition = async (
+    targetStatus: FundRequestStatus,
+    extra?: {
+      noteOverride?: string;
+      includeTransfer?: boolean;
+      includeReceipt?: boolean;
+    }
+  ) => {
+    setSubmitting(true);
+    setErrorMsg(null);
+    try {
+      const accObj = accountantOptions.find((a) => a.id === accountantId);
+      const parsedTransfer = Number(String(transferAmount).replace(/\D/g, '')) || null;
+      const parsedReceived = Number(String(receivedAmount).replace(/\D/g, '')) || null;
+
+      const updated = await reviewFundRequestRpc({
+        requestId: req.id,
+        targetStatus,
+        expectedVersion: req.version,
+        accountantId: targetStatus === 'APPROVED_WAITING_ACCOUNTING' ? accountantId || req.accountantId : undefined,
+        accountantName: targetStatus === 'APPROVED_WAITING_ACCOUNTING' ? accObj?.name || req.accountantName : undefined,
+        transferAmount: extra?.includeTransfer ? parsedTransfer : undefined,
+        transferDate: extra?.includeTransfer ? transferDate || null : undefined,
+        transactionCode: extra?.includeTransfer ? transactionCode || null : undefined,
+        transferDocUrl: extra?.includeTransfer ? transferDocUrl || null : undefined,
+        transferNote: extra?.includeTransfer ? note || null : undefined,
+        receivedAmount: extra?.includeReceipt ? parsedReceived : undefined,
+        signature: getSignatureDataUrl(),
+        note: extra?.noteOverride ?? (note.trim() || undefined),
+      });
+      setReq(updated);
+      setHasSig(false);
+      onUpdated?.(updated);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Lỗi cập nhật trạng thái phiếu cấp quỹ');
+      const fresh = await api.fundRequests.getById(req.id).catch(() => null);
+      if (fresh) setReq(fresh);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleUncUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingUnc(true);
+    setErrorMsg(null);
+    try {
+      const res = await uploadAttachment(file, 'fund_unc');
+      if (res?.url) setTransferDocUrl(res.url);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Lỗi tải lên chứng từ UNC');
+    } finally {
+      setUploadingUnc(false);
+    }
+  };
+
+  const handleCanvasStart = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
+    const canvas = sigCanvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const rect = canvas.getBoundingClientRect();
+    const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
+    const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY;
+    ctx.beginPath();
+    ctx.moveTo(clientX - rect.left, clientY - rect.top);
+    sigDrawingRef.current = true;
+    setHasSig(true);
+  };
+
+  const handleCanvasMove = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
+    if (!sigDrawingRef.current || !sigCanvasRef.current) return;
+    const ctx = sigCanvasRef.current.getContext('2d');
+    if (!ctx) return;
+    const rect = sigCanvasRef.current.getBoundingClientRect();
+    const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
+    const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY;
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#002060';
+    ctx.lineTo(clientX - rect.left, clientY - rect.top);
+    ctx.stroke();
+  };
+
+  const handleCanvasEnd = () => {
+    sigDrawingRef.current = false;
+  };
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      noPadding
+      title={`Phiếu Yêu cầu Cấp quỹ [${req.code}]`}
+      size="xl"
+      icon="account_balance_wallet"
+      zIndexClass="z-[10000]"
+    >
+      <div className="p-4 space-y-3 text-xs">
+        {/* Timeline trạng thái chuẩn */}
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-white border border-slate-200 rounded text-[11px]">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {TIMELINE_STEPS.map((step, idx) => {
+              const active = req.status === step.key;
+              const passed = curStepIdx > idx;
+              return (
+                <React.Fragment key={step.key}>
+                  <span
+                    className={`px-2 py-0.5 rounded border font-semibold ${
+                      active
+                        ? 'bg-[#002060] text-white border-[#002060]'
+                        : passed
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : 'bg-slate-50 text-slate-400 border-slate-200'
+                    }`}
+                  >
+                    {step.label}
+                  </span>
+                  {idx < TIMELINE_STEPS.length - 1 && <span className="text-slate-300">→</span>}
+                </React.Fragment>
+              );
+            })}
+          </div>
+          <div className="flex items-center gap-2">
+            <span className={`px-2 py-0.5 rounded border font-bold ${statusMeta.badge}`}>{statusMeta.label}</span>
+            {onOpenProject && req.projectCode && (
+              <button
+                type="button"
+                onClick={() => onOpenProject(req.projectCode)}
+                className="px-2 py-0.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-[#002060] font-semibold cursor-pointer"
+              >
+                Mở dự án
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Thông tin chính */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 bg-slate-50 border border-slate-200 rounded">
+          <div>
+            <div className="text-[10px] font-bold uppercase text-slate-400">Dự án</div>
+            <div className="font-bold text-slate-800 mt-0.5">{req.projectName || req.projectCode}</div>
+          </div>
+          <div>
+            <div className="text-[10px] font-bold uppercase text-slate-400">Người đề nghị</div>
+            <div className="font-semibold text-slate-800 mt-0.5">{req.creatorName}</div>
+          </div>
+          <div>
+            <div className="text-[10px] font-bold uppercase text-slate-400">Loại / Hạn cần</div>
+            <div className="font-semibold text-slate-800 mt-0.5">
+              {req.type} • {req.neededDate ? new Date(req.neededDate).toLocaleDateString('vi-VN') : '-'}
+            </div>
+          </div>
+          <div>
+            <div className="text-[10px] font-bold uppercase text-slate-400">Số tiền đề nghị</div>
+            <div className="font-extrabold text-[#002060] mt-0.5 font-mono">
+              {Number(req.amount || 0).toLocaleString('vi-VN')} đ
+            </div>
+            <div className="text-[10px] text-slate-500 italic">{numberToVietnameseWords(Number(req.amount || 0))}</div>
+          </div>
+        </div>
+
+        <div className="px-3 py-2 bg-white border border-slate-200 rounded space-y-1">
+          <div className="text-[11px] font-bold text-slate-600">Nội dung / Mục đích chi:</div>
+          <div className="text-slate-800">{req.purpose || '-'}</div>
+          <div className="text-[11px] text-slate-500 pt-1 flex flex-wrap gap-4">
+            <span>Kiểm tra: <b>{req.checkerName || '-'}</b></span>
+            <span>Phê duyệt: <b>{req.reviewerName || '-'}</b></span>
+            <span>Kế toán: <b>{req.accountantName || '-'}</b></span>
+            {req.transferAmount ? <span>Thực chuyển: <b className="text-emerald-700">{Number(req.transferAmount).toLocaleString('vi-VN')} đ</b></span> : null}
+            {req.transferDocUrl && (
+              <a href={req.transferDocUrl} target="_blank" rel="noreferrer" className="text-[#002060] underline font-semibold">
+                Xem chứng từ UNC
+              </a>
+            )}
+          </div>
+        </div>
+
+        {/* Khu thao tác theo bước & quyền */}
+        {hasAnyAction && (
+          <div className="p-3 bg-white border border-slate-200 rounded space-y-2.5">
+            {canApprove && accountantOptions.length > 0 && (
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Phân công Kế toán / Thủ quỹ xử lý</label>
+                <select
+                  value={accountantId}
+                  onChange={(e) => setAccountantId(e.target.value)}
+                  className="h-8 w-full sm:w-72 px-2.5 border border-slate-300 rounded text-xs font-semibold"
+                >
+                  <option value="">-- Giữ kế toán mặc định / Chọn --</option>
+                  {accountantOptions.map((a) => (
+                    <option key={a.id} value={a.id}>{a.name} {a.title ? `(${a.title})` : ''}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {canTransfer && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">Số tiền thực chuyển (đ)</label>
+                  <input
+                    type="text"
+                    value={transferAmount}
+                    onChange={(e) => {
+                      const d = e.target.value.replace(/\D/g, '');
+                      setTransferAmount(d ? Number(d).toLocaleString('vi-VN') : '');
+                    }}
+                    className="h-8 w-full px-2.5 border border-slate-300 rounded text-xs font-mono font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">Ngày chuyển</label>
+                  <input
+                    type="date"
+                    value={transferDate}
+                    onChange={(e) => setTransferDate(e.target.value)}
+                    className="h-8 w-full px-2.5 border border-slate-300 rounded text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">Chứng từ UNC / Mã GD</label>
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      value={transactionCode}
+                      onChange={(e) => setTransactionCode(e.target.value)}
+                      placeholder="Mã giao dịch..."
+                      className="h-8 flex-1 px-2 border border-slate-300 rounded text-xs"
+                    />
+                    <label className="h-8 px-2.5 border border-slate-300 rounded bg-slate-50 hover:bg-slate-100 flex items-center text-[11px] font-semibold cursor-pointer shrink-0">
+                      {uploadingUnc ? 'Đang tải...' : 'Tải UNC'}
+                      <input type="file" className="hidden" onChange={handleUncUpload} disabled={uploadingUnc} />
+                    </label>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {canConfirmReceipt && (
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Số tiền thực nhận (đ)</label>
+                <input
+                  type="text"
+                  value={receivedAmount}
+                  onChange={(e) => {
+                    const d = e.target.value.replace(/\D/g, '');
+                    setReceivedAmount(d ? Number(d).toLocaleString('vi-VN') : '');
+                  }}
+                  className="h-8 w-full sm:w-64 px-2.5 border border-slate-300 rounded text-xs font-mono font-bold"
+                />
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Ghi chú / Lý do xử lý</label>
+                <textarea
+                  rows={2}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder="Nhập ghi chú, lý do từ chối hoặc yêu cầu bổ sung..."
+                  className="w-full p-2 border border-slate-300 rounded text-xs"
+                />
+              </div>
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-[11px] font-bold text-slate-700">Chữ ký điện tử (nếu cần)</label>
+                  {hasSig && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setHasSig(false);
+                        const ctx = sigCanvasRef.current?.getContext('2d');
+                        if (ctx && sigCanvasRef.current) ctx.clearRect(0, 0, sigCanvasRef.current.width, sigCanvasRef.current.height);
+                      }}
+                      className="text-[11px] text-rose-600 font-semibold cursor-pointer"
+                    >
+                      Xóa chữ ký
+                    </button>
+                  )}
+                </div>
+                <canvas
+                  ref={sigCanvasRef}
+                  width={280}
+                  height={64}
+                  onMouseDown={handleCanvasStart}
+                  onMouseMove={handleCanvasMove}
+                  onMouseUp={handleCanvasEnd}
+                  onMouseLeave={handleCanvasEnd}
+                  onTouchStart={handleCanvasStart}
+                  onTouchMove={handleCanvasMove}
+                  onTouchEnd={handleCanvasEnd}
+                  className="w-full h-16 border border-slate-300 rounded bg-slate-50 cursor-crosshair touch-none"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Lịch sử audit bất biến */}
+        {Array.isArray(req.history) && req.history.length > 0 && (
+          <div className="space-y-1">
+            <div className="text-xs font-bold text-slate-700">Lịch sử audit bất biến ({req.history.length})</div>
+            <div className="border border-slate-200 rounded divide-y divide-slate-100 max-h-36 overflow-y-auto text-[11px]">
+              {req.history.map((h, idx) => (
+                <div key={h.id || idx} className="px-3 py-1.5 flex items-center justify-between gap-2">
+                  <div>
+                    <span className="font-bold text-slate-800">{h.actorName}</span>
+                    <span className="text-slate-600"> — {h.action}</span>
+                    {h.prevStatus && h.nextStatus && (
+                      <span className="text-[10px] font-mono text-slate-500 ml-1">
+                        [{getFundStatusMeta(h.prevStatus).label} → {getFundStatusMeta(h.nextStatus).label}]
+                      </span>
+                    )}
+                    {h.note && <span className="text-slate-500 italic"> ({h.note})</span>}
+                  </div>
+                  <span className="text-slate-400 font-mono whitespace-nowrap">
+                    {h.timestamp ? new Date(h.timestamp).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : ''}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {errorMsg && (
+          <div className="px-3 py-2 rounded border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700">
+            {errorMsg}
+          </div>
+        )}
+
+        {/* Thanh thao tác cố định */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-200">
+          <div className="flex flex-wrap items-center gap-2">
+            {canReject && (
+              <>
+                <button
+                  type="button"
+                  disabled={submitting || uploadingUnc}
+                  onClick={() => {
+                    if (!note.trim()) {
+                      setErrorMsg('Vui lòng nhập lý do từ chối.');
+                      return;
+                    }
+                    runTransition('REJECTED');
+                  }}
+                  className="px-3 py-1.5 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer disabled:opacity-50"
+                >
+                  Từ chối
+                </button>
+                <button
+                  type="button"
+                  disabled={submitting || uploadingUnc}
+                  onClick={() => {
+                    if (!note.trim()) {
+                      setErrorMsg('Vui lòng nhập nội dung cần bổ sung.');
+                      return;
+                    }
+                    runTransition('NEED_MORE_INFO');
+                  }}
+                  className="px-3 py-1.5 rounded border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold cursor-pointer disabled:opacity-50"
+                >
+                  Yêu cầu bổ sung
+                </button>
+              </>
+            )}
+            {canCheck && (
+              <button
+                type="button"
+                disabled={submitting || uploadingUnc}
+                onClick={() => runTransition('CHECKED_WAITING_APPROVAL')}
+                className="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer disabled:opacity-50"
+              >
+                {submitting ? 'Đang xử lý...' : 'Xác nhận kiểm tra'}
+              </button>
+            )}
+            {canApprove && (
+              <button
+                type="button"
+                disabled={submitting || uploadingUnc}
+                onClick={() => runTransition('APPROVED_WAITING_ACCOUNTING')}
+                className="px-3 py-1.5 rounded bg-[#002060] hover:bg-blue-900 text-white font-bold cursor-pointer disabled:opacity-50"
+              >
+                {submitting ? 'Đang xử lý...' : 'Phê duyệt'}
+              </button>
+            )}
+            {canAccept && req.status === 'APPROVED_WAITING_ACCOUNTING' && (
+              <button
+                type="button"
+                disabled={submitting || uploadingUnc}
+                onClick={() => runTransition('ACCOUNTING_PROCESSING')}
+                className="px-3 py-1.5 rounded border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 font-bold cursor-pointer disabled:opacity-50"
+              >
+                Tiếp nhận chuyển tiền
+              </button>
+            )}
+            {canTransfer && (
+              <button
+                type="button"
+                disabled={submitting || uploadingUnc}
+                onClick={() => runTransition('TRANSFERRED_WAITING_CONFIRMATION', { includeTransfer: true })}
+                className="px-3 py-1.5 rounded bg-violet-600 hover:bg-violet-700 text-white font-bold cursor-pointer disabled:opacity-50"
+              >
+                {submitting ? 'Đang xử lý...' : 'Xác nhận chuyển tiền + UNC'}
+              </button>
+            )}
+            {canConfirmReceipt && (
+              <button
+                type="button"
+                disabled={submitting || uploadingUnc}
+                onClick={() => runTransition('COMPLETED', { includeReceipt: true })}
+                className="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer disabled:opacity-50"
+              >
+                {submitting ? 'Đang xử lý...' : 'Xác nhận đã nhận tiền'}
+              </button>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-1.5 rounded border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 cursor-pointer"
+          >
+            Đóng
+          </button>
+        </div>
+      </div>
+
+      {(submitting || uploadingUnc) && (
+        <div className="fixed inset-0 z-[10050] bg-slate-900/40 backdrop-blur-[1px] flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg border border-slate-200 shadow-lg px-5 py-4 flex items-center gap-3">
+            <span className="w-5 h-5 border-2 border-[#002060]/25 border-t-[#002060] rounded-full animate-spin shrink-0" />
+            <div className="text-xs font-bold text-slate-800">
+              {uploadingUnc ? 'Đang tải chứng từ UNC lên Cloud...' : 'Đang xử lý và đồng bộ phiếu cấp quỹ...'}
+            </div>
+          </div>
+        </div>
+      )}
+    </Modal>
+  );
+};

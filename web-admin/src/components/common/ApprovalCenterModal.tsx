@@ -4,6 +4,16 @@ import { Modal } from './Modal';
 import { pushToUsers } from '../../services/notificationDispatchService';
 import { CustomSelect } from './CustomSelect';
 import { PurchaseRequestListModal } from '../purchasing/PurchaseRequestListModal';
+import { FundRequestDetailModal } from '../fund/FundRequestDetailModal';
+import {
+  FundRequest,
+  getFundActionQueueType,
+  getFundStatusMeta,
+  isFundRelatedToUser,
+  isFundTerminal,
+  mergeFundRequestIfNewer,
+  subscribeFundRequestUpdated,
+} from '../../services/fundRequestService';
 import { StandardFilterToolbar } from './StandardFilterToolbar';
 import { api } from '../../services/apiSupabase';
 import { supabase } from '../../lib/supabase';
@@ -108,6 +118,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
   const [rejectModalItem, setRejectModalItem] = useState<ApprovalItem | null>(null);
   const [rejectReason, setRejectReason] = useState('');
   const [detailPurchaseReq, setDetailPurchaseReq] = useState<any | null>(null);
+  const [sharedFundReq, setSharedFundReq] = useState<FundRequest | null>(null);
   const [detailFundItem, setDetailFundItem] = useState<ApprovalItem | null>(null);
   const [fundApproveNote, setFundApproveNote] = useState('');
   const [fundActionType, setFundActionType] = useState<'APPROVE' | 'QUESTION' | 'REJECT'>('APPROVE');
@@ -240,19 +251,23 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
 
   useEffect(() => {
     if (isOpen && initialFundRequest) {
-      openFundRequestModal(initialFundRequest);
+      setSharedFundReq(initialFundRequest);
     }
   }, [isOpen, initialFundRequest]);
 
   useEffect(() => {
-    const handler = () => {
-      void loadAll();
-    };
-    window.addEventListener('titsmart-fund-requests-updated', handler);
-    window.addEventListener('titsmart_fund_requests_updated', handler);
+    const unsubFund = subscribeFundRequestUpdated(async (detail) => {
+      if (!detail.requestId) return;
+      try {
+        const fresh = await api.fundRequests.getById(detail.requestId);
+        if (fresh) {
+          setFundRequests((prev) => mergeFundRequestIfNewer(prev, fresh));
+          setSharedFundReq((cur) => (cur && cur.id === fresh.id && Number(fresh.version ?? 0) >= Number(cur.version ?? 0) ? fresh : cur));
+        }
+      } catch {}
+    });
     return () => {
-      window.removeEventListener('titsmart-fund-requests-updated', handler);
-      window.removeEventListener('titsmart_fund-requests-updated', handler);
+      unsubFund();
     };
   }, []);
 
@@ -325,13 +340,11 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
     loadAll();
     const channel = supabase
       .channel('approval-center-rt-global')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'fund_requests' }, () => loadAll())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'payment_requests' }, () => loadAll())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'leave_requests' }, () => loadAll())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'attendance_adjustments' }, () => loadAll())
       .on('broadcast', { event: 'approval-updated' }, () => {
         loadAll();
-        try { window.dispatchEvent(new CustomEvent('titsmart-fund-requests-updated')); } catch {}
       })
       .subscribe();
     const unsubCanonicalPurchase = subscribePurchaseRequestUpdated(async (detail) => {
@@ -461,41 +474,33 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       });
     } catch {}
 
-    // 4. Yêu cầu cấp quỹ
+    // 4. Yêu cầu cấp quỹ (Single source of truth từ fundRequestService)
     fundRequests.forEach((fr) => {
-      const st = String(fr.status || '');
-      const isCheck = (st === 'PENDING_CHECK' || st === 'PENDING') && (fr.checkerId ? (fr.checkerId === user.id || isHighest) : isHighest);
-      const isApprove = st === 'CHECKED_WAITING_APPROVAL' && (fr.approverId ? (fr.approverId === user.id || isHighest) : (perms.includes('APPROVE_FUND_REQUEST' as any) || isHighest));
-      const isTransfer = (st === 'APPROVED_WAITING_TRANSFER' || st === 'APPROVED_WAITING_ACCOUNTING' || st === 'ACCOUNTING_PROCESSING') && (fr.accountantId ? (fr.accountantId === user.id || isHighest) : (perms.includes('PROCESS_FUND_TRANSFER' as any) || isHighest));
-      const isConfirmReceipt = (st === 'TRANSFERRED_WAITING_CONFIRMATION' || st === 'TRANSFERRED') && (fr.creatorId === user.id || fr.requesterId === user.id || (fr.creatorName && (fr.creatorName === user.name || fr.creatorName === user.username)) || (fr.requesterName && (fr.requesterName === user.name || fr.requesterName === user.username)));
-      const isFundRelated = fr.checkerId === user.id || fr.approverId === user.id || fr.accountantId === user.id || fr.creatorId === user.id || fr.requesterId === user.id || (fr.creatorName && (fr.creatorName === user.name || fr.creatorName === user.username)) || (fr.requesterName && (fr.requesterName === user.name || fr.requesterName === user.username)) || perms.includes('CHECK_FUND_REQUEST' as any) || perms.includes('APPROVE_FUND_REQUEST' as any) || perms.includes('PROCESS_FUND_TRANSFER' as any) || isHighest;
-      const isFinalFund = st === 'COMPLETED' || st === 'REJECTED' || st === 'REJECTED_BY_CHECKER';
-      const isPending = (isCheck || isApprove || isTransfer || isConfirmReceipt) || (!isFinalFund && isFundRelated);
+      const isFinalFund = isFundTerminal(fr.status);
+      const isFundRelated = isFundRelatedToUser(fr, user);
+      const queueType = getFundActionQueueType(fr, user);
+      const isPending = !isFinalFund && (queueType !== null || isFundRelated);
       const isDone = isFinalFund && isFundRelated;
       if (!isPending && !isDone) return;
       const projObj = projects.find((p) => p.code === fr.projectCode);
       const projDisplayName = projObj?.name || fr.projectName || fr.projectCode || '-';
+      const statusMeta = getFundStatusMeta(fr.status);
+      const todayStart = new Date().setHours(0, 0, 0, 0);
+      const isOverdue = !isFinalFund && Boolean(fr.neededDate) && new Date(fr.neededDate).getTime() < todayStart;
       list.push({
         id: `fund-${fr.id}`,
         category: 'FUND',
         categoryLabel: 'Cấp quỹ',
-        code: fr.requestCode || fr.code || `YCQ-${String(fr.id || '').slice(0, 6).toUpperCase()}`,
-        title: `${Number(fr.amount || 0).toLocaleString('vi-VN')} đ — ${fr.purpose || fr.note || 'Yêu cầu cấp quỹ'}`,
+        code: fr.code || fr.requestCode || `CQ-${String(fr.id || '').slice(0, 6).toUpperCase()}`,
+        title: `${Number(fr.amount || 0).toLocaleString('vi-VN')} đ — ${fr.purpose || fr.reason || 'Yêu cầu cấp quỹ'}`,
         project: projDisplayName,
-        requester: fr.requesterName || fr.creatorName || '-',
+        requester: fr.creatorName || fr.requesterName || '-',
         createdAt: fr.createdAt || fr.neededDate || '',
-        statusLabel: (st === 'PENDING_CHECK' || st === 'PENDING')
-          ? 'Chờ kiểm tra'
-          : st === 'CHECKED_WAITING_APPROVAL'
-          ? 'Chờ duyệt'
-          : (st === 'APPROVED_WAITING_ACCOUNTING' || st === 'APPROVED_WAITING_TRANSFER' || st === 'ACCOUNTING_PROCESSING')
-          ? 'Chờ chuyển khoản'
-          : (st === 'TRANSFERRED_WAITING_CONFIRMATION' || st === 'TRANSFERRED')
-          ? (isConfirmReceipt ? 'Chờ xác nhận nhận tiền' : 'Đã chuyển khoản')
-          : (st === 'REJECTED' || st === 'REJECTED_BY_CHECKER')
-          ? 'Từ chối'
-          : 'Đã hoàn tất',
+        neededDate: fr.neededDate || '',
+        statusLabel: statusMeta.label,
         isPending,
+        queueGroup: queueType || 'tracking',
+        isOverdueOrError: isOverdue,
         raw: fr,
       });
     });
@@ -746,7 +751,6 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
           )
         );
         try {
-          window.dispatchEvent(new CustomEvent('titsmart-fund-requests-updated'));
           supabase.channel('approval-center-rt-global').send({ type: 'broadcast', event: 'approval-updated', payload: {} });
         } catch {}
 
@@ -2049,15 +2053,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     key={item.id}
                     onClick={() => {
                       if (item.category === 'FUND') {
-                        const fr = item.raw;
-                        const st = String(fr.status || '');
-                        const canActFund =
-                          ((st === 'PENDING_CHECK' || st === 'PENDING') && (fr.checkerId ? (fr.checkerId === user?.id || isHighest) : isHighest)) ||
-                          (st === 'CHECKED_WAITING_APPROVAL' && (fr.approverId ? (fr.approverId === user?.id || isHighest) : (perms.includes('APPROVE_FUND_REQUEST' as any) || isHighest))) ||
-                          ((st === 'APPROVED_WAITING_TRANSFER' || st === 'APPROVED_WAITING_ACCOUNTING' || st === 'ACCOUNTING_PROCESSING') && (fr.accountantId ? (fr.accountantId === user?.id || isHighest) : (perms.includes('PROCESS_FUND_TRANSFER' as any) || isHighest))) ||
-                          ((st === 'TRANSFERRED_WAITING_CONFIRMATION' || st === 'TRANSFERRED') && (fr.creatorId === user?.id || fr.requesterId === user?.id || (fr.creatorName && (fr.creatorName === user?.name || fr.creatorName === user?.username)) || (fr.requesterName && (fr.requesterName === user?.name || fr.requesterName === user?.username)) || isHighest));
-                        setDetailFundItem({ ...item, canAct: canActFund } as any);
-                        setStandaloneFundOnly(true);
+                        setSharedFundReq(item.raw);
                       } else if (item.category === 'PURCHASE') {
                         setDetailPurchaseReq(item.raw);
                       } else if (item.category === 'ADJUSTMENT') {
@@ -2345,6 +2341,24 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
           currentUser={user}
           initialDetailReq={detailPurchaseReq}
           onRefresh={loadAll}
+        />
+      )}
+      {sharedFundReq && (
+        <FundRequestDetailModal
+          isOpen={!!sharedFundReq}
+          onClose={() => setSharedFundReq(null)}
+          request={sharedFundReq}
+          currentUser={user}
+          accountantOptions={effectiveFundUsers.map((u: any) => ({ id: u.id, name: u.name || u.username, title: u.title || u.role }))}
+          onUpdated={(updated) => {
+            setFundRequests((prev) => mergeFundRequestIfNewer(prev, updated));
+            setSharedFundReq(updated);
+          }}
+          onOpenProject={(projCode) => {
+            setSharedFundReq(null);
+            onClose();
+            window.location.hash = `#/projects/${projCode}/cost-plan?tab=EXPENSE`;
+          }}
         />
       )}
       {detailFundItem && (
@@ -2735,6 +2749,24 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
           currentUser={user}
           initialDetailReq={detailPurchaseReq}
           onRefresh={loadAll}
+        />
+      )}
+      {sharedFundReq && (
+        <FundRequestDetailModal
+          isOpen={!!sharedFundReq}
+          onClose={() => setSharedFundReq(null)}
+          request={sharedFundReq}
+          currentUser={user}
+          accountantOptions={effectiveFundUsers.map((u: any) => ({ id: u.id, name: u.name || u.username, title: u.title || u.role }))}
+          onUpdated={(updated) => {
+            setFundRequests((prev) => mergeFundRequestIfNewer(prev, updated));
+            setSharedFundReq(updated);
+          }}
+          onOpenProject={(projCode) => {
+            setSharedFundReq(null);
+            onClose();
+            window.location.hash = `#/projects/${projCode}/cost-plan?tab=EXPENSE`;
+          }}
         />
       )}
       {detailFundItem && (

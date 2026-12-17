@@ -33,6 +33,11 @@ import { FileViewerItem } from '../components/common/FileViewerItem';
 import { parseInvoiceUrls, serializeInvoiceUrls } from '../utils/fileUploadHelper';
 import { isHighestLevelPerson, isTechnicalAdminUser, getHighestRankLeader } from '../utils/taskPermission';
 import { numberToVietnameseWords } from '../utils/currencyToWords';
+import {
+  emitFundRequestUpdated,
+  mergeFundRequestIfNewer,
+  subscribeFundRequestUpdated,
+} from '../services/fundRequestService';
 
 const formatCurrency = (val: number) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val || 0);
 
@@ -1606,13 +1611,7 @@ export const ProjectCostPlanPage: React.FC = () => {
   // Lấy id yêu cầu cần highlight/chọn nếu có từ URL
   const targetFundId = searchParams.get('fundId') || searchParams.get('highlightFundId');
   const [fundRequests, setFundRequests] = useState<any[]>(() => {
-    try {
-      if (cachedFundRequests && cachedFundRequests.length > 0) return cachedFundRequests;
-      const saved = localStorage.getItem('titsmart_fund_requests');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
+    return Array.isArray(cachedFundRequests) ? cachedFundRequests : [];
   });
   const [fundRequestOpen, setFundRequestOpen] = useState(false);
   const [isSubmittingFundReq, setIsSubmittingFundReq] = useState(false);
@@ -1641,11 +1640,9 @@ export const ProjectCostPlanPage: React.FC = () => {
           });
           cachedFundRequests = merged;
           setFundRequests(merged);
-          try { localStorage.setItem('titsmart_fund_requests', JSON.stringify(merged.slice(0, 30).map((fr: any) => (fr?.transferDocUrl && String(fr.transferDocUrl).startsWith('data:') ? { ...fr, transferDocUrl: '' } : fr)))); } catch {}
         } else {
           cachedFundRequests = data;
           setFundRequests(data);
-          try { localStorage.setItem('titsmart_fund_requests', JSON.stringify(data.slice(0, 30).map((fr: any) => (fr?.transferDocUrl && String(fr.transferDocUrl).startsWith('data:') ? { ...fr, transferDocUrl: '' } : fr)))); } catch {}
         }
       }
     } catch (e) {
@@ -1657,95 +1654,25 @@ export const ProjectCostPlanPage: React.FC = () => {
 
   useEffect(() => {
     fetchFundRequests(1, false);
-    const handler = () => fetchFundRequests(1, false);
-    window.addEventListener('titsmart-fund-requests-updated', handler);
-    return () => window.removeEventListener('titsmart-fund-requests-updated', handler);
   }, [selectedProject, fundRequestListOpen]);
 
-  // 1. Lắng nghe Realtime trực tiếp từ Supabase trên bảng activity_logs (icon=FUND_REQUEST)
+  // Realtime chuẩn một kênh duy nhất: fund-request-updated -> chỉ tải lại đúng requestId
   useEffect(() => {
-    const channelName = `realtime-fund-requests-${Date.now()}`;
-    const fundChannel = supabase
-      .channel(channelName)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'activity_logs',
-        },
-        (payload: any) => {
-          const newRow = payload.new;
-          const oldRow = payload.old;
-          if (
-            newRow?.icon === 'FUND_REQUEST' ||
-            oldRow?.icon === 'FUND_REQUEST' ||
-            String(newRow?.icon || '').startsWith('FUND_REQUEST') ||
-            String(oldRow?.icon || '').startsWith('FUND_REQUEST')
-          ) {
-            fetchFundRequests(1, false);
-          }
+    const unsub = subscribeFundRequestUpdated(async (detail) => {
+      if (!detail.requestId) return;
+      try {
+        const fresh = await api.fundRequests.getById(detail.requestId);
+        if (fresh) {
+          setFundRequests((prev) => {
+            const next = mergeFundRequestIfNewer(prev, fresh);
+            cachedFundRequests = next;
+            return next;
+          });
         }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(fundChannel);
-    };
+      } catch {}
+    });
+    return () => unsub();
   }, []);
-
-  // 2. Tự động làm mới danh sách cấp quỹ ngay khi nhận thông báo liên quan đến cấp quỹ
-  const latestNotification = notifications?.[0];
-  useEffect(() => {
-    if (!latestNotification) return;
-    const typeStr = String(latestNotification.type || '').toLowerCase();
-    const titleStr = String(latestNotification.title || '').toLowerCase();
-    const msgStr = String(latestNotification.message || '').toLowerCase();
-    const linkStr = String(latestNotification.link || '').toLowerCase();
-
-    if (
-      typeStr.includes('fund_request') ||
-      titleStr.includes('cấp quỹ') ||
-      msgStr.includes('cấp quỹ') ||
-      linkStr.includes('fundid=')
-    ) {
-      fetchFundRequests(1, false);
-    }
-  }, [latestNotification?.id, latestNotification?.timestamp]);
-
-  // 3. Tự động làm mới khi người dùng chuyển tab/quay lại cửa sổ hoặc có sự kiện đồng bộ
-  useEffect(() => {
-    const handleSync = () => {
-      fetchFundRequests(1, false);
-    };
-    window.addEventListener('focus', handleSync);
-    window.addEventListener('titsmart_fund_requests_updated', handleSync);
-    return () => {
-      window.removeEventListener('focus', handleSync);
-      window.removeEventListener('titsmart_fund_requests_updated', handleSync);
-    };
-  }, []);
-
-  // 4. Polling tự động làm mới mỗi 8 giây khi modal Danh sách yêu cầu cấp quỹ đang mở
-  useEffect(() => {
-    if (!fundRequestListOpen) return;
-    const interval = setInterval(() => {
-      fetchFundRequests(1, false);
-    }, 8000);
-    return () => clearInterval(interval);
-  }, [fundRequestListOpen]);
-
-  useEffect(() => {
-    try {
-      const compact = (fundRequests || []).slice(0, 30).map((fr: any) => {
-        if (fr?.transferDocUrl && String(fr.transferDocUrl).startsWith('data:')) {
-          return { ...fr, transferDocUrl: '' };
-        }
-        return fr;
-      });
-      localStorage.setItem('titsmart_fund_requests', JSON.stringify(compact));
-    } catch {}
-  }, [fundRequests]);
 
   const [reviewedFundActions, setReviewedFundActions] = useState<Record<string, { status: string; reason?: string; time: string; reviewer: string; docUrl?: string }>>(() => {
     try {
@@ -5776,8 +5703,7 @@ export const ProjectCostPlanPage: React.FC = () => {
           setFundRequestOpen(false);
           setIsSubmittingFundReq(false);
           broadcastRealtimeSync('activity_logs');
-          window.dispatchEvent(new CustomEvent('titsmart_fund_requests_updated'));
-          window.dispatchEvent(new CustomEvent('titsmart-fund-requests-updated'));
+          // fund-request-updated is emitted by createFundRequestRpc / reviewFundRequestRpc
           try {
             supabase.channel('approval-center-rt-global').send({ type: 'broadcast', event: 'approval-updated', payload: {} });
           } catch {}
@@ -6550,7 +6476,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                                     }
 
                                     broadcastRealtimeSync('activity_logs');
-                                    window.dispatchEvent(new CustomEvent('titsmart_fund_requests_updated'));
+                                    // fund-request-updated is emitted by reviewFundRequestRpc
                                     triggerToast('Đã xác nhận kiểm tra và gửi Lãnh đạo duyệt!', 'success');
                                   }}
                                   className="px-2 py-1 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[10px] shadow-xs active:scale-95 transition-all"
@@ -7400,7 +7326,7 @@ export const ProjectCostPlanPage: React.FC = () => {
 
             setFundRequestRejectModal({ isOpen: false, req: null, reason: '', actionType: 'REJECT' });
             broadcastRealtimeSync('activity_logs');
-            window.dispatchEvent(new CustomEvent('titsmart_fund_requests_updated'));
+            // fund-request-updated is emitted by reviewFundRequestRpc
             triggerToast(fundRequestRejectModal.actionType === 'NEED_MORE_INFO' ? 'Đã gửi yêu cầu bổ sung!' : 'Đã từ chối yêu cầu cấp quỹ!', 'info');
           }}
         >
@@ -7648,7 +7574,7 @@ export const ProjectCostPlanPage: React.FC = () => {
 
             setFundRequestApproveModal({ isOpen: false, req: null, selectedAccountantId: '', selectedAccountantName: '', note: '' });
             broadcastRealtimeSync('activity_logs');
-            window.dispatchEvent(new CustomEvent('titsmart_fund_requests_updated'));
+            // fund-request-updated is emitted by reviewFundRequestRpc
             triggerToast(hasSpecificAccountant
               ? `Đã duyệt yêu cầu cấp quỹ ${numericAmount.toLocaleString('vi-VN')} đ và chuyển kế toán ${assignedAccountantName}!`
               : `Đã duyệt yêu cầu cấp quỹ ${numericAmount.toLocaleString('vi-VN')} đ và chuyển Bộ phận Kế toán!`, 'success');

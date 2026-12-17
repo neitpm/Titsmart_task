@@ -22,6 +22,8 @@ import { uploadAttachment } from '../utils/fileUploadHelper';
 import { useUIStore } from '../services/uiStore';
 import { TabOverview } from '../components/common/TabOverview';
 import { PersonnelOverviewTab } from '../components/personnel/PersonnelOverviewTab';
+import { api } from '../services/apiSupabase';
+import { mergeFundRequestIfNewer, subscribeFundRequestUpdated } from '../services/fundRequestService';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from 'recharts';
 import { ViewModeToolbar, resolveViewMode, AppViewMode } from '../components/common/ViewModeToolbar';
 import { StatusKanbanBoard } from '../components/common/StatusKanbanBoard';
@@ -285,14 +287,7 @@ export const PersonnelPage: React.FC = () => {
   // Overview Modal state
   const [viewingOverviewPerson, setViewingOverviewPerson] = useState<any | null>(null);
   const [isPersonnelFilterSheetOpen, setIsPersonnelFilterSheetOpen] = useState(false);
-  const [fundRequests, setFundRequests] = useState<any[]>(() => {
-    try {
-      const saved = localStorage.getItem('titsmart_fund_requests');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [fundRequests, setFundRequests] = useState<any[]>([]);
 
   // KPI Modal state
   const [viewingKpiPerson, setViewingKpiPerson] = useState<any | null>(null);
@@ -324,16 +319,19 @@ export const PersonnelPage: React.FC = () => {
     fetchMaterials(undefined);
     fetchDepartments();
 
-    const loadLocalFundRequests = () => {
+    api.fundRequests.getAll({ page: 1, pageSize: 100 }).then((res: any) => {
+      if (Array.isArray(res)) setFundRequests(res);
+    }).catch(() => {});
+
+    const unsubFund = subscribeFundRequestUpdated(async (detail) => {
+      if (!detail.requestId) return;
       try {
-        const saved = localStorage.getItem('titsmart_fund_requests');
-        if (saved) setFundRequests(JSON.parse(saved));
+        const fresh = await api.fundRequests.getById(detail.requestId);
+        if (fresh) setFundRequests((prev) => mergeFundRequestIfNewer(prev, fresh));
       } catch {}
-    };
-    loadLocalFundRequests();
-    window.addEventListener('titsmart_fund_requests_updated', loadLocalFundRequests);
+    });
     return () => {
-      window.removeEventListener('titsmart_fund_requests_updated', loadLocalFundRequests);
+      unsubFund();
     };
   }, []);
 

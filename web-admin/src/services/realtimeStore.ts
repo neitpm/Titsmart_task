@@ -3078,8 +3078,6 @@ export function setupRealtimeSync() {
         if (payload.table === 'direct_messages') store.fetchDirectMessages();
         if (payload.table === 'notifications') {
           store.fetchNotifications();
-          window.dispatchEvent(new CustomEvent('titsmart_fund_requests_updated'));
-          window.dispatchEvent(new CustomEvent('titsmart-fund-requests-updated'));
         }
       }, 2500);
       return;
@@ -3122,7 +3120,6 @@ export function setupRealtimeSync() {
 
       if (tables.includes('activity_logs')) {
         store.fetchActivityLogs();
-        window.dispatchEvent(new CustomEvent('titsmart_fund_requests_updated'));
         // Activity logs contain leave requests and attendance adjustments.
         // Notify the feature pages as well when this update came from another device.
         window.dispatchEvent(new CustomEvent('titsmart_leaves_updated'));

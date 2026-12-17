@@ -343,7 +343,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
               </div>
               <button
                 type="button"
-                onClick={() => window.dispatchEvent(new CustomEvent('titsmart-fund-requests-updated'))}
+                onClick={() => window.dispatchEvent(new CustomEvent('fund-request-updated', { detail: { requestId: '' } }))}
                 className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 inline-flex items-center gap-1 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[14px]">refresh</span>
