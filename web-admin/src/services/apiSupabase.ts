@@ -4140,7 +4140,7 @@ export const api = {
 
       // Strip tất cả ký tự không phải digit (kể cả dấu chấm phân cách nghìn) trước khi parse
       // Tránh "1.000.000.000" → 1 khi dùng Number() trực tiếp
-      const rawAmountStr = String(reviewData.actualTransferAmount ?? '').replace(/[^0-9]/g, '');
+      const rawAmountStr = String(reviewData.actualTransferAmount ?? reviewData.transferAmount ?? '').replace(/[^0-9]/g, '');
       const parsedAmount = (rawAmountStr && rawAmountStr !== '')
         ? Number(rawAmountStr)
         : null;
@@ -4166,7 +4166,7 @@ export const api = {
         p_transaction_code: reviewData.transactionCode || null,
         p_transfer_doc_url: reviewData.transferDocUrl || null,
         p_transfer_note: reviewData.transferNote || null,
-        p_note: reviewData.auditEntry?.note || reviewData.note || null
+        p_note: reviewData.auditEntry?.note || reviewData.note || reviewData.notes || null
       });
 
       if (rpcErr) {

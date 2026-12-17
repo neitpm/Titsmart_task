@@ -46,7 +46,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
   const isSystemAdminUser = isSystemAdmin(user);
   const isDirectorUser = isDirector(user);
   const isAdmin = isDirectorUser || isSystemAdminUser || user?.role === 'pm' || hasPermission(user, 'ASSIGN_TASKS');
-  const defaultTaskPath = isAdmin ? '/task-assignment?tab=overview' : '/my-tasks';
+  const defaultTaskPath = '/tasks-overview';
   const sidebarRef = useRef<HTMLElement>(null);
 
   // Avatar người dùng hiện tại (nếu có cập nhật thì lấy, chưa cập nhật thì fallback sang icon mặc định)
@@ -375,6 +375,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
     ];
 
     const taskSubItems = [
+      {
+        label: 'Tổng quan',
+        path: '/tasks-overview',
+        icon: 'dashboard',
+        isActive: (pathname: string) => pathname === '/tasks-overview'
+      },
       {
         label: 'Dự án',
         path: isAdmin ? '/task-assignment?tab=project_tasks' : '/my-tasks?category=project',

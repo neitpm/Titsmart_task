@@ -10,6 +10,8 @@ import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../services/authStore';
 import { useRealtimeStore } from '../../services/realtimeStore';
 import { getUserRankLevel, isTechnicalAdminUser } from '../../utils/taskPermission';
+import { uploadAttachment } from '../../utils/fileUploadHelper';
+import { numberToVietnameseWords } from '../../utils/currencyToWords';
 
 export type ApprovalCategory = 'ALL' | 'PURCHASE' | 'FUND' | 'PAYMENT' | 'LEAVE' | 'ADJUSTMENT' | 'ASSET';
 
@@ -116,6 +118,40 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
   const [fundFormError, setFundFormError] = useState('');
   const [standaloneFundOnly, setStandaloneFundOnly] = useState(false);
 
+  const formatTransferAmountInput = (val: string | number) => {
+    const digits = String(val ?? '').replace(/\D/g, '');
+    if (!digits) return '';
+    return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  };
+
+  const handleUploadUncFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    setFundUploadingUnc(true);
+    try {
+      const results = await Promise.all(
+        files.map(async (file) => {
+          try {
+            const res = await uploadAttachment(file, 'unc');
+            return res?.url ? { name: file.name, url: res.url } : null;
+          } catch {
+            return null;
+          }
+        })
+      );
+      const added = results.filter((r): r is { name: string; url: string } => r !== null);
+      if (added.length > 0) {
+        const next = [...fundTransferDocs, ...added];
+        setFundTransferDocs(next);
+        setFundTransferDocUrl(next.map((d) => d.url).join(','));
+        if (fundFormError) setFundFormError('');
+      }
+    } finally {
+      setFundUploadingUnc(false);
+      e.target.value = '';
+    }
+  };
+
   useEffect(() => {
     if ((isOpen || detailFundItem) && fundUsers.length === 0) {
       (async () => {
@@ -135,13 +171,21 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
 
   const openFundRequestModal = (fr: any) => {
     if (!fr) return;
+    const currentUser = useAuthStore.getState().user || user;
     const st = String(fr.status || 'PENDING_CHECK').toUpperCase();
-    const perms = user?.permissions || [];
-    const isHighest = user?.role === 'ADMIN' || user?.role === 'DIRECTOR' || (perms.includes('APPROVE_FUND_REQUEST' as any) && perms.includes('DELETE_PROJECTS' as any));
-    const isCheck = (st === 'PENDING_CHECK' || st === 'PENDING') && (fr.checkerId ? (fr.checkerId === user?.id || isHighest) : isHighest);
-    const isApprove = st === 'CHECKED_WAITING_APPROVAL' && (fr.approverId ? (fr.approverId === user?.id || isHighest) : (perms.includes('APPROVE_FUND_REQUEST' as any) || isHighest));
-    const isTransfer = (st === 'APPROVED_WAITING_TRANSFER' || st === 'APPROVED_WAITING_ACCOUNTING' || st === 'ACCOUNTING_PROCESSING') && (fr.accountantId ? (fr.accountantId === user?.id || isHighest) : (perms.includes('PROCESS_FUND_TRANSFER' as any) || isHighest));
-    const isConfirmReceipt = (st === 'TRANSFERRED_WAITING_CONFIRMATION' || st === 'TRANSFERRED') && (fr.creatorId === user?.id || fr.requesterId === user?.id || (fr.creatorName && (fr.creatorName === user?.name || fr.creatorName === user?.username)) || (fr.requesterName && (fr.requesterName === user?.name || fr.requesterName === user?.username)) || isHighest);
+    const perms = Array.isArray(currentUser?.permissions) ? currentUser.permissions : [];
+    const isHighest = Boolean(
+      currentUser && (
+        currentUser.role === 'admin' ||
+        String(currentUser.role || '').toLowerCase() === 'admin' ||
+        getUserRankLevel(currentUser) === 1 ||
+        isTechnicalAdminUser(currentUser)
+      )
+    );
+    const isCheck = (st === 'PENDING_CHECK' || st === 'PENDING') && (fr.checkerId ? (fr.checkerId === currentUser?.id || isHighest) : isHighest);
+    const isApprove = st === 'CHECKED_WAITING_APPROVAL' && (fr.approverId ? (fr.approverId === currentUser?.id || isHighest) : (perms.includes('APPROVE_FUND_REQUEST' as any) || isHighest));
+    const isTransfer = (st === 'APPROVED_WAITING_TRANSFER' || st === 'APPROVED_WAITING_ACCOUNTING' || st === 'ACCOUNTING_PROCESSING') && (fr.accountantId ? (fr.accountantId === currentUser?.id || isHighest) : (perms.includes('PROCESS_FUND_TRANSFER' as any) || isHighest));
+    const isConfirmReceipt = (st === 'TRANSFERRED_WAITING_CONFIRMATION' || st === 'TRANSFERRED') && (fr.creatorId === currentUser?.id || fr.requesterId === currentUser?.id || (fr.creatorName && (fr.creatorName === currentUser?.name || fr.creatorName === currentUser?.username)) || (fr.requesterName && (fr.requesterName === currentUser?.name || fr.requesterName === currentUser?.username)) || isHighest);
     const statusLabel =
       st === 'CHECKED_WAITING_APPROVAL' ? 'Chờ duyệt'
       : (st === 'APPROVED_WAITING_TRANSFER' || st === 'APPROVED_WAITING_ACCOUNTING' || st === 'ACCOUNTING_PROCESSING') ? 'Chờ chuyển khoản'
@@ -153,7 +197,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
     setFundActionType('APPROVE');
     setFundActionMenuOpen(false);
     setFundAccountantId(fr.accountantId || '');
-    setFundTransferAmount(String(fr.amount || ''));
+    setFundTransferAmount(formatTransferAmountInput(fr.amount || ''));
     setFundTransferDate(new Date().toISOString().split('T')[0]);
     setFundTransferDocUrl('');
     setFundTransferDocs([]);
@@ -167,7 +211,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       id: fr.id,
       category: 'FUND',
       categoryLabel: 'Cấp quỹ',
-      code: fr.requestCode || fr.code || 'CQ',
+      code: fr.requestCode || fr.code || `YCQ-${String(fr.id || '').slice(0, 6).toUpperCase()}`,
       raw: fr,
       project: fr.projectName || fr.projectCode || '-',
       requester: fr.creatorName || fr.requesterName || fr.senderName || '-',
@@ -413,7 +457,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
         id: `fund-${fr.id}`,
         category: 'FUND',
         categoryLabel: 'Cấp quỹ',
-        code: fr.code || 'CQ',
+        code: fr.requestCode || fr.code || `YCQ-${String(fr.id || '').slice(0, 6).toUpperCase()}`,
         title: `${Number(fr.amount || 0).toLocaleString('vi-VN')} đ — ${fr.purpose || fr.note || 'Yêu cầu cấp quỹ'}`,
         project: projDisplayName,
         requester: fr.requesterName || fr.creatorName || '-',
@@ -747,8 +791,14 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
         }
       }
       void loadAll();
-    } catch (err) {
+    } catch (err: any) {
       console.error('ApprovalCenter action error:', err);
+      const errMsg = err?.message || 'Thao tác thất bại, vui lòng thử lại.';
+      setFundFormError(errMsg);
+      if (!detailFundItem) {
+        alert(errMsg);
+      }
+      throw err;
     } finally {
       setProcessingId(null);
     }
@@ -824,7 +874,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                 <div>Địa chỉ: 175/87/23 Đường số 2, Tổ 9, Kp1, phường Tăng Nhơn Phú, Tp. HCM</div>
                 <div>Bộ phận: Phòng Tài chính - Kế toán & Quản lý Dự án</div>
               </div>
-              <img src="/logo.png" alt="TITSMART" className="h-10 object-contain" />
+              <img src="./logo.png" alt="TITSMART" className="h-10 object-contain" />
             </div>
 
             <div className="text-center mb-4">
@@ -1047,8 +1097,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                       <label className="block text-slate-700 font-bold mb-1">Số tiền chuyển khoản (đ)</label>
                       <input
                         type="text"
-                        value={fundTransferAmount}
-                        onChange={(e) => setFundTransferAmount(e.target.value)}
+                        inputMode="numeric"
+                        value={formatTransferAmountInput(fundTransferAmount)}
+                        onChange={(e) => setFundTransferAmount(formatTransferAmountInput(e.target.value))}
                         placeholder="Nhập số tiền..."
                         className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#002060]"
                       />
@@ -1062,6 +1113,14 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                         className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#002060]"
                       />
                     </div>
+                    {Number(String(fundTransferAmount).replace(/\D/g, '')) > 0 && (
+                      <div className="col-span-2 text-[11px] text-slate-500 italic">
+                        Bằng chữ:{' '}
+                        <span className="font-medium text-slate-700">
+                          {numberToVietnameseWords(fundTransferAmount)}
+                        </span>
+                      </div>
+                    )}
                   </div>
                   <div>
                     <label className="block text-slate-700 font-bold mb-1">Đính kèm Ủy nhiệm chi (UNC)</label>
@@ -1075,47 +1134,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                           accept="image/*,.pdf"
                           className="hidden"
                           disabled={fundUploadingUnc}
-                          onChange={async (e) => {
-                            const files = Array.from(e.target.files || []);
-                            if (files.length === 0) return;
-                            setFundUploadingUnc(true);
-                            try {
-                              const added: { name: string; url: string }[] = [];
-                              for (const file of files) {
-                                const ext = file.name.split('.').pop() || 'png';
-                                const path = `unc/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
-                                let uploadedUrl = '';
-                                for (const bucket of ['task-attachments', 'documents', 'avatars']) {
-                                  const { error } = await supabase.storage.from(bucket).upload(path, file);
-                                  if (!error) {
-                                    const { data: pub } = supabase.storage.from(bucket).getPublicUrl(path);
-                                    if (pub?.publicUrl) {
-                                      uploadedUrl = pub.publicUrl;
-                                      break;
-                                    }
-                                  }
-                                }
-                                if (!uploadedUrl) {
-                                  uploadedUrl = await new Promise<string>((resolve) => {
-                                    const reader = new FileReader();
-                                    reader.onload = () => resolve(String(reader.result || ''));
-                                    reader.onerror = () => resolve('');
-                                    reader.readAsDataURL(file);
-                                  });
-                                }
-                                if (uploadedUrl) added.push({ name: file.name, url: uploadedUrl });
-                              }
-                              if (added.length > 0) {
-                                const next = [...fundTransferDocs, ...added];
-                                setFundTransferDocs(next);
-                                setFundTransferDocUrl(next.map((d) => d.url).join(','));
-                                if (fundFormError) setFundFormError('');
-                              }
-                            } catch {} finally {
-                              setFundUploadingUnc(false);
-                              e.target.value = '';
-                            }
-                          }}
+                          onChange={handleUploadUncFiles}
                         />
                       </label>
                       {fundTransferDocs.length > 0 && (
@@ -1250,7 +1269,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                       : detailFundItem.statusLabel === 'Chờ kiểm tra'
                       ? 'Xác nhận kiểm tra'
                       : detailFundItem.statusLabel === 'Chờ chuyển khoản'
-                      ? 'Xác nhận cấp tiền (CK)'
+                      ? 'Xác nhận cấp tiền'
                       : detailFundItem.statusLabel === 'Chờ xác nhận nhận tiền'
                       ? 'Xác nhận đã nhận tiền'
                       : 'Xác nhận duyệt'}
@@ -1279,7 +1298,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                         {detailFundItem.statusLabel === 'Chờ kiểm tra'
                           ? 'Xác nhận kiểm tra'
                           : detailFundItem.statusLabel === 'Chờ chuyển khoản'
-                          ? 'Xác nhận cấp tiền (CK)'
+                          ? 'Xác nhận cấp tiền'
                           : 'Xác nhận duyệt'}
                       </button>
                       <button
@@ -1380,7 +1399,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                           className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-[#002060] hover:bg-blue-50 cursor-pointer disabled:opacity-50"
                         >
                           <span className="material-symbols-outlined text-[16px]">payments</span>
-                          <span>Xác nhận cấp tiền (CK)</span>
+                          <span>Xác nhận cấp tiền</span>
                         </button>
                         <button
                           type="button"
@@ -1531,7 +1550,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     Kế toán xử lý chuyển khoản <span className="text-rose-600">*</span>
                   </label>
                   <CustomSelect
-                    value={fundAccountantId || fr.accountantId || ''}
+                    value={fundAccountantId || detailFundItem?.raw?.accountantId || ''}
                     onChange={(e) => setFundAccountantId(e.target.value)}
                     className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:border-[#002060]"
                   >
@@ -1612,7 +1631,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     type="button"
                     disabled={processingId === detailFundItem.id}
                     onClick={async () => {
-                      if (fundSigAction === 'APPROVE' && !fundAccountantId && !fr.accountantId) {
+                      if (fundSigAction === 'APPROVE' && !fundAccountantId && !detailFundItem?.raw?.accountantId) {
                         alert('Vui lòng chọn Kế toán xử lý chuyển khoản trước khi ký duyệt.');
                         return;
                       }
@@ -1656,7 +1675,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     Kế toán xử lý chuyển khoản <span className="text-rose-600">*</span>
                   </label>
                   <CustomSelect
-                    value={fundAccountantId || fr.accountantId || ''}
+                    value={fundAccountantId || detailFundItem?.raw?.accountantId || ''}
                     onChange={(e) => setFundAccountantId(e.target.value)}
                     className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:border-[#002060]"
                   >
@@ -1737,7 +1756,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     type="button"
                     disabled={processingId === detailFundItem.id}
                     onClick={async () => {
-                      if (fundSigAction === 'APPROVE' && !fundAccountantId && !fr.accountantId) {
+                      if (fundSigAction === 'APPROVE' && !fundAccountantId && !detailFundItem?.raw?.accountantId) {
                         alert('Vui lòng chọn Kế toán xử lý chuyển khoản trước khi ký duyệt.');
                         return;
                       }
@@ -1756,15 +1775,21 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
             </div>
           </Modal>
         )}
-        {processingId &&
+        {(processingId || fundUploadingUnc) &&
           createPortal(
             <div className="fixed inset-0 z-[99999] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
               <div className="bg-white rounded-2xl shadow-2xl border border-slate-100 p-6 max-w-xs w-full text-center space-y-3">
                 <div className="w-11 h-11 mx-auto rounded-full bg-blue-50 flex items-center justify-center">
                   <div className="w-6 h-6 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
                 </div>
-                <div className="text-sm font-bold text-slate-800">Đang xử lý xác nhận</div>
-                <div className="text-xs text-slate-500">Vui lòng đợi trong giây lát, hệ thống đang lưu chữ ký và trạng thái...</div>
+                <div className="text-sm font-bold text-slate-800">
+                  {fundUploadingUnc ? 'Đang tải lên tệp đính kèm' : 'Đang xử lý xác nhận'}
+                </div>
+                <div className="text-xs text-slate-500">
+                  {fundUploadingUnc
+                    ? 'Vui lòng đợi trong giây lát, hệ thống đang nén và tải lên Ủy nhiệm chi...'
+                    : 'Vui lòng đợi trong giây lát, hệ thống đang lưu chữ ký và trạng thái...'}
+                </div>
               </div>
             </div>,
             document.body
@@ -2300,8 +2325,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     <label className="block text-slate-700 font-bold mb-1">Số tiền chuyển khoản (đ)</label>
                     <input
                       type="text"
-                      value={fundTransferAmount}
-                      onChange={(e) => setFundTransferAmount(e.target.value)}
+                      inputMode="numeric"
+                      value={formatTransferAmountInput(fundTransferAmount)}
+                      onChange={(e) => setFundTransferAmount(formatTransferAmountInput(e.target.value))}
                       placeholder="Nhập số tiền..."
                       className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#002060]"
                     />
@@ -2315,6 +2341,14 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                       className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#002060]"
                     />
                   </div>
+                  {Number(String(fundTransferAmount).replace(/\D/g, '')) > 0 && (
+                    <div className="col-span-2 text-[11px] text-slate-500 italic">
+                      Bằng chữ:{' '}
+                      <span className="font-medium text-slate-700">
+                        {numberToVietnameseWords(fundTransferAmount)}
+                      </span>
+                    </div>
+                  )}
                 </div>
                 <div>
                   <label className="block text-slate-700 font-bold mb-1">Đính kèm Ủy nhiệm chi (UNC)</label>
@@ -2328,47 +2362,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                         accept="image/*,.pdf"
                         className="hidden"
                         disabled={fundUploadingUnc}
-                        onChange={async (e) => {
-                          const files = Array.from(e.target.files || []);
-                          if (files.length === 0) return;
-                          setFundUploadingUnc(true);
-                          try {
-                            const added: { name: string; url: string }[] = [];
-                            for (const file of files) {
-                              const ext = file.name.split('.').pop() || 'png';
-                              const path = `unc/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
-                              let uploadedUrl = '';
-                              for (const bucket of ['task-attachments', 'documents', 'avatars']) {
-                                const { error } = await supabase.storage.from(bucket).upload(path, file);
-                                if (!error) {
-                                  const { data: pub } = supabase.storage.from(bucket).getPublicUrl(path);
-                                  if (pub?.publicUrl) {
-                                    uploadedUrl = pub.publicUrl;
-                                    break;
-                                  }
-                                }
-                              }
-                              if (!uploadedUrl) {
-                                uploadedUrl = await new Promise<string>((resolve) => {
-                                  const reader = new FileReader();
-                                  reader.onload = () => resolve(String(reader.result || ''));
-                                  reader.onerror = () => resolve('');
-                                  reader.readAsDataURL(file);
-                                });
-                              }
-                              if (uploadedUrl) added.push({ name: file.name, url: uploadedUrl });
-                            }
-                            if (added.length > 0) {
-                              const next = [...fundTransferDocs, ...added];
-                              setFundTransferDocs(next);
-                              setFundTransferDocUrl(next.map((d) => d.url).join(','));
-                              if (fundFormError) setFundFormError('');
-                            }
-                          } catch {} finally {
-                            setFundUploadingUnc(false);
-                            e.target.value = '';
-                          }
-                        }}
+                        onChange={handleUploadUncFiles}
                       />
                     </label>
                     {fundTransferDocs.length > 0 && (
@@ -2462,7 +2456,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     Kế toán xử lý chuyển khoản <span className="text-rose-600">*</span>
                   </label>
                   <CustomSelect
-                    value={fundAccountantId || fr.accountantId || ''}
+                    value={fundAccountantId || detailFundItem?.raw?.accountantId || ''}
                     onChange={(e) => setFundAccountantId(e.target.value)}
                     className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:border-[#002060]"
                   >
@@ -2543,7 +2537,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     type="button"
                     disabled={processingId === detailFundItem.id}
                     onClick={async () => {
-                      if (fundSigAction === 'APPROVE' && !fundAccountantId && !fr.accountantId) {
+                      if (fundSigAction === 'APPROVE' && !fundAccountantId && !detailFundItem?.raw?.accountantId) {
                         alert('Vui lòng chọn Kế toán xử lý chuyển khoản trước khi ký duyệt.');
                         return;
                       }
@@ -2721,8 +2715,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     <label className="block text-slate-700 font-bold mb-1">Số tiền chuyển khoản (đ)</label>
                     <input
                       type="text"
-                      value={fundTransferAmount}
-                      onChange={(e) => setFundTransferAmount(e.target.value)}
+                      inputMode="numeric"
+                      value={formatTransferAmountInput(fundTransferAmount)}
+                      onChange={(e) => setFundTransferAmount(formatTransferAmountInput(e.target.value))}
                       placeholder="Nhập số tiền..."
                       className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#002060]"
                     />
@@ -2736,6 +2731,14 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                       className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#002060]"
                     />
                   </div>
+                  {Number(String(fundTransferAmount).replace(/\D/g, '')) > 0 && (
+                    <div className="col-span-2 text-[11px] text-slate-500 italic">
+                      Bằng chữ:{' '}
+                      <span className="font-medium text-slate-700">
+                        {numberToVietnameseWords(fundTransferAmount)}
+                      </span>
+                    </div>
+                  )}
                 </div>
                 <div>
                   <label className="block text-slate-700 font-bold mb-1">Đính kèm Ủy nhiệm chi (UNC)</label>
@@ -2749,47 +2752,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                         accept="image/*,.pdf"
                         className="hidden"
                         disabled={fundUploadingUnc}
-                        onChange={async (e) => {
-                          const files = Array.from(e.target.files || []);
-                          if (files.length === 0) return;
-                          setFundUploadingUnc(true);
-                          try {
-                            const added: { name: string; url: string }[] = [];
-                            for (const file of files) {
-                              const ext = file.name.split('.').pop() || 'png';
-                              const path = `unc/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
-                              let uploadedUrl = '';
-                              for (const bucket of ['task-attachments', 'documents', 'avatars']) {
-                                const { error } = await supabase.storage.from(bucket).upload(path, file);
-                                if (!error) {
-                                  const { data: pub } = supabase.storage.from(bucket).getPublicUrl(path);
-                                  if (pub?.publicUrl) {
-                                    uploadedUrl = pub.publicUrl;
-                                    break;
-                                  }
-                                }
-                              }
-                              if (!uploadedUrl) {
-                                uploadedUrl = await new Promise<string>((resolve) => {
-                                  const reader = new FileReader();
-                                  reader.onload = () => resolve(String(reader.result || ''));
-                                  reader.onerror = () => resolve('');
-                                  reader.readAsDataURL(file);
-                                });
-                              }
-                              if (uploadedUrl) added.push({ name: file.name, url: uploadedUrl });
-                            }
-                            if (added.length > 0) {
-                              const next = [...fundTransferDocs, ...added];
-                              setFundTransferDocs(next);
-                              setFundTransferDocUrl(next.map((d) => d.url).join(','));
-                              if (fundFormError) setFundFormError('');
-                            }
-                          } catch {} finally {
-                            setFundUploadingUnc(false);
-                            e.target.value = '';
-                          }
-                        }}
+                        onChange={handleUploadUncFiles}
                       />
                     </label>
                     {fundTransferDocs.length > 0 && (
@@ -2883,7 +2846,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     Kế toán xử lý chuyển khoản <span className="text-rose-600">*</span>
                   </label>
                   <CustomSelect
-                    value={fundAccountantId || fr.accountantId || ''}
+                    value={fundAccountantId || detailFundItem?.raw?.accountantId || ''}
                     onChange={(e) => setFundAccountantId(e.target.value)}
                     className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:border-[#002060]"
                   >
@@ -2964,7 +2927,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     type="button"
                     disabled={processingId === detailFundItem.id}
                     onClick={async () => {
-                      if (fundSigAction === 'APPROVE' && !fundAccountantId && !fr.accountantId) {
+                      if (fundSigAction === 'APPROVE' && !fundAccountantId && !detailFundItem?.raw?.accountantId) {
                         alert('Vui lòng chọn Kế toán xử lý chuyển khoản trước khi ký duyệt.');
                         return;
                       }
@@ -3092,8 +3055,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     <label className="block text-slate-700 font-bold mb-1">Số tiền chuyển khoản (đ)</label>
                     <input
                       type="text"
-                      value={fundTransferAmount}
-                      onChange={(e) => setFundTransferAmount(e.target.value)}
+                      inputMode="numeric"
+                      value={formatTransferAmountInput(fundTransferAmount)}
+                      onChange={(e) => setFundTransferAmount(formatTransferAmountInput(e.target.value))}
                       placeholder="Nhập số tiền..."
                       className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#002060]"
                     />
@@ -3107,6 +3071,14 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                       className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#002060]"
                     />
                   </div>
+                  {Number(String(fundTransferAmount).replace(/\D/g, '')) > 0 && (
+                    <div className="col-span-2 text-[11px] text-slate-500 italic">
+                      Bằng chữ:{' '}
+                      <span className="font-medium text-slate-700">
+                        {numberToVietnameseWords(fundTransferAmount)}
+                      </span>
+                    </div>
+                  )}
                 </div>
                 <div>
                   <label className="block text-slate-700 font-bold mb-1">Đính kèm Ủy nhiệm chi (UNC)</label>
@@ -3120,47 +3092,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                         accept="image/*,.pdf"
                         className="hidden"
                         disabled={fundUploadingUnc}
-                        onChange={async (e) => {
-                          const files = Array.from(e.target.files || []);
-                          if (files.length === 0) return;
-                          setFundUploadingUnc(true);
-                          try {
-                            const added: { name: string; url: string }[] = [];
-                            for (const file of files) {
-                              const ext = file.name.split('.').pop() || 'png';
-                              const path = `unc/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
-                              let uploadedUrl = '';
-                              for (const bucket of ['task-attachments', 'documents', 'avatars']) {
-                                const { error } = await supabase.storage.from(bucket).upload(path, file);
-                                if (!error) {
-                                  const { data: pub } = supabase.storage.from(bucket).getPublicUrl(path);
-                                  if (pub?.publicUrl) {
-                                    uploadedUrl = pub.publicUrl;
-                                    break;
-                                  }
-                                }
-                              }
-                              if (!uploadedUrl) {
-                                uploadedUrl = await new Promise<string>((resolve) => {
-                                  const reader = new FileReader();
-                                  reader.onload = () => resolve(String(reader.result || ''));
-                                  reader.onerror = () => resolve('');
-                                  reader.readAsDataURL(file);
-                                });
-                              }
-                              if (uploadedUrl) added.push({ name: file.name, url: uploadedUrl });
-                            }
-                            if (added.length > 0) {
-                              const next = [...fundTransferDocs, ...added];
-                              setFundTransferDocs(next);
-                              setFundTransferDocUrl(next.map((d) => d.url).join(','));
-                              if (fundFormError) setFundFormError('');
-                            }
-                          } catch {} finally {
-                            setFundUploadingUnc(false);
-                            e.target.value = '';
-                          }
-                        }}
+                        onChange={handleUploadUncFiles}
                       />
                     </label>
                     {fundTransferDocs.length > 0 && (
@@ -3254,7 +3186,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     Kế toán xử lý chuyển khoản <span className="text-rose-600">*</span>
                   </label>
                   <CustomSelect
-                    value={fundAccountantId || fr.accountantId || ''}
+                    value={fundAccountantId || detailFundItem?.raw?.accountantId || ''}
                     onChange={(e) => setFundAccountantId(e.target.value)}
                     className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:border-[#002060]"
                   >
@@ -3335,7 +3267,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     type="button"
                     disabled={processingId === detailFundItem.id}
                     onClick={async () => {
-                      if (fundSigAction === 'APPROVE' && !fundAccountantId && !fr.accountantId) {
+                      if (fundSigAction === 'APPROVE' && !fundAccountantId && !detailFundItem?.raw?.accountantId) {
                         alert('Vui lòng chọn Kế toán xử lý chuyển khoản trước khi ký duyệt.');
                         return;
                       }
@@ -3395,7 +3327,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     Kế toán xử lý chuyển khoản <span className="text-rose-600">*</span>
                   </label>
                   <CustomSelect
-                    value={fundAccountantId || fr.accountantId || ''}
+                    value={fundAccountantId || detailFundItem?.raw?.accountantId || ''}
                     onChange={(e) => setFundAccountantId(e.target.value)}
                     className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:border-[#002060]"
                   >
@@ -3476,7 +3408,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     type="button"
                     disabled={processingId === detailFundItem.id}
                     onClick={async () => {
-                      if (fundSigAction === 'APPROVE' && !fundAccountantId && !fr.accountantId) {
+                      if (fundSigAction === 'APPROVE' && !fundAccountantId && !detailFundItem?.raw?.accountantId) {
                         alert('Vui lòng chọn Kế toán xử lý chuyển khoản trước khi ký duyệt.');
                         return;
                       }
@@ -3497,15 +3429,21 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
         )}
       </Modal>
       )}
-      {processingId &&
+      {(processingId || fundUploadingUnc) &&
         createPortal(
           <div className="fixed inset-0 z-[99999] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl shadow-2xl border border-slate-100 p-6 max-w-xs w-full text-center space-y-3">
               <div className="w-11 h-11 mx-auto rounded-full bg-blue-50 flex items-center justify-center">
                 <div className="w-6 h-6 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
               </div>
-              <div className="text-sm font-bold text-slate-800">Đang xử lý xác nhận</div>
-              <div className="text-xs text-slate-500">Vui lòng đợi trong giây lát, hệ thống đang lưu chữ ký và trạng thái...</div>
+              <div className="text-sm font-bold text-slate-800">
+                {fundUploadingUnc ? 'Đang tải lên tệp đính kèm' : 'Đang xử lý xác nhận'}
+              </div>
+              <div className="text-xs text-slate-500">
+                {fundUploadingUnc
+                  ? 'Vui lòng đợi trong giây lát, hệ thống đang nén và tải lên Ủy nhiệm chi...'
+                  : 'Vui lòng đợi trong giây lát, hệ thống đang lưu chữ ký và trạng thái...'}
+              </div>
             </div>
           </div>,
           document.body
