@@ -21,6 +21,7 @@ import { cleanNotes } from '../utils/cleanNotesUtils';
 import { uploadAttachment } from '../utils/fileUploadHelper';
 import { useUIStore } from '../services/uiStore';
 import { TabOverview } from '../components/common/TabOverview';
+import { PersonnelOverviewTab } from '../components/personnel/PersonnelOverviewTab';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from 'recharts';
 import { ViewModeToolbar, resolveViewMode, AppViewMode } from '../components/common/ViewModeToolbar';
 import { StatusKanbanBoard } from '../components/common/StatusKanbanBoard';
@@ -868,16 +869,12 @@ export const PersonnelPage: React.FC = () => {
             <h2 className="page-title text-base md:text-lg font-extrabold text-slate-900 border-l-4 border-primary pl-2 uppercase tracking-wide">
               Tổ chức
             </h2>
-            {(activeTab === 'department' || new URLSearchParams(window.location.search || window.location.hash.split('?')[1] || '').get('tab') === 'list') && (
-              <>
-                <span className="material-symbols-outlined text-slate-400 text-[13px] shrink-0 select-none">
-                  arrow_forward_ios
-                </span>
-                <span className="text-sm md:text-base font-bold text-slate-700 shrink-0">
-                  {activeTab === 'department' ? 'Phòng ban' : 'Nhân sự'}
-                </span>
-              </>
-            )}
+            <span className="material-symbols-outlined text-slate-400 text-[13px] shrink-0 select-none">
+              arrow_forward_ios
+            </span>
+            <span className="text-sm md:text-base font-bold text-slate-700 shrink-0">
+              {activeTab === 'department' ? 'Phòng ban' : activeTab === 'list' ? 'Nhân sự' : 'Tổng quan'}
+            </span>
           </div>
 
           <div className="hidden md:flex items-center gap-2 justify-between md:justify-end w-full md:w-auto pt-0.5 md:pt-0 flex-wrap">
@@ -1006,28 +1003,32 @@ export const PersonnelPage: React.FC = () => {
               </div>
             )}
 
-            <span className="h-8 md:h-[34px] px-2.5 md:px-3 rounded-lg flex items-center bg-blue-50 text-primary text-xs font-bold border border-blue-100 shrink-0 order-2">
-              {activeTab === 'department'
-                ? `${departments.length} phòng ban`
-                : `${engineers.filter(e => e.role !== 'Quản trị viên' && e.username !== 'admin').length} nhân sự`
-              }
-            </span>
+            {activeTab !== 'overview' && (
+              <>
+                <span className="h-8 md:h-[34px] px-2.5 md:px-3 rounded-lg flex items-center bg-blue-50 text-primary text-xs font-bold border border-blue-100 shrink-0 order-2">
+                  {activeTab === 'department'
+                    ? `${departments.length} phòng ban`
+                    : `${engineers.filter(e => e.role !== 'Quản trị viên' && e.username !== 'admin').length} nhân sự`
+                  }
+                </span>
 
-            {/* Menu Gộp Nhập / Xuất file */}
-            <div className="order-3 shrink-0">
-              <ImportExportDropdown
-                onExportExcel={handleExportExcel}
-                onExportCsv={handleExportExcel}
-                onExportPdf={() => printCurrentView()}
-                onExportWord={handleExportExcel}
-              />
-            </div>
+                {/* Menu Gộp Nhập / Xuất file */}
+                <div className="order-3 shrink-0">
+                  <ImportExportDropdown
+                    onExportExcel={handleExportExcel}
+                    onExportCsv={handleExportExcel}
+                    onExportPdf={() => printCurrentView()}
+                    onExportWord={handleExportExcel}
+                  />
+                </div>
+              </>
+            )}
 
             {activeTab === 'department' && (
               <div id="dept-header-toolbar" className="contents" />
             )}
 
-            {activeTab !== 'department' && (hasPermission(user, 'MANAGE_USERS') || hasPermission(user, 'EDIT_USERS')) && (
+            {activeTab === 'list' && (hasPermission(user, 'MANAGE_USERS') || hasPermission(user, 'EDIT_USERS')) && (
               <button
                 onClick={openCreateModal}
                 title="Thêm nhân sự"
@@ -1043,67 +1044,21 @@ export const PersonnelPage: React.FC = () => {
 
       {/* NỘI DUNG THEO TỪNG TAB */}
       {activeTab === 'overview' && (
-        <PullToRefresh onRefresh={async () => { await Promise.all([fetchEngineers(), fetchProjects(), fetchDepartments()]); }} className="flex-1 overflow-y-auto">
-          <TabOverview
-            kpis={[
-              {
-                id: 'all',
-                label: 'Tổng nhân sự',
-                value: engineers.length,
-                tone: 'default',
-              },
-              {
-                id: 'active',
-                label: 'Đang hoạt động',
-                value: engineers.filter((e) => !e.isLocked).length,
-                tone: 'success',
-              },
-              {
-                id: 'departments',
-                label: 'Phòng ban',
-                value: departments.filter(d => d.status === 'ACTIVE').length,
-                tone: 'primary',
-              },
-              {
-                id: 'filtered',
-                label: 'Hiển thị hiện tại',
-                value: people.length,
-                tone: 'info',
-              },
-            ]}
-            chartTitle="Cơ cấu nhân sự theo phòng ban"
-            hasChartData={departments.length > 0 && engineers.length > 0}
-            chartContent={
-              <div className="h-44 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={departments
-                      .filter(d => d.status === 'ACTIVE')
-                      .map(dept => {
-                        const count = engineers.filter(e =>
-                          e.departmentId === dept.id ||
-                          e.departmentCode?.toUpperCase() === dept.code.toUpperCase() ||
-                          (e.departmentName && e.departmentName.toLowerCase() === dept.name.toLowerCase()) ||
-                          ((e as any).department && (e as any).department.toLowerCase() === dept.name.toLowerCase())
-                        ).length;
-                        return {
-                          name: dept.name.replace('Phòng ', 'P. ').replace('Ban ', 'B. '),
-                          count
-                        };
-                      })
-                    }
-                    margin={{ top: 8, right: 16, left: 0, bottom: 4 }}
-                  >
-                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#475569' }} axisLine={false} tickLine={false} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} width={28} />
-                    <Tooltip cursor={{ fill: '#f1f5f9' }} contentStyle={{ fontSize: '12px', borderRadius: '6px' }} />
-                    <Bar dataKey="count" name="Số nhân sự" radius={[3, 3, 0, 0]} barSize={36} fill="#1e40af" />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            }
-          />
-        </PullToRefresh>
+        <PersonnelOverviewTab
+          engineers={engineers}
+          departments={departments}
+          onOpenProfile={(person) => openEditModal(person as any)}
+          onNavigateList={(filters) => {
+            if (filters?.departmentId) setSelectedDepartmentFilter(filters.departmentId);
+            else setSelectedDepartmentFilter('all');
+            if (filters?.status) setFilterPersonStatus(filters.status);
+            else setFilterPersonStatus('all');
+            if (filters?.role) setFilterRole(filters.role);
+            else setFilterRole('all');
+            handleSelectTab('list');
+          }}
+          onNavigateDepartments={() => handleSelectTab('department')}
+        />
       )}
 
       {activeTab === 'department' && (

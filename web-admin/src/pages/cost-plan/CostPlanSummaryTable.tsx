@@ -325,7 +325,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                 <option value="ALL">Tất cả trạng thái</option>
                 <option value="Chờ kiểm tra">Chờ kiểm tra</option>
                 <option value="Chờ duyệt">Chờ duyệt</option>
-                <option value="Chờ cấp tiền">Chờ cấp tiền</option>
+                <option value="Chờ chuyển khoản">Chờ chuyển khoản</option>
                 <option value="Đã chuyển khoản">Đã chuyển khoản</option>
                 <option value="Đã hoàn tất">Đã hoàn tất</option>
                 <option value="Từ chối">Từ chối</option>
@@ -375,7 +375,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                       const stLabel =
                         st === 'COMPLETED' || st === 'APPROVED' ? 'Đã hoàn tất'
                         : st === 'TRANSFERRED' || st === 'TRANSFERRED_WAITING_CONFIRMATION' ? 'Đã chuyển khoản'
-                        : st === 'APPROVED_WAITING_TRANSFER' || st === 'APPROVED_WAITING_ACCOUNTING' || st === 'ACCOUNTING_PROCESSING' ? 'Chờ cấp tiền'
+                        : st === 'APPROVED_WAITING_TRANSFER' || st === 'APPROVED_WAITING_ACCOUNTING' || st === 'ACCOUNTING_PROCESSING' ? 'Chờ chuyển khoản'
                         : st === 'CHECKED_WAITING_APPROVAL' ? 'Chờ duyệt'
                         : st === 'REJECTED' || st === 'REJECTED_BY_CHECKER' ? 'Từ chối'
                         : 'Chờ kiểm tra';

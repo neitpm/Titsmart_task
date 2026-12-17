@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ProjectExpense, Project } from '../../types';
+import { useTableDisplay, TablePaginationFooter } from '../common/TablePagination';
 
 interface PersonnelCostSummaryProps {
   expenses: ProjectExpense[];
@@ -148,6 +149,12 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
     });
   }, [summaryData.list, searchName, filterStatus]);
 
+  const listPagination = useTableDisplay(
+    filteredList,
+    `${searchName}|${filterStatus}|${(selectedProjectCodes || []).join(',')}`,
+    'dashboard-personnel-cost'
+  );
+
   // Điều hướng vào chi tiết chi phí dự án (mở thẳng tab Chi phí - EXPENSE)
   const handleGoToProjectCost = (projectCode: string, spenderName?: string) => {
     const proj = projects.find(p => p.code === projectCode || p.id === projectCode);
@@ -190,22 +197,20 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
         </button>
 
         {/* METRICS SUMMARY QUICK BADGES */}
-        <div className="flex items-center gap-1.5 flex-wrap text-xs">
-          <div className="bg-white border border-slate-200 rounded-lg px-2 py-0.5 shadow-2xs">
-            <span className="text-slate-500 text-[10px]">Tổng quỹ: </span>
+        <div className="flex items-center gap-3 flex-wrap text-xs">
+          <div className="px-1 py-0.5">
+            <span className="text-slate-500 text-[11px]">Tổng quỹ: </span>
             <strong className="text-blue-700 font-bold text-xs">{money(summaryData.grandFund)} đ</strong>
           </div>
-          <div className="bg-white border border-slate-200 rounded-lg px-2 py-0.5 shadow-2xs">
-            <span className="text-slate-500 text-[10px]">Tổng đã chi: </span>
+          <span className="text-slate-300">|</span>
+          <div className="px-1 py-0.5">
+            <span className="text-slate-500 text-[11px]">Tổng đã chi: </span>
             <strong className="text-indigo-700 font-bold text-xs">{money(summaryData.grandSpent)} đ</strong>
           </div>
-          <div className={`border rounded-lg px-2 py-0.5 shadow-2xs ${
-            summaryData.grandBalance < 0 
-              ? 'bg-red-50 border-red-200 text-red-700' 
-              : 'bg-emerald-50 border-emerald-200 text-emerald-800'
-          }`}>
-            <span className="text-[10px] opacity-80">Tổng tồn: </span>
-            <strong className="font-bold text-xs">{money(summaryData.grandBalance)} đ</strong>
+          <span className="text-slate-300">|</span>
+          <div className="px-1 py-0.5">
+            <span className="text-slate-500 text-[11px]">Tổng tồn: </span>
+            <strong className={`font-bold text-xs ${summaryData.grandBalance < 0 ? 'text-red-600' : 'text-emerald-700'}`}>{money(summaryData.grandBalance)} đ</strong>
           </div>
         </div>
       </div>
@@ -229,17 +234,16 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-1 flex-wrap">
-          <span className="text-slate-400 font-medium text-[10px]">Lọc:</span>
+        <div className="inline-flex items-center border-b border-slate-200 flex-wrap text-xs">
           {(['all', 'remaining', 'over', 'zero'] as const).map((st) => (
             <button
               key={st}
               type="button"
               onClick={() => setFilterStatus(st)}
-              className={`px-2 py-0.5 rounded text-[10px] font-semibold transition-all cursor-pointer ${
+              className={`px-2.5 py-1 -mb-px border-b-2 text-[11px] whitespace-nowrap transition-colors cursor-pointer ${
                 filterStatus === st
-                  ? 'bg-primary text-white shadow-xs'
-                  : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+                  ? 'border-[#002060] text-[#002060] font-bold'
+                  : 'border-transparent text-slate-500 hover:text-slate-800 font-semibold'
               }`}
             >
               {st === 'all' && 'Tất cả'}
@@ -258,7 +262,7 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
             Không tìm thấy nhân sự phù hợp
           </div>
         ) : (
-          filteredList.map((item) => {
+          listPagination.displayedItems.map((item) => {
             const isExpanded = expandedSpender === item.name;
             const projectCodesList = Array.from(item.projects);
             const isNegative = item.balance < 0;
@@ -337,7 +341,10 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
       </div>
 
       {/* DESKTOP MAIN TABLE */}
-      <div className="hidden md:block overflow-x-auto custom-scrollbar max-h-[420px]">
+      <div
+        onScroll={listPagination.handleScroll}
+        className="hidden md:block overflow-x-auto overflow-y-auto custom-scrollbar max-h-[420px]"
+      >
         <table className="w-full text-left border-collapse min-w-[750px] text-xs">
           <thead className="sticky top-0 z-10 bg-slate-100/95 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-tight">
             <tr>
@@ -359,7 +366,10 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
                 </td>
               </tr>
             ) : (
-              filteredList.map((item, idx) => {
+              listPagination.displayedItems.map((item, idx) => {
+                const rowNumber = listPagination.mode === 'pagination'
+                  ? (listPagination.page - 1) * listPagination.pageSize + idx + 1
+                  : idx + 1;
                 const isOver = item.balance < 0;
                 const projectList = Array.from(item.projects);
                 const isExpanded = expandedSpender === item.name;
@@ -378,7 +388,7 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
                       onClick={() => setExpandedSpender(isExpanded ? null : item.name)}
                     >
                       <td className="py-2 px-3 text-center text-slate-400 text-[11px] font-mono">
-                        {idx + 1}
+                        {rowNumber}
                       </td>
                       <td className="py-2 px-3 font-bold text-slate-900">
                         <div className="flex items-center gap-2">
@@ -407,12 +417,12 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
                         {money(item.balance)}
                       </td>
                       <td className="py-2 px-3 text-center">
-                        <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold ${
+                        <span className={`inline-block text-[11px] font-bold ${
                           isOver
-                            ? 'bg-red-100 text-red-700 border border-red-200'
+                            ? 'text-red-700'
                             : item.balance === 0
-                              ? 'bg-slate-100 text-slate-600'
-                              : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                              ? 'text-slate-600'
+                              : 'text-emerald-700'
                         }`}>
                           {isOver ? 'Âm quỹ' : item.balance === 0 ? 'Hết quỹ' : 'Còn giữ quỹ'}
                         </span>
@@ -536,6 +546,7 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
           </tfoot>
         </table>
       </div>
+      <TablePaginationFooter pagination={listPagination} unitLabel="nhân sự" />
       </>
       )}
 

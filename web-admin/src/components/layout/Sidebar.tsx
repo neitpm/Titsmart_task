@@ -46,7 +46,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
   const isSystemAdminUser = isSystemAdmin(user);
   const isDirectorUser = isDirector(user);
   const isAdmin = isDirectorUser || isSystemAdminUser || user?.role === 'pm' || hasPermission(user, 'ASSIGN_TASKS');
-  const defaultTaskPath = isAdmin ? '/task-assignment?tab=overview' : '/my-tasks';
+  const defaultTaskPath = '/tasks-overview';
   const sidebarRef = useRef<HTMLElement>(null);
 
   // Avatar người dùng hiện tại (nếu có cập nhật thì lấy, chưa cập nhật thì fallback sang icon mặc định)
@@ -376,9 +376,22 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
 
     const taskSubItems = [
       {
+        label: 'Tổng quan',
+        path: '/tasks-overview',
+        icon: 'dashboard',
+        isActive: (pathname: string) => pathname === '/tasks-overview'
+      },
+      {
+        label: 'Kế hoạch',
+        path: '/work-plan',
+        icon: 'calendar_month',
+        isActive: (pathname: string) => pathname === '/work-plan'
+      },
+      {
         label: 'Dự án',
         path: isAdmin ? '/task-assignment?tab=project_tasks' : '/my-tasks?category=project',
         icon: 'folder_open',
+        dividerBefore: true,
         isActive: (pathname: string, search: string) => {
           const sp = new URLSearchParams(search);
           if (isAdmin) {
@@ -403,6 +416,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
         label: 'Việc của tôi',
         path: '/my-tasks?scope=assigned',
         icon: 'person',
+        dividerBefore: true,
         isActive: (pathname: string, search: string) => {
           const sp = new URLSearchParams(search);
           return pathname === '/my-tasks' && (sp.get('scope') === 'assigned' || !sp.get('scope'));
@@ -421,25 +435,30 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
         label: 'Việc liên quan',
         path: '/my-tasks?scope=following',
         icon: 'visibility',
+        dividerBefore: true,
         isActive: (pathname: string, search: string) => {
           const sp = new URLSearchParams(search);
           return pathname === '/my-tasks' && (sp.get('scope') === 'following' || sp.get('scope') === 'related');
         }
       }
-      ]),
-      {
-        label: 'Kế hoạch',
-        path: '/work-plan',
-        icon: 'calendar_month',
-        isActive: (pathname: string) => pathname === '/work-plan'
-      }
+      ])
     ];
 
     const attendanceSubItems = [
       {
+        label: 'Tổng quan',
+        path: '/attendance?tab=overview',
+        icon: 'dashboard',
+        isActive: (pathname: string, search: string) => {
+          const sp = new URLSearchParams(search);
+          return pathname === '/attendance' && sp.get('tab') === 'overview';
+        }
+      },
+      {
         label: 'Bảng chấm công',
         path: '/attendance?tab=attendance&sub=timesheet',
         icon: 'calendar_month',
+        dividerBefore: true,
         isActive: (pathname: string, search: string) => {
           const sp = new URLSearchParams(search);
           const tab = sp.get('tab');
@@ -478,9 +497,20 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
 
     const materialSubItems = [
       {
+        label: 'Tổng quan',
+        path: '/materials?tab=overview',
+        icon: 'dashboard',
+        isActive: (pathname: string, search: string) => {
+          const sp = new URLSearchParams(search);
+          const t = sp.get('tab');
+          return pathname === '/materials' && (!t || t === 'overview');
+        }
+      },
+      {
         label: 'Nhập / Xuất kho',
         path: '/materials?tab=transactions',
         icon: 'swap_horiz',
+        dividerBefore: true,
         isActive: (pathname: string, search: string) => {
           const sp = new URLSearchParams(search);
           const t = sp.get('tab');
@@ -500,9 +530,20 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
 
     const documentSubItems = [
       {
+        label: 'Tổng quan',
+        path: '/document-tracking',
+        icon: 'dashboard',
+        isActive: (pathname: string, search: string) => {
+          const sp = new URLSearchParams(search);
+          const t = sp.get('tab');
+          return pathname === '/document-tracking' && (!t || t === 'overview');
+        }
+      },
+      {
         label: 'Chưa phân loại',
         path: '/document-tracking?tab=unclassified',
         icon: 'help_outline',
+        dividerBefore: true,
         isActive: (pathname: string, search: string) => {
           const sp = new URLSearchParams(search);
           return pathname === '/document-tracking' && sp.get('tab') === 'unclassified';
@@ -530,9 +571,20 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
 
     const personnelSubItems = [
       {
+        label: 'Tổng quan',
+        path: '/personnel',
+        icon: 'dashboard',
+        isActive: (pathname: string, search: string) => {
+          const sp = new URLSearchParams(search);
+          const tab = sp.get('tab');
+          return pathname === '/personnel' && (!tab || tab === 'overview');
+        }
+      },
+      {
         label: 'Phòng ban',
         path: '/personnel?tab=department',
         icon: 'corporate_fare',
+        dividerBefore: true,
         isActive: (pathname: string, search: string) => {
           const sp = new URLSearchParams(search);
           return pathname === '/personnel' && sp.get('tab') === 'department';
@@ -690,7 +742,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                 {group.items.map((item: any) => {
                   const hasChildren = Array.isArray(item.children) && item.children.length > 0;
                   const isTaskSection = (item.label === 'Công việc' || item.path.includes('task')) &&
-                    (location.pathname === '/task-assignment' || location.pathname === '/my-tasks' || location.pathname === '/work-plan');
+                    (location.pathname === '/tasks-overview' || location.pathname === '/task-assignment' || location.pathname === '/my-tasks' || location.pathname === '/work-plan');
                   const isAttendanceSection = (item.label === 'Công và lương' || item.label === 'Chấm công') && location.pathname === '/attendance';
                   const isProjectsSection = item.label === 'Tất cả dự án' && location.pathname === '/projects';
                   const isMaterialsSection = item.label === 'Tổng kho' && location.pathname === '/materials';
@@ -713,6 +765,53 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                           title={!isExpanded ? item.label : undefined}
                           onClick={() => {
                             if (hasChildren) {
+                              if (item.label === 'Công việc') {
+                                if (location.pathname === '/tasks-overview') {
+                                  toggleSubMenu(item.label);
+                                } else {
+                                  setOpenSubMenus(prev => ({ ...prev, [item.label]: true }));
+                                }
+                                return;
+                              }
+                              if (item.label === 'Quản lý hồ sơ') {
+                                const sp = new URLSearchParams(location.search);
+                                const t = sp.get('tab');
+                                if (location.pathname === '/document-tracking' && (!t || t === 'overview')) {
+                                  toggleSubMenu(item.label);
+                                } else {
+                                  setOpenSubMenus(prev => ({ ...prev, [item.label]: true }));
+                                }
+                                return;
+                              }
+                              if (item.label === 'Tổng kho') {
+                                const sp = new URLSearchParams(location.search);
+                                const t = sp.get('tab');
+                                if (location.pathname === '/materials' && (!t || t === 'overview')) {
+                                  toggleSubMenu(item.label);
+                                } else {
+                                  setOpenSubMenus(prev => ({ ...prev, [item.label]: true }));
+                                }
+                                return;
+                              }
+                              if (item.label === 'Công và lương') {
+                                const sp = new URLSearchParams(location.search);
+                                if (location.pathname === '/attendance' && sp.get('tab') === 'overview') {
+                                  toggleSubMenu(item.label);
+                                } else {
+                                  setOpenSubMenus(prev => ({ ...prev, [item.label]: true }));
+                                }
+                                return;
+                              }
+                              if (item.label === 'Tổ chức') {
+                                const sp = new URLSearchParams(location.search);
+                                const t = sp.get('tab');
+                                if (location.pathname === '/personnel' && (!t || t === 'overview')) {
+                                  toggleSubMenu(item.label);
+                                } else {
+                                  setOpenSubMenus(prev => ({ ...prev, [item.label]: true }));
+                                }
+                                return;
+                              }
                               if (isParentActive) {
                                 toggleSubMenu(item.label);
                               } else {
@@ -721,9 +820,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                             }
                           }}
                           className={({ isActive }) =>
-                            `flex items-center rounded-lg text-xs transition-colors overflow-hidden whitespace-nowrap h-10 w-full px-1 gap-2 cursor-pointer select-none ${
+                            `flex items-center ${item.label === 'Công việc' ? 'rounded-[2px]' : 'rounded-lg'} text-xs transition-colors overflow-hidden whitespace-nowrap h-10 w-full px-1 gap-2 cursor-pointer select-none ${
                               isActive || isParentActive
-                                ? 'text-primary bg-blue-100 font-bold shadow-xs'
+                                ? item.label === 'Công việc'
+                                  ? 'text-[#002060] bg-blue-50/90 font-semibold'
+                                  : 'text-primary bg-blue-100 font-bold shadow-xs'
                                 : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-semibold'
                             }`
                           }
@@ -739,7 +840,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
 
                       {hasChildren && isExpanded && isSubOpen && (
                         <div className="pl-3.5 pr-1 py-0.5 space-y-1 border-l-2 border-blue-200/70 ml-5 my-0.5 transition-all">
-                          {item.children.map((child: any) => {
+                          {item.children.map((child: any, idx: number) => {
                             const active = child.isActive 
                               ? child.isActive(location.pathname, location.search)
                               : location.pathname === child.path;
@@ -797,23 +898,27 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                             }
 
                             return (
-                              <NavLink
-                                key={child.path}
-                                to={child.path}
+                              <React.Fragment key={child.path || child.label}>
+                                {child.dividerBefore && idx > 0 && (
+                                  <div className="my-1 border-t border-slate-200" />
+                                )}
+                                <NavLink
+                                  to={child.path}
                                 onClick={() => {
                                   setOpenSubMenus(prev => ({ ...prev, [item.label]: true }));
                                 }}
-                                className={`flex items-center gap-1.5 px-2 py-1.5 rounded-md text-[11px] leading-tight transition-all select-none ${
-                                  active 
-                                    ? 'text-primary bg-blue-50 font-bold shadow-2xs border border-blue-200/80' 
-                                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-medium'
+                                className={`flex items-center gap-1.5 px-2 py-1.5 rounded-none text-[11px] leading-tight transition-colors select-none border-l-[3px] ${
+                                  active
+                                    ? 'border-l-[#002060] bg-blue-50/70 text-[#002060] font-semibold'
+                                    : 'border-l-transparent bg-transparent text-slate-600 hover:bg-slate-100/70 hover:text-slate-900 font-medium'
                                 }`}
                               >
-                                <span className={`material-symbols-outlined text-[14px] shrink-0 ${active ? 'text-primary' : 'text-slate-400'}`}>
+                                <span className={`material-symbols-outlined text-[14px] shrink-0 ${active ? 'text-[#002060]' : 'text-slate-400'}`}>
                                   {child.icon}
                                 </span>
-                                <span className="whitespace-normal break-words leading-tight flex-1">{child.label}</span>
-                              </NavLink>
+                                  <span className="truncate whitespace-nowrap leading-tight flex-1">{child.label}</span>
+                                </NavLink>
+                              </React.Fragment>
                             );
                           })}
                         </div>
@@ -920,9 +1025,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                             to={item.path}
                             onClick={() => setIsMobileDrawerOpen(false)}
                             className={({ isActive }) =>
-                              `flex-1 flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition-all ${
+                              `flex-1 flex items-center gap-2.5 px-3 py-2 ${item.label === 'Công việc' ? 'rounded-[2px]' : 'rounded-xl'} text-xs font-bold transition-colors ${
                                 isActive || isParentActive
-                                  ? 'bg-blue-50 text-primary border border-blue-200/80 shadow-2xs'
+                                  ? item.label === 'Công việc'
+                                    ? 'bg-blue-50/90 text-[#002060]'
+                                    : 'bg-blue-50 text-primary border border-blue-200/80 shadow-2xs'
                                   : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
                               }`
                             }
@@ -947,27 +1054,31 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                         {/* Sub-Items Tree (Vertical Blue Line Indicator) */}
                         {hasChildren && isSubOpen && (
                           <div className="pl-3.5 pr-1 py-0.5 space-y-1 border-l-2 border-blue-200/80 ml-5 my-0.5 transition-all">
-                            {item.children.map((child: any) => {
+                            {item.children.map((child: any, idx: number) => {
                               const active = child.isActive
                                 ? child.isActive(location.pathname, location.search)
                                 : location.pathname === child.path;
 
                               return (
-                                <NavLink
-                                  key={child.path || child.label}
-                                  to={child.path}
+                                <React.Fragment key={child.path || child.label}>
+                                  {child.dividerBefore && idx > 0 && (
+                                    <div className="my-1 border-t border-slate-200" />
+                                  )}
+                                  <NavLink
+                                    to={child.path}
                                   onClick={() => setIsMobileDrawerOpen(false)}
-                                  className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold transition-all ${
+                                  className={`flex items-center gap-2 px-2.5 py-1.5 rounded-none text-[11.5px] transition-colors border-l-[3px] ${
                                     active
-                                      ? 'bg-blue-50 text-primary font-bold shadow-2xs border border-blue-100'
-                                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                                      ? 'border-l-[#002060] bg-blue-50/70 text-[#002060] font-semibold'
+                                      : 'border-l-transparent bg-transparent text-slate-600 hover:bg-slate-100/70 hover:text-slate-900 font-medium'
                                   }`}
                                 >
-                                  <span className={`material-symbols-outlined text-[15px] shrink-0 ${active ? 'text-primary' : 'text-slate-400'}`}>
+                                  <span className={`material-symbols-outlined text-[15px] shrink-0 ${active ? 'text-[#002060]' : 'text-slate-400'}`}>
                                     {child.icon}
                                   </span>
-                                  <span className="truncate flex-1">{child.label}</span>
+                                  <span className="truncate whitespace-nowrap flex-1">{child.label}</span>
                                 </NavLink>
+                                </React.Fragment>
                               );
                             })}
                           </div>

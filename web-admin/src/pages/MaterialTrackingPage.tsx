@@ -17,6 +17,7 @@ import { ImportExportDropdown } from '../components/common/ImportExportDropdown'
 import { WarehouseActionDropdown } from '../components/common/WarehouseActionDropdown';
 import { CustomSelect } from '@/components/common/CustomSelect';
 import { MaterialHistoryModal } from './materials/MaterialHistoryModal';
+import { MaterialOverviewTab } from '../components/materials/MaterialOverviewTab';
 import { ExportSlipModal } from '../components/materials/ExportSlipModal';
 import { PullToRefresh } from '../components/common/PullToRefresh';
 import { TabOverview } from '../components/common/TabOverview';
@@ -2387,7 +2388,7 @@ export const MaterialTrackingPage: React.FC = () => {
           )}
           
           {/* Lọc chi tiết & Tìm kiếm & Thao tác trên cùng 1 hàng */}
-          {(() => {
+          {activeTab !== 'OVERVIEW' && (() => {
             const headerSlot = (materialsHeaderSlot && document.body.contains(materialsHeaderSlot))
               ? materialsHeaderSlot
               : (typeof document !== 'undefined' ? document.getElementById('materials-header-toolbar') : null);
@@ -2735,125 +2736,16 @@ export const MaterialTrackingPage: React.FC = () => {
       {/* DESKTOP VIEW */}
       <div className="hidden md:flex flex-col flex-1 min-h-0 overflow-hidden">
         {activeTab === 'OVERVIEW' && (
-          <>
-            <TabOverview
-              kpis={[
-                {
-                  id: 'total',
-                  label: 'Tổng mặt hàng',
-                  value: filteredMaterials.length,
-                  tone: 'default',
-                },
-                {
-                  id: 'in_stock',
-                  label: 'Còn tồn kho',
-                  value: filteredMaterials.filter((m) => ((m as any).stock ?? (m as any).quantity ?? 0) > 0).length,
-                  onClick: () => setActiveTab('STOCK'),
-                  tone: 'success',
-                },
-                {
-                  id: 'low_stock',
-                  label: 'Hết hàng / Cần nhập',
-                  value: filteredMaterials.filter((m) => ((m as any).stock ?? (m as any).quantity ?? 0) <= 0).length,
-                  onClick: () => setActiveTab('STOCK'),
-                  tone: 'danger',
-                },
-                {
-                  id: 'total_value',
-                  label: 'Tổng giá trị tồn',
-                  value: `${filteredMaterials
-                    .reduce((sum, m) => sum + (m.currentStock ?? m.initialStock ?? 0) * (m.unitPrice || 0), 0)
-                    .toLocaleString('vi-VN')} đ`,
-                  onClick: () => setActiveTab('STOCK'),
-                  tone: 'info',
-                },
-                {
-                  id: 'import_tab',
-                  label: 'Nhập kho',
-                  value: 'Xem phiếu',
-                  onClick: () => setActiveTab('IMPORT'),
-                  tone: 'primary',
-                },
-              ]}
-              chartTitle="Tình trạng tồn kho vật tư"
-              hasChartData={filteredMaterials.length > 0}
-              chartContent={
-                <div className="h-44 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
-                      data={[
-                        {
-                          name: 'Còn tồn kho',
-                          count: filteredMaterials.filter((m) => ((m as any).stock ?? (m as any).quantity ?? 0) > 0).length,
-                          fill: '#059669',
-                        },
-                        {
-                          name: 'Hết hàng / Cần nhập',
-                          count: filteredMaterials.filter((m) => ((m as any).stock ?? (m as any).quantity ?? 0) <= 0).length,
-                          fill: '#e11d48',
-                        },
-                      ]}
-                      margin={{ top: 8, right: 16, left: 0, bottom: 4 }}
-                    >
-                      <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#475569' }} axisLine={false} tickLine={false} />
-                      <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} width={32} />
-                      <Tooltip cursor={{ fill: '#f1f5f9' }} contentStyle={{ fontSize: '12px', borderRadius: '6px' }} />
-                      <Bar dataKey="count" name="Số mặt hàng" radius={[4, 4, 0, 0]} barSize={44}>
-                        <Cell fill="#059669" />
-                        <Cell fill="#e11d48" />
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              }
-            />
-            <div className="p-3 grid grid-cols-1 sm:grid-cols-4 gap-2">
-              <button
-                type="button"
-                onClick={() => setActiveTab('STOCK')}
-                className="text-left p-3 bg-white border border-slate-200 rounded-md hover:border-primary transition-colors cursor-pointer shadow-2xs"
-              >
-                <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
-                  <span className="material-symbols-outlined text-[16px] text-blue-600">inventory_2</span>
-                  <span>Bảng Tồn kho</span>
-                </div>
-                <div className="text-[11px] text-slate-500 mt-1">Xem số lượng tồn đầu, nhập, xuất và tồn cuối</div>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('IMPORT')}
-                className="text-left p-3 bg-white border border-slate-200 rounded-md hover:border-primary transition-colors cursor-pointer shadow-2xs"
-              >
-                <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
-                  <span className="material-symbols-outlined text-[16px] text-emerald-600">login</span>
-                  <span>Phiếu Nhập kho</span>
-                </div>
-                <div className="text-[11px] text-slate-500 mt-1">Lịch sử nhập vật tư, nhập mua mới theo dự án</div>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('EXPORT')}
-                className="text-left p-3 bg-white border border-slate-200 rounded-md hover:border-primary transition-colors cursor-pointer shadow-2xs"
-              >
-                <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
-                  <span className="material-symbols-outlined text-[16px] text-amber-600">logout</span>
-                  <span>Phiếu Xuất kho</span>
-                </div>
-                <div className="text-[11px] text-slate-500 mt-1">Theo dõi xuất kho đến dự án & người tiếp nhận</div>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('ASSETS')}
-                className="text-left p-3 bg-white border border-indigo-200 rounded-md hover:border-indigo-500 transition-colors cursor-pointer shadow-2xs bg-indigo-50/20"
-              >
-                <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-900">
-                  <span className="material-symbols-outlined text-[16px] text-indigo-600">badge</span>
-                  <span>Tài sản cấp phát ({inventoryTransactions.filter(t => t.type === 'EXPORT' && (t.isAsset || t.custodyStatus === 'IN_USE')).length})</span>
-                </div>
-                <div className="text-[11px] text-indigo-600/80 mt-1">Thiết bị nhân sự đang giữ, sở hữu bởi công ty</div>
-              </button>
-            </div>
-          </>
+          <MaterialOverviewTab
+            materials={materials}
+            transactions={inventoryTransactions}
+            projects={projects}
+            onSelectTab={(tab, stockFilter) => {
+              if (stockFilter) setFilterStockStatus(stockFilter);
+              setActiveTab(tab);
+            }}
+            onOpenDetail={(mat) => setHistoryMaterial(mat)}
+          />
         )}
 
         {activeTab === 'STOCK' && (

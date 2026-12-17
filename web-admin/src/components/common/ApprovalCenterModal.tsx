@@ -10,8 +10,20 @@ import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../services/authStore';
 import { useRealtimeStore } from '../../services/realtimeStore';
 import { getUserRankLevel, isTechnicalAdminUser } from '../../utils/taskPermission';
+import { uploadAttachment } from '../../utils/fileUploadHelper';
+import { numberToVietnameseWords } from '../../utils/currencyToWords';
+import {
+  emitPurchaseRequestUpdated,
+  getPurchaseActionQueueType,
+  getPurchaseStatusMeta,
+  isPurchaseRelatedToUser,
+  isPurchaseTerminal,
+  subscribePurchaseRequestUpdated,
+  mergePurchaseRequestIfNewer,
+} from '../../services/purchaseRequestService';
 
 export type ApprovalCategory = 'ALL' | 'PURCHASE' | 'FUND' | 'PAYMENT' | 'LEAVE' | 'ADJUSTMENT' | 'ASSET';
+export type ApprovalQueueGroup = 'ALL' | 'check' | 'approve' | 'order' | 'receive' | 'reconcile';
 
 interface ApprovalItem {
   id: string;
@@ -22,8 +34,12 @@ interface ApprovalItem {
   project: string;
   requester: string;
   createdAt: string;
+  neededDate?: string;
   statusLabel: string;
   isPending: boolean;
+  queueGroup?: Exclude<ApprovalQueueGroup, 'ALL'> | 'tracking';
+  isOverdueOrError?: boolean;
+  isUrgent?: boolean;
   raw: any;
 }
 
@@ -73,6 +89,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
 
   const [activeTab, setActiveTab] = useState<'pending' | 'done'>('pending');
   const [category, setCategory] = useState<ApprovalCategory>('ALL');
+  const [queueFilter, setQueueFilter] = useState<ApprovalQueueGroup>('ALL');
   const [projectFilter, setProjectFilter] = useState('ALL');
   const [fundSigAction, setFundSigAction] = useState<'CHECK' | 'APPROVE' | 'TRANSFER' | 'RECEIVE' | null>(null);
   const fundSigCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -116,6 +133,40 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
   const [fundFormError, setFundFormError] = useState('');
   const [standaloneFundOnly, setStandaloneFundOnly] = useState(false);
 
+  const formatTransferAmountInput = (val: string | number) => {
+    const digits = String(val ?? '').replace(/\D/g, '');
+    if (!digits) return '';
+    return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  };
+
+  const handleUploadUncFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    setFundUploadingUnc(true);
+    try {
+      const results = await Promise.all(
+        files.map(async (file) => {
+          try {
+            const res = await uploadAttachment(file, 'unc');
+            return res?.url ? { name: file.name, url: res.url } : null;
+          } catch {
+            return null;
+          }
+        })
+      );
+      const added = results.filter((r): r is { name: string; url: string } => r !== null);
+      if (added.length > 0) {
+        const next = [...fundTransferDocs, ...added];
+        setFundTransferDocs(next);
+        setFundTransferDocUrl(next.map((d) => d.url).join(','));
+        if (fundFormError) setFundFormError('');
+      }
+    } finally {
+      setFundUploadingUnc(false);
+      e.target.value = '';
+    }
+  };
+
   useEffect(() => {
     if ((isOpen || detailFundItem) && fundUsers.length === 0) {
       (async () => {
@@ -135,13 +186,21 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
 
   const openFundRequestModal = (fr: any) => {
     if (!fr) return;
+    const currentUser = useAuthStore.getState().user || user;
     const st = String(fr.status || 'PENDING_CHECK').toUpperCase();
-    const perms = user?.permissions || [];
-    const isHighest = user?.role === 'ADMIN' || user?.role === 'DIRECTOR' || (perms.includes('APPROVE_FUND_REQUEST' as any) && perms.includes('DELETE_PROJECTS' as any));
-    const isCheck = (st === 'PENDING_CHECK' || st === 'PENDING') && (fr.checkerId ? (fr.checkerId === user?.id || isHighest) : isHighest);
-    const isApprove = st === 'CHECKED_WAITING_APPROVAL' && (fr.approverId ? (fr.approverId === user?.id || isHighest) : (perms.includes('APPROVE_FUND_REQUEST' as any) || isHighest));
-    const isTransfer = (st === 'APPROVED_WAITING_TRANSFER' || st === 'APPROVED_WAITING_ACCOUNTING' || st === 'ACCOUNTING_PROCESSING') && (fr.accountantId ? (fr.accountantId === user?.id || isHighest) : (perms.includes('PROCESS_FUND_TRANSFER' as any) || isHighest));
-    const isConfirmReceipt = (st === 'TRANSFERRED_WAITING_CONFIRMATION' || st === 'TRANSFERRED') && (fr.creatorId === user?.id || fr.requesterId === user?.id || (fr.creatorName && (fr.creatorName === user?.name || fr.creatorName === user?.username)) || (fr.requesterName && (fr.requesterName === user?.name || fr.requesterName === user?.username)) || isHighest);
+    const perms = Array.isArray(currentUser?.permissions) ? currentUser.permissions : [];
+    const isHighest = Boolean(
+      currentUser && (
+        currentUser.role === 'admin' ||
+        String(currentUser.role || '').toLowerCase() === 'admin' ||
+        getUserRankLevel(currentUser) === 1 ||
+        isTechnicalAdminUser(currentUser)
+      )
+    );
+    const isCheck = (st === 'PENDING_CHECK' || st === 'PENDING') && (fr.checkerId ? (fr.checkerId === currentUser?.id || isHighest) : isHighest);
+    const isApprove = st === 'CHECKED_WAITING_APPROVAL' && (fr.approverId ? (fr.approverId === currentUser?.id || isHighest) : (perms.includes('APPROVE_FUND_REQUEST' as any) || isHighest));
+    const isTransfer = (st === 'APPROVED_WAITING_TRANSFER' || st === 'APPROVED_WAITING_ACCOUNTING' || st === 'ACCOUNTING_PROCESSING') && (fr.accountantId ? (fr.accountantId === currentUser?.id || isHighest) : (perms.includes('PROCESS_FUND_TRANSFER' as any) || isHighest));
+    const isConfirmReceipt = (st === 'TRANSFERRED_WAITING_CONFIRMATION' || st === 'TRANSFERRED') && (fr.creatorId === currentUser?.id || fr.requesterId === currentUser?.id || (fr.creatorName && (fr.creatorName === currentUser?.name || fr.creatorName === currentUser?.username)) || (fr.requesterName && (fr.requesterName === currentUser?.name || fr.requesterName === currentUser?.username)));
     const statusLabel =
       st === 'CHECKED_WAITING_APPROVAL' ? 'Chờ duyệt'
       : (st === 'APPROVED_WAITING_TRANSFER' || st === 'APPROVED_WAITING_ACCOUNTING' || st === 'ACCOUNTING_PROCESSING') ? 'Chờ chuyển khoản'
@@ -153,7 +212,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
     setFundActionType('APPROVE');
     setFundActionMenuOpen(false);
     setFundAccountantId(fr.accountantId || '');
-    setFundTransferAmount(String(fr.amount || ''));
+    setFundTransferAmount(formatTransferAmountInput(fr.amount || ''));
     setFundTransferDate(new Date().toISOString().split('T')[0]);
     setFundTransferDocUrl('');
     setFundTransferDocs([]);
@@ -167,7 +226,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       id: fr.id,
       category: 'FUND',
       categoryLabel: 'Cấp quỹ',
-      code: fr.requestCode || fr.code || 'CQ',
+      code: fr.requestCode || fr.code || `YCQ-${String(fr.id || '').slice(0, 6).toUpperCase()}`,
       raw: fr,
       project: fr.projectName || fr.projectCode || '-',
       requester: fr.creatorName || fr.requesterName || fr.senderName || '-',
@@ -190,7 +249,11 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       void loadAll();
     };
     window.addEventListener('titsmart-fund-requests-updated', handler);
-    return () => window.removeEventListener('titsmart-fund-requests-updated', handler);
+    window.addEventListener('titsmart_fund_requests_updated', handler);
+    return () => {
+      window.removeEventListener('titsmart-fund-requests-updated', handler);
+      window.removeEventListener('titsmart_fund-requests-updated', handler);
+    };
   }, []);
 
   useEffect(() => {
@@ -261,15 +324,28 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
     if (!user) return;
     loadAll();
     const channel = supabase
-      .channel(`approval-center-rt-${user.id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'purchase_requests' }, () => loadAll())
+      .channel('approval-center-rt-global')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'fund_requests' }, () => loadAll())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'payment_requests' }, () => loadAll())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'leave_requests' }, () => loadAll())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'attendance_adjustments' }, () => loadAll())
-      .on('broadcast', { event: 'approval-updated' }, () => loadAll())
+      .on('broadcast', { event: 'approval-updated' }, () => {
+        loadAll();
+        try { window.dispatchEvent(new CustomEvent('titsmart-fund-requests-updated')); } catch {}
+      })
       .subscribe();
+    const unsubCanonicalPurchase = subscribePurchaseRequestUpdated(async (detail) => {
+      if (!detail.requestId) return;
+      try {
+        const fresh = await api.purchaseRequests.getById(detail.requestId);
+        if (fresh) {
+          setPurchaseRequests((prev) => mergePurchaseRequestIfNewer(prev, fresh));
+          setDetailPurchaseReq((cur: any) => (cur && cur.id === fresh.id && Number(fresh.version ?? 0) >= Number(cur.version ?? 0) ? fresh : cur));
+        }
+      } catch {}
+    });
     return () => {
+      unsubCanonicalPurchase();
       supabase.removeChannel(channel);
     };
   }, [user?.id]);
@@ -323,42 +399,37 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       });
     });
 
-    // 3. Yêu cầu mua hàng
+    // 3. Yêu cầu mua hàng (Single source of truth từ purchaseRequestService)
     purchaseRequests.forEach((pr) => {
-      const isCheckPending = pr.status === 'PENDING_CHECK' && (pr.checkerId === user.id || isHighest);
-      const isReviewPending = pr.status === 'CHECKED_WAITING_APPROVAL' && (pr.reviewerId === user.id || isHighest);
-      const hasUnfinishedItems =
-        pr.status !== 'RECEIVED' &&
-        pr.status !== 'REJECTED' &&
-        (pr.items || []).some((it: any) => !['Đã có hàng', 'Từ chối'].includes(it.currentStatus || ''));
-      const isPurchaseRelated = pr.checkerId === user.id || pr.reviewerId === user.id || (pr as any).creatorId === user.id || isHighest;
-      const isFinalPurchase = pr.status === 'RECEIVED' || pr.status === 'REJECTED' || ((pr.items || []).length > 0 && (pr.items || []).every((it: any) => ['Đã có hàng', 'Từ chối'].includes(it.currentStatus || '')));
-      const isPending =
-        isCheckPending ||
-        isReviewPending ||
-        (hasUnfinishedItems && isPurchaseRelated) ||
-        (!isFinalPurchase && isPurchaseRelated);
-      const isDone = !isPending && isFinalPurchase && isPurchaseRelated;
+      const itemsList = Array.isArray(pr.items) ? pr.items : [];
+      const isFinalPurchase = isPurchaseTerminal(pr.status);
+      const isPurchaseRelated = isPurchaseRelatedToUser(pr, user);
+      const queueType = getPurchaseActionQueueType(pr, user);
+      const isPending = !isFinalPurchase && (queueType !== null || isPurchaseRelated);
+      const isDone = isFinalPurchase && isPurchaseRelated;
       if (!isPending && !isDone) return;
       const projObj = projects.find((p) => p.code === pr.projectCode);
       const projDisplayName = projObj?.name || (pr.projectName && pr.projectName !== pr.projectCode ? pr.projectName : pr.projectCode) || '-';
+      const statusMeta = getPurchaseStatusMeta(pr.status);
+      const todayStart = new Date().setHours(0, 0, 0, 0);
+      const isOverdueOrError =
+        pr.status === 'WAREHOUSE_SYNC_ERROR' ||
+        (!isFinalPurchase && Boolean(pr.neededDate) && new Date(pr.neededDate).getTime() < todayStart);
       list.push({
         id: `pr-${pr.id}`,
         category: 'PURCHASE',
         categoryLabel: 'Mua hàng',
         code: pr.code || 'YCMH',
-        title: `${(pr.items || []).length} mục vật tư — ${pr.reason || ''}`,
+        title: `${itemsList.length} mục vật tư — ${pr.reason || ''}`,
         project: projDisplayName,
         requester: pr.creatorName || '-',
         createdAt: pr.createdAt || '',
-        statusLabel: isCheckPending || (hasUnfinishedItems && (pr.items || []).some((it: any) => !it.currentStatus || it.currentStatus === 'Chờ kiểm tra'))
-          ? 'Chờ kiểm tra'
-          : isReviewPending || (hasUnfinishedItems && (pr.items || []).some((it: any) => it.currentStatus === 'Chờ lãnh đạo duyệt'))
-          ? 'Chờ lãnh đạo duyệt'
-          : pr.status === 'REJECTED'
-          ? 'Từ chối'
-          : 'Đã duyệt',
+        neededDate: pr.neededDate || '',
+        statusLabel: statusMeta.label,
         isPending,
+        queueGroup: queueType || 'tracking',
+        isOverdueOrError,
+        isUrgent: pr.priority === 'urgent',
         raw: pr,
       });
     });
@@ -396,8 +467,8 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       const isCheck = (st === 'PENDING_CHECK' || st === 'PENDING') && (fr.checkerId ? (fr.checkerId === user.id || isHighest) : isHighest);
       const isApprove = st === 'CHECKED_WAITING_APPROVAL' && (fr.approverId ? (fr.approverId === user.id || isHighest) : (perms.includes('APPROVE_FUND_REQUEST' as any) || isHighest));
       const isTransfer = (st === 'APPROVED_WAITING_TRANSFER' || st === 'APPROVED_WAITING_ACCOUNTING' || st === 'ACCOUNTING_PROCESSING') && (fr.accountantId ? (fr.accountantId === user.id || isHighest) : (perms.includes('PROCESS_FUND_TRANSFER' as any) || isHighest));
-      const isConfirmReceipt = (st === 'TRANSFERRED_WAITING_CONFIRMATION' || st === 'TRANSFERRED') && (fr.creatorId === user.id || fr.requesterId === user.id || (fr.creatorName && (fr.creatorName === user.name || fr.creatorName === user.username)) || (fr.requesterName && (fr.requesterName === user.name || fr.requesterName === user.username)) || isHighest);
-      const isFundRelated = fr.checkerId === user.id || fr.approverId === user.id || fr.accountantId === user.id || fr.creatorId === user.id || fr.requesterId === user.id || perms.includes('CHECK_FUND_REQUEST' as any) || perms.includes('APPROVE_FUND_REQUEST' as any) || perms.includes('PROCESS_FUND_TRANSFER' as any) || isHighest;
+      const isConfirmReceipt = (st === 'TRANSFERRED_WAITING_CONFIRMATION' || st === 'TRANSFERRED') && (fr.creatorId === user.id || fr.requesterId === user.id || (fr.creatorName && (fr.creatorName === user.name || fr.creatorName === user.username)) || (fr.requesterName && (fr.requesterName === user.name || fr.requesterName === user.username)));
+      const isFundRelated = fr.checkerId === user.id || fr.approverId === user.id || fr.accountantId === user.id || fr.creatorId === user.id || fr.requesterId === user.id || (fr.creatorName && (fr.creatorName === user.name || fr.creatorName === user.username)) || (fr.requesterName && (fr.requesterName === user.name || fr.requesterName === user.username)) || perms.includes('CHECK_FUND_REQUEST' as any) || perms.includes('APPROVE_FUND_REQUEST' as any) || perms.includes('PROCESS_FUND_TRANSFER' as any) || isHighest;
       const isFinalFund = st === 'COMPLETED' || st === 'REJECTED' || st === 'REJECTED_BY_CHECKER';
       const isPending = (isCheck || isApprove || isTransfer || isConfirmReceipt) || (!isFinalFund && isFundRelated);
       const isDone = isFinalFund && isFundRelated;
@@ -408,7 +479,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
         id: `fund-${fr.id}`,
         category: 'FUND',
         categoryLabel: 'Cấp quỹ',
-        code: fr.code || 'CQ',
+        code: fr.requestCode || fr.code || `YCQ-${String(fr.id || '').slice(0, 6).toUpperCase()}`,
         title: `${Number(fr.amount || 0).toLocaleString('vi-VN')} đ — ${fr.purpose || fr.note || 'Yêu cầu cấp quỹ'}`,
         project: projDisplayName,
         requester: fr.requesterName || fr.creatorName || '-',
@@ -420,7 +491,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
           : (st === 'APPROVED_WAITING_ACCOUNTING' || st === 'APPROVED_WAITING_TRANSFER' || st === 'ACCOUNTING_PROCESSING')
           ? 'Chờ chuyển khoản'
           : (st === 'TRANSFERRED_WAITING_CONFIRMATION' || st === 'TRANSFERRED')
-          ? 'Chờ xác nhận nhận tiền'
+          ? (isConfirmReceipt ? 'Chờ xác nhận nhận tiền' : 'Đã chuyển khoản')
           : (st === 'REJECTED' || st === 'REJECTED_BY_CHECKER')
           ? 'Từ chối'
           : 'Đã hoàn tất',
@@ -485,8 +556,30 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
     return [{ value: 'ALL', label: 'Tất cả' }, ...unique.map((s) => ({ value: s, label: s }))];
   }, [baseItems]);
 
+  const queueCounts = useMemo(() => {
+    const counts = { check: 0, approve: 0, order: 0, receive: 0, reconcile: 0 };
+    pendingItems.forEach((it) => {
+      if (it.queueGroup && it.queueGroup in counts) {
+        counts[it.queueGroup as keyof typeof counts] += 1;
+      } else if (it.statusLabel === 'Chờ kiểm tra' || it.statusLabel === 'Chờ kiểm tra kỹ thuật') {
+        counts.check += 1;
+      } else if (it.statusLabel.includes('Chờ duyệt') || it.statusLabel.includes('Chờ phê duyệt')) {
+        counts.approve += 1;
+      }
+    });
+    return counts;
+  }, [pendingItems]);
+
   const displayedItems = useMemo(() => {
     let filtered = category === 'ALL' ? baseItems : baseItems.filter((i) => i.category === category);
+    if (activeTab === 'pending' && queueFilter !== 'ALL') {
+      filtered = filtered.filter((i) => {
+        if (i.queueGroup === queueFilter) return true;
+        if (queueFilter === 'check') return i.statusLabel === 'Chờ kiểm tra' || i.statusLabel === 'Chờ kiểm tra kỹ thuật';
+        if (queueFilter === 'approve') return i.statusLabel.includes('Chờ duyệt') || i.statusLabel.includes('Chờ phê duyệt');
+        return false;
+      });
+    }
     if (projectFilter !== 'ALL') filtered = filtered.filter((i) => i.project === projectFilter);
     if (requesterFilter !== 'ALL') filtered = filtered.filter((i) => i.requester === requesterFilter);
     if (statusFilter !== 'ALL') filtered = filtered.filter((i) => i.statusLabel === statusFilter);
@@ -510,9 +603,14 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
         i.categoryLabel.toLowerCase().includes(q) ||
         i.statusLabel.toLowerCase().includes(q)
     );
-  }, [baseItems, category, projectFilter, requesterFilter, statusFilter, fromDate, toDate, searchQuery]);
+  }, [baseItems, activeTab, category, queueFilter, projectFilter, requesterFilter, statusFilter, fromDate, toDate, searchQuery]);
 
-  const handleAction = async (item: ApprovalItem, approve: boolean, reason?: string) => {
+  const handleAction = async (
+    item: ApprovalItem,
+    approve: boolean,
+    reason?: string,
+    sigOverride?: { action: 'CHECK' | 'APPROVE' | 'TRANSFER' | 'RECEIVE'; dataUrl: string }
+  ) => {
     if (!user) return;
     setProcessingId(item.id);
     try {
@@ -541,25 +639,53 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
         });
       } else if (item.category === 'PURCHASE') {
         const pr = item.raw;
+        const st = String(pr.status || '');
         const nextStatus = !approve
           ? 'REJECTED'
-          : pr.status === 'PENDING_CHECK' && !isHighest
+          : st === 'PENDING_CHECK' || st === 'PENDING' || !st
           ? 'CHECKED_WAITING_APPROVAL'
           : 'APPROVED';
+        const nextItemStatus =
+          nextStatus === 'REJECTED'
+            ? 'Từ chối'
+            : nextStatus === 'CHECKED_WAITING_APPROVAL'
+            ? 'Chờ duyệt'
+            : 'Đang đặt hàng';
+        const nextItems = (Array.isArray(pr.items) ? pr.items : []).map((it: any) => {
+          const cur = String(it.currentStatus || '');
+          if (cur === 'Đã có hàng' || cur === 'Từ chối') return it;
+          if (nextStatus === 'CHECKED_WAITING_APPROVAL' && cur && !['Chưa đặt hàng', 'Chờ kiểm tra'].includes(cur)) return it;
+          return {
+            ...it,
+            currentStatus: nextItemStatus,
+            updatedBy: actorName,
+            updatedAt: nowIso,
+          };
+        });
         await api.purchaseRequests.update(
           pr.id,
-          { status: nextStatus },
+          { status: nextStatus, items: nextItems },
           {
-            action: approve ? 'Phê duyệt từ Trung tâm Phê duyệt' : 'Từ chối từ Trung tâm Phê duyệt',
+            action: !approve
+              ? 'Từ chối từ Trung tâm Phê duyệt'
+              : nextStatus === 'CHECKED_WAITING_APPROVAL'
+              ? 'Xác nhận kiểm tra từ Trung tâm Phê duyệt'
+              : 'Phê duyệt từ Trung tâm Phê duyệt',
             actorId: user.id,
             actorName,
             actorRole: (user as any).title || user.role || 'Người duyệt',
             timestamp: nowIso,
-            note: approve ? 'Đã duyệt' : 'Từ chối',
+            note: !approve ? 'Từ chối' : nextStatus === 'CHECKED_WAITING_APPROVAL' ? 'Đã kiểm tra' : 'Đã duyệt mua',
           }
+        );
+        setPurchaseRequests((prev) =>
+          prev.map((x) =>
+            x.id === pr.id ? { ...x, status: nextStatus, items: nextItems, updatedAt: nowIso } : x
+          )
         );
         try {
           window.dispatchEvent(new CustomEvent('titsmart-purchasing-updated'));
+          supabase.channel('approval-center-rt-global').send({ type: 'broadcast', event: 'approval-updated', payload: {} });
           supabase.channel(`purchasing-rt-${pr.projectCode || 'all'}`).send({
             type: 'broadcast',
             event: 'purchasing_updated',
@@ -576,7 +702,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
         const st = String(fr.status || '');
         const nextStatus = !approve
           ? 'REJECTED'
-          : (st === 'PENDING_CHECK' || st === 'PENDING') && !isHighest
+          : (st === 'PENDING_CHECK' || st === 'PENDING')
           ? 'CHECKED_WAITING_APPROVAL'
           : st === 'CHECKED_WAITING_APPROVAL'
           ? 'APPROVED_WAITING_ACCOUNTING'
@@ -584,8 +710,8 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
           ? 'TRANSFERRED_WAITING_CONFIRMATION'
           : 'COMPLETED';
         const fn = (api as any).fundRequests?.review || (api as any).fundRequests?.update;
+        const accUser = effectiveFundUsers.find((u: any) => u.id === fundAccountantId);
         if (fn) {
-          const accUser = effectiveFundUsers.find((u: any) => u.id === fundAccountantId);
           await fn(fr.id, {
             status: nextStatus,
             reviewerId: user.id,
@@ -603,9 +729,25 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
               : {}),
           });
         }
+        setFundRequests((prev) =>
+          prev.map((x) =>
+            x.id === fr.id
+              ? {
+                  ...x,
+                  status: nextStatus,
+                  reviewerId: user.id,
+                  reviewerName: actorName,
+                  updatedAt: nowIso,
+                  ...(nextStatus === 'APPROVED_WAITING_ACCOUNTING' && fundAccountantId
+                    ? { accountantId: fundAccountantId, accountantName: accUser?.name || accUser?.username || x.accountantName || '' }
+                    : {}),
+                }
+              : x
+          )
+        );
         try {
           window.dispatchEvent(new CustomEvent('titsmart-fund-requests-updated'));
-          supabase.channel(`approval-center-rt-${user.id}`).send({ type: 'broadcast', event: 'approval-updated', payload: {} });
+          supabase.channel('approval-center-rt-global').send({ type: 'broadcast', event: 'approval-updated', payload: {} });
         } catch {}
 
         const amtStr = `${Number(fr.amount || 0).toLocaleString('vi-VN')} đ`;
@@ -705,9 +847,30 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
           }
         );
       }
-      await loadAll();
-    } catch (err) {
+      if (sigOverride?.dataUrl) {
+        const targetId = item?.raw?.id || item?.id;
+        if (targetId) {
+          try {
+            const { data: latestRow } = await supabase.from('activity_logs').select('action').eq('id', targetId).single();
+            const latestObj = latestRow?.action ? (typeof latestRow.action === 'string' ? JSON.parse(latestRow.action) : latestRow.action) : (item.raw || {});
+            if (sigOverride.action === 'CHECK') latestObj.checkerSignature = sigOverride.dataUrl;
+            if (sigOverride.action === 'APPROVE') latestObj.reviewerSignature = sigOverride.dataUrl;
+            if (sigOverride.action === 'TRANSFER') latestObj.accountantSignature = sigOverride.dataUrl;
+            if (sigOverride.action === 'RECEIVE') latestObj.receiverSignature = sigOverride.dataUrl;
+            await supabase.from('activity_logs').update({ action: JSON.stringify(latestObj) }).eq('id', targetId);
+            window.dispatchEvent(new CustomEvent('titsmart-fund-updated'));
+          } catch {}
+        }
+      }
+      void loadAll();
+    } catch (err: any) {
       console.error('ApprovalCenter action error:', err);
+      const errMsg = err?.message || 'Thao tác thất bại, vui lòng thử lại.';
+      setFundFormError(errMsg);
+      if (!detailFundItem) {
+        alert(errMsg);
+      }
+      throw err;
     } finally {
       setProcessingId(null);
     }
@@ -783,7 +946,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                 <div>Địa chỉ: 175/87/23 Đường số 2, Tổ 9, Kp1, phường Tăng Nhơn Phú, Tp. HCM</div>
                 <div>Bộ phận: Phòng Tài chính - Kế toán & Quản lý Dự án</div>
               </div>
-              <img src="/logo.png" alt="TITSMART" className="h-10 object-contain" />
+              <img src="./logo.png" alt="TITSMART" className="h-10 object-contain" />
             </div>
 
             <div className="text-center mb-4">
@@ -1006,8 +1169,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                       <label className="block text-slate-700 font-bold mb-1">Số tiền chuyển khoản (đ)</label>
                       <input
                         type="text"
-                        value={fundTransferAmount}
-                        onChange={(e) => setFundTransferAmount(e.target.value)}
+                        inputMode="numeric"
+                        value={formatTransferAmountInput(fundTransferAmount)}
+                        onChange={(e) => setFundTransferAmount(formatTransferAmountInput(e.target.value))}
                         placeholder="Nhập số tiền..."
                         className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#002060]"
                       />
@@ -1021,6 +1185,14 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                         className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#002060]"
                       />
                     </div>
+                    {Number(String(fundTransferAmount).replace(/\D/g, '')) > 0 && (
+                      <div className="col-span-2 text-[11px] text-slate-500 italic">
+                        Bằng chữ:{' '}
+                        <span className="font-medium text-slate-700">
+                          {numberToVietnameseWords(fundTransferAmount)}
+                        </span>
+                      </div>
+                    )}
                   </div>
                   <div>
                     <label className="block text-slate-700 font-bold mb-1">Đính kèm Ủy nhiệm chi (UNC)</label>
@@ -1034,47 +1206,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                           accept="image/*,.pdf"
                           className="hidden"
                           disabled={fundUploadingUnc}
-                          onChange={async (e) => {
-                            const files = Array.from(e.target.files || []);
-                            if (files.length === 0) return;
-                            setFundUploadingUnc(true);
-                            try {
-                              const added: { name: string; url: string }[] = [];
-                              for (const file of files) {
-                                const ext = file.name.split('.').pop() || 'png';
-                                const path = `unc/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
-                                let uploadedUrl = '';
-                                for (const bucket of ['task-attachments', 'documents', 'avatars']) {
-                                  const { error } = await supabase.storage.from(bucket).upload(path, file);
-                                  if (!error) {
-                                    const { data: pub } = supabase.storage.from(bucket).getPublicUrl(path);
-                                    if (pub?.publicUrl) {
-                                      uploadedUrl = pub.publicUrl;
-                                      break;
-                                    }
-                                  }
-                                }
-                                if (!uploadedUrl) {
-                                  uploadedUrl = await new Promise<string>((resolve) => {
-                                    const reader = new FileReader();
-                                    reader.onload = () => resolve(String(reader.result || ''));
-                                    reader.onerror = () => resolve('');
-                                    reader.readAsDataURL(file);
-                                  });
-                                }
-                                if (uploadedUrl) added.push({ name: file.name, url: uploadedUrl });
-                              }
-                              if (added.length > 0) {
-                                const next = [...fundTransferDocs, ...added];
-                                setFundTransferDocs(next);
-                                setFundTransferDocUrl(next.map((d) => d.url).join(','));
-                                if (fundFormError) setFundFormError('');
-                              }
-                            } catch {} finally {
-                              setFundUploadingUnc(false);
-                              e.target.value = '';
-                            }
-                          }}
+                          onChange={handleUploadUncFiles}
                         />
                       </label>
                       {fundTransferDocs.length > 0 && (
@@ -1209,7 +1341,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                       : detailFundItem.statusLabel === 'Chờ kiểm tra'
                       ? 'Xác nhận kiểm tra'
                       : detailFundItem.statusLabel === 'Chờ chuyển khoản'
-                      ? 'Xác nhận cấp tiền (CK)'
+                      ? 'Xác nhận cấp tiền'
                       : detailFundItem.statusLabel === 'Chờ xác nhận nhận tiền'
                       ? 'Xác nhận đã nhận tiền'
                       : 'Xác nhận duyệt'}
@@ -1238,7 +1370,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                         {detailFundItem.statusLabel === 'Chờ kiểm tra'
                           ? 'Xác nhận kiểm tra'
                           : detailFundItem.statusLabel === 'Chờ chuyển khoản'
-                          ? 'Xác nhận cấp tiền (CK)'
+                          ? 'Xác nhận cấp tiền'
                           : 'Xác nhận duyệt'}
                       </button>
                       <button
@@ -1339,7 +1471,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                           className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-[#002060] hover:bg-blue-50 cursor-pointer disabled:opacity-50"
                         >
                           <span className="material-symbols-outlined text-[16px]">payments</span>
-                          <span>Xác nhận cấp tiền (CK)</span>
+                          <span>Xác nhận cấp tiền</span>
                         </button>
                         <button
                           type="button"
@@ -1490,7 +1622,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     Kế toán xử lý chuyển khoản <span className="text-rose-600">*</span>
                   </label>
                   <CustomSelect
-                    value={fundAccountantId || fr.accountantId || ''}
+                    value={fundAccountantId || detailFundItem?.raw?.accountantId || ''}
                     onChange={(e) => setFundAccountantId(e.target.value)}
                     className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:border-[#002060]"
                   >
@@ -1571,26 +1703,14 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     type="button"
                     disabled={processingId === detailFundItem.id}
                     onClick={async () => {
-                      if (fundSigAction === 'APPROVE' && !fundAccountantId && !fr.accountantId) {
+                      if (fundSigAction === 'APPROVE' && !fundAccountantId && !detailFundItem?.raw?.accountantId) {
                         alert('Vui lòng chọn Kế toán xử lý chuyển khoản trước khi ký duyệt.');
                         return;
                       }
                       const sigDataUrl = fundSigCanvasRef.current?.toDataURL('image/png') || '';
-                      await handleAction(detailFundItem, true);
-                      const targetId = detailFundItem?.raw?.id || detailFundItem?.id;
-                      if (sigDataUrl && targetId) {
-                        try {
-                          const { data: latestRow } = await supabase.from('activity_logs').select('action').eq('id', targetId).single();
-                          const latestObj = latestRow?.action ? (typeof latestRow.action === 'string' ? JSON.parse(latestRow.action) : latestRow.action) : (detailFundItem.raw || {});
-                          if (fundSigAction === 'CHECK') latestObj.checkerSignature = sigDataUrl;
-                          if (fundSigAction === 'APPROVE') latestObj.reviewerSignature = sigDataUrl;
-                          if (fundSigAction === 'TRANSFER') latestObj.accountantSignature = sigDataUrl;
-                          if (fundSigAction === 'RECEIVE') latestObj.receiverSignature = sigDataUrl;
-                          await supabase.from('activity_logs').update({ action: JSON.stringify(latestObj) }).eq('id', targetId);
-                          window.dispatchEvent(new CustomEvent('titsmart-fund-updated'));
-                        } catch {}
-                      }
+                      const curAction = fundSigAction;
                       setFundSigAction(null);
+                      await handleAction(detailFundItem, true, undefined, curAction ? { action: curAction, dataUrl: sigDataUrl } : undefined);
                       setDetailFundItem(null);
                     }}
                     className="px-4 py-1.5 rounded bg-[#002060] hover:bg-[#00184a] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
@@ -1627,7 +1747,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     Kế toán xử lý chuyển khoản <span className="text-rose-600">*</span>
                   </label>
                   <CustomSelect
-                    value={fundAccountantId || fr.accountantId || ''}
+                    value={fundAccountantId || detailFundItem?.raw?.accountantId || ''}
                     onChange={(e) => setFundAccountantId(e.target.value)}
                     className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:border-[#002060]"
                   >
@@ -1708,26 +1828,14 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     type="button"
                     disabled={processingId === detailFundItem.id}
                     onClick={async () => {
-                      if (fundSigAction === 'APPROVE' && !fundAccountantId && !fr.accountantId) {
+                      if (fundSigAction === 'APPROVE' && !fundAccountantId && !detailFundItem?.raw?.accountantId) {
                         alert('Vui lòng chọn Kế toán xử lý chuyển khoản trước khi ký duyệt.');
                         return;
                       }
                       const sigDataUrl = fundSigCanvasRef.current?.toDataURL('image/png') || '';
-                      await handleAction(detailFundItem, true);
-                      const targetId = detailFundItem?.raw?.id || detailFundItem?.id;
-                      if (sigDataUrl && targetId) {
-                        try {
-                          const { data: latestRow } = await supabase.from('activity_logs').select('action').eq('id', targetId).single();
-                          const latestObj = latestRow?.action ? (typeof latestRow.action === 'string' ? JSON.parse(latestRow.action) : latestRow.action) : (detailFundItem.raw || {});
-                          if (fundSigAction === 'CHECK') latestObj.checkerSignature = sigDataUrl;
-                          if (fundSigAction === 'APPROVE') latestObj.reviewerSignature = sigDataUrl;
-                          if (fundSigAction === 'TRANSFER') latestObj.accountantSignature = sigDataUrl;
-                          if (fundSigAction === 'RECEIVE') latestObj.receiverSignature = sigDataUrl;
-                          await supabase.from('activity_logs').update({ action: JSON.stringify(latestObj) }).eq('id', targetId);
-                          window.dispatchEvent(new CustomEvent('titsmart-fund-updated'));
-                        } catch {}
-                      }
+                      const curAction = fundSigAction;
                       setFundSigAction(null);
+                      await handleAction(detailFundItem, true, undefined, curAction ? { action: curAction, dataUrl: sigDataUrl } : undefined);
                       setDetailFundItem(null);
                     }}
                     className="px-4 py-1.5 rounded bg-[#002060] hover:bg-[#00184a] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
@@ -1739,6 +1847,25 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
             </div>
           </Modal>
         )}
+        {(processingId || fundUploadingUnc) &&
+          createPortal(
+            <div className="fixed inset-0 z-[99999] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+              <div className="bg-white rounded-2xl shadow-2xl border border-slate-100 p-6 max-w-xs w-full text-center space-y-3">
+                <div className="w-11 h-11 mx-auto rounded-full bg-blue-50 flex items-center justify-center">
+                  <div className="w-6 h-6 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
+                </div>
+                <div className="text-sm font-bold text-slate-800">
+                  {fundUploadingUnc ? 'Đang tải lên tệp đính kèm' : 'Đang xử lý xác nhận'}
+                </div>
+                <div className="text-xs text-slate-500">
+                  {fundUploadingUnc
+                    ? 'Vui lòng đợi trong giây lát, hệ thống đang nén và tải lên Ủy nhiệm chi...'
+                    : 'Vui lòng đợi trong giây lát, hệ thống đang lưu chữ ký và trạng thái...'}
+                </div>
+              </div>
+            </div>,
+            document.body
+          )}
       </Modal>
     );
   }
@@ -1852,29 +1979,67 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       }
     >
       <div className="space-y-0">
+        {activeTab === 'pending' && (queueCounts.check > 0 || queueCounts.approve > 0 || queueCounts.order > 0 || queueCounts.receive > 0 || queueCounts.reconcile > 0) && (
+          <div className="px-3 bg-white border-b border-slate-200 flex flex-wrap items-center gap-3 text-xs">
+            <button
+              type="button"
+              onClick={() => setQueueFilter('ALL')}
+              className={`py-1.5 border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+                queueFilter === 'ALL'
+                  ? 'border-[#002060] text-[#002060] font-bold'
+                  : 'border-transparent text-slate-500 hover:text-slate-800 font-medium'
+              }`}
+            >
+              Tất cả ({pendingItems.length})
+            </button>
+            {([
+              ['check', 'Cần tôi kiểm tra', queueCounts.check],
+              ['approve', 'Cần tôi phê duyệt', queueCounts.approve],
+              ['order', 'Cần tôi đặt hàng', queueCounts.order],
+              ['receive', 'Cần tôi xác nhận nhận hàng', queueCounts.receive],
+              ['reconcile', 'Cần tôi đối soát / chứng từ', queueCounts.reconcile],
+            ] as const)
+              .filter(([, , cnt]) => cnt > 0)
+              .map(([key, label, cnt]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setQueueFilter(key)}
+                  className={`py-1.5 border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+                    queueFilter === key
+                      ? 'border-[#002060] text-[#002060] font-bold'
+                      : 'border-transparent text-slate-500 hover:text-slate-800 font-medium'
+                  }`}
+                >
+                  {label} ({cnt})
+                </button>
+              ))}
+          </div>
+        )}
         {/* BẢNG DANH SÁCH (DESKTOP) */}
         <div className="hidden md:block border-b border-slate-200 overflow-x-auto max-h-[65vh] min-h-[360px]">
           <table className="w-full text-xs text-left">
             <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200 sticky top-0">
               <tr>
                 <th className="px-2.5 py-2 w-10 text-center">STT</th>
-                <th className="px-2.5 py-2 w-24">Loại</th>
+                <th className="px-2.5 py-2 w-24">Mã phiếu</th>
+                <th className="px-2.5 py-2 w-20">Loại</th>
                 <th className="px-2.5 py-2">Nội dung</th>
                 <th className="px-2.5 py-2 w-36">Dự án / Bộ phận</th>
-                <th className="px-2.5 py-2 w-32">Người gửi</th>
-                <th className="px-2.5 py-2 w-24 text-center">Ngày</th>
-                <th className="px-2.5 py-2 w-28 text-center">Trạng thái</th>
-                {activeTab === 'pending' && <th className="px-2.5 py-2 w-36 text-center">Người cập nhật</th>}
+                <th className="px-2.5 py-2 w-28">Người tạo</th>
+                <th className="px-2.5 py-2 w-24 text-center">Hạn / Ngày</th>
+                <th className="px-2.5 py-2 w-32 text-center">Trạng thái</th>
+                {activeTab === 'pending' && <th className="px-2.5 py-2 w-32 text-center">Người cập nhật</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 bg-white">
               {loading && displayedItems.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="p-8 text-center text-slate-400">Đang tải danh sách cần duyệt...</td>
+                  <td colSpan={9} className="p-8 text-center text-slate-400">Đang tải danh sách cần duyệt...</td>
                 </tr>
               ) : displayedItems.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="p-8 text-center text-slate-400 italic">
+                  <td colSpan={9} className="p-8 text-center text-slate-400 italic">
                     {activeTab === 'pending' ? 'Không có yêu cầu nào đang chờ bạn duyệt.' : 'Chưa có lịch sử xử lý.'}
                   </td>
                 </tr>
@@ -1884,7 +2049,14 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     key={item.id}
                     onClick={() => {
                       if (item.category === 'FUND') {
-                        setDetailFundItem({ ...item, canAct: true } as any);
+                        const fr = item.raw;
+                        const st = String(fr.status || '');
+                        const canActFund =
+                          ((st === 'PENDING_CHECK' || st === 'PENDING') && (fr.checkerId ? (fr.checkerId === user?.id || isHighest) : isHighest)) ||
+                          (st === 'CHECKED_WAITING_APPROVAL' && (fr.approverId ? (fr.approverId === user?.id || isHighest) : (perms.includes('APPROVE_FUND_REQUEST' as any) || isHighest))) ||
+                          ((st === 'APPROVED_WAITING_TRANSFER' || st === 'APPROVED_WAITING_ACCOUNTING' || st === 'ACCOUNTING_PROCESSING') && (fr.accountantId ? (fr.accountantId === user?.id || isHighest) : (perms.includes('PROCESS_FUND_TRANSFER' as any) || isHighest))) ||
+                          ((st === 'TRANSFERRED_WAITING_CONFIRMATION' || st === 'TRANSFERRED') && (fr.creatorId === user?.id || fr.requesterId === user?.id || (fr.creatorName && (fr.creatorName === user?.name || fr.creatorName === user?.username)) || (fr.requesterName && (fr.requesterName === user?.name || fr.requesterName === user?.username)) || isHighest));
+                        setDetailFundItem({ ...item, canAct: canActFund } as any);
                         setStandaloneFundOnly(true);
                       } else if (item.category === 'PURCHASE') {
                         setDetailPurchaseReq(item.raw);
@@ -1899,15 +2071,22 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                         window.location.hash = '#/materials?tab=assets';
                       }
                     }}
-                    className={`hover:bg-slate-50/70 ${(item.category === 'FUND' || item.category === 'PURCHASE' || item.category === 'ADJUSTMENT' || item.category === 'LEAVE' || item.category === 'ASSET') ? 'cursor-pointer' : ''}`}
+                    className={`hover:bg-slate-50/70 border-l-[3px] ${
+                      item.isOverdueOrError
+                        ? 'border-l-rose-600'
+                        : item.isUrgent
+                        ? 'border-l-amber-500'
+                        : 'border-l-transparent'
+                    } ${(item.category === 'FUND' || item.category === 'PURCHASE' || item.category === 'ADJUSTMENT' || item.category === 'LEAVE' || item.category === 'ASSET') ? 'cursor-pointer' : ''}`}
                   >
                     <td className="px-2.5 py-2 text-center text-slate-500 whitespace-nowrap">{idx + 1}</td>
-                    <td className="px-2.5 py-2 font-bold text-slate-700 whitespace-nowrap">{item.categoryLabel}</td>
-                    <td className="px-2 py-2 text-slate-800 whitespace-nowrap max-w-[240px] truncate" title={item.title}>{item.title}</td>
-                    <td className="px-2 py-2 text-slate-700 whitespace-nowrap max-w-[180px] truncate" title={item.project}>{item.project}</td>
+                    <td className="px-2.5 py-2 font-mono font-bold text-[#002060] whitespace-nowrap">{item.code}</td>
+                    <td className="px-2.5 py-2 font-semibold text-slate-700 whitespace-nowrap">{item.categoryLabel}</td>
+                    <td className="px-2 py-2 text-slate-800 whitespace-nowrap max-w-[230px] truncate" title={item.title}>{item.title}</td>
+                    <td className="px-2 py-2 text-slate-700 whitespace-nowrap max-w-[160px] truncate" title={item.project}>{item.project}</td>
                     <td className="px-2.5 py-2 text-slate-700 font-medium whitespace-nowrap">{item.requester}</td>
                     <td className="px-2.5 py-2 text-center text-slate-500 whitespace-nowrap">
-                      {item.createdAt ? new Date(item.createdAt).toLocaleDateString('vi-VN') : '-'}
+                      {(item.neededDate || item.createdAt) ? new Date(item.neededDate || item.createdAt).toLocaleDateString('vi-VN') : '-'}
                     </td>
                     <td className="px-2.5 py-2 text-center whitespace-nowrap">
                       <span className={`inline-block whitespace-nowrap px-2 py-0.5 rounded border text-[10px] font-bold ${
@@ -2263,8 +2442,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     <label className="block text-slate-700 font-bold mb-1">Số tiền chuyển khoản (đ)</label>
                     <input
                       type="text"
-                      value={fundTransferAmount}
-                      onChange={(e) => setFundTransferAmount(e.target.value)}
+                      inputMode="numeric"
+                      value={formatTransferAmountInput(fundTransferAmount)}
+                      onChange={(e) => setFundTransferAmount(formatTransferAmountInput(e.target.value))}
                       placeholder="Nhập số tiền..."
                       className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#002060]"
                     />
@@ -2278,6 +2458,14 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                       className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#002060]"
                     />
                   </div>
+                  {Number(String(fundTransferAmount).replace(/\D/g, '')) > 0 && (
+                    <div className="col-span-2 text-[11px] text-slate-500 italic">
+                      Bằng chữ:{' '}
+                      <span className="font-medium text-slate-700">
+                        {numberToVietnameseWords(fundTransferAmount)}
+                      </span>
+                    </div>
+                  )}
                 </div>
                 <div>
                   <label className="block text-slate-700 font-bold mb-1">Đính kèm Ủy nhiệm chi (UNC)</label>
@@ -2291,47 +2479,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                         accept="image/*,.pdf"
                         className="hidden"
                         disabled={fundUploadingUnc}
-                        onChange={async (e) => {
-                          const files = Array.from(e.target.files || []);
-                          if (files.length === 0) return;
-                          setFundUploadingUnc(true);
-                          try {
-                            const added: { name: string; url: string }[] = [];
-                            for (const file of files) {
-                              const ext = file.name.split('.').pop() || 'png';
-                              const path = `unc/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
-                              let uploadedUrl = '';
-                              for (const bucket of ['task-attachments', 'documents', 'avatars']) {
-                                const { error } = await supabase.storage.from(bucket).upload(path, file);
-                                if (!error) {
-                                  const { data: pub } = supabase.storage.from(bucket).getPublicUrl(path);
-                                  if (pub?.publicUrl) {
-                                    uploadedUrl = pub.publicUrl;
-                                    break;
-                                  }
-                                }
-                              }
-                              if (!uploadedUrl) {
-                                uploadedUrl = await new Promise<string>((resolve) => {
-                                  const reader = new FileReader();
-                                  reader.onload = () => resolve(String(reader.result || ''));
-                                  reader.onerror = () => resolve('');
-                                  reader.readAsDataURL(file);
-                                });
-                              }
-                              if (uploadedUrl) added.push({ name: file.name, url: uploadedUrl });
-                            }
-                            if (added.length > 0) {
-                              const next = [...fundTransferDocs, ...added];
-                              setFundTransferDocs(next);
-                              setFundTransferDocUrl(next.map((d) => d.url).join(','));
-                              if (fundFormError) setFundFormError('');
-                            }
-                          } catch {} finally {
-                            setFundUploadingUnc(false);
-                            e.target.value = '';
-                          }
-                        }}
+                        onChange={handleUploadUncFiles}
                       />
                     </label>
                     {fundTransferDocs.length > 0 && (
@@ -2511,21 +2659,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                         return;
                       }
                       const sigDataUrl = fundSigCanvasRef.current?.toDataURL('image/png') || '';
-                      await handleAction(detailFundItem, true);
-                      const targetId = detailFundItem?.raw?.id || detailFundItem?.id;
-                      if (sigDataUrl && targetId) {
-                        try {
-                          const { data: latestRow } = await supabase.from('activity_logs').select('action').eq('id', targetId).single();
-                          const latestObj = latestRow?.action ? (typeof latestRow.action === 'string' ? JSON.parse(latestRow.action) : latestRow.action) : (detailFundItem.raw || {});
-                          if (fundSigAction === 'CHECK') latestObj.checkerSignature = sigDataUrl;
-                          if (fundSigAction === 'APPROVE') latestObj.reviewerSignature = sigDataUrl;
-                          if (fundSigAction === 'TRANSFER') latestObj.accountantSignature = sigDataUrl;
-                          if (fundSigAction === 'RECEIVE') latestObj.receiverSignature = sigDataUrl;
-                          await supabase.from('activity_logs').update({ action: JSON.stringify(latestObj) }).eq('id', targetId);
-                          window.dispatchEvent(new CustomEvent('titsmart-fund-updated'));
-                        } catch {}
-                      }
+                      const curAction = fundSigAction;
                       setFundSigAction(null);
+                      await handleAction(detailFundItem, true, undefined, curAction ? { action: curAction, dataUrl: sigDataUrl } : undefined);
                       setDetailFundItem(null);
                     }}
                     className="px-4 py-1.5 rounded bg-[#002060] hover:bg-[#00184a] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
@@ -2696,8 +2832,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     <label className="block text-slate-700 font-bold mb-1">Số tiền chuyển khoản (đ)</label>
                     <input
                       type="text"
-                      value={fundTransferAmount}
-                      onChange={(e) => setFundTransferAmount(e.target.value)}
+                      inputMode="numeric"
+                      value={formatTransferAmountInput(fundTransferAmount)}
+                      onChange={(e) => setFundTransferAmount(formatTransferAmountInput(e.target.value))}
                       placeholder="Nhập số tiền..."
                       className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#002060]"
                     />
@@ -2711,6 +2848,14 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                       className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#002060]"
                     />
                   </div>
+                  {Number(String(fundTransferAmount).replace(/\D/g, '')) > 0 && (
+                    <div className="col-span-2 text-[11px] text-slate-500 italic">
+                      Bằng chữ:{' '}
+                      <span className="font-medium text-slate-700">
+                        {numberToVietnameseWords(fundTransferAmount)}
+                      </span>
+                    </div>
+                  )}
                 </div>
                 <div>
                   <label className="block text-slate-700 font-bold mb-1">Đính kèm Ủy nhiệm chi (UNC)</label>
@@ -2724,47 +2869,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                         accept="image/*,.pdf"
                         className="hidden"
                         disabled={fundUploadingUnc}
-                        onChange={async (e) => {
-                          const files = Array.from(e.target.files || []);
-                          if (files.length === 0) return;
-                          setFundUploadingUnc(true);
-                          try {
-                            const added: { name: string; url: string }[] = [];
-                            for (const file of files) {
-                              const ext = file.name.split('.').pop() || 'png';
-                              const path = `unc/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
-                              let uploadedUrl = '';
-                              for (const bucket of ['task-attachments', 'documents', 'avatars']) {
-                                const { error } = await supabase.storage.from(bucket).upload(path, file);
-                                if (!error) {
-                                  const { data: pub } = supabase.storage.from(bucket).getPublicUrl(path);
-                                  if (pub?.publicUrl) {
-                                    uploadedUrl = pub.publicUrl;
-                                    break;
-                                  }
-                                }
-                              }
-                              if (!uploadedUrl) {
-                                uploadedUrl = await new Promise<string>((resolve) => {
-                                  const reader = new FileReader();
-                                  reader.onload = () => resolve(String(reader.result || ''));
-                                  reader.onerror = () => resolve('');
-                                  reader.readAsDataURL(file);
-                                });
-                              }
-                              if (uploadedUrl) added.push({ name: file.name, url: uploadedUrl });
-                            }
-                            if (added.length > 0) {
-                              const next = [...fundTransferDocs, ...added];
-                              setFundTransferDocs(next);
-                              setFundTransferDocUrl(next.map((d) => d.url).join(','));
-                              if (fundFormError) setFundFormError('');
-                            }
-                          } catch {} finally {
-                            setFundUploadingUnc(false);
-                            e.target.value = '';
-                          }
-                        }}
+                        onChange={handleUploadUncFiles}
                       />
                     </label>
                     {fundTransferDocs.length > 0 && (
@@ -2944,21 +3049,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                         return;
                       }
                       const sigDataUrl = fundSigCanvasRef.current?.toDataURL('image/png') || '';
-                      await handleAction(detailFundItem, true);
-                      const targetId = detailFundItem?.raw?.id || detailFundItem?.id;
-                      if (sigDataUrl && targetId) {
-                        try {
-                          const { data: latestRow } = await supabase.from('activity_logs').select('action').eq('id', targetId).single();
-                          const latestObj = latestRow?.action ? (typeof latestRow.action === 'string' ? JSON.parse(latestRow.action) : latestRow.action) : (detailFundItem.raw || {});
-                          if (fundSigAction === 'CHECK') latestObj.checkerSignature = sigDataUrl;
-                          if (fundSigAction === 'APPROVE') latestObj.reviewerSignature = sigDataUrl;
-                          if (fundSigAction === 'TRANSFER') latestObj.accountantSignature = sigDataUrl;
-                          if (fundSigAction === 'RECEIVE') latestObj.receiverSignature = sigDataUrl;
-                          await supabase.from('activity_logs').update({ action: JSON.stringify(latestObj) }).eq('id', targetId);
-                          window.dispatchEvent(new CustomEvent('titsmart-fund-updated'));
-                        } catch {}
-                      }
+                      const curAction = fundSigAction;
                       setFundSigAction(null);
+                      await handleAction(detailFundItem, true, undefined, curAction ? { action: curAction, dataUrl: sigDataUrl } : undefined);
                       setDetailFundItem(null);
                     }}
                     className="px-4 py-1.5 rounded bg-[#002060] hover:bg-[#00184a] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
@@ -3079,8 +3172,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     <label className="block text-slate-700 font-bold mb-1">Số tiền chuyển khoản (đ)</label>
                     <input
                       type="text"
-                      value={fundTransferAmount}
-                      onChange={(e) => setFundTransferAmount(e.target.value)}
+                      inputMode="numeric"
+                      value={formatTransferAmountInput(fundTransferAmount)}
+                      onChange={(e) => setFundTransferAmount(formatTransferAmountInput(e.target.value))}
                       placeholder="Nhập số tiền..."
                       className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#002060]"
                     />
@@ -3094,6 +3188,14 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                       className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#002060]"
                     />
                   </div>
+                  {Number(String(fundTransferAmount).replace(/\D/g, '')) > 0 && (
+                    <div className="col-span-2 text-[11px] text-slate-500 italic">
+                      Bằng chữ:{' '}
+                      <span className="font-medium text-slate-700">
+                        {numberToVietnameseWords(fundTransferAmount)}
+                      </span>
+                    </div>
+                  )}
                 </div>
                 <div>
                   <label className="block text-slate-700 font-bold mb-1">Đính kèm Ủy nhiệm chi (UNC)</label>
@@ -3107,47 +3209,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                         accept="image/*,.pdf"
                         className="hidden"
                         disabled={fundUploadingUnc}
-                        onChange={async (e) => {
-                          const files = Array.from(e.target.files || []);
-                          if (files.length === 0) return;
-                          setFundUploadingUnc(true);
-                          try {
-                            const added: { name: string; url: string }[] = [];
-                            for (const file of files) {
-                              const ext = file.name.split('.').pop() || 'png';
-                              const path = `unc/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
-                              let uploadedUrl = '';
-                              for (const bucket of ['task-attachments', 'documents', 'avatars']) {
-                                const { error } = await supabase.storage.from(bucket).upload(path, file);
-                                if (!error) {
-                                  const { data: pub } = supabase.storage.from(bucket).getPublicUrl(path);
-                                  if (pub?.publicUrl) {
-                                    uploadedUrl = pub.publicUrl;
-                                    break;
-                                  }
-                                }
-                              }
-                              if (!uploadedUrl) {
-                                uploadedUrl = await new Promise<string>((resolve) => {
-                                  const reader = new FileReader();
-                                  reader.onload = () => resolve(String(reader.result || ''));
-                                  reader.onerror = () => resolve('');
-                                  reader.readAsDataURL(file);
-                                });
-                              }
-                              if (uploadedUrl) added.push({ name: file.name, url: uploadedUrl });
-                            }
-                            if (added.length > 0) {
-                              const next = [...fundTransferDocs, ...added];
-                              setFundTransferDocs(next);
-                              setFundTransferDocUrl(next.map((d) => d.url).join(','));
-                              if (fundFormError) setFundFormError('');
-                            }
-                          } catch {} finally {
-                            setFundUploadingUnc(false);
-                            e.target.value = '';
-                          }
-                        }}
+                        onChange={handleUploadUncFiles}
                       />
                     </label>
                     {fundTransferDocs.length > 0 && (
@@ -3327,21 +3389,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                         return;
                       }
                       const sigDataUrl = fundSigCanvasRef.current?.toDataURL('image/png') || '';
-                      await handleAction(detailFundItem, true);
-                      const targetId = detailFundItem?.raw?.id || detailFundItem?.id;
-                      if (sigDataUrl && targetId) {
-                        try {
-                          const { data: latestRow } = await supabase.from('activity_logs').select('action').eq('id', targetId).single();
-                          const latestObj = latestRow?.action ? (typeof latestRow.action === 'string' ? JSON.parse(latestRow.action) : latestRow.action) : (detailFundItem.raw || {});
-                          if (fundSigAction === 'CHECK') latestObj.checkerSignature = sigDataUrl;
-                          if (fundSigAction === 'APPROVE') latestObj.reviewerSignature = sigDataUrl;
-                          if (fundSigAction === 'TRANSFER') latestObj.accountantSignature = sigDataUrl;
-                          if (fundSigAction === 'RECEIVE') latestObj.receiverSignature = sigDataUrl;
-                          await supabase.from('activity_logs').update({ action: JSON.stringify(latestObj) }).eq('id', targetId);
-                          window.dispatchEvent(new CustomEvent('titsmart-fund-updated'));
-                        } catch {}
-                      }
+                      const curAction = fundSigAction;
                       setFundSigAction(null);
+                      await handleAction(detailFundItem, true, undefined, curAction ? { action: curAction, dataUrl: sigDataUrl } : undefined);
                       setDetailFundItem(null);
                     }}
                     className="px-4 py-1.5 rounded bg-[#002060] hover:bg-[#00184a] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
@@ -3480,21 +3530,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                         return;
                       }
                       const sigDataUrl = fundSigCanvasRef.current?.toDataURL('image/png') || '';
-                      await handleAction(detailFundItem, true);
-                      const targetId = detailFundItem?.raw?.id || detailFundItem?.id;
-                      if (sigDataUrl && targetId) {
-                        try {
-                          const { data: latestRow } = await supabase.from('activity_logs').select('action').eq('id', targetId).single();
-                          const latestObj = latestRow?.action ? (typeof latestRow.action === 'string' ? JSON.parse(latestRow.action) : latestRow.action) : (detailFundItem.raw || {});
-                          if (fundSigAction === 'CHECK') latestObj.checkerSignature = sigDataUrl;
-                          if (fundSigAction === 'APPROVE') latestObj.reviewerSignature = sigDataUrl;
-                          if (fundSigAction === 'TRANSFER') latestObj.accountantSignature = sigDataUrl;
-                          if (fundSigAction === 'RECEIVE') latestObj.receiverSignature = sigDataUrl;
-                          await supabase.from('activity_logs').update({ action: JSON.stringify(latestObj) }).eq('id', targetId);
-                          window.dispatchEvent(new CustomEvent('titsmart-fund-updated'));
-                        } catch {}
-                      }
+                      const curAction = fundSigAction;
                       setFundSigAction(null);
+                      await handleAction(detailFundItem, true, undefined, curAction ? { action: curAction, dataUrl: sigDataUrl } : undefined);
                       setDetailFundItem(null);
                     }}
                     className="px-4 py-1.5 rounded bg-[#002060] hover:bg-[#00184a] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
@@ -3508,12 +3546,21 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
         )}
       </Modal>
       )}
-      {processingId &&
+      {(processingId || fundUploadingUnc) &&
         createPortal(
-          <div className="fixed inset-0 z-[9999] bg-slate-900/40 backdrop-blur-[1px] flex items-center justify-center">
-            <div className="bg-white rounded-xl shadow-xl px-5 py-4 flex items-center gap-3 border border-slate-200">
-              <div className="w-5 h-5 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
-              <span className="text-xs font-bold text-slate-700">Đang xử lý, vui lòng đợi...</span>
+          <div className="fixed inset-0 z-[99999] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl shadow-2xl border border-slate-100 p-6 max-w-xs w-full text-center space-y-3">
+              <div className="w-11 h-11 mx-auto rounded-full bg-blue-50 flex items-center justify-center">
+                <div className="w-6 h-6 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
+              </div>
+              <div className="text-sm font-bold text-slate-800">
+                {fundUploadingUnc ? 'Đang tải lên tệp đính kèm' : 'Đang xử lý xác nhận'}
+              </div>
+              <div className="text-xs text-slate-500">
+                {fundUploadingUnc
+                  ? 'Vui lòng đợi trong giây lát, hệ thống đang nén và tải lên Ủy nhiệm chi...'
+                  : 'Vui lòng đợi trong giây lát, hệ thống đang lưu chữ ký và trạng thái...'}
+              </div>
             </div>
           </div>,
           document.body

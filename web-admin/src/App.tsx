@@ -26,6 +26,7 @@ import { MyTasksPage } from './pages/MyTasksPage';
 import { AttendancePage } from './pages/AttendancePage';
 import { WorkPlanPage } from './pages/WorkPlanPage';
 import { ProjectWorkPlanTab } from './pages/ProjectWorkPlanTab';
+import { TaskOverviewPage } from './pages/TaskOverviewPage';
 // Lazy load Company Admin Portal
 const CompanyAdminLoginPage = React.lazy(() => import('./pages/CompanyAdminLoginPage').then(m => ({ default: m.CompanyAdminLoginPage })));
 const CompanyAdminPortalPage = React.lazy(() => import('./pages/CompanyAdminPortalPage').then(m => ({ default: m.CompanyAdminPortalPage })));
@@ -440,6 +441,7 @@ export const App: React.FC = () => {
         <Route element={<ProtectedLayout />}>
           <Route path="/" element={<Navigate to={"/dashboard"} replace />} />
           <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/tasks-overview" element={<TaskOverviewPage />} />
           <Route path="/task-assignment" element={<TaskAssignmentPage />} />
           <Route path="/my-tasks" element={<MyTasksPage />} />
           <Route path="/projects" element={<ProjectManagementPage />} />

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Material } from '../../types';
 import { formatNumber, materialCurrentStock, normalizePurchaseStatus, purchaseBadgeClass } from './inventoryUtils';
+import { useTableDisplay, TablePaginationFooter } from '../../components/common/TablePagination';
 
 interface OverviewTabProps {
   materials: Material[];
@@ -30,6 +31,8 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ materials, onEdit, onD
     return matchSearch && matchColumn;
   }), [materials, searchTerm, columnFilters]);
 
+  const pagination = useTableDisplay(filtered, `${searchTerm}|${JSON.stringify(columnFilters)}`, 'project-mat-overview');
+
   return (
     <div>
       <div className="flex items-center gap-2 p-4 border-b border-slate-100 bg-white">
@@ -38,7 +41,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ materials, onEdit, onD
           <button type="button" onClick={() => { setSearchTerm(''); clearColumnFilters(); }} className="px-2 py-1.5 border border-slate-200 rounded-lg text-[11px] font-bold text-slate-500 hover:bg-slate-50">Xóa lọc</button>
         )}
       </div>
-      <div className="overflow-x-auto overflow-y-auto max-h-[calc(100vh-240px)] table-scrollbar custom-scrollbar">
+      <div onScroll={pagination.handleScroll} className="overflow-x-auto overflow-y-auto max-h-[calc(100vh-240px)] table-scrollbar custom-scrollbar">
         <table className="w-full min-w-[1240px] table-fixed text-left border-collapse">
           <thead className="sticky top-0 z-20 bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
               <tr>
@@ -71,7 +74,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ materials, onEdit, onD
               </tr>
             </tfoot>
             <tbody className="divide-y divide-slate-100 text-xs font-medium text-slate-700">
-              {filtered.map((material, index) => {
+              {pagination.displayedItems.map((material, index) => {
           const purchase = normalizePurchaseStatus(material.status);
           return (
             <tr key={material.id} onClick={() => onEdit(material)} className="hover:bg-blue-50/50 transition-colors align-top cursor-pointer">
@@ -111,6 +114,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ materials, onEdit, onD
       </tbody>
     </table>
   </div>
+  <TablePaginationFooter pagination={pagination} unitLabel="vật tư" />
 </div>
   );
 };

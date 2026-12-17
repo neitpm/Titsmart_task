@@ -8,6 +8,8 @@ export interface GoodsReceiptItemData {
   name: string;
   unit: string;
   orderedQuantity: number;
+  previouslyReceived?: number;
+  remainingQuantity?: number;
   receivedQuantity: number;
   selected: boolean;
   alreadyReceived: boolean;
@@ -19,6 +21,7 @@ export interface GoodsReceiptConfirmationData {
   items: GoodsReceiptItemData[];
   receivedDate: string;
   receiverNote: string;
+  warehouseMode: 'project_direct' | 'general_then_transfer';
 }
 
 interface ConfirmGoodsReceiptModalProps {
@@ -37,20 +40,32 @@ export const ConfirmGoodsReceiptModal: React.FC<ConfirmGoodsReceiptModalProps> =
   const [items, setItems] = useState<GoodsReceiptItemData[]>([]);
   const [receivedDate, setReceivedDate] = useState<string>(new Date().toISOString().split('T')[0]);
   const [receiverNote, setReceiverNote] = useState<string>('');
+  const [warehouseMode, setWarehouseMode] = useState<'project_direct' | 'general_then_transfer'>(
+    request?.warehouseMode || 'project_direct'
+  );
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState<boolean>(false);
 
   useEffect(() => {
     if (isOpen && request) {
+      setSubmitError(null);
+      setWarehouseMode(request.warehouseMode || 'project_direct');
       setItems(
-        (request.items || []).map((item) => {
-          const canReceive = item.currentStatus === 'Đang giao hàng' || (!item.currentStatus && request.status === 'ORDERED');
-          const alreadyReceived = !canReceive;
+        (request.items || []).map((item: any) => {
+          const ordered = Number(item.orderedQuantity ?? item.quantity ?? 0);
+          const prevReceived = Number(item.receivedQuantity ?? 0);
+          const remaining = Math.max(0, Number(item.remainingQuantity ?? ordered - prevReceived));
+          const isReceiveStage = ['Đang giao', 'Đang giao hàng', 'Nhận một phần'].includes(item.currentStatus || '') ||
+            (!item.currentStatus && ['ORDERED', 'PARTIAL_RECEIVED', 'SHORT_DELIVERY', 'WAREHOUSE_SYNC_ERROR'].includes(request.status));
+          const alreadyReceived = !isReceiveStage || remaining <= 0 || ['Đã có hàng', 'Đã nhận đủ', 'Từ chối'].includes(item.currentStatus || '');
           return {
             id: item.id,
             name: item.name,
             unit: item.unit || 'Cái',
-            orderedQuantity: Number(item.quantity || 0),
-            receivedQuantity: alreadyReceived ? 0 : Number(item.quantity || 0),
+            orderedQuantity: ordered,
+            previouslyReceived: prevReceived,
+            remainingQuantity: remaining,
+            receivedQuantity: alreadyReceived ? 0 : remaining,
             selected: !alreadyReceived,
             alreadyReceived,
             currentStatus: item.currentStatus || '',
@@ -66,16 +81,35 @@ export const ConfirmGoodsReceiptModal: React.FC<ConfirmGoodsReceiptModalProps> =
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitError(null);
+    const selectedItems = items.filter((it) => it.selected && !it.alreadyReceived);
+    if (selectedItems.length === 0) {
+      setSubmitError('Vui lòng chọn ít nhất 1 dòng vật tư để xác nhận nhận hàng.');
+      return;
+    }
+    for (const it of selectedItems) {
+      const qty = Number(it.receivedQuantity || 0);
+      const maxQty = Number(it.remainingQuantity ?? it.orderedQuantity ?? 0);
+      if (qty <= 0) {
+        setSubmitError(`Số lượng nhận của "${it.name}" phải lớn hơn 0.`);
+        return;
+      }
+      if (qty > maxQty) {
+        setSubmitError(`Số lượng nhận của "${it.name}" (${qty}) vượt quá số còn chờ nhận (${maxQty}).`);
+        return;
+      }
+    }
     setSubmitting(true);
     try {
       await onConfirm({
         items,
         receivedDate,
         receiverNote,
+        warehouseMode,
       });
       onClose();
-    } catch (err) {
-      console.error('ConfirmGoodsReceiptModal error:', err);
+    } catch (err: any) {
+      setSubmitError(err?.message || 'Lỗi khi đồng bộ nhập kho. Phiếu chưa được hoàn tất.');
     } finally {
       setSubmitting(false);
     }
@@ -89,18 +123,30 @@ export const ConfirmGoodsReceiptModal: React.FC<ConfirmGoodsReceiptModalProps> =
       size="2xl"
     >
       <form onSubmit={handleSubmit} className="space-y-3">
-        <div className="bg-slate-50 border border-slate-200 rounded px-3 py-2 text-xs text-slate-700 flex flex-wrap gap-4 justify-between">
+        <div className="bg-slate-50 border border-slate-200 rounded px-3 py-2 text-xs text-slate-700 flex flex-wrap gap-4 justify-between items-center">
           <div>
             <span className="text-slate-500">Dự án:</span>{' '}
             <span className="font-bold text-slate-900">
               {useRealtimeStore.getState().projects.find(p => p.code === request.projectCode || p.id === request.projectCode)?.name || request.projectName || request.projectCode}
             </span>
           </div>
-          <div>
-            <span className="text-slate-500">Người đề xuất:</span>{' '}
-            <span className="font-semibold text-slate-800">{request.creatorName}</span>
+          <div className="flex items-center gap-2">
+            <span className="text-slate-500">Mô hình nhập kho:</span>
+            <select
+              value={warehouseMode}
+              onChange={(e) => setWarehouseMode(e.target.value as 'project_direct' | 'general_then_transfer')}
+              className="h-7 px-2 bg-white border border-slate-300 rounded text-xs font-semibold text-slate-800"
+            >
+              <option value="project_direct">Nhập thẳng kho dự án</option>
+              <option value="general_then_transfer">Nhập Kho chung → Chuyển kho dự án</option>
+            </select>
           </div>
         </div>
+        {submitError && (
+          <div className="px-3 py-2 rounded border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700">
+            {submitError}
+          </div>
+        )}
 
         <div className="border border-slate-200 rounded overflow-hidden">
           <table className="w-full text-xs text-left">

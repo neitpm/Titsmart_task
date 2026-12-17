@@ -1,6 +1,18 @@
-import React, { useMemo } from 'react';
-import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts';
+import React, { useMemo, useState } from 'react';
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  CartesianGrid,
+  XAxis,
+  YAxis,
+  Tooltip,
+  Legend,
+} from 'recharts';
 import { DocumentTrack } from '@/types';
+import { useRealtimeStore } from '@/services/realtimeStore';
+import { CustomSelect } from '@/components/common/CustomSelect';
+import { useTableDisplay, TablePaginationFooter } from '@/components/common/TablePagination';
 import { formatCurrency, calculateDocumentDueInfo, formatDateDisplay } from './documentConstants';
 
 interface DocumentOverviewTabProps {
@@ -10,504 +22,873 @@ interface DocumentOverviewTabProps {
   onViewDetail: (doc: DocumentTrack) => void;
 }
 
+type TimeRangePreset = '30d' | 'quarter' | '6m' | 'custom';
+type FlowFilter = 'all' | 'input' | 'output';
+type QuickMetricFilter = 'all' | 'pending' | 'overdue' | 'no_due' | 'has_remaining';
+type SortField = 'remaining' | 'dueDate' | 'approved' | 'code';
+
+const NAVY = '#002060';
+const EMERALD = '#059669';
+const ROSE = '#dc2626';
+const AMBER = '#d97706';
+
+function toDayStr(raw?: string | null): string {
+  if (!raw) return '';
+  return String(raw).slice(0, 10);
+}
+
+function formatCompactMoney(v: number): string {
+  if (Math.abs(v) >= 1_000_000_000) return `${(v / 1_000_000_000).toFixed(1)}B`;
+  if (Math.abs(v) >= 1_000_000) return `${(v / 1_000_000).toFixed(0)}M`;
+  if (Math.abs(v) >= 1_000) return `${(v / 1_000).toFixed(0)}K`;
+  return String(v);
+}
+
+function getDocAmounts(d: DocumentTrack) {
+  const proposed = Number(d.initialProposedAmount ?? d.totalAmount ?? d.contractValue ?? 0);
+  const approved = Number(d.approvedAmount ?? proposed);
+  const paid = Number(d.paidAmount ?? d.prepayAmount ?? 0);
+  const remaining = Math.max(0, approved - paid);
+  return { proposed, approved, paid, remaining };
+}
+
+function isMissingChecklist(d: DocumentTrack): boolean {
+  if (d.docStatus === 'Hủy' || d.docStatus === 'Nháp') return false;
+  if (Array.isArray(d.checklist) && d.checklist.length > 0) {
+    return d.checklist.some((c) => c.isRequired && c.status !== 'HOP_LE');
+  }
+  return !d.fileUrls || d.fileUrls.length === 0;
+}
+
+function isMissingPaymentProofOrSign(d: DocumentTrack): boolean {
+  const { paid } = getDocAmounts(d);
+  if (paid <= 0) return false;
+  const installments = Array.isArray(d.installments) ? d.installments : [];
+  if (installments.length > 0) {
+    return installments.some(
+      (inst) =>
+        !inst.proofFileUrls ||
+        inst.proofFileUrls.length === 0 ||
+        inst.confirmationStatus !== 'DA_XAC_NHAN'
+    );
+  }
+  return d.signatureStatus !== 'DA_KY' && (!d.fileUrls || d.fileUrls.length === 0);
+}
+
+function hasPostApprovalVersionChange(d: DocumentTrack): boolean {
+  const versions = Array.isArray(d.versions) ? d.versions : [];
+  if (versions.length < 2) return false;
+  const approvedIdx = versions.findIndex((v) =>
+    String(v.snapshot?.docStatus || '').toLowerCase().includes('duyệt')
+  );
+  return approvedIdx >= 0 && approvedIdx < versions.length - 1;
+}
+
 export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
   inputDocs,
   outputDocs,
   onSelectTab,
-  onViewDetail
+  onViewDetail,
 }) => {
-  const allDocs = useMemo(() => [...inputDocs, ...outputDocs], [inputDocs, outputDocs]);
+  const projects = useRealtimeStore((s) => s.projects || []);
+  const isInitialLoading = useRealtimeStore((s) => (s as any).isLoading);
 
-  // 1. Thống kê số liệu Đầu vào (Công ty phải trả)
-  const inputStats = useMemo(() => {
-    let totalMustPay = 0;
-    let totalApproved = 0;
-    let totalPaid = 0;
-    let totalRemaining = 0;
-    let pendingApprovalCount = 0;
-    let overdueCount = 0;
-    let warningCount = 0;
+  const [scopeProject, setScopeProject] = useState<string>('ALL');
+  const [timePreset, setTimePreset] = useState<TimeRangePreset>('6m');
+  const [customFrom, setCustomFrom] = useState('');
+  const [customTo, setCustomTo] = useState('');
+  const [flowFilter, setFlowFilter] = useState<FlowFilter>('all');
+  const [statusFilter, setStatusFilter] = useState<string>('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [quickFilter, setQuickFilter] = useState<QuickMetricFilter>('all');
 
-    inputDocs.forEach(d => {
-      const val = d.initialProposedAmount ?? d.totalAmount ?? d.contractValue ?? 0;
-      const app = d.approvedAmount ?? val;
-      const paid = d.paidAmount ?? d.prepayAmount ?? 0;
-      const rem = Math.max(0, app - paid);
+  const [agingFlow, setAgingFlow] = useState<'input' | 'output'>('input');
+  const [debtStructureGroup, setDebtStructureGroup] = useState<'project' | 'partner'>('project');
+  const [sortField, setSortField] = useState<SortField>('remaining');
+  const [sortAsc, setSortAsc] = useState(false);
 
-      totalMustPay += val;
-      totalApproved += app;
-      totalPaid += paid;
-      totalRemaining += rem;
-
-      if (d.docStatus === 'Chờ duyệt' || d.docStatus === 'Chờ thanh toán') {
-        pendingApprovalCount++;
-      }
-
-      const dueInfo = calculateDocumentDueInfo(d);
-      if (dueInfo.status === 'overdue') {
-        overdueCount++;
-      } else if (dueInfo.status === 'warning' || dueInfo.status === 'due_today') {
-        warningCount++;
-      }
+  const projectNameMap = useMemo(() => {
+    const m = new Map<string, string>();
+    projects.forEach((p: any) => {
+      if (p.code) m.set(String(p.code), p.name || p.code);
+      if (p.id) m.set(String(p.id), p.name || p.code);
     });
+    return m;
+  }, [projects]);
 
-    return {
-      totalMustPay,
-      totalApproved,
-      totalPaid,
-      totalRemaining,
-      pendingApprovalCount,
-      overdueCount,
-      warningCount
-    };
-  }, [inputDocs]);
-
-  // 2. Thống kê số liệu Đầu ra (Bên khác phải trả công ty)
-  const outputStats = useMemo(() => {
-    let totalMustCollect = 0;
-    let totalApproved = 0;
-    let totalCollected = 0;
-    let totalRemaining = 0;
-    let pendingConfirmationCount = 0;
-    let overdueCount = 0;
-    let warningCount = 0;
-
-    outputDocs.forEach(d => {
-      const val = d.initialProposedAmount ?? d.totalAmount ?? d.contractValue ?? 0;
-      const app = d.approvedAmount ?? val;
-      const col = d.paidAmount ?? d.prepayAmount ?? 0;
-      const rem = Math.max(0, app - col);
-
-      totalMustCollect += val;
-      totalApproved += app;
-      totalCollected += col;
-      totalRemaining += rem;
-
-      if (d.docStatus === 'Chờ gửi' || d.docStatus === 'Chờ khách hàng xác nhận') {
-        pendingConfirmationCount++;
-      }
-
-      const dueInfo = calculateDocumentDueInfo(d);
-      if (dueInfo.status === 'overdue') {
-        overdueCount++;
-      } else if (dueInfo.status === 'warning' || dueInfo.status === 'due_today') {
-        warningCount++;
-      }
-    });
-
-    return {
-      totalMustCollect,
-      totalApproved,
-      totalCollected,
-      totalRemaining,
-      pendingConfirmationCount,
-      overdueCount,
-      warningCount
-    };
-  }, [outputDocs]);
-
-  // 3. BỐN DANH SÁCH CẢNH BÁO KIỂM SOÁT BẮT BUỘC
-  // A. Hồ sơ thiếu chứng từ
-  const missingDocsList = useMemo(() => {
-    return allDocs.filter(d => {
-      if (d.docStatus === 'Hủy' || d.docStatus === 'Nháp') return false;
-      if (d.checklist && d.checklist.length > 0) {
-        return d.checklist.some(c => c.isRequired && c.status !== 'HOP_LE');
-      }
-      return !d.invoiceNo || !d.fileUrls || d.fileUrls.length === 0;
-    }).slice(0, 5);
-  }, [allDocs]);
-
-  // B. Đã chi tiền nhưng thiếu UNC / Phiếu chi có dấu
-  const missingUncList = useMemo(() => {
-    return allDocs.filter(d => {
-      const paid = d.paidAmount ?? d.prepayAmount ?? 0;
-      if (paid <= 0) return false;
-      if (d.installments && d.installments.length > 0) {
-        return d.installments.some(inst => !inst.proofFileUrls || inst.proofFileUrls.length === 0);
-      }
-      return !d.fileUrls || d.fileUrls.length === 0;
-    }).slice(0, 5);
-  }, [allDocs]);
-
-  // C. Đã thanh toán nhưng thiếu chữ ký / xác nhận bên nhận (Chờ ký hoặc Đang đối soát)
-  const pendingSignatureList = useMemo(() => {
-    return allDocs.filter(d => {
-      const paid = d.paidAmount ?? d.prepayAmount ?? 0;
-      if (paid <= 0) return false;
-      if (d.signatureStatus === 'CHO_KY_XAC_NHAN' || d.signatureStatus === 'DANG_DOI_SOAT' || d.docStatus?.includes('chờ ký') || d.docStatus?.includes('đối soát')) {
-        return true;
-      }
-      if (d.installments && d.installments.length > 0) {
-        return d.installments.some(i => i.confirmationStatus === 'CHO_XAC_NHAN' || i.confirmationStatus === 'TU_CHOI');
-      }
-      return false;
-    }).slice(0, 5);
-  }, [allDocs]);
-
-  // D. Hồ sơ sắp quá hạn hoặc quá hạn bổ sung chứng từ / nợ
-  const overdueOrUrgentList = useMemo(() => {
-    return allDocs.filter(d => {
-      const dueInfo = calculateDocumentDueInfo(d);
-      return dueInfo.status === 'overdue' || dueInfo.status === 'warning' || dueInfo.status === 'due_today';
-    }).slice(0, 5);
-  }, [allDocs]);
-
-  // 4. Biểu đồ đường (Line Chart) biến động tài chính 6 tháng gần nhất
-  const chartData = useMemo(() => {
-    const monthMap = new Map<string, { month: string; inputMustPay: number; inputPaid: number; outputMustCollect: number; outputCollected: number }>();
-
+  const dateRange = useMemo(() => {
     const now = new Date();
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-      const label = `Tháng ${d.getMonth() + 1}/${d.getFullYear().toString().slice(-2)}`;
-      monthMap.set(key, { month: label, inputMustPay: 0, inputPaid: 0, outputMustCollect: 0, outputCollected: 0 });
+    const toStr = toDayStr(now.toISOString());
+    if (timePreset === 'custom') {
+      return { from: customFrom, to: customTo };
     }
+    const start = new Date(now);
+    if (timePreset === '30d') {
+      start.setDate(now.getDate() - 30);
+    } else if (timePreset === 'quarter') {
+      const qMonth = Math.floor(now.getMonth() / 3) * 3;
+      start.setMonth(qMonth, 1);
+    } else {
+      start.setMonth(now.getMonth() - 6);
+    }
+    return { from: toDayStr(start.toISOString()), to: toStr };
+  }, [timePreset, customFrom, customTo]);
 
-    inputDocs.forEach(d => {
-      const dateKey = (d.sendDate || (d.createdAt ? d.createdAt.split('T')[0] : '')).slice(0, 7);
-      if (monthMap.has(dateKey)) {
-        const item = monthMap.get(dateKey)!;
-        item.inputMustPay += (d.approvedAmount ?? d.totalAmount ?? d.contractValue ?? 0);
-        item.inputPaid += (d.paidAmount ?? d.prepayAmount ?? 0);
-      }
-    });
-
-    outputDocs.forEach(d => {
-      const dateKey = (d.sendDate || (d.createdAt ? d.createdAt.split('T')[0] : '')).slice(0, 7);
-      if (monthMap.has(dateKey)) {
-        const item = monthMap.get(dateKey)!;
-        item.outputMustCollect += (d.approvedAmount ?? d.totalAmount ?? d.contractValue ?? 0);
-        item.outputCollected += (d.paidAmount ?? d.prepayAmount ?? 0);
-      }
-    });
-
-    return Array.from(monthMap.values());
+  const allDocs = useMemo(() => {
+    const taggedInput = inputDocs.map((d) => ({ ...d, flowType: 'input' as const }));
+    const taggedOutput = outputDocs.map((d) => ({ ...d, flowType: 'output' as const }));
+    return [...taggedInput, ...taggedOutput];
   }, [inputDocs, outputDocs]);
 
-  const hasData = inputDocs.length > 0 || outputDocs.length > 0;
+  const availableStatuses = useMemo(() => {
+    const set = new Set<string>();
+    allDocs.forEach((d) => {
+      if (d.docStatus) set.add(d.docStatus);
+    });
+    return Array.from(set);
+  }, [allDocs]);
+
+  const filteredBaseDocs = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return allDocs.filter((d) => {
+      if (scopeProject !== 'ALL') {
+        const matchProj = d.projectCode === scopeProject || d.projectId === scopeProject;
+        if (!matchProj) return false;
+      }
+      if (flowFilter !== 'all' && d.flowType !== flowFilter) return false;
+      if (statusFilter !== 'ALL' && d.docStatus !== statusFilter) return false;
+
+      const refDate = toDayStr(d.createdAt || d.sendDate || d.receiveDate || d.dueDate);
+      if (dateRange.from && refDate && refDate < dateRange.from) return false;
+      if (dateRange.to && refDate && refDate > dateRange.to) return false;
+
+      if (q) {
+        const pName = projectNameMap.get(String(d.projectCode || d.projectId || '')) || '';
+        const hay = `${d.contractNo || ''} ${d.contractName || ''} ${d.company || ''} ${pName} ${d.projectCode || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [allDocs, scopeProject, flowFilter, statusFilter, dateRange, searchQuery, projectNameMap]);
+
+  const filteredInputDocs = useMemo(
+    () => filteredBaseDocs.filter((d) => d.flowType === 'input'),
+    [filteredBaseDocs]
+  );
+  const filteredOutputDocs = useMemo(
+    () => filteredBaseDocs.filter((d) => d.flowType === 'output'),
+    [filteredBaseDocs]
+  );
+
+  // 2. Hàng tổng quan công nợ
+  const inputStats = useMemo(() => {
+    let totalMustPay = 0;
+    let totalPaid = 0;
+    let totalRemaining = 0;
+    let pendingCount = 0;
+    let overdueCount = 0;
+    let noDueCount = 0;
+
+    filteredInputDocs.forEach((d) => {
+      const { approved, paid, remaining } = getDocAmounts(d);
+      totalMustPay += approved;
+      totalPaid += paid;
+      totalRemaining += remaining;
+
+      if (d.docStatus === 'Chờ duyệt' || d.docStatus === 'Chờ thanh toán') {
+        pendingCount += 1;
+      }
+      const due = calculateDocumentDueInfo(d);
+      if (due.status === 'overdue') overdueCount += 1;
+      if (due.status === 'none') noDueCount += 1;
+    });
+
+    return { totalMustPay, totalPaid, totalRemaining, pendingCount, overdueCount, noDueCount };
+  }, [filteredInputDocs]);
+
+  const outputStats = useMemo(() => {
+    let totalMustCollect = 0;
+    let totalCollected = 0;
+    let totalRemaining = 0;
+    let pendingCount = 0;
+    let overdueCount = 0;
+    let noDueCount = 0;
+
+    filteredOutputDocs.forEach((d) => {
+      const { approved, paid, remaining } = getDocAmounts(d);
+      totalMustCollect += approved;
+      totalCollected += paid;
+      totalRemaining += remaining;
+
+      if (d.docStatus === 'Chờ gửi' || d.docStatus === 'Chờ khách hàng xác nhận') {
+        pendingCount += 1;
+      }
+      const due = calculateDocumentDueInfo(d);
+      if (due.status === 'overdue') overdueCount += 1;
+      if (due.status === 'none') noDueCount += 1;
+    });
+
+    return { totalMustCollect, totalCollected, totalRemaining, pendingCount, overdueCount, noDueCount };
+  }, [filteredOutputDocs]);
+
+  // 3. Khu Ưu tiên xử lý
+  const priorityQueue = useMemo(() => {
+    return filteredBaseDocs
+      .map((d) => {
+        if (d.docStatus === 'Hủy') return null;
+        const { paid, remaining } = getDocAmounts(d);
+        const due = calculateDocumentDueInfo(d);
+        const reasons: string[] = [];
+        let riskScore = 0;
+
+        if (due.status === 'overdue') {
+          reasons.push(`Quá hạn (${due.text})`);
+          riskScore += 100;
+        } else if (due.status === 'due_today' || (due.status === 'warning' && (due.daysLeft ?? 99) <= 7)) {
+          reasons.push(`Đến hạn ≤7 ngày (${due.text})`);
+          riskScore += 70;
+        } else if (due.status === 'none' && remaining > 0) {
+          reasons.push('Chưa ấn định hạn');
+          riskScore += 35;
+        }
+
+        if (isMissingChecklist(d)) {
+          reasons.push('Thiếu chứng từ checklist');
+          riskScore += 50;
+        }
+        if (isMissingPaymentProofOrSign(d)) {
+          reasons.push('Thiếu UNC/phiếu chi hoặc ký nhận');
+          riskScore += 45;
+        }
+        if (paid > 0 && remaining > 0) {
+          reasons.push('Thanh toán/thu 1 phần còn dư');
+          riskScore += 25;
+        }
+        if (hasPostApprovalVersionChange(d)) {
+          reasons.push('Đổi phiên bản sau duyệt');
+          riskScore += 30;
+        }
+
+        if (reasons.length === 0) return null;
+        return { doc: d, remaining, due, reasons, riskScore };
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null)
+      .sort((a, b) => b.riskScore - a.riskScore || b.remaining - a.remaining)
+      .slice(0, 15);
+  }, [filteredBaseDocs]);
+
+  // 4A. Công nợ đến hạn (dùng số tiền còn lại thực tế)
+  const agingData = useMemo(() => {
+    const source = agingFlow === 'input' ? filteredInputDocs : filteredOutputDocs;
+    let overdue = 0;
+    let d0_7 = 0;
+    let d8_30 = 0;
+    let noDue = 0;
+
+    source.forEach((d) => {
+      if (d.docStatus === 'Hủy') return;
+      const { remaining } = getDocAmounts(d);
+      if (remaining <= 0) return;
+
+      const due = calculateDocumentDueInfo(d);
+      if (due.status === 'overdue') overdue += remaining;
+      else if (due.status === 'due_today' || (due.daysLeft !== null && due.daysLeft <= 7)) d0_7 += remaining;
+      else if (due.daysLeft !== null && due.daysLeft <= 30) d8_30 += remaining;
+      else if (due.status === 'none') noDue += remaining;
+      else d8_30 += remaining;
+    });
+
+    const rows = [
+      { group: 'Quá hạn', amount: overdue },
+      { group: '0–7 ngày', amount: d0_7 },
+      { group: '8–30 ngày', amount: d8_30 },
+      { group: 'Chưa ấn định', amount: noDue },
+    ];
+    const hasData = rows.some((r) => r.amount > 0);
+    return { hasData, rows };
+  }, [agingFlow, filteredInputDocs, filteredOutputDocs]);
+
+  // 4B. Thu hoặc chi thực tế theo thời gian (CHỈ giao dịch đã xác nhận)
+  const confirmedCashFlow = useMemo(() => {
+    const monthMap = new Map<string, { sortKey: number; paidOut: number; collectedIn: number }>();
+
+    const addTx = (dateStr: string | undefined | null, flow: 'input' | 'output', amount: number) => {
+      if (!dateStr || amount <= 0) return;
+      const dt = new Date(dateStr);
+      if (Number.isNaN(dt.getTime())) return;
+      const key = `T${dt.getMonth() + 1}/${String(dt.getFullYear()).slice(2)}`;
+      const sortKey = dt.getFullYear() * 100 + (dt.getMonth() + 1);
+      const cur = monthMap.get(key) || { sortKey, paidOut: 0, collectedIn: 0 };
+      if (flow === 'input') cur.paidOut += amount;
+      else cur.collectedIn += amount;
+      monthMap.set(key, cur);
+    };
+
+    filteredBaseDocs.forEach((d) => {
+      const flow = d.flowType === 'output' ? 'output' : 'input';
+      const installments = Array.isArray(d.installments) ? d.installments : [];
+      if (installments.length > 0) {
+        installments.forEach((inst) => {
+          if (inst.confirmationStatus === 'DA_XAC_NHAN' && Number(inst.amount || 0) > 0) {
+            addTx(inst.paymentDate || inst.confirmedAt, flow, Number(inst.amount || 0));
+          }
+        });
+      } else if (
+        d.actualPaymentDate &&
+        Number(d.paidAmount || 0) > 0 &&
+        (d.signatureStatus === 'DA_KY' || d.paymentStatus === 'Đã thanh toán' || d.paymentStatus === 'Đã thu đủ')
+      ) {
+        addTx(d.actualPaymentDate, flow, Number(d.paidAmount || 0));
+      }
+    });
+
+    const rows = Array.from(monthMap.entries())
+      .sort((a, b) => a[1].sortKey - b[1].sortKey)
+      .slice(-6)
+      .map(([month, v]) => ({
+        month,
+        'Đã chi thực tế (VND)': v.paidOut,
+        'Đã thu thực tế (VND)': v.collectedIn,
+      }));
+
+    return { hasData: rows.length > 0, periodCount: rows.length, rows };
+  }, [filteredBaseDocs]);
+
+  // 4C. Cơ cấu công nợ (Dự án hoặc Đối tác, chỉ lấy còn lại > 0)
+  const debtStructure = useMemo(() => {
+    const map = new Map<string, { label: string; amount: number; count: number }>();
+
+    filteredBaseDocs.forEach((d) => {
+      if (d.docStatus === 'Hủy') return;
+      const { remaining } = getDocAmounts(d);
+      if (remaining <= 0) return;
+
+      const key =
+        debtStructureGroup === 'project'
+          ? projectNameMap.get(String(d.projectCode || d.projectId || '')) || d.projectCode || 'Chưa gắn dự án'
+          : d.company || 'Chưa rõ đối tác';
+
+      const cur = map.get(key) || { label: key, amount: 0, count: 0 };
+      cur.amount += remaining;
+      cur.count += 1;
+      map.set(key, cur);
+    });
+
+    const rows = Array.from(map.values())
+      .sort((a, b) => b.amount - a.amount)
+      .slice(0, 6);
+    const total = rows.reduce((s, r) => s + r.amount, 0);
+    return { rows, total };
+  }, [filteredBaseDocs, debtStructureGroup, projectNameMap]);
+
+  // 5. Bảng theo dõi trọng yếu
+  const keyTrackingDocs = useMemo(() => {
+    let list = filteredBaseDocs.filter((d) => {
+      if (quickFilter === 'pending') {
+        return d.docStatus === 'Chờ duyệt' || d.docStatus === 'Chờ thanh toán' || d.docStatus === 'Chờ gửi' || d.docStatus === 'Chờ khách hàng xác nhận';
+      }
+      if (quickFilter === 'overdue') {
+        return calculateDocumentDueInfo(d).status === 'overdue';
+      }
+      if (quickFilter === 'no_due') {
+        return calculateDocumentDueInfo(d).status === 'none';
+      }
+      if (quickFilter === 'has_remaining') {
+        return getDocAmounts(d).remaining > 0;
+      }
+      return true;
+    });
+
+    list = [...list].sort((a, b) => {
+      const amtA = getDocAmounts(a);
+      const amtB = getDocAmounts(b);
+      let cmp = 0;
+      if (sortField === 'remaining') cmp = amtA.remaining - amtB.remaining;
+      else if (sortField === 'approved') cmp = amtA.approved - amtB.approved;
+      else if (sortField === 'dueDate') cmp = String(a.dueDate || '9999-12-31').localeCompare(String(b.dueDate || '9999-12-31'));
+      else cmp = String(a.contractNo || '').localeCompare(String(b.contractNo || ''));
+      return sortAsc ? cmp : -cmp;
+    });
+
+    return list;
+  }, [filteredBaseDocs, quickFilter, sortField, sortAsc]);
+
+  const priorityPagination = useTableDisplay(priorityQueue, `${flowFilter}|${timePreset}|${scopeProject}`, 'doc-overview-priority');
+  const trackingPagination = useTableDisplay(keyTrackingDocs, `${flowFilter}|${timePreset}|${scopeProject}|${quickFilter}|${sortField}|${sortAsc}`, 'doc-overview-tracking');
+
+  const applyMetricFilter = (flow: 'input' | 'output', filter: QuickMetricFilter) => {
+    setFlowFilter(flow);
+    setQuickFilter(filter);
+    setTimeout(() => {
+      document.getElementById('doc-key-tracking-table')?.scrollIntoView({ behavior: 'smooth' });
+    }, 30);
+  };
+
+  const toggleSort = (field: SortField) => {
+    if (sortField === field) setSortAsc((v) => !v);
+    else {
+      setSortField(field);
+      setSortAsc(false);
+    }
+  };
 
   return (
-    <div className="space-y-0">
-      {/* KHỐI 1: KPI CƠ BẢN ĐỐI CHIẾU NGHĨA VỤ TIỀN THỰC TẾ */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-0">
-        {/* Phân hệ 1: Hồ sơ đầu vào */}
-        <div className="bg-white border-b md:border-r border-slate-200 rounded-none p-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
-            <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-rose-600 text-xl">upload_file</span>
-              <h3 className="font-bold text-slate-800 text-sm">Hồ sơ đầu vào (Công ty phải trả)</h3>
-            </div>
+    <div className="bg-white text-slate-800 divide-y divide-slate-200">
+      {/* 1. Header & Filter dùng chung */}
+      <section className="px-3 py-2 bg-white flex flex-wrap items-center gap-2">
+        <div className="w-44">
+          <CustomSelect
+            value={scopeProject}
+            onChange={(e) => setScopeProject(e.target.value)}
+            searchable
+            className="text-xs py-1.5 px-2.5 !rounded bg-white border border-slate-200"
+          >
+            <option value="ALL">Phạm vi: Toàn công ty</option>
+            {projects.map((p: any) => (
+              <option key={p.id} value={p.code || p.id}>
+                {p.name}
+              </option>
+            ))}
+          </CustomSelect>
+        </div>
+
+        <div className="inline-flex items-center border-b border-slate-200 text-xs">
+          {([
+            { id: '30d', label: '30 ngày' },
+            { id: 'quarter', label: 'Quý này' },
+            { id: '6m', label: '6 tháng' },
+            { id: 'custom', label: 'Tùy chỉnh' },
+          ] as const).map((opt) => (
             <button
+              key={opt.id}
               type="button"
-              onClick={() => onSelectTab('input')}
-              className="text-xs text-primary font-bold hover:underline flex items-center gap-0.5 cursor-pointer"
+              onClick={() => setTimePreset(opt.id)}
+              className={`px-2.5 py-1.5 -mb-px border-b-2 transition-colors cursor-pointer ${
+                timePreset === opt.id
+                  ? 'border-[#002060] text-[#002060] font-bold'
+                  : 'border-transparent text-slate-500 hover:text-slate-800 font-semibold'
+              }`}
             >
-              <span>Xem chi tiết</span>
-              <span className="material-symbols-outlined text-[14px]">chevron_right</span>
+              {opt.label}
             </button>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <div className="bg-slate-50 p-2 rounded-lg border border-slate-100">
-              <div className="text-[10px] text-slate-500 font-medium">Đề nghị ban đầu (V1)</div>
-              <div className="font-mono font-bold text-xs text-slate-900 mt-1 truncate" title={formatCurrency(inputStats.totalMustPay)}>
-                {formatCurrency(inputStats.totalMustPay)}
-              </div>
-            </div>
-            <div className="bg-blue-50/40 p-2 rounded-lg border border-blue-100">
-              <div className="text-[10px] text-blue-700 font-medium">Được duyệt</div>
-              <div className="font-mono font-bold text-xs text-blue-900 mt-1 truncate" title={formatCurrency(inputStats.totalApproved)}>
-                {formatCurrency(inputStats.totalApproved)}
-              </div>
-            </div>
-            <div className="bg-emerald-50/50 p-2 rounded-lg border border-emerald-100">
-              <div className="text-[10px] text-emerald-700 font-medium">Đã chi thực tế</div>
-              <div className="font-mono font-bold text-xs text-emerald-800 mt-1 truncate" title={formatCurrency(inputStats.totalPaid)}>
-                {formatCurrency(inputStats.totalPaid)}
-              </div>
-            </div>
-            <div className="bg-amber-50/50 p-2 rounded-lg border border-amber-100">
-              <div className="text-[10px] text-amber-700 font-medium">Còn được chi</div>
-              <div className="font-mono font-bold text-xs text-amber-900 mt-1 truncate" title={formatCurrency(inputStats.totalRemaining)}>
-                {formatCurrency(inputStats.totalRemaining)}
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-3 flex items-center justify-between text-xs text-slate-600 bg-slate-50/70 px-3 py-2 rounded-lg border border-slate-100">
-            <div>Chờ duyệt/chi: <b className="text-blue-900">{inputStats.pendingApprovalCount}</b></div>
-            <div>Sắp đến hạn: <b className="text-amber-800">{inputStats.warningCount}</b></div>
-            <div>Quá hạn: <b className="text-rose-600">{inputStats.overdueCount}</b></div>
-          </div>
+          ))}
         </div>
 
-        {/* Phân hệ 2: Hồ sơ đầu ra */}
-        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
-            <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-emerald-600 text-xl">download_for_offline</span>
-              <h3 className="font-bold text-slate-800 text-sm">Hồ sơ đầu ra (Bên khác phải trả công ty)</h3>
-            </div>
+        {timePreset === 'custom' && (
+          <div className="inline-flex items-center gap-1 text-xs">
+            <input
+              type="date"
+              value={customFrom}
+              onChange={(e) => setCustomFrom(e.target.value)}
+              className="px-2 py-1 border border-slate-200 rounded bg-white text-xs"
+            />
+            <span className="text-slate-400">→</span>
+            <input
+              type="date"
+              value={customTo}
+              onChange={(e) => setCustomTo(e.target.value)}
+              className="px-2 py-1 border border-slate-200 rounded bg-white text-xs"
+            />
+          </div>
+        )}
+
+        <div className="inline-flex items-center border-b border-slate-200 text-xs">
+          {([
+            { id: 'all', label: 'Tất cả' },
+            { id: 'input', label: 'Hồ sơ đầu vào' },
+            { id: 'output', label: 'Hồ sơ đầu ra' },
+          ] as const).map((opt) => (
             <button
+              key={opt.id}
               type="button"
-              onClick={() => onSelectTab('output')}
-              className="text-xs text-primary font-bold hover:underline flex items-center gap-0.5 cursor-pointer"
+              onClick={() => setFlowFilter(opt.id)}
+              className={`px-2.5 py-1.5 -mb-px border-b-2 transition-colors cursor-pointer ${
+                flowFilter === opt.id
+                  ? 'border-[#002060] text-[#002060] font-bold'
+                  : 'border-transparent text-slate-500 hover:text-slate-800 font-semibold'
+              }`}
             >
-              <span>Xem chi tiết</span>
-              <span className="material-symbols-outlined text-[14px]">chevron_right</span>
+              {opt.label}
             </button>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <div className="bg-slate-50 p-2 rounded-lg border border-slate-100">
-              <div className="text-[10px] text-slate-500 font-medium">HĐ/Dự toán ban đầu</div>
-              <div className="font-mono font-bold text-xs text-slate-900 mt-1 truncate" title={formatCurrency(outputStats.totalMustCollect)}>
-                {formatCurrency(outputStats.totalMustCollect)}
-              </div>
-            </div>
-            <div className="bg-blue-50/40 p-2 rounded-lg border border-blue-100">
-              <div className="text-[10px] text-blue-700 font-medium">Được duyệt</div>
-              <div className="font-mono font-bold text-xs text-blue-900 mt-1 truncate" title={formatCurrency(outputStats.totalApproved)}>
-                {formatCurrency(outputStats.totalApproved)}
-              </div>
-            </div>
-            <div className="bg-emerald-50/50 p-2 rounded-lg border border-emerald-100">
-              <div className="text-[10px] text-emerald-700 font-medium">Đã thu về</div>
-              <div className="font-mono font-bold text-xs text-emerald-800 mt-1 truncate" title={formatCurrency(outputStats.totalCollected)}>
-                {formatCurrency(outputStats.totalCollected)}
-              </div>
-            </div>
-            <div className="bg-amber-50/50 p-2 rounded-lg border border-amber-100">
-              <div className="text-[10px] text-amber-700 font-medium">Còn phải thu</div>
-              <div className="font-mono font-bold text-xs text-amber-900 mt-1 truncate" title={formatCurrency(outputStats.totalRemaining)}>
-                {formatCurrency(outputStats.totalRemaining)}
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-3 flex items-center justify-between text-xs text-slate-600 bg-slate-50/70 px-3 py-2 rounded-lg border border-slate-100">
-            <div>Chờ xác nhận: <b className="text-blue-900">{outputStats.pendingConfirmationCount}</b></div>
-            <div>Sắp đến hạn: <b className="text-amber-800">{outputStats.warningCount}</b></div>
-            <div>Quá hạn thu: <b className="text-rose-600">{outputStats.overdueCount}</b></div>
-          </div>
+          ))}
         </div>
-      </div>
 
-      {/* KHỐI 2: BIỂU ĐỒ ĐƯỜNG DÒNG TIỀN THEO THỜI GIAN */}
-      {hasData && (
-        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary text-lg">show_chart</span>
-              <h4 className="font-bold text-slate-800 text-xs">Biến động Phải trả/Đã trả & Phải thu/Đã thu theo tháng</h4>
-            </div>
-            <span className="text-[11px] text-slate-400">Đơn vị: VNĐ</span>
-          </div>
-
-          <div className="h-60 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={chartData} margin={{ top: 10, right: 20, left: 20, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#64748b' }} />
-                <YAxis
-                  tick={{ fontSize: 10, fill: '#64748b' }}
-                  tickFormatter={val => (val >= 1000000 ? `${Math.round(val / 1000000)}Tr` : `${val}`)}
-                />
-                <Tooltip
-                  formatter={(value: any) => [formatCurrency(Number(value)), '']}
-                  labelStyle={{ fontWeight: 'bold', color: '#1e293b' }}
-                  contentStyle={{ borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '12px' }}
-                />
-                <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
-                <Line type="monotone" dataKey="inputMustPay" name="Phải trả (Đầu vào)" stroke="#ef4444" strokeWidth={2} dot={{ r: 3 }} />
-                <Line type="monotone" dataKey="inputPaid" name="Đã trả" stroke="#f97316" strokeDasharray="4 4" strokeWidth={2} dot={{ r: 3 }} />
-                <Line type="monotone" dataKey="outputMustCollect" name="Phải thu (Đầu ra)" stroke="#3b82f6" strokeWidth={2} dot={{ r: 3 }} />
-                <Line type="monotone" dataKey="outputCollected" name="Đã thu" stroke="#10b981" strokeWidth={2} dot={{ r: 3 }} />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
+        <div className="w-40">
+          <CustomSelect
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="text-xs py-1.5 px-2.5 !rounded bg-white border border-slate-200"
+          >
+            <option value="ALL">Tất cả trạng thái</option>
+            {availableStatuses.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </CustomSelect>
         </div>
-      )}
 
-      {/* KHỐI 3: BỐN DANH SÁCH CẢNH BÁO KIỂM SOÁT BẮT BUỘC (2x2 GRID) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        {/* 1. Hồ sơ thiếu chứng từ */}
-        <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
-          <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
-            <div className="flex items-center gap-1.5 font-bold text-xs text-rose-800">
-              <span className="material-symbols-outlined text-[16px]">folder_off</span>
-              <span>1. Hồ sơ thiếu chứng từ bắt buộc</span>
-            </div>
-            <span className="text-[11px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded">
-              {missingDocsList.length} hồ sơ
-            </span>
-          </div>
+        <div className="relative flex-1 min-w-[180px] max-w-xs ml-auto">
+          <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[16px]">
+            search
+          </span>
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Tìm mã hồ sơ, dự án, đối tác..."
+            className="w-full pl-8 pr-2.5 py-1.5 border border-slate-200 rounded text-xs focus:outline-none focus:border-[#002060]"
+          />
+        </div>
+      </section>
 
-          {missingDocsList.length === 0 ? (
-            <div className="py-5 text-center text-slate-400 text-xs">
-              <span className="material-symbols-outlined text-emerald-500 text-2xl block mb-1">check_circle</span>
-              Tất cả hồ sơ đều có đầy đủ chứng từ bắt buộc.
-            </div>
-          ) : (
-            <div className="divide-y divide-slate-100 text-xs">
-              {missingDocsList.map(doc => (
-                <div
-                  key={doc.id}
-                  onClick={() => onViewDetail(doc)}
-                  className="py-2 flex items-center justify-between hover:bg-slate-50 cursor-pointer rounded px-1.5 transition"
+      {isInitialLoading && allDocs.length === 0 ? (
+        <div className="p-8 text-center text-xs text-slate-500">Đang tải dữ liệu hồ sơ và công nợ...</div>
+      ) : (
+        <>
+          {/* 2. Hàng tổng quan công nợ */}
+          <section className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+            {/* Hồ sơ đầu vào — Công ty phải trả */}
+            <div>
+              <div className="px-3 py-2 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
+                <span className="text-xs font-bold text-[#002060] uppercase tracking-wider">
+                  Hồ sơ đầu vào — Công ty phải trả
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onSelectTab('input')}
+                  className="text-[11px] font-semibold text-[#002060] hover:underline cursor-pointer"
                 >
-                  <div className="min-w-0 pr-2">
-                    <div className="font-semibold text-slate-800 truncate">
-                      [{doc.contractNo}] {doc.contractName}
-                    </div>
-                    <div className="text-[11px] text-slate-500 truncate">
-                      Đối tác: {doc.company || '-'} • Giá trị: <span className="font-mono font-medium text-slate-700">{formatCurrency(doc.contractValue)}</span>
-                    </div>
+                  Mở tab Đầu vào →
+                </button>
+              </div>
+              <div className="grid grid-cols-3 divide-x divide-y divide-slate-200">
+                <button type="button" onClick={() => applyMetricFilter('input', 'all')} className="p-2 text-left hover:bg-slate-50 cursor-pointer">
+                  <div className="text-[11px] text-slate-500">Tổng phải trả</div>
+                  <div className="text-sm font-bold text-slate-900 tabular-nums">{formatCurrency(inputStats.totalMustPay)}</div>
+                </button>
+                <button type="button" onClick={() => applyMetricFilter('input', 'all')} className="p-2 text-left hover:bg-slate-50 cursor-pointer">
+                  <div className="text-[11px] text-slate-500">Đã chi thực tế</div>
+                  <div className="text-sm font-bold text-emerald-700 tabular-nums">{formatCurrency(inputStats.totalPaid)}</div>
+                </button>
+                <button type="button" onClick={() => applyMetricFilter('input', 'has_remaining')} className="p-2 text-left hover:bg-slate-50 cursor-pointer">
+                  <div className="text-[11px] text-slate-500">Còn phải trả</div>
+                  <div className="text-sm font-bold text-[#002060] tabular-nums">{formatCurrency(inputStats.totalRemaining)}</div>
+                </button>
+                <button type="button" onClick={() => applyMetricFilter('input', 'pending')} className="p-2 text-left hover:bg-slate-50 cursor-pointer">
+                  <div className="text-[11px] text-slate-500">Chờ duyệt / chờ chi</div>
+                  <div className="text-sm font-bold text-amber-700 tabular-nums">{inputStats.pendingCount} hồ sơ</div>
+                </button>
+                <button type="button" onClick={() => applyMetricFilter('input', 'overdue')} className="p-2 text-left hover:bg-slate-50 cursor-pointer">
+                  <div className="text-[11px] text-slate-500">Quá hạn chi</div>
+                  <div className={`text-sm font-bold tabular-nums ${inputStats.overdueCount > 0 ? 'text-rose-600' : 'text-slate-700'}`}>
+                    {inputStats.overdueCount} hồ sơ
                   </div>
-                  <span className="px-1.5 py-0.5 rounded text-[10px] bg-rose-50 text-rose-700 border border-rose-200 shrink-0 font-medium">
-                    Thiếu file/Checklist
-                  </span>
-                </div>
-              ))}
+                </button>
+                <button type="button" onClick={() => applyMetricFilter('input', 'no_due')} className="p-2 text-left hover:bg-slate-50 cursor-pointer">
+                  <div className="text-[11px] text-slate-500">Chưa ấn định hạn</div>
+                  <div className="text-sm font-bold text-slate-700 tabular-nums">{inputStats.noDueCount} hồ sơ</div>
+                </button>
+              </div>
             </div>
-          )}
-        </div>
 
-        {/* 2. Đã chi tiền nhưng thiếu UNC / Phiếu chi */}
-        <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
-          <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
-            <div className="flex items-center gap-1.5 font-bold text-xs text-amber-800">
-              <span className="material-symbols-outlined text-[16px]">no_sim</span>
-              <span>2. Đã chi tiền nhưng thiếu UNC / Phiếu chi</span>
-            </div>
-            <span className="text-[11px] font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded">
-              {missingUncList.length} hồ sơ
-            </span>
-          </div>
-
-          {missingUncList.length === 0 ? (
-            <div className="py-5 text-center text-slate-400 text-xs">
-              <span className="material-symbols-outlined text-emerald-500 text-2xl block mb-1">verified</span>
-              Mọi khoản tiền đã chi đều có chứng từ UNC/phiếu chi hợp lệ.
-            </div>
-          ) : (
-            <div className="divide-y divide-slate-100 text-xs">
-              {missingUncList.map(doc => (
-                <div
-                  key={doc.id}
-                  onClick={() => onViewDetail(doc)}
-                  className="py-2 flex items-center justify-between hover:bg-slate-50 cursor-pointer rounded px-1.5 transition"
+            {/* Hồ sơ đầu ra — Bên khác phải trả công ty */}
+            <div>
+              <div className="px-3 py-2 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
+                <span className="text-xs font-bold text-[#002060] uppercase tracking-wider">
+                  Hồ sơ đầu ra — Bên khác phải trả công ty
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onSelectTab('output')}
+                  className="text-[11px] font-semibold text-[#002060] hover:underline cursor-pointer"
                 >
-                  <div className="min-w-0 pr-2">
-                    <div className="font-semibold text-slate-800 truncate">
-                      [{doc.contractNo}] {doc.contractName}
-                    </div>
-                    <div className="text-[11px] text-slate-500 truncate">
-                      Đã chi: <span className="font-mono font-bold text-emerald-700">{formatCurrency(doc.paidAmount)}</span> • Chưa có UNC
-                    </div>
+                  Mở tab Đầu ra →
+                </button>
+              </div>
+              <div className="grid grid-cols-3 divide-x divide-y divide-slate-200">
+                <button type="button" onClick={() => applyMetricFilter('output', 'all')} className="p-2 text-left hover:bg-slate-50 cursor-pointer">
+                  <div className="text-[11px] text-slate-500">Tổng phải thu</div>
+                  <div className="text-sm font-bold text-slate-900 tabular-nums">{formatCurrency(outputStats.totalMustCollect)}</div>
+                </button>
+                <button type="button" onClick={() => applyMetricFilter('output', 'all')} className="p-2 text-left hover:bg-slate-50 cursor-pointer">
+                  <div className="text-[11px] text-slate-500">Đã thu thực tế</div>
+                  <div className="text-sm font-bold text-emerald-700 tabular-nums">{formatCurrency(outputStats.totalCollected)}</div>
+                </button>
+                <button type="button" onClick={() => applyMetricFilter('output', 'has_remaining')} className="p-2 text-left hover:bg-slate-50 cursor-pointer">
+                  <div className="text-[11px] text-slate-500">Còn phải thu</div>
+                  <div className="text-sm font-bold text-[#002060] tabular-nums">{formatCurrency(outputStats.totalRemaining)}</div>
+                </button>
+                <button type="button" onClick={() => applyMetricFilter('output', 'pending')} className="p-2 text-left hover:bg-slate-50 cursor-pointer">
+                  <div className="text-[11px] text-slate-500">Chờ gửi / chờ xác nhận</div>
+                  <div className="text-sm font-bold text-amber-700 tabular-nums">{outputStats.pendingCount} hồ sơ</div>
+                </button>
+                <button type="button" onClick={() => applyMetricFilter('output', 'overdue')} className="p-2 text-left hover:bg-slate-50 cursor-pointer">
+                  <div className="text-[11px] text-slate-500">Quá hạn thu</div>
+                  <div className={`text-sm font-bold tabular-nums ${outputStats.overdueCount > 0 ? 'text-rose-600' : 'text-slate-700'}`}>
+                    {outputStats.overdueCount} hồ sơ
                   </div>
-                  <span className="px-1.5 py-0.5 rounded text-[10px] bg-amber-100 text-amber-900 border border-amber-300 shrink-0 font-bold">
-                    Cần upload UNC
-                  </span>
+                </button>
+                <button type="button" onClick={() => applyMetricFilter('output', 'no_due')} className="p-2 text-left hover:bg-slate-50 cursor-pointer">
+                  <div className="text-[11px] text-slate-500">Chưa ấn định hạn</div>
+                  <div className="text-sm font-bold text-slate-700 tabular-nums">{outputStats.noDueCount} hồ sơ</div>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          {/* 3. Khu “Ưu tiên xử lý” */}
+          <section className="bg-white">
+            <div className="px-3 py-2 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
+              <h2 className="text-xs font-bold text-[#002060] uppercase tracking-wider">
+                Ưu tiên xử lý ({priorityQueue.length})
+              </h2>
+              <span className="text-[11px] text-slate-500">Sắp xếp theo mức độ rủi ro công nợ & chứng từ</span>
+            </div>
+            {priorityQueue.length === 0 ? (
+              <div className="p-5 text-center text-xs text-slate-400">Không có hồ sơ nào cần ưu tiên xử lý trong phạm vi lọc</div>
+            ) : (
+              <>
+              <div onScroll={priorityPagination.handleScroll} className="overflow-x-auto overflow-y-auto max-h-[380px]">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="sticky top-0 z-10 bg-slate-50 text-slate-500 font-bold text-[11px] border-b border-slate-200">
+                    <tr>
+                      <th className="py-2 px-3">Mã hồ sơ</th>
+                      <th className="py-2 px-3">Loại</th>
+                      <th className="py-2 px-3">Dự án</th>
+                      <th className="py-2 px-3">Đối tác</th>
+                      <th className="py-2 px-3 text-right">Còn phải trả/thu</th>
+                      <th className="py-2 px-3">Hạn</th>
+                      <th className="py-2 px-3">Trạng thái</th>
+                      <th className="py-2 px-3">Lý do cảnh báo</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {priorityPagination.displayedItems.map(({ doc, remaining, due, reasons }) => (
+                      <tr
+                        key={doc.id}
+                        onClick={() => onViewDetail(doc)}
+                        className="hover:bg-slate-50 cursor-pointer"
+                      >
+                        <td className="py-2 px-3 font-bold text-[#002060] whitespace-nowrap">{doc.contractNo || '-'}</td>
+                        <td className="py-2 px-3 whitespace-nowrap">{doc.flowType === 'output' ? 'Đầu ra' : 'Đầu vào'}</td>
+                        <td className="py-2 px-3 max-w-[160px] truncate">{projectNameMap.get(String(doc.projectCode || doc.projectId || '')) || doc.projectCode || '-'}</td>
+                        <td className="py-2 px-3 max-w-[160px] truncate">{doc.company || '-'}</td>
+                        <td className="py-2 px-3 text-right font-bold tabular-nums whitespace-nowrap">{formatCurrency(remaining)}</td>
+                        <td className={`py-2 px-3 whitespace-nowrap ${due.status === 'overdue' ? 'text-rose-600 font-semibold' : 'text-slate-600'}`}>
+                          {doc.dueDate ? formatDateDisplay(doc.dueDate) : 'Chưa ấn định'}
+                        </td>
+                        <td className="py-2 px-3 whitespace-nowrap text-slate-700">{doc.docStatus || '-'}</td>
+                        <td className="py-2 px-3 text-rose-700 font-medium">{reasons.join(' · ')}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <TablePaginationFooter pagination={priorityPagination} unitLabel="hồ sơ" />
+              </>
+            )}
+          </section>
+
+          {/* 4. Biểu đồ chỉ dùng dữ liệu hợp lệ */}
+          <section className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+            {/* A. Công nợ đến hạn */}
+            <div className="p-3 flex flex-col">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <div>
+                  <div className="text-[11px] font-bold text-[#002060] uppercase tracking-wider">A. Công nợ đến hạn</div>
+                  <div className="text-[10px] text-slate-500">Số tiền còn lại thực tế (VND)</div>
                 </div>
-              ))}
+                <div className="inline-flex border-b border-slate-200 text-[11px]">
+                  {(['input', 'output'] as const).map((f) => (
+                    <button
+                      key={f}
+                      type="button"
+                      onClick={() => setAgingFlow(f)}
+                      className={`px-2 py-1 -mb-px border-b-2 transition-colors cursor-pointer ${
+                        agingFlow === f
+                          ? 'border-[#002060] text-[#002060] font-bold'
+                          : 'border-transparent text-slate-500 hover:text-slate-800 font-semibold'
+                      }`}
+                    >
+                      {f === 'input' ? 'Đầu vào' : 'Đầu ra'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {!agingData.hasData ? (
+                <div className="py-6 text-center text-xs text-slate-400">Chưa có công nợ còn lại</div>
+              ) : (
+                <div className="h-[190px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={agingData.rows} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                      <XAxis dataKey="group" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
+                      <YAxis tick={{ fontSize: 10, fill: '#64748b' }} tickFormatter={formatCompactMoney} axisLine={false} tickLine={false} />
+                      <Tooltip
+                        formatter={(val: number) => [formatCurrency(val), 'Công nợ còn lại (VND)']}
+                        contentStyle={{ borderRadius: '4px', border: '1px solid #e2e8f0', boxShadow: 'none', fontSize: '11px' }}
+                      />
+                      <Bar isAnimationActive={false} dataKey="amount" fill={NAVY} maxBarSize={28} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              )}
             </div>
-          )}
-        </div>
 
-        {/* 3. Đã thanh toán nhưng thiếu chữ ký xác nhận */}
-        <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
-          <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
-            <div className="flex items-center gap-1.5 font-bold text-xs text-blue-900">
-              <span className="material-symbols-outlined text-[16px]">draw</span>
-              <span>3. Đã chuyển tiền nhưng chờ ký / Đang đối soát</span>
-            </div>
-            <span className="text-[11px] font-bold text-blue-800 bg-blue-50 px-2 py-0.5 rounded">
-              {pendingSignatureList.length} hồ sơ
-            </span>
-          </div>
-
-          {pendingSignatureList.length === 0 ? (
-            <div className="py-5 text-center text-slate-400 text-xs">
-              <span className="material-symbols-outlined text-emerald-500 text-2xl block mb-1">task_alt</span>
-              Tất cả đợt chi đều đã được bên nhận ký nhận đầy đủ.
-            </div>
-          ) : (
-            <div className="divide-y divide-slate-100 text-xs">
-              {pendingSignatureList.map(doc => (
-                <div
-                  key={doc.id}
-                  onClick={() => onViewDetail(doc)}
-                  className="py-2 flex items-center justify-between hover:bg-slate-50 cursor-pointer rounded px-1.5 transition"
-                >
-                  <div className="min-w-0 pr-2">
-                    <div className="font-semibold text-slate-800 truncate">
-                      [{doc.contractNo}] {doc.contractName}
+            {/* B. Thu hoặc chi thực tế theo thời gian */}
+            <div className="p-3 flex flex-col">
+              <div className="mb-2">
+                <div className="text-[11px] font-bold text-[#002060] uppercase tracking-wider">B. Thu / chi thực tế theo tháng</div>
+                <div className="text-[10px] text-slate-500">Chỉ tính giao dịch đã xác nhận (VND)</div>
+              </div>
+              {!confirmedCashFlow.hasData ? (
+                <div className="py-6 text-center text-xs text-slate-400">Chưa có giao dịch thu/chi đã xác nhận</div>
+              ) : (
+                <div className="space-y-1.5">
+                  {confirmedCashFlow.periodCount < 2 && (
+                    <div className="text-[10px] text-amber-700 bg-amber-50 border border-amber-200 px-2 py-1 rounded-xs">
+                      Chưa đủ dữ liệu lịch sử để phân tích xu hướng (mới có 1 kỳ xác nhận)
                     </div>
-                    <div className="text-[11px] text-slate-500 truncate">
-                      Người nhận: {doc.receiverName || doc.company || '-'} • Tiền đã chuyển: <span className="font-mono font-bold text-emerald-700">{formatCurrency(doc.paidAmount)}</span>
-                    </div>
+                  )}
+                  <div className="h-[180px] w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={confirmedCashFlow.rows} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                        <XAxis dataKey="month" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
+                        <YAxis tick={{ fontSize: 10, fill: '#64748b' }} tickFormatter={formatCompactMoney} axisLine={false} tickLine={false} />
+                        <Tooltip
+                          formatter={(val: number, name: string) => [formatCurrency(val), name]}
+                          contentStyle={{ borderRadius: '4px', border: '1px solid #e2e8f0', boxShadow: 'none', fontSize: '11px' }}
+                        />
+                        <Legend verticalAlign="top" align="right" height={20} iconSize={9} wrapperStyle={{ fontSize: '10px' }} />
+                        <Bar isAnimationActive={false} dataKey="Đã chi thực tế (VND)" fill={ROSE} maxBarSize={18} />
+                        <Bar isAnimationActive={false} dataKey="Đã thu thực tế (VND)" fill={EMERALD} maxBarSize={18} />
+                      </BarChart>
+                    </ResponsiveContainer>
                   </div>
-                  <span className={`px-1.5 py-0.5 rounded text-[10px] shrink-0 font-bold ${
-                    doc.signatureStatus === 'DANG_DOI_SOAT' || doc.docStatus?.includes('đối soát')
-                      ? 'bg-rose-100 text-rose-800 border border-rose-300'
-                      : 'bg-amber-100 text-amber-800 border border-amber-300'
-                  }`}>
-                    {doc.signatureStatus === 'DANG_DOI_SOAT' || doc.docStatus?.includes('đối soát') ? 'Đang đối soát' : 'Chờ ký nhận'}
-                  </span>
                 </div>
-              ))}
+              )}
             </div>
-          )}
-        </div>
 
-        {/* 4. Hồ sơ sắp quá hạn hoặc quá hạn bổ sung chứng từ */}
-        <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
-          <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
-            <div className="flex items-center gap-1.5 font-bold text-xs text-rose-800">
-              <span className="material-symbols-outlined text-[16px]">alarm</span>
-              <span>4. Sắp đến hạn & Quá hạn chứng từ / thanh toán</span>
+            {/* C. Cơ cấu công nợ */}
+            <div className="p-3 flex flex-col">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <div>
+                  <div className="text-[11px] font-bold text-[#002060] uppercase tracking-wider">C. Cơ cấu công nợ</div>
+                  <div className="text-[10px] text-slate-500">Giá trị còn phải trả/thu cao nhất</div>
+                </div>
+                <div className="inline-flex border-b border-slate-200 text-[11px]">
+                  {(['project', 'partner'] as const).map((g) => (
+                    <button
+                      key={g}
+                      type="button"
+                      onClick={() => setDebtStructureGroup(g)}
+                      className={`px-2 py-1 -mb-px border-b-2 transition-colors cursor-pointer ${
+                        debtStructureGroup === g
+                          ? 'border-[#002060] text-[#002060] font-bold'
+                          : 'border-transparent text-slate-500 hover:text-slate-800 font-semibold'
+                      }`}
+                    >
+                      {g === 'project' ? 'Dự án' : 'Đối tác'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {debtStructure.rows.length === 0 ? (
+                <div className="py-6 text-center text-xs text-slate-400">Chưa có công nợ còn lại</div>
+              ) : (
+                <div className="space-y-2">
+                  {debtStructure.rows.map((r) => {
+                    const pct = Math.round((r.amount / Math.max(1, debtStructure.total)) * 100);
+                    return (
+                      <div key={r.label} className="space-y-0.5">
+                        <div className="flex items-center justify-between text-[11px] gap-2">
+                          <span className="font-medium text-slate-700 truncate">{r.label}</span>
+                          <span className="font-bold text-slate-900 tabular-nums shrink-0">{formatCurrency(r.amount)}</span>
+                        </div>
+                        <div className="h-1.5 w-full bg-slate-100 overflow-hidden">
+                          <div className="h-full bg-[#002060]" style={{ width: `${Math.max(4, pct)}%` }} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
-            <span className="text-[11px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded">
-              {overdueOrUrgentList.length} hồ sơ
-            </span>
-          </div>
+          </section>
 
-          {overdueOrUrgentList.length === 0 ? (
-            <div className="py-5 text-center text-slate-400 text-xs">
-              <span className="material-symbols-outlined text-emerald-500 text-2xl block mb-1">sentiment_satisfied</span>
-              Không có hồ sơ nào bị quá hạn.
-            </div>
-          ) : (
-            <div className="divide-y divide-slate-100 text-xs">
-              {overdueOrUrgentList.map(doc => {
-                const dueInfo = calculateDocumentDueInfo(doc);
-                return (
-                  <div
-                    key={doc.id}
-                    onClick={() => onViewDetail(doc)}
-                    className="py-2 flex items-center justify-between hover:bg-slate-50 cursor-pointer rounded px-1.5 transition"
+          {/* 5. Bảng theo dõi trọng yếu */}
+          <section id="doc-key-tracking-table" className="bg-white">
+            <div className="px-3 py-2 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <h2 className="text-xs font-bold text-[#002060] uppercase tracking-wider">
+                  Bảng theo dõi trọng yếu ({keyTrackingDocs.length})
+                </h2>
+                {quickFilter !== 'all' && (
+                  <button
+                    type="button"
+                    onClick={() => setQuickFilter('all')}
+                    className="text-[11px] text-rose-600 font-semibold hover:underline cursor-pointer"
                   >
-                    <div className="min-w-0 pr-2">
-                      <div className="font-semibold text-slate-800 truncate">
-                        [{doc.contractNo}] {doc.contractName}
-                      </div>
-                      <div className="text-[11px] text-slate-500 truncate">
-                        Hạn: {formatDateDisplay(doc.dueDate)} • Còn nợ: <span className="font-mono font-medium text-amber-800">{formatCurrency((doc.approvedAmount ?? doc.contractValue ?? 0) - (doc.paidAmount ?? 0))}</span>
-                      </div>
-                    </div>
-                    <span className={`px-1.5 py-0.5 rounded text-[10px] border shrink-0 ${dueInfo.badgeClass}`}>
-                      {dueInfo.text}
-                    </span>
-                  </div>
-                );
-              })}
+                    Bỏ lọc nhanh ✕
+                  </button>
+                )}
+              </div>
+              <span className="text-[11px] text-slate-500">Bấm tiêu đề cột để sắp xếp · Bấm dòng để mở chi tiết hồ sơ</span>
             </div>
-          )}
-        </div>
-      </div>
+            {keyTrackingDocs.length === 0 ? (
+              <div className="p-6 text-center text-xs text-slate-400">Chưa có hồ sơ phù hợp với bộ lọc</div>
+            ) : (
+              <>
+              <div onScroll={trackingPagination.handleScroll} className="overflow-x-auto overflow-y-auto max-h-[420px]">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="sticky top-0 z-10 bg-slate-50 text-slate-600 font-bold text-[11px] border-b border-slate-200">
+                    <tr>
+                      <th className="py-2 px-3 cursor-pointer" onClick={() => toggleSort('code')}>Mã hồ sơ</th>
+                      <th className="py-2 px-3">Loại</th>
+                      <th className="py-2 px-3">Dự án</th>
+                      <th className="py-2 px-3">Đối tác</th>
+                      <th className="py-2 px-3 text-right">Đề nghị ban đầu</th>
+                      <th className="py-2 px-3 text-right cursor-pointer" onClick={() => toggleSort('approved')}>Đã duyệt</th>
+                      <th className="py-2 px-3 text-right">Đã chi/thu</th>
+                      <th className="py-2 px-3 text-right cursor-pointer" onClick={() => toggleSort('remaining')}>Còn lại</th>
+                      <th className="py-2 px-3 cursor-pointer" onClick={() => toggleSort('dueDate')}>Hạn</th>
+                      <th className="py-2 px-3">Trạng thái</th>
+                      <th className="py-2 px-3">Người phụ trách</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {trackingPagination.displayedItems.map((d) => {
+                      const { proposed, approved, paid, remaining } = getDocAmounts(d);
+                      const due = calculateDocumentDueInfo(d);
+                      return (
+                        <tr key={d.id} onClick={() => onViewDetail(d)} className="hover:bg-slate-50 cursor-pointer">
+                          <td className="py-2 px-3 font-bold text-[#002060] whitespace-nowrap">{d.contractNo || '-'}</td>
+                          <td className="py-2 px-3 whitespace-nowrap">{d.flowType === 'output' ? 'Đầu ra' : 'Đầu vào'}</td>
+                          <td className="py-2 px-3 max-w-[150px] truncate">{projectNameMap.get(String(d.projectCode || d.projectId || '')) || d.projectCode || '-'}</td>
+                          <td className="py-2 px-3 max-w-[150px] truncate">{d.company || '-'}</td>
+                          <td className="py-2 px-3 text-right tabular-nums whitespace-nowrap">{formatCurrency(proposed)}</td>
+                          <td className="py-2 px-3 text-right tabular-nums whitespace-nowrap">{formatCurrency(approved)}</td>
+                          <td className="py-2 px-3 text-right tabular-nums text-emerald-700 font-semibold whitespace-nowrap">{formatCurrency(paid)}</td>
+                          <td className="py-2 px-3 text-right tabular-nums text-[#002060] font-bold whitespace-nowrap">{formatCurrency(remaining)}</td>
+                          <td className={`py-2 px-3 whitespace-nowrap ${due.status === 'overdue' ? 'text-rose-600 font-semibold' : 'text-slate-600'}`}>
+                            {d.dueDate ? formatDateDisplay(d.dueDate) : 'Chưa ấn định'}
+                          </td>
+                          <td className="py-2 px-3 whitespace-nowrap">{d.docStatus || '-'}</td>
+                          <td className="py-2 px-3 whitespace-nowrap text-slate-600">{d.receiverName || d.createdByName || d.updatedBy || '-'}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <TablePaginationFooter pagination={trackingPagination} unitLabel="hồ sơ" />
+              </>
+            )}
+          </section>
+        </>
+      )}
     </div>
   );
 };
