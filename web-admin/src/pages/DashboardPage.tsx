@@ -966,7 +966,7 @@ export const DashboardPage: React.FC = () => {
           {/* BLOCK 2: SYSTEM MODULE KPI CARDS (Dự án, Chi phí, Công lương, Hồ sơ) */}
           <div className="bg-white border-b border-[#E2E8F0]">
             {/* Category Switcher Tabs */}
-            <div className="flex items-center gap-1 overflow-x-auto custom-scrollbar px-3 py-1.5 bg-slate-100/80 border-b border-[#E2E8F0]">
+            <div className="flex items-center border-b border-slate-200 overflow-x-auto no-scrollbar bg-white px-2">
               {[
                 { key: 'overview', label: 'Tổng quan', icon: 'analytics' },
                 { key: 'tasks', label: 'Công việc', icon: 'fact_check' },
@@ -978,10 +978,10 @@ export const DashboardPage: React.FC = () => {
                   key={mTab.key}
                   type="button"
                   onClick={() => setMobileKpiTab(mTab.key as any)}
-                  className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                  className={`flex items-center gap-1 px-2.5 py-1.5 -mb-px border-b-2 text-xs whitespace-nowrap transition-colors cursor-pointer ${
                     mobileKpiTab === mTab.key
-                      ? 'bg-[#002060] text-white shadow-2xs'
-                      : 'text-slate-600 hover:text-slate-900 bg-white border border-slate-200/80'
+                      ? 'border-[#002060] text-[#002060] font-bold'
+                      : 'border-transparent text-slate-500 hover:text-slate-800 font-semibold'
                   }`}
                 >
                   <span className="material-symbols-outlined text-[14px]">{mTab.icon}</span>

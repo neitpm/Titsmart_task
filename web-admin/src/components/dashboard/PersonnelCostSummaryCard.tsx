@@ -234,17 +234,16 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-1 flex-wrap">
-          <span className="text-slate-400 font-medium text-[10px]">Lọc:</span>
+        <div className="inline-flex items-center border-b border-slate-200 flex-wrap text-xs">
           {(['all', 'remaining', 'over', 'zero'] as const).map((st) => (
             <button
               key={st}
               type="button"
               onClick={() => setFilterStatus(st)}
-              className={`px-2 py-0.5 rounded text-[10px] font-semibold transition-all cursor-pointer ${
+              className={`px-2.5 py-1 -mb-px border-b-2 text-[11px] whitespace-nowrap transition-colors cursor-pointer ${
                 filterStatus === st
-                  ? 'bg-primary text-white shadow-xs'
-                  : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+                  ? 'border-[#002060] text-[#002060] font-bold'
+                  : 'border-transparent text-slate-500 hover:text-slate-800 font-semibold'
               }`}
             >
               {st === 'all' && 'Tất cả'}

@@ -14,6 +14,7 @@ import { CustomSelect } from '../components/common/CustomSelect';
 import { useTableDisplay, TablePaginationFooter } from '../components/common/TablePagination';
 import { Toast } from '../components/common/Toast';
 import { TabOverview } from '../components/common/TabOverview';
+import { AttendanceOverviewTab } from '../components/attendance/AttendanceOverviewTab';
 import { ImportExportDropdown } from '../components/common/ImportExportDropdown';
 import * as XLSX from 'xlsx';
 import { exportToStyledExcel } from '../utils/excelExportUtils';
@@ -1874,47 +1875,13 @@ export const AttendancePage: React.FC = () => {
               arrow_forward_ios
             </span>
             <h1 className="text-sm md:text-base font-bold text-slate-700 shrink-0">
-              {mainTab === 'attendance' ? (attendanceSubTab === 'timesheet' ? 'Bảng chấm công' : 'Nhật ký vào/ra') : mainTab === 'leave' ? 'Xin nghỉ' : mainTab === 'payroll' ? 'Bảng lương' : 'Bù công'}
+              {mainTab === 'overview' ? 'Tổng quan' : mainTab === 'attendance' ? (attendanceSubTab === 'timesheet' ? 'Bảng chấm công' : 'Nhật ký vào/ra') : mainTab === 'leave' ? 'Xin nghỉ' : mainTab === 'payroll' ? 'Bảng lương' : 'Bù công'}
             </h1>
           </div>
 
           {/* Desktop-only Right controls (My/All switcher + Action Button) pushed to far right */}
           <div className="flex items-center gap-1.5 lg:gap-2 shrink-0 ml-auto">
-          {mainTab === 'overview' && (
-            <div className="hidden md:flex items-center gap-2">
-              <span className="text-[11px] font-bold text-slate-500 uppercase">Ngày:</span>
-              <div className="flex items-center bg-white border border-slate-200 rounded px-2 py-1 gap-1.5 text-xs">
-                <span className="text-slate-400">Từ</span>
-                <input
-                  type="date"
-                  value={overviewDateFrom}
-                  onChange={(e) => setOverviewDateFrom(e.target.value)}
-                  className="text-xs text-slate-700 outline-none bg-transparent"
-                />
-                <span className="text-slate-300">|</span>
-                <span className="text-slate-400">Đến</span>
-                <input
-                  type="date"
-                  value={overviewDateTo}
-                  onChange={(e) => setOverviewDateTo(e.target.value)}
-                  className="text-xs text-slate-700 outline-none bg-transparent"
-                />
-              </div>
-              {(overviewDateFrom || overviewDateTo) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOverviewDateFrom('');
-                    setOverviewDateTo('');
-                  }}
-                  className="text-xs text-rose-600 hover:underline font-medium cursor-pointer"
-                >
-                  Xóa lọc
-                </button>
-              )}
-            </div>
-          )}
-          {canViewAll && (mainTab !== 'attendance' || attendanceSubTab === 'logs') && (
+          {canViewAll && mainTab !== 'overview' && (mainTab !== 'attendance' || attendanceSubTab === 'logs') && (
             <div className="inline-flex items-center gap-0.5 bg-slate-100 rounded-lg p-0.5 border border-slate-200 text-xs shrink-0">
               <button
                 onClick={() => setTab('my')}
@@ -2477,149 +2444,30 @@ export const AttendancePage: React.FC = () => {
       </section>
       )}
 
-      {mainTab === 'overview' ? (() => {
-        const inPeriod = (dateStr?: string) => {
-          if (!overviewDateFrom && !overviewDateTo) return true;
-          if (!dateStr) return false;
-          const ymd = String(dateStr).slice(0, 10);
-          if (overviewDateFrom && ymd < overviewDateFrom) return false;
-          if (overviewDateTo && ymd > overviewDateTo) return false;
-          return true;
-        };
-        const periodLogs = logs.filter((l) => inPeriod(l.checkInTime || l.date));
-        const periodLeaves = leaves.filter((l) => inPeriod(l.startDate || l.createdAt));
-        const periodAdjustments = adjustments.filter((a) => inPeriod(a.date || a.createdAt));
-        return (
-        <div className="flex-1 overflow-y-auto bg-slate-50">
-          <TabOverview
-            loading={loading}
-            kpis={[
-              {
-                id: 'attendance',
-                label: 'Tổng lượt chấm công',
-                value: periodLogs.length,
-                subValue: 'lượt ghi nhận',
-                onClick: () => {
-                  if (overviewDateFrom) setFilterDateFrom(overviewDateFrom);
-                  if (overviewDateTo) setFilterDateTo(overviewDateTo);
-                  setAttendanceSubTab('logs');
-                  setMainTab('attendance');
-                },
-                tone: 'primary',
-              },
-              {
-                id: 'leave_pending',
-                label: 'Đơn nghỉ chờ duyệt',
-                value: periodLeaves.filter((l) => String(l.status || '').toLowerCase() === 'pending').length,
-                onClick: () => setMainTab('leave'),
-                tone: 'warning',
-              },
-              {
-                id: 'leave_approved',
-                label: 'Đơn nghỉ đã duyệt',
-                value: periodLeaves.filter((l) => String(l.status || '').toLowerCase() === 'approved').length,
-                onClick: () => setMainTab('leave'),
-                tone: 'success',
-              },
-              {
-                id: 'adjustment',
-                label: 'Chấm công bù',
-                value: adjustments.filter((a) => a.status === 'PENDING' || a.status === 'PENDING_STEP1').length,
-                subValue: 'yêu cầu chờ duyệt',
-                onClick: () => setMainTab('adjustment'),
-                tone: 'info',
-              },
-            ]}
-            chartTitle="Thống kê chấm công & đơn từ"
-            hasChartData={
-              periodLogs.length > 0 ||
-              leaves.length > 0 ||
-              adjustments.length > 0
+      {mainTab === 'overview' ? (
+        <AttendanceOverviewTab
+          logs={logs}
+          leaves={leaves}
+          adjustments={adjustments}
+          engineers={engineers}
+          projects={projects}
+          loading={loading}
+          canViewAll={canViewAll}
+          isAdmin={isAdmin}
+          onNavigateTab={(targetTab, opts) => {
+            if (opts?.dateFrom) setFilterDateFrom(opts.dateFrom);
+            if (opts?.dateTo) setFilterDateTo(opts.dateTo);
+            if (opts?.userId && canViewAll) {
+              setTab('all');
+              setFilterUser(opts.userId);
             }
-            chartContent={
-              <div className="h-44 w-full bg-white border border-slate-200 p-2">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={[
-                      { name: 'Lượt chấm công', value: periodLogs.length, color: '#002060' },
-                      { name: 'Nghỉ chờ duyệt', value: leaves.filter((l) => String(l.status || '').toLowerCase() === 'pending').length, color: '#f59e0b' },
-                      { name: 'Nghỉ đã duyệt', value: periodLeaves.filter((l) => String(l.status || '').toLowerCase() === 'approved').length, color: '#10b981' },
-                      { name: 'Chấm công bù', value: adjustments.filter((a) => a.status === 'PENDING' || a.status === 'PENDING_STEP1').length, color: '#3b82f6' },
-                    ]}
-                    margin={{ top: 8, right: 16, left: -12, bottom: 0 }}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#475569' }} axisLine={false} tickLine={false} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                    <Tooltip contentStyle={{ fontSize: 12, borderRadius: 4, borderColor: '#cbd5e1' }} />
-                    <Bar dataKey="value" name="Số lượng" radius={[3, 3, 0, 0]} maxBarSize={42}>
-                      {[
-                        { color: '#002060' },
-                        { color: '#f59e0b' },
-                        { color: '#10b981' },
-                        { color: '#3b82f6' },
-                      ].map((entry, idx) => (
-                        <Cell key={`cell-${idx}`} fill={entry.color} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
+            if (targetTab === 'attendance') {
+              setAttendanceSubTab(opts?.subTab || 'logs');
             }
-            actionTitle="Đơn nghỉ phép chờ duyệt cần xử lý"
-            actionItems={leaves
-              .filter((l) => String(l.status || '').toLowerCase() === 'pending')
-              .slice(0, 6)
-              .map((l) => ({
-                id: String(l.id),
-                title: `${l.userName || 'Nhân sự'} - ${l.leaveType || 'Nghỉ phép'}`,
-                subtitle: `${l.startDate || ''} đến ${l.endDate || ''}${l.reason ? ` • ${l.reason}` : ''}`,
-                badge: 'Chờ duyệt',
-                badgeTone: 'warning',
-                onClick: () => setMainTab('leave'),
-              }))}
-            emptyActionText="Không có đơn nghỉ phép nào đang chờ duyệt"
-          />
-          <div className="p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-            <button
-              type="button"
-              onClick={() => setMainTab('attendance')}
-              className="text-left p-3 bg-white border border-slate-200 rounded-md hover:border-primary transition-colors cursor-pointer"
-            >
-              <div className="text-xs font-bold text-slate-900">Bảng chấm công</div>
-              <div className="text-[11px] text-slate-500 mt-0.5">Theo dõi vào/ra, đi muộn và tổng công tháng</div>
-            </button>
-            <button
-              type="button"
-              onClick={() => setMainTab('leave')}
-              className="text-left p-3 bg-white border border-slate-200 rounded-md hover:border-primary transition-colors cursor-pointer"
-            >
-              <div className="text-xs font-bold text-slate-900">Đơn xin nghỉ phép</div>
-              <div className="text-[11px] text-slate-500 mt-0.5">Tạo đơn, duyệt phép và xem số ngày phép còn lại</div>
-            </button>
-            <button
-              type="button"
-              onClick={() => setMainTab('adjustment')}
-              className="text-left p-3 bg-white border border-slate-200 rounded-md hover:border-primary transition-colors cursor-pointer"
-            >
-              <div className="text-xs font-bold text-slate-900">Chấm công bù</div>
-              <div className="text-[11px] text-slate-500 mt-0.5">Gửi và xét duyệt yêu cầu chấm công bù</div>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMainTab('attendance');
-                setAttendanceSubTab('timesheet');
-              }}
-              className="text-left p-3 bg-white border border-slate-200 rounded-md hover:border-primary transition-colors cursor-pointer"
-            >
-              <div className="text-xs font-bold text-slate-900">Bảng lương</div>
-              <div className="text-[11px] text-slate-500 mt-0.5">Xem bảng tính lương và chi tiết thu nhập</div>
-            </button>
-          </div>
-        </div>
-        );
-      })() : mainTab === 'attendance' ? (
+            setMainTab(targetTab);
+          }}
+        />
+      ) : mainTab === 'attendance' ? (
         attendanceSubTab === 'timesheet' ? (
           /* BẢNG CHẤM CÔNG & LƯƠNG TRỰC TIẾP TRONG TAB CHẤM CÔNG */
           <div className="flex-1 w-full max-w-full overflow-y-auto bg-slate-50 flex flex-col">
