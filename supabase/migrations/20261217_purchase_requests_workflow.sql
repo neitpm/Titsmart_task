@@ -175,7 +175,10 @@ BEGIN
     COALESCE(e.name, e.username, 'Nhân sự') AS ename,
     COALESCE(e.title, e.role, 'Nhân viên') AS erole,
     COALESCE(e.role, '') AS raw_role,
-    COALESCE(e.permissions, ARRAY[]::TEXT[]) AS eperms
+    COALESCE(
+      (SELECT array_agg(val) FROM jsonb_array_elements_text(COALESCE(e.permissions, '[]'::jsonb)) AS val),
+      ARRAY[]::TEXT[]
+    ) AS eperms
   INTO v_eng
   FROM public.engineers e
   WHERE e.id::TEXT = v_uid::TEXT
@@ -300,8 +303,8 @@ BEGIN
     v_next_status := 'APPROVED';
 
   ELSIF p_action = 'ORDER' THEN
-    IF v_req.status <> 'APPROVED' THEN
-      RAISE EXCEPTION 'Chỉ phiếu Đã duyệt – chờ đặt hàng mới được xác nhận đặt hàng.';
+    IF v_req.status NOT IN ('APPROVED', 'ORDERED', 'PARTIAL_RECEIVED') THEN
+      RAISE EXCEPTION 'Chỉ phiếu Đã duyệt – chờ đặt hàng hoặc Đang đặt/nhận hàng mới được xác nhận đặt hàng.';
     END IF;
     IF NOT v_actor.is_highest
        AND NOT ('CREATE_PURCHASE_REQUEST' = ANY(v_actor.permissions))

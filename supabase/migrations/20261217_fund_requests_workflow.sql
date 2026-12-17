@@ -84,7 +84,7 @@ INSERT INTO public.fund_requests (
 SELECT
   al.id,
   COALESCE(NULLIF(al.action::jsonb->>'code', ''), NULLIF(al.action::jsonb->>'requestCode', ''), 'CQ-' || SUBSTRING(al.id::TEXT, 1, 6)),
-  al.company_id,
+  al.action::jsonb->>'companyId',
   COALESCE(NULLIF(al.action::jsonb->>'projectCode', ''), al.project, 'COMPANY'),
   COALESCE(NULLIF(al.action::jsonb->>'projectName', ''), al.project, 'Dự án'),
   COALESCE(NULLIF(al.action::jsonb->>'type', ''), 'Tạm ứng'),
@@ -183,7 +183,7 @@ DECLARE
   v_company_id TEXT;
 BEGIN
   SELECT * INTO v_actor FROM public.resolve_purchase_actor();
-  SELECT company_id INTO v_company_id FROM public.engineers WHERE id::TEXT = v_actor.actor_id LIMIT 1;
+  SELECT (to_jsonb(e.*)->>'company_id') INTO v_company_id FROM public.engineers e WHERE e.id::TEXT = v_actor.actor_id LIMIT 1;
 
   v_code := 'CQ-' || TO_CHAR(NOW(), 'YYMMDD') || '-' || UPPER(SUBSTRING(v_id::TEXT, 1, 4));
   v_init_status := CASE

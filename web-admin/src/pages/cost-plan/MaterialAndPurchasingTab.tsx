@@ -2586,14 +2586,9 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                     </h4>
                   </div>
 
-                  <div className="relative shrink-0" onClick={(e) => e.stopPropagation()}>
-                    <select
-                      value={orderStatus}
-                      onChange={(e) => {
-                        const newStatus = e.target.value;
-                        handleUpdateMaterialPlanSync(p.id, 'orderedStatus', newStatus);
-                      }}
-                      className={`text-[10.5px] font-bold h-6.5 rounded-lg border px-2 py-0 outline-none cursor-pointer appearance-none pr-5 transition-all ${
+                  <div className="shrink-0">
+                    <span
+                      className={`inline-flex items-center text-[10.5px] font-bold h-6 rounded border px-2 ${
                         isOrderedDone
                           ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
                           : orderStatus.includes('Đang')
@@ -2601,13 +2596,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                           : 'bg-slate-100 text-slate-600 border-slate-200'
                       }`}
                     >
-                      <option value="Chưa đặt hàng">Chưa đặt hàng</option>
-                      <option value="Đang đặt hàng">Đang đặt hàng</option>
-                      <option value="Đã có hàng">Đã có hàng</option>
-                      <option value="Đã hủy">Đã hủy</option>
-                    </select>
-                    <span className="material-symbols-outlined absolute right-1 top-1/2 -translate-y-1/2 text-xs pointer-events-none text-slate-400">
-                      expand_more
+                      {orderStatus}
                     </span>
                   </div>
                 </div>
@@ -3250,13 +3239,12 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                     const currentStatus = plan.orderedStatus || 'Chưa đặt hàng';
                                     const btnStyle = getStatusColorStyle(currentStatus);
                                     return (
-                                      <CustomSelect
-                                        value={currentStatus}
-                                        onChange={(e) => { onUpdateMaterial(plan.id, { orderedStatus: e.target.value }) }}
-                                        className={`w-full min-w-0 rounded border px-1 py-0.5 text-[10px] font-bold focus:ring-2 focus:ring-primary focus:outline-none focus:bg-white transition-colors ${btnStyle}`}
+                                      <span
+                                        title="Trạng thái được đồng bộ tự động theo Yêu cầu Mua hàng"
+                                        className={`inline-flex items-center justify-center w-full min-w-0 rounded border px-1.5 py-0.5 text-[10px] font-bold select-none ${btnStyle}`}
                                       >
-                                        {PURCHASE_STATUS_OPTIONS.map(opt => <option key={opt} value={opt} className={getStatusColorStyle(opt)}>{opt}</option>)}
-                                      </CustomSelect>
+                                        {currentStatus}
+                                      </span>
                                     );
                                   })()}
                                 </div>
