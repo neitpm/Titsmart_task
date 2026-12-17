@@ -16,6 +16,7 @@
     "build:mobile": "vite build --config vite.config.mobile.ts --mode production && npx cap sync",
     "build:mobile:local": "vite build --config vite.config.mobile.ts --mode development && npx cap sync",
     "dev:android:local": "npm run build:mobile:local && npx cap open android",
+    "android:emu": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-emulator.ps1",
     "preview": "vite preview",
     "build:electron": "vite build --mode production && electron-builder",
     "publish:win": "vite build --mode production && electron-builder --win --publish always"
