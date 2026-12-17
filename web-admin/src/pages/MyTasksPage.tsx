@@ -56,7 +56,7 @@ export const MyTasksPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'in_progress' | 'review' | 'completed' | 'overdue'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [filterProjectCode, setFilterProjectCode] = useState('all');
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
   const [groupSort, setGroupSort] = useState<Record<string, GroupSortMode>>({});
   const [sortPanelOpen, setSortPanelOpen] = useState<string | null>(null);
@@ -644,16 +644,14 @@ export const MyTasksPage: React.FC = () => {
 
   const dueTextOf = (t: Task) => (t.dueDate ? new Date(t.dueDate).toLocaleDateString('vi-VN') : '—');
 
-  // Thẻ đầy đủ (mục đầu nhóm hoặc việc đang highlight): tên, phân hệ, lưới 2 cột thông tin
-  const renderMobileCard = (t: Task) => {
+  // Thẻ đầy đủ (việc nổi bật của nhóm): dự án + trạng thái, tên, phân hệ, khối thông tin có icon, hàng nút dưới
+  const renderMobileCard = (t: Task, projectName: string) => {
     const overdue = isTaskOverdue(t);
     const meta = getStatusMeta(t, overdue);
     const latest = getLatestDiscussion(t.notes, t.issue);
     const hasQuestion = t.status === 'Có thắc mắc' || latest?.type === 'question';
     const followers = (t.followerNames || []).filter(Boolean);
-    const subtitleParts: string[] = [];
-    if (t.sectionName && t.sectionName !== t.name && t.sectionName !== 'Giao việc trực tiếp') subtitleParts.push(t.sectionName);
-    if (t.volume) subtitleParts.push(`KL: ${t.volume}${t.unit ? ` ${t.unit}` : ''}`);
+    const subtitle = t.sectionName && t.sectionName !== t.name && t.sectionName !== 'Giao việc trực tiếp' ? t.sectionName : '';
     return (
       <div
         key={t.id}
@@ -668,46 +666,72 @@ export const MyTasksPage: React.FC = () => {
         }}
         className={`w-full text-left bg-white rounded-lg border px-3.5 py-3 cursor-pointer active:bg-slate-50 transition-colors ${cardBorderOf(t)}`}
       >
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="min-w-0 flex-1 text-[15px] font-semibold text-slate-900 leading-snug line-clamp-2">
-            {t.name}
-          </h3>
-          <span className={`shrink-0 mt-0.5 px-1.5 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap ${meta.cls}`}>
+        <div className="flex items-center justify-between gap-3">
+          <p className="min-w-0 flex-1 flex items-center gap-1 text-xs text-slate-500">
+            <span className="material-symbols-outlined text-[15px] shrink-0">folder</span>
+            <span className="truncate">{projectName}</span>
+          </p>
+          <span className={`shrink-0 px-1.5 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap ${meta.cls}`}>
             {meta.label}
           </span>
         </div>
-        {subtitleParts.length > 0 && (
-          <p className="mt-0.5 text-xs text-slate-500 truncate">{subtitleParts.join(' · ')}</p>
-        )}
 
-        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs">
+        <h3 className="mt-2 text-[15px] font-semibold text-slate-900 leading-snug line-clamp-2">{t.name}</h3>
+        {subtitle && <p className="mt-0.5 text-xs text-slate-500 truncate">{subtitle}</p>}
+
+        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-lg bg-slate-50 px-3 py-2.5 text-xs">
           <div className="min-w-0">
-            <dt className="text-slate-400">Người giao</dt>
-            <dd className="truncate font-medium text-slate-700">{assignerNameOf(t)}</dd>
+            <dt className="flex items-center gap-1 text-slate-500">
+              <span className="material-symbols-outlined text-[14px]">send</span>Giao
+            </dt>
+            <dd className="truncate font-medium text-slate-800">{assignerNameOf(t)}</dd>
           </div>
           <div className="min-w-0">
-            <dt className="text-slate-400">Người nhận</dt>
-            <dd className="truncate font-medium text-slate-700">{assigneeNameOf(t)}</dd>
+            <dt className="flex items-center gap-1 text-slate-500">
+              <span className="material-symbols-outlined text-[14px]">person</span>Nhận
+            </dt>
+            <dd className="truncate font-medium text-slate-800">{assigneeNameOf(t)}</dd>
           </div>
           <div className="min-w-0">
-            <dt className="text-slate-400">Hạn chót</dt>
-            <dd className={`font-medium ${overdue ? 'text-rose-600' : 'text-slate-700'}`}>{dueTextOf(t)}</dd>
+            <dt className="flex items-center gap-1 text-slate-500">
+              <span className="material-symbols-outlined text-[14px]">event</span>Hạn
+            </dt>
+            <dd className={`font-medium ${overdue ? 'text-rose-600' : 'text-slate-800'}`}>{dueTextOf(t)}</dd>
           </div>
           <div className="min-w-0">
-            <dt className="text-slate-400">Theo dõi</dt>
-            <dd className="truncate font-medium text-slate-700">{followers.length ? followers.join(', ') : '—'}</dd>
+            <dt className="flex items-center gap-1 text-slate-500">
+              <span className="material-symbols-outlined text-[14px]">visibility</span>Theo dõi
+            </dt>
+            <dd className="truncate font-medium text-slate-800">{followers.length ? followers.join(', ') : '—'}</dd>
           </div>
         </dl>
 
-        {hasQuestion && (
-          <p className="mt-2.5 text-xs font-semibold text-orange-700">Có thắc mắc cần phản hồi</p>
-        )}
+        <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
+          {t.volume ? (
+            <span className="px-2 py-1 rounded-md bg-slate-100 text-[11px] font-semibold text-slate-600 whitespace-nowrap">
+              KL: {t.volume} {t.unit || ''}
+            </span>
+          ) : <span />}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setDiscussionTask(t);
+            }}
+            className={`h-8 px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
+              hasQuestion ? 'border-orange-300 bg-orange-50 text-orange-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[15px]">chat</span>
+            {hasQuestion ? 'Có thắc mắc' : 'Thắc mắc'}
+          </button>
+        </div>
       </div>
     );
   };
 
-  // Thẻ thu gọn (các việc còn lại trong nhóm): tên + trạng thái, người giao + hạn chót
-  const renderCompactCard = (t: Task) => {
+  // Thẻ thu gọn (các việc còn lại): tên + trạng thái trên một dòng, dự án · hạn · người giao ở dòng dưới
+  const renderCompactCard = (t: Task, projectName: string) => {
     const overdue = isTaskOverdue(t);
     const meta = getStatusMeta(t, overdue);
     return (
@@ -724,14 +748,14 @@ export const MyTasksPage: React.FC = () => {
         }}
         className={`w-full text-left bg-white rounded-lg border px-3 py-2.5 cursor-pointer active:bg-slate-50 transition-colors ${cardBorderOf(t)}`}
       >
-        <div className="flex items-center justify-between gap-3">
-          <p className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900">{t.name}</p>
+        <div className="flex items-center gap-2 min-w-0">
+          <p className="min-w-0 truncate text-sm font-semibold text-slate-900">{t.name}</p>
           <span className={`shrink-0 px-1.5 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap ${meta.cls}`}>
             {meta.label}
           </span>
         </div>
         <p className={`mt-1 truncate text-xs ${overdue ? 'text-rose-600' : 'text-slate-500'}`}>
-          Giao: {assignerNameOf(t)} · Hạn: {dueTextOf(t)}
+          {projectName} · Hạn: {dueTextOf(t)} · Giao: {assignerNameOf(t)}
         </p>
       </div>
     );
@@ -994,6 +1018,8 @@ export const MyTasksPage: React.FC = () => {
     const sortMode: GroupSortMode = groupSort[group.projectCode] || 'status';
     const sortOpen = !isCollapsed && sortPanelOpen === group.projectCode;
     const list = sortGroupTasks(group.tasks, sortMode);
+    const featured = list.find(t => isHighlightMatch(t)) || list[0];
+    const rest = featured ? list.filter(t => t !== featured) : [];
 
     return (
       <section key={group.projectCode} className="space-y-2">
@@ -1054,7 +1080,15 @@ export const MyTasksPage: React.FC = () => {
         {!isCollapsed && (
           <>
             <div className="md:hidden space-y-2">
-              {list.map((t, i) => (i === 0 || isHighlightMatch(t) ? renderMobileCard(t) : renderCompactCard(t)))}
+              {featured && renderMobileCard(featured, group.projectName)}
+              {rest.length > 0 && (
+                <div className="space-y-2 pt-1">
+                  <p className="px-0.5 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                    Các công việc khác ({rest.length})
+                  </p>
+                  {rest.map(t => renderCompactCard(t, group.projectName))}
+                </div>
+              )}
             </div>
             <div className="hidden md:block">
               {renderDesktopTable(list)}
@@ -1082,28 +1116,30 @@ export const MyTasksPage: React.FC = () => {
             <span className="material-symbols-outlined text-[13px] text-slate-400 shrink-0 select-none">chevron_right</span>
             <h1 className="font-bold text-slate-900 truncate">{pageTitle}</h1>
           </nav>
-          <button
-            type="button"
-            onClick={() => setIsSearchOpen(v => !v)}
-            aria-label={isSearchOpen ? 'Đóng tìm kiếm' : 'Tìm kiếm'}
-            aria-expanded={isSearchOpen}
-            className="md:hidden w-9 h-9 rounded-full flex items-center justify-center text-slate-600 hover:bg-slate-100 active:scale-95 cursor-pointer shrink-0"
-          >
-            <span className="material-symbols-outlined text-[22px]">{isSearchOpen ? 'close' : 'search'}</span>
-          </button>
           <div className="hidden md:block w-64 lg:w-80 shrink-0">
             {renderSearchInput('h-9')}
           </div>
         </div>
-        {isSearchOpen && (
-          <div className="md:hidden px-3 pb-2.5">
-            {renderSearchInput('h-10', true)}
-          </div>
-        )}
+        <div className="md:hidden flex items-center gap-2 px-3 py-2.5 bg-white border-b border-slate-200">
+          <div className="min-w-0 flex-1">{renderSearchInput('h-10')}</div>
+          <button
+            type="button"
+            onClick={() => setIsFilterOpen(v => !v)}
+            aria-expanded={isFilterOpen}
+            className={`shrink-0 h-10 px-3 rounded-lg border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+              isFilterOpen || statusFilter !== 'all' || filterProjectCode !== 'all'
+                ? 'border-[#002060] bg-blue-50 text-[#002060]'
+                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[18px]">tune</span>
+            Lọc
+          </button>
+        </div>
       </header>
 
       {/* ── Thanh lọc ngang: dự án + trạng thái (cuộn ngang) ── */}
-      <div className="bg-white border-b border-slate-200 shrink-0 overflow-hidden">
+      <div className={`bg-white border-b border-slate-200 shrink-0 overflow-hidden ${isFilterOpen ? '' : 'hidden'} md:block`}>
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar px-3 md:px-4 pt-2.5 pb-5 -mb-3">
           {category === 'project' && (
             <div className="shrink-0 flex items-center gap-1 h-8 pl-3 pr-1 rounded-full border border-slate-200 bg-slate-50 max-w-[75vw] md:max-w-xs">
