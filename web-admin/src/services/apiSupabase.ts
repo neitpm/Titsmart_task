@@ -3969,15 +3969,15 @@ export const api = {
     getAll: async (options?: { page?: number; pageSize?: number }) => {
       try {
         await ensureAuthSession();
+        const { mapDbRowToFundRequest } = await import('./fundRequestService');
 
         const page = options?.page || 1;
         const pageSize = options?.pageSize;
 
         let query = supabase
-          .from('activity_logs')
-          .select('*', { count: 'exact' })
-          .eq('icon', 'FUND_REQUEST')
-          .order('timestamp', { ascending: false });
+          .from('fund_requests')
+          .select('*, fund_request_history(*)', { count: 'exact' })
+          .order('created_at', { ascending: false });
 
         if (pageSize && pageSize > 0) {
           const from = (page - 1) * pageSize;
@@ -3985,40 +3985,19 @@ export const api = {
           query = query.range(from, to);
         }
 
-        let { data, error, count } = await query;
-
+        const { data, error, count } = await query;
         if (error) {
-          let retryQuery = supabase
-            .from('activity_logs')
-            .select('*', { count: 'exact' })
-            .eq('icon', 'FUND_REQUEST')
-            .order('timestamp', { ascending: false });
-
-          if (pageSize && pageSize > 0) {
-            const from = (page - 1) * pageSize;
-            const to = from + pageSize - 1;
-            retryQuery = retryQuery.range(from, to);
-          }
-          const res = await retryQuery;
-          data = res.data;
-          error = res.error;
-          count = res.count;
+          console.error('[fundRequests.getAll Error]:', error);
+          throw new Error(error.message || 'Không thể tải danh sách yêu cầu cấp quỹ');
         }
 
-        if (error) return [];
-
-        const list: any = (data || []).map(row => {
-          try {
-            const payload = typeof row.action === 'string' ? JSON.parse(row.action) : row.action;
-            return { ...payload, id: row.id };
-          } catch { return null; }
-        }).filter(Boolean);
-
+        const list: any = (data || []).map((row: any) => mapDbRowToFundRequest(row));
         list.totalCount = count ?? list.length;
         list.page = page;
         list.pageSize = pageSize;
         return list;
       } catch (err) {
+        console.error('[fundRequests.getAll Exception]:', err);
         return [];
       }
     },
@@ -4044,93 +4023,39 @@ export const api = {
       status?: string;
       history?: any[];
     }) => {
-      // 0. Đảm bảo phiên làm việc Supabase Auth luôn sẵn sàng (tự động hồi phục nếu hết hạn)
       await ensureAuthSession();
-
-      // 1. Thử gọi RPC create_fund_request bảo mật ở cấp database
-      const { data: rpcData, error: rpcErr } = await supabase.rpc('create_fund_request', {
-        p_project_code: input.projectCode,
-        p_project_name: input.projectName || input.projectCode,
-        p_amount: Number(input.amount) || 0,
-        p_type: input.type || 'Tạm ứng',
-        p_purpose: input.purpose,
-        p_needed_date: input.neededDate,
-        p_checker_id: input.checkerId || null,
-        p_checker_name: input.checkerName || null,
-        p_checker_title: input.checkerTitle || null,
-        p_reviewer_id: input.reviewerId,
-        p_reviewer_name: input.reviewerName,
-        p_reviewer_title: input.reviewerTitle || null,
-        p_note: input.note || null
+      const { createFundRequestRpc } = await import('./fundRequestService');
+      return createFundRequestRpc({
+        projectCode: input.projectCode,
+        projectName: input.projectName || input.projectCode,
+        amount: Number(input.amount) || 0,
+        type: input.type || 'Tạm ứng',
+        purpose: input.purpose,
+        neededDate: input.neededDate,
+        checkerId: input.checkerId,
+        checkerName: input.checkerName,
+        checkerTitle: input.checkerTitle,
+        reviewerId: input.reviewerId,
+        reviewerName: input.reviewerName,
+        reviewerTitle: input.reviewerTitle,
+        accountantId: input.accountantId,
+        accountantName: input.accountantName,
+        note: input.note,
+        creatorSignature: (input as any).creatorSignature,
+        isDraft: input.status === 'DRAFT',
       });
-
-      if (!rpcErr && rpcData) {
-        const actionObj = typeof rpcData.action === 'string' ? JSON.parse(rpcData.action) : rpcData.action;
-        if ((input as any).creatorSignature) {
-          actionObj.creatorSignature = (input as any).creatorSignature;
-          await supabase.from('activity_logs').update({ action: JSON.stringify(actionObj) }).eq('id', rpcData.id);
-        }
-        return { id: rpcData.id, ...actionObj };
-      }
-
-      if (rpcErr) {
-        console.warn('[create_fund_request RPC Error, falling back to activity_logs insert]:', rpcErr.message);
-        const id = uuidv4();
-        const nowIso = new Date().toISOString();
-        const payloadObj = {
-          id,
-          code: `CQ-${Date.now().toString().slice(-6)}`,
-          projectCode: input.projectCode,
-          projectName: input.projectName || input.projectCode,
-          amount: Number(input.amount) || 0,
-          type: input.type || 'Tạm ứng',
-          purpose: input.purpose,
-          reason: input.purpose,
-          neededDate: input.neededDate,
-          creatorSignature: (input as any).creatorSignature || null,
-          creatorId: input.creatorId || '',
-          creatorName: input.creatorName,
-          creatorTitle: input.creatorTitle || '',
-          checkerId: input.checkerId || '',
-          checkerName: input.checkerName || '',
-          checkerTitle: input.checkerTitle || '',
-          reviewerId: input.reviewerId,
-          reviewerName: input.reviewerName,
-          reviewerTitle: input.reviewerTitle || '',
-          accountantId: input.accountantId || '',
-          accountantName: input.accountantName || '',
-          note: input.note || '',
-          status: input.status || (input.checkerId ? 'PENDING_CHECK' : 'CHECKED_WAITING_APPROVAL'),
-          createdAt: nowIso,
-          history: input.history || [{ action: 'Tạo yêu cầu cấp quỹ', actorName: input.creatorName, timestamp: nowIso }],
-        };
-        const { error: insErr } = await supabase.from('activity_logs').insert({
-          id,
-          icon: 'FUND_REQUEST',
-          action: JSON.stringify(payloadObj),
-          user: input.creatorName,
-          project: input.projectName || input.projectCode,
-          timestamp: nowIso,
-        });
-        if (insErr) {
-          throw new Error(insErr.message || rpcErr.message || 'Lỗi khi tạo yêu cầu cấp quỹ trên máy chủ.');
-        }
-        return payloadObj;
-      }
-
-      throw new Error('Không nhận được phản hồi từ máy chủ khi tạo yêu cầu cấp quỹ.');
     },
     getById: async (id: string) => {
       try {
+        const { mapDbRowToFundRequest } = await import('./fundRequestService');
         const { data, error } = await supabase
-          .from('activity_logs')
-          .select('*')
+          .from('fund_requests')
+          .select('*, fund_request_history(*)')
           .eq('id', id)
-          .single();
+          .maybeSingle();
 
         if (error || !data) return null;
-        const payload = typeof data.action === 'string' ? JSON.parse(data.action) : data.action;
-        return { id: data.id, ...payload };
+        return mapDbRowToFundRequest(data);
       } catch (err) {
         console.error('[fundRequests.getById Error]:', err);
         return null;
@@ -4138,64 +4063,32 @@ export const api = {
     },
 
     review: async (id: string, reviewData: any) => {
-      // 0. Đảm bảo phiên làm việc Supabase Auth luôn sẵn sàng (tự động hồi phục nếu hết hạn)
       await ensureAuthSession();
+      const { reviewFundRequestRpc } = await import('./fundRequestService');
 
-      // Strip tất cả ký tự không phải digit (kể cả dấu chấm phân cách nghìn) trước khi parse
-      // Tránh "1.000.000.000" → 1 khi dùng Number() trực tiếp
       const rawAmountStr = String(reviewData.actualTransferAmount ?? reviewData.transferAmount ?? '').replace(/[^0-9]/g, '');
-      const parsedAmount = (rawAmountStr && rawAmountStr !== '')
-        ? Number(rawAmountStr)
-        : null;
+      const parsedAmount = rawAmountStr && rawAmountStr !== '' ? Number(rawAmountStr) : null;
+      const rawRecvStr = String(reviewData.receivedAmount ?? '').replace(/[^0-9]/g, '');
+      const parsedRecv = rawRecvStr && rawRecvStr !== '' ? Number(rawRecvStr) : null;
 
-      console.log('[RPC review_fund_request payload]', {
-        p_request_id: id,
-        p_target_status: reviewData.status,
-        p_transfer_amount: (parsedAmount && !isNaN(parsedAmount) && parsedAmount > 0) ? parsedAmount : null,
-        p_transfer_amount_type: typeof parsedAmount,
-        p_transfer_date: reviewData.transferDate,
-        p_transfer_doc_url: reviewData.transferDocUrl
+      return reviewFundRequestRpc({
+        requestId: id,
+        targetStatus: reviewData.status,
+        expectedVersion: reviewData.expectedVersion ?? reviewData.version,
+        accountantId: reviewData.accountantId || undefined,
+        accountantName: reviewData.accountantName || undefined,
+        transferAmount: parsedAmount && !isNaN(parsedAmount) && parsedAmount > 0 ? parsedAmount : null,
+        transferDate: reviewData.transferDate || null,
+        transactionCode: reviewData.transactionCode || null,
+        transferDocUrl: reviewData.transferDocUrl || null,
+        transferNote: reviewData.transferNote || null,
+        receivedAmount: parsedRecv && !isNaN(parsedRecv) && parsedRecv > 0 ? parsedRecv : null,
+        signature: reviewData.signature || null,
+        note: reviewData.auditEntry?.note || reviewData.note || reviewData.notes || null,
       });
-
-      // 1. GỌI BẮT BUỘC HÀM RPC review_fund_request TRÊN POSTGRESQL SUPABASE ĐỂ BẢO ĐẢM BẢO MẬT BACKEND/DATABASE
-      // Tuyệt đối không fallback sang direct update (tránh bypass bảo mật)
-      const { data: rpcData, error: rpcErr } = await supabase.rpc('review_fund_request', {
-        p_request_id: id,
-        p_target_status: reviewData.status,
-        p_accountant_id: reviewData.accountantId || null,
-        p_accountant_name: reviewData.accountantName || null,
-        p_transfer_amount: (parsedAmount && !isNaN(parsedAmount) && parsedAmount > 0) ? parsedAmount : null,
-        p_transfer_date: reviewData.transferDate || null,
-        p_transaction_code: reviewData.transactionCode || null,
-        p_transfer_doc_url: reviewData.transferDocUrl || null,
-        p_transfer_note: reviewData.transferNote || null,
-        p_note: reviewData.auditEntry?.note || reviewData.note || reviewData.notes || null
-      });
-
-      if (rpcErr) {
-        // TUYỆT ĐỐI KHÔNG FALLBACK SANG DIRECT UPDATE ACTIVITY_LOGS (BẢO TOÀN KIỂM SOÁT BẢO MẬT & TRUY VẾT DATABASE)
-        console.error('[review_fund_request RPC Error]:', rpcErr);
-        throw new Error(rpcErr.message || 'Lỗi cơ sở dữ liệu khi cập nhật trạng thái yêu cầu cấp quỹ');
-      }
-
-      if (!rpcData) {
-        throw new Error('Máy chủ không trả về kết quả sau khi duyệt yêu cầu cấp quỹ.');
-      }
-
-      const actionObj = typeof rpcData.action === 'string' ? JSON.parse(rpcData.action) : rpcData.action;
-      return { id: rpcData.id || id, ...actionObj };
     },
     delete: async (id: string) => {
-      try {
-        const { data } = await supabase.from('activity_logs').select('action').eq('id', id).maybeSingle();
-        if (data && data.action) {
-          const urls = extractStorageUrlsFromRaw(data.action);
-          if (urls.length > 0) await deleteStorageFiles(urls);
-        }
-      } catch (stErr) {
-        console.warn('[Storage] Cảnh báo lỗi dọn dẹp ảnh chấm công:', stErr);
-      }
-      const { error } = await supabase.from('activity_logs').delete().eq('id', id);
+      const { error } = await supabase.from('fund_requests').delete().eq('id', id);
       if (error) throw error;
       return { success: true };
     }
