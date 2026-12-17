@@ -3143,7 +3143,7 @@ export const api = {
       checkOutDistanceMeters?: number;
       checkOutWithinRadius?: boolean;
     }) => {
-      const { data: row, error: fetchErr } = await supabase.from('activity_logs').select('action').eq('id', id).single();
+      const { data: row, error: fetchErr } = await supabase.from('activity_logs').select('action').eq('id', id).maybeSingle();
       if (fetchErr) throw fetchErr;
       const payloadData = typeof row.action === 'string' ? JSON.parse(row.action) : row.action;
       payloadData.checkOutTime = new Date().toISOString();
@@ -3342,7 +3342,7 @@ export const api = {
       reviewNote?: string;
       step?: 1 | 2;
     }) => {
-      const { data: row, error: fetchErr } = await supabase.from('activity_logs').select('action').eq('id', id).single();
+      const { data: row, error: fetchErr } = await supabase.from('activity_logs').select('action').eq('id', id).maybeSingle();
       if (fetchErr) throw fetchErr;
       const payloadData = typeof row.action === 'string' ? JSON.parse(row.action) : row.action;
       payloadData.status = reviewData.status;
@@ -3506,7 +3506,7 @@ export const api = {
       reviewNote?: string;
       step?: 1 | 2;
     }) => {
-      const { data: row, error: fetchErr } = await supabase.from('activity_logs').select('action').eq('id', id).single();
+      const { data: row, error: fetchErr } = await supabase.from('activity_logs').select('action').eq('id', id).maybeSingle();
       if (fetchErr) throw fetchErr;
       const payloadData = typeof row.action === 'string' ? JSON.parse(row.action) : row.action;
       payloadData.status = reviewData.status;

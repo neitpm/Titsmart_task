@@ -533,7 +533,7 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
       </div>
 
       {(submitting || uploadingUnc) && (
-        <div className="fixed inset-0 z-[10050] bg-slate-900/40 backdrop-blur-[1px] flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[100050] bg-slate-900/40 backdrop-blur-[1px] flex items-center justify-center p-4">
           <div className="bg-white rounded-lg border border-slate-200 shadow-lg px-5 py-4 flex items-center gap-3">
             <span className="w-5 h-5 border-2 border-[#002060]/25 border-t-[#002060] rounded-full animate-spin shrink-0" />
             <div className="text-xs font-bold text-slate-800">
