@@ -2294,6 +2294,35 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
         </div>
       </div>
 
+      {detailPurchaseReq && (
+        <PurchaseRequestListModal
+          isOpen={!!detailPurchaseReq}
+          onClose={() => setDetailPurchaseReq(null)}
+          requests={purchaseRequests.filter((r) => r.projectCode === detailPurchaseReq.projectCode)}
+          currentUser={user}
+          initialDetailReq={detailPurchaseReq}
+          onRefresh={loadAll}
+        />
+      )}
+      {sharedFundReq && (
+        <FundRequestDetailModal
+          isOpen={!!sharedFundReq}
+          onClose={() => setSharedFundReq(null)}
+          request={sharedFundReq}
+          currentUser={user}
+          accountantOptions={effectiveFundUsers.map((u: any) => ({ id: u.id, name: u.name || u.username, title: u.title || u.role }))}
+          onUpdated={(updated) => {
+            setFundRequests((prev) => mergeFundRequestIfNewer(prev, updated));
+            setSharedFundReq(updated);
+          }}
+          onOpenProject={(projCode) => {
+            setSharedFundReq(null);
+            onClose();
+            window.location.hash = `#/projects/${projCode}/cost-plan?tab=EXPENSE`;
+          }}
+        />
+      )}
+
       {questionModalItem && (
         <Modal
           isOpen={!!questionModalItem}
@@ -2333,34 +2362,6 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
               </button>
             </div>
           </div>
-          {detailPurchaseReq && (
-        <PurchaseRequestListModal
-          isOpen={!!detailPurchaseReq}
-          onClose={() => setDetailPurchaseReq(null)}
-          requests={purchaseRequests.filter((r) => r.projectCode === detailPurchaseReq.projectCode)}
-          currentUser={user}
-          initialDetailReq={detailPurchaseReq}
-          onRefresh={loadAll}
-        />
-      )}
-      {sharedFundReq && (
-        <FundRequestDetailModal
-          isOpen={!!sharedFundReq}
-          onClose={() => setSharedFundReq(null)}
-          request={sharedFundReq}
-          currentUser={user}
-          accountantOptions={effectiveFundUsers.map((u: any) => ({ id: u.id, name: u.name || u.username, title: u.title || u.role }))}
-          onUpdated={(updated) => {
-            setFundRequests((prev) => mergeFundRequestIfNewer(prev, updated));
-            setSharedFundReq(updated);
-          }}
-          onOpenProject={(projCode) => {
-            setSharedFundReq(null);
-            onClose();
-            window.location.hash = `#/projects/${projCode}/cost-plan?tab=EXPENSE`;
-          }}
-        />
-      )}
       {detailFundItem && (
         <Modal
           isOpen={!!detailFundItem}
