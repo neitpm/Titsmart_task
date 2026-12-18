@@ -106,6 +106,103 @@ export const formatCurrency = (val?: number | null) => {
   return Number(val).toLocaleString('vi-VN') + ' đ';
 };
 
+export interface SavedPartnerInfo {
+  id: string;
+  flow: DocumentFlow;
+  partnerName: string;
+  partnerAddress?: string;
+  partnerTaxCode?: string;
+  partnerPhone?: string;
+  partnerContact?: string;
+  partnerBankAccount?: string;
+  partnerBankName?: string;
+  updatedAt: string;
+}
+
+const PARTNER_HISTORY_KEY = 'titsmart_doc_partner_history';
+
+export const loadSavedPartners = (flow?: DocumentFlow): SavedPartnerInfo[] => {
+  try {
+    const raw = localStorage.getItem(PARTNER_HISTORY_KEY);
+    if (!raw) return [];
+    const list: SavedPartnerInfo[] = JSON.parse(raw);
+    return flow ? list.filter((p) => p.flow === flow) : list;
+  } catch {
+    return [];
+  }
+};
+
+export const savePartnerToHistory = (partner: Omit<SavedPartnerInfo, 'id' | 'updatedAt'>) => {
+  const name = (partner.partnerName || '').trim();
+  if (!name) return;
+  try {
+    const all = loadSavedPartners();
+    const key = `${partner.flow}::${name.toLowerCase()}::${(partner.partnerTaxCode || '').trim().toLowerCase()}`;
+    const existingIdx = all.findIndex(
+      (p) => `${p.flow}::${p.partnerName.trim().toLowerCase()}::${(p.partnerTaxCode || '').trim().toLowerCase()}` === key
+    );
+    const entry: SavedPartnerInfo = {
+      ...partner,
+      partnerName: name,
+      id: existingIdx >= 0 ? all[existingIdx].id : `partner-${Date.now()}`,
+      updatedAt: new Date().toISOString(),
+    };
+    const next = existingIdx >= 0
+      ? [entry, ...all.filter((_, i) => i !== existingIdx)]
+      : [entry, ...all].slice(0, 50);
+    localStorage.setItem(PARTNER_HISTORY_KEY, JSON.stringify(next));
+  } catch {}
+};
+
+export interface ChecklistTemplate {
+  id: string;
+  name: string;
+  flow: DocumentFlow;
+  items: Array<{ itemType: string; title: string; isRequired: boolean }>;
+  createdAt: string;
+}
+
+const CHECKLIST_TEMPLATES_KEY = 'titsmart_doc_checklist_templates';
+
+export const loadChecklistTemplates = (flow?: DocumentFlow): ChecklistTemplate[] => {
+  try {
+    const raw = localStorage.getItem(CHECKLIST_TEMPLATES_KEY);
+    if (!raw) return [];
+    const list: ChecklistTemplate[] = JSON.parse(raw);
+    return flow ? list.filter((t) => t.flow === flow) : list;
+  } catch {
+    return [];
+  }
+};
+
+export const saveChecklistTemplate = (
+  name: string,
+  flow: DocumentFlow,
+  items: import('@/types').DocumentChecklistItem[]
+): ChecklistTemplate[] => {
+  const cleanName = name.trim();
+  if (!cleanName || items.length === 0) return loadChecklistTemplates(flow);
+  try {
+    const all = loadChecklistTemplates();
+    const newTpl: ChecklistTemplate = {
+      id: `tpl-${Date.now()}`,
+      name: cleanName,
+      flow,
+      items: items.map((it) => ({
+        itemType: it.itemType || 'CUSTOM',
+        title: it.title.trim(),
+        isRequired: !!it.isRequired,
+      })),
+      createdAt: new Date().toISOString(),
+    };
+    const next = [newTpl, ...all.filter((t) => !(t.flow === flow && t.name.toLowerCase() === cleanName.toLowerCase()))];
+    localStorage.setItem(CHECKLIST_TEMPLATES_KEY, JSON.stringify(next));
+    return next.filter((t) => t.flow === flow);
+  } catch {
+    return loadChecklistTemplates(flow);
+  }
+};
+
 export const formatDateDisplay = (dateStr?: string | null) => {
   if (!dateStr || !dateStr.trim()) return '-';
   try {

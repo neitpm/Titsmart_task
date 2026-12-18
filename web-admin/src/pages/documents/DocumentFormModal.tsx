@@ -2,7 +2,7 @@
 import { Modal } from '@/components/common/Modal';
 import { CustomSelect } from '@/components/common/CustomSelect';
 import { FileUpload } from '@/components/common/FileUpload';
-import { DocumentTrack } from '@/types';
+import { DocumentTrack, DocumentChecklistItem } from '@/types';
 import { useRealtimeStore } from '@/services/realtimeStore';
 import { useAuthStore } from '@/services/authStore';
 import {
@@ -12,7 +12,14 @@ import {
   INPUT_STATUSES,
   OUTPUT_STATUSES,
   UNCLASSIFIED_SUBTYPES,
-  UNCLASSIFIED_STATUSES
+  UNCLASSIFIED_STATUSES,
+  generateDefaultChecklist,
+  loadSavedPartners,
+  savePartnerToHistory,
+  loadChecklistTemplates,
+  saveChecklistTemplate,
+  SavedPartnerInfo,
+  ChecklistTemplate
 } from './documentConstants';
 
 interface DocumentFormModalProps {
@@ -173,6 +180,26 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
   const [docStatus, setDocStatus] = useState('');
   const [notes, setNotes] = useState('');
   const [fileUrls, setFileUrls] = useState<string[]>([]);
+  const [checklist, setChecklist] = useState<DocumentChecklistItem[]>(() =>
+    documentData?.checklist && documentData.checklist.length > 0
+      ? documentData.checklist
+      : generateDefaultChecklist(flow)
+  );
+  const [savedPartners, setSavedPartners] = useState<SavedPartnerInfo[]>(() => loadSavedPartners(flow));
+  const [checklistTemplates, setChecklistTemplates] = useState<ChecklistTemplate[]>(() => loadChecklistTemplates(flow));
+  const [templateName, setTemplateName] = useState('');
+
+  useEffect(() => {
+    if (isOpen) {
+      setSavedPartners(loadSavedPartners(flow));
+      setChecklistTemplates(loadChecklistTemplates(flow));
+      if (documentData?.checklist && documentData.checklist.length > 0) {
+        setChecklist(documentData.checklist);
+      } else if (!documentData) {
+        setChecklist(generateDefaultChecklist(flow));
+      }
+    }
+  }, [isOpen, flow, documentData]);
 
   // Tùy chọn subtype & status dựa theo flow
   const subTypeOptions = flow === 'input' ? INPUT_SUBTYPES : (flow === 'output' ? OUTPUT_SUBTYPES : UNCLASSIFIED_SUBTYPES);
@@ -391,8 +418,22 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
         isCompleted: pStatus.includes('Đã thanh toán') || pStatus.includes('Đã thu đủ') || docStatus === 'Hoàn thành',
         side: flow === 'input' ? 'Bên trả' : (flow === 'output' ? 'Bên nhận' : 'Chưa phân loại'),
         notes: notes.trim(),
-        fileUrls: fileUrls
+        fileUrls: fileUrls,
+        checklist: checklist.filter((c) => c.title.trim()).map((c, idx) => ({
+          ...c,
+          id: c.id || `chk-${Date.now()}-${idx}`,
+          title: c.title.trim(),
+          status: c.status || 'CHUA_CO',
+        })),
       };
+
+      savePartnerToHistory({
+        flow,
+        partnerName: partnerName.trim(),
+        partnerAddress: address.trim() || undefined,
+        partnerPhone: phone.trim() || undefined,
+        partnerContact: receiverName.trim() || undefined,
+      });
 
       await onSave(payload);
       onClose();
@@ -534,7 +575,31 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">{partnerLabel}</label>
+              <div className="flex items-center justify-between mb-1 gap-2">
+                <label className="block font-semibold text-slate-700">{partnerLabel}</label>
+                {savedPartners.length > 0 && (
+                  <select
+                    value=""
+                    onChange={(e) => {
+                      const picked = savedPartners.find((p) => p.id === e.target.value);
+                      if (picked) {
+                        setPartnerName(picked.partnerName);
+                        if (picked.partnerAddress) setAddress(picked.partnerAddress);
+                        if (picked.partnerPhone) setPhone(picked.partnerPhone);
+                        if (picked.partnerContact) setReceiverName(picked.partnerContact);
+                      }
+                    }}
+                    className="text-[11px] px-2 py-0.5 border border-slate-200 rounded bg-white text-[#002060] font-semibold max-w-[190px] truncate"
+                  >
+                    <option value="">-- Chọn nhanh đối tác đã lưu --</option>
+                    {savedPartners.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.partnerName}{p.partnerAddress ? ` (${p.partnerAddress})` : ''}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
               <CustomSelect
                 searchable
                 allowCustomInput
@@ -820,6 +885,113 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
               placeholder="Ghi chú nội bộ..."
               className="w-full px-3 py-2 border border-slate-200 bg-white rounded focus:ring-1 focus:ring-primary"
             />
+          </div>
+        </div>
+
+        {/* Bộ chứng từ đính kèm (Checklist động) */}
+        <div className="border border-slate-200 rounded bg-white">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-50 border-b border-slate-200">
+            <span className="font-bold text-slate-700 text-xs uppercase">Bộ chứng từ yêu cầu ({checklist.length})</span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {checklistTemplates.length > 0 && (
+                <select
+                  value=""
+                  onChange={(e) => {
+                    const tpl = checklistTemplates.find((t) => t.id === e.target.value);
+                    if (tpl) {
+                      setChecklist(
+                        tpl.items.map((it, idx) => ({
+                          id: `chk-tpl-${Date.now()}-${idx}`,
+                          itemType: it.itemType || 'CUSTOM',
+                          title: it.title,
+                          isRequired: it.isRequired,
+                          status: 'CHUA_CO',
+                        }))
+                      );
+                    }
+                  }}
+                  className="text-[11px] px-2 py-1 border border-slate-200 rounded bg-white text-slate-700 font-semibold"
+                >
+                  <option value="">Áp dụng mẫu chứng từ...</option>
+                  {checklistTemplates.map((t) => (
+                    <option key={t.id} value={t.id}>{t.name} ({t.items.length} mục)</option>
+                  ))}
+                </select>
+              )}
+              <input
+                type="text"
+                value={templateName}
+                onChange={(e) => setTemplateName(e.target.value)}
+                placeholder="Tên mẫu..."
+                className="text-[11px] px-2 py-1 border border-slate-200 rounded bg-white w-28"
+              />
+              <button
+                type="button"
+                disabled={!templateName.trim() || checklist.length === 0}
+                onClick={() => {
+                  const next = saveChecklistTemplate(templateName, flow, checklist);
+                  setChecklistTemplates(next);
+                  setTemplateName('');
+                  triggerToast?.('Đã lưu mẫu chứng từ', 'success');
+                }}
+                className="px-2 py-1 border border-slate-200 rounded bg-white hover:bg-slate-100 text-[11px] font-semibold text-slate-700 disabled:opacity-50 cursor-pointer"
+              >
+                Lưu thành mẫu
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setChecklist((prev) => [
+                    ...prev,
+                    { id: `chk-${Date.now()}`, itemType: 'CUSTOM', title: '', isRequired: false, status: 'CHUA_CO' },
+                  ])
+                }
+                className="px-2 py-1 rounded bg-[#002060] text-white text-[11px] font-semibold hover:bg-[#00184a] cursor-pointer"
+              >
+                + Thêm mục chứng từ
+              </button>
+            </div>
+          </div>
+          <div className="divide-y divide-slate-200 max-h-52 overflow-y-auto">
+            {checklist.length === 0 ? (
+              <div className="p-3 text-center text-slate-400 text-[11px]">Chưa có mục chứng từ nào. Bấm "+ Thêm mục chứng từ" để thêm.</div>
+            ) : (
+              checklist.map((item, idx) => (
+                <div key={item.id || idx} className="flex items-center gap-2 px-3 py-1.5 bg-white">
+                  <input
+                    type="text"
+                    value={item.title}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setChecklist((prev) => prev.map((c, i) => (i === idx ? { ...c, title: val } : c)));
+                    }}
+                    placeholder="Nhập tên chứng từ..."
+                    className="flex-1 min-w-0 px-2 py-1 text-xs border border-slate-200 rounded bg-white focus:outline-none focus:border-[#002060]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setChecklist((prev) => prev.map((c, i) => (i === idx ? { ...c, isRequired: !c.isRequired } : c)))
+                    }
+                    className={`shrink-0 px-2 py-1 text-[11px] font-semibold rounded border cursor-pointer ${
+                      item.isRequired
+                        ? 'border-rose-200 bg-rose-50 text-rose-700'
+                        : 'border-slate-200 bg-slate-50 text-slate-600'
+                    }`}
+                  >
+                    {item.isRequired ? 'Bắt buộc' : 'Tùy chọn'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setChecklist((prev) => prev.filter((_, i) => i !== idx))}
+                    className="shrink-0 w-6 h-6 flex items-center justify-center rounded border border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-200 cursor-pointer"
+                    title="Xóa mục"
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))
+            )}
           </div>
         </div>
 

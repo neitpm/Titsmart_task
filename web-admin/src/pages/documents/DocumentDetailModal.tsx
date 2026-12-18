@@ -539,6 +539,24 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
         {/* ==================== TAB 1: TỔNG QUAN & ĐỐI CHIẾU NGHĨA VỤ TIỀN ==================== */}
         {activeTab === 'overview' && (
           <div className="space-y-0">
+            {/* 0. THÔNG TIN ĐỐI TÁC & ĐỊA CHỈ */}
+            <div className="bg-white border-b border-slate-200 grid grid-cols-1 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 text-xs">
+              <div className="px-3 py-2 min-w-0">
+                <div className="text-[10px] font-semibold uppercase text-slate-400">Đối tác / Đơn vị</div>
+                <div className="font-bold text-slate-800 truncate mt-0.5">{documentData.company || '---'}</div>
+              </div>
+              <div className="px-3 py-2 min-w-0 sm:col-span-2">
+                <div className="text-[10px] font-semibold uppercase text-slate-400">Địa chỉ</div>
+                <div className="font-medium text-slate-700 break-words mt-0.5">{documentData.address || '---'}</div>
+              </div>
+              <div className="px-3 py-2 min-w-0">
+                <div className="text-[10px] font-semibold uppercase text-slate-400">Liên hệ / SĐT</div>
+                <div className="font-medium text-slate-700 truncate mt-0.5">
+                  {documentData.receiverName || '---'}{documentData.phone ? ` • ${documentData.phone}` : ''}
+                </div>
+              </div>
+            </div>
+
             {/* 1. KHỐI BẢNG CỐ ĐỊNH ĐỐI CHIẾU NGHĨA VỤ TIỀN */}
             <div className="bg-white border-b border-slate-200 rounded-none overflow-hidden">
               <div className="bg-slate-50 px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between">
@@ -1014,13 +1032,36 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
         {/* ==================== TAB 3: CHỨNG TỪ & CHỮ KÝ (CHECKLIST) ==================== */}
         {activeTab === 'checklist' && (
           <div className="space-y-2.5">
-            <div className="bg-slate-50 px-3 py-2 rounded border border-slate-200 flex items-center justify-between">
+            <div className="bg-slate-50 px-3 py-2 rounded border border-slate-200 flex items-center justify-between gap-2">
               <div className="font-bold text-slate-800 text-xs">
-                Danh mục kiểm soát chứng từ bắt buộc (Checklist)
+                Danh mục kiểm soát chứng từ (Checklist)
               </div>
-              <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-white border border-slate-200 text-slate-700">
-                {checklist.filter(c => c.status === 'HOP_LE' || c.status === 'DA_TAI_LEN').length} / {checklist.length} Đã có
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-white border border-slate-200 text-slate-700">
+                  {checklist.filter(c => c.status === 'HOP_LE' || c.status === 'DA_TAI_LEN').length} / {checklist.length} Đã có
+                </span>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const title = window.prompt('Nhập tên mục chứng từ mới:');
+                    if (!title || !title.trim()) return;
+                    const next = [
+                      ...checklist,
+                      {
+                        id: `chk-${Date.now()}`,
+                        itemType: 'CUSTOM',
+                        title: title.trim(),
+                        isRequired: false,
+                        status: 'CHUA_CO' as const,
+                      },
+                    ];
+                    await onUpdate(documentData.id, { checklist: next });
+                  }}
+                  className="px-2 py-0.5 rounded bg-[#002060] text-white text-[11px] font-semibold hover:bg-[#00184a] cursor-pointer"
+                >
+                  + Thêm mục
+                </button>
+              </div>
             </div>
 
             <div className="divide-y divide-slate-100 bg-white border border-slate-200 rounded overflow-hidden">
@@ -1029,11 +1070,32 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                   <div className="min-w-0 pr-2">
                     <div className="flex items-center gap-2">
                       <span className="font-semibold text-slate-800 text-xs">{idx + 1}. {item.title}</span>
-                      {item.isRequired && (
-                        <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                          Bắt buộc
-                        </span>
-                      )}
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const next = checklist.map((c, i) => (i === idx ? { ...c, isRequired: !c.isRequired } : c));
+                          await onUpdate(documentData.id, { checklist: next });
+                        }}
+                        className={`px-1.5 py-0.2 rounded text-[10px] font-bold border cursor-pointer ${
+                          item.isRequired
+                            ? 'bg-rose-50 text-rose-700 border-rose-200'
+                            : 'bg-slate-50 text-slate-500 border-slate-200'
+                        }`}
+                        title="Bấm để đổi Bắt buộc / Tùy chọn"
+                      >
+                        {item.isRequired ? 'Bắt buộc' : 'Tùy chọn'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const next = checklist.filter((_, i) => i !== idx);
+                          await onUpdate(documentData.id, { checklist: next });
+                        }}
+                        className="px-1 text-[10px] text-slate-400 hover:text-rose-600 cursor-pointer"
+                        title="Xóa mục"
+                      >
+                        ✕
+                      </button>
                       {(item as any).fileUrl && (
                         <a
                           href={(item as any).fileUrl}
