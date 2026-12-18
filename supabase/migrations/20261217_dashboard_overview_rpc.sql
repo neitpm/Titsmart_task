@@ -55,11 +55,19 @@ BEGIN
   FROM public.tasks
   WHERE (p_project_codes IS NULL OR array_length(p_project_codes, 1) IS NULL OR project_code = ANY(p_project_codes));
 
-  -- 3. Chấm công hôm nay
-  SELECT count(DISTINCT COALESCE(user_id::text, user_name))
+  -- 3. Chấm công hôm nay (gộp cả attendance_logs và activity_logs)
+  SELECT count(DISTINCT uid)
   INTO v_attendance_today
-  FROM public.attendance_logs
-  WHERE left(COALESCE(check_in_time, created_at)::text, 10) = v_today;
+  FROM (
+    SELECT COALESCE(user_id::text, user_name) AS uid
+    FROM public.attendance_logs
+    WHERE left(COALESCE(check_in_time, created_at)::text, 10) = v_today
+    UNION
+    SELECT COALESCE(user_id::text, user_name) AS uid
+    FROM public.activity_logs
+    WHERE left("timestamp"::text, 10) = v_today
+      AND action::text ILIKE '%ATTENDANCE%'
+  ) att;
 
   -- 4. Vật tư
   SELECT

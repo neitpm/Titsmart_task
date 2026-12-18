@@ -98,7 +98,9 @@ BEGIN
     IF v_req.status <> 'TRANSFERRED_WAITING_CONFIRMATION' THEN
       RAISE EXCEPTION 'Chỉ phiếu Đã chuyển khoản – chờ xác nhận mới được xác nhận đã nhận tiền.';
     END IF;
-    IF NOT v_actor.is_highest AND v_req.creator_id <> v_actor.actor_id THEN
+    IF NOT v_actor.is_highest
+       AND COALESCE(v_req.creator_id, '') <> v_actor.actor_id
+       AND LOWER(TRIM(COALESCE(v_req.creator_name, ''))) <> LOWER(TRIM(COALESCE(v_actor.actor_name, ''))) THEN
       RAISE EXCEPTION 'Chỉ người nhận/người lập phiếu hoặc lãnh đạo mới được xác nhận đã nhận tiền.';
     END IF;
 

@@ -139,8 +139,8 @@ export const PersonnelOverviewModal: React.FC<PersonnelOverviewModalProps> = ({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-2 sm:p-3">
-      <div className="bg-white w-[96vw] max-w-[1400px] h-[92vh] rounded-md border border-slate-300 flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-2 sm:p-4">
+      <div className="bg-white w-[96vw] max-w-[1360px] max-h-[92vh] rounded-xl border border-slate-200 shadow-xl flex flex-col overflow-hidden">
         {/* Compact Fixed Header */}
         <div className="px-4 py-2.5 border-b border-slate-200 bg-white flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">

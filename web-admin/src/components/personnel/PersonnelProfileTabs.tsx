@@ -81,7 +81,7 @@ function TabStateWrapper({
 
 function EmptyBlock({ text }: { text: string }) {
   return (
-    <div className="border border-slate-200 bg-slate-50/50 py-6 px-4 text-center text-xs text-slate-500">
+    <div className="py-5 px-4 text-center text-xs text-slate-400 italic">
       {text}
     </div>
   );
@@ -169,80 +169,74 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
       {data && activeTab === 'overview' && (
         <div className="divide-y divide-slate-200">
           {/* Strip KPIs */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 bg-white">
-            <button type="button" onClick={() => onNavigateTab('projects')} className="p-2.5 text-left hover:bg-slate-50">
-              <div className="text-[11px] text-slate-500">Dự án tham gia</div>
-              <div className="text-base font-semibold text-[#002060]">{data.projects.length}</div>
-            </button>
-            <button type="button" onClick={() => onNavigateTab('tasks')} className="p-2.5 text-left hover:bg-slate-50">
-              <div className="text-[11px] text-slate-500">Việc đang thực hiện</div>
-              <div className="text-base font-semibold text-slate-800">
-                {data.tasks.filter((t) => t.progress < 100).length}
-              </div>
-            </button>
-            <button type="button" onClick={() => onNavigateTab('tasks')} className="p-2.5 text-left hover:bg-slate-50">
-              <div className="text-[11px] text-slate-500">Việc quá hạn</div>
-              <div className={`text-base font-semibold ${data.tasks.some((t) => t.isOverdue) ? 'text-rose-600' : 'text-slate-800'}`}>
-                {data.tasks.filter((t) => t.isOverdue).length}
-              </div>
-            </button>
-            <div className="p-2.5 text-left">
-              <div className="text-[11px] text-slate-500">Tiến độ bình quân</div>
-              <div className="text-base font-semibold text-slate-800">
-                {data.tasks.length > 0
-                  ? `${Math.round(data.tasks.reduce((s, t) => s + t.progress, 0) / data.tasks.length)}%`
-                  : '0%'}
-              </div>
+          <div className="bg-white p-1.5">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+              <button type="button" onClick={() => onNavigateTab('projects')} className="flex-1 min-w-[100px] p-1.5 text-left hover:bg-slate-50 border-r border-slate-200">
+                <div className="text-[10px] text-slate-500">Dự án</div>
+                <div className="text-sm font-semibold text-[#002060]">{data.projects.length}</div>
+              </button>
+              <button type="button" onClick={() => onNavigateTab('tasks')} className="flex-1 min-w-[100px] p-1.5 text-left hover:bg-slate-50 border-r border-slate-200">
+                <div className="text-[10px] text-slate-500">Việc giao</div>
+                <div className="text-sm font-semibold text-slate-800">{data.tasks.length}</div>
+              </button>
+              <button type="button" onClick={() => onNavigateTab('tasks')} className="flex-1 min-w-[100px] p-1.5 text-left hover:bg-slate-50 border-r border-slate-200">
+                <div className="text-[10px] text-slate-500">Hoàn thành</div>
+                <div className="text-sm font-semibold text-emerald-700">
+                  {data.tasks.filter((t) => t.progress >= 100).length}
+                </div>
+              </button>
+              <button type="button" onClick={() => onNavigateTab('tasks')} className="flex-1 min-w-[100px] p-1.5 text-left hover:bg-slate-50 border-r border-slate-200">
+                <div className="text-[10px] text-slate-500">Quá hạn</div>
+                <div className={`text-sm font-semibold ${data.tasks.some((t) => t.isOverdue) ? 'text-rose-600' : 'text-slate-800'}`}>
+                  {data.tasks.filter((t) => t.isOverdue).length}
+                </div>
+              </button>
+              <button type="button" onClick={() => onNavigateTab('tasks')} className="flex-1 min-w-[100px] p-1.5 text-left hover:bg-slate-50">
+                <div className="text-[10px] text-slate-500">Tồn đọng</div>
+                <div className="text-sm font-semibold text-slate-800">
+                  {data.tasks.filter((t) => t.progress < 100).length}
+                </div>
+              </button>
             </div>
-            <button type="button" onClick={() => onNavigateTab('funds')} className="p-2.5 text-left hover:bg-slate-50">
-              <div className="text-[11px] text-slate-500">Số dư quỹ đang nắm</div>
-              <div className="text-base font-semibold text-[#002060]">
-                {canViewFunds ? fmtCurrency(data.fundSummary.holdingBalance) : '—'}
-              </div>
-            </button>
-            <button type="button" onClick={() => onNavigateTab('materials')} className="p-2.5 text-left hover:bg-slate-50">
-              <div className="text-[11px] text-slate-500">Vật tư / đồ nghề</div>
-              <div className="text-base font-semibold text-slate-800">{data.materials.length}</div>
-            </button>
           </div>
 
           {/* Charts */}
           <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
-            <div className="bg-white p-3">
-              <div className="text-xs font-semibold text-[#002060] mb-2">Khối lượng công việc theo tuần</div>
+            <div className="bg-white p-1.5">
+              <div className="text-xs font-semibold text-[#002060] mb-1">Khối lượng công việc theo tuần</div>
               {data.weeklyWorkload.length === 0 ? (
                 <EmptyBlock text="Chưa có dữ liệu công việc theo tuần." />
               ) : (
-                <div className="h-52">
+                <div className="h-32">
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={data.weeklyWorkload} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                      <XAxis dataKey="week" tick={{ fontSize: 11 }} />
-                      <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                    <BarChart data={data.weeklyWorkload} margin={{ top: 0, right: 2, left: -20, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                      <XAxis dataKey="week" tick={{ fontSize: 9 }} />
+                      <YAxis allowDecimals={false} tick={{ fontSize: 9 }} />
                       <Tooltip />
-                      <Legend wrapperStyle={{ fontSize: 11 }} />
-                      <Bar dataKey="completed" name="Hoàn thành" stackId="a" fill="#002060" />
-                      <Bar dataKey="inProgress" name="Đang làm" stackId="a" fill="#64748b" />
-                      <Bar dataKey="overdue" name="Quá hạn" stackId="a" fill="#e11d48" />
+                      <Legend wrapperStyle={{ fontSize: 9 }} />
+                      <Bar dataKey="completed" name="Hoàn" stackId="a" fill="#002060" />
+                      <Bar dataKey="inProgress" name="Đang" stackId="a" fill="#64748b" />
+                      <Bar dataKey="overdue" name="Quá" stackId="a" fill="#e11d48" />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
               )}
             </div>
 
-            <div className="bg-white p-3">
-              <div className="text-xs font-semibold text-[#002060] mb-2">Xu hướng tiến độ 8 tuần</div>
+            <div className="bg-white p-1.5">
+              <div className="text-xs font-semibold text-[#002060] mb-1">Xu hướng tiến độ 8 tuần</div>
               {data.progressTrend8w.length < 2 ? (
                 <EmptyBlock text="Chưa đủ dữ liệu lịch sử để hiển thị xu hướng tiến độ." />
               ) : (
-                <div className="h-52">
+                <div className="h-32">
                   <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={data.progressTrend8w} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                      <XAxis dataKey="week" tick={{ fontSize: 11 }} />
-                      <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} />
+                    <LineChart data={data.progressTrend8w} margin={{ top: 2, right: 2, left: -20, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                      <XAxis dataKey="week" tick={{ fontSize: 9 }} />
+                      <YAxis domain={[0, 100]} tick={{ fontSize: 9 }} />
                       <Tooltip formatter={(v: any) => [`${v}%`, 'Tiến độ TB']} />
-                      <Line type="monotone" dataKey="avgProgress" stroke="#002060" strokeWidth={2} dot={{ r: 3 }} />
+                      <Line type="monotone" dataKey="avgProgress" stroke="#002060" strokeWidth={1.5} dot={{ r: 2 }} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
@@ -253,7 +247,7 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
           {/* 2 Bottom Tables */}
           <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
             <div className="bg-white">
-              <div className="px-3 py-2 border-b border-slate-200 text-xs font-semibold text-[#002060] flex justify-between">
+              <div className="px-2.5 py-1.5 border-b border-slate-200 text-xs font-semibold text-[#002060] flex justify-between">
                 <span>Công việc cần xử lý ngay</span>
                 <button type="button" onClick={() => onNavigateTab('tasks')} className="text-[11px] font-normal text-slate-500 hover:text-[#002060]">
                   Xem tất cả
@@ -262,33 +256,33 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
               {data.tasks.filter((t) => t.progress < 100).length === 0 ? (
                 <EmptyBlock text="Không có công việc tồn đọng." />
               ) : (
-                <table className="w-full text-xs">
-                  <thead className="bg-slate-50 text-slate-500 border-b border-slate-200">
+                <table className="w-full text-[11px]">
+                  <thead className="bg-slate-50 text-slate-600 border-b border-slate-200 sticky top-0">
                     <tr>
-                      <th className="text-left px-3 py-1.5 font-medium">Tên việc</th>
-                      <th className="text-left px-2 py-1.5 font-medium">Dự án</th>
-                      <th className="text-left px-2 py-1.5 font-medium">Hạn</th>
-                      <th className="text-left px-2 py-1.5 font-medium">Ưu tiên</th>
-                      <th className="text-left px-2 py-1.5 font-medium">Trạng thái</th>
+                      <th className="text-left px-1.5 py-1 font-semibold">Tên việc</th>
+                      <th className="text-left px-1.5 py-1 font-semibold">DA</th>
+                      <th className="text-left px-1.5 py-1 font-semibold">Hạn</th>
+                      <th className="text-center px-1.5 py-1 font-semibold">Ưu</th>
+                      <th className="text-left px-1.5 py-1 font-semibold">ST</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {data.tasks
                       .filter((t) => t.progress < 100)
-                      .slice(0, 8)
+                      .slice(0, 6)
                       .map((t) => (
                         <tr
                           key={t.id}
                           onClick={() => onOpenTask?.(t.id)}
                           className="hover:bg-slate-50 cursor-pointer"
                         >
-                          <td className="px-3 py-1.5 font-medium text-slate-800 truncate max-w-[180px]">{t.title}</td>
-                          <td className="px-2 py-1.5 text-slate-600">{t.projectCode}</td>
-                          <td className={`px-2 py-1.5 ${t.isOverdue ? 'text-rose-600 font-medium' : 'text-slate-600'}`}>
+                          <td className="px-1.5 py-0.5 font-medium text-slate-800 truncate">{t.title}</td>
+                          <td className="px-1.5 py-0.5 text-slate-600 text-center">{t.projectCode}</td>
+                          <td className={`px-1.5 py-0.5 ${t.isOverdue ? 'text-rose-600 font-semibold' : 'text-slate-600'}`}>
                             {fmtDate(t.dueDate)}
                           </td>
-                          <td className="px-2 py-1.5 text-slate-600">{t.priority}</td>
-                          <td className="px-2 py-1.5 text-slate-600">{t.status}</td>
+                          <td className="px-1.5 py-0.5 text-slate-600 text-center text-[10px]">{t.priority}</td>
+                          <td className="px-1.5 py-0.5 text-slate-600">{t.status}</td>
                         </tr>
                       ))}
                   </tbody>
@@ -297,20 +291,20 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
             </div>
 
             <div className="bg-white">
-              <div className="px-3 py-2 border-b border-slate-200 text-xs font-semibold text-[#002060]">
+              <div className="px-2.5 py-1.5 border-b border-slate-200 text-xs font-semibold text-[#002060]">
                 Hoạt động gần đây
               </div>
               {data.activities.length === 0 ? (
                 <EmptyBlock text="Chưa có hoạt động gần đây." />
               ) : (
-                <div className="divide-y divide-slate-100 max-h-64 overflow-y-auto">
-                  {data.activities.map((a) => (
-                    <div key={a.id} className="px-3 py-2 text-xs flex items-start justify-between gap-2">
-                      <div>
+                <div className="divide-y divide-slate-100 max-h-40 overflow-y-auto">
+                  {data.activities.slice(0, 6).map((a) => (
+                    <div key={a.id} className="px-1.5 py-1 text-[11px] flex items-start justify-between gap-1.5">
+                      <div className="flex-1">
                         <div className="font-medium text-slate-800">{a.title}</div>
-                        <div className="text-[11px] text-slate-500">{a.detail}</div>
+                        <div className="text-[10px] text-slate-500">{a.detail}</div>
                       </div>
-                      <span className="text-[11px] text-slate-400 shrink-0">{fmtDate(a.time)}</span>
+                      <span className="text-[10px] text-slate-400 shrink-0 whitespace-nowrap">{fmtDate(a.time)}</span>
                     </div>
                   ))}
                 </div>
