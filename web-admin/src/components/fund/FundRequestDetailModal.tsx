@@ -52,6 +52,7 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
   const [req, setReq] = useState<FundRequest | null>(request);
   const [submitting, setSubmitting] = useState(false);
   const [uploadingUnc, setUploadingUnc] = useState(false);
+  const [previewUncUrl, setPreviewUncUrl] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [note, setNote] = useState('');
@@ -279,9 +280,13 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
             <span>Kế toán: <b>{req.accountantName || '-'}</b></span>
             {req.transferAmount ? <span>Thực chuyển: <b className="text-emerald-700">{Number(req.transferAmount).toLocaleString('vi-VN')} đ</b></span> : null}
             {req.transferDocUrl && (
-              <a href={req.transferDocUrl} target="_blank" rel="noreferrer" className="text-[#002060] underline font-semibold">
+              <button
+                type="button"
+                onClick={() => setPreviewUncUrl(req.transferDocUrl!)}
+                className="text-[#002060] underline font-semibold cursor-pointer hover:text-blue-800"
+              >
                 Xem chứng từ UNC
-              </a>
+              </button>
             )}
           </div>
         </div>
@@ -549,6 +554,35 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
             <span className="w-5 h-5 border-2 border-[#002060]/25 border-t-[#002060] rounded-full animate-spin shrink-0" />
             <div className="text-xs font-bold text-slate-800">
               {uploadingUnc ? 'Đang tải chứng từ UNC lên Cloud...' : 'Đang xử lý và đồng bộ phiếu cấp quỹ...'}
+            </div>
+          </div>
+        </div>
+      )}
+      {previewUncUrl && (
+        <div
+          className="fixed inset-0 z-[100060] bg-black/60 flex items-center justify-center p-3"
+          onClick={() => setPreviewUncUrl(null)}
+        >
+          <div
+            className="bg-white w-full max-w-4xl h-[85vh] rounded border border-slate-300 flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-3 py-2 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+              <span className="text-xs font-bold text-[#002060]">Xem chứng từ UNC</span>
+              <button
+                type="button"
+                onClick={() => setPreviewUncUrl(null)}
+                className="px-2 py-1 text-xs border border-slate-300 rounded bg-white hover:bg-slate-100 cursor-pointer"
+              >
+                Đóng
+              </button>
+            </div>
+            <div className="flex-1 bg-slate-100 overflow-auto flex items-center justify-center p-2">
+              {/\.pdf($|\?)/i.test(previewUncUrl) ? (
+                <iframe src={previewUncUrl} title="Chứng từ UNC" className="w-full h-full border-0 bg-white" />
+              ) : (
+                <img src={previewUncUrl} alt="Chứng từ UNC" className="max-w-full max-h-full object-contain" />
+              )}
             </div>
           </div>
         </div>

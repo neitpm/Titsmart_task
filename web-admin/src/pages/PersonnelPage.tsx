@@ -1615,6 +1615,7 @@ export const PersonnelPage: React.FC = () => {
                               }}
                               className="w-full h-7 text-[11px] font-bold bg-white border-slate-200 text-slate-700 px-2"
                             >
+                              <option value="" disabled hidden>Thao tác</option>
                               <option value="transfer">Chuyển phòng</option>
                               <option value="lock">{person.locked ? 'Mở khóa' : 'Khóa'}</option>
                               <option value="delete">Xóa</option>
