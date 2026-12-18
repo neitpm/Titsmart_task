@@ -599,6 +599,15 @@ BEGIN
         updated_by = v_actor.actor_name,
         updated_at = NOW()
     WHERE id = v_pri.id;
+
+    IF v_pri.material_plan_id IS NOT NULL AND v_pri.material_plan_id <> '' THEN
+      UPDATE public.material_plans
+      SET ordered_status = CASE WHEN v_new_remaining = 0 THEN 'Đã có hàng' ELSE 'Nhận một phần' END,
+          expected_date = COALESCE(p_received_date, expected_date),
+          updated_by = v_actor.actor_name,
+          updated_at = NOW()
+      WHERE id::TEXT = v_pri.material_plan_id;
+    END IF;
   END LOOP;
 
   SELECT NOT EXISTS (

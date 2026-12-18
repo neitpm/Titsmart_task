@@ -3730,7 +3730,6 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
           onApproveByReviewer={handleApprovePurchaseByReviewer}
           onReject={handleRejectPurchase}
           onMarkOrdered={handleMarkPurchaseOrdered}
-          onConfirmReceipt={handleConfirmGoodsReceipt}
         />
       )}
     </div>
