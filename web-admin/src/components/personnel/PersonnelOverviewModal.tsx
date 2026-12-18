@@ -120,6 +120,11 @@ export const PersonnelOverviewModal: React.FC<PersonnelOverviewModalProps> = ({
     };
   }, [isOpen, employeeId, fetchProfile]);
 
+  const canViewAdmin = useMemo(() => {
+    const role = String(currentUser?.role || '').toUpperCase();
+    return role === 'ADMIN' || role === 'SYSTEM_ADMIN' || role === 'DIRECTOR' || role === 'MANAGER';
+  }, [currentUser]);
+
   if (!isOpen || !person) return null;
 
   const fullName = person.fullName || person.name || person.username || 'Nhân sự';
@@ -131,11 +136,14 @@ export const PersonnelOverviewModal: React.FC<PersonnelOverviewModalProps> = ({
 
   const tabs: Array<{ key: PersonnelProfileTabKey; label: string; badge?: number }> = [
     { key: 'overview', label: 'Tổng quan' },
-    { key: 'projects', label: 'Dự án', badge: profileData?.projects.length },
-    { key: 'tasks', label: 'Tiến độ công việc', badge: profileData?.tasks.length },
+    { key: 'attendance_payroll', label: 'Công & Lương', badge: profileData?.attendanceLogs.length },
+    { key: 'projects_plan', label: 'Dự án & Kế hoạch', badge: profileData?.projects.length },
+    { key: 'tasks_issues', label: 'Tiến độ & Vướng mắc', badge: profileData?.tasks.length },
+    { key: 'field_logs', label: 'Hiện trường', badge: profileData?.fieldLogs.length },
     { key: 'funds', label: 'Quỹ & Chi phí', badge: canViewFunds ? profileData?.funds.length : undefined },
     { key: 'materials', label: 'Vật tư & Đồ nghề', badge: profileData?.materials.length },
-    { key: 'plan', label: 'Kế hoạch', badge: profileData?.plans.length },
+    { key: 'profile_bank', label: 'Hồ sơ & Ngân hàng' },
+    ...(canViewAdmin ? [{ key: 'permissions' as PersonnelProfileTabKey, label: 'Phân quyền' }] : []),
   ];
 
   return (
@@ -154,18 +162,6 @@ export const PersonnelOverviewModal: React.FC<PersonnelOverviewModalProps> = ({
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-sm font-bold text-[#002060] truncate">{fullName}</h2>
-                <span className="text-[11px] font-mono px-1.5 py-0.5 bg-slate-100 text-slate-700 border border-slate-200">
-                  {empCode}
-                </span>
-                <span
-                  className={`text-[11px] px-1.5 py-0.5 border ${
-                    isActive
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                      : 'bg-slate-100 text-slate-600 border-slate-200'
-                  }`}
-                >
-                  {isActive ? 'Đang hoạt động' : 'Ngừng hoạt động'}
-                </span>
               </div>
               <div className="text-xs text-slate-500 flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-0.5">
                 <span>{department}</span>
@@ -181,21 +177,11 @@ export const PersonnelOverviewModal: React.FC<PersonnelOverviewModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {onOpenQuickAssign && (
-              <button
-                type="button"
-                onClick={() => onOpenQuickAssign(person)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-[#002060] text-white hover:bg-[#00184a]"
-              >
-                <PlusCircle className="w-3.5 h-3.5" />
-                Giao việc nhanh
-              </button>
-            )}
             {onOpenEditModal && (
               <button
                 type="button"
                 onClick={() => onOpenEditModal(person)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"
               >
                 <Edit3 className="w-3.5 h-3.5" />
                 Chỉnh sửa hồ sơ
@@ -205,7 +191,7 @@ export const PersonnelOverviewModal: React.FC<PersonnelOverviewModalProps> = ({
               type="button"
               onClick={() => fetchProfile(true)}
               title="Tải lại dữ liệu"
-              className="p-1.5 border border-slate-200 text-slate-600 hover:bg-slate-50"
+              className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             </button>
@@ -213,7 +199,7 @@ export const PersonnelOverviewModal: React.FC<PersonnelOverviewModalProps> = ({
               type="button"
               onClick={onClose}
               title="Đóng"
-              className="p-1.5 border border-slate-200 text-slate-600 hover:bg-slate-100"
+              className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -229,7 +215,7 @@ export const PersonnelOverviewModal: React.FC<PersonnelOverviewModalProps> = ({
                 key={t.key}
                 type="button"
                 onClick={() => setActiveTab(t.key)}
-                className={`py-2.5 text-xs whitespace-nowrap border-b-2 transition-colors flex items-center gap-1.5 ${
+                className={`py-2.5 text-xs whitespace-nowrap border-b-2 transition-colors flex items-center gap-1.5 focus:outline-none cursor-pointer ${
                   active
                     ? 'border-[#002060] text-[#002060] font-semibold'
                     : 'border-transparent text-slate-500 hover:text-slate-800'
@@ -250,10 +236,12 @@ export const PersonnelOverviewModal: React.FC<PersonnelOverviewModalProps> = ({
         <div className="flex-1 overflow-y-auto bg-white">
           <PersonnelProfileTabs
             activeTab={activeTab}
+            person={person}
             data={profileData}
             loading={loading}
             error={error}
             canViewFunds={canViewFunds}
+            canViewAdmin={canViewAdmin}
             onRetry={() => fetchProfile(true)}
             onNavigateTab={setActiveTab}
             onOpenProject={onOpenProject}

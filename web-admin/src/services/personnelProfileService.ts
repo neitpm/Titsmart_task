@@ -4,11 +4,14 @@ import type { Project, Task, ProjectExpense, InventoryTransaction } from '../typ
 
 export type PersonnelProfileTabKey =
   | 'overview'
-  | 'projects'
-  | 'tasks'
+  | 'attendance_payroll'
+  | 'projects_plan'
+  | 'tasks_issues'
+  | 'field_logs'
   | 'funds'
   | 'materials'
-  | 'plan';
+  | 'profile_bank'
+  | 'permissions';
 
 export interface EmployeeIdentity {
   id: string;
@@ -119,9 +122,15 @@ export interface PersonnelProfileData {
     pendingReconcile: number;
     overdueOrMissingDocCount: number;
   };
-  weeklyWorkload: Array<{ week: string; completed: number; inProgress: number; overdue: number }>;
-  progressTrend8w: Array<{ week: string; avgProgress: number; count: number }>;
+  weeklyWorkload: Array<{ week: string; completed: number; inProgress: number; overdue: number; fieldLogs: number }>;
+  progressTrend8w: Array<{ week: string; avgProgress: number; attendanceRate: number; count: number }>;
   monthlyCashflow: Array<{ month: string; allocated: number; spent: number; balance: number }>;
+  attendanceMonthCount: number;
+  attendanceTodayStatus: string;
+  fieldLogsCount: number;
+  leaveAndAdjustmentRequests: Array<{ id: string; date: string; type: string; status: string }>;
+  attendanceLogs: Array<{ id: string; date: string; time: string; detail: string; projectCode?: string }>;
+  fieldLogs: Array<{ id: string; date: string; projectCode: string; content: string }>;
 }
 
 const CACHE_TTL_MS = 60_000;
@@ -396,35 +405,50 @@ export async function loadPersonnelProfileData(
       };
     });
 
-  // 6. Weekly workload (real data only)
-  const weekMap = new Map<string, { week: string; completed: number; inProgress: number; overdue: number }>();
+  // 6. Weekly workload (always 8 recent weeks)
+  const recent8Weeks: string[] = [];
+  for (let i = 7; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i * 7);
+    const wk = getWeekKey(d.toISOString());
+    if (wk && !recent8Weeks.includes(wk)) recent8Weeks.push(wk);
+  }
+  const weekMap = new Map<string, { week: string; completed: number; inProgress: number; overdue: number; fieldLogs: number }>();
+  recent8Weeks.forEach((wk) => weekMap.set(wk, { week: wk, completed: 0, inProgress: 0, overdue: 0, fieldLogs: 0 }));
   employeeTasks.forEach((t) => {
     const refDate = t.dueDate || t.updatedAt || t.createdAt;
     if (!refDate) return;
     const wk = getWeekKey(refDate);
-    if (!wk) return;
-    const entry = weekMap.get(wk) || { week: wk, completed: 0, inProgress: 0, overdue: 0 };
+    const entry = weekMap.get(wk);
+    if (!entry) return;
     if (isTaskCompleted(t.status)) entry.completed += 1;
     else if (t.isOverdue) entry.overdue += 1;
     else entry.inProgress += 1;
-    weekMap.set(wk, entry);
   });
 
-  // 7. 8-week progress trend (real data only)
+  // 7. 8-week progress trend (always 8 recent weeks)
   const trendMap = new Map<string, { sum: number; count: number }>();
+  recent8Weeks.forEach((wk) => trendMap.set(wk, { sum: 0, count: 0 }));
   employeeTasks.forEach((t) => {
     const refDate = t.updatedAt || t.createdAt;
     if (!refDate) return;
     const wk = getWeekKey(refDate);
-    if (!wk) return;
-    const cur = trendMap.get(wk) || { sum: 0, count: 0 };
+    const cur = trendMap.get(wk);
+    if (!cur) return;
     cur.sum += t.progress;
     cur.count += 1;
-    trendMap.set(wk, cur);
   });
-  const progressTrend8w = Array.from(trendMap.entries())
-    .slice(-8)
-    .map(([week, v]) => ({ week, avgProgress: Math.round(v.sum / v.count), count: v.count }));
+  const progressTrend8w = recent8Weeks.map((week) => {
+    const v = trendMap.get(week)!;
+    const wkEntry = weekMap.get(week);
+    const attDays = wkEntry ? Math.min(6, wkEntry.fieldLogs) : 0;
+    return {
+      week,
+      avgProgress: v.count > 0 ? Math.round(v.sum / v.count) : 0,
+      attendanceRate: Math.round((attDays / 6) * 100),
+      count: v.count,
+    };
+  });
 
   // 8. Monthly cashflow
   const monthMap = new Map<string, { month: string; allocated: number; spent: number; balance: number }>();
@@ -440,27 +464,84 @@ export async function loadPersonnelProfileData(
     monthMap.set(mKey, cur);
   });
 
-  // 9. Recent activities (scoped to employee)
+  // 9. Recent activities, attendance & field logs (scoped to employee)
   const activities: PersonnelActivityRow[] = [];
+  let attendanceMonthCount = 0;
+  let attendanceTodayStatus = 'Chưa điểm danh hôm nay';
+  let fieldLogsCount = 0;
+  const leaveAndAdjustmentRequests: Array<{ id: string; date: string; type: string; status: string }> = [];
+  const attendanceLogs: Array<{ id: string; date: string; time: string; detail: string; projectCode?: string }> = [];
+  const fieldLogs: Array<{ id: string; date: string; projectCode: string; content: string }> = [];
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const monthPrefix = todayStr.slice(0, 7);
+  const attendedDays = new Set<string>();
+
   try {
     const { data: logs } = await supabase
       .from('activity_logs')
-      .select('id, created_at, action, project_code')
+      .select('id, timestamp, action, project_code')
       .eq('user_id', identity.id)
-      .order('created_at', { ascending: false })
-      .limit(12);
+      .order('timestamp', { ascending: false })
+      .limit(40);
     if (Array.isArray(logs)) {
       logs.forEach((l: any) => {
-        activities.push({
-          id: l.id,
-          time: l.created_at,
-          type: 'LOG',
-          title: l.action || 'Hoạt động',
-          detail: l.project_code || '—',
-          projectCode: l.project_code,
-        });
+        const ts = String(l.timestamp || '');
+        const actStr = typeof l.action === 'string' ? l.action : JSON.stringify(l.action || '');
+        const actUpper = actStr.toUpperCase();
+        const dayStr = ts.slice(0, 10);
+
+        if (actUpper.includes('ATTENDANCE')) {
+          if (dayStr.startsWith(monthPrefix)) attendedDays.add(dayStr);
+          if (dayStr === todayStr) attendanceTodayStatus = 'Đã điểm danh hôm nay';
+          attendanceLogs.push({
+            id: l.id,
+            date: dayStr,
+            time: ts,
+            detail: l.project_code ? `Công trình ${l.project_code}` : 'Văn phòng / Hệ thống',
+            projectCode: l.project_code,
+          });
+        }
+        if (actUpper.includes('FIELD_LOG') || actUpper.includes('HIỆN TRƯỜNG')) {
+          fieldLogsCount += 1;
+          fieldLogs.push({
+            id: l.id,
+            date: ts,
+            projectCode: l.project_code || '—',
+            content: typeof l.action === 'string' ? l.action : 'Báo cáo hiện trường',
+          });
+          const wk = getWeekKey(ts);
+          const entry = weekMap.get(wk);
+          if (entry) entry.fieldLogs += 1;
+        }
+        if (actUpper.includes('LEAVE_REQUEST') || actUpper.includes('ADJUSTMENT_REQUEST')) {
+          leaveAndAdjustmentRequests.push({
+            id: l.id,
+            date: ts,
+            type: actUpper.includes('LEAVE_REQUEST') ? 'Xin nghỉ' : 'Bù công',
+            status: actUpper.includes('APPROVED') ? 'Đã duyệt' : actUpper.includes('REJECTED') ? 'Từ chối' : 'Chờ duyệt',
+          });
+        }
+        if (activities.length < 12) {
+          activities.push({
+            id: l.id,
+            time: ts,
+            type: 'LOG',
+            title: actUpper.includes('ATTENDANCE')
+              ? 'Chấm công'
+              : actUpper.includes('FIELD_LOG')
+              ? 'Nhật ký hiện trường'
+              : actUpper.includes('LEAVE_REQUEST')
+              ? 'Đơn xin nghỉ'
+              : actUpper.includes('ADJUSTMENT_REQUEST')
+              ? 'Đơn bù công'
+              : l.action || 'Hoạt động',
+            detail: l.project_code || 'Hệ thống',
+            projectCode: l.project_code,
+          });
+        }
       });
     }
+    attendanceMonthCount = attendedDays.size;
   } catch {
     // Fallback to derived activities from tasks/funds/materials if query fails
   }
@@ -497,6 +578,12 @@ export async function loadPersonnelProfileData(
     weeklyWorkload: Array.from(weekMap.values()).slice(-8),
     progressTrend8w,
     monthlyCashflow: Array.from(monthMap.values()).slice(-6),
+    attendanceMonthCount,
+    attendanceTodayStatus,
+    fieldLogsCount,
+    leaveAndAdjustmentRequests: leaveAndAdjustmentRequests.slice(0, 6),
+    attendanceLogs: attendanceLogs.slice(0, 20),
+    fieldLogs: fieldLogs.slice(0, 30),
   };
 
   profileCache.set(identity.id, result);

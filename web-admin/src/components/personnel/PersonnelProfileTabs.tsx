@@ -12,6 +12,7 @@ import {
   Legend,
 } from 'recharts';
 import { RefreshCw, AlertCircle, Search, ChevronLeft, ChevronRight, History } from 'lucide-react';
+import { CustomSelect } from '../common/CustomSelect';
 import type {
   PersonnelProfileData,
   PersonnelProfileTabKey,
@@ -20,10 +21,12 @@ import type {
 
 interface TabsProps {
   activeTab: PersonnelProfileTabKey;
+  person?: any;
   data: PersonnelProfileData | null;
   loading: boolean;
   error: string | null;
   canViewFunds: boolean;
+  canViewAdmin?: boolean;
   onRetry: () => void;
   onNavigateTab: (tab: PersonnelProfileTabKey) => void;
   onOpenProject?: (projectCode: string) => void;
@@ -89,10 +92,12 @@ function EmptyBlock({ text }: { text: string }) {
 
 export const PersonnelProfileTabs: React.FC<TabsProps> = ({
   activeTab,
+  person,
   data,
   loading,
   error,
   canViewFunds,
+  canViewAdmin = false,
   onRetry,
   onNavigateTab,
   onOpenProject,
@@ -167,89 +172,89 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
   return (
     <TabStateWrapper loading={loading} error={error} onRetry={onRetry}>
       {data && activeTab === 'overview' && (
-        <div className="divide-y divide-slate-200">
-          {/* Strip KPIs */}
-          <div className="bg-white p-1.5">
-            <div className="flex flex-wrap items-center gap-1.5 text-xs">
-              <button type="button" onClick={() => onNavigateTab('projects')} className="flex-1 min-w-[100px] p-1.5 text-left hover:bg-slate-50 border-r border-slate-200">
-                <div className="text-[10px] text-slate-500">Dự án</div>
-                <div className="text-sm font-semibold text-[#002060]">{data.projects.length}</div>
-              </button>
-              <button type="button" onClick={() => onNavigateTab('tasks')} className="flex-1 min-w-[100px] p-1.5 text-left hover:bg-slate-50 border-r border-slate-200">
-                <div className="text-[10px] text-slate-500">Việc giao</div>
-                <div className="text-sm font-semibold text-slate-800">{data.tasks.length}</div>
-              </button>
-              <button type="button" onClick={() => onNavigateTab('tasks')} className="flex-1 min-w-[100px] p-1.5 text-left hover:bg-slate-50 border-r border-slate-200">
-                <div className="text-[10px] text-slate-500">Hoàn thành</div>
-                <div className="text-sm font-semibold text-emerald-700">
-                  {data.tasks.filter((t) => t.progress >= 100).length}
-                </div>
-              </button>
-              <button type="button" onClick={() => onNavigateTab('tasks')} className="flex-1 min-w-[100px] p-1.5 text-left hover:bg-slate-50 border-r border-slate-200">
-                <div className="text-[10px] text-slate-500">Quá hạn</div>
-                <div className={`text-sm font-semibold ${data.tasks.some((t) => t.isOverdue) ? 'text-rose-600' : 'text-slate-800'}`}>
-                  {data.tasks.filter((t) => t.isOverdue).length}
-                </div>
-              </button>
-              <button type="button" onClick={() => onNavigateTab('tasks')} className="flex-1 min-w-[100px] p-1.5 text-left hover:bg-slate-50">
-                <div className="text-[10px] text-slate-500">Tồn đọng</div>
-                <div className="text-sm font-semibold text-slate-800">
-                  {data.tasks.filter((t) => t.progress < 100).length}
-                </div>
-              </button>
+        <div className="divide-y divide-slate-200 bg-white tabular-nums">
+          {/* Tầng 1: KPI Strip 6 cột bằng nhau */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
+            <button type="button" onClick={() => onNavigateTab('projects_plan')} className="p-2.5 text-left hover:bg-slate-50 cursor-pointer">
+              <div className="text-[11px] text-slate-500">Dự án</div>
+              <div className="text-lg font-bold text-[#0F172A] leading-tight">{data.projects.length}</div>
+              <div className="text-[10px] text-slate-400 mt-0.5">Đang tham gia</div>
+            </button>
+            <button type="button" onClick={() => onNavigateTab('tasks_issues')} className="p-2.5 text-left hover:bg-slate-50 cursor-pointer">
+              <div className="text-[11px] text-slate-500">Việc được giao</div>
+              <div className="text-lg font-bold text-[#0F172A] leading-tight">{data.tasks.length}</div>
+              <div className="text-[10px] text-slate-400 mt-0.5">
+                Đã xong: {data.tasks.filter((t) => t.progress >= 100).length}
+              </div>
+            </button>
+            <button type="button" onClick={() => onNavigateTab('tasks_issues')} className="p-2.5 text-left hover:bg-slate-50 cursor-pointer">
+              <div className="text-[11px] text-slate-500">Quá hạn / Tồn đọng</div>
+              <div className={`text-lg font-bold leading-tight ${data.tasks.some((t) => t.isOverdue) ? 'text-[#DC2626]' : 'text-[#0F172A]'}`}>
+                {data.tasks.filter((t) => t.isOverdue).length} / {data.tasks.filter((t) => t.progress < 100).length}
+              </div>
+              <div className="text-[10px] text-slate-400 mt-0.5">Quá hạn / Chưa xong</div>
+            </button>
+            <div className="p-2.5 text-left">
+              <div className="text-[11px] text-slate-500">Chấm công tháng</div>
+              <div className="text-lg font-bold text-[#0F172A] leading-tight">{data.attendanceMonthCount} / 26</div>
+              <div className="text-[10px] text-slate-400 mt-0.5">Ngày công thực tế</div>
+            </div>
+            <div className="p-2.5 text-left">
+              <div className="text-[11px] text-slate-500">Nhật ký hiện trường</div>
+              <div className="text-lg font-bold text-[#0F172A] leading-tight">{data.fieldLogsCount}</div>
+              <div className="text-[10px] text-slate-400 mt-0.5">Báo cáo đã gửi</div>
+            </div>
+            <button type="button" onClick={() => onNavigateTab('materials')} className="p-2.5 text-left hover:bg-slate-50 cursor-pointer">
+              <div className="text-[11px] text-slate-500">Vật tư & Đồ nghề</div>
+              <div className="text-lg font-bold text-[#0F172A] leading-tight">{data.materials.length}</div>
+              <div className="text-[10px] text-slate-400 mt-0.5">Đang cấp phát / giữ</div>
+            </button>
+          </div>
+
+          {/* Tầng 2: 2 Biểu đồ thuần dữ liệu 50/50 (8 tuần) */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+            <div className="bg-white p-2.5">
+              <div className="text-xs font-semibold text-[#002060] mb-1.5">Khối lượng công việc & Hiện trường (8 tuần)</div>
+              <div className="h-36">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={data.weeklyWorkload} margin={{ top: 2, right: 4, left: -22, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                    <XAxis dataKey="week" tick={{ fontSize: 10 }} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 10 }} />
+                    <Tooltip />
+                    <Legend wrapperStyle={{ fontSize: 10 }} />
+                    <Bar dataKey="completed" name="Hoàn thành" fill="#002060" />
+                    <Bar dataKey="overdue" name="Quá hạn" fill="#DC2626" />
+                    <Bar dataKey="fieldLogs" name="Hiện trường" fill="#64748b" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            <div className="bg-white p-2.5">
+              <div className="text-xs font-semibold text-[#002060] mb-1.5">Xu hướng tiến độ & Chuyên cần (8 tuần)</div>
+              <div className="h-36">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={data.progressTrend8w} margin={{ top: 4, right: 4, left: -22, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                    <XAxis dataKey="week" tick={{ fontSize: 10 }} />
+                    <YAxis domain={[0, 100]} tick={{ fontSize: 10 }} />
+                    <Tooltip formatter={(v: any, name: any) => [`${v}%`, name]} />
+                    <Legend wrapperStyle={{ fontSize: 10 }} />
+                    <Line type="monotone" dataKey="avgProgress" name="Tiến độ %" stroke="#002060" strokeWidth={1.5} dot={{ r: 2.5 }} />
+                    <Line type="monotone" dataKey="attendanceRate" name="Chuyên cần %" stroke="#10b981" strokeWidth={1.5} dot={{ r: 2 }} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
             </div>
           </div>
 
-          {/* Charts */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
-            <div className="bg-white p-1.5">
-              <div className="text-xs font-semibold text-[#002060] mb-1">Khối lượng công việc theo tuần</div>
-              {data.weeklyWorkload.length === 0 ? (
-                <EmptyBlock text="Chưa có dữ liệu công việc theo tuần." />
-              ) : (
-                <div className="h-32">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={data.weeklyWorkload} margin={{ top: 0, right: 2, left: -20, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                      <XAxis dataKey="week" tick={{ fontSize: 9 }} />
-                      <YAxis allowDecimals={false} tick={{ fontSize: 9 }} />
-                      <Tooltip />
-                      <Legend wrapperStyle={{ fontSize: 9 }} />
-                      <Bar dataKey="completed" name="Hoàn" stackId="a" fill="#002060" />
-                      <Bar dataKey="inProgress" name="Đang" stackId="a" fill="#64748b" />
-                      <Bar dataKey="overdue" name="Quá" stackId="a" fill="#e11d48" />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              )}
-            </div>
-
-            <div className="bg-white p-1.5">
-              <div className="text-xs font-semibold text-[#002060] mb-1">Xu hướng tiến độ 8 tuần</div>
-              {data.progressTrend8w.length < 2 ? (
-                <EmptyBlock text="Chưa đủ dữ liệu lịch sử để hiển thị xu hướng tiến độ." />
-              ) : (
-                <div className="h-32">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={data.progressTrend8w} margin={{ top: 2, right: 2, left: -20, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                      <XAxis dataKey="week" tick={{ fontSize: 9 }} />
-                      <YAxis domain={[0, 100]} tick={{ fontSize: 9 }} />
-                      <Tooltip formatter={(v: any) => [`${v}%`, 'Tiến độ TB']} />
-                      <Line type="monotone" dataKey="avgProgress" stroke="#002060" strokeWidth={1.5} dot={{ r: 2 }} />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* 2 Bottom Tables */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
-            <div className="bg-white">
+          {/* Tầng 3: Hành động (60%) & Chấm công/Đơn từ (40%) */}
+          <div className="grid grid-cols-1 lg:grid-cols-5 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+            <div className="bg-white lg:col-span-3">
               <div className="px-2.5 py-1.5 border-b border-slate-200 text-xs font-semibold text-[#002060] flex justify-between">
                 <span>Công việc cần xử lý ngay</span>
-                <button type="button" onClick={() => onNavigateTab('tasks')} className="text-[11px] font-normal text-slate-500 hover:text-[#002060]">
+                <button type="button" onClick={() => onNavigateTab('tasks_issues')} className="text-[11px] font-normal text-slate-500 hover:text-[#002060]">
                   Xem tất cả
                 </button>
               </div>
@@ -259,11 +264,10 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
                 <table className="w-full text-[11px]">
                   <thead className="bg-slate-50 text-slate-600 border-b border-slate-200 sticky top-0">
                     <tr>
-                      <th className="text-left px-1.5 py-1 font-semibold">Tên việc</th>
-                      <th className="text-left px-1.5 py-1 font-semibold">DA</th>
-                      <th className="text-left px-1.5 py-1 font-semibold">Hạn</th>
-                      <th className="text-center px-1.5 py-1 font-semibold">Ưu</th>
-                      <th className="text-left px-1.5 py-1 font-semibold">ST</th>
+                      <th className="text-left px-2 py-1 font-semibold">Tên công việc</th>
+                      <th className="text-left px-2 py-1 font-semibold">Dự án</th>
+                      <th className="text-left px-2 py-1 font-semibold">Hạn chót</th>
+                      <th className="text-left px-2 py-1 font-semibold">Trạng thái</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -276,13 +280,14 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
                           onClick={() => onOpenTask?.(t.id)}
                           className="hover:bg-slate-50 cursor-pointer"
                         >
-                          <td className="px-1.5 py-0.5 font-medium text-slate-800 truncate">{t.title}</td>
-                          <td className="px-1.5 py-0.5 text-slate-600 text-center">{t.projectCode}</td>
-                          <td className={`px-1.5 py-0.5 ${t.isOverdue ? 'text-rose-600 font-semibold' : 'text-slate-600'}`}>
+                          <td className="px-2 py-1 font-medium text-slate-800 truncate">{t.title}</td>
+                          <td className="px-2 py-1 text-slate-600">{t.projectCode}</td>
+                          <td className={`px-2 py-1 ${t.isOverdue ? 'text-[#DC2626] font-semibold' : 'text-slate-600'}`}>
                             {fmtDate(t.dueDate)}
                           </td>
-                          <td className="px-1.5 py-0.5 text-slate-600 text-center text-[10px]">{t.priority}</td>
-                          <td className="px-1.5 py-0.5 text-slate-600">{t.status}</td>
+                          <td className="px-2 py-1">
+                            <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px]">{t.status}</span>
+                          </td>
                         </tr>
                       ))}
                   </tbody>
@@ -290,62 +295,98 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
               )}
             </div>
 
-            <div className="bg-white">
-              <div className="px-2.5 py-1.5 border-b border-slate-200 text-xs font-semibold text-[#002060]">
-                Hoạt động gần đây
+            <div className="bg-white lg:col-span-2">
+              <div className="px-2.5 py-1.5 border-b border-slate-200 text-xs font-semibold text-[#002060] flex items-center justify-between">
+                <span>Chấm công & Đơn từ</span>
+                <span className={`text-[10px] px-1.5 py-0.5 rounded ${data.attendanceTodayStatus.includes('Đã') ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
+                  {data.attendanceTodayStatus}
+                </span>
               </div>
-              {data.activities.length === 0 ? (
-                <EmptyBlock text="Chưa có hoạt động gần đây." />
+              {data.leaveAndAdjustmentRequests.length === 0 ? (
+                <EmptyBlock text="Chưa có đơn xin nghỉ / bù công gần đây." />
               ) : (
-                <div className="divide-y divide-slate-100 max-h-40 overflow-y-auto">
-                  {data.activities.slice(0, 6).map((a) => (
-                    <div key={a.id} className="px-1.5 py-1 text-[11px] flex items-start justify-between gap-1.5">
-                      <div className="flex-1">
-                        <div className="font-medium text-slate-800">{a.title}</div>
-                        <div className="text-[10px] text-slate-500">{a.detail}</div>
-                      </div>
-                      <span className="text-[10px] text-slate-400 shrink-0 whitespace-nowrap">{fmtDate(a.time)}</span>
-                    </div>
-                  ))}
-                </div>
+                <table className="w-full text-[11px]">
+                  <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
+                    <tr>
+                      <th className="text-left px-2 py-1 font-semibold">Ngày</th>
+                      <th className="text-left px-2 py-1 font-semibold">Loại đơn</th>
+                      <th className="text-left px-2 py-1 font-semibold">Trạng thái</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {data.leaveAndAdjustmentRequests.map((r) => (
+                      <tr key={r.id} className="hover:bg-slate-50">
+                        <td className="px-2 py-1 text-slate-600">{fmtDate(r.date)}</td>
+                        <td className="px-2 py-1 font-medium text-slate-800">{r.type}</td>
+                        <td className="px-2 py-1 text-slate-600">{r.status}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               )}
             </div>
+          </div>
+
+          {/* Tầng 4: Hoạt động gần đây - Full width */}
+          <div className="bg-white">
+            <div className="px-2.5 py-1.5 border-b border-slate-200 text-xs font-semibold text-[#002060]">
+              Hoạt động gần đây
+            </div>
+            {data.activities.length === 0 ? (
+              <EmptyBlock text="Chưa có hoạt động gần đây." />
+            ) : (
+              <div className="divide-y divide-slate-100 max-h-44 overflow-y-auto">
+                {data.activities.slice(0, 8).map((a) => (
+                  <div key={a.id} className="px-2.5 py-1.5 text-[11px] flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-medium text-slate-800 shrink-0">{a.title}</span>
+                      <span className="text-slate-500 truncate">{a.detail}</span>
+                    </div>
+                    <span className="text-[10px] text-slate-400 shrink-0 whitespace-nowrap">{fmtDate(a.time)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
 
-      {data && activeTab === 'projects' && (
-        <div className="space-y-2.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative flex-1 min-w-[180px]">
+      {data && activeTab === 'projects_plan' && (
+        <div className="bg-white">
+          <div className="flex flex-wrap items-center gap-2 p-2 border-b border-slate-200 bg-slate-50/50">
+            <div className="relative flex-1 min-w-[200px] max-w-xs">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" />
               <input
                 value={projSearch}
                 onChange={(e) => setProjSearch(e.target.value)}
                 placeholder="Tìm mã hoặc tên dự án..."
-                className="w-full pl-8 pr-2.5 py-1.5 text-xs border border-slate-200 bg-white focus:outline-none focus:border-[#002060]"
+                className="w-full h-8 pl-8 pr-2.5 text-xs border border-slate-200 rounded bg-white focus:outline-none focus:border-[#002060]"
               />
             </div>
-            <select
-              value={projStatus}
-              onChange={(e) => setProjStatus(e.target.value)}
-              className="px-2.5 py-1.5 text-xs border border-slate-200 bg-white"
-            >
-              <option value="ALL">Tất cả trạng thái</option>
-              <option value="IN_PROGRESS">Đang thực hiện</option>
-              <option value="COMPLETED">Hoàn thành</option>
-              <option value="PAUSED">Tạm dừng</option>
-            </select>
-            <select
-              value={projRole}
-              onChange={(e) => setProjRole(e.target.value)}
-              className="px-2.5 py-1.5 text-xs border border-slate-200 bg-white"
-            >
-              <option value="ALL">Tất cả vai trò</option>
-              <option value="Quản lý dự án">Quản lý dự án</option>
-              <option value="Thành viên">Thành viên</option>
-              <option value="Phụ trách việc">Phụ trách việc</option>
-            </select>
+            <div className="w-44 shrink-0">
+              <CustomSelect
+                value={projStatus}
+                onChange={(e) => setProjStatus(e.target.value)}
+                className="h-8 px-2.5 text-xs border border-slate-200 bg-white rounded"
+              >
+                <option value="ALL">Tất cả trạng thái</option>
+                <option value="IN_PROGRESS">Đang thực hiện</option>
+                <option value="COMPLETED">Hoàn thành</option>
+                <option value="PAUSED">Tạm dừng</option>
+              </CustomSelect>
+            </div>
+            <div className="w-44 shrink-0">
+              <CustomSelect
+                value={projRole}
+                onChange={(e) => setProjRole(e.target.value)}
+                className="h-8 px-2.5 text-xs border border-slate-200 bg-white rounded"
+              >
+                <option value="ALL">Tất cả vai trò</option>
+                <option value="Quản lý dự án">Quản lý dự án</option>
+                <option value="Thành viên">Thành viên</option>
+                <option value="Phụ trách việc">Phụ trách việc</option>
+              </CustomSelect>
+            </div>
           </div>
 
           {filteredProjects.length === 0 ? (
@@ -391,7 +432,7 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
         </div>
       )}
 
-      {data && activeTab === 'tasks' && (
+      {data && activeTab === 'tasks_issues' && (
         <div className="space-y-3">
           <div className="grid grid-cols-2 sm:grid-cols-5 border border-slate-200 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 bg-white">
             <div className="p-2.5">
@@ -424,37 +465,41 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative flex-1 min-w-[180px]">
+          <div className="flex flex-wrap items-center gap-2 p-2 border-b border-slate-200 bg-slate-50/50">
+            <div className="relative flex-1 min-w-[200px] max-w-xs">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" />
               <input
                 value={taskSearch}
                 onChange={(e) => { setTaskSearch(e.target.value); setTaskPage(1); }}
                 placeholder="Tìm tên công việc..."
-                className="w-full pl-8 pr-2.5 py-1.5 text-xs border border-slate-200 bg-white"
+                className="w-full h-8 pl-8 pr-2.5 text-xs border border-slate-200 rounded bg-white"
               />
             </div>
-            <select
-              value={taskProject}
-              onChange={(e) => { setTaskProject(e.target.value); setTaskPage(1); }}
-              className="px-2.5 py-1.5 text-xs border border-slate-200 bg-white"
-            >
-              <option value="ALL">Tất cả dự án</option>
-              {data.projects.map((p) => (
-                <option key={p.code} value={p.code}>{p.code} - {p.name}</option>
-              ))}
-            </select>
-            <select
-              value={taskStatus}
-              onChange={(e) => { setTaskStatus(e.target.value); setTaskPage(1); }}
-              className="px-2.5 py-1.5 text-xs border border-slate-200 bg-white"
-            >
-              <option value="ALL">Tất cả trạng thái</option>
-              <option value="OVERDUE">Quá hạn</option>
-              <option value="TODO">Chưa bắt đầu</option>
-              <option value="IN_PROGRESS">Đang làm</option>
-              <option value="COMPLETED">Hoàn thành</option>
-            </select>
+            <div className="w-52 shrink-0">
+              <CustomSelect
+                value={taskProject}
+                onChange={(e) => { setTaskProject(e.target.value); setTaskPage(1); }}
+                className="h-8 px-2.5 text-xs border border-slate-200 bg-white rounded"
+              >
+                <option value="ALL">Tất cả dự án</option>
+                {data.projects.map((p) => (
+                  <option key={p.code} value={p.code}>{p.code} - {p.name}</option>
+                ))}
+              </CustomSelect>
+            </div>
+            <div className="w-44 shrink-0">
+              <CustomSelect
+                value={taskStatus}
+                onChange={(e) => { setTaskStatus(e.target.value); setTaskPage(1); }}
+                className="h-8 px-2.5 text-xs border border-slate-200 bg-white rounded"
+              >
+                <option value="ALL">Tất cả trạng thái</option>
+                <option value="OVERDUE">Quá hạn</option>
+                <option value="TODO">Chưa bắt đầu</option>
+                <option value="IN_PROGRESS">Đang làm</option>
+                <option value="COMPLETED">Hoàn thành</option>
+              </CustomSelect>
+            </div>
           </div>
 
           {pagedTasks.length === 0 ? (
@@ -633,27 +678,31 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            <select
-              value={matProject}
-              onChange={(e) => setMatProject(e.target.value)}
-              className="px-2.5 py-1.5 text-xs border border-slate-200 bg-white"
-            >
-              <option value="ALL">Tất cả kho / dự án</option>
-              {Array.from(new Set(data.materials.map((m) => m.location))).map((loc) => (
-                <option key={loc} value={loc}>{loc}</option>
-              ))}
-            </select>
-            <select
-              value={matCategory}
-              onChange={(e) => setMatCategory(e.target.value)}
-              className="px-2.5 py-1.5 text-xs border border-slate-200 bg-white"
-            >
-              <option value="ALL">Tất cả loại</option>
-              {Array.from(new Set(data.materials.map((m) => m.category))).map((cat) => (
-                <option key={cat} value={cat}>{cat}</option>
-              ))}
-            </select>
+          <div className="flex flex-wrap gap-2 p-2 border-b border-slate-200 bg-slate-50/50">
+            <div className="w-48 shrink-0">
+              <CustomSelect
+                value={matProject}
+                onChange={(e) => setMatProject(e.target.value)}
+                className="h-8 px-2.5 text-xs border border-slate-200 bg-white rounded"
+              >
+                <option value="ALL">Tất cả kho / dự án</option>
+                {Array.from(new Set(data.materials.map((m) => m.location))).map((loc) => (
+                  <option key={loc} value={loc}>{loc}</option>
+                ))}
+              </CustomSelect>
+            </div>
+            <div className="w-44 shrink-0">
+              <CustomSelect
+                value={matCategory}
+                onChange={(e) => setMatCategory(e.target.value)}
+                className="h-8 px-2.5 text-xs border border-slate-200 bg-white rounded"
+              >
+                <option value="ALL">Tất cả loại</option>
+                {Array.from(new Set(data.materials.map((m) => m.category))).map((cat) => (
+                  <option key={cat} value={cat}>{cat}</option>
+                ))}
+              </CustomSelect>
+            </div>
           </div>
 
           {filteredMaterials.length === 0 ? (
@@ -723,16 +772,164 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
         </div>
       )}
 
-      {data && activeTab === 'plan' && (
+      {data && activeTab === 'attendance_payroll' && (
+        <div className="divide-y divide-slate-200 bg-white tabular-nums">
+          <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
+            <div className="p-2.5">
+              <div className="text-[11px] text-slate-500">Công thực tế tháng</div>
+              <div className="text-base font-semibold text-[#002060]">{data.attendanceMonthCount} / 26</div>
+            </div>
+            <div className="p-2.5">
+              <div className="text-[11px] text-slate-500">Điểm danh hôm nay</div>
+              <div className="text-xs font-semibold text-slate-800 mt-1">{data.attendanceTodayStatus}</div>
+            </div>
+            <div className="p-2.5">
+              <div className="text-[11px] text-slate-500">Đơn nghỉ / bù công</div>
+              <div className="text-base font-semibold text-slate-800">{data.leaveAndAdjustmentRequests.length}</div>
+            </div>
+            <div className="p-2.5">
+              <div className="text-[11px] text-slate-500">Bảng lương</div>
+              <div className="text-xs font-semibold text-slate-600 mt-1">{canViewFunds ? 'Theo kỳ lương hệ thống' : 'Không có quyền xem'}</div>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+            <div>
+              <div className="px-3 py-1.5 border-b border-slate-200 text-xs font-semibold text-[#002060] bg-slate-50">
+                Nhật ký chấm công gần đây
+              </div>
+              {data.attendanceLogs.length === 0 ? (
+                <EmptyBlock text="Chưa có dữ liệu chấm công." />
+              ) : (
+                <table className="w-full text-xs">
+                  <thead className="bg-slate-50 text-slate-600 border-b border-slate-200 sticky top-0">
+                    <tr>
+                      <th className="text-left px-3 py-1.5 font-medium">Ngày</th>
+                      <th className="text-left px-3 py-1.5 font-medium">Vị trí / Công trình</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {data.attendanceLogs.map((l) => (
+                      <tr key={l.id} className="hover:bg-slate-50">
+                        <td className="px-3 py-1.5 text-slate-700">{fmtDate(l.time)}</td>
+                        <td className="px-3 py-1.5 text-slate-600">{l.detail}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+            <div>
+              <div className="px-3 py-1.5 border-b border-slate-200 text-xs font-semibold text-[#002060] bg-slate-50">
+                Đơn Xin nghỉ / Bù công
+              </div>
+              {data.leaveAndAdjustmentRequests.length === 0 ? (
+                <EmptyBlock text="Chưa có đơn từ nào." />
+              ) : (
+                <table className="w-full text-xs">
+                  <thead className="bg-slate-50 text-slate-600 border-b border-slate-200 sticky top-0">
+                    <tr>
+                      <th className="text-left px-3 py-1.5 font-medium">Ngày</th>
+                      <th className="text-left px-3 py-1.5 font-medium">Loại đơn</th>
+                      <th className="text-left px-3 py-1.5 font-medium">Trạng thái</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {data.leaveAndAdjustmentRequests.map((r) => (
+                      <tr key={r.id} className="hover:bg-slate-50">
+                        <td className="px-3 py-1.5 text-slate-700">{fmtDate(r.date)}</td>
+                        <td className="px-3 py-1.5 font-medium text-slate-800">{r.type}</td>
+                        <td className="px-3 py-1.5 text-slate-600">{r.status}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {data && activeTab === 'field_logs' && (
+        <div className="bg-white">
+          {data.fieldLogs.length === 0 ? (
+            <EmptyBlock text="Nhân sự chưa gửi nhật ký hiện trường nào." />
+          ) : (
+            <table className="w-full text-xs">
+              <thead className="bg-slate-50 text-slate-600 border-b border-slate-200 sticky top-0">
+                <tr>
+                  <th className="text-left px-3 py-2 font-medium">Ngày</th>
+                  <th className="text-left px-3 py-2 font-medium">Dự án</th>
+                  <th className="text-left px-3 py-2 font-medium">Nội dung báo cáo</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {data.fieldLogs.map((fl) => (
+                  <tr key={fl.id} className="hover:bg-slate-50">
+                    <td className="px-3 py-2 text-slate-600">{fmtDate(fl.date)}</td>
+                    <td className="px-3 py-2 font-mono text-[#002060]">{fl.projectCode}</td>
+                    <td className="px-3 py-2 text-slate-800">{fl.content}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+
+      {data && activeTab === 'profile_bank' && (
+        <div className="bg-white divide-y divide-slate-200 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
+            <div className="p-3 space-y-1.5">
+              <div className="font-semibold text-[#002060] mb-1">Thông tin hồ sơ cá nhân</div>
+              <div><span className="text-slate-500">Họ tên:</span> <span className="font-medium text-slate-800">{person?.fullName || person?.name || '—'}</span></div>
+              <div><span className="text-slate-500">CCCD:</span> <span className="text-slate-800">{person?.cccd || person?.idCard || 'Chưa cập nhật'}</span></div>
+              <div><span className="text-slate-500">Điện thoại:</span> <span className="text-slate-800">{person?.phone || 'Chưa cập nhật'}</span></div>
+              <div><span className="text-slate-500">Email:</span> <span className="text-slate-800">{person?.email || 'Chưa cập nhật'}</span></div>
+              <div><span className="text-slate-500">Địa chỉ:</span> <span className="text-slate-800">{person?.address || 'Chưa cập nhật'}</span></div>
+            </div>
+            <div className="p-3 space-y-1.5">
+              <div className="font-semibold text-[#002060] mb-1">Tài khoản ngân hàng & Liên hệ khẩn cấp</div>
+              <div><span className="text-slate-500">Ngân hàng:</span> <span className="text-slate-800">{person?.bankName || 'Chưa cập nhật'}</span></div>
+              <div><span className="text-slate-500">Số tài khoản:</span> <span className="font-mono text-slate-800">{person?.bankAccount || 'Chưa cập nhật'}</span></div>
+              <div><span className="text-slate-500">Chủ tài khoản:</span> <span className="text-slate-800">{person?.bankAccountName || person?.name || 'Chưa cập nhật'}</span></div>
+              <div><span className="text-slate-500">Liên hệ khẩn cấp:</span> <span className="text-slate-800">{person?.emergencyContact || 'Chưa cập nhật'}</span></div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {data && activeTab === 'permissions' && (
+        !canViewAdmin ? (
+          <EmptyBlock text="Bạn không có quyền xem thông tin phân quyền." />
+        ) : (
+          <div className="bg-white p-3 text-xs space-y-2">
+            <div className="font-semibold text-[#002060]">Vai trò & Quyền hệ thống</div>
+            <div className="text-slate-700">Vai trò: <span className="font-semibold">{person?.role || 'Nhân viên'}</span></div>
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {Array.isArray(person?.permissions) && person.permissions.length > 0 ? (
+                person.permissions.map((perm: string) => (
+                  <span key={perm} className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-[11px] font-mono text-slate-700">
+                    {perm}
+                  </span>
+                ))
+              ) : (
+                <span className="text-slate-400 italic">Chưa gán quyền chi tiết.</span>
+              )}
+            </div>
+          </div>
+        )
+      )}
+
+      {data && false && (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center border border-slate-200 bg-white">
+          <div className="flex flex-wrap items-center justify-between gap-2 p-2 border-b border-slate-200 bg-slate-50/50">
+            <div className="flex items-center border border-slate-200 rounded overflow-hidden bg-white">
               {(['LIST', 'WEEK', 'MONTH'] as const).map((m) => (
                 <button
                   key={m}
                   type="button"
                   onClick={() => setPlanMode(m)}
-                  className={`px-3 py-1.5 text-xs font-medium ${
+                  className={`px-3 py-1.5 text-xs font-medium cursor-pointer ${
                     planMode === m ? 'bg-[#002060] text-white' : 'text-slate-600 hover:bg-slate-50'
                   }`}
                 >
@@ -740,16 +937,18 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
                 </button>
               ))}
             </div>
-            <select
-              value={planProject}
-              onChange={(e) => setPlanProject(e.target.value)}
-              className="px-2.5 py-1.5 text-xs border border-slate-200 bg-white"
-            >
-              <option value="ALL">Tất cả dự án</option>
-              {data.projects.map((p) => (
-                <option key={p.code} value={p.code}>{p.code} - {p.name}</option>
-              ))}
-            </select>
+            <div className="w-52 shrink-0">
+              <CustomSelect
+                value={planProject}
+                onChange={(e) => setPlanProject(e.target.value)}
+                className="h-8 px-2.5 text-xs border border-slate-200 bg-white rounded"
+              >
+                <option value="ALL">Tất cả dự án</option>
+                {data.projects.map((p) => (
+                  <option key={p.code} value={p.code}>{p.code} - {p.name}</option>
+                ))}
+              </CustomSelect>
+            </div>
           </div>
 
           {(filteredPlans.some((p) => p.isOverdue) || filteredPlans.some((p) => p.isDueSoon)) && (
