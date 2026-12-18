@@ -212,13 +212,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
     const isApprove = st === 'CHECKED_WAITING_APPROVAL' && (fr.approverId ? (fr.approverId === currentUser?.id || isHighest) : (perms.includes('APPROVE_FUND_REQUEST' as any) || isHighest));
     const isTransfer = (st === 'APPROVED_WAITING_TRANSFER' || st === 'APPROVED_WAITING_ACCOUNTING' || st === 'ACCOUNTING_PROCESSING') && (fr.accountantId ? (fr.accountantId === currentUser?.id || isHighest) : (perms.includes('PROCESS_FUND_TRANSFER' as any) || isHighest));
     const isConfirmReceipt = (st === 'TRANSFERRED_WAITING_CONFIRMATION' || st === 'TRANSFERRED') && (fr.creatorId === currentUser?.id || fr.requesterId === currentUser?.id || (fr.creatorName && (fr.creatorName === currentUser?.name || fr.creatorName === currentUser?.username)) || (fr.requesterName && (fr.requesterName === currentUser?.name || fr.requesterName === currentUser?.username)));
-    const statusLabel =
-      st === 'CHECKED_WAITING_APPROVAL' ? 'Chờ duyệt'
-      : (st === 'APPROVED_WAITING_TRANSFER' || st === 'APPROVED_WAITING_ACCOUNTING' || st === 'ACCOUNTING_PROCESSING') ? 'Chờ chuyển khoản'
-      : (st === 'TRANSFERRED' || st === 'TRANSFERRED_WAITING_CONFIRMATION') ? (isConfirmReceipt ? 'Chờ xác nhận nhận tiền' : 'Đã chuyển khoản')
-      : (st === 'COMPLETED' || st === 'APPROVED') ? 'Đã hoàn tất'
-      : (st === 'REJECTED' || st === 'REJECTED_BY_CHECKER') ? 'Từ chối'
-      : 'Chờ kiểm tra';
+    const statusLabel = getFundStatusMeta(st).label;
     setStandaloneFundOnly(true);
     setFundActionType('APPROVE');
     setFundActionMenuOpen(false);

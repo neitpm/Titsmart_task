@@ -167,9 +167,9 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
   return (
     <TabStateWrapper loading={loading} error={error} onRetry={onRetry}>
       {data && activeTab === 'overview' && (
-        <div className="space-y-3">
+        <div className="divide-y divide-slate-200">
           {/* Strip KPIs */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 border border-slate-200 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 bg-white">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 bg-white">
             <button type="button" onClick={() => onNavigateTab('projects')} className="p-2.5 text-left hover:bg-slate-50">
               <div className="text-[11px] text-slate-500">Dự án tham gia</div>
               <div className="text-base font-semibold text-[#002060]">{data.projects.length}</div>
@@ -207,8 +207,8 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
           </div>
 
           {/* Charts */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-            <div className="border border-slate-200 bg-white p-3">
+          <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+            <div className="bg-white p-3">
               <div className="text-xs font-semibold text-[#002060] mb-2">Khối lượng công việc theo tuần</div>
               {data.weeklyWorkload.length === 0 ? (
                 <EmptyBlock text="Chưa có dữ liệu công việc theo tuần." />
@@ -230,7 +230,7 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
               )}
             </div>
 
-            <div className="border border-slate-200 bg-white p-3">
+            <div className="bg-white p-3">
               <div className="text-xs font-semibold text-[#002060] mb-2">Xu hướng tiến độ 8 tuần</div>
               {data.progressTrend8w.length < 2 ? (
                 <EmptyBlock text="Chưa đủ dữ liệu lịch sử để hiển thị xu hướng tiến độ." />
@@ -251,8 +251,8 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
           </div>
 
           {/* 2 Bottom Tables */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-            <div className="border border-slate-200 bg-white">
+          <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+            <div className="bg-white">
               <div className="px-3 py-2 border-b border-slate-200 text-xs font-semibold text-[#002060] flex justify-between">
                 <span>Công việc cần xử lý ngay</span>
                 <button type="button" onClick={() => onNavigateTab('tasks')} className="text-[11px] font-normal text-slate-500 hover:text-[#002060]">
@@ -296,7 +296,7 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
               )}
             </div>
 
-            <div className="border border-slate-200 bg-white">
+            <div className="bg-white">
               <div className="px-3 py-2 border-b border-slate-200 text-xs font-semibold text-[#002060]">
                 Hoạt động gần đây
               </div>

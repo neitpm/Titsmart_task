@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { getFundStatusMeta } from './fundRequestService';
 import type { Project, Task, ProjectExpense, InventoryTransaction } from '../types';
 
 export type PersonnelProfileTabKey =
@@ -197,8 +198,10 @@ export async function loadPersonnelProfileData(
   // 1. Tasks assigned to employee
   const employeeTasks: PersonnelTaskRow[] = sources.tasks
     .filter((t: any) =>
+      matchesEmployee(t.pic, identity) ||
       matchesEmployee(t.assigneeId, identity) ||
       matchesEmployee(t.assignee, identity) ||
+      matchesEmployee(t.assignedTo, identity) ||
       (Array.isArray(t.assignees) &&
         t.assignees.some((a: any) => matchesEmployee(a?.id || a?.username || a?.name || a, identity)))
     )
@@ -226,11 +229,14 @@ export async function loadPersonnelProfileData(
   const projectRowsMap = new Map<string, PersonnelProjectRow>();
   sources.projects.forEach((p: any) => {
     const isManager = matchesEmployee(p.manager, identity) || matchesEmployee(p.managerId, identity);
-    const isMember =
-      Array.isArray(p.team) &&
-      p.team.some((m: any) => matchesEmployee(m?.id || m?.username || m?.name || m, identity));
+    const memberLists = [p.team, p.members, p.teamMembers, p.engineers].filter(Array.isArray);
+    const isMember = memberLists.some((list: any[]) =>
+      list.some((m: any) => matchesEmployee(m?.id || m?.username || m?.name || m, identity))
+    );
+    const inEngineerIds =
+      Array.isArray(p.engineerIds) && p.engineerIds.some((eid: any) => matchesEmployee(eid, identity));
     const hasTasks = employeeTasks.some((t) => t.projectCode === p.code);
-    if (!isManager && !isMember && !hasTasks) return;
+    if (!isManager && !isMember && !inEngineerIds && !hasTasks) return;
 
     const pTasks = employeeTasks.filter((t) => t.projectCode === p.code);
     const openTasks = pTasks.filter((t) => !isTaskCompleted(t.status)).length;
@@ -259,6 +265,8 @@ export async function loadPersonnelProfileData(
 
   (sources.fundRequests || []).forEach((fr: any) => {
     const isMine =
+      matchesEmployee(fr.creator_id || fr.creatorId, identity) ||
+      matchesEmployee(fr.creator_name || fr.creatorName, identity) ||
       matchesEmployee(fr.requester_id || fr.requesterId, identity) ||
       matchesEmployee(fr.requester_name || fr.requesterName, identity) ||
       matchesEmployee(fr.receiver_id || fr.receiverId, identity);
@@ -286,7 +294,7 @@ export async function loadPersonnelProfileData(
       amount,
       hasVoucher,
       status,
-      statusLabel: status,
+      statusLabel: getFundStatusMeta(status).label,
       isOverdueOrMissingDoc: missingDoc,
       raw: fr,
     });

@@ -246,8 +246,8 @@ export const PersonnelOverviewModal: React.FC<PersonnelOverviewModalProps> = ({
           })}
         </div>
 
-        {/* Full-width Tab Content */}
-        <div className="flex-1 overflow-y-auto p-3 bg-slate-50/40">
+        {/* Full-width Tab Content (no outer margin/padding) */}
+        <div className="flex-1 overflow-y-auto bg-white">
           <PersonnelProfileTabs
             activeTab={activeTab}
             data={profileData}

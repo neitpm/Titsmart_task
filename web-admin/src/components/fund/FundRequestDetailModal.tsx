@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Modal } from '../common/Modal';
+import { CustomSelect } from '../common/CustomSelect';
 import { uploadAttachment } from '../../utils/fileUploadHelper';
 import { numberToVietnameseWords } from '../../utils/currencyToWords';
 import {
@@ -13,6 +14,7 @@ import {
   canConfirmTransferFund,
   canRejectOrNeedInfoFund,
   getFundStatusMeta,
+  getFundActionLabel,
   reviewFundRequestRpc,
 } from '../../services/fundRequestService';
 import { api } from '../../services/apiSupabase';
@@ -290,16 +292,23 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
             {canApprove && accountantOptions.length > 0 && (
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 mb-1">Phân công Kế toán / Thủ quỹ xử lý</label>
-                <select
+                <CustomSelect
                   value={accountantId}
                   onChange={(e) => setAccountantId(e.target.value)}
-                  className="h-8 w-full sm:w-72 px-2.5 border border-slate-300 rounded text-xs font-semibold"
+                  className="h-8 w-full sm:w-72 px-2.5 border border-slate-300 rounded text-xs font-semibold bg-white"
                 >
                   <option value="">-- Giữ kế toán mặc định / Chọn --</option>
-                  {accountantOptions.map((a) => (
-                    <option key={a.id} value={a.id}>{a.name} {a.title ? `(${a.title})` : ''}</option>
-                  ))}
-                </select>
+                  {(() => {
+                    const accountingOnly = accountantOptions.filter((a) => {
+                      const text = `${a.title || ''} ${a.name || ''}`.toLowerCase();
+                      return text.includes('kế toán') || text.includes('ke toan') || text.includes('thủ quỹ') || text.includes('thu quy') || text.includes('tài chính');
+                    });
+                    const list = accountingOnly.length > 0 ? accountingOnly : accountantOptions;
+                    return list.map((a) => (
+                      <option key={a.id} value={a.id}>{a.name} {a.title ? `(${a.title})` : ''}</option>
+                    ));
+                  })()}
+                </CustomSelect>
               </div>
             )}
 
@@ -390,8 +399,8 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
                 </div>
                 <canvas
                   ref={sigCanvasRef}
-                  width={280}
-                  height={64}
+                  width={460}
+                  height={150}
                   onMouseDown={handleCanvasStart}
                   onMouseMove={handleCanvasMove}
                   onMouseUp={handleCanvasEnd}
@@ -415,7 +424,7 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
                 <div key={h.id || idx} className="px-3 py-1.5 flex items-center justify-between gap-2">
                   <div>
                     <span className="font-bold text-slate-800">{h.actorName}</span>
-                    <span className="text-slate-600"> — {h.action}</span>
+                    <span className="text-slate-600"> — {getFundActionLabel(h.action)}</span>
                     {h.prevStatus && h.nextStatus && (
                       <span className="text-[10px] font-mono text-slate-500 ml-1">
                         [{getFundStatusMeta(h.prevStatus).label} → {getFundStatusMeta(h.nextStatus).label}]

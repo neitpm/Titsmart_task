@@ -1030,7 +1030,7 @@ export const PersonnelPage: React.FC = () => {
               <button
                 onClick={openCreateModal}
                 title="Thêm nhân sự"
-                className="bg-primary text-white h-8 md:h-[34px] w-8 md:w-auto px-2 md:px-3.5 rounded-lg text-xs font-bold hover:opacity-90 flex items-center justify-center gap-1.5 shadow-xs shrink-0 cursor-pointer"
+                className="order-4 bg-primary text-white h-8 md:h-[34px] w-8 md:w-auto px-2 md:px-3.5 rounded-lg text-xs font-bold hover:opacity-90 flex items-center justify-center gap-1.5 shadow-xs shrink-0 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[14px]">add</span>
                 <span className="hidden md:inline">Thêm nhân sự</span>
@@ -1454,9 +1454,6 @@ export const PersonnelPage: React.FC = () => {
                     <col style={{ width: colWidths.col_username }} />
                     <col style={{ width: colWidths.col_auth }} />
                     <col style={{ width: colWidths.col_role }} />
-                    <col style={{ width: colWidths.col_projects }} />
-                    <col style={{ width: colWidths.col_kpi }} />
-                    <col style={{ width: colWidths.col_phone }} />
                     <col style={{ width: colWidths.col_status }} />
                     {(hasPermission(user, 'MANAGE_USERS') || hasPermission(user, 'EDIT_USERS')) && (
                       <col style={{ width: colWidths.col_actions }} />
@@ -1479,18 +1476,6 @@ export const PersonnelPage: React.FC = () => {
                       <th className="text-left p-2 sm:p-3 bg-slate-50 relative group/th">
                         <span>Vai trò / Chức danh</span>
                         <ColumnResizeHandle colKey="col_role" onResizeStart={startColResize} />
-                      </th>
-                      <th className="text-left p-2 sm:p-3 bg-slate-50 relative group/th">
-                        <span>Dự án</span>
-                        <ColumnResizeHandle colKey="col_projects" onResizeStart={startColResize} />
-                      </th>
-                      <th className="text-center p-2 sm:p-3 bg-slate-50 relative group/th">
-                        <span>KPI & Công việc</span>
-                        <ColumnResizeHandle colKey="col_kpi" onResizeStart={startColResize} />
-                      </th>
-                      <th className="text-left p-2 sm:p-3 bg-slate-50 relative group/th">
-                        <span>SĐT</span>
-                        <ColumnResizeHandle colKey="col_phone" onResizeStart={startColResize} />
                       </th>
                       <th className="text-left p-2 sm:p-3 bg-slate-50 relative group/th">
                         <span>Trạng thái</span>
@@ -1615,53 +1600,6 @@ export const PersonnelPage: React.FC = () => {
                             {person.role}
                           </span>
                         </td>
-                        <td className="p-2 sm:p-3 whitespace-nowrap">
-                          {person.assignedProjects.length === 0 ? (
-                            <span className="text-slate-400 text-[10px] sm:text-[11px] italic">Chưa phân công</span>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setProjectModalSearch('');
-                                setViewingProjectsPerson(person);
-                              }}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200 text-[11px] sm:text-xs font-medium transition-all active:scale-95 shadow-2xs cursor-pointer group"
-                              title={`Xem ${person.assignedProjects.length} dự án tham gia`}
-                            >
-                              <span className="material-symbols-outlined text-[15px] text-slate-500 group-hover:scale-110 transition-transform">folder_open</span>
-                              <span>Xem dự án</span>
-                              <span className="px-1.5 py-0.2 bg-slate-200 text-slate-700 rounded-full text-[10px] font-semibold">
-                                {person.assignedProjects.length}
-                              </span>
-                            </button>
-                          )}
-                        </td>
-                        <td className="p-2 sm:p-3 whitespace-nowrap text-center">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setViewingKpiPerson(person);
-                              setKpiFilterTab('all');
-                              setKpiSearch('');
-                            }}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-[11px] sm:text-xs font-bold transition-all active:scale-95 shadow-2xs group cursor-pointer"
-                            title={`Xem chi tiết KPI (${kpi.completedCount}/${kpi.totalCount} công việc hoàn thành)`}
-                          >
-                            <span className="material-symbols-outlined text-[15px] text-slate-500 group-hover:scale-110 transition-transform">analytics</span>
-                            <span className="text-slate-700 font-semibold">{kpi.completedCount}/{kpi.totalCount} CV</span>
-                            <span className="px-1.5 py-0.2 rounded-full text-[10px] font-medium bg-slate-200 text-slate-700">
-                              {kpi.percent}%
-                            </span>
-                            {kpi.overdueCount > 0 && (
-                              <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 animate-pulse" title={`${kpi.overdueCount} việc quá hạn`}>
-                                !{kpi.overdueCount}
-                              </span>
-                            )}
-                          </button>
-                        </td>
-                        <td className="p-2 sm:p-3 text-slate-600 whitespace-nowrap text-[10px] sm:text-xs">{formatPhoneNumber(person.phone)}</td>
                       <td className="p-2 sm:p-3 whitespace-nowrap"><span className={`text-[10px] sm:text-[11px] font-bold ${person.locked ? 'text-red-700' : 'text-emerald-700'}`}>{person.locked ? 'Bị khóa' : 'Đang hoạt động'}</span></td>
                       {(hasPermission(user, 'MANAGE_USERS') || hasPermission(user, 'EDIT_USERS')) && (
                         <td className="p-2 sm:p-3 whitespace-nowrap w-28" onClick={(e) => e.stopPropagation()}>

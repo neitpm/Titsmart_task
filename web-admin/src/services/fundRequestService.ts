@@ -152,28 +152,71 @@ export const subscribeFundRequestUpdated = (
 };
 
 export const FUND_STATUS_META: Record<
-  FundRequestStatus,
-  { label: string; badge: string; isTerminal?: boolean }
+  string,
+  { label: string; tooltip?: string; badge: string; isTerminal?: boolean }
 > = {
   DRAFT: { label: 'Nháp', badge: 'bg-slate-100 text-slate-700 border-slate-300' },
+  PENDING: { label: 'Chờ kiểm tra', badge: 'bg-amber-50 text-amber-700 border-amber-200' },
   PENDING_CHECK: { label: 'Chờ kiểm tra', badge: 'bg-amber-50 text-amber-700 border-amber-200' },
   CHECKED_WAITING_APPROVAL: { label: 'Chờ duyệt', badge: 'bg-blue-50 text-blue-700 border-blue-200' },
   APPROVED_WAITING_ACCOUNTING: { label: 'Chờ chuyển khoản', badge: 'bg-violet-50 text-violet-700 border-violet-200' },
+  APPROVED_WAITING_TRANSFER: { label: 'Chờ chuyển khoản', badge: 'bg-violet-50 text-violet-700 border-violet-200' },
   ACCOUNTING_PROCESSING: { label: 'Đang xử lý chuyển tiền', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+  TRANSFERRED: { label: 'Chờ xác nhận nhận tiền', badge: 'bg-cyan-50 text-cyan-700 border-cyan-200' },
   TRANSFERRED_WAITING_CONFIRMATION: { label: 'Chờ xác nhận nhận tiền', badge: 'bg-cyan-50 text-cyan-700 border-cyan-200' },
   COMPLETED: { label: 'Hoàn tất', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200', isTerminal: true },
   REJECTED: { label: 'Từ chối', badge: 'bg-rose-50 text-rose-700 border-rose-200', isTerminal: true },
+  REJECTED_BY_CHECKER: {
+    label: 'Bị từ chối khi kiểm tra',
+    tooltip: 'Người kiểm tra từ chối',
+    badge: 'bg-rose-50 text-rose-700 border-rose-200',
+    isTerminal: true,
+  },
+  CANCELLED: { label: 'Đã hủy', badge: 'bg-slate-100 text-slate-600 border-slate-300', isTerminal: true },
   NEED_MORE_INFO: { label: 'Cần bổ sung thông tin', badge: 'bg-orange-50 text-orange-700 border-orange-200' },
 };
 
 export const getFundStatusMeta = (status?: string) => {
-  const key = String(status || 'PENDING_CHECK') as FundRequestStatus;
-  return (
-    FUND_STATUS_META[key] || {
-      label: status || 'Chờ kiểm tra',
-      badge: 'bg-slate-100 text-slate-700 border-slate-200',
-    }
-  );
+  const key = String(status || 'PENDING_CHECK').trim().toUpperCase();
+  const meta = FUND_STATUS_META[key];
+  if (meta) return meta;
+  if (status) {
+    console.warn('[FundStatus] Unknown fund request status code:', status);
+  }
+  return {
+    label: 'Trạng thái chưa xác định',
+    badge: 'bg-slate-100 text-slate-700 border-slate-200',
+  };
+};
+
+export const FUND_ACTION_LABELS: Record<string, string> = {
+  CREATE: 'Tạo yêu cầu cấp quỹ',
+  CHECK: 'Xác nhận kiểm tra',
+  CHECKED_WAITING_APPROVAL: 'Xác nhận kiểm tra',
+  APPROVE: 'Phê duyệt yêu cầu',
+  APPROVED_WAITING_ACCOUNTING: 'Phê duyệt yêu cầu',
+  APPROVED_WAITING_TRANSFER: 'Phê duyệt yêu cầu',
+  ASSIGN_ACCOUNTANT: 'Chuyển kế toán/thủ quỹ xử lý',
+  ACCEPT_TRANSFER: 'Tiếp nhận xử lý chuyển khoản',
+  ACCOUNTING_PROCESSING: 'Tiếp nhận xử lý chuyển khoản',
+  TRANSFER: 'Xác nhận chuyển tiền',
+  TRANSFERRED_WAITING_CONFIRMATION: 'Xác nhận chuyển tiền',
+  CONFIRM_RECEIPT: 'Xác nhận đã nhận tiền',
+  COMPLETED: 'Xác nhận đã nhận tiền',
+  REJECT_BY_CHECKER: 'Từ chối khi kiểm tra',
+  REJECTED_BY_CHECKER: 'Từ chối khi kiểm tra',
+  REJECT: 'Từ chối yêu cầu',
+  REJECTED: 'Từ chối yêu cầu',
+  NEED_MORE_INFO: 'Yêu cầu bổ sung thông tin',
+};
+
+export const getFundActionLabel = (action?: string): string => {
+  const key = String(action || '').trim().toUpperCase();
+  if (FUND_ACTION_LABELS[key]) return FUND_ACTION_LABELS[key];
+  if (action) {
+    console.warn('[FundAction] Unknown fund action code:', action);
+  }
+  return 'Đã cập nhật trạng thái';
 };
 
 export const isFundTerminal = (status?: string): boolean => {
