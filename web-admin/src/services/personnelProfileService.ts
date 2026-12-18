@@ -480,7 +480,7 @@ export async function loadPersonnelProfileData(
   try {
     const { data: attRows } = await supabase
       .from('attendance_logs')
-      .select('id, check_in_time, project_code, project_name')
+      .select('*')
       .eq('user_id', identity.id)
       .order('check_in_time', { ascending: false })
       .limit(60);

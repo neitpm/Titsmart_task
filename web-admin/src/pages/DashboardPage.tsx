@@ -174,11 +174,11 @@ export const DashboardPage: React.FC = () => {
         if (isCloudSupabase) {
           const { data } = await supabase
             .from('attendance_logs')
-            .select('id, user_id, user_name, project_code, project_name, check_in_time')
-            .gte('check_in_time', startIso)
-            .lte('check_in_time', endIso)
-            .limit(300);
-          if (isMounted && Array.isArray(data)) {
+            .select('*')
+            .not('check_in_time', 'is', null)
+            .order('check_in_time', { ascending: false })
+            .limit(200);
+          if (isMounted && Array.isArray(data) && data.length > 0) {
             setAttendanceTodayLogs(
               data.map((r: any) => ({
                 id: r.id,
@@ -189,7 +189,12 @@ export const DashboardPage: React.FC = () => {
                 checkInTime: r.check_in_time,
               }))
             );
+            return;
           }
+        }
+        const allLogs = await api.attendance.getAll();
+        if (isMounted && Array.isArray(allLogs)) {
+          setAttendanceTodayLogs(allLogs);
         }
       } catch (err) {
         console.warn('Dashboard fetch today attendance err:', err);
@@ -457,10 +462,14 @@ export const DashboardPage: React.FC = () => {
     const activeEngineers = engineers.filter(e => !e.isLocked && !(e as any).is_locked).length;
 
     // Chấm công hôm nay (lọc theo dự án nếu đang chọn 1 dự án cụ thể)
-    const todayStr = new Date().toISOString().split('T')[0];
+    const nowLocal = new Date();
+    const todayStr = `${nowLocal.getFullYear()}-${String(nowLocal.getMonth() + 1).padStart(2, '0')}-${String(nowLocal.getDate()).padStart(2, '0')}`;
     const todayLogs = attendanceTodayLogs.filter(l => {
       if (!l || !l.checkInTime) return false;
-      const logDate = String(l.checkInTime).slice(0, 10);
+      const d = new Date(l.checkInTime);
+      const logDate = isNaN(d.getTime())
+        ? String(l.checkInTime).slice(0, 10)
+        : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       if (logDate !== todayStr) return false;
       if (selectedProjects.length > 0) {
         const selectedUpper = new Set(selectedProjects.map(c => c.toUpperCase()));
