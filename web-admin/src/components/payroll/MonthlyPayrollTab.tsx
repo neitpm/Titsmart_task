@@ -810,41 +810,32 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
       {/* ===================== VIEW 2: QUẢN TRỊ VIÊN XEM TOÀN BỘ NHÂN SỰ ===================== */}
       {viewScope === 'all' && hasViewAllPermission && (
         <div className="w-full flex flex-col">
-          {/* STATS BARS DÀNH CHO ADMIN */}
+          {/* STATS BARS DÀNH CHO ADMIN (4 CỘT NO-SLOP UI) */}
           <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 border-b border-slate-200 bg-white">
-            <div className="bg-white p-3">
-              <span className="text-[11px] font-bold text-slate-500 uppercase block">Tổng số nhân sự</span>
-              <span className="text-2xl font-black text-slate-800">{adminStats.total}</span>
+            <div className="bg-white px-3 py-2.5">
+              <span className="text-[11px] font-semibold text-slate-500 uppercase block">Tổng số nhân sự</span>
+              <span className="text-[22px] font-bold tabular-nums text-[#0F172A] leading-tight block mt-0.5">{adminStats.total}</span>
               <span className="text-[11px] text-slate-400 block mt-0.5">Tháng {selectedMonth}/{selectedYear}</span>
             </div>
 
-            <div className="bg-emerald-50/40 p-3">
-              <span className="text-[11px] font-bold text-emerald-700 uppercase block flex items-center gap-1">
-                <span className="material-symbols-outlined text-[15px]">verified</span>
-                Đã ký xác nhận
-              </span>
-              <span className="text-2xl font-black text-emerald-800">{adminStats.signed}</span>
-              <span className="text-[11px] text-emerald-600 font-bold block mt-0.5">
+            <div className="bg-white px-3 py-2.5">
+              <span className="text-[11px] font-semibold text-slate-500 uppercase block">Đã ký xác nhận</span>
+              <span className="text-[22px] font-bold tabular-nums text-[#0F172A] leading-tight block mt-0.5">{adminStats.signed}</span>
+              <span className="text-[11px] text-emerald-700 font-medium block mt-0.5">
                 Đạt {adminStats.percent}% tiến độ
               </span>
             </div>
 
-            <div className="bg-white p-3">
-              <span className="text-[11px] font-bold text-blue-700 uppercase block flex items-center gap-1">
-                <span className="material-symbols-outlined text-[15px]">hourglass_top</span>
-                Chờ ký xác nhận
-              </span>
-              <span className="text-2xl font-black text-blue-800">{adminStats.pending}</span>
+            <div className="bg-white px-3 py-2.5">
+              <span className="text-[11px] font-semibold text-slate-500 uppercase block">Chờ ký xác nhận</span>
+              <span className="text-[22px] font-bold tabular-nums text-[#0F172A] leading-tight block mt-0.5">{adminStats.pending}</span>
               <span className="text-[11px] text-slate-400 block mt-0.5">Chưa thực hiện ký</span>
             </div>
 
-            <div className="bg-amber-50/40 p-3">
-              <span className="text-[11px] font-bold text-amber-800 uppercase block flex items-center gap-1">
-                <span className="material-symbols-outlined text-[15px]">warning</span>
-                Có khiếu nại / phản hồi
-              </span>
-              <span className="text-2xl font-black text-amber-900">{adminStats.disputed}</span>
-              <span className="text-[11px] text-amber-700 font-medium block mt-0.5">Cần kế toán đối soát</span>
+            <div className="bg-white px-3 py-2.5">
+              <span className="text-[11px] font-semibold text-slate-500 uppercase block">Có khiếu nại / phản hồi</span>
+              <span className={`text-[22px] font-bold tabular-nums leading-tight block mt-0.5 ${adminStats.disputed > 0 ? 'text-[#DC2626]' : 'text-[#0F172A]'}`}>{adminStats.disputed}</span>
+              <span className={`text-[11px] font-medium block mt-0.5 ${adminStats.disputed > 0 ? 'text-[#DC2626]' : 'text-slate-400'}`}>Cần kế toán đối soát</span>
             </div>
           </div>
 
@@ -924,73 +915,70 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                   <col style={{ width: colWidths.col_signature }} />
                   <col style={{ width: colWidths.col_actions }} />
                 </colgroup>
-                <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200 text-[11px]">
+                <thead className="sticky top-0 z-10 bg-slate-50 text-slate-500 font-bold uppercase border-b border-slate-200 text-[11px]">
                   <tr>
-                    <th className="p-3 text-center w-12 relative">STT<ColumnResizeHandle onMouseDown={(e) => startResize('col_stt', e)} /></th>
-                    <th className="p-3 relative">Họ và tên<ColumnResizeHandle onMouseDown={(e) => startResize('col_name', e)} /></th>
-                    <th className="p-3 relative">Chức danh<ColumnResizeHandle onMouseDown={(e) => startResize('col_title', e)} /></th>
-                    <th className="p-3 text-center relative">Công thực tế<ColumnResizeHandle onMouseDown={(e) => startResize('col_actual_days', e)} /></th>
-                    <th className="p-3 text-center relative">Công trường<ColumnResizeHandle onMouseDown={(e) => startResize('col_field_days', e)} /></th>
-                    <th className="p-3 text-right relative">Tổng thu nhập<ColumnResizeHandle onMouseDown={(e) => startResize('col_gross', e)} /></th>
-                    <th className="p-3 text-right relative">Khấu trừ<ColumnResizeHandle onMouseDown={(e) => startResize('col_deduction', e)} /></th>
-                    <th className="p-3 text-right font-extrabold text-blue-900 relative">Thực lĩnh<ColumnResizeHandle onMouseDown={(e) => startResize('col_net', e)} /></th>
-                    <th className="p-3 text-center relative">Tình trạng ký<ColumnResizeHandle onMouseDown={(e) => startResize('col_sign_status', e)} /></th>
-                    <th className="p-3 text-center relative">Chữ ký<ColumnResizeHandle onMouseDown={(e) => startResize('col_signature', e)} /></th>
-                    <th className="p-3 text-center w-24 relative">Thao tác<ColumnResizeHandle onMouseDown={(e) => startResize('col_actions', e)} /></th>
+                    <th className="py-2 px-3 text-center w-12 relative">STT<ColumnResizeHandle onMouseDown={(e) => startResize('col_stt', e)} /></th>
+                    <th className="py-2 px-3 relative">Họ và tên<ColumnResizeHandle onMouseDown={(e) => startResize('col_name', e)} /></th>
+                    <th className="py-2 px-3 relative">Chức danh<ColumnResizeHandle onMouseDown={(e) => startResize('col_title', e)} /></th>
+                    <th className="py-2 px-3 text-right relative">Công thực tế<ColumnResizeHandle onMouseDown={(e) => startResize('col_actual_days', e)} /></th>
+                    <th className="py-2 px-3 text-right relative">Công trường<ColumnResizeHandle onMouseDown={(e) => startResize('col_field_days', e)} /></th>
+                    <th className="py-2 px-3 text-right relative">Tổng thu nhập<ColumnResizeHandle onMouseDown={(e) => startResize('col_gross', e)} /></th>
+                    <th className="py-2 px-3 text-right relative">Khấu trừ<ColumnResizeHandle onMouseDown={(e) => startResize('col_deduction', e)} /></th>
+                    <th className="py-2 px-3 text-right font-extrabold text-[#002060] relative">Thực lĩnh<ColumnResizeHandle onMouseDown={(e) => startResize('col_net', e)} /></th>
+                    <th className="py-2 px-3 text-center relative">Tình trạng ký<ColumnResizeHandle onMouseDown={(e) => startResize('col_sign_status', e)} /></th>
+                    <th className="py-2 px-3 text-center relative">Chữ ký<ColumnResizeHandle onMouseDown={(e) => startResize('col_signature', e)} /></th>
+                    <th className="py-2 px-3 text-center w-28 relative">Thao tác<ColumnResizeHandle onMouseDown={(e) => startResize('col_actions', e)} /></th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-200">
                   {filteredAdminPayroll.map((item, idx) => (
                     <tr key={item.userId} className="hover:bg-slate-50 transition-colors">
-                      <td className="p-3 text-center text-slate-500 font-medium">{idx + 1}</td>
-                      <td className="p-3 font-bold text-slate-900">{item.userName}</td>
-                      <td className="p-3 text-slate-600">{item.userTitle || 'Kỹ sư'}</td>
-                      <td className="p-3 text-center font-bold text-slate-800">
+                      <td className="py-2 px-3 text-center text-slate-500 font-medium tabular-nums">{idx + 1}</td>
+                      <td className="py-2 px-3 font-bold text-slate-900">{item.userName}</td>
+                      <td className="py-2 px-3 text-slate-600">{item.userTitle || 'Kỹ sư'}</td>
+                      <td className="py-2 px-3 text-right font-bold text-slate-800 tabular-nums">
                         {item.actualWorkingDays} <span className="text-[10px] text-slate-400">/{item.standardWorkingDays}</span>
                       </td>
-                      <td className="p-3 text-center font-bold text-amber-700">{item.fieldWorkDays}</td>
-                      <td className="p-3 text-right text-slate-700 font-medium">
+                      <td className="py-2 px-3 text-right font-bold text-amber-700 tabular-nums">{item.fieldWorkDays}</td>
+                      <td className="py-2 px-3 text-right text-slate-700 font-medium tabular-nums">
                         {showSalaryAmounts ? formatVND(item.grossIncome) : '•••••• đ'}
                       </td>
-                      <td className="p-3 text-right text-red-600 font-medium">
+                      <td className="py-2 px-3 text-right text-red-600 font-medium tabular-nums">
                         -{showSalaryAmounts ? formatVND(item.totalDeductions) : '•••••• đ'}
                       </td>
-                      <td className="p-3 text-right font-black text-emerald-700 text-xs">
+                      <td className="py-2 px-3 text-right font-bold text-emerald-700 text-xs tabular-nums">
                         {showSalaryAmounts ? formatVND(item.netSalary) : '•••••• đ'}
                       </td>
-                      <td className="p-3 text-center whitespace-nowrap">
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold border inline-flex items-center gap-1 ${
+                      <td className="py-2 px-3 text-center whitespace-nowrap">
+                        <span className={`px-2 py-0.5 rounded text-[11px] font-semibold border inline-block ${
                           item.signatureStatus === 'signed'
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                             : item.signatureStatus === 'disputed'
-                            ? 'bg-amber-50 text-amber-800 border-amber-300'
-                            : 'bg-blue-50 text-blue-700 border-blue-200'
+                            ? 'bg-rose-50 text-rose-700 border-rose-200'
+                            : 'bg-slate-50 text-slate-600 border-slate-200'
                         }`}>
-                          <span className="material-symbols-outlined text-[13px]">
-                            {item.signatureStatus === 'signed' ? 'verified' : item.signatureStatus === 'disputed' ? 'warning' : 'hourglass_top'}
-                          </span>
                           {item.signatureStatus === 'signed' ? 'Đã ký' : item.signatureStatus === 'disputed' ? 'Khiếu nại' : 'Chờ ký'}
                         </span>
                       </td>
-                      <td className="p-3 text-center">
+                      <td className="py-2 px-3 text-center">
                         {item.signatureImage ? (
                           <img
                             src={item.signatureImage}
                             alt="Signature"
-                            className="h-7 max-w-[80px] object-contain mx-auto border border-slate-100 rounded bg-slate-50 p-0.5"
+                            className="h-7 max-w-[80px] object-contain mx-auto border border-slate-200 rounded bg-white p-0.5"
                           />
                         ) : (
                           <span className="text-slate-300 text-xs">—</span>
                         )}
                       </td>
-                      <td className="p-3 text-center">
+                      <td className="py-2 px-3 text-center whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => {
                             setSelectedEmployeeId(item.userId);
                             setViewScope('my');
                           }}
-                          className="px-2.5 py-1 bg-blue-50 hover:bg-primary hover:text-white text-primary rounded-md text-[11px] font-bold transition cursor-pointer"
+                          className="whitespace-nowrap px-2.5 py-1 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded text-xs font-semibold transition cursor-pointer"
                         >
                           Bảng chấm công
                         </button>
@@ -999,12 +987,37 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                   ))}
                   {filteredAdminPayroll.length === 0 && (
                     <tr>
-                      <td colSpan={12} className="p-8 text-center text-slate-400 text-xs">
+                      <td colSpan={11} className="p-8 text-center text-slate-400 text-xs">
                         Không tìm thấy nhân viên nào phù hợp với bộ lọc.
                       </td>
                     </tr>
                   )}
                 </tbody>
+                {filteredAdminPayroll.length > 0 && (
+                  <tfoot className="bg-slate-50 font-bold border-t border-slate-300 text-xs">
+                    <tr>
+                      <td colSpan={5} className="py-2 px-3 text-right text-slate-700 uppercase text-[11px]">
+                        Tổng cộng ({filteredAdminPayroll.length} nhân sự):
+                      </td>
+                      <td className="py-2 px-3 text-right text-slate-900 tabular-nums">
+                        {showSalaryAmounts
+                          ? formatVND(filteredAdminPayroll.reduce((sum, it) => sum + (it.grossIncome || 0), 0))
+                          : '•••••• đ'}
+                      </td>
+                      <td className="py-2 px-3 text-right text-red-600 tabular-nums">
+                        -{showSalaryAmounts
+                          ? formatVND(filteredAdminPayroll.reduce((sum, it) => sum + (it.totalDeductions || 0), 0))
+                          : '•••••• đ'}
+                      </td>
+                      <td className="py-2 px-3 text-right text-emerald-700 tabular-nums">
+                        {showSalaryAmounts
+                          ? formatVND(filteredAdminPayroll.reduce((sum, it) => sum + (it.netSalary || 0), 0))
+                          : '•••••• đ'}
+                      </td>
+                      <td colSpan={3} />
+                    </tr>
+                  </tfoot>
+                )}
               </table>
             </div>
           </div>

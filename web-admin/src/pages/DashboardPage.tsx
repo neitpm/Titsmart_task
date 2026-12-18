@@ -165,15 +165,18 @@ export const DashboardPage: React.FC = () => {
   // Chỉ tải chấm công hôm nay (không tải toàn bộ lịch sử attendance)
   useEffect(() => {
     let isMounted = true;
-    const todayStr = new Date().toISOString().split('T')[0];
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const startIso = new Date(`${todayStr}T00:00:00`).toISOString();
+    const endIso = new Date(`${todayStr}T23:59:59.999`).toISOString();
     const refreshAttendanceToday = async () => {
       try {
         if (isCloudSupabase) {
           const { data } = await supabase
             .from('attendance_logs')
             .select('id, user_id, user_name, project_code, project_name, check_in_time')
-            .gte('check_in_time', `${todayStr}T00:00:00`)
-            .lte('check_in_time', `${todayStr}T23:59:59`)
+            .gte('check_in_time', startIso)
+            .lte('check_in_time', endIso)
             .limit(300);
           if (isMounted && Array.isArray(data)) {
             setAttendanceTodayLogs(

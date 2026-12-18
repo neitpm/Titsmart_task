@@ -472,9 +472,39 @@ export async function loadPersonnelProfileData(
   const leaveAndAdjustmentRequests: Array<{ id: string; date: string; type: string; status: string }> = [];
   const attendanceLogs: Array<{ id: string; date: string; time: string; detail: string; projectCode?: string }> = [];
   const fieldLogs: Array<{ id: string; date: string; projectCode: string; content: string }> = [];
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const monthPrefix = todayStr.slice(0, 7);
   const attendedDays = new Set<string>();
+
+  try {
+    const { data: attRows } = await supabase
+      .from('attendance_logs')
+      .select('id, check_in_time, project_code, project_name')
+      .eq('user_id', identity.id)
+      .order('check_in_time', { ascending: false })
+      .limit(60);
+
+    if (Array.isArray(attRows)) {
+      attRows.forEach((r: any) => {
+        const ts = String(r.check_in_time || '');
+        if (!ts) return;
+        const d = new Date(ts);
+        const dayStr = isNaN(d.getTime())
+          ? ts.slice(0, 10)
+          : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        if (dayStr.startsWith(monthPrefix)) attendedDays.add(dayStr);
+        if (dayStr === todayStr) attendanceTodayStatus = 'Đã điểm danh hôm nay';
+        attendanceLogs.push({
+          id: r.id,
+          date: dayStr,
+          time: ts,
+          detail: r.project_name || (r.project_code ? `Công trình ${r.project_code}` : 'Văn phòng / Hệ thống'),
+          projectCode: r.project_code,
+        });
+      });
+    }
+  } catch {}
 
   try {
     const { data: logs } = await supabase
