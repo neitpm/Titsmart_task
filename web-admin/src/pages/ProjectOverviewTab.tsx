@@ -1,63 +1,46 @@
 import { openExternalUrl } from '../utils/nativeFileUtils';
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useRealtimeStore } from '../services/realtimeStore';
 import { useAuthStore, hasPermission } from '../services/authStore';
-import { isTaskSectionHeaderItem, isTaskActuallyDone, getTaskEffectiveProgress, PurchaseRequest } from '../types';
+import { isTaskSectionHeaderItem, isTaskActuallyDone, getTaskEffectiveProgress } from '../types';
 import { calculateProjectFinancialPerformance } from '../utils/financialPerformanceUtils';
-import { api } from '../services/apiSupabase';
-import { 
-  ResponsiveContainer, 
-  BarChart, 
-  Bar, 
-  LineChart, 
-  Line, 
-  AreaChart, 
-  Area, 
-  PieChart, 
-  Pie, 
-  Cell, 
-  CartesianGrid, 
-  XAxis, 
-  YAxis, 
-  Tooltip, 
-  Legend, 
-  ComposedChart, 
-  RadialBarChart, 
-  RadialBar, 
-  Treemap 
-} from 'recharts';
+import { ResponsiveContainer, BarChart, Bar, LabelList, CartesianGrid, XAxis, YAxis, Tooltip } from 'recharts';
+import { useOverviewViews, OverviewView } from '../utils/overviewViewPrefs';
+import { BarsView, ColumnsView, AltRow } from '../components/project/OverviewViews';
 
 interface ChartBoxProps {
   title: string;
-  badge?: React.ReactNode;
-  icon?: string;
+  total?: React.ReactNode;
   onAction?: () => void;
   actionText?: string;
   children: React.ReactNode;
+  view?: OverviewView;
+  altRows?: AltRow[];
+  compact?: boolean;
 }
 
-const ChartBox: React.FC<ChartBoxProps> = ({ title, badge, icon, onAction, actionText, children }) => (
-  <div className="flex flex-col bg-white rounded-lg border border-slate-200 shadow-2xs h-[320px] min-w-0 w-full overflow-hidden">
-    <div className="bg-slate-50 border-b border-slate-200 px-3.5 py-2 flex items-center justify-between min-w-0 shrink-0">
-      <div className="flex items-center gap-2 min-w-0">
-        {icon && <span className="material-symbols-outlined text-base text-slate-500">{icon}</span>}
-        <span className="text-xs font-bold text-slate-800 uppercase tracking-tight truncate" title={title}>{title}</span>
-      </div>
+const ChartBox: React.FC<ChartBoxProps> = ({ title, total, onAction, actionText, children, view, altRows, compact }) => {
+  const alt = view && view !== 'default' && altRows
+    ? (view === 'bars' ? <BarsView rows={altRows} /> : <ColumnsView rows={altRows} kind={view === 'line' ? 'line' : 'bar'} />)
+    : null;
+  return (
+  <div className={`flex flex-col bg-white min-w-0 w-full overflow-hidden ${compact ? '' : 'min-h-[320px]'}`}>
+    <div className="bg-slate-50 border-b border-slate-200 px-3 py-2 flex items-center justify-between min-w-0 shrink-0">
+      <span className="text-xs font-bold text-slate-700 uppercase truncate" title={title}>{title}</span>
       <div className="flex items-center gap-2 shrink-0">
-        {badge}
+        {total && <span className="text-[11px] font-bold text-slate-700 tabular-nums">{total}</span>}
         {onAction && actionText && (
-          <button onClick={onAction} className="text-xs font-semibold text-primary hover:underline">
-            {actionText}
-          </button>
+          <button onClick={onAction} className="text-xs font-semibold text-[#002060] hover:underline">{actionText}</button>
         )}
       </div>
     </div>
-    <div className="flex-1 w-full h-[270px] min-w-0 p-2.5 overflow-hidden relative">
-      {children}
+    <div className="flex-1 w-full min-w-0 overflow-y-auto relative">
+      {alt ?? children}
     </div>
   </div>
-);
+  );
+};
 
 export const ProjectOverviewTab: React.FC = () => {
   const { projectId } = useParams();
@@ -92,21 +75,6 @@ export const ProjectOverviewTab: React.FC = () => {
       return pCode === normKey || pId === normKey || pName === normKey;
     });
   }, [projectId, projects]);
-
-  const [purchaseRequests, setPurchaseRequests] = useState<PurchaseRequest[]>([]);
-  const [procurementViewMode, setProcurementViewMode] = useState<'items' | 'volume'>('volume');
-
-  useEffect(() => {
-    let isMounted = true;
-    api.purchaseRequests.getAll().then(list => {
-      if (isMounted && Array.isArray(list)) {
-        setPurchaseRequests(list);
-      }
-    }).catch(err => {
-      console.error('Failed to load purchase requests for overview:', err);
-    });
-    return () => { isMounted = false; };
-  }, [project?.id, project?.code]);
 
   const pCodeUpper = useMemo(() => String(project?.code || '').trim().toUpperCase(), [project?.code]);
   const pIdUpper = useMemo(() => String(project?.id || '').trim().toUpperCase(), [project?.id]);
@@ -165,27 +133,6 @@ export const ProjectOverviewTab: React.FC = () => {
     return { pending, inProgress, review, completed, overdue };
   }, [projTasks, completedTasks, isTaskCompleted]);
 
-  // Biểu đồ vành khuyên Donut Chart (Trạng thái công việc)
-  const taskDonutData = useMemo(() => [
-    { name: 'Hoàn thành', value: taskStatusCounts.completed, color: '#10b981' },
-    { name: 'Đang làm', value: taskStatusCounts.inProgress, color: '#3b82f6' },
-    { name: 'Chờ nghiệm thu', value: taskStatusCounts.review, color: '#f59e0b' },
-    { name: 'Chưa làm', value: taskStatusCounts.pending, color: '#94a3b8' },
-  ].filter(d => d.value > 0), [taskStatusCounts]);
-
-  // States & Memos cho Mobile Spec Redesign
-  const [isInfoExpanded, setIsInfoExpanded] = useState(true);
-  const [isNotesExpanded, setIsNotesExpanded] = useState(true);
-  const [selectedUserSheet, setSelectedUserSheet] = useState<any | null>(null);
-
-  const projectEngineers = useMemo(() => {
-    if (!project) return [];
-    return engineers.filter(e => {
-      const assignedProjects = (e as any).assignedProjects || (e as any).assigned_projects || [];
-      return assignedProjects.includes(project.code) || assignedProjects.includes(project.id) || e.id === project.managerId;
-    });
-  }, [engineers, project]);
-
   // Biểu đồ cột ngang (Tiến độ theo phân mục / sectionName)
   const sectionProgressData = useMemo(() => {
     const map = new Map<string, { total: number; done: number; progSum: number }>();
@@ -200,14 +147,13 @@ export const ProjectOverviewTab: React.FC = () => {
 
     return Array.from(map.entries())
       .map(([name, val]) => ({
-        name: name.length > 18 ? name.slice(0, 16) + '...' : name,
+        name,
         fullName: name,
         progress: Math.round(val.progSum / val.total),
         completed: val.done,
         total: val.total
       }))
-      .sort((a, b) => b.total - a.total)
-      .slice(0, 6);
+      .sort((a, b) => a.progress - b.progress);
   }, [projTasks, isTaskCompleted]);
 
   // ==========================================
@@ -229,24 +175,6 @@ export const ProjectOverviewTab: React.FC = () => {
   const totalCost = financialMetrics.totalActualCost || 0;
   const grossProfit = financialMetrics.actualEstimatedProfit || (revenueAccepted - totalCost);
   const marginPct = financialMetrics.actualGrossMarginPercent || (revenueAccepted > 0 ? (grossProfit / revenueAccepted) * 100 : 0);
-
-  // Biểu đồ so sánh Ngân sách HĐ vs Doanh thu NT vs Chi phí (Grouped Column)
-  const financialComparisonData = useMemo(() => [
-    {
-      category: 'Tài chính Dự án',
-      'Hợp đồng gốc': contractVal,
-      'Đã nghiệm thu': revenueAccepted,
-      'Chi phí thực tế': totalCost,
-      'Lợi nhuận gộp': Math.max(0, grossProfit)
-    }
-  ], [contractVal, revenueAccepted, totalCost, grossProfit]);
-
-  // Biểu đồ cơ cấu chi phí (Donut / Pie)
-  const costBreakdownData = useMemo(() => [
-    { name: 'Vật tư mua sắm', value: financialMetrics.actualPurchasingCommitted, color: '#0284c7' },
-    { name: 'Nhân công', value: financialMetrics.actualLaborCost, color: '#8b5cf6' },
-    { name: 'Chi phí QLDA & khác', value: financialMetrics.actualExpenseCost + financialMetrics.allocatedGeneralCost, color: '#f59e0b' },
-  ].filter(d => d.value > 0), [financialMetrics]);
 
   // Biểu đồ xu hướng dòng tiền / chi phí theo tháng (Area Chart)
   const monthlyExpenseTrendData = useMemo(() => {
@@ -285,183 +213,6 @@ export const ProjectOverviewTab: React.FC = () => {
   const totalStockCount = projWarehouseMaterials.length;
   const totalStockQty = useMemo(() => projWarehouseMaterials.reduce((sum, m) => sum + (m.currentStock ?? m.volume ?? 0), 0), [projWarehouseMaterials]);
 
-  // Dữ liệu đặt hàng vật tư & thiết bị dự án (Material Plans & Purchasing Plans)
-  const projMaterialPlans = useMemo(() => {
-    if (!materialPlans) return [];
-    return materialPlans.filter(p => isProjectMatch(p.projectCode) && !(p as any).isHeader && !(p as any).isCategory);
-  }, [materialPlans, isProjectMatch]);
-  const projPurchasingPlans = useMemo(() => purchasingPlans ? purchasingPlans.filter(p => isProjectMatch(p.projectCode)) : [], [purchasingPlans, isProjectMatch]);
-
-  // Map liên kết Yêu cầu mua hàng (Purchase Requests)
-  const itemPurchaseRequestMap = useMemo(() => {
-    const map = new Map<string, { request: PurchaseRequest; itemQuantity: number }>();
-    const norm = (s?: string) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
-
-    const sortedRequests = [...purchaseRequests].sort((a, b) => {
-      const timeA = new Date(a.createdAt || 0).getTime();
-      const timeB = new Date(b.createdAt || 0).getTime();
-      return timeA - timeB;
-    });
-
-    sortedRequests.forEach(req => {
-      if (!req.items || !Array.isArray(req.items)) return;
-      req.items.forEach(it => {
-        const qty = Number(it.quantity || 0);
-        const info = { request: req, itemQuantity: qty };
-        if (it.id) map.set(it.id, info);
-        if (it.stt || it.name) {
-          const key = `${norm(it.stt)}|${norm(it.name)}`;
-          map.set(key, info);
-        }
-      });
-    });
-
-    return map;
-  }, [purchaseRequests]);
-
-  // Thống kê trạng thái đặt hàng (Donut Chart & Metrics) chi tiết theo CẢ Số chủng loại VÀ Khối lượng
-  const orderStatusSummary = useMemo(() => {
-    let totalItems = 0;
-    let itemsOrdered = 0;
-    let itemsRemaining = 0;
-
-    let totalContractVolume = 0;
-    let totalOrderedVolume = 0;
-    let totalRemainingVolume = 0;
-
-    let daCoHangCount = 0;
-    let daDatHangCount = 0;
-    let dangDatHangCount = 0;
-    let dangGiaoCount = 0;
-    let chuaDatHangCount = 0;
-    let khacCount = 0;
-
-    let daCoHangVol = 0;
-    let daDatHangVol = 0;
-    let dangDatHangVol = 0;
-    let dangGiaoVol = 0;
-    let chuaDatHangVol = 0;
-    let khacVol = 0;
-
-    const norm = (s?: string) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
-
-    projMaterialPlans.forEach(p => {
-      totalItems++;
-
-      // Khối lượng hợp đồng (tổng kế hoạch)
-      const contractVol = Number(p.contractVolume ?? (p as any).volume ?? 0);
-      totalContractVolume += contractVol;
-
-      // Tìm thông tin yêu cầu mua hàng liên kết nếu có
-      const prKey = `${norm(p.stt)}|${norm(p.jobContent || (p as any).name)}`;
-      const linkedPR = itemPurchaseRequestMap.get(p.id) || itemPurchaseRequestMap.get(prKey);
-
-      // Khối lượng đã đặt/đề nghị mua trong đợt này
-      let ordVol = 0;
-      if (p.orderedVolume !== undefined && p.orderedVolume !== null && p.orderedVolume > 0) {
-        ordVol = Number(p.orderedVolume);
-      } else if (linkedPR && linkedPR.itemQuantity > 0) {
-        ordVol = Number(linkedPR.itemQuantity);
-      } else if (p.orderedStatus === 'Đã có hàng' || p.orderedStatus === 'Đã đặt hàng' || p.orderedStatus === 'Đang giao') {
-        ordVol = contractVol;
-      }
-
-      totalOrderedVolume += ordVol;
-      const remVol = Math.max(0, contractVol - ordVol);
-      totalRemainingVolume += remVol;
-
-      // Trạng thái đặt hàng
-      let st = (p.orderedStatus || 'Chưa đặt hàng').trim();
-      if (linkedPR?.request?.status) {
-        const prStatus = linkedPR.request.status as string;
-        if (prStatus === 'APPROVED' || prStatus === 'ORDERED') {
-          st = 'Đã đặt hàng';
-        } else if (prStatus === 'PENDING_CHECK' || prStatus === 'CHECKED_WAITING_APPROVAL' || prStatus === 'DRAFT' || prStatus === 'SUBMITTED') {
-          st = 'Đang đặt hàng';
-        }
-      }
-
-      if (st === 'Đã có hàng') {
-        daCoHangCount++;
-        daCoHangVol += contractVol;
-        itemsOrdered++;
-      } else if (st === 'Đã đặt hàng') {
-        daDatHangCount++;
-        daDatHangVol += ordVol > 0 ? ordVol : contractVol;
-        itemsOrdered++;
-      } else if (st === 'Đang đặt hàng') {
-        dangDatHangCount++;
-        dangDatHangVol += ordVol > 0 ? ordVol : contractVol;
-        itemsOrdered++;
-      } else if (st === 'Đang giao') {
-        dangGiaoCount++;
-        dangGiaoVol += ordVol > 0 ? ordVol : contractVol;
-        itemsOrdered++;
-      } else if (st === 'Chưa đặt hàng') {
-        chuaDatHangCount++;
-        chuaDatHangVol += contractVol;
-        itemsRemaining++;
-      } else {
-        khacCount++;
-        khacVol += contractVol;
-      }
-    });
-
-    if (totalItems > 0 && itemsOrdered + itemsRemaining < totalItems) {
-      itemsRemaining = totalItems - itemsOrdered;
-    }
-
-    const volumePercent = totalContractVolume > 0 ? Math.round((totalOrderedVolume / totalContractVolume) * 100) : 0;
-    const itemsPercent = totalItems > 0 ? Math.round((itemsOrdered / totalItems) * 100) : 0;
-
-    // Donut data phân theo Khối lượng (Volume)
-    const donutDataVolume = [
-      { name: 'Đã mua / Đã đặt', value: Math.round(totalOrderedVolume * 10) / 10, color: '#3b82f6' },
-      { name: 'Còn lại chưa mua', value: Math.round(totalRemainingVolume * 10) / 10, color: '#f59e0b' },
-    ].filter(d => d.value > 0);
-
-    // Donut data phân theo Chi tiết Trạng thái
-    const donutDataItems = [
-      { name: 'Đã có hàng', value: daCoHangCount, color: '#10b981' },
-      { name: 'Đang giao / Đã đặt', value: daDatHangCount + dangGiaoCount, color: '#3b82f6' },
-      { name: 'Đang đặt hàng', value: dangDatHangCount, color: '#f59e0b' },
-      { name: 'Chưa đặt hàng', value: chuaDatHangCount, color: '#94a3b8' },
-      { name: 'Khác', value: khacCount, color: '#8b5cf6' },
-    ].filter(d => d.value > 0);
-
-    return {
-      totalItems,
-      itemsOrdered,
-      itemsRemaining,
-      itemsPercent,
-      totalContractVolume,
-      totalOrderedVolume,
-      totalRemainingVolume,
-      volumePercent,
-      daCoHangCount,
-      daDatHangCount,
-      dangGiaoCount,
-      dangDatHangCount,
-      chuaDatHangCount,
-      donutDataVolume,
-      donutDataItems
-    };
-  }, [projMaterialPlans, itemPurchaseRequestMap]);
-
-  // Biểu đồ cơ cấu chủng loại vật tư theo nhóm (Treemap hoặc Column)
-  const materialCategoryData = useMemo(() => {
-    const map = new Map<string, number>();
-    projWarehouseMaterials.forEach(m => {
-      const cat = m.category || m.systemGroup || 'Vật tư chính';
-      map.set(cat, (map.get(cat) || 0) + (m.currentStock ?? m.volume ?? 1));
-    });
-
-    return Array.from(map.entries()).map(([name, size]) => ({
-      name,
-      value: size
-    })).sort((a, b) => b.value - a.value).slice(0, 6);
-  }, [projWarehouseMaterials]);
-
   // ==========================================
   // 4. HỒ SƠ PHÁP LÝ & NGHIỆM THU
   // ==========================================
@@ -477,24 +228,6 @@ export const ProjectOverviewTab: React.FC = () => {
   const completedDocs = useMemo(() => projDocs.filter(isDocCompleted).length, [projDocs, isDocCompleted]);
   const pendingDocs = totalDocs - completedDocs;
   const docPercent = totalDocs > 0 ? Math.round((completedDocs / totalDocs) * 100) : 0;
-
-  // Biểu đồ so sánh hồ sơ Đã duyệt vs Đang chờ xử lý theo phân loại (Stacked Bar)
-  const documentTypeData = useMemo(() => {
-    const map = new Map<string, { done: number; pending: number }>();
-    projDocs.forEach(d => {
-      const type = d.docType || (d as any).category || 'Hồ sơ thi công';
-      if (!map.has(type)) map.set(type, { done: 0, pending: 0 });
-      const item = map.get(type)!;
-      if (isDocCompleted(d)) item.done++;
-      else item.pending++;
-    });
-
-    return Array.from(map.entries()).map(([type, counts]) => ({
-      type: type.length > 15 ? type.slice(0, 13) + '...' : type,
-      'Đã duyệt / Ký': counts.done,
-      'Đang xử lý': counts.pending
-    })).slice(0, 5);
-  }, [projDocs, isDocCompleted]);
 
   // ==========================================
   // 5. HIỆN TRƯỜNG & SỰ CỐ
@@ -538,39 +271,74 @@ export const ProjectOverviewTab: React.FC = () => {
     return Array.from(names);
   }, [engineers, project, projTasks, isProjectMatch]);
 
-  // Biểu đồ KPI Công việc nhân sự (Bar chart so sánh Xong vs Đang làm)
-  const staffKpiData = useMemo(() => {
-    const map = new Map<string, { done: number; inProgress: number; total: number }>();
-    
+  // Nhóm trạng thái loại trừ nhau
+  const taskBuckets = useMemo(() => {
+    let done = 0, overdue = 0, inProgress = 0, pending = 0;
+    const now = Date.now();
     projTasks.forEach(t => {
-      const rawName = String(t.assignedEngineerName || '').trim();
-      const isDone = isTaskCompleted(t);
-      const isProg = String(t.status || '').toLowerCase().includes('đang');
-
-      if (rawName) {
-        const names = rawName.split('|')[0].split(',').map(cleanStaffName).filter(Boolean);
-        names.forEach(name => {
-          if (name.toLowerCase() === 'admin') return;
-          if (!map.has(name)) map.set(name, { done: 0, inProgress: 0, total: 0 });
-          const item = map.get(name)!;
-          item.total++;
-          if (isDone) item.done++;
-          else if (isProg) item.inProgress++;
-        });
-      }
+      if (isTaskCompleted(t)) { done++; return; }
+      if (t.dueDate && new Date(t.dueDate).getTime() < now) { overdue++; return; }
+      const st = String(t.status || '').trim().toLowerCase();
+      if (st === 'chờ nghiệm thu' || st === 'review' || st === 'đang làm' || st === 'in_progress' || (t.progress && t.progress > 0)) inProgress++;
+      else pending++;
     });
+    if (projTasks.length === 0) done = completedTasks;
+    return { done, overdue, inProgress, pending };
+  }, [projTasks, isTaskCompleted, completedTasks]);
 
-    return Array.from(map.entries())
-      .map(([name, v]) => ({
-        name: name.length > 12 ? name.slice(0, 10) + '...' : name,
-        fullName: name,
-        'Hoàn thành': v.done,
-        'Đang làm': v.inProgress,
-        'Tổng việc': v.total
-      }))
-      .sort((a, b) => b['Tổng việc'] - a['Tổng việc'])
-      .slice(0, 6);
-  }, [projTasks, isTaskCompleted]);
+  const statusRows = [
+    { label: 'Hoàn thành', count: taskBuckets.done, color: '#059669', filter: 'done' },
+    { label: 'Đang làm', count: taskBuckets.inProgress, color: '#002060', filter: 'in_progress' },
+    { label: 'Quá hạn', count: taskBuckets.overdue, color: '#DC2626', filter: 'overdue' },
+    { label: 'Chưa làm', count: taskBuckets.pending, color: '#94A3B8', filter: 'pending' },
+  ];
+
+  const [isInfoExpanded, setIsInfoExpanded] = useState(true);
+  const [isNotesExpanded, setIsNotesExpanded] = useState(true);
+  const [selectedUserSheet, setSelectedUserSheet] = useState<any | null>(null);
+
+  const projectEngineers = useMemo(() => {
+    if (!project) return [];
+    return engineers.filter(e => {
+      const assignedProjects = (e as any).assignedProjects || (e as any).assigned_projects || [];
+      return assignedProjects.includes(project.code) || assignedProjects.includes(project.id) || e.id === project.managerId;
+    });
+  }, [engineers, project]);
+
+  const financeRows = [
+    { label: 'Hợp đồng gốc', val: contractVal, color: '#94A3B8' },
+    { label: 'Đã nghiệm thu', val: revenueAccepted, color: '#002060' },
+    { label: 'Chi phí thực tế', val: totalCost, color: '#D97706' },
+    { label: 'Lợi nhuận gộp', val: grossProfit, color: '#059669' },
+  ];
+
+  const trendTotal = monthlyExpenseTrendData.reduce((s, m) => s + (m['Chi phí thực chi'] || 0), 0);
+
+  const recentPendingDocs = useMemo(() =>
+    projDocs.filter(d => !isDocCompleted(d))
+      .sort((a, b) => new Date(b.sendDate || 0).getTime() - new Date(a.sendDate || 0).getTime())
+      .slice(0, 5), [projDocs, isDocCompleted]);
+
+  const staffLoadRows = useMemo(() => {
+    const map = new Map<string, { inProgress: number; overdue: number; done: number; total: number }>();
+    assignedEngineers.forEach(n => map.set(n, { inProgress: 0, overdue: 0, done: 0, total: 0 }));
+    const now = Date.now();
+    projTasks.forEach(t => {
+      const raw = String(t.assignedEngineerName || '').trim();
+      if (!raw) return;
+      raw.split('|')[0].split(',').map(cleanStaffName).filter(Boolean).forEach(name => {
+        if (name.toLowerCase() === 'admin') return;
+        if (!map.has(name)) map.set(name, { inProgress: 0, overdue: 0, done: 0, total: 0 });
+        const it = map.get(name)!;
+        it.total++;
+        if (isTaskCompleted(t)) it.done++;
+        else if (t.dueDate && new Date(t.dueDate).getTime() < now) it.overdue++;
+        else it.inProgress++;
+      });
+    });
+    return Array.from(map.entries()).map(([name, v]) => ({ name, ...v }))
+      .sort((a, b) => b.overdue - a.overdue || b.inProgress - a.inProgress || a.name.localeCompare(b.name));
+  }, [assignedEngineers, projTasks, isTaskCompleted]);
 
   const formatCurrency = (val: number) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val);
   const formatShortCurrency = (val: number) => {
@@ -579,6 +347,73 @@ export const ProjectOverviewTab: React.FC = () => {
     return val.toLocaleString('vi-VN') + ' đ';
   };
 
+  const views = useOverviewViews();
+
+  const procurement = useMemo(() => {
+    const plans = (materialPlans || []).filter(p => isProjectMatch(p.projectCode) && !(p as any).isHeader && !(p as any).isCategory);
+    const rows = [
+      { label: 'Đã có hàng', match: ['đã có hàng'], color: '#059669', count: 0, vol: 0 },
+      { label: 'Đang giao', match: ['đang giao'], color: '#002060', count: 0, vol: 0 },
+      { label: 'Đã đặt hàng', match: ['đã đặt hàng'], color: '#002060', count: 0, vol: 0 },
+      { label: 'Đang đặt hàng', match: ['đang đặt hàng'], color: '#D97706', count: 0, vol: 0 },
+      { label: 'Chưa đặt hàng', match: ['chưa đặt hàng', ''], color: '#94A3B8', count: 0, vol: 0 },
+    ];
+    let totalVol = 0;
+    plans.forEach(p => {
+      const st = String((p as any).orderedStatus || '').trim().toLowerCase();
+      const row = rows.find(r => r.match.includes(st)) || rows[4];
+      const vol = Number((p as any).contractVolume ?? (p as any).volume ?? 0) || 0;
+      row.count++; row.vol += vol; totalVol += vol;
+    });
+    return { rows, total: plans.length, totalVol };
+  }, [materialPlans, isProjectMatch]);
+  const procOrdered = procurement.rows.filter(r => r.label !== 'Chưa đặt hàng').reduce((s, r) => s + r.count, 0);
+
+  const inventoryRows = useMemo(() => {
+    const map = new Map<string, { codes: number; stock: number }>();
+    projWarehouseMaterials.forEach(m => {
+      const c = m.category || (m as any).systemGroup || 'Vật tư chính';
+      const it = map.get(c) || { codes: 0, stock: 0 };
+      it.codes++;
+      it.stock += Number(m.currentStock ?? m.volume ?? 0) || 0;
+      map.set(c, it);
+    });
+    return Array.from(map.entries()).map(([name, v]) => ({ name, ...v })).sort((a, b) => b.stock - a.stock);
+  }, [projWarehouseMaterials]);
+  const outOfStock = projWarehouseMaterials.filter(m => (Number(m.currentStock ?? m.volume ?? 0) || 0) <= 0).length;
+
+  const issueStatusRows = [
+    { label: 'Mới / chưa xử lý', count: projIssues.filter(i => i.status === 'OPEN').length, color: '#DC2626' },
+    { label: 'Đang xử lý', count: projIssues.filter(i => i.status === 'PROCESSING').length, color: '#D97706' },
+    { label: 'Đã xử lý', count: projIssues.filter(i => i.status === 'RESOLVED').length, color: '#059669' },
+  ];
+  const recentOpenIssues = useMemo(() =>
+    projIssues.filter(i => i.status !== 'RESOLVED')
+      .sort((a, b) => new Date(b.reportedTime || 0).getTime() - new Date(a.reportedTime || 0).getTime())
+      .slice(0, 5), [projIssues]);
+  const priorityLabel: Record<string, string> = { CRITICAL: 'Khẩn cấp', WARNING: 'Cảnh báo', STANDARD: 'Thường' };
+
+  const overdueTasksTop = useMemo(() => {
+    const now = Date.now();
+    return projTasks
+      .filter(t => !isTaskCompleted(t) && t.dueDate && new Date(t.dueDate).getTime() < now)
+      .map(t => ({ t, days: Math.floor((now - new Date(t.dueDate as string).getTime()) / 86400000) }))
+      .sort((a, b) => b.days - a.days)
+      .slice(0, 5);
+  }, [projTasks, isTaskCompleted]);
+
+  // Dữ liệu cho các kiểu hiển thị thay thế (chọn trong Cài đặt)
+  const altStatus: AltRow[] = statusRows.map(r => ({ label: r.label, value: r.count, color: r.color }));
+  const altSections: AltRow[] = sectionProgressData.map(s => ({ label: s.fullName, value: s.progress, color: s.progress < 30 ? '#DC2626' : s.progress <= 80 ? '#D97706' : '#059669', display: `${s.progress}%` }));
+  const altFinance: AltRow[] = financeRows.map(r => ({ label: r.label, value: r.val, color: r.val < 0 ? '#DC2626' : r.color, display: formatShortCurrency(r.val) }));
+  const altTrend: AltRow[] = monthlyExpenseTrendData.map(m => ({ label: m.month, value: m['Chi phí thực chi'] || 0, color: '#002060', display: formatShortCurrency(m['Chi phí thực chi'] || 0) }));
+  const altDocs: AltRow[] = [{ label: 'Đã duyệt', value: completedDocs, color: '#059669' }, { label: 'Đang xử lý', value: pendingDocs, color: '#D97706' }];
+  const altStaff: AltRow[] = staffLoadRows.map(s => ({ label: s.name, value: s.total, color: s.overdue > 0 ? '#DC2626' : '#002060' }));
+  const altProc: AltRow[] = procurement.rows.map(r => ({ label: r.label, value: r.count, color: r.color }));
+  const altInv: AltRow[] = inventoryRows.slice(0, 8).map(r => ({ label: r.name, value: r.stock, color: '#002060' }));
+  const altIssues: AltRow[] = issueStatusRows.map(r => ({ label: r.label, value: r.count, color: r.color }));
+  const altOverdue: AltRow[] = overdueTasksTop.map(o => ({ label: o.t.name, value: o.days, color: '#DC2626', display: `${o.days} ngày` }));
+
   if (!project) {
     return <div className="p-6 text-center text-slate-500">Không tìm thấy thông tin dự án.</div>;
   }
@@ -586,653 +421,533 @@ export const ProjectOverviewTab: React.FC = () => {
   return (
     <div className="p-0 m-0 space-y-0 overflow-y-auto bg-slate-50 flex-1 pb-8 w-full">
 
-      {/* MOBILE PROJECT OVERVIEW SCREEN (Master Spec) */}
-      <div className="md:hidden space-y-3.5 p-3 pb-16">
+      {/* MOBILE (No-Slop) */}
+      <div className="md:hidden bg-white pb-16 divide-y divide-slate-200 border-b border-slate-200">
 
-        {/* BLOCK 1: THÔNG TIN DỰ ÁN (Expandable card) */}
-        <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs space-y-2.5">
-          <div className="flex items-center justify-between cursor-pointer" onClick={() => setIsInfoExpanded(!isInfoExpanded)}>
-            <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-slate-500 text-lg">info</span>
-              <h3 className="text-xs font-bold text-slate-900">Thông tin dự án</h3>
-            </div>
-            <span className={`material-symbols-outlined text-slate-400 text-lg transition-transform duration-150 ${isInfoExpanded ? 'rotate-180' : ''}`}>
-              expand_more
-            </span>
+        {/* THÔNG TIN DỰ ÁN */}
+        <div>
+          <div className="bg-slate-50 border-b border-slate-200 px-3 py-2 flex items-center justify-between cursor-pointer" onClick={() => setIsInfoExpanded(!isInfoExpanded)}>
+            <span className="text-xs font-bold uppercase text-slate-700">Thông tin dự án</span>
+            <span className="text-[11px] font-semibold text-[#002060]">{isInfoExpanded ? 'Thu gọn' : 'Mở rộng'}</span>
           </div>
-
           {isInfoExpanded && (
-            <div className="space-y-2 pt-1 text-xs border-t border-slate-100">
-              <div className="grid grid-cols-[100px_1fr] items-center">
-                <span className="text-slate-500 font-medium">Mã dự án:</span>
-                <span className="font-mono font-bold text-slate-900">{project.code || 'DA'}</span>
-              </div>
-              <div className="grid grid-cols-[100px_1fr] items-center">
-                <span className="text-slate-500 font-medium">Chủ đầu tư:</span>
-                <span className="font-bold text-slate-800">{project.client || 'Chưa cập nhật'}</span>
-              </div>
-              <div className="grid grid-cols-[100px_1fr] items-center">
-                <span className="text-slate-500 font-medium">Địa điểm:</span>
+            <div className="divide-y divide-slate-200 text-xs">
+              {[
+                ['Mã dự án', project.code || 'DA'],
+                ['Chủ đầu tư', project.client || 'Chưa cập nhật'],
+                ['Thời gian', `${project.startDate ? project.startDate.split('-').reverse().join('/') : '—'}${project.endDate ? ` → ${project.endDate.split('-').reverse().join('/')}` : ''}`],
+                ['Giá trị HĐ', formatCurrency(project.contractValue || 0)],
+              ].map(([k, v]) => (
+                <div key={k} className="grid grid-cols-[100px_1fr] px-3 py-1.5 min-w-0">
+                  <span className="text-slate-500">{k}</span>
+                  <span className="font-semibold text-slate-800 break-words tabular-nums">{v}</span>
+                </div>
+              ))}
+              <div className="grid grid-cols-[100px_1fr] px-3 py-1.5 min-w-0">
+                <span className="text-slate-500">Địa điểm</span>
                 <button
                   type="button"
                   onClick={() => { void openExternalUrl(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(project.location || project.name)}`); }}
-                  className="text-primary font-bold text-left hover:underline truncate inline-flex items-center gap-1 cursor-pointer"
+                  className="text-[#002060] font-semibold text-left hover:underline break-words"
                 >
-                  <span className="material-symbols-outlined text-xs">location_on</span>
-                  <span className="truncate">{project.location || 'Bấm để định vị Google Maps'}</span>
+                  {project.location || 'Bấm để định vị Google Maps'}
                 </button>
-              </div>
-              <div className="grid grid-cols-[100px_1fr] items-center">
-                <span className="text-slate-500 font-medium">Thời gian:</span>
-                <span className="font-medium text-slate-800">
-                  {project.startDate ? project.startDate.split('-').reverse().join('/') : '—'}
-                  {project.endDate ? ` → ${project.endDate.split('-').reverse().join('/')}` : ''}
-                </span>
-              </div>
-              <div className="grid grid-cols-[100px_1fr] items-center">
-                <span className="text-slate-500 font-medium">Giá trị HĐ:</span>
-                <span className="font-mono font-bold text-emerald-700">{formatCurrency(project.contractValue || 0)}</span>
               </div>
             </div>
           )}
         </div>
 
-        {/* BLOCK 2: KPI ROW (2x2 grid cards) */}
-        <div className="space-y-1.5">
-          <div className="text-xs font-bold text-slate-700 px-1">Chỉ số hạng mục</div>
-          <div className="grid grid-cols-2 gap-2">
-            <div className="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs flex flex-col justify-between h-[72px]">
-              <span className="text-xs font-semibold text-slate-500">Tổng hạng mục</span>
-              <span className="text-xl font-bold text-slate-900 leading-none tabular-nums">{totalTasks}</span>
-            </div>
-            <div className="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs flex flex-col justify-between h-[72px]">
-              <span className="text-xs font-semibold text-emerald-700">Hoàn thành</span>
-              <span className="text-xl font-bold text-emerald-600 leading-none tabular-nums">{completedTasks}</span>
-            </div>
-            <div className="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs flex flex-col justify-between h-[72px]">
-              <span className="text-xs font-semibold text-blue-700">Đang thực hiện</span>
-              <span className="text-xl font-bold text-primary leading-none tabular-nums">{taskStatusCounts.inProgress}</span>
-            </div>
-            <div className="bg-white border border-rose-200 bg-rose-50/20 rounded-xl p-3 shadow-2xs flex flex-col justify-between h-[72px]">
-              <span className="text-xs font-semibold text-rose-700">Trễ hạn</span>
-              <span className="text-xl font-bold text-rose-600 leading-none tabular-nums">{taskStatusCounts.overdue}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* BLOCK 3: TIẾN ĐỘ TỔNG THỂ */}
-        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xs font-bold text-slate-900">Tiến độ tổng thể</h3>
-            <span className="text-xs font-mono font-bold text-primary tabular-nums">{progressPercent}%</span>
-          </div>
-
-          {/* Progress Gauge */}
-          <div className="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
-            <div className="bg-primary h-full rounded-full transition-all duration-500" style={{ width: `${progressPercent}%` }} />
-          </div>
-
-          {/* Breakdown bar below */}
-          <div className="grid grid-cols-3 gap-2 pt-1 text-[11px] font-semibold text-slate-600">
-            <div className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-slate-300 shrink-0" />
-              <span className="truncate">Chưa làm: {taskStatusCounts.pending}</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0" />
-              <span className="truncate">Đang làm: {taskStatusCounts.inProgress}</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
-              <span className="truncate">Hoàn thành: {completedTasks}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* BLOCK 4: NHÂN SỰ DỰ ÁN */}
-        <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs space-y-2.5">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xs font-bold text-slate-900">Nhân sự phụ trách ({projectEngineers.length})</h3>
-          </div>
-
-          <div className="flex items-center gap-2.5 overflow-x-auto pb-1 custom-scrollbar">
-            {projectEngineers.map((eng) => (
-              <button
-                key={eng.id}
-                type="button"
-                onClick={() => setSelectedUserSheet(eng)}
-                className="flex flex-col items-center gap-1 shrink-0 p-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 cursor-pointer transition-colors duration-150 w-20 text-center"
-              >
-                <div className="w-9 h-9 rounded-full bg-primary text-white font-bold text-xs flex items-center justify-center uppercase shadow-2xs">
-                  {eng.name ? eng.name.charAt(0) : 'K'}
-                </div>
-                <span className="text-[11px] font-bold text-slate-800 truncate w-full">{eng.name}</span>
-                <span className="text-[9.5px] text-slate-400 font-medium truncate w-full">{eng.role || 'Kỹ sư'}</span>
-              </button>
+        {/* KPI 2x2 */}
+        <div>
+          <div className="bg-slate-50 border-b border-slate-200 px-3 py-2 text-xs font-bold uppercase text-slate-700">Chỉ số hạng mục</div>
+          <div className="grid grid-cols-2 divide-x divide-y divide-slate-200">
+            {[
+              { l: 'Tổng hạng mục', v: totalTasks, c: '#002060' },
+              { l: 'Hoàn thành', v: completedTasks, c: '#059669' },
+              { l: 'Đang thực hiện', v: taskBuckets.inProgress, c: '#002060' },
+              { l: 'Trễ hạn', v: taskBuckets.overdue, c: '#DC2626' },
+            ].map(k => (
+              <div key={k.l} className="px-3 py-2">
+                <div className="text-[11px] font-semibold text-slate-500">{k.l}</div>
+                <div className="text-2xl font-bold tabular-nums" style={{ color: k.c }}>{k.v}</div>
+              </div>
             ))}
           </div>
         </div>
 
-        {/* BLOCK 5: GHI CHÚ DỰ ÁN */}
-        <div className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs space-y-2">
-          <div className="flex items-center justify-between cursor-pointer" onClick={() => setIsNotesExpanded(!isNotesExpanded)}>
-            <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-slate-500 text-lg">notes</span>
-              <h3 className="text-xs font-bold text-slate-900">Ghi chú dự án</h3>
-            </div>
-            <span className={`material-symbols-outlined text-slate-400 text-lg transition-transform duration-150 ${isNotesExpanded ? 'rotate-180' : ''}`}>
-              expand_more
-            </span>
+        {/* TIẾN ĐỘ */}
+        <div>
+          <div className="bg-slate-50 border-b border-slate-200 px-3 py-2 flex items-center justify-between">
+            <span className="text-xs font-bold uppercase text-slate-700">Tiến độ tổng thể</span>
+            <span className="text-xs font-bold text-[#002060] tabular-nums">{progressPercent}%</span>
           </div>
-
-          {isNotesExpanded && (
-            <div className="pt-2 text-xs text-slate-600 border-t border-slate-100 space-y-2">
-              <p className="whitespace-pre-wrap leading-relaxed">{project.notes || 'Chưa có ghi chú nào cho dự án này.'}</p>
+          <div className="px-3 py-2 space-y-2">
+            <div className="w-full h-3 bg-slate-100 flex">
+              {statusRows.map(r => (
+                <div key={r.label} className="h-full" style={{ width: `${totalTasks > 0 ? (r.count / totalTasks) * 100 : 0}%`, background: r.color }} />
+              ))}
             </div>
+            <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-slate-600 tabular-nums">
+              {statusRows.map(r => (
+                <div key={r.label}><span className="inline-block w-2 h-2 mr-1.5" style={{ background: r.color }} />{r.label}: <b>{r.count}</b></div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* NHÂN SỰ */}
+        <div>
+          <div className="bg-slate-50 border-b border-slate-200 px-3 py-2 text-xs font-bold uppercase text-slate-700">Nhân sự phụ trách ({projectEngineers.length})</div>
+          <div className="divide-y divide-slate-200">
+            {projectEngineers.map(eng => (
+              <button key={eng.id} type="button" onClick={() => setSelectedUserSheet(eng)} className="w-full flex items-center justify-between px-3 py-2 text-left text-xs hover:bg-slate-50">
+                <span className="font-semibold text-slate-800 break-words min-w-0">{eng.name}</span>
+                <span className="text-[11px] text-slate-500 shrink-0 ml-2">{eng.role || 'Kỹ sư'}</span>
+              </button>
+            ))}
+            {projectEngineers.length === 0 && <div className="px-3 py-2 text-xs text-slate-500 tabular-nums">0 nhân sự</div>}
+          </div>
+        </div>
+
+        {/* GHI CHÚ */}
+        <div>
+          <div className="bg-slate-50 border-b border-slate-200 px-3 py-2 flex items-center justify-between cursor-pointer" onClick={() => setIsNotesExpanded(!isNotesExpanded)}>
+            <span className="text-xs font-bold uppercase text-slate-700">Ghi chú dự án</span>
+            <span className="text-[11px] font-semibold text-[#002060]">{isNotesExpanded ? 'Thu gọn' : 'Mở rộng'}</span>
+          </div>
+          {isNotesExpanded && (
+            <p className="px-3 py-2 text-xs text-slate-600 whitespace-pre-wrap leading-relaxed">{project.notes || 'Chưa có ghi chú nào cho dự án này.'}</p>
           )}
         </div>
 
-        {/* USER DETAIL SHEET MODAL */}
+        {/* CHI TIẾT NHÂN SỰ */}
         {selectedUserSheet && (
-          <div className="fixed inset-0 z-50 md:hidden flex flex-col justify-end">
-            <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs" onClick={() => setSelectedUserSheet(null)} />
-            <div className="relative bg-white rounded-t-2xl p-4 space-y-3.5 shadow-2xl z-10 border-t border-slate-200">
-              <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded-full bg-primary text-white font-bold text-sm flex items-center justify-center uppercase">
-                    {selectedUserSheet.name ? selectedUserSheet.name.charAt(0) : 'K'}
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-slate-900">{selectedUserSheet.name}</h4>
-                    <span className="text-xs text-slate-500 font-medium">{selectedUserSheet.role || 'Kỹ sư công trình'}</span>
-                  </div>
-                </div>
-                <button type="button" onClick={() => setSelectedUserSheet(null)} className="p-1 rounded-lg text-slate-400 hover:text-slate-600">
-                  <span className="material-symbols-outlined text-lg">close</span>
-                </button>
+          <div className="fixed inset-0 z-50 flex flex-col justify-end">
+            <div className="absolute inset-0 bg-slate-900/40" onClick={() => setSelectedUserSheet(null)} />
+            <div className="relative bg-white z-10 border-t border-slate-200">
+              <div className="bg-slate-50 border-b border-slate-200 px-3 py-2 flex items-center justify-between">
+                <span className="text-xs font-bold uppercase text-slate-700 break-words min-w-0">{selectedUserSheet.name} • {selectedUserSheet.role || 'Kỹ sư công trình'}</span>
+                <button type="button" onClick={() => setSelectedUserSheet(null)} className="text-xs font-semibold text-[#002060] shrink-0 ml-2">Đóng</button>
               </div>
-
-              <div className="space-y-2 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-500">Số điện thoại:</span>
+              <div className="divide-y divide-slate-200 text-xs">
+                <div className="flex items-center justify-between px-3 py-2">
+                  <span className="text-slate-500">Số điện thoại</span>
                   {selectedUserSheet.phone ? (
-                    <a href={`tel:${selectedUserSheet.phone}`} className="text-primary font-bold hover:underline inline-flex items-center gap-1">
-                      <span className="material-symbols-outlined text-sm">call</span>
-                      {selectedUserSheet.phone}
-                    </a>
-                  ) : (
-                    <span className="text-slate-400">Chưa cập nhật</span>
-                  )}
+                    <a href={`tel:${selectedUserSheet.phone}`} className="text-[#002060] font-semibold hover:underline">{selectedUserSheet.phone}</a>
+                  ) : <span className="text-slate-400">Chưa cập nhật</span>}
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-500">Email:</span>
-                  <span className="font-semibold text-slate-800">{selectedUserSheet.email || 'Chưa cập nhật'}</span>
+                <div className="flex items-center justify-between px-3 py-2">
+                  <span className="text-slate-500">Email</span>
+                  <span className="font-semibold text-slate-800 break-all">{selectedUserSheet.email || 'Chưa cập nhật'}</span>
                 </div>
               </div>
-
-              <button
-                type="button"
-                onClick={() => setSelectedUserSheet(null)}
-                className="w-full py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs hover:bg-slate-200 cursor-pointer"
-              >
-                Đóng
-              </button>
             </div>
           </div>
         )}
 
       </div>
 
-      {/* TOP EXECUTIVE METRIC RIBBON (Desktop Only) */}
-      <div className="hidden md:block bg-white border-b border-slate-200 shadow-2xs w-full">
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 divide-slate-100 lg:divide-x divide-slate-100">
-          
-          <div onClick={() => canViewTasks && navigate(`/projects/${project.id}/tasks`)} className="p-3.5 flex flex-col justify-between cursor-pointer hover:bg-slate-50 transition-colors duration-150 group">
-            <div className="flex items-center justify-between gap-1 mb-1">
-              <span className="text-xs font-semibold text-slate-600 group-hover:text-blue-600 truncate">1. Tiến độ việc</span>
-              <span className="material-symbols-outlined text-base text-slate-400 group-hover:text-blue-600 shrink-0">fact_check</span>
-            </div>
-            <div className="my-1 flex items-baseline gap-1.5">
-              <span className="text-2xl font-black text-slate-900 leading-none">{progressPercent}%</span>
-              {taskStatusCounts.overdue > 0 && <span className="text-[10px] font-bold text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded">{taskStatusCounts.overdue} trễ</span>}
-            </div>
-            <div className="mt-1">
-              <div className="w-full bg-slate-100 rounded-full h-1.5 mb-1 overflow-hidden">
-                <div className="bg-blue-600 h-1.5 rounded-full transition-all duration-500" style={{ width: `${progressPercent}%` }} />
-              </div>
-              <p className="text-[10px] text-slate-400 font-semibold truncate">{completedTasks}/{totalTasks} việc xong</p>
-            </div>
-          </div>
+      {/* DESKTOP */}
+      <div className="hidden md:block w-full bg-white">
 
-          <div onClick={() => navigate(`/projects/${project.id}/cost-plan`)} className="p-3.5 flex flex-col justify-between cursor-pointer hover:bg-slate-50 transition-colors duration-150 group">
-            <div className="flex items-center justify-between gap-1 mb-1">
-              <span className="text-xs font-semibold text-slate-600 group-hover:text-emerald-600 truncate">2. Doanh thu NT</span>
-              <span className="material-symbols-outlined text-base text-slate-400 group-hover:text-emerald-600 shrink-0">request_quote</span>
+        {/* KPI 6 Ô */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-x divide-y lg:divide-y-0 divide-slate-200 border-b border-slate-200">
+          {[
+            {
+              key: 'k1', label: '1. Tiến độ việc', value: `${progressPercent}%`, sub: `${completedTasks}/${totalTasks} việc xong${taskBuckets.overdue > 0 ? ` • ${taskBuckets.overdue} trễ` : ''}`,
+              color: '#002060', bar: progressPercent, go: () => canViewTasks && navigate(`/projects/${project.id}/tasks`),
+            },
+            {
+              key: 'k2', label: '2. Doanh thu NT', value: formatShortCurrency(revenueAccepted), sub: `HĐ: ${formatShortCurrency(contractVal)}`,
+              color: '#059669', bar: revenueAccepted > 0 && contractVal > 0 ? Math.min(100, Math.round((revenueAccepted / contractVal) * 100)) : null,
+              go: () => navigate(`/projects/${project.id}/cost-plan`),
+            },
+            {
+              key: 'k3', label: '3. Chi phí / Lãi P&L', value: formatShortCurrency(totalCost), sub: `Lãi gộp: ${formatShortCurrency(grossProfit)} (${marginPct.toFixed(1)}%)`,
+              color: grossProfit >= 0 ? '#059669' : '#DC2626', bar: null, subRed: grossProfit < 0,
+              go: () => navigate(`/projects/${project.id}/cost-plan`),
+            },
+            {
+              key: 'k4', label: '4. Kho dự án', value: String(totalStockCount), sub: `mã • ${totalStockQty.toLocaleString('vi-VN')} đv tồn`,
+              color: '#002060', bar: null, go: () => navigate(`/projects/${project.id}/inventory`),
+            },
+            {
+              key: 'k5', label: '5. Hồ sơ A-B', value: `${docPercent}%`, sub: `${completedDocs}/${totalDocs} bộ • còn ${pendingDocs} chưa duyệt`,
+              color: '#002060', bar: docPercent, go: () => navigate(`/projects/${project.id}/documents`),
+            },
+            {
+              key: 'k6', label: '6. Hiện trường & Sự cố', value: String(projLogs.length), sub: `nhật ký • ${unresolvedIssues.length} sự cố • ${assignedEngineers.length} nhân sự`,
+              color: '#002060', bar: null, subRed: unresolvedIssues.length > 0, go: () => navigate(`/projects/${project.id}/field-logs`),
+            },
+          ].map(k => (
+            <div key={k.key} onClick={k.go} className="px-3 py-2.5 cursor-pointer hover:bg-slate-50 min-w-0 bg-white">
+              <div className="text-[11px] font-semibold text-slate-500 truncate">{k.label}</div>
+              <div className="text-2xl font-bold leading-tight tabular-nums truncate" style={{ color: k.color }} title={String(k.value)}>{k.value}</div>
+              {k.bar !== null && (
+                <div className="w-full h-1 bg-slate-100 my-0.5"><div className="h-full" style={{ width: `${k.bar}%`, background: k.color }} /></div>
+              )}
+              <div className={`text-[11px] truncate tabular-nums ${k.subRed ? 'text-[#DC2626] font-semibold' : 'text-slate-500'}`} title={k.sub}>{k.sub}</div>
             </div>
-            <div className="my-1">
-              <div className="text-lg font-black text-slate-900 leading-none truncate" title={formatCurrency(revenueAccepted)}>
-                {formatShortCurrency(revenueAccepted)}
-              </div>
-            </div>
-            <div className="mt-1">
-              <div className="w-full bg-slate-100 rounded-full h-1.5 mb-1 overflow-hidden">
-                <div className="bg-emerald-500 h-1.5 rounded-full transition-all duration-500" style={{ width: `${contractVal ? Math.min(100, Math.round((revenueAccepted / contractVal) * 100)) : 100}%` }} />
-              </div>
-              <p className="text-[10px] text-slate-400 font-semibold truncate">HĐ: {formatShortCurrency(contractVal)}</p>
-            </div>
-          </div>
-
-          <div onClick={() => navigate(`/projects/${project.id}/cost-plan`)} className="p-3.5 flex flex-col justify-between cursor-pointer hover:bg-indigo-50/40 group">
-            <div className="flex items-center justify-between gap-1 mb-1">
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-tight group-hover:text-indigo-600 truncate">3. Chi phí / Lãi P&L</span>
-              <span className="w-6 h-6 rounded-md bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                <span className="material-symbols-outlined text-[15px]">trending_up</span>
-              </span>
-            </div>
-            <div className="my-1 flex items-baseline justify-between gap-1">
-              <span className="text-lg font-black text-slate-900 leading-none truncate" title={formatCurrency(totalCost)}>
-                {formatShortCurrency(totalCost)}
-              </span>
-              <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${grossProfit >= 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
-                {marginPct.toFixed(1)}%
-              </span>
-            </div>
-            <div className="mt-1">
-              <p className={`text-[10px] font-semibold truncate ${grossProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
-                Lãi gộp: {formatShortCurrency(grossProfit)}
-              </p>
-            </div>
-          </div>
-
-          <div onClick={() => navigate(`/projects/${project.id}/inventory`)} className="p-3.5 flex flex-col justify-between cursor-pointer hover:bg-amber-50/40 group">
-            <div className="flex items-center justify-between gap-1 mb-1">
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-tight group-hover:text-amber-600 truncate">4. Kho dự án</span>
-              <span className="w-6 h-6 rounded-md bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                <span className="material-symbols-outlined text-[15px]">inventory_2</span>
-              </span>
-            </div>
-            <div className="my-1 flex items-baseline gap-1.5">
-              <span className="text-2xl font-black text-slate-900 leading-none">{totalStockCount}</span>
-              <span className="text-xs text-slate-400 font-semibold">mã ({totalStockQty.toLocaleString('vi-VN')} đv)</span>
-            </div>
-            <div className="mt-1">
-              <p className="text-[10px] text-slate-400 font-semibold truncate">Tồn kho đang kiểm soát</p>
-            </div>
-          </div>
-
-          <div onClick={() => navigate(`/projects/${project.id}/documents`)} className="p-3.5 flex flex-col justify-between cursor-pointer hover:bg-rose-50/40 group">
-            <div className="flex items-center justify-between gap-1 mb-1">
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-tight group-hover:text-rose-600 truncate">5. Hồ sơ A-B</span>
-              <span className="w-6 h-6 rounded-md bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-                <span className="material-symbols-outlined text-[15px]">file_present</span>
-              </span>
-            </div>
-            <div className="my-1 flex items-baseline gap-1.5">
-              <span className="text-2xl font-black text-slate-900 leading-none">{docPercent}%</span>
-              <span className="text-xs text-slate-400 font-semibold">({completedDocs}/{totalDocs})</span>
-            </div>
-            <div className="mt-1">
-              <div className="w-full bg-slate-100 rounded-full h-1.5 mb-1 overflow-hidden">
-                <div className="bg-rose-500 h-1.5 rounded-full transition-all duration-500" style={{ width: `${docPercent}%` }} />
-              </div>
-              <p className="text-[10px] text-slate-400 font-semibold truncate">Còn {pendingDocs} hồ sơ chưa duyệt</p>
-            </div>
-          </div>
-
-          <div onClick={() => navigate(`/projects/${project.id}/field-logs`)} className="p-3.5 flex flex-col justify-between cursor-pointer hover:bg-purple-50/40 group">
-            <div className="flex items-center justify-between gap-1 mb-1">
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-tight group-hover:text-purple-600 truncate">6. Hiện trường & Sự cố</span>
-              <span className="w-6 h-6 rounded-md bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
-                <span className="material-symbols-outlined text-[15px]">campaign</span>
-              </span>
-            </div>
-            <div className="my-1 flex items-baseline gap-1.5">
-              <span className="text-2xl font-black text-slate-900 leading-none">{projLogs.length}</span>
-              <span className="text-xs text-slate-400 font-semibold">nhật ký</span>
-              {unresolvedIssues.length > 0 && <span className="text-[10px] font-bold text-rose-600 bg-rose-100 px-1.5 py-0.5 rounded">{unresolvedIssues.length} sự cố</span>}
-            </div>
-            <div className="mt-1">
-              <p className="text-[10px] text-slate-500 font-semibold truncate">{assignedEngineers.length} nhân sự thi công</p>
-            </div>
-          </div>
-
-        </div>
-      </div>
-
-      {/* CONTAINER CHÍNH */}
-      <div className="p-0 m-0 space-y-0 w-full">
-
-        {/* PROJECT INFO HEADER BAR */}
-        <div className="bg-white border-b border-slate-200 rounded-none p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 font-black flex items-center justify-center text-xs">
-              {project.code?.slice(0, 3) || 'DA'}
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-slate-900 text-sm">{project.name}</span>
-                <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full uppercase ${project.status === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-700'}`}>
-                  {project.status === 'active' ? 'Đang triển khai' : 'Hoàn thành'}
-                </span>
-              </div>
-              <p className="text-slate-500 text-[11px] mt-0.5">
-                CĐT: <strong className="text-slate-700">{project.client || '---'}</strong> • Địa điểm: <strong className="text-slate-700">{project.location || '---'}</strong> • Chỉ huy trưởng / PM: <strong className="text-slate-700">{project.managerName || 'Chưa phân công'}</strong>
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button onClick={() => navigate(`/projects/${project.id}/plan`)} className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-xs font-semibold flex items-center gap-1">
-              <span className="material-symbols-outlined text-sm">calendar_month</span> Kế hoạch
-            </button>
-            <button onClick={() => navigate(`/projects/${project.id}/diagram`)} className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-xs font-semibold flex items-center gap-1">
-              <span className="material-symbols-outlined text-sm">architecture</span> Sơ đồ
-            </button>
-          </div>
+          ))}
         </div>
 
-        {/* HỆ THỐNG BIỂU ĐỒ ĐIỀU HÀNH TOÀN DIỆN (GRID 6 BIỂU ĐỒ - 3 CỘT x 2 HÀNG) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-0 w-full px-0">
+        {/* LƯỚI 3 x 2 */}
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 divide-x divide-y divide-slate-200 border-b border-slate-200">
 
-          {/* BIỂU ĐỒ 1: CƠ CẤU & TỶ LỆ TRẠNG THÁI CÔNG VIỆC (Donut Chart) */}
-          <ChartBox 
-            title="1. Cơ cấu Trạng thái Công việc" 
-            icon="donut_large"
-            actionText="Chi tiết"
-            onAction={() => navigate(`/projects/${project.id}/tasks`)}
-            badge={<span className="text-[11px] font-bold text-slate-500">{totalTasks} việc</span>}
-          >
-            {taskDonutData.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie data={taskDonutData} cx="50%" cy="48%" innerRadius="50%" outerRadius="78%" dataKey="value" stroke="none">
-                    {taskDonutData.map((e, i) => <Cell key={i} fill={e.color} />)}
-                  </Pie>
-                  <Tooltip wrapperStyle={{ fontSize: '11px' }} />
-                  <Legend verticalAlign="bottom" height={30} iconSize={9} wrapperStyle={{ fontSize: '11px' }} />
-                </PieChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="h-full flex items-center justify-center text-xs text-slate-400">Chưa có công việc</div>
-            )}
-          </ChartBox>
-
-          {/* BIỂU ĐỒ 2: TIẾN ĐỘ THI CÔNG THEO HẠNG MỤC (Horizontal Bar Chart) */}
-          <ChartBox 
-            title="2. Tiến độ theo Phân mục chính (%)" 
-            icon="align_horizontal_left"
-            actionText="Xem việc"
-            onAction={() => navigate(`/projects/${project.id}/tasks`)}
-            badge={<span className="text-[11px] font-bold text-blue-600">{progressPercent}% tổng thể</span>}
-          >
-            {sectionProgressData.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={sectionProgressData} layout="vertical" margin={{ top: 5, right: 35, left: 10, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f1f5f9" />
-                  <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 10, fill: '#64748b' }} unit="%" />
-                  <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 10, fill: '#475569' }} axisLine={false} tickLine={false} />
-                  <Tooltip formatter={(val: number) => [`${val}%`, 'Tiến độ']} wrapperStyle={{ fontSize: '11px' }} />
-                  <Bar dataKey="progress" fill="#2563eb" radius={[0, 4, 4, 0]} maxBarSize={16} />
-                </BarChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="h-full flex items-center justify-center text-xs text-slate-400">Chưa có dữ liệu phân mục</div>
-            )}
-          </ChartBox>
-
-          {/* BIỂU ĐỒ 3: SO SÁNH GIÁ TRỊ TÀI CHÍNH (Grouped Column Chart) */}
-          <ChartBox 
-            title="3. So sánh Doanh thu - Chi phí - Lãi gộp" 
-            icon="bar_chart"
-            actionText="Bảng P&L"
-            onAction={() => navigate(`/projects/${project.id}/cost-plan`)}
-            badge={<span className={`text-[11px] font-bold ${grossProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>{marginPct.toFixed(1)}% lãi</span>}
-          >
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={financialComparisonData} margin={{ top: 15, right: 15, left: 10, bottom: 15 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="category" tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 10, fill: '#64748b' }} tickFormatter={formatShortCurrency} axisLine={false} tickLine={false} />
-                <Tooltip formatter={(val: number) => formatCurrency(val)} wrapperStyle={{ fontSize: '11px' }} />
-                <Legend verticalAlign="bottom" height={28} iconSize={9} wrapperStyle={{ fontSize: '11px' }} />
-                <Bar dataKey="Hợp đồng gốc" fill="#94a3b8" radius={[4, 4, 0, 0]} maxBarSize={38} />
-                <Bar dataKey="Đã nghiệm thu" fill="#0284c7" radius={[4, 4, 0, 0]} maxBarSize={38} />
-                <Bar dataKey="Chi phí thực tế" fill="#f43f5e" radius={[4, 4, 0, 0]} maxBarSize={38} />
-                <Bar dataKey="Lợi nhuận gộp" fill="#10b981" radius={[4, 4, 0, 0]} maxBarSize={38} />
-              </BarChart>
-            </ResponsiveContainer>
-          </ChartBox>
-
-          {/* BIỂU ĐỒ 4: XU HƯỚNG DÒNG CHI THEO THỜI GIAN (Area Chart / Trend) */}
-          <ChartBox 
-            title="4. Xu hướng Chi phí 6 Tháng gần nhất" 
-            icon="show_chart"
-            actionText="Chi phí"
-            onAction={() => navigate(`/projects/${project.id}/cost-plan?tab=EXPENSE`)}
-            badge={<span className="text-[11px] font-bold text-slate-500">{formatShortCurrency(totalCost)}</span>}
-          >
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={monthlyExpenseTrendData} margin={{ top: 10, right: 20, left: 10, bottom: 5 }}>
-                <defs>
-                  <linearGradient id="costGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#0ea5e9" stopOpacity={0.4}/>
-                    <stop offset="95%" stopColor="#0ea5e9" stopOpacity={0.0}/>
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="month" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 10, fill: '#64748b' }} tickFormatter={formatShortCurrency} axisLine={false} tickLine={false} />
-                <Tooltip formatter={(val: number) => formatCurrency(val)} wrapperStyle={{ fontSize: '11px' }} />
-                <Area type="monotone" dataKey="Chi phí thực chi" stroke="#0284c7" strokeWidth={2} fillOpacity={1} fill="url(#costGradient)" />
-              </AreaChart>
-            </ResponsiveContainer>
-          </ChartBox>
-
-          {/* BIỂU ĐỒ 5: HỒ SƠ PHÁP LÝ & DUYỆT NGHIỆM THU (Stacked Column Chart) */}
-          <ChartBox 
-            title="5. Phân bổ Hồ sơ A-B (Đã duyệt vs Đang xử lý)" 
-            icon="file_present"
-            actionText="Quản lý"
-            onAction={() => navigate(`/projects/${project.id}/documents`)}
-            badge={<span className="text-[11px] font-bold text-rose-600">{completedDocs}/{totalDocs} bộ</span>}
-          >
-            {documentTypeData.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={documentTypeData} margin={{ top: 10, right: 15, left: 0, bottom: 15 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                  <XAxis dataKey="type" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 10, fill: '#64748b' }} allowDecimals={false} axisLine={false} tickLine={false} />
-                  <Tooltip wrapperStyle={{ fontSize: '11px' }} />
-                  <Legend verticalAlign="bottom" height={28} iconSize={9} wrapperStyle={{ fontSize: '11px' }} />
-                  <Bar dataKey="Đã duyệt / Ký" stackId="a" fill="#10b981" radius={[0, 0, 0, 0]} maxBarSize={40} />
-                  <Bar dataKey="Đang xử lý" stackId="a" fill="#f59e0b" radius={[4, 4, 0, 0]} maxBarSize={40} />
-                </BarChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="h-full flex items-center justify-center text-xs text-slate-400">Chưa có hồ sơ dự án</div>
-            )}
-          </ChartBox>
-
-          {/* BIỂU ĐỒ 6: KPI & KHỐI LƯỢNG CÔNG VIỆC NHÂN SỰ (Grouped Bar Chart) */}
-          <ChartBox 
-            title="6. Tải công việc theo Kỹ sư / Cán bộ" 
-            icon="groups"
-            actionText="Phân công"
-            onAction={() => navigate(`/task-assignment?tab=project_tasks&project=${encodeURIComponent(project.code)}`)}
-            badge={<span className="text-[11px] font-bold text-slate-500">{assignedEngineers.length} nhân sự</span>}
-          >
-            {staffKpiData.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={staffKpiData} margin={{ top: 10, right: 15, left: 0, bottom: 15 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                  <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 10, fill: '#64748b' }} allowDecimals={false} axisLine={false} tickLine={false} />
-                  <Tooltip wrapperStyle={{ fontSize: '11px' }} />
-                  <Legend verticalAlign="bottom" height={28} iconSize={9} wrapperStyle={{ fontSize: '11px' }} />
-                  <Bar dataKey="Hoàn thành" fill="#10b981" radius={[4, 4, 0, 0]} maxBarSize={25} />
-                  <Bar dataKey="Đang làm" fill="#3b82f6" radius={[4, 4, 0, 0]} maxBarSize={25} />
-                </BarChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="h-full flex items-center justify-center text-xs text-slate-400">Chưa có phân công việc</div>
-            )}
-          </ChartBox>
-
-          {/* BIỂU ĐỒ 7: THỐNG KÊ ĐẶT HÀNG & CUNG ỨNG VẬT TƯ (Tỉ lệ đã mua vs còn lại) */}
-          <ChartBox 
-            title="7. Thống kê Đặt hàng & Mua sắm" 
-            icon="shopping_cart_checkout"
-            actionText="Xem chi tiết"
-            onAction={() => navigate(`/projects/${project.id}/cost-plan`)}
-            badge={
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setProcurementViewMode(prev => prev === 'volume' ? 'items' : 'volume')}
-                  className="px-2 py-0.5 text-[10px] font-semibold rounded bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 transition-colors cursor-pointer"
-                  title="Nhấn để chuyển đổi giữa thống kê theo Số lượng đặt và Phân loại trạng thái"
-                >
-                  {procurementViewMode === 'volume' ? '📊 Khối lượng' : '📋 Chủng loại'}
-                </button>
-                <span className="text-[11px] font-bold text-primary">
-                  {procurementViewMode === 'volume' ? `${orderStatusSummary.volumePercent}% tiến độ mua` : `${orderStatusSummary.itemsPercent}% đã xử lý`}
-                </span>
+          {/* 1. Cơ cấu trạng thái */}
+          <ChartBox view={views.status} altRows={altStatus} title="1. Cơ cấu trạng thái công việc" total={`${totalTasks} việc`} actionText="Chi tiết" onAction={() => navigate(`/projects/${project.id}/tasks`)}>
+            <div className="p-3 text-xs tabular-nums">
+              <div className="flex items-baseline justify-between">
+                <span className="text-2xl font-bold text-[#002060]">{totalTasks}</span>
+                <span className="text-[11px] text-slate-500">{progressPercent}% hoàn thành</span>
               </div>
-            }
-          >
-            <div className="flex flex-col h-full">
-              {/* Thẻ tóm tắt Số lượng mua / Còn lại */}
-              <div className="grid grid-cols-3 gap-1.5 px-3 pt-2 pb-1 bg-slate-50 border-b border-slate-100 text-center shrink-0">
-                <div className="bg-white p-1 rounded border border-slate-200">
-                  <div className="text-[10px] text-slate-500 font-medium">Tổng nhu cầu</div>
-                  <div className="text-xs font-bold text-slate-800">
-                    {procurementViewMode === 'volume'
-                      ? orderStatusSummary.totalContractVolume.toLocaleString('vi-VN')
-                      : `${orderStatusSummary.totalItems} vật tư`}
-                  </div>
-                </div>
-                <div className="bg-blue-50/70 p-1 rounded border border-blue-200">
-                  <div className="text-[10px] text-blue-700 font-medium">Đã mua / Đặt</div>
-                  <div className="text-xs font-bold text-blue-700">
-                    {procurementViewMode === 'volume'
-                      ? orderStatusSummary.totalOrderedVolume.toLocaleString('vi-VN')
-                      : `${orderStatusSummary.itemsOrdered} mục`}
-                  </div>
-                </div>
-                <div className="bg-amber-50/70 p-1 rounded border border-amber-200">
-                  <div className="text-[10px] text-amber-700 font-medium">Còn lại chưa mua</div>
-                  <div className="text-xs font-bold text-amber-700">
-                    {procurementViewMode === 'volume'
-                      ? orderStatusSummary.totalRemainingVolume.toLocaleString('vi-VN')
-                      : `${orderStatusSummary.itemsRemaining} mục`}
-                  </div>
-                </div>
+              <div className="w-full h-3 bg-slate-100 flex my-2">
+                {statusRows.map(r => (
+                  <div key={r.label} className="h-full" style={{ width: `${totalTasks > 0 ? (r.count / totalTasks) * 100 : 0}%`, background: r.color }} />
+                ))}
               </div>
+              <table className="w-full text-[11px]">
+                <thead>
+                  <tr className="text-slate-500 border-b border-slate-200">
+                    <th className="text-left font-semibold py-1">Trạng thái</th>
+                    <th className="text-right font-semibold py-1">Số việc</th>
+                    <th className="text-right font-semibold py-1 w-12">%</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200">
+                  {statusRows.map(r => (
+                    <tr key={r.label} onClick={() => navigate(`/projects/${project.id}/tasks?status=${r.filter}`)} className="hover:bg-slate-50 cursor-pointer">
+                      <td className="py-1.5 text-slate-700 font-medium">
+                        <span className="inline-block w-2 h-2 mr-1.5 align-middle" style={{ background: r.color }} />{r.label}
+                      </td>
+                      <td className="py-1.5 text-right font-semibold text-slate-800">{r.count}</td>
+                      <td className="py-1.5 text-right text-slate-500">{totalTasks > 0 ? Math.round((r.count / totalTasks) * 100) : 0}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </ChartBox>
 
-              {/* Biểu đồ Donut / Pie */}
-              <div className="flex-1 min-h-0 relative">
-                {(procurementViewMode === 'volume' ? orderStatusSummary.donutDataVolume : orderStatusSummary.donutDataItems).length > 0 ? (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie 
-                        data={procurementViewMode === 'volume' ? orderStatusSummary.donutDataVolume : orderStatusSummary.donutDataItems} 
-                        cx="50%" 
-                        cy="46%" 
-                        innerRadius="46%" 
-                        outerRadius="72%" 
-                        dataKey="value" 
-                        stroke="none"
-                      >
-                        {(procurementViewMode === 'volume' ? orderStatusSummary.donutDataVolume : orderStatusSummary.donutDataItems).map((e, i) => (
-                          <Cell key={i} fill={e.color} />
-                        ))}
-                      </Pie>
-                      <Tooltip 
-                        formatter={(val: any) => [
-                          typeof val === 'number' ? val.toLocaleString('vi-VN') : val, 
-                          procurementViewMode === 'volume' ? 'Khối lượng' : 'Số đầu mục'
-                        ]}
-                        wrapperStyle={{ fontSize: '11px' }} 
-                      />
-                      <Legend verticalAlign="bottom" height={26} iconSize={8} wrapperStyle={{ fontSize: '11px' }} />
-                    </PieChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <div className="h-full flex items-center justify-center text-xs text-slate-400">Chưa có dữ liệu đặt hàng</div>
+          {/* 2. Tiến độ theo phân mục */}
+          <ChartBox view={views.sections} altRows={altSections} title="2. Tiến độ theo phân mục chính" total={`${progressPercent}% tổng thể`} actionText="Xem việc" onAction={() => navigate(`/projects/${project.id}/tasks`)}>
+            <table className="w-full text-xs tabular-nums">
+              <thead>
+                <tr className="text-[11px] text-slate-500 border-b border-slate-200">
+                  <th className="text-left font-semibold px-3 py-1">Phân mục</th>
+                  <th className="w-24 px-1 py-1" />
+                  <th className="text-right font-semibold px-3 py-1 w-12">%</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200">
+                {sectionProgressData.length === 0 && (
+                  <tr>
+                    <td className="px-3 py-1.5 text-slate-400">—</td>
+                    <td className="px-1"><div className="h-1.5 bg-slate-100" /></td>
+                    <td className="px-3 text-right font-semibold text-slate-500">0%</td>
+                  </tr>
                 )}
-              </div>
-            </div>
-          </ChartBox>
-
-        </div>
-
-        {/* BẢNG TỔNG HỢP CÔNG VIỆC TRỌNG TÂM & NHẬT KÝ HIỆN TRƯỜNG DƯỚI CÙNG */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          
-          {/* Card: Công việc có hạn chót gần nhất */}
-          <div className="bg-white border border-slate-200 rounded-lg p-3.5 shadow-2xs flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold text-slate-800 uppercase tracking-tight flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-sm text-rose-600">alarm</span>
-                  Công việc trọng tâm & Hạn xử lý
-                </span>
-                <button onClick={() => navigate(`/projects/${project.id}/tasks`)} className="text-xs font-semibold text-primary hover:underline">
-                  Xem tất cả việc ({totalTasks})
-                </button>
-              </div>
-
-              <div className="space-y-1.5">
-                {projTasks.filter(t => !isTaskCompleted(t)).slice(0, 4).map(t => {
-                  const isOver = t.dueDate && new Date(t.dueDate).getTime() < new Date().getTime();
+                {sectionProgressData.map((sec, idx) => {
+                  const c = sec.progress < 30 ? '#DC2626' : sec.progress <= 80 ? '#D97706' : '#059669';
                   return (
-                    <div key={t.id} onClick={() => navigate(`/projects/${project.id}/tasks`)} className="p-2 bg-slate-50 hover:bg-slate-100 rounded border border-slate-100 flex items-center justify-between text-xs cursor-pointer">
-                      <div className="min-w-0 flex-1 pr-2">
-                        <div className="font-semibold text-slate-800 truncate">{t.name}</div>
-                        <div className="text-[10px] text-slate-400 mt-0.5">
-                          Phụ trách: <strong className="text-slate-600">{cleanStaffName(t.assignedEngineerName) || 'Chưa giao'}</strong> • Hạn: <strong className={isOver ? 'text-rose-600' : 'text-slate-600'}>{t.dueDate ? new Date(t.dueDate).toLocaleDateString('vi-VN') : 'Không'}</strong>
-                        </div>
-                      </div>
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded shrink-0 ${isOver ? 'bg-rose-100 text-rose-700' : 'bg-blue-100 text-blue-700'}`}>
-                        {Math.round(getTaskEffectiveProgress(t) * 100)}%
-                      </span>
-                    </div>
+                    <tr key={idx} className="hover:bg-slate-50">
+                      <td className="px-3 py-1.5 text-slate-700 font-medium leading-snug line-clamp-2 break-words" title={sec.fullName}>{sec.fullName}</td>
+                      <td className="px-1 w-24">
+                        <div className="w-full h-1.5 bg-slate-100"><div className="h-full" style={{ width: `${Math.min(100, Math.max(0, sec.progress))}%`, background: c }} /></div>
+                      </td>
+                      <td className="px-3 text-right font-semibold" style={{ color: c }}>{sec.progress}%</td>
+                    </tr>
                   );
                 })}
+              </tbody>
+            </table>
+          </ChartBox>
+
+          {/* 3. Doanh thu - Chi phí - Lãi gộp */}
+          <ChartBox view={views.finance} altRows={altFinance} title="3. So sánh doanh thu - chi phí - lãi gộp" total={`${marginPct.toFixed(1)}% lãi`} actionText="Bảng P&L" onAction={() => navigate(`/projects/${project.id}/cost-plan`)}>
+            <table className="w-full text-xs tabular-nums">
+              <thead>
+                <tr className="text-[11px] text-slate-500 border-b border-slate-200">
+                  <th className="text-left font-semibold px-3 py-1">Chỉ tiêu</th>
+                  <th className="text-right font-semibold px-2 py-1">Giá trị</th>
+                  <th className="w-20 px-1" />
+                  <th className="text-right font-semibold px-3 py-1 w-12">%HĐ</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200">
+                {financeRows.map(r => {
+                  const pct = contractVal > 0 ? Math.round((r.val / contractVal) * 100) : 0;
+                  const neg = r.val < 0;
+                  return (
+                    <tr key={r.label} className="hover:bg-slate-50">
+                      <td className="px-3 py-2 font-medium text-slate-700">{r.label}</td>
+                      <td className={`px-2 py-2 text-right font-semibold whitespace-nowrap ${neg ? 'text-[#DC2626]' : 'text-slate-800'}`} title={formatCurrency(r.val)}>{formatShortCurrency(r.val)}</td>
+                      <td className="px-1"><div className="w-full h-1.5 bg-slate-100"><div className="h-full" style={{ width: `${Math.min(100, Math.max(0, Math.abs(pct)))}%`, background: neg ? '#DC2626' : r.color }} /></div></td>
+                      <td className={`px-3 text-right ${neg ? 'text-[#DC2626] font-semibold' : 'text-slate-500'}`}>{pct}%</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </ChartBox>
+
+          {/* 4. Xu hướng chi phí */}
+          <ChartBox view={views.trend} altRows={altTrend} title="4. Xu hướng chi phí 6 tháng" total={formatShortCurrency(trendTotal)} actionText="Chi phí" onAction={() => navigate(`/projects/${project.id}/cost-plan?tab=EXPENSE`)}>
+            <div className="flex flex-col h-full">
+              <div className="flex-1 min-h-[190px] px-2 pt-3">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={monthlyExpenseTrendData} margin={{ top: 16, right: 8, left: 0, bottom: 0 }}>
+                    <CartesianGrid vertical={false} stroke="#F1F5F9" />
+                    <XAxis dataKey="month" tick={{ fontSize: 10, fill: '#64748B' }} axisLine={{ stroke: '#E2E8F0' }} tickLine={false} interval={0} />
+                    <YAxis tick={{ fontSize: 10, fill: '#64748B' }} tickFormatter={formatShortCurrency} axisLine={false} tickLine={false} width={56} domain={[0, (max: number) => (max > 0 ? max : 1)]} />
+                    <Tooltip formatter={(val: number) => formatCurrency(val)} wrapperStyle={{ fontSize: '11px' }} />
+                    <Bar dataKey="Chi phí thực chi" fill="#002060" maxBarSize={28} isAnimationActive={false}>
+                      <LabelList dataKey="Chi phí thực chi" position="top" fontSize={10} fill="#334155" formatter={(v: number) => (v ? formatShortCurrency(v) : '')} />
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="grid grid-cols-2 divide-x divide-slate-200 border-t border-slate-200 text-[11px] tabular-nums">
+                <div className="px-3 py-1.5 text-slate-500">Tổng 6 tháng: <b className="text-slate-800">{formatShortCurrency(trendTotal)}</b></div>
+                <div className="px-3 py-1.5 text-slate-500 text-right">TB/tháng: <b className="text-slate-800">{formatShortCurrency(Math.round(trendTotal / 6))}</b></div>
               </div>
             </div>
-          </div>
+          </ChartBox>
 
-          {/* Card: Nhật ký công trường & sự cố */}
-          <div className="bg-white border border-slate-200 rounded-lg p-3.5 shadow-2xs flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold text-slate-800 uppercase tracking-tight flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-sm text-purple-600">history_edu</span>
-                  Nhật ký & Sự cố hiện trường mới nhất
-                </span>
-                <button onClick={() => navigate(`/projects/${project.id}/field-logs`)} className="text-xs font-semibold text-primary hover:underline">
-                  Nhật ký ({projLogs.length})
-                </button>
+          {/* 5. Hồ sơ A-B */}
+          <ChartBox view={views.docs} altRows={altDocs} title="5. Hồ sơ A-B" total={`${completedDocs}/${totalDocs} bộ`} actionText="Quản lý" onAction={() => navigate(`/projects/${project.id}/documents`)}>
+            <div className="text-xs tabular-nums">
+              <div className="px-3 pt-2">
+                <div className="flex items-center justify-between text-[11px] mb-1">
+                  <span className="text-slate-600">Đã duyệt: <b className="text-[#059669]">{completedDocs}</b></span>
+                  <span className="text-slate-600">Đang xử lý: <b className="text-[#D97706]">{pendingDocs}</b></span>
+                </div>
+                <div className="w-full h-3 bg-slate-100 flex">
+                  <div className="h-full bg-[#059669]" style={{ width: `${totalDocs > 0 ? (completedDocs / totalDocs) * 100 : 0}%` }} />
+                  <div className="h-full bg-[#D97706]" style={{ width: `${totalDocs > 0 ? (pendingDocs / totalDocs) * 100 : 0}%` }} />
+                </div>
               </div>
+              <table className="w-full text-[11px] mt-2">
+                <thead>
+                  <tr className="text-slate-500 border-y border-slate-200">
+                    <th className="text-left font-semibold px-3 py-1">Tên</th>
+                    <th className="text-left font-semibold px-1 py-1">Loại</th>
+                    <th className="text-left font-semibold px-1 py-1">Trạng thái</th>
+                    <th className="text-right font-semibold px-3 py-1">Ngày</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200">
+                  {recentPendingDocs.length === 0 && (
+                    <tr><td className="px-3 py-1.5 text-slate-400" colSpan={4}>0 hồ sơ chưa duyệt</td></tr>
+                  )}
+                  {recentPendingDocs.map(d => (
+                    <tr key={d.id} onClick={() => navigate(`/projects/${project.id}/documents`)} className="hover:bg-slate-50 cursor-pointer">
+                      <td className="px-3 py-1.5 text-slate-700 font-medium break-words line-clamp-2" title={d.contractName}>{d.contractName || d.contractNo || '---'}</td>
+                      <td className="px-1 text-slate-600 whitespace-nowrap">{d.docType || d.side || '---'}</td>
+                      <td className="px-1 text-[#D97706] font-semibold">{d.docStatus || 'Chờ xử lý'}</td>
+                      <td className="px-3 text-right text-slate-500 whitespace-nowrap">{d.sendDate ? new Date(d.sendDate).toLocaleDateString('vi-VN') : '---'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </ChartBox>
 
-              <div className="space-y-1.5">
-                {projLogs.slice(0, 3).map(l => (
-                  <div key={l.id} onClick={() => navigate(`/projects/${project.id}/field-logs`)} className="p-2 bg-slate-50 hover:bg-slate-100 rounded border border-slate-100 text-xs cursor-pointer">
-                    <div className="flex justify-between items-center text-[10px] text-slate-400 mb-0.5">
-                      <span>{l.createdByName || 'Kỹ sư công trường'}</span>
-                      <span>{new Date(l.timestamp).toLocaleDateString('vi-VN')}</span>
-                    </div>
-                    <p className="text-slate-700 font-medium truncate">{l.note || 'Không có mô tả'}</p>
-                  </div>
-                ))}
-                {projLogs.length === 0 && (
-                  <div className="text-center py-4 text-xs text-slate-400">Chưa có nhật ký công trường</div>
+          {/* 6. Tải công việc theo kỹ sư */}
+          <ChartBox view={views.staff} altRows={altStaff} title="6. Tải công việc theo kỹ sư" total={`${staffLoadRows.length} nhân sự`} actionText="Phân công" onAction={() => navigate(`/task-assignment?tab=project_tasks&project=${encodeURIComponent(project.code)}`)}>
+            <table className="w-full text-xs tabular-nums">
+              <thead>
+                <tr className="text-[11px] text-slate-500 border-b border-slate-200">
+                  <th className="text-left font-semibold px-3 py-1">Họ tên</th>
+                  <th className="text-right font-semibold px-1 py-1">Đang làm</th>
+                  <th className="text-right font-semibold px-1 py-1">Quá hạn</th>
+                  <th className="text-right font-semibold px-1 py-1">Hoàn thành</th>
+                  <th className="text-right font-semibold px-3 py-1">Tổng</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200">
+                {staffLoadRows.length === 0 && (
+                  <tr>
+                    <td className="px-3 py-1.5 text-slate-400">—</td>
+                    <td className="px-1 text-right">0</td><td className="px-1 text-right">0</td><td className="px-1 text-right">0</td><td className="px-3 text-right">0</td>
+                  </tr>
                 )}
+                {staffLoadRows.map(s => (
+                  <tr key={s.name} className="hover:bg-slate-50">
+                    <td className="px-3 py-1.5 text-slate-800 font-medium break-words">
+                      {s.name}
+                      {s.total === 0 && <span className="ml-1.5 text-[10px] font-semibold text-slate-500 border border-slate-300 px-1 rounded-sm">Rảnh</span>}
+                    </td>
+                    <td className="px-1 text-right text-[#002060]">{s.inProgress}</td>
+                    <td className={`px-1 text-right ${s.overdue > 0 ? 'text-[#DC2626] font-semibold' : 'text-slate-500'}`}>{s.overdue}</td>
+                    <td className="px-1 text-right text-[#059669]">{s.done}</td>
+                    <td className="px-3 text-right font-semibold text-slate-800">{s.total}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </ChartBox>
+
+          {/* 7. Đặt hàng & mua sắm */}
+          <ChartBox view={views.procurement} altRows={altProc} title="7. Đặt hàng & mua sắm" total={`${procOrdered}/${procurement.total} đầu mục`} actionText="Chi tiết" onAction={() => navigate(`/projects/${project.id}/cost-plan`)}>
+            <div className="text-xs tabular-nums">
+              <div className="px-3 pt-2">
+                <div className="flex items-center justify-between text-[11px] mb-1">
+                  <span className="text-slate-600">Đã xử lý: <b className="text-[#059669]">{procOrdered}</b></span>
+                  <span className="text-slate-600">Chưa đặt: <b className="text-[#DC2626]">{procurement.total - procOrdered}</b></span>
+                </div>
+                <div className="w-full h-3 bg-slate-100 flex">
+                  {procurement.rows.map(r => (
+                    <div key={r.label} className="h-full" style={{ width: `${procurement.total > 0 ? (r.count / procurement.total) * 100 : 0}%`, background: r.color }} />
+                  ))}
+                </div>
               </div>
+              <table className="w-full text-[11px] mt-2">
+                <thead>
+                  <tr className="text-slate-500 border-y border-slate-200">
+                    <th className="text-left font-semibold px-3 py-1">Trạng thái</th>
+                    <th className="text-right font-semibold px-1 py-1">Đầu mục</th>
+                    <th className="text-right font-semibold px-1 py-1">Khối lượng</th>
+                    <th className="text-right font-semibold px-3 py-1 w-12">%</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200">
+                  {procurement.rows.map(r => (
+                    <tr key={r.label} className="hover:bg-slate-50">
+                      <td className="px-3 py-1.5 text-slate-700 font-medium"><span className="inline-block w-2 h-2 mr-1.5 align-middle" style={{ background: r.color }} />{r.label}</td>
+                      <td className="px-1 text-right font-semibold text-slate-800">{r.count}</td>
+                      <td className="px-1 text-right text-slate-600">{Math.round(r.vol * 10) / 10}</td>
+                      <td className="px-3 text-right text-slate-500">{procurement.total > 0 ? Math.round((r.count / procurement.total) * 100) : 0}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </ChartBox>
+
+          {/* 8. Kho vật tư */}
+          <ChartBox view={views.inventory} altRows={altInv} title="8. Kho vật tư" total={`${totalStockCount} mã`} actionText="Mở kho" onAction={() => navigate(`/projects/${project.id}/inventory`)}>
+            <div className="text-xs tabular-nums">
+              <div className="grid grid-cols-3 divide-x divide-slate-200 border-b border-slate-200">
+                <div className="px-3 py-2"><div className="text-[11px] text-slate-500">Mã vật tư</div><div className="text-lg font-bold text-[#002060]">{totalStockCount}</div></div>
+                <div className="px-3 py-2"><div className="text-[11px] text-slate-500">Tổng tồn</div><div className="text-lg font-bold text-[#002060]">{totalStockQty.toLocaleString('vi-VN')}</div></div>
+                <div className="px-3 py-2"><div className="text-[11px] text-slate-500">Hết hàng</div><div className={`text-lg font-bold ${outOfStock > 0 ? 'text-[#DC2626]' : 'text-slate-800'}`}>{outOfStock}</div></div>
+              </div>
+              <table className="w-full text-[11px]">
+                <thead>
+                  <tr className="text-slate-500 border-b border-slate-200">
+                    <th className="text-left font-semibold px-3 py-1">Nhóm vật tư</th>
+                    <th className="text-right font-semibold px-1 py-1">Số mã</th>
+                    <th className="text-right font-semibold px-3 py-1">Tồn kho</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200">
+                  {inventoryRows.length === 0 && (
+                    <tr><td className="px-3 py-1.5 text-slate-400">—</td><td className="px-1 text-right">0</td><td className="px-3 text-right">0</td></tr>
+                  )}
+                  {inventoryRows.slice(0, 6).map(r => (
+                    <tr key={r.name} onClick={() => navigate(`/projects/${project.id}/inventory`)} className="hover:bg-slate-50 cursor-pointer">
+                      <td className="px-3 py-1.5 text-slate-700 font-medium break-words">{r.name}</td>
+                      <td className="px-1 text-right text-slate-600">{r.codes}</td>
+                      <td className="px-3 text-right font-semibold text-slate-800">{Math.round(r.stock * 10) / 10}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </ChartBox>
+
+          {/* 9. Sự cố hiện trường */}
+          <ChartBox view={views.issues} altRows={altIssues} title="9. Sự cố hiện trường" total={`${unresolvedIssues.length}/${projIssues.length} chưa xử lý`} actionText="Hiện trường" onAction={() => navigate(`/projects/${project.id}/field-logs`)}>
+            <div className="text-xs tabular-nums">
+              <div className="px-3 pt-2">
+                <div className="w-full h-3 bg-slate-100 flex">
+                  {issueStatusRows.map(r => (
+                    <div key={r.label} className="h-full" style={{ width: `${projIssues.length > 0 ? (r.count / projIssues.length) * 100 : 0}%`, background: r.color }} />
+                  ))}
+                </div>
+                <div className="flex items-center justify-between text-[11px] mt-1 text-slate-600">
+                  {issueStatusRows.map(r => (
+                    <span key={r.label}><span className="inline-block w-2 h-2 mr-1 align-middle" style={{ background: r.color }} />{r.label}: <b>{r.count}</b></span>
+                  ))}
+                </div>
+              </div>
+              <table className="w-full text-[11px] mt-2">
+                <thead>
+                  <tr className="text-slate-500 border-y border-slate-200">
+                    <th className="text-left font-semibold px-3 py-1">Sự cố</th>
+                    <th className="text-left font-semibold px-1 py-1">Mức</th>
+                    <th className="text-left font-semibold px-1 py-1">Trạng thái</th>
+                    <th className="text-right font-semibold px-3 py-1">Ngày</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200">
+                  {recentOpenIssues.length === 0 && (
+                    <tr><td className="px-3 py-1.5 text-slate-400" colSpan={4}>0 sự cố chưa xử lý</td></tr>
+                  )}
+                  {recentOpenIssues.map(i => (
+                    <tr key={i.id} onClick={() => navigate(`/projects/${project.id}/field-logs`)} className="hover:bg-slate-50 cursor-pointer">
+                      <td className="px-3 py-1.5 text-slate-700 font-medium break-words">{i.title || i.incidentCode}</td>
+                      <td className={`px-1 whitespace-nowrap font-semibold ${i.priority === 'CRITICAL' ? 'text-[#DC2626]' : i.priority === 'WARNING' ? 'text-[#D97706]' : 'text-slate-600'}`}>{priorityLabel[i.priority] || i.priority}</td>
+                      <td className="px-1 text-slate-600 whitespace-nowrap">{i.status === 'OPEN' ? 'Mới' : 'Đang xử lý'}</td>
+                      <td className="px-3 text-right text-slate-500 whitespace-nowrap">{i.reportedTime ? new Date(i.reportedTime).toLocaleDateString('vi-VN') : '---'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </ChartBox>
+
+        </div>
+
+        {/* CÔNG VIỆC TRỄ HẠN & NHẬT KÝ */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 divide-x divide-slate-200">
+          <ChartBox compact view={views.overdue} altRows={altOverdue} title="10. Công việc trễ hạn nhiều nhất" total={`${taskBuckets.overdue} việc trễ`} actionText="Xem tất cả" onAction={() => navigate(`/projects/${project.id}/tasks?status=overdue`)}>
+            <table className="w-full text-[11px] tabular-nums">
+              <thead>
+                <tr className="text-slate-500 border-b border-slate-200">
+                  <th className="text-left font-semibold px-3 py-1">Công việc</th>
+                  <th className="text-left font-semibold px-1 py-1">Phụ trách</th>
+                  <th className="text-right font-semibold px-1 py-1">Hạn</th>
+                  <th className="text-right font-semibold px-3 py-1">Trễ</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200">
+                {overdueTasksTop.length === 0 && (
+                  <tr><td className="px-3 py-1.5 text-slate-400">0 việc trễ hạn</td><td /><td /><td className="px-3 text-right text-slate-500">0</td></tr>
+                )}
+                {overdueTasksTop.map(({ t, days }) => (
+                  <tr key={t.id} onClick={() => navigate(`/projects/${project.id}/tasks?status=overdue`)} className="hover:bg-slate-50 cursor-pointer">
+                    <td className="px-3 py-1.5 text-slate-800 font-medium break-words">{t.name}</td>
+                    <td className="px-1 text-slate-600 break-words">{cleanStaffName(t.assignedEngineerName) || 'Chưa giao'}</td>
+                    <td className="px-1 text-right text-slate-600 whitespace-nowrap">{new Date(t.dueDate as string).toLocaleDateString('vi-VN')}</td>
+                    <td className="px-3 text-right font-semibold text-[#DC2626] whitespace-nowrap">{days} ngày</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </ChartBox>
+
+          <div className="bg-white">
+            <div className="bg-slate-50 border-b border-slate-200 px-3 py-2 flex items-center justify-between">
+              <span className="text-xs font-bold uppercase text-slate-700">Nhật ký & sự cố hiện trường mới nhất</span>
+              <button onClick={() => navigate(`/projects/${project.id}/field-logs`)} className="text-xs font-semibold text-[#002060] hover:underline">Nhật ký ({projLogs.length})</button>
+            </div>
+            <div className="divide-y divide-slate-200">
+              {projLogs.slice(0, 3).map(l => (
+                <div key={l.id} onClick={() => navigate(`/projects/${project.id}/field-logs`)} className="px-3 py-1.5 hover:bg-slate-50 text-xs cursor-pointer">
+                  <div className="flex justify-between text-[11px] text-slate-500">
+                    <span>{l.createdByName || 'Kỹ sư công trường'}</span>
+                    <span className="tabular-nums">{new Date(l.timestamp).toLocaleDateString('vi-VN')}</span>
+                  </div>
+                  <p className="text-slate-700 font-medium break-words">{l.note || 'Không có mô tả'}</p>
+                </div>
+              ))}
+              {projLogs.length === 0 && (
+                <div className="px-3 py-1.5 text-xs text-slate-500 tabular-nums">0 nhật ký công trường</div>
+              )}
             </div>
           </div>
-
         </div>
 
       </div>

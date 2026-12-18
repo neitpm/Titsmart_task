@@ -12,24 +12,26 @@ BEGIN
     SELECT
       fr.id,
       fr.project_code,
-      COALESCE(fr.confirmed_at::date, fr.updated_at::date, CURRENT_DATE) AS tx_date,
+      COALESCE(fr.updated_at::date, fr.created_at::date, CURRENT_DATE) AS tx_date,
       COALESCE(fr.purpose, 'Cấp quỹ hoàn tất: ' || fr.code) AS purpose_text,
-      COALESCE(fr.actual_received_amount, fr.transfer_amount, fr.amount, 0) AS final_amount,
+      COALESCE(fr.transfer_amount, fr.amount, 0) AS final_amount,
       COALESCE(fr.creator_name, 'Nhân sự') AS receiver_name,
-      fr.code,
-      fr.unc_url
+      fr.code
     FROM public.fund_requests fr
     WHERE fr.status = 'COMPLETED'
-      AND COALESCE(fr.actual_received_amount, fr.transfer_amount, fr.amount, 0) > 0
+      AND COALESCE(fr.transfer_amount, fr.amount, 0) > 0
+      AND EXISTS (
+        SELECT 1 FROM public.projects p WHERE p.code = fr.project_code
+      )
       AND NOT EXISTS (
-        SELECT 1 FROM public.expenses e WHERE e.fund_request_id = fr.id
+        SELECT 1 FROM public.expenses e WHERE e.fund_request_id = fr.id::text
       )
   ),
   ins AS (
     INSERT INTO public.expenses (
       project_code, date, content, description, category,
       unit, quantity, amount, total_amount, income_amount,
-      spender_name, invoice_url, fund_request_id, notes
+      spender_name, fund_request_id, notes
     )
     SELECT
       m.project_code,
@@ -43,8 +45,7 @@ BEGIN
       0,
       m.final_amount,
       m.receiver_name,
-      m.unc_url,
-      m.id,
+      m.id::text,
       'Cấp quỹ hoàn tất theo phiếu ' || m.code
     FROM missing m
     ON CONFLICT (fund_request_id) WHERE fund_request_id IS NOT NULL DO NOTHING

@@ -157,6 +157,7 @@ export const MaterialTrackingPage: React.FC = () => {
   const [isAssetReqListOpen, setIsAssetReqListOpen] = useState(false);
   const [assetReqMaterialId, setAssetReqMaterialId] = useState('');
   const [assetReqQty, setAssetReqQty] = useState(1);
+  const [assetReqItems, setAssetReqItems] = useState<Array<{ materialId: string; quantity: number }>>([{ materialId: '', quantity: 1 }]);
   const [assetReqProject, setAssetReqProject] = useState('');
   const [assetReqReceiverId, setAssetReqReceiverId] = useState('');
   const [assetReqCheckerId, setAssetReqCheckerId] = useState('');
@@ -3485,48 +3486,77 @@ export const MaterialTrackingPage: React.FC = () => {
               >
                 <div className="space-y-2.5">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">Thiết bị / Tài sản *</label>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-xs font-semibold text-slate-700">Thiết bị / Tài sản & Số lượng *</label>
+                      <button
+                        type="button"
+                        onClick={() => setAssetReqItems((prev) => [...prev, { materialId: '', quantity: 1 }])}
+                        className="text-[11px] font-semibold text-[#002060] hover:underline cursor-pointer"
+                      >
+                        + Thêm thiết bị
+                      </button>
+                    </div>
+                    <div className="space-y-1.5 max-h-48 overflow-y-auto pr-0.5">
+                      {assetReqItems.map((row, idx) => (
+                        <div key={idx} className="flex items-center gap-2">
+                          <div className="flex-1 min-w-0">
+                            <CustomSelect
+                              value={row.materialId}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setAssetReqItems((prev) => prev.map((it, i) => (i === idx ? { ...it, materialId: val } : it)));
+                              }}
+                              searchable
+                              className="text-xs py-1.5 px-2.5 !rounded"
+                            >
+                              <option value="">-- Chọn thiết bị / tài sản trong kho --</option>
+                              {materials.map((m) => (
+                                <option key={m.id} value={m.id}>
+                                  {m.name} (Tồn: {m.currentStock ?? 0} {m.unit || 'Cái'})
+                                </option>
+                              ))}
+                            </CustomSelect>
+                          </div>
+                          <input
+                            type="number"
+                            min={1}
+                            value={row.quantity}
+                            onChange={(e) => {
+                              const qty = Math.max(1, Number(e.target.value) || 1);
+                              setAssetReqItems((prev) => prev.map((it, i) => (i === idx ? { ...it, quantity: qty } : it)));
+                            }}
+                            className="w-20 shrink-0 px-2.5 py-1.5 text-xs border border-slate-300 rounded focus:outline-none focus:border-[#002060] tabular-nums"
+                            title="Số lượng"
+                          />
+                          {assetReqItems.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => setAssetReqItems((prev) => prev.filter((_, i) => i !== idx))}
+                              className="shrink-0 w-7 h-7 flex items-center justify-center rounded border border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-200 cursor-pointer"
+                              title="Xóa dòng"
+                            >
+                              ✕
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Nhân sự nhận *</label>
                     <CustomSelect
-                      value={assetReqMaterialId}
-                      onChange={(e) => setAssetReqMaterialId(e.target.value)}
+                      value={assetReqReceiverId}
+                      onChange={(e) => setAssetReqReceiverId(e.target.value)}
                       searchable
                       className="text-xs py-1.5 px-2.5 !rounded"
                     >
-                      <option value="">-- Chọn thiết bị / tài sản trong kho --</option>
-                      {materials.map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.name} (Tồn: {m.currentStock ?? 0} {m.unit || 'Cái'})
+                      <option value="">-- Chọn nhân sự --</option>
+                      {(engineers || []).map((eng: any) => (
+                        <option key={eng.id} value={eng.id}>
+                          {eng.name || eng.fullName}
                         </option>
                       ))}
                     </CustomSelect>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">Số lượng *</label>
-                      <input
-                        type="number"
-                        min={1}
-                        value={assetReqQty}
-                        onChange={(e) => setAssetReqQty(Math.max(1, Number(e.target.value) || 1))}
-                        className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded focus:outline-none focus:border-[#002060]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">Nhân sự nhận *</label>
-                      <CustomSelect
-                        value={assetReqReceiverId}
-                        onChange={(e) => setAssetReqReceiverId(e.target.value)}
-                        searchable
-                        className="text-xs py-1.5 px-2.5 !rounded"
-                      >
-                        <option value="">-- Chọn nhân sự --</option>
-                        {(engineers || []).map((eng: any) => (
-                          <option key={eng.id} value={eng.id}>
-                            {eng.name || eng.fullName}
-                          </option>
-                        ))}
-                      </CustomSelect>
-                    </div>
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">Dự án / Nơi sử dụng *</label>
@@ -3654,38 +3684,48 @@ export const MaterialTrackingPage: React.FC = () => {
                     </button>
                     <button
                       type="button"
-                      disabled={!assetReqMaterialId || !assetReqProject.trim() || !assetReqCheckerId || !assetReqApproverId || !assetReqSignature}
+                      disabled={!assetReqItems.some((it) => it.materialId) || !assetReqProject.trim() || !assetReqCheckerId || !assetReqApproverId || !assetReqSignature}
                       onClick={() => {
-                        const mat = materials.find((m) => m.id === assetReqMaterialId);
+                        const validItems = assetReqItems.filter((it) => it.materialId && it.quantity > 0);
+                        if (validItems.length === 0) return;
                         const eng = (engineers || []).find((e: any) => e.id === assetReqReceiverId);
                         const chk = (engineers || []).find((e: any) => e.id === assetReqCheckerId);
                         const app = (engineers || []).find((e: any) => e.id === assetReqApproverId);
                         const curUser = (useRealtimeStore.getState() as any)?.currentUser;
-                        if (!mat) return;
-                        const newReq = {
-                          id: `ar-${Date.now()}`,
-                          materialId: mat.id,
-                          materialCode: mat.code,
-                          materialName: mat.name,
-                          unit: mat.unit || 'Cái',
-                          quantity: assetReqQty,
-                          project: assetReqProject.trim(),
-                          receiverId: assetReqReceiverId,
-                          receiverName: eng ? (eng.name || eng.fullName) : '',
-                          checkerId: assetReqCheckerId,
-                          checkerName: chk ? (chk.name || chk.fullName) : '',
-                          approverId: assetReqApproverId,
-                          approverName: app ? (app.name || app.fullName) : '',
-                          creatorId: curUser?.id || '',
-                          creatorName: curUser?.name || curUser?.fullName || '',
-                          creatorSignature: assetReqSignature,
-                          note: assetReqNote.trim(),
-                          status: 'PENDING_CHECK',
-                          createdAt: new Date().toISOString(),
-                        };
-                        const next = [newReq, ...assetRequests];
+                        const nowIso = new Date().toISOString();
+                        const baseTs = Date.now();
+                        const createdReqs = validItems
+                          .map((item, idx) => {
+                            const mat = materials.find((m) => m.id === item.materialId);
+                            if (!mat) return null;
+                            return {
+                              id: `ar-${baseTs}-${idx}`,
+                              materialId: mat.id,
+                              materialCode: mat.code,
+                              materialName: mat.name,
+                              unit: mat.unit || 'Cái',
+                              quantity: item.quantity,
+                              project: assetReqProject.trim(),
+                              receiverId: assetReqReceiverId,
+                              receiverName: eng ? (eng.name || eng.fullName) : '',
+                              checkerId: assetReqCheckerId,
+                              checkerName: chk ? (chk.name || chk.fullName) : '',
+                              approverId: assetReqApproverId,
+                              approverName: app ? (app.name || app.fullName) : '',
+                              creatorId: curUser?.id || '',
+                              creatorName: curUser?.name || curUser?.fullName || '',
+                              creatorSignature: assetReqSignature,
+                              note: assetReqNote.trim(),
+                              status: 'PENDING_CHECK',
+                              createdAt: nowIso,
+                            };
+                          })
+                          .filter(Boolean);
+                        if (createdReqs.length === 0) return;
+                        const next = [...createdReqs, ...assetRequests];
                         setAssetRequests(next);
                         try { localStorage.setItem('titsmart_asset_requests', JSON.stringify(next)); } catch {}
+                        setAssetReqItems([{ materialId: '', quantity: 1 }]);
                         setIsAssetReqOpen(false);
                       }}
                       className="px-3.5 py-2 rounded-lg text-xs font-semibold text-white bg-[#002060] hover:bg-[#00184a] disabled:opacity-50 cursor-pointer"

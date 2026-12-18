@@ -1578,7 +1578,7 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {displayEnhancedProjects.length === 0 ? (
-          <div className="text-center py-16 bg-white border border-dashed border-slate-300 rounded-xl">
+          <div className="text-center py-16 bg-white border-b border-slate-200">
             <span className="material-symbols-outlined text-5xl text-slate-300">folder_open</span>
             <h3 className="mt-3 font-bold text-slate-700">Chưa có dự án nào</h3>
           </div>

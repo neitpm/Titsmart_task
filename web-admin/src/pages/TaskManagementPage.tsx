@@ -2374,7 +2374,22 @@ const hasSyncedRef = useRef(false);
       t.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (cleanIssue(t.issue) && cleanIssue(t.issue).toLowerCase().includes(searchTerm.toLowerCase())) ||
       (t.sectionName && t.sectionName.toLowerCase().includes(searchTerm.toLowerCase()));
+    const urlStatus = searchParams.get('status');
+    const matchesUrlStatus = !urlStatus || t.isSectionHeader || (() => {
+      const done = isTaskActuallyDone(t);
+      if (urlStatus === 'done') return done;
+      if (done) return false;
+      const over = !!t.dueDate && new Date(t.dueDate).getTime() < Date.now();
+      if (urlStatus === 'overdue') return over;
+      if (over) return false;
+      const st = String(t.status || '').trim().toLowerCase();
+      const working = st === 'chờ nghiệm thu' || st === 'review' || st === 'đang làm' || st === 'in_progress' || (!!t.progress && t.progress > 0);
+      if (urlStatus === 'in_progress') return working;
+      if (urlStatus === 'pending') return !working;
+      return true;
+    })();
     return (
+      matchesUrlStatus &&
       matchesProj &&
       matchesTask &&
       matchesSection &&
@@ -2385,7 +2400,7 @@ const hasSyncedRef = useRef(false);
       matchesAssign &&
       matchesSearch
     );
-  }), [tasks, engineers, effectiveProjectCode, selectedTaskId, filterSection, filterUnit, filterDateFrom, filterDateTo, filterPurchase, filterConstr, assignFilter, searchTerm]);
+  }), [tasks, engineers, effectiveProjectCode, selectedTaskId, filterSection, filterUnit, filterDateFrom, filterDateTo, filterPurchase, filterConstr, assignFilter, searchTerm, searchParams]);
 
   const toRoman = (num: number): string => {
     const roman: Record<string, number> = {

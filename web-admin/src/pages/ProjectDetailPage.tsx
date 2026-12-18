@@ -178,7 +178,7 @@ export const ProjectDetailPage: React.FC = () => {
           </div>
 
           {/* Desktop View Header Layout (Standard horizontal layout) */}
-          <div className="hidden md:flex items-center gap-2 min-w-0">
+          <div className="hidden md:flex items-center gap-2 min-w-0 flex-1">
             <Link to="/projects" className="page-title text-base md:text-lg font-extrabold text-slate-900 hover:text-primary transition-colors border-l-4 border-primary pl-2 shrink-0 cursor-pointer">
               {project.name}
             </Link>
@@ -195,6 +195,16 @@ export const ProjectDetailPage: React.FC = () => {
                 <span className="material-symbols-outlined text-slate-400 text-[12px] shrink-0">arrow_forward_ios</span>
                 <span className="text-[14px] font-medium text-slate-600 truncate">{displaySubTitle}</span>
               </>
+            )}
+            {activeTab?.path.endsWith('/overview') && (
+              <div className="ml-auto flex items-center gap-2 min-w-0">
+                <span className={`shrink-0 px-1.5 py-0.5 text-[10px] font-bold rounded-sm uppercase border ${project.status === 'active' ? 'border-[#059669] text-[#059669]' : 'border-slate-300 text-slate-600'}`}>
+                  {project.status === 'active' ? 'Đang triển khai' : 'Hoàn thành'}
+                </span>
+                <span className="text-slate-500 text-[11px] truncate">
+                  CĐT: <strong className="text-slate-700">{project.client || '---'}</strong> • Địa điểm: <strong className="text-slate-700">{project.location || '---'}</strong> • PM: <strong className="text-slate-700">{project.managerName || 'Chưa phân công'}</strong>
+                </span>
+              </div>
             )}
           </div>
         </div>

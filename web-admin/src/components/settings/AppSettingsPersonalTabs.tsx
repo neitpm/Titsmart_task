@@ -15,6 +15,7 @@ import {
   SettingsSectionHeader,
   SyncStatusBadge,
 } from './AppSettingsShared';
+import { OverviewViewSettings } from './OverviewViewSettings';
 
 interface PersonalTabsProps {
   activeKey: 'app_display' | 'app_notifications' | 'app_locale' | 'app_security';
@@ -186,6 +187,8 @@ export const AppSettingsPersonalTabs: React.FC<PersonalTabsProps> = ({
             }
           />
         </div>
+
+        <OverviewViewSettings triggerToast={triggerToast} />
 
         <SettingsGroupTitle title="Danh sách, phân trang & bảng dữ liệu" />
         <div className="divide-y divide-slate-100 border-b border-slate-200">
