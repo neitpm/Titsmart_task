@@ -129,18 +129,21 @@ export const MaterialTrackingPage: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    fetchMaterials(projectId);
+    // Nếu URL chứa UUID mà chưa tìm thấy dự án (projects chưa tải xong) thì không lọc theo UUID
+    const looksLikeUuid = !!projectCodeFilter && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(projectCodeFilter);
+    const targetProjectCode = looksLikeUuid ? undefined : (projectCodeFilter || undefined);
+    fetchMaterials(targetProjectCode);
     fetchEngineers();
     const channel = supabase
-      .channel(`materials-rt-${projectId || 'all'}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'inventory_transactions' }, () => fetchMaterials(projectId))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'materials' }, () => fetchMaterials(projectId))
-      .on('broadcast', { event: 'inventory_updated' }, () => fetchMaterials(projectId))
+      .channel(`materials-rt-${targetProjectCode || 'all'}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'inventory_transactions' }, () => fetchMaterials(targetProjectCode))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'materials' }, () => fetchMaterials(targetProjectCode))
+      .on('broadcast', { event: 'inventory_updated' }, () => fetchMaterials(targetProjectCode))
       .subscribe();
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [projectId, fetchMaterials, fetchEngineers]);
+  }, [projectCodeFilter, fetchMaterials, fetchEngineers]);
 
   const [toastState, setToastState] = useState({ show: false, message: '', type: 'success' as 'success' | 'info' | 'warning' });
   const [loading, setLoading] = useState(false);
@@ -1000,11 +1003,24 @@ export const MaterialTrackingPage: React.FC = () => {
   const uniqueNames = useMemo(() => Array.from(new Set(materials.map(m => m.name || '').filter(Boolean))).sort(), [materials]);
   const uniqueUnits = useMemo(() => Array.from(new Set(materials.map(m => m.unit || '').filter(Boolean))).sort(), [materials]);
 
+  const matchesProjectCode = (targetFilter: string, mat?: any, tx?: any): boolean => {
+    if (!targetFilter) return true;
+    const normTarget = targetFilter.trim().toUpperCase();
+    const candidates = [
+      mat?.projectCode,
+      tx?.projectCode,
+      tx?.sourceOrProject,
+    ]
+      .map((v) => String(v || '').trim().toUpperCase())
+      .filter(Boolean);
+    if (candidates.length === 0) return normTarget === 'COMPANY';
+    return candidates.includes(normTarget);
+  };
+
   const filteredMaterials = useMemo(() => {
     let result = materials.filter(m => {
-      const mProjCode = m.projectCode || 'COMPANY';
-      if (projectCodeFilter && mProjCode !== projectCodeFilter) return false;
-      if (filterProject && mProjCode !== filterProject) return false;
+      if (projectCodeFilter && !matchesProjectCode(projectCodeFilter, m)) return false;
+      if (filterProject && !matchesProjectCode(filterProject, m)) return false;
       if (filterCategory && (m.category || 'Vật tư chung') !== filterCategory) return false;
       if (filterName && m.name !== filterName) return false;
       if (filterUnit && m.unit !== filterUnit) return false;
@@ -1087,10 +1103,8 @@ export const MaterialTrackingPage: React.FC = () => {
       .filter(tx => {
         if (tx.type !== "IMPORT") return false;
         const mat = materials.find(m => m.id === tx.materialId || (tx.materialCode && m.code === tx.materialCode));
-        const mProjCode = mat?.projectCode || (tx as any).projectCode || tx.sourceOrProject || 'COMPANY';
-        
-        if (projectCodeFilter && mProjCode !== projectCodeFilter) return false;
-        if (filterProject && mProjCode !== filterProject) return false;
+        if (projectCodeFilter && !matchesProjectCode(projectCodeFilter, mat, tx)) return false;
+        if (filterProject && !matchesProjectCode(filterProject, mat, tx)) return false;
         if (filterCategory && ((mat?.category) || 'Vật tư chung') !== filterCategory) return false;
         if (filterName && (tx.materialName || mat?.name) !== filterName) return false;
         if (filterUnit && (tx.unit || mat?.unit) !== filterUnit) return false;
@@ -1147,10 +1161,8 @@ export const MaterialTrackingPage: React.FC = () => {
       .filter(tx => {
         if (tx.type !== "EXPORT") return false;
         const mat = materials.find(m => m.id === tx.materialId || (tx.materialCode && m.code === tx.materialCode));
-        const mProjCode = mat?.projectCode || (tx as any).projectCode || tx.sourceOrProject || 'COMPANY';
-
-        if (projectCodeFilter && mProjCode !== projectCodeFilter) return false;
-        if (filterProject && mProjCode !== filterProject) return false;
+        if (projectCodeFilter && !matchesProjectCode(projectCodeFilter, mat, tx)) return false;
+        if (filterProject && !matchesProjectCode(filterProject, mat, tx)) return false;
         if (filterCategory && ((mat?.category) || 'Vật tư chung') !== filterCategory) return false;
         if (filterName && (tx.materialName || mat?.name) !== filterName) return false;
         if (filterUnit && (tx.unit || mat?.unit) !== filterUnit) return false;
