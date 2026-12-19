@@ -1,6 +1,7 @@
 import { doubleTapTouch } from '../utils/touchUtils';
 import { saveBlobFile } from '../utils/nativeFileUtils';
 import React, { useState, useRef, useEffect } from 'react';
+import { resolveProjectCode } from '../utils/projectRef';
 import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams, useParams, useLocation } from 'react-router-dom';
 import * as XLSX from 'xlsx';
@@ -3096,7 +3097,7 @@ const hasSyncedRef = useRef(false);
       {/* Main Data View */}
       <PullToRefresh
         onRefresh={async () => {
-          await fetchTasks(projectId || selectedProjectCode || undefined);
+          await fetchTasks(resolveProjectCode(projectId, projects) ?? (selectedProjectCode || undefined));
         }}
         className="border-t border-slate-200 flex flex-col flex-1 overflow-hidden"
       >
