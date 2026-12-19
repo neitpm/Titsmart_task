@@ -517,10 +517,10 @@ export const DashboardPage: React.FC = () => {
     const todayStr = new Date().toISOString().split('T')[0];
     return {
       total: myTasks.length,
-      inProgress: myTasks.filter(t => t.status === 'Đang làm' || t.status === 'in_progress').length,
+      inProgress: myTasks.filter(t => String(t.status) === 'Đang làm' || String(t.status) === 'in_progress').length,
       completed: myTasks.filter(t => isTaskActuallyDone(t)).length,
       overdue: myTasks.filter(t => t.dueDate && String(t.dueDate).slice(0, 10) < todayStr && !isTaskActuallyDone(t)).length,
-      pending: myTasks.filter(t => t.status === 'Chờ nhận việc' || t.status === 'pending' || t.status === 'Chờ nghiệm thu').length,
+      pending: myTasks.filter(t => String(t.status) === 'Chờ nhận việc' || String(t.status) === 'pending' || String(t.status) === 'Chờ nghiệm thu').length,
     };
   }, [tasks, currentUser]);
 

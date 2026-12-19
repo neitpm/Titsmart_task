@@ -440,9 +440,9 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                       </h4>
                     </div>
                     <span className={`px-2 py-0.5 rounded text-[10px] font-bold border shrink-0 ${
-                      dueInfo.status === 'COMPLETED'
+                      dueInfo.status === 'completed'
                         ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                        : dueInfo.status === 'OVERDUE'
+                        : dueInfo.status === 'overdue'
                           ? 'bg-rose-50 text-rose-700 border-rose-200'
                           : 'bg-amber-50 text-amber-700 border-amber-200'
                     }`}>

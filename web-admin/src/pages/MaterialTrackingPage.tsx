@@ -1117,10 +1117,7 @@ export const MaterialTrackingPage: React.FC = () => {
           if (!creator.includes(filterCreator.toLowerCase())) return false;
         }
         if (txTypeFilter) {
-          const isCcdc = tx.isAsset || tx.custodyStatus === 'IN_USE' || tx.custodyStatus === 'RETURNED' || (tx.notes || '').includes('[ASSET_INFO:') || (tx.notes || '').includes('[CCDC]');
-          if (txTypeFilter === 'IMPORT' && tx.type !== 'IMPORT') return false;
-          if (txTypeFilter === 'EXPORT_MAT' && (tx.type !== 'EXPORT' || isCcdc)) return false;
-          if (txTypeFilter === 'EXPORT_CCDC' && (tx.type !== 'EXPORT' || !isCcdc)) return false;
+          if (txTypeFilter === 'EXPORT_MAT' || txTypeFilter === 'EXPORT_CCDC') return false;
         }
         if (filterReceiver && (tx.receiverName || tx.supplierName || tx.performedBy || '') !== filterReceiver) return false;
 
@@ -1175,10 +1172,7 @@ export const MaterialTrackingPage: React.FC = () => {
           if (!creator.includes(filterCreator.toLowerCase())) return false;
         }
         if (txTypeFilter) {
-          const isCcdc = tx.isAsset || tx.custodyStatus === 'IN_USE' || tx.custodyStatus === 'RETURNED' || (tx.notes || '').includes('[ASSET_INFO:') || (tx.notes || '').includes('[CCDC]');
-          if (txTypeFilter === 'IMPORT' && tx.type !== 'IMPORT') return false;
-          if (txTypeFilter === 'EXPORT_MAT' && (tx.type !== 'EXPORT' || isCcdc)) return false;
-          if (txTypeFilter === 'EXPORT_CCDC' && (tx.type !== 'EXPORT' || !isCcdc)) return false;
+          if (txTypeFilter === 'EXPORT_MAT' || txTypeFilter === 'EXPORT_CCDC') return false;
         }
         if (filterReceiver && (tx.receiverName || tx.supplierName || tx.performedBy || '') !== filterReceiver) return false;
 
@@ -3248,14 +3242,10 @@ export const MaterialTrackingPage: React.FC = () => {
         }
         if (txTypeFilter) {
           const isCcdc = tx.isAsset || tx.custodyStatus === 'IN_USE' || tx.custodyStatus === 'RETURNED' || (tx.notes || '').includes('[ASSET_INFO:') || (tx.notes || '').includes('[CCDC]');
-          if (txTypeFilter === 'IMPORT' && tx.type !== 'IMPORT') return false;
-          if (txTypeFilter === 'EXPORT_MAT' && (tx.type !== 'EXPORT' || isCcdc)) return false;
-          if (txTypeFilter === 'EXPORT_CCDC' && (tx.type !== 'EXPORT' || !isCcdc)) return false;
+          if (txTypeFilter === 'IMPORT') return false;
+          if (txTypeFilter === 'EXPORT_MAT' && isCcdc) return false;
+          if (txTypeFilter === 'EXPORT_CCDC' && !isCcdc) return false;
         }
-            if (filterCreator) {
-              const creator = (tx.performedByName || tx.performedBy || tx.createdByName || tx.creatorName || '').toLowerCase();
-              if (!creator.includes(filterCreator.toLowerCase())) return false;
-            }
             if (filterDateFrom && tx.date && tx.date < filterDateFrom) return false;
             if (filterDateTo && tx.date && tx.date > filterDateTo) return false;
             if (searchQuery) {

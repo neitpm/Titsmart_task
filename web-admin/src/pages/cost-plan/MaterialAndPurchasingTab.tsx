@@ -2267,7 +2267,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                               ) : null;
                             })()}
                           </button>
-                          {onAddSection && subTab !== 'FINANCE' && (
+                          {onAddSection && (
                             <button
                               type="button"
                               onClick={(e) => {

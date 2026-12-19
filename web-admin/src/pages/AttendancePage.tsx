@@ -165,7 +165,7 @@ export const AttendancePage: React.FC = () => {
   const [tab, setTab] = useState<'my' | 'all'>('my');
   const canViewAll = isHighestLevelPerson(user) || (user?.permissions || []).includes('VIEW_ALL_ATTENDANCE' as any);
   const [reviewAdj, setReviewAdj] = useState<any>(null);
-  const [reviewAdjStep, setReviewAdjStep] = useState<'step1' | 'step2'>('step1');
+  const [reviewAdjStep, setReviewAdjStep] = useState<1 | 2>(1);
   const [deleteAdjId, setDeleteAdjId] = useState<string | null>(null);
   const [isGpsScanning, setIsGpsScanning] = useState(false);
   const [gpsData, setGpsData] = useState<any>(null);
@@ -1876,13 +1876,13 @@ export const AttendancePage: React.FC = () => {
               arrow_forward_ios
             </span>
             <h1 className="text-sm md:text-base font-bold text-slate-700 shrink-0">
-              {mainTab === 'overview' ? 'Tổng quan' : mainTab === 'attendance' ? (attendanceSubTab === 'timesheet' ? 'Bảng chấm công' : 'Nhật ký vào/ra') : mainTab === 'leave' ? 'Xin nghỉ' : mainTab === 'payroll' ? 'Bảng lương' : 'Bù công'}
+              {mainTab === 'attendance' ? (attendanceSubTab === 'timesheet' ? 'Bảng chấm công' : 'Nhật ký vào/ra') : mainTab === 'leave' ? 'Xin nghỉ' : mainTab === 'payroll' ? 'Bảng lương' : 'Bù công'}
             </h1>
           </div>
 
           {/* Desktop-only Right controls (My/All switcher + Action Button) pushed to far right */}
           <div className="flex items-center gap-1.5 lg:gap-2 shrink-0 ml-auto">
-          {canViewAll && mainTab !== 'overview' && (mainTab !== 'attendance' || attendanceSubTab === 'logs') && (
+          {canViewAll && (mainTab !== 'attendance' || attendanceSubTab === 'logs') && (
             <div className="inline-flex items-center gap-0.5 bg-slate-100 rounded-lg p-0.5 border border-slate-200 text-xs shrink-0">
               <button
                 onClick={() => setTab('my')}

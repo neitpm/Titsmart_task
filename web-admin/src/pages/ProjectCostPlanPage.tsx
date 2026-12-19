@@ -7093,7 +7093,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                                     try {
                                       // 1. Kiểm tra trạng thái thực tế từ server trước khi gọi RPC
                                       const latest = await api.fundRequests.getById(req.id);
-                                      if (latest && latest.status !== 'APPROVED_WAITING_ACCOUNTING' && latest.status !== 'APPROVED') {
+                                      if (latest && latest.status !== 'APPROVED_WAITING_ACCOUNTING') {
                                         await fetchFundRequests(1, false);
                                         triggerToast(`Yêu cầu chưa được Lãnh đạo duyệt trên Database (Trạng thái thực tế: ${latest.status || 'Chờ kiểm tra'}). Đang làm mới danh sách...`, 'warning');
                                         return;

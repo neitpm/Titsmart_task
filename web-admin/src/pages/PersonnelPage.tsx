@@ -1108,10 +1108,6 @@ export const PersonnelPage: React.FC = () => {
               onExportWord={handleExportExcel}
             />
 
-            {activeTab === 'department' && (
-              <div id="dept-header-toolbar" className="hidden md:flex items-center gap-2" />
-            )}
-
             {(hasPermission(user, 'MANAGE_USERS') || hasPermission(user, 'EDIT_USERS')) && (
               <button
                 onClick={openCreateModal}
