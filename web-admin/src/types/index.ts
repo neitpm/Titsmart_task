@@ -1204,6 +1204,9 @@ export interface DocumentTrack {
 }
 
 export interface FieldLog {
+  authorName?: string;
+  workDone?: string;
+  date?: string;
   id: string;
   projectCode: string;
   note: string;
