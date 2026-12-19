@@ -217,6 +217,7 @@ export const AttendancePage: React.FC = () => {
   const [followerIds, setFollowerIds] = useState<string[]>([]);
   const [modalError, setModalError] = useState<string | null>(null);
   const [toast, setToast] = useState<{ show: boolean; message: string; type: 'success' | 'warning' | 'info' | 'error' }>({ show: false, message: '', type: 'info' });
+  const [reviewAdjNote, setReviewAdjNote] = useState('');
 
   // State cho Chấm công bù
   const [adjustments, setAdjustments] = useState<AttendanceAdjustmentRequest[]>(cachedAdjustments);
@@ -365,9 +366,9 @@ export const AttendancePage: React.FC = () => {
       const saved = await api.attendance.saveConfig(newConfig, user?.name || user?.username || 'Admin');
       setAttendanceConfig(saved);
       setShowConfigModal(false);
-      triggerToast('Đã lưu cấu hình hình thức chấm công!', 'success');
+      showToast('Đã lưu cấu hình hình thức chấm công!', 'success');
     } catch (err: any) {
-      triggerToast(err?.message || 'Lỗi khi lưu cấu hình', 'error');
+      showToast(err?.message || 'Lỗi khi lưu cấu hình', 'error');
     }
   };
 
