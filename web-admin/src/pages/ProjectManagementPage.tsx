@@ -30,7 +30,7 @@ import { isNotificationForUser } from '../components/common/NotificationBell';
 import { PullToRefresh } from '../components/common/PullToRefresh';
 import { CustomSelect } from '../components/common/CustomSelect';
 import { useUIStore } from '../services/uiStore';
-import { geocodeAddress, getCurrentDeviceLocation } from '../utils/geocodingUtils';
+import { geocodeAddress, getCurrentDeviceLocation, parseCoordinateInput } from '../utils/geocodingUtils';
 import { useTableColumnResize } from '../services/useTableColumnResize';
 import { ColumnResizeHandle } from '../components/common/ColumnResizeHandle';
 
@@ -1018,21 +1018,23 @@ export const ProjectManagementPage: React.FC = () => {
       let parsedEditLat = parseFloat(editProjLatitude);
       let parsedEditLng = parseFloat(editProjLongitude);
 
-      // Tự động tìm tọa độ nếu người dùng đổi địa chỉ mà chưa có tọa độ
+      // Chỉ tự động tìm tọa độ nếu người dùng chưa nhập tay tọa độ hợp lệ
       const trimmedEditLocation = editProjLocation.trim();
-      const locationChanged = trimmedEditLocation !== (projectToEdit.location || '').trim();
-      if ((isNaN(parsedEditLat) || isNaN(parsedEditLng) || locationChanged) && trimmedEditLocation.length >= 3) {
-        if (locationChanged || isNaN(parsedEditLat) || isNaN(parsedEditLng)) {
-          try {
-            const geoRes = await geocodeAddress(trimmedEditLocation);
-            if (geoRes) {
-              parsedEditLat = geoRes.latitude;
-              parsedEditLng = geoRes.longitude;
-            }
-          } catch {
-            // Bỏ qua lỗi ngầm
+      if ((isNaN(parsedEditLat) || isNaN(parsedEditLng)) && trimmedEditLocation.length >= 3) {
+        try {
+          const geoRes = await geocodeAddress(trimmedEditLocation);
+          if (geoRes) {
+            parsedEditLat = geoRes.latitude;
+            parsedEditLng = geoRes.longitude;
           }
+        } catch {
+          // Bỏ qua lỗi ngầm
         }
+      }
+
+      if ((editProjLatitude.trim() || editProjLongitude.trim()) && (isNaN(parsedEditLat) || isNaN(parsedEditLng) || parsedEditLat < -90 || parsedEditLat > 90 || parsedEditLng < -180 || parsedEditLng > 180)) {
+        alert('Tọa độ GPS không hợp lệ. Vĩ độ phải trong [-90, 90] và Kinh độ trong [-180, 180].');
+        return;
       }
 
       const payload = {
@@ -3034,30 +3036,66 @@ export const ProjectManagementPage: React.FC = () => {
                 <span className="material-symbols-outlined text-base text-slate-500">pin_drop</span>
                 Tọa độ GPS & Bán kính chấm công công trường
               </span>
-              {editProjLatitude && editProjLongitude ? (
-                <a
-                  href={`https://www.google.com/maps?q=${editProjLatitude},${editProjLongitude}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-[11px] font-bold text-primary hover:underline flex items-center gap-1"
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      const pos = await getCurrentDeviceLocation();
+                      setEditProjLatitude(String(pos.latitude));
+                      setEditProjLongitude(String(pos.longitude));
+                    } catch (err: any) {
+                      alert(err?.message || 'Không thể lấy vị trí GPS hiện tại.');
+                    }
+                  }}
+                  className="text-[11px] font-bold text-[#002060] hover:underline flex items-center gap-1 cursor-pointer"
                 >
-                  <span>Xem trên Google Maps</span>
-                  <span className="material-symbols-outlined text-[13px]">open_in_new</span>
-                </a>
-              ) : null}
+                  <span className="material-symbols-outlined text-[13px]">my_location</span>
+                  <span>Lấy vị trí hiện tại</span>
+                </button>
+                {editProjLatitude && editProjLongitude ? (
+                  <a
+                    href={`https://www.google.com/maps?q=${editProjLatitude},${editProjLongitude}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-[11px] font-bold text-primary hover:underline flex items-center gap-1"
+                  >
+                    <span>Xem trên Google Maps</span>
+                    <span className="material-symbols-outlined text-[13px]">open_in_new</span>
+                  </a>
+                ) : null}
+              </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div>
                 <label className="block text-[11px] font-semibold text-slate-500 mb-1">Vĩ độ (Latitude)</label>
-                <div className="w-full px-2.5 py-1.5 border border-slate-200 bg-slate-100 rounded-md text-xs font-mono font-medium text-slate-700 select-all flex items-center min-h-[30px]">
-                  {editProjLatitude ? editProjLatitude : <span className="text-slate-400 italic font-sans font-normal">Tự động lấy theo địa chỉ</span>}
-                </div>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={editProjLatitude}
+                  onChange={(e) => {
+                    const parsed = parseCoordinateInput(e.target.value);
+                    if (parsed) {
+                      setEditProjLatitude(String(parsed.latitude));
+                      setEditProjLongitude(String(parsed.longitude));
+                    } else {
+                      setEditProjLatitude(e.target.value);
+                    }
+                  }}
+                  placeholder="VD: 10.9574 hoặc dán lat, lng"
+                  className="w-full px-2.5 py-1.5 border border-slate-300 bg-white rounded-md text-xs font-mono font-medium text-slate-800 min-h-[30px] focus:outline-none focus:border-[#002060]"
+                />
               </div>
               <div>
                 <label className="block text-[11px] font-semibold text-slate-500 mb-1">Kinh độ (Longitude)</label>
-                <div className="w-full px-2.5 py-1.5 border border-slate-200 bg-slate-100 rounded-md text-xs font-mono font-medium text-slate-700 select-all flex items-center min-h-[30px]">
-                  {editProjLongitude ? editProjLongitude : <span className="text-slate-400 italic font-sans font-normal">Tự động lấy theo địa chỉ</span>}
-                </div>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={editProjLongitude}
+                  onChange={(e) => setEditProjLongitude(e.target.value)}
+                  placeholder="VD: 106.8427"
+                  className="w-full px-2.5 py-1.5 border border-slate-300 bg-white rounded-md text-xs font-mono font-medium text-slate-800 min-h-[30px] focus:outline-none focus:border-[#002060]"
+                />
               </div>
               <div>
                 <label className="block text-[11px] font-semibold text-slate-500 mb-1">Bán kính hợp lệ (mét)</label>
@@ -3257,30 +3295,66 @@ export const ProjectManagementPage: React.FC = () => {
                 <span className="material-symbols-outlined text-base text-slate-500">pin_drop</span>
                 Tọa độ GPS & Bán kính chấm công công trường
               </span>
-              {newProjLatitude && newProjLongitude ? (
-                <a
-                  href={`https://www.google.com/maps?q=${newProjLatitude},${newProjLongitude}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-[11px] font-bold text-primary hover:underline flex items-center gap-1"
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      const pos = await getCurrentDeviceLocation();
+                      setNewProjLatitude(String(pos.latitude));
+                      setNewProjLongitude(String(pos.longitude));
+                    } catch (err: any) {
+                      alert(err?.message || 'Không thể lấy vị trí GPS hiện tại.');
+                    }
+                  }}
+                  className="text-[11px] font-bold text-[#002060] hover:underline flex items-center gap-1 cursor-pointer"
                 >
-                  <span>Xem trên Google Maps</span>
-                  <span className="material-symbols-outlined text-[13px]">open_in_new</span>
-                </a>
-              ) : null}
+                  <span className="material-symbols-outlined text-[13px]">my_location</span>
+                  <span>Lấy vị trí hiện tại</span>
+                </button>
+                {newProjLatitude && newProjLongitude ? (
+                  <a
+                    href={`https://www.google.com/maps?q=${newProjLatitude},${newProjLongitude}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-[11px] font-bold text-primary hover:underline flex items-center gap-1"
+                  >
+                    <span>Xem trên Google Maps</span>
+                    <span className="material-symbols-outlined text-[13px]">open_in_new</span>
+                  </a>
+                ) : null}
+              </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div>
                 <label className="block text-[11px] font-semibold text-slate-500 mb-1">Vĩ độ (Latitude)</label>
-                <div className="w-full px-2.5 py-1.5 border border-slate-200 bg-slate-100 rounded-md text-xs font-mono font-medium text-slate-700 select-all flex items-center min-h-[30px]">
-                  {newProjLatitude ? newProjLatitude : <span className="text-slate-400 italic font-sans font-normal">Tự động lấy theo địa chỉ</span>}
-                </div>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={newProjLatitude}
+                  onChange={(e) => {
+                    const parsed = parseCoordinateInput(e.target.value);
+                    if (parsed) {
+                      setNewProjLatitude(String(parsed.latitude));
+                      setNewProjLongitude(String(parsed.longitude));
+                    } else {
+                      setNewProjLatitude(e.target.value);
+                    }
+                  }}
+                  placeholder="VD: 10.9574 hoặc dán lat, lng"
+                  className="w-full px-2.5 py-1.5 border border-slate-300 bg-white rounded-md text-xs font-mono font-medium text-slate-800 min-h-[30px] focus:outline-none focus:border-[#002060]"
+                />
               </div>
               <div>
                 <label className="block text-[11px] font-semibold text-slate-500 mb-1">Kinh độ (Longitude)</label>
-                <div className="w-full px-2.5 py-1.5 border border-slate-200 bg-slate-100 rounded-md text-xs font-mono font-medium text-slate-700 select-all flex items-center min-h-[30px]">
-                  {newProjLongitude ? newProjLongitude : <span className="text-slate-400 italic font-sans font-normal">Tự động lấy theo địa chỉ</span>}
-                </div>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={newProjLongitude}
+                  onChange={(e) => setNewProjLongitude(e.target.value)}
+                  placeholder="VD: 106.8427"
+                  className="w-full px-2.5 py-1.5 border border-slate-300 bg-white rounded-md text-xs font-mono font-medium text-slate-800 min-h-[30px] focus:outline-none focus:border-[#002060]"
+                />
               </div>
               <div>
                 <label className="block text-[11px] font-semibold text-slate-500 mb-1">Bán kính hợp lệ (mét)</label>

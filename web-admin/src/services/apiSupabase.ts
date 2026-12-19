@@ -476,8 +476,11 @@ export const api = {
       const longitude = data.longitude !== undefined && !isNaN(data.longitude) ? Number(data.longitude) : undefined;
       const radiusMeters = data.radiusMeters !== undefined && !isNaN(data.radiusMeters) ? Number(data.radiusMeters) : 500;
       const payload = toSnakeCase(data);
-      if (!payload.company_id) {
-        payload.company_id = (window as any).__titsmart_current_user?.companyId || '00000000-0000-0000-0000-000000000001';
+      const localCompanyId = getCurrentCompanyId();
+      if (!isCloudSupabase && !payload.company_id && localCompanyId) {
+        payload.company_id = localCompanyId;
+      } else if (isCloudSupabase) {
+        delete payload.company_id;
       }
       delete payload.members;
       delete payload.member_ids;
@@ -490,26 +493,29 @@ export const api = {
       if (!payload.manager_id || typeof payload.manager_id !== 'string' || payload.manager_id.length < 36) {
          payload.manager_id = null;
       }
-      if (!payload.company_id && getCurrentCompanyId()) {
-        payload.company_id = getCurrentCompanyId();
-      }
-      
+
       let result: any = null;
-      const { data: res, error } = await supabase.from('projects').insert(payload).select().single();
-      if (error) {
-        if (error.code === 'PGRST204' || String(error.code).includes('400') || String(error.message).includes('column')) {
-          delete payload.updated_by;
-          delete payload.updated_at;
-          delete payload.diagram_url;
-          const { data: retryResult, error: retryError } = await supabase.from('projects').insert(payload).select().single();
-          if (retryError) throw retryError;
-          const audit = getCurrentAuditPayload();
-          result = { updated_by: audit.updated_by, updated_at: audit.updated_at, ...data, ...retryResult };
-        } else {
+      let attemptPayload = { ...payload };
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const { data: res, error } = await supabase.from('projects').insert(attemptPayload).select().single();
+        if (!error) {
+          result = res;
+          break;
+        }
+        const msg = String(error.message || '');
+        const isMissingCol = error.code === 'PGRST204' || String(error.code).includes('400') || msg.includes('column');
+        if (!isMissingCol || attempt === 4) {
           throw error;
         }
-      } else {
-        result = res;
+        const colMatch = msg.match(/Could not find the '([^']+)' column/i);
+        if (colMatch && colMatch[1] && colMatch[1] in attemptPayload) {
+          delete attemptPayload[colMatch[1]];
+        } else {
+          delete attemptPayload.company_id;
+          delete attemptPayload.updated_by;
+          delete attemptPayload.updated_at;
+          delete attemptPayload.diagram_url;
+        }
       }
 
       return parseProjectMetadata(toCamelCase(result));
@@ -522,8 +528,11 @@ export const api = {
       const longitude = data.longitude !== undefined && !isNaN(data.longitude) ? Number(data.longitude) : undefined;
       const radiusMeters = data.radiusMeters !== undefined && !isNaN(data.radiusMeters) ? Number(data.radiusMeters) : undefined;
       const payload = toSnakeCase(data);
-      if (!payload.company_id) {
-        payload.company_id = (window as any).__titsmart_current_user?.companyId || '00000000-0000-0000-0000-000000000001';
+      const localCompanyId = getCurrentCompanyId();
+      if (!isCloudSupabase && !payload.company_id && localCompanyId) {
+        payload.company_id = localCompanyId;
+      } else if (isCloudSupabase) {
+        delete payload.company_id;
       }
       delete payload.members;
       delete payload.member_ids;
@@ -545,37 +554,29 @@ export const api = {
       if (!payload.manager_id || typeof payload.manager_id !== 'string' || payload.manager_id.length < 36) {
          payload.manager_id = null;
       }
-      if (!payload.company_id && getCurrentCompanyId()) {
-        payload.company_id = getCurrentCompanyId();
-      }
-      
-      const { data: result, error } = await supabase.from('projects').update(payload).eq('id', id).select().single();
-      if (error) {
-        if (error.code === 'PGRST204' || String(error.code).includes('400') || String(error.message).includes('column')) {
-          delete payload.updated_by;
-          delete payload.updated_at;
-          delete payload.diagram_url;
-          const retryPayload = { ...payload };
-          if (error.message.includes('diagram_url')) {
-            delete retryPayload.diagram_url;
-          }
-          const { data: retryResult, error: retryError } = await supabase.from('projects').update(retryPayload).eq('id', id).select().single();
-          if (retryError) {
-            if (retryError.code === 'PGRST204' || String(retryError.message).includes('diagram_url')) {
-              delete retryPayload.diagram_url;
-              const { data: retry2, error: err2 } = await supabase.from('projects').update(retryPayload).eq('id', id).select().single();
-              if (err2) throw err2;
-              const audit = getCurrentAuditPayload();
-              return parseProjectMetadata(toCamelCase({ updated_by: audit.updated_by, updated_at: audit.updated_at, ...data, ...retry2 }));
-            }
-            throw retryError;
-          }
-          const audit = getCurrentAuditPayload();
-          return parseProjectMetadata(toCamelCase({ updated_by: audit.updated_by, updated_at: audit.updated_at, ...data, ...retryResult }));
+
+      let attemptPayload = { ...payload };
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const { data: result, error } = await supabase.from('projects').update(attemptPayload).eq('id', id).select().single();
+        if (!error) {
+          return parseProjectMetadata(toCamelCase(result));
         }
-        throw error;
+        const msg = String(error.message || '');
+        const isMissingCol = error.code === 'PGRST204' || String(error.code).includes('400') || msg.includes('column');
+        if (!isMissingCol || attempt === 4) {
+          throw error;
+        }
+        const colMatch = msg.match(/Could not find the '([^']+)' column/i);
+        if (colMatch && colMatch[1] && colMatch[1] in attemptPayload) {
+          delete attemptPayload[colMatch[1]];
+        } else {
+          delete attemptPayload.company_id;
+          delete attemptPayload.updated_by;
+          delete attemptPayload.updated_at;
+          delete attemptPayload.diagram_url;
+        }
       }
-      return parseProjectMetadata(toCamelCase(result));
+      throw new Error('Không thể cập nhật dự án sau nhiều lần thử.');
     },
     delete: async (id: string, projectCode?: string, projectName?: string) => {
       // 1. Fetch project info if code or id is missing

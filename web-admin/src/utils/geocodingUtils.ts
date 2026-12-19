@@ -56,9 +56,35 @@ async function fetchNominatim(q: string): Promise<GeocodingResult | null> {
  * hệ thống sẽ tự động bóc tách số nhà/hẻm để tìm theo tên đường + phường/xã/tỉnh
  * giúp tìm chính xác ngay cả khi bản đồ chưa đánh số nhà chi tiết trong hẻm.
  */
+export function parseCoordinateInput(raw: string): { latitude: number; longitude: number } | null {
+  const s = (raw || '').trim();
+  if (!s) return null;
+
+  // Match Google Maps URLs (@lat,lng or ?q=lat,lng or query=lat,lng)
+  const gmapMatch = s.match(/(?:@|[?&](?:q|query)=)(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/i);
+  const pairMatch = gmapMatch || s.match(/^(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)$/);
+  if (!pairMatch) return null;
+
+  const lat = parseFloat(pairMatch[1]);
+  const lng = parseFloat(pairMatch[2]);
+  if (Number.isNaN(lat) || Number.isNaN(lng)) return null;
+  if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+  return { latitude: lat, longitude: lng };
+}
+
 export async function geocodeAddress(query: string): Promise<GeocodingResult | null> {
   const cleanQuery = (query || '').trim();
   if (!cleanQuery || cleanQuery.length < 3) return null;
+
+  // 0. Nhận diện trực tiếp tọa độ ("10.9574, 106.8427") hoặc link Google Maps
+  const directCoords = parseCoordinateInput(cleanQuery);
+  if (directCoords) {
+    return {
+      displayName: `${directCoords.latitude}, ${directCoords.longitude}`,
+      latitude: directCoords.latitude,
+      longitude: directCoords.longitude,
+    };
+  }
 
   // 1. Thử tìm kiếm nguyên văn chuỗi ban đầu
   const directResult = await fetchNominatim(cleanQuery);
