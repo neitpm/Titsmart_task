@@ -117,13 +117,11 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
       const targetIds = new Set<string>();
       if (proj?.managerId) targetIds.add(proj.managerId);
       if (Array.isArray(proj?.memberIds)) proj.memberIds.forEach((id: string) => targetIds.add(id));
-      if (documentData.createdBy) targetIds.add(documentData.createdBy);
+      if (documentData.createdById) targetIds.add(documentData.createdById);
       engineers.filter(e => e.role === 'Giám đốc' || e.role === 'Quản trị viên').forEach(e => targetIds.add(e.id));
       if (user?.id) targetIds.delete(user.id);
       if (targetIds.size > 0) {
-        pushToUsers(Array.from(targetIds), {
-          title,
-          message,
+        pushToUsers(Array.from(targetIds), title, message, {
           type: 'info',
           category: 'document',
           link: `/projects/${proj?.id || documentData.projectCode}/documents`,
@@ -1055,7 +1053,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                         status: 'CHUA_CO' as const,
                       },
                     ];
-                    await onUpdate(documentData.id, { checklist: next });
+                    await onUpdate({ checklist: next });
                   }}
                   className="px-2 py-0.5 rounded bg-[#002060] text-white text-[11px] font-semibold hover:bg-[#00184a] cursor-pointer"
                 >
@@ -1074,7 +1072,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                         type="button"
                         onClick={async () => {
                           const next = checklist.map((c, i) => (i === idx ? { ...c, isRequired: !c.isRequired } : c));
-                          await onUpdate(documentData.id, { checklist: next });
+                          await onUpdate({ checklist: next });
                         }}
                         className={`px-1.5 py-0.2 rounded text-[10px] font-bold border cursor-pointer ${
                           item.isRequired
@@ -1089,7 +1087,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                         type="button"
                         onClick={async () => {
                           const next = checklist.filter((_, i) => i !== idx);
-                          await onUpdate(documentData.id, { checklist: next });
+                          await onUpdate({ checklist: next });
                         }}
                         className="px-1 text-[10px] text-slate-400 hover:text-rose-600 cursor-pointer"
                         title="Xóa mục"
