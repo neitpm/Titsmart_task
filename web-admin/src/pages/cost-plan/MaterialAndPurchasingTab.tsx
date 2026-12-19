@@ -407,16 +407,17 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
           setPurchaseRequests((prev) => mergePurchaseRequestIfNewer(prev, fresh));
           const items = Array.isArray(fresh.items) ? fresh.items : [];
           for (const item of items) {
+            const itemSt = (item as { status?: string }).status;
             let nextOrderedStatus: ProjectMaterialPlan['orderedStatus'] | undefined;
-            if (item.remainingQuantity === 0 || item.itemStatus === 'Đã nhận đủ' || fresh.status === 'RECEIVED' || fresh.status === 'COMPLETED') {
+            if (item.remainingQuantity === 0 || itemSt === 'Đã nhận đủ' || fresh.status === 'RECEIVED' || fresh.status === 'COMPLETED') {
               nextOrderedStatus = 'Đã có hàng';
-            } else if (fresh.status === 'PARTIAL_RECEIVED' || item.itemStatus === 'Nhận một phần') {
+            } else if (fresh.status === 'PARTIAL_RECEIVED' || itemSt === 'Nhận một phần') {
               nextOrderedStatus = 'Nhận một phần';
             } else if (fresh.status === 'ORDERED') {
               nextOrderedStatus = 'Đã đặt hàng';
             }
             if (!nextOrderedStatus) continue;
-            const matchedPlan = materialPlans.find(
+            const matchedPlan = materials.find(
               (p) =>
                 (item.materialPlanId && p.id === item.materialPlanId) ||
                 (!item.materialPlanId && p.projectCode === fresh.projectCode && item.stt && p.stt === item.stt)
