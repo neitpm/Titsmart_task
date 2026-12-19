@@ -5629,7 +5629,7 @@ export const ProjectCostPlanPage: React.FC = () => {
               note: fundRequestForm.note || '',
               creatorSignature: (document.getElementById('creator-fund-sig-canvas') as HTMLCanvasElement | null)?.toDataURL('image/png') || undefined,
               status: initialStatus
-            });
+            } as any);
           } catch (err: any) {
             console.error('Failed to create fund request:', err);
             triggerToast(err?.message || 'Không thể lưu yêu cầu cấp quỹ. Vui lòng thử lại.', 'warning');

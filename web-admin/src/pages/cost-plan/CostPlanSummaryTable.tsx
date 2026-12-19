@@ -273,7 +273,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
               return (
                 <button
                   type="button"
-                  onClick={() => setViewMode('direct')}
+                  onClick={() => setViewMode('direct' as 'grid' | 'cards')}
                   className={`px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1.5 transition-colors duration-150 cursor-pointer ${
                     viewMode === 'direct'
                       ? 'bg-white text-[#002060] shadow-xs'

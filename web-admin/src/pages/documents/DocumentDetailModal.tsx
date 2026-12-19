@@ -338,6 +338,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
           newVal: `${files?.length || 0} tệp`,
         }] : []),
       ],
+      snapshot: undefined,
     };
 
     await onUpdate({
