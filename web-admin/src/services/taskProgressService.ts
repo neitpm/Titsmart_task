@@ -102,7 +102,7 @@ export const fetchTaskProgressReports = async (
     throw new Error(error.message || 'Không thể tải lịch sử sản lượng');
   }
 
-  return (data || []).map((r: any) => ({
+  const rows: TaskProgressReportRow[] = (data || []).map((r: any) => ({
     id: r.id,
     taskId: r.task_id,
     projectCode: r.project_code,
@@ -117,5 +117,32 @@ export const fetchTaskProgressReports = async (
     reporterId: r.reporter_id || undefined,
     reporterName: r.reporter_name || undefined,
     createdAt: r.created_at,
+  }));
+
+  if (rows.length > 0) return rows;
+
+  // Fallback: merge legacy field_logs linked to this task_id if task_progress_reports is empty
+  const { data: legacyLogs } = await supabase
+    .from('field_logs')
+    .select('*')
+    .eq('task_id', taskId)
+    .order('date', { ascending: false })
+    .order('created_at', { ascending: false });
+
+  return (legacyLogs || []).map((l: any) => ({
+    id: `fl-${l.id}`,
+    taskId: l.task_id || taskId,
+    projectCode: l.project_code || '',
+    reportDate: String(l.date || l.created_at || '').slice(0, 10),
+    reportedVolume: Number(l.completed_volume || l.volume || 0),
+    cumulativeVolume: Number(l.cumulative_volume || l.completed_volume || 0),
+    progressPercent: Number(l.progress_percent || l.progress || 0),
+    isOverVolume: false,
+    extraVolume: 0,
+    note: l.work_done || l.note || undefined,
+    images: Array.isArray(l.images) ? l.images : [],
+    reporterId: l.author_id || undefined,
+    reporterName: l.author_name || undefined,
+    createdAt: l.created_at || '',
   }));
 };

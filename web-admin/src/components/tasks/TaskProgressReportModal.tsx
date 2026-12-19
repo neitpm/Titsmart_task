@@ -25,6 +25,10 @@ const PACE_BADGE_STYLE: Record<TaskPaceStatus, { label: string; cls: string }> =
   no_schedule: { label: 'Chưa có hạn', cls: 'bg-slate-100 text-slate-600 border-slate-200' },
 };
 
+const COUNT_UNITS = new Set(['công việc', 'việc', 'lần', 'gói', 'hạng mục']);
+
+const round2 = (n: number): number => Math.round(n * 100) / 100;
+
 export const TaskPaceBadge: React.FC<{ task: Partial<Task> & { completedVolume?: number } }> = ({ task }) => {
   const pace = useMemo(() => evaluateTaskPace(task), [task]);
   if (pace.paceStatus === 'no_schedule') return null;
@@ -47,6 +51,8 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
 }) => {
   const user = useAuthStore((s) => s.user);
   const [activeTab, setActiveTab] = useState<'report' | 'history'>('report');
+  const [inputMode, setInputMode] = useState<'percent' | 'volume'>('volume');
+  const [percentInput, setPercentInput] = useState<number>(0);
   const [volumeInput, setVolumeInput] = useState<string>('');
   const [reportDate, setReportDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
   const [note, setNote] = useState<string>('');
@@ -59,19 +65,28 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
   const [loadingHistory, setLoadingHistory] = useState<boolean>(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  const isPercentPreferred = useMemo(() => {
+    if (!task) return false;
+    const vol = Math.max(0, Number(task.volume || 0));
+    const unitNorm = (task.unit || '').trim().toLowerCase();
+    return vol <= 1 || COUNT_UNITS.has(unitNorm);
+  }, [task?.id, task?.volume, task?.unit]);
+
   useEffect(() => {
     if (!isOpen || !task) return;
     setActiveTab('report');
+    setInputMode(isPercentPreferred ? 'percent' : 'volume');
+    setPercentInput(0);
     setVolumeInput('');
     setReportDate(new Date().toISOString().slice(0, 10));
     setNote('');
     setImages([]);
     setConfirmOverVolume(false);
     setErrorMsg(null);
-  }, [isOpen, task?.id]);
+  }, [isOpen, task?.id, isPercentPreferred]);
 
   useEffect(() => {
-    if (!isOpen || !task || activeTab !== 'history') return;
+    if (!isOpen || !task) return;
     let cancelled = false;
     setLoadingHistory(true);
     fetchTaskProgressReports(task.id)
@@ -79,7 +94,9 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
         if (!cancelled) setHistory(rows);
       })
       .catch((err) => {
-        if (!cancelled) setErrorMsg(err?.message || 'Không thể tải lịch sử');
+        if (!cancelled && activeTab === 'history') {
+          setErrorMsg(err?.message || 'Không thể tải lịch sử');
+        }
       })
       .finally(() => {
         if (!cancelled) setLoadingHistory(false);
@@ -89,7 +106,16 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
     };
   }, [isOpen, task?.id, activeTab]);
 
-  const numericReported = Math.max(0, Number(volumeInput) || 0);
+  const totalVolume = Math.max(0, Number(task?.volume || 0));
+  const effectiveTotal = Math.max(1, totalVolume);
+
+  const numericReported = useMemo(() => {
+    if (inputMode === 'percent') {
+      return round2((Math.max(0, percentInput) / 100) * effectiveTotal);
+    }
+    return Math.max(0, Number(volumeInput) || 0);
+  }, [inputMode, percentInput, volumeInput, effectiveTotal]);
+
   const preview = useMemo(
     () => (task ? previewVolumeReport(task, numericReported, reportDate) : null),
     [task, numericReported, reportDate]
@@ -97,9 +123,31 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
 
   if (!isOpen || !task || !preview) return null;
 
-  const totalVolume = Math.max(0, Number(task.volume || 0));
   const unitLabel = task.unit || 'đv';
   const paceMeta = PACE_BADGE_STYLE[preview.paceAfterReport.paceStatus];
+  const previousPct = totalVolume > 0
+    ? Math.min(100, Math.round((preview.previousVolume / totalVolume) * 100))
+    : Math.min(100, Math.round(Number(task.progress || 0)));
+  const newPct = Math.min(100, Math.round(preview.newProgressPercent));
+  const addedPct = Math.max(0, newPct - previousPct);
+  const remainingVolume = Math.max(0, round2(totalVolume - preview.previousVolume));
+  const expectedPct = Math.min(100, Math.max(0, Math.round(preview.paceAfterReport.expectedProgress || 0)));
+  const hasExpectedMarker = Boolean(task.startDate && task.dueDate && expectedPct > 0);
+
+  const dynamicQuickVolumes = (() => {
+    if (totalVolume <= 0) return [];
+    const candidates = [
+      { label: `+${round2(totalVolume * 0.1)} ${unitLabel}`, value: round2(totalVolume * 0.1) },
+      { label: `+${round2(totalVolume * 0.2)} ${unitLabel}`, value: round2(totalVolume * 0.2) },
+      { label: `+${round2(totalVolume * 0.5)} ${unitLabel}`, value: round2(totalVolume * 0.5) },
+    ];
+    const seen = new Set<number>();
+    return candidates.filter((c) => {
+      if (c.value <= 0 || seen.has(c.value)) return false;
+      seen.add(c.value);
+      return true;
+    });
+  })();
 
   const handleUploadFiles = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
@@ -122,7 +170,11 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
   const handleSubmit = async () => {
     if (submitting || uploading) return;
     if (numericReported <= 0) {
-      setErrorMsg('Vui lòng nhập khối lượng thực hiện lớn hơn 0.');
+      setErrorMsg(
+        inputMode === 'percent'
+          ? 'Vui lòng chọn hoặc kéo phần trăm tiến độ lớn hơn 0%.'
+          : 'Vui lòng nhập khối lượng thực hiện lớn hơn 0.'
+      );
       return;
     }
     if (preview.isOverVolume && !confirmOverVolume) {
@@ -152,7 +204,39 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
     }
   };
 
-  const quickButtons = [10, 50, 100];
+  // 7-day bar chart data for Tab 2
+  const chartDays = (() => {
+    if (history.length === 0) return [];
+    const byDate = new Map<string, number>();
+    for (const row of history) {
+      const d = String(row.reportDate || '').slice(0, 10);
+      if (!d) continue;
+      const val = isPercentPreferred
+        ? Math.round((row.reportedVolume / effectiveTotal) * 100)
+        : row.reportedVolume;
+      byDate.set(d, round2((byDate.get(d) || 0) + val));
+    }
+    return Array.from(byDate.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .slice(-7)
+      .map(([date, value]) => ({
+        date,
+        label: date.length >= 10 ? `${date.slice(8, 10)}/${date.slice(5, 7)}` : date,
+        value,
+      }));
+  })();
+
+  const plannedDaily = isPercentPreferred
+    ? (preview.paceAfterReport.plannedDailyVolume > 0
+        ? Math.round((preview.paceAfterReport.plannedDailyVolume / effectiveTotal) * 100)
+        : 0)
+    : preview.paceAfterReport.plannedDailyVolume;
+
+  const chartMax = Math.max(
+    1,
+    plannedDaily,
+    ...chartDays.map((d) => d.value)
+  );
 
   return (
     <div
@@ -160,16 +244,16 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-lg bg-white rounded-t-2xl sm:rounded-xl shadow-2xl border border-slate-200 max-h-[92dvh] flex flex-col overflow-hidden"
+        className="w-full sm:max-w-lg bg-white rounded-t-2xl sm:rounded-xl shadow-2xl border-t sm:border border-slate-200 max-h-[94dvh] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header Navy chuẩn TITSMART */}
-        <div className="bg-[#002060] text-white px-4 py-3 flex items-center justify-between gap-3 shrink-0">
+        {/* 1.1 Header Bottom Sheet */}
+        <div className="bg-[#002060] text-white px-3.5 py-2.5 flex items-center justify-between gap-2.5 shrink-0">
           <div className="min-w-0">
-            <div className="text-[11px] uppercase tracking-wider text-blue-200 font-semibold">
-              Báo cáo sản lượng thi công
+            <div className="text-[11px] uppercase tracking-wider text-blue-200 font-bold leading-none">
+              BÁO CÁO TIẾN ĐỘ
             </div>
-            <h3 className="text-[15px] font-bold leading-snug line-clamp-2 mt-0.5">{task.name}</h3>
+            <h3 className="text-[15px] font-bold leading-snug line-clamp-2 mt-1">{task.name}</h3>
           </div>
           <button
             type="button"
@@ -181,271 +265,414 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
           </button>
         </div>
 
-        {/* Tabs Báo cáo / Lịch sử */}
-        <div className="flex border-b border-slate-200 bg-slate-50 px-3 pt-2 gap-2 shrink-0">
-          {[
-            { id: 'report' as const, label: 'Nhập báo cáo hôm nay', icon: 'add_chart' },
-            { id: 'history' as const, label: 'Lịch sử sản lượng', icon: 'history' },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`min-h-[44px] px-3 rounded-t-lg text-[13px] font-bold flex items-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
-                activeTab === tab.id
-                  ? 'border-[#002060] text-[#002060] bg-white'
-                  : 'border-transparent text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <span className="material-symbols-outlined text-[18px]">{tab.icon}</span>
-              <span>{tab.label}</span>
-            </button>
-          ))}
+        {/* 1.2 Thanh Tab ngang cố định */}
+        <div className="grid grid-cols-2 border-b border-slate-200 bg-white shrink-0">
+          <button
+            type="button"
+            onClick={() => setActiveTab('report')}
+            className={`h-[44px] text-[13px] font-bold flex items-center justify-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
+              activeTab === 'report'
+                ? 'border-[#002060] text-[#002060]'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[18px]">edit_note</span>
+            <span>Nhập báo cáo</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('history')}
+            className={`h-[44px] text-[13px] font-bold flex items-center justify-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
+              activeTab === 'history'
+                ? 'border-[#002060] text-[#002060]'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[18px]">bar_chart</span>
+            <span>Lịch sử{history.length > 0 ? ` (${history.length})` : ''}</span>
+          </button>
         </div>
 
         {/* Nội dung cuộn */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-3.5">
+        <div className="flex-1 overflow-y-auto">
           {activeTab === 'report' ? (
             <>
-              {/* Thẻ tổng quan định mức */}
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+              {/* 2.1 Khối Tóm tắt + Biểu đồ Bullet thuần dữ liệu */}
+              <div className="border-b border-slate-200 px-3.5 py-2.5 bg-slate-50/70 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-slate-600">
-                    Lũy kế hiện tại:{' '}
-                    <strong className="text-slate-900 tabular-nums">
-                      {preview.previousVolume} / {totalVolume} {unitLabel}
-                    </strong>
-                  </span>
-                  <span className={`px-2 py-0.5 rounded-md border text-[11px] font-bold ${paceMeta.cls}`}>
-                    {paceMeta.label}
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-                  <span>
-                    Còn lại:{' '}
-                    <strong className="text-[#002060] tabular-nums">
-                      {Math.max(0, totalVolume - preview.previousVolume)} {unitLabel}
-                    </strong>
-                  </span>
-                  {preview.paceAfterReport.plannedDailyVolume > 0 && (
-                    <span className="tabular-nums">
-                      Định mức:{' '}
-                      <strong className="text-slate-800">
-                        {preview.paceAfterReport.plannedDailyVolume} {unitLabel}/ngày
-                      </strong>
+                  <div className="text-[14px] font-bold text-slate-900 tabular-nums">
+                    Thực tế: {preview.newCumulativeVolume} / {totalVolume} {unitLabel}
+                    {inputMode === 'percent' && (
+                      <span className="ml-1.5 text-[#002060] font-extrabold">({newPct}%)</span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span className="text-xs font-semibold text-slate-600 tabular-nums">
+                      Còn {remainingVolume} {unitLabel}
                     </span>
+                    <span className={`px-2 py-0.5 rounded border text-[11px] font-bold whitespace-nowrap ${paceMeta.cls}`}>
+                      {paceMeta.label}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Biểu đồ Bullet 2 lớp */}
+                <div className="space-y-1">
+                  <div className="relative h-2.5 w-full rounded-full bg-slate-200 overflow-visible">
+                    <div
+                      className="absolute inset-y-0 left-0 rounded-full bg-blue-300 transition-all duration-150"
+                      style={{ width: `${previousPct}%` }}
+                    />
+                    <div
+                      className="absolute inset-y-0 rounded-r-full bg-[#002060] transition-all duration-150"
+                      style={{
+                        left: `${previousPct}%`,
+                        width: `${addedPct}%`,
+                        borderTopLeftRadius: previousPct === 0 ? '9999px' : undefined,
+                        borderBottomLeftRadius: previousPct === 0 ? '9999px' : undefined,
+                      }}
+                    />
+                    {hasExpectedMarker && (
+                      <div
+                        className="absolute -top-0.5 w-0.5 h-3.5 bg-amber-600 rounded-full z-10"
+                        style={{ left: `calc(${expectedPct}% - 1px)` }}
+                        title={`Kế hoạch hôm nay: ${expectedPct}%`}
+                      />
+                    )}
+                  </div>
+                  {hasExpectedMarker && (
+                    <div className="text-[11px] font-medium text-slate-600 tabular-nums">
+                      Kế hoạch hôm nay: <strong className="text-amber-700">{expectedPct}%</strong> ({preview.paceAfterReport.expectedVolume} {unitLabel})
+                    </div>
                   )}
                 </div>
-              </div>
 
-              {/* Ô nhập khối lượng hôm nay */}
-              <div className="space-y-2">
-                <label className="block text-xs font-bold uppercase tracking-wide text-slate-600">
-                  Khối lượng thi công hôm nay ({unitLabel}) *
-                </label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    min="0"
-                    step="any"
-                    placeholder={`Ví dụ: 100`}
-                    value={volumeInput}
-                    onChange={(e) => {
-                      setVolumeInput(e.target.value);
-                      setConfirmOverVolume(false);
-                      setErrorMsg(null);
-                    }}
-                    className="flex-1 min-h-[48px] px-3.5 rounded-xl border border-slate-300 text-lg font-bold text-slate-900 tabular-nums focus:outline-none focus:border-[#002060] focus:ring-2 focus:ring-[#002060]/15"
-                  />
-                  <span className="px-3 min-h-[48px] rounded-xl bg-slate-100 border border-slate-200 text-sm font-bold text-slate-700 flex items-center">
-                    {unitLabel}
-                  </span>
-                </div>
-
-                {/* Nút chọn nhanh 1 chạm */}
-                <div className="flex flex-wrap gap-2">
-                  {quickButtons.map((val) => (
-                    <button
-                      key={val}
-                      type="button"
-                      onClick={() => {
-                        setVolumeInput(String(numericReported + val));
-                        setConfirmOverVolume(false);
-                      }}
-                      className="min-h-[40px] px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 text-xs font-bold text-[#002060] tabular-nums cursor-pointer"
-                    >
-                      +{val} {unitLabel}
-                    </button>
-                  ))}
-                  {totalVolume > preview.previousVolume && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setVolumeInput(String(Math.round((totalVolume - preview.previousVolume) * 100) / 100));
-                        setConfirmOverVolume(false);
-                      }}
-                      className="min-h-[40px] px-3 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 active:scale-95 text-xs font-bold text-[#002060] tabular-nums cursor-pointer"
-                    >
-                      Hoàn thành phần còn lại
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* Xem trước lũy kế & Cảnh báo tiến độ */}
-              <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3 space-y-1.5">
-                <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
-                  <span>Lũy kế sau báo cáo:</span>
-                  <span className="text-sm font-extrabold text-[#002060] tabular-nums">
-                    {preview.newCumulativeVolume} / {totalVolume} {unitLabel} ({preview.newProgressPercent}%)
-                  </span>
-                </div>
-                <div className="w-full h-2 rounded-full bg-white border border-blue-100 overflow-hidden">
-                  <div
-                    className="h-full bg-[#002060] transition-all duration-200"
-                    style={{ width: `${Math.min(100, preview.newProgressPercent)}%` }}
-                  />
-                </div>
+                {/* Hàng 3: Cảnh báo thật từ evaluateTaskPace */}
                 {preview.paceAfterReport.warningMessage && (
-                  <div className="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 mt-1">
-                    {preview.paceAfterReport.warningMessage}
+                  <div
+                    className={`px-2.5 py-1.5 rounded border text-xs font-semibold flex items-center gap-1.5 ${
+                      preview.paceAfterReport.paceStatus === 'behind' || preview.paceAfterReport.paceStatus === 'overdue'
+                        ? 'bg-rose-50 text-rose-700 border-rose-200'
+                        : 'bg-amber-50 text-amber-800 border-amber-200'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[15px] shrink-0">warning</span>
+                    <span className="truncate">{preview.paceAfterReport.warningMessage}</span>
                   </div>
                 )}
               </div>
 
-              {confirmOverVolume && preview.isOverVolume && (
-                <div className="rounded-xl border border-rose-300 bg-rose-50 p-3 text-xs font-semibold text-rose-800 space-y-1">
-                  <div>
-                    Cảnh báo vượt khối lượng: lũy kế mới ({preview.newCumulativeVolume} {unitLabel}) vượt{' '}
-                    <strong>+{preview.extraVolume} {unitLabel}</strong> so với hợp đồng ({totalVolume} {unitLabel}).
-                  </div>
-                  <div>Bấm "Xác nhận gửi" thêm 1 lần nữa nếu đây là khối lượng thực tế/phát sinh.</div>
+              {/* 2.2 Bộ chuyển chế độ nhập */}
+              <div className="border-b border-slate-200 px-3.5 py-2.5 space-y-2.5">
+                <div className="grid grid-cols-2 h-10 p-0.5 rounded-lg bg-slate-100 border border-slate-200">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setInputMode('percent');
+                      setConfirmOverVolume(false);
+                      setErrorMsg(null);
+                    }}
+                    className={`rounded-md text-xs font-bold transition-colors cursor-pointer ${
+                      inputMode === 'percent'
+                        ? 'bg-[#002060] text-white shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Theo %
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setInputMode('volume');
+                      setConfirmOverVolume(false);
+                      setErrorMsg(null);
+                    }}
+                    className={`rounded-md text-xs font-bold transition-colors cursor-pointer ${
+                      inputMode === 'volume'
+                        ? 'bg-[#002060] text-white shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Theo khối lượng
+                  </button>
                 </div>
-              )}
 
-              {/* Ngày & Ghi chú */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-1">
-                    Ngày thi công
-                  </label>
+                {/* 2.3 Khu vực nhập liệu */}
+                {inputMode === 'percent' ? (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        TIẾN ĐỘ CỘNG THÊM HÔM NAY (%)
+                      </span>
+                      <span className="text-xl font-extrabold text-[#002060] tabular-nums">
+                        +{percentInput}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      step={5}
+                      value={percentInput}
+                      onChange={(e) => {
+                        setPercentInput(Number(e.target.value));
+                        setConfirmOverVolume(false);
+                        setErrorMsg(null);
+                      }}
+                      className="w-full h-7 accent-[#002060] cursor-pointer"
+                    />
+                    <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+                      {[10, 25, 50].map((step) => (
+                        <button
+                          key={step}
+                          type="button"
+                          onClick={() => {
+                            setPercentInput((p) => Math.min(100, p + step));
+                            setConfirmOverVolume(false);
+                            setErrorMsg(null);
+                          }}
+                          className="h-9 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 text-xs font-bold text-[#002060] tabular-nums whitespace-nowrap shrink-0 cursor-pointer"
+                        >
+                          +{step}%
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPercentInput(Math.max(0, 100 - previousPct));
+                          setConfirmOverVolume(false);
+                          setErrorMsg(null);
+                        }}
+                        className="h-9 px-3 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 active:scale-95 text-xs font-bold text-[#002060] tabular-nums whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        Hoàn thành (100%)
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        min="0"
+                        step="any"
+                        placeholder={`Ví dụ: ${Math.max(1, Math.round(totalVolume * 0.1))}`}
+                        value={volumeInput}
+                        onChange={(e) => {
+                          setVolumeInput(e.target.value);
+                          setConfirmOverVolume(false);
+                          setErrorMsg(null);
+                        }}
+                        className="flex-1 h-12 px-3.5 rounded-lg border border-slate-300 text-[18px] font-bold text-slate-900 tabular-nums focus:outline-none focus:border-[#002060] focus:ring-2 focus:ring-[#002060]/15"
+                      />
+                      <span className="h-12 px-3.5 rounded-lg bg-slate-100 border border-slate-200 text-sm font-bold text-slate-700 flex items-center shrink-0">
+                        {unitLabel}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+                      {dynamicQuickVolumes.map((btn) => (
+                        <button
+                          key={btn.value}
+                          type="button"
+                          onClick={() => {
+                            setVolumeInput(String(round2(numericReported + btn.value)));
+                            setConfirmOverVolume(false);
+                            setErrorMsg(null);
+                          }}
+                          className="h-9 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 text-xs font-bold text-[#002060] tabular-nums whitespace-nowrap shrink-0 cursor-pointer"
+                        >
+                          {btn.label}
+                        </button>
+                      ))}
+                      {remainingVolume > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setVolumeInput(String(remainingVolume));
+                            setConfirmOverVolume(false);
+                            setErrorMsg(null);
+                          }}
+                          className="h-9 px-3 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 active:scale-95 text-xs font-bold text-[#002060] tabular-nums whitespace-nowrap shrink-0 cursor-pointer"
+                        >
+                          Còn lại ({remainingVolume} {unitLabel})
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {preview.isOverVolume && (
+                  <div className="px-2.5 py-1.5 rounded border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 tabular-nums">
+                    Vượt định mức +{preview.extraVolume} {unitLabel} ({preview.newCumulativeVolume}/{totalVolume} {unitLabel}).
+                    {confirmOverVolume ? ' Bấm nút bên dưới để xác nhận gửi.' : ''}
+                  </div>
+                )}
+              </div>
+
+              {/* 2.4 Ngày thi công, Ảnh hiện trường & Ghi chú */}
+              <div className="px-3.5 py-2.5 space-y-2.5">
+                <div className="grid grid-cols-2 gap-2.5">
                   <input
                     type="date"
                     value={reportDate}
                     onChange={(e) => setReportDate(e.target.value)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 text-sm font-semibold text-slate-800"
+                    className="w-full h-[44px] px-2.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-800"
                   />
+                  <div>
+                    <input
+                      ref={fileRef}
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      multiple
+                      className="hidden"
+                      onChange={(e) => handleUploadFiles(e.target.files)}
+                    />
+                    <button
+                      type="button"
+                      disabled={uploading}
+                      onClick={() => fileRef.current?.click()}
+                      className="w-full h-[44px] px-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 text-xs font-bold text-[#002060] flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-[18px]">photo_camera</span>
+                      <span>{uploading ? 'Đang tải...' : `Chụp / Chọn ảnh (${images.length})`}</span>
+                    </button>
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-1">
-                    Ảnh hiện trường ({images.length})
-                  </label>
-                  <input
-                    ref={fileRef}
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    className="hidden"
-                    onChange={(e) => handleUploadFiles(e.target.files)}
-                  />
-                  <button
-                    type="button"
-                    disabled={uploading}
-                    onClick={() => fileRef.current?.click()}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 text-xs font-bold text-[#002060] flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <span className="material-symbols-outlined text-[18px]">photo_camera</span>
-                    <span>{uploading ? 'Đang tải ảnh...' : 'Chụp / Chọn ảnh'}</span>
-                  </button>
-                </div>
-              </div>
 
-              {images.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {images.map((url, idx) => (
-                    <div key={idx} className="relative w-16 h-16 rounded-lg overflow-hidden border border-slate-200">
-                      <img src={url} alt="Hiện trường" className="w-full h-full object-cover" />
-                      <button
-                        type="button"
-                        onClick={() => setImages((prev) => prev.filter((_, i) => i !== idx))}
-                        className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-slate-900/75 text-white text-[11px] flex items-center justify-center cursor-pointer"
-                      >
-                        ×
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
+                {images.length > 0 && (
+                  <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+                    {images.map((url, idx) => (
+                      <div key={idx} className="relative w-14 h-14 rounded-lg overflow-hidden border border-slate-200 shrink-0">
+                        <img src={url} alt="Hiện trường" className="w-full h-full object-cover" />
+                        <button
+                          type="button"
+                          onClick={() => setImages((prev) => prev.filter((_, i) => i !== idx))}
+                          className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-slate-900/75 text-white text-[11px] flex items-center justify-center cursor-pointer"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-1">
-                  Ghi chú / Vướng mắc
-                </label>
                 <textarea
                   rows={2}
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  placeholder="Ví dụ: Đã kéo xong đoạn A-B, vướng mặt bằng..."
-                  className="w-full p-3 rounded-xl border border-slate-300 text-sm text-slate-800 focus:outline-none focus:border-[#002060]"
+                  placeholder="Ghi chú tiến độ / vướng mắc..."
+                  className="w-full p-2.5 rounded-lg border border-slate-300 text-sm text-slate-800 focus:outline-none focus:border-[#002060]"
                 />
-              </div>
 
-              {errorMsg && (
-                <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
-                  {errorMsg}
-                </div>
-              )}
+                {errorMsg && (
+                  <div className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700">
+                    {errorMsg}
+                  </div>
+                )}
+              </div>
             </>
           ) : (
-            <div className="space-y-2.5">
+            <div>
               {loadingHistory ? (
-                <div className="py-8 text-center text-xs text-slate-500">Đang tải lịch sử sản lượng...</div>
+                <div className="py-10 text-center text-xs text-slate-500">Đang tải lịch sử sản lượng...</div>
               ) : history.length === 0 ? (
-                <div className="py-8 text-center text-xs text-slate-500">
-                  Chưa có báo cáo sản lượng theo ngày nào cho đầu mục này.
+                <div className="py-10 text-center text-xs text-slate-500">
+                  Chưa có báo cáo sản lượng nào cho đầu mục này.
                 </div>
               ) : (
-                history.map((row) => (
-                  <div
-                    key={row.id}
-                    className="rounded-xl border border-slate-200 bg-white p-3 space-y-1.5"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-[#002060] tabular-nums">
-                        {row.reportDate} · +{row.reportedVolume} {unitLabel}
-                      </span>
-                      <span className="text-xs font-bold text-slate-700 tabular-nums">
-                        Lũy kế: {row.cumulativeVolume} {unitLabel} ({row.progressPercent}%)
-                      </span>
-                    </div>
-                    <div className="text-xs text-slate-500">
-                      Người báo cáo: <strong className="text-slate-700">{row.reporterName || '—'}</strong>
-                    </div>
-                    {row.note && <div className="text-xs text-slate-700 bg-slate-50 rounded-lg p-2">{row.note}</div>}
-                    {row.images.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5 pt-1">
-                        {row.images.map((u, i) => (
-                          <a key={i} href={u} target="_blank" rel="noreferrer" className="w-12 h-12 rounded-lg overflow-hidden border border-slate-200 block">
-                            <img src={u} alt="Ảnh" className="w-full h-full object-cover" />
-                          </a>
-                        ))}
+                <>
+                  {/* 3.2 Biểu đồ cột 7 ngày gần nhất */}
+                  {chartDays.length > 0 && (
+                    <div className="border-b border-slate-200 px-3.5 py-3 bg-slate-50/70 space-y-2">
+                      <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                        <span>SẢN LƯỢNG THEO NGÀY ({isPercentPreferred ? '%' : unitLabel})</span>
+                        {plannedDaily > 0 && (
+                          <span className="text-amber-700 tabular-nums">
+                            Định mức: {plannedDaily} {isPercentPreferred ? '%' : unitLabel}/ngày
+                          </span>
+                        )}
                       </div>
-                    )}
+                      <div className="relative h-28 flex items-end gap-2 pt-5 pb-1">
+                        {plannedDaily > 0 && (
+                          <div
+                            className="absolute inset-x-0 border-t border-dashed border-amber-500 pointer-events-none"
+                            style={{ bottom: `${Math.min(100, (plannedDaily / chartMax) * 80) + 18}px` }}
+                          />
+                        )}
+                        {chartDays.map((d) => {
+                          const barH = Math.max(4, Math.round((d.value / chartMax) * 76));
+                          const metTarget = plannedDaily <= 0 || d.value >= plannedDaily;
+                          return (
+                            <div key={d.date} className="flex-1 flex flex-col items-center justify-end h-full min-w-0">
+                              <span className="text-[10px] font-bold text-slate-700 tabular-nums leading-none mb-1">
+                                +{d.value}
+                              </span>
+                              <div
+                                className={`w-full max-w-[28px] rounded-t transition-all ${
+                                  metTarget ? 'bg-[#002060]' : 'bg-amber-500'
+                                }`}
+                                style={{ height: `${barH}px` }}
+                              />
+                              <span className="text-[10px] font-medium text-slate-500 tabular-nums mt-1">
+                                {d.label}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* 3.3 Danh sách phẳng lịch sử */}
+                  <div className="divide-y divide-slate-200">
+                    {history.map((row) => (
+                      <div key={row.id} className="px-3.5 py-2.5 bg-white space-y-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-[#002060] tabular-nums">
+                            {row.reportDate} · +{row.reportedVolume} {unitLabel}
+                          </span>
+                          <span className="text-xs font-bold text-slate-700 tabular-nums">
+                            Lũy kế: {row.cumulativeVolume} / {totalVolume} ({row.progressPercent}%)
+                          </span>
+                        </div>
+                        <div className="text-xs text-slate-500">
+                          {row.reporterName || '—'}
+                          {row.note ? <span className="text-slate-700"> · {row.note}</span> : null}
+                        </div>
+                        {row.images.length > 0 && (
+                          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
+                            {row.images.map((u, i) => (
+                              <a
+                                key={i}
+                                href={u}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="w-12 h-12 rounded-lg overflow-hidden border border-slate-200 shrink-0 block"
+                              >
+                                <img src={u} alt="Ảnh" className="w-full h-full object-cover" />
+                              </a>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ))}
                   </div>
-                ))
+                </>
               )}
             </div>
           )}
         </div>
 
-        {/* Footer nút hành động chính ở đáy (Thumb zone + Safe Area) */}
+        {/* 2.5 Footer dính đáy (Thumb zone + Safe Area) */}
         {activeTab === 'report' && (
-          <div className="border-t border-slate-200 bg-white px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] flex items-center gap-2.5 shrink-0">
+          <div className="border-t border-slate-200 bg-white px-3.5 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))] flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[48px] px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 text-sm font-bold text-slate-700 cursor-pointer"
+              className="min-h-[48px] px-4 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 text-sm font-bold text-slate-700 cursor-pointer"
             >
               Đóng
             </button>
@@ -453,13 +680,13 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
               type="button"
               disabled={submitting || uploading}
               onClick={handleSubmit}
-              className="flex-1 min-h-[48px] px-4 rounded-xl bg-[#002060] hover:bg-[#00184a] active:scale-[0.99] disabled:opacity-50 text-sm font-bold text-white shadow-sm cursor-pointer"
+              className="flex-1 min-h-[48px] px-4 rounded-lg bg-[#002060] hover:bg-[#00184a] active:scale-[0.99] disabled:opacity-50 text-sm font-bold text-white shadow-sm cursor-pointer"
             >
               {submitting
                 ? 'Đang gửi báo cáo...'
-                : confirmOverVolume
-                  ? 'Xác nhận gửi (vượt KL)'
-                  : 'Gửi báo cáo sản lượng'}
+                : preview.isOverVolume
+                  ? `Xác nhận gửi (vượt +${preview.extraVolume} ${unitLabel})`
+                  : 'Gửi báo cáo'}
             </button>
           </div>
         )}
