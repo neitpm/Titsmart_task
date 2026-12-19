@@ -8,8 +8,29 @@ permissions:
   contents: write
 
 jobs:
+  typecheck:
+    name: TypeScript Typecheck
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout Repository
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 22
+
+    - name: Install Dependencies
+      working-directory: ./web-admin
+      run: npm install
+
+    - name: Run Typecheck
+      working-directory: ./web-admin
+      run: npm run typecheck
+
   build-electron:
     name: Build Electron Windows App
+    needs: typecheck
     runs-on: windows-latest
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: "false"
@@ -66,6 +87,7 @@ jobs:
 
   build-android:
     name: Build Android APK (Capacitor)
+    needs: typecheck
     runs-on: ubuntu-latest
 
     steps:
