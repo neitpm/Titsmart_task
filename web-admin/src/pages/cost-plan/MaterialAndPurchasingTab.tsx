@@ -405,6 +405,9 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
         const fresh = await api.purchaseRequests.getById(detail.requestId);
         if (fresh) {
           setPurchaseRequests((prev) => mergePurchaseRequestIfNewer(prev, fresh));
+          if (fresh.status === 'RECEIVED' || fresh.status === 'PARTIAL_RECEIVED') {
+            useRealtimeStore.getState().fetchMaterials(fresh.projectCode);
+          }
         }
       } catch {}
     });
