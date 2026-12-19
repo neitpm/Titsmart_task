@@ -419,7 +419,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
             if (!nextOrderedStatus || !item.materialPlanId) continue;
             onUpdateMaterial(item.materialPlanId, { orderedStatus: nextOrderedStatus });
           }
-          if (fresh.status === 'RECEIVED' || fresh.status === 'PARTIAL_RECEIVED') {
+          if (fresh.status === 'RECEIVED' || fresh.status === 'COMPLETED' || fresh.status === 'PARTIAL_RECEIVED') {
             useRealtimeStore.getState().fetchMaterials(fresh.projectCode);
           }
         }
@@ -525,7 +525,10 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
         case 'ORDERED':
           return 'Đang giao hàng';
         case 'RECEIVED':
+        case 'COMPLETED':
           return 'Đã có hàng';
+        case 'PARTIAL_RECEIVED':
+          return 'Nhận một phần';
         case 'REJECTED':
           return 'Chưa đặt hàng';
         default:
@@ -544,7 +547,10 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
         case 'ORDERED':
           return 'Đang giao hàng';
         case 'RECEIVED':
+        case 'COMPLETED':
           return 'Đã có hàng';
+        case 'PARTIAL_RECEIVED':
+          return 'Nhận một phần';
         case 'REJECTED':
           return 'Bị từ chối';
         default:
@@ -566,15 +572,24 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
 
       req.items.forEach(it => {
         const itemCur = (it as any).currentStatus;
+        const normalizedCur =
+          itemCur === 'Đã nhận đủ'
+            ? 'Đã có hàng'
+            : itemCur === 'Nhận một phần'
+              ? 'Nhận một phần'
+              : itemCur;
         const resolvedStatus =
-          itemCur && ['Chưa đặt hàng', 'Chờ duyệt', 'Đang đặt hàng', 'Đang giao hàng', 'Đã có hàng', 'Từ chối'].includes(itemCur)
-            ? itemCur
+          normalizedCur && ['Chưa đặt hàng', 'Chờ duyệt', 'Đang đặt hàng', 'Đang giao hàng', 'Nhận một phần', 'Đã có hàng', 'Từ chối'].includes(normalizedCur)
+            ? normalizedCur
             : computedOrderStatus;
         const info = {
           request: req,
           itemStatus: resolvedStatus,
-          statusLabel: resolvedStatus === 'Đã có hàng' ? 'Đã có hàng' : resolvedStatus === 'Từ chối' ? 'Từ chối' : resolvedStatus === 'Đang đặt hàng' ? 'Đã duyệt mua' : resolvedStatus === 'Chưa đặt hàng' ? 'Chưa đặt hàng' : resolvedStatus === 'Chờ duyệt' ? 'Chờ duyệt' : label,
+          statusLabel: resolvedStatus === 'Đã có hàng' ? 'Đã có hàng' : resolvedStatus === 'Nhận một phần' ? 'Nhận một phần' : resolvedStatus === 'Từ chối' ? 'Từ chối' : resolvedStatus === 'Đang đặt hàng' ? 'Đã duyệt mua' : resolvedStatus === 'Chưa đặt hàng' ? 'Chưa đặt hàng' : resolvedStatus === 'Chờ duyệt' ? 'Chờ duyệt' : label,
         };
+        if (it.materialPlanId) {
+          map.set(it.materialPlanId, info);
+        }
         if (it.id) {
           map.set(it.id, info);
         }
