@@ -2452,7 +2452,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                   <div className="flex items-center gap-2 pt-1 border-t border-slate-100" onClick={(e) => e.stopPropagation()}>
                     <button
                       type="button"
-                      onClick={() => handleFastDocClick(p, 'CO')}
+                      onClick={() => handleDocBadgeClick(p, 'CO')}
                       className="flex-1 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-primary font-bold text-[11px] hover:bg-blue-100 transition-colors flex items-center justify-center gap-1 cursor-pointer"
                     >
                       <span className="material-symbols-outlined text-sm">description</span>
@@ -2460,7 +2460,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleFastDocClick(p, 'CQ')}
+                      onClick={() => handleDocBadgeClick(p, 'CQ')}
                       className="flex-1 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 font-bold text-[11px] hover:bg-amber-100 transition-colors flex items-center justify-center gap-1 cursor-pointer"
                     >
                       <span className="material-symbols-outlined text-sm">verified</span>
