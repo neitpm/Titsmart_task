@@ -416,15 +416,8 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
             } else if (fresh.status === 'ORDERED') {
               nextOrderedStatus = 'Đã đặt hàng';
             }
-            if (!nextOrderedStatus) continue;
-            const matchedPlan = materials.find(
-              (p) =>
-                (item.materialPlanId && p.id === item.materialPlanId) ||
-                (!item.materialPlanId && p.projectCode === fresh.projectCode && item.stt && p.stt === item.stt)
-            );
-            if (matchedPlan && matchedPlan.orderedStatus !== nextOrderedStatus) {
-              onUpdateMaterial(matchedPlan.id, { orderedStatus: nextOrderedStatus });
-            }
+            if (!nextOrderedStatus || !item.materialPlanId) continue;
+            onUpdateMaterial(item.materialPlanId, { orderedStatus: nextOrderedStatus });
           }
           if (fresh.status === 'RECEIVED' || fresh.status === 'PARTIAL_RECEIVED') {
             useRealtimeStore.getState().fetchMaterials(fresh.projectCode);
