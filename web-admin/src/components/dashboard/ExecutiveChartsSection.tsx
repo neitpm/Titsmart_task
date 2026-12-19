@@ -22,7 +22,7 @@ interface EnhancedProjectLike {
   name: string;
   status: string;
   progress: number;
-  overdueTasks: number;
+  overdueTasks?: number;
   startDate?: string;
   endDate?: string;
 }
