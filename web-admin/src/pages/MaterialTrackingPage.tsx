@@ -1648,6 +1648,13 @@ export const MaterialTrackingPage: React.FC = () => {
 
   // History Modal State
   const [historyMaterial, setHistoryMaterial] = useState<Material | null>(null);
+  const handleOpenTransactionForMaterial = (mat: Material, type: 'IMPORT' | 'EXPORT') => {
+    if (type === 'EXPORT') {
+      setIsExportSlipOpen(true);
+    } else {
+      setHistoryMaterial(mat);
+    }
+  };
   const [isMaterialFilterSheetOpen, setIsMaterialFilterSheetOpen] = useState(false);
 
   return (
@@ -2630,7 +2637,7 @@ export const MaterialTrackingPage: React.FC = () => {
               return (
                 <div
                   key={mat.id}
-                  onClick={() => setSelectedMaterialHistory(mat)}
+                  onClick={() => setHistoryMaterial(mat)}
                   className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs space-y-2 active:scale-98 transition-all cursor-pointer relative"
                 >
                   {/* Row 1: Icon & Tên vật tư */}
