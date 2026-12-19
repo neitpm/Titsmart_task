@@ -202,7 +202,7 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
             (iss.projectCode === p.code || iss.projectName === p.name) &&
             (openIssueStatuses.has(iss.status) || !['Đã giải quyết', 'Đã đóng', 'Hoàn thành', 'RESOLVED', 'CLOSED'].includes(String(iss.status)))
         ).length;
-        const riskScore = p.overdueTasks * 3 + openIssues * 2 + (p.progress < 30 ? 1 : 0);
+        const riskScore = (p.overdueTasks ?? 0) * 3 + openIssues * 2 + (p.progress < 30 ? 1 : 0);
         return {
           id: p.id,
           code: p.code,
@@ -213,7 +213,7 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
           riskScore,
         };
       })
-      .sort((a, b) => b.riskScore - a.riskScore || b.overdueTasks - a.overdueTasks || a.progress - b.progress)
+      .sort((a, b) => b.riskScore - a.riskScore || (b.overdueTasks ?? 0) - (a.overdueTasks ?? 0) || a.progress - b.progress)
       .slice(0, 8);
   }, [projects, issues]);
 
@@ -453,14 +453,14 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
                     </div>
                     <div className="mt-1 h-1.5 w-full bg-slate-100 rounded-sm overflow-hidden">
                       <div
-                        className={`h-full ${row.overdueTasks > 0 || row.openIssues > 0 ? 'bg-rose-600' : 'bg-[#002060]'}`}
+                        className={`h-full ${(row.overdueTasks ?? 0) > 0 || row.openIssues > 0 ? 'bg-rose-600' : 'bg-[#002060]'}`}
                         style={{ width: `${Math.max(4, Math.min(100, row.progress))}%` }}
                       />
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0 text-[10px] font-semibold tabular-nums">
-                    <span className={`px-1.5 py-0.5 rounded border ${row.overdueTasks > 0 ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-50 text-slate-500 border-slate-200'}`}>
-                      QH: {row.overdueTasks}
+                    <span className={`px-1.5 py-0.5 rounded border ${(row.overdueTasks ?? 0) > 0 ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-50 text-slate-500 border-slate-200'}`}>
+                      QH: {row.overdueTasks ?? 0}
                     </span>
                     <span className={`px-1.5 py-0.5 rounded border ${row.openIssues > 0 ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-slate-50 text-slate-500 border-slate-200'}`}>
                       VĐ: {row.openIssues}

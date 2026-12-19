@@ -343,7 +343,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
 
     await onUpdate({
       checklist: updatedChecklist,
-      versions: [...versions, newVersion as DocumentVersion],
+      versions: [...versions, newVersion as unknown as DocumentVersion],
     });
 
     notifyProjectUsers(
