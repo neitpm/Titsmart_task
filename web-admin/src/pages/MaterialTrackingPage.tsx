@@ -1,5 +1,6 @@
 import { printCurrentView } from '../utils/nativeFileUtils';
-import React, { useMemo, useState, useRef, useEffect } from 'react';
+import React, { useMemo, useState, useRef, useEffect, useCallback } from 'react';
+import { resolveProjectCode } from '../utils/projectRef';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { createPortal } from 'react-dom';
 import { useParams, useSearchParams } from 'react-router-dom';
@@ -128,10 +129,13 @@ export const MaterialTrackingPage: React.FC = () => {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const refreshMaterials = useCallback(
+    () => fetchMaterials(resolveProjectCode(projectId, projects)),
+    [fetchMaterials, projectId, projects]
+  );
+
   useEffect(() => {
-    // Nếu URL chứa UUID mà chưa tìm thấy dự án (projects chưa tải xong) thì không lọc theo UUID
-    const looksLikeUuid = !!projectCodeFilter && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(projectCodeFilter);
-    const targetProjectCode = looksLikeUuid ? undefined : (projectCodeFilter || undefined);
+    const targetProjectCode = resolveProjectCode(projectId, projects);
     fetchMaterials(targetProjectCode);
     fetchEngineers();
     const channel = supabase
@@ -143,7 +147,7 @@ export const MaterialTrackingPage: React.FC = () => {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [projectCodeFilter, fetchMaterials, fetchEngineers]);
+  }, [projectId, projects, fetchMaterials, fetchEngineers]);
 
   const [toastState, setToastState] = useState({ show: false, message: '', type: 'success' as 'success' | 'info' | 'warning' });
   const [loading, setLoading] = useState(false);
@@ -856,7 +860,7 @@ export const MaterialTrackingPage: React.FC = () => {
       await deleteMaterial(mergeSourceMaterial.id);
 
       // 4. Cập nhật lại dữ liệu
-      await fetchMaterials(projectId);
+      await refreshMaterials();
 
       triggerToast(`Đã gộp thành công vào "${targetMat.name}" (${targetMat.code})!`, 'success');
       setIsMergeModalOpen(false);
@@ -1976,7 +1980,7 @@ export const MaterialTrackingPage: React.FC = () => {
                       const all = raw ? JSON.parse(raw) : [];
                       localStorage.setItem('titsmart_export_slips', JSON.stringify(all.filter((x: any) => x.slipNo !== s.slipNo)));
                     } catch {}
-                    await fetchMaterials(projectId);
+                    await refreshMaterials();
                     setIsExportSlipListOpen(false);
                     setTimeout(() => setIsExportSlipListOpen(true), 50);
                   }}
@@ -2064,7 +2068,7 @@ export const MaterialTrackingPage: React.FC = () => {
                 } as any);
               }
             }
-            await fetchMaterials(projectId);
+            await refreshMaterials();
           }}
         />
       )}
@@ -2766,7 +2770,7 @@ export const MaterialTrackingPage: React.FC = () => {
                 <div>Tổng giá trị tồn kho: <b className="text-emerald-700 font-mono font-bold">{filteredMaterials.reduce((sum, m) => sum + (m.currentStock ?? m.initialStock ?? 0) * (m.unitPrice || 0), 0).toLocaleString('vi-VN')} đ</b></div>
               </div>
             </div>
-            <PullToRefresh onRefresh={async () => { await fetchMaterials(projectId); }} className="overflow-auto table-scrollbar custom-scrollbar flex-1 pb-16 md:pb-0">
+            <PullToRefresh onRefresh={async () => { await refreshMaterials(); }} className="overflow-auto table-scrollbar custom-scrollbar flex-1 pb-16 md:pb-0">
               {(appViewMode === 'grid' || appViewMode === 'compact_grid') ? (
                 <div className={`p-3 grid gap-3 ${appViewMode === 'compact_grid' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'}`}>
                   {filteredMaterials.map((m: any) => (
@@ -3033,7 +3037,7 @@ export const MaterialTrackingPage: React.FC = () => {
           }).reverse();
 
           return (
-            <PullToRefresh onRefresh={async () => { await fetchMaterials(projectId); }} className="w-full overflow-auto table-scrollbar custom-scrollbar flex-1 pb-16 md:pb-0">
+            <PullToRefresh onRefresh={async () => { await refreshMaterials(); }} className="w-full overflow-auto table-scrollbar custom-scrollbar flex-1 pb-16 md:pb-0">
               <table className="w-full text-left border-collapse min-w-[1000px]">
                 <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase sticky top-0 z-10">
                   <tr>
@@ -3119,7 +3123,7 @@ export const MaterialTrackingPage: React.FC = () => {
         })()}
 
         {activeTab === 'IMPORT' && (
-          <PullToRefresh onRefresh={async () => { await fetchMaterials(projectId); }} className="w-full overflow-auto table-scrollbar custom-scrollbar flex-1 pb-16 md:pb-0">
+          <PullToRefresh onRefresh={async () => { await refreshMaterials(); }} className="w-full overflow-auto table-scrollbar custom-scrollbar flex-1 pb-16 md:pb-0">
             <table className="w-full text-left border-collapse min-w-[950px]">
               <thead 
                 style={{ top: 0 }}
@@ -3167,7 +3171,7 @@ export const MaterialTrackingPage: React.FC = () => {
         )}
 
         {activeTab === 'EXPORT' && (
-          <PullToRefresh onRefresh={async () => { await fetchMaterials(projectId); }} className="w-full overflow-auto table-scrollbar custom-scrollbar flex-1 pb-16 md:pb-0">
+          <PullToRefresh onRefresh={async () => { await refreshMaterials(); }} className="w-full overflow-auto table-scrollbar custom-scrollbar flex-1 pb-16 md:pb-0">
             <table className="w-full text-left border-collapse min-w-[950px]">
               <thead 
                 style={{ top: 0 }}
@@ -3260,7 +3264,7 @@ export const MaterialTrackingPage: React.FC = () => {
           return (
             <div className="flex-1 flex flex-col min-h-0">
 
-              <PullToRefresh onRefresh={async () => { await fetchMaterials(projectId); }} className="w-full overflow-auto table-scrollbar custom-scrollbar flex-1 pb-16 md:pb-0">
+              <PullToRefresh onRefresh={async () => { await refreshMaterials(); }} className="w-full overflow-auto table-scrollbar custom-scrollbar flex-1 pb-16 md:pb-0">
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-slate-200 text-slate-600 font-bold text-[11px] uppercase tracking-wider sticky top-0 shadow-2xs z-10 bg-slate-50">
@@ -3457,7 +3461,7 @@ export const MaterialTrackingPage: React.FC = () => {
                                         const next = assetRequests.map((x) => x.id === req.id ? { ...x, status: 'APPROVED' } : x);
                                         setAssetRequests(next);
                                         try { localStorage.setItem('titsmart_asset_requests', JSON.stringify(next)); } catch {}
-                                        await fetchMaterials(projectId);
+                                        await refreshMaterials();
                                       }}
                                       className="px-2 py-1 rounded text-[11px] font-semibold text-white bg-emerald-600 hover:bg-emerald-700 cursor-pointer"
                                     >
