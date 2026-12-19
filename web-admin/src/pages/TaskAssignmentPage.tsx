@@ -1522,7 +1522,7 @@ export const TaskAssignmentPage: React.FC = () => {
                         <tr
                           key={eng.id}
                           onClick={() => {
-                            setProjectFilterAssignee(eng.id);
+                            setFilterEmployeeId(eng.id);
                             setActiveTab('project_tasks');
                           }}
                           className="hover:bg-blue-50/50 cursor-pointer transition-colors"
