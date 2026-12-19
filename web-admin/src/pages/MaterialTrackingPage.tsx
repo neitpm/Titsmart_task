@@ -3006,9 +3006,9 @@ export const MaterialTrackingPage: React.FC = () => {
         {activeTab === 'TRANSACTIONS' && (() => {
           const allTxs = [...(inventoryTransactions || [])]
             .filter((tx: any) => {
-              if (projectId) {
+              if (projectCodeFilter) {
                 const mat = (materials || []).find((m: any) => m.id === tx.materialId || m.code === tx.materialCode);
-                if (mat && mat.projectCode && mat.projectCode !== projectId && tx.sourceOrProject !== projectId) return false;
+                if (!matchesProjectCode(projectCodeFilter, mat, tx)) return false;
               }
               if (searchQuery.trim()) {
                 const q = searchQuery.toLowerCase();
