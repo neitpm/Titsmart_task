@@ -1308,7 +1308,7 @@ export const DashboardPage: React.FC = () => {
                 <>
                   <div onClick={() => navigate('/document-tracking')} className="h-[74px] p-3 border-r border-b border-[#E2E8F0] border-l-2 border-l-[#9333EA] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
                     <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider">HỒ SƠ DỰ ÁN</div>
-                    <div className="text-2xl font-bold tabular-nums text-[#9333EA] leading-none">{topMetrics.totalDocuments}</div>
+                    <div className="text-2xl font-bold tabular-nums text-[#9333EA] leading-none">{topMetrics.totalDocs}</div>
                   </div>
                   <div onClick={() => navigate('/activity-log')} className="h-[74px] p-3 border-b border-[#E2E8F0] border-l-2 border-l-[#059669] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
                     <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider">NHẬT KÝ HIỆN TRƯỜNG</div>

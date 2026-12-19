@@ -404,7 +404,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
             date: sendDate || new Date().toISOString().split('T')[0],
             paymentMethod: 'Chuyển khoản',
             confirmationStatus: 'DA_XAC_NHAN' as const,
-          }],
+          }] as any,
         } : {}),
 
         // Hóa đơn & liên kết
