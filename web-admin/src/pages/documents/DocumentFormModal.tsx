@@ -403,7 +403,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
             amount: Number(paidAmount),
             date: sendDate || new Date().toISOString().split('T')[0],
             paymentMethod: 'Chuyển khoản',
-            confirmationStatus: 'DA_XAC_NHAN',
+            confirmationStatus: 'DA_XAC_NHAN' as const,
           }],
         } : {}),
 

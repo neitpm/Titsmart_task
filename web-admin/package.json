@@ -12,13 +12,15 @@
     "dev:web": "cross-env WEB_ONLY=true vite --host --mode development",
     "dev:web:prod": "cross-env WEB_ONLY=true vite --host --mode production",
     "dev:web:local": "cross-env WEB_ONLY=true vite --host --mode development",
-    "build": "vite build --mode production",
-    "build:mobile": "vite build --config vite.config.mobile.ts --mode production && npx cap sync",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm run build",
+    "build": "npm run typecheck && vite build --mode production",
+    "build:mobile": "npm run typecheck && vite build --config vite.config.mobile.ts --mode production && npx cap sync",
     "build:mobile:local": "vite build --config vite.config.mobile.ts --mode development && npx cap sync",
     "dev:android:local": "npm run build:mobile:local && npx cap open android",
     "preview": "vite preview",
-    "build:electron": "vite build --mode production && electron-builder",
-    "publish:win": "vite build --mode production && electron-builder --win --publish always"
+    "build:electron": "npm run typecheck && vite build --mode production && electron-builder",
+    "publish:win": "npm run typecheck && vite build --mode production && electron-builder --win --publish always"
   },
   "dependencies": {
     "@capacitor/android": "^6.2.0",
