@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { resolveProjectCode } from '../utils/projectRef';
 import {
   Project,
   Task,
@@ -1089,7 +1090,8 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
     fetchTasks: async (projectId) => {
       const fetchStartTime = Date.now();
       try {
-        const tasks = await api.tasks.getAll(projectId);
+        const code = resolveProjectCode(projectId, get().projects);
+        const tasks = await api.tasks.getAll(code);
         const currentTasksMap = new Map(get().tasks.map(t => [t.id, t]));
         const mergedTasks = filterByProject(tasks, 'projectCode').map((t: any) => {
           const existing = currentTasksMap.get(t.id);
@@ -1132,8 +1134,9 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
 
     fetchMaterials: async (projectId) => {
       try {
+        const code = resolveProjectCode(projectId, get().projects);
         const [materials, inventoryTransactions] = await Promise.all([
-          api.materials.getAll(projectId),
+          api.materials.getAll(code),
           api.materials.getTransactions(),
         ]);
         const currentLocal = get().materials || [];
@@ -1163,7 +1166,8 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
 
     fetchIssues: async (projectId) => {
       try {
-        const issues = await api.issues.getAll(projectId);
+        const code = resolveProjectCode(projectId, get().projects);
+        const issues = await api.issues.getAll(code);
         set({ issues: filterByProject(issues, 'projectCode') });
       } catch (e) {
         console.error('Failed to fetch issues', e);
