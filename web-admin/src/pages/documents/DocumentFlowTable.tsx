@@ -446,7 +446,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                           ? 'bg-rose-50 text-rose-700 border-rose-200'
                           : 'bg-amber-50 text-amber-700 border-amber-200'
                     }`}>
-                      {doc.status || dueInfo.label || 'Đang xử lý'}
+                      {doc.status || dueInfo.text || 'Đang xử lý'}
                     </span>
                   </div>
 

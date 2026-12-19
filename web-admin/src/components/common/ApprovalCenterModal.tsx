@@ -1271,8 +1271,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                 <div className="relative inline-flex rounded shadow-xs">
                   <button
                     type="button"
-                    disabled={processingId === detailFundItem.id}
+                    disabled={processingId === detailFundItem?.id}
                     onClick={async () => {
+                      if (!detailFundItem) return;
                       if (fundActionType === 'QUESTION') {
                         if (!fundApproveNote.trim()) {
                           setFundFormError('Vui lòng nhập nội dung thắc mắc vào ô Ghi chú / Lý do.');
@@ -1699,8 +1700,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                   </button>
                   <button
                     type="button"
-                    disabled={processingId === detailFundItem.id}
+                    disabled={processingId === detailFundItem?.id}
                     onClick={async () => {
+                      if (!detailFundItem) return;
                       if (fundSigAction === 'APPROVE' && !fundAccountantId && !detailFundItem?.raw?.accountantId) {
                         alert('Vui lòng chọn Kế toán xử lý chuyển khoản trước khi ký duyệt.');
                         return;
@@ -1824,8 +1826,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                   </button>
                   <button
                     type="button"
-                    disabled={processingId === detailFundItem.id}
+                    disabled={processingId === detailFundItem?.id}
                     onClick={async () => {
+                      if (!detailFundItem) return;
                       if (fundSigAction === 'APPROVE' && !fundAccountantId && !detailFundItem?.raw?.accountantId) {
                         alert('Vui lòng chọn Kế toán xử lý chuyển khoản trước khi ký duyệt.');
                         return;
@@ -2104,11 +2107,11 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                             const hist = Array.isArray(item.raw?.history) ? item.raw.history : [];
                             const last = hist.length > 0 ? hist[hist.length - 1] : null;
                             const actor = last?.actorName || item.raw?.updatedBy || item.requester || '-';
-                            const ts = last?.timestamp || item.raw?.updatedAt || item.raw?.createdAt || item.date;
+                            const ts = last?.timestamp || item.raw?.updatedAt || item.raw?.createdAt || item.createdAt;
                             const d = ts ? new Date(ts) : null;
                             const timeStr = d && !Number.isNaN(d.getTime())
                               ? `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`
-                              : (item.date || '-');
+                              : (item.createdAt || '-');
                             return (
                               <div className="flex flex-col items-center justify-center leading-tight">
                                 <span className="text-[11px] font-bold text-slate-800">{actor}</span>
@@ -2125,9 +2128,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                               <div
                                 style={{
                                   position: 'fixed',
-                                  top: actionMenuPos.top,
-                                  left: actionMenuPos.left,
-                                  transform: actionMenuPos.openUp ? 'translateY(-100%)' : undefined,
+                                  top: actionMenuPos?.top,
+                                  left: actionMenuPos?.left,
+                                  transform: actionMenuPos?.openUp ? 'translateY(-100%)' : undefined,
                                 }}
                                 className="w-40 bg-white rounded-md shadow-lg border border-slate-200 py-1 z-[9999] text-left"
                               >
@@ -2661,8 +2664,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                   </button>
                   <button
                     type="button"
-                    disabled={processingId === detailFundItem.id}
+                    disabled={processingId === detailFundItem?.id}
                     onClick={async () => {
+                      if (!detailFundItem) return;
                       if (fundSigAction === 'APPROVE' && !fundAccountantId && !detailFundItem?.raw?.accountantId) {
                         alert('Vui lòng chọn Kế toán xử lý chuyển khoản trước khi ký duyệt.');
                         return;
@@ -3069,8 +3073,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                   </button>
                   <button
                     type="button"
-                    disabled={processingId === detailFundItem.id}
+                    disabled={processingId === detailFundItem?.id}
                     onClick={async () => {
+                      if (!detailFundItem) return;
                       if (fundSigAction === 'APPROVE' && !fundAccountantId && !detailFundItem?.raw?.accountantId) {
                         alert('Vui lòng chọn Kế toán xử lý chuyển khoản trước khi ký duyệt.');
                         return;
@@ -3409,8 +3414,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                   </button>
                   <button
                     type="button"
-                    disabled={processingId === detailFundItem.id}
+                    disabled={processingId === detailFundItem?.id}
                     onClick={async () => {
+                      if (!detailFundItem) return;
                       if (fundSigAction === 'APPROVE' && !fundAccountantId && !detailFundItem?.raw?.accountantId) {
                         alert('Vui lòng chọn Kế toán xử lý chuyển khoản trước khi ký duyệt.');
                         return;
@@ -3550,8 +3556,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                   </button>
                   <button
                     type="button"
-                    disabled={processingId === detailFundItem.id}
+                    disabled={processingId === detailFundItem?.id}
                     onClick={async () => {
+                      if (!detailFundItem) return;
                       if (fundSigAction === 'APPROVE' && !fundAccountantId && !detailFundItem?.raw?.accountantId) {
                         alert('Vui lòng chọn Kế toán xử lý chuyển khoản trước khi ký duyệt.');
                         return;

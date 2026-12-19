@@ -260,7 +260,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
               const levels = useRoleLevelStore.getState().levels || [];
               const minLvl = levels.length > 0 ? Math.min(...levels.map((l: any) => Number(l.level || 99))) : 1;
               const matchedLevel = levels.find((l: any) => l.id === u?.roleLevelId || l.name === u?.role || l.name === u?.title);
-              const userLvl = Number(u?.roleLevel ?? u?.level ?? matchedLevel?.level ?? 99);
+              const userLvl = Number(u?.roleLevel ?? u?.level ?? (matchedLevel as { level?: number } | undefined)?.level ?? 99);
               const isHighest =
                 u?.role === 'admin' ||
                 u?.username === 'admin' ||

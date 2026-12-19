@@ -948,7 +948,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
           isOpen={true}
           onClose={() => setSigningRole(null)}
           title={signingRole === 'receiver' ? 'Ký xác nhận - Người nhận hàng' : 'Ký xác nhận - Thủ kho'}
-          maxWidth="max-w-md"
+          size="md"
         >
           <div className="p-4 space-y-3">
             <div className="text-xs text-slate-500">Dùng chuột hoặc ngón tay vẽ chữ ký vào khung bên dưới:</div>
@@ -1048,7 +1048,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
           isOpen={true}
           onClose={() => setAlertMessage(null)}
           title="Thông báo"
-          maxWidth="max-w-sm"
+          size="sm"
         >
           <div className="p-4 space-y-4">
             <div className="flex items-start gap-3">

@@ -2724,7 +2724,9 @@ export const AttendancePage: React.FC = () => {
                 <div className="block md:hidden p-3 space-y-2.5">
                   {displayedLeaves.map((l, idx) => {
                     const isMatch = Boolean(highlightLeaveId && l.id === highlightLeaveId);
-                    const { canReviewStep1, canReviewStep2 } = checkCanReviewLeave(l);
+                    const reviewPerm = checkCanReviewLeave(l);
+                    const canReviewStep1 = reviewPerm ? reviewPerm.canReviewStep1 : false;
+                    const canReviewStep2 = reviewPerm ? reviewPerm.canReviewStep2 : false;
 
                     return (
                       <div
@@ -2925,7 +2927,9 @@ export const AttendancePage: React.FC = () => {
                     <tbody className="divide-y divide-slate-100">
                       {displayedLeaves.map((l) => {
                         const isMatch = Boolean(highlightLeaveId && l.id === highlightLeaveId);
-                        const { canReviewStep1, canReviewStep2 } = checkCanReviewLeave(l);
+                        const reviewPerm = checkCanReviewLeave(l);
+                    const canReviewStep1 = reviewPerm ? reviewPerm.canReviewStep1 : false;
+                    const canReviewStep2 = reviewPerm ? reviewPerm.canReviewStep2 : false;
 
                         return (
                         <tr 
