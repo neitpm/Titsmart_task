@@ -421,7 +421,6 @@ export const ProjectWorkPlanTab: React.FC = () => {
       // Gửi thông báo cho từng người phụ trách kế hoạch
       for (const eng of selectedEngineers) {
         addNotification({
-          userId: eng.id,
           type: 'task',
           title: 'Kế hoạch mới được giao',
           message: `Bạn được phân công phụ trách kế hoạch "${formName.trim()}" tại dự án ${projectName || projectCode}.`,
