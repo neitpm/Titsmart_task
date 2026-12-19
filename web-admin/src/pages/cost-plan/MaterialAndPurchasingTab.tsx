@@ -3722,7 +3722,15 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
         <PurchaseRequestListModal
           isOpen={isPurchaseRequestListModalOpen}
           onClose={() => setIsPurchaseRequestListModalOpen(false)}
-          requests={selectedProject ? purchaseRequests.filter(r => r.projectCode === selectedProject) : purchaseRequests}
+          requests={selectedProject
+            ? purchaseRequests.filter((r: any) => {
+                const sel = String(selectedProject).trim().toUpperCase();
+                return (
+                  String(r.projectCode || '').trim().toUpperCase() === sel ||
+                  String(r.projectId || '').trim().toUpperCase() === sel
+                );
+              })
+            : purchaseRequests}
           currentUser={user}
           loading={loadingPurchaseRequests}
           onRefresh={fetchPurchaseRequests}

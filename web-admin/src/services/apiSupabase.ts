@@ -4306,6 +4306,36 @@ export const api = {
       }
 
       const list: any = (tableRows || []).map((row: any) => mapDbRowToPurchaseRequest(row));
+      try {
+        const { data: legacyRows } = await supabase
+          .from('activity_logs')
+          .select('id, action, project, timestamp')
+          .eq('icon', 'PURCHASE_REQUEST')
+          .order('timestamp', { ascending: false })
+          .limit(200);
+        if (Array.isArray(legacyRows) && legacyRows.length > 0) {
+          const existingIds = new Set(list.map((r: any) => r.id));
+          const existingCodes = new Set(list.map((r: any) => r.code).filter(Boolean));
+          legacyRows.forEach((lr: any) => {
+            try {
+              const parsed = typeof lr.action === 'string' ? JSON.parse(lr.action) : lr.action;
+              if (parsed && parsed.code && !existingIds.has(parsed.id) && !existingCodes.has(parsed.code)) {
+                list.push({
+                  ...parsed,
+                  id: parsed.id || lr.id,
+                  projectCode: parsed.projectCode || lr.project || '',
+                  createdAt: parsed.createdAt || lr.timestamp,
+                });
+                existingIds.add(parsed.id || lr.id);
+                existingCodes.add(parsed.code);
+              }
+            } catch {}
+          });
+          list.sort((a: any, b: any) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+        }
+      } catch (legacyErr) {
+        console.warn('[purchaseRequests.getAll legacy fallback]:', legacyErr);
+      }
       list.totalCount = count ?? list.length;
       list.page = page;
       list.pageSize = pageSize;
