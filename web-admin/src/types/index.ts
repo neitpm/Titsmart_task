@@ -114,6 +114,8 @@ export interface Task {
   projectCode: string;
   projectName: string;
   volume: number;
+  completedVolume?: number;
+  extraVolume?: number;
   unit: string;
   progress: number;
   status: TaskStatus;
@@ -295,6 +297,8 @@ export interface Material {
   projectCode: string;
   projectName: string;
   volume: number;
+  completedVolume?: number;
+  extraVolume?: number;
   unit: string;
   unitPrice?: number;
   status: string;

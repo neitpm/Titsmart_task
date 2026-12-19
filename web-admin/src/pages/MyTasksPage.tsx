@@ -1,4 +1,4 @@
-﻿import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { CustomSelect } from '../components/common/CustomSelect';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
@@ -6,6 +6,7 @@ import { useRealtimeStore, calculateTaskProgressFromStatuses } from '../services
 import { useAuthStore } from '../services/authStore';
 import { Task } from '../types';
 import { TaskDiscussionModal } from '../components/tasks/TaskDiscussionModal';
+import { TaskPaceBadge, TaskProgressReportModal } from '../components/tasks/TaskProgressReportModal';
 import { Toast } from '../components/common/Toast';
 import { appendTaskDiscussion, getLatestDiscussion } from '../utils/taskDiscussion';
 import { isUserTaskAssignee, isUserTaskAssigner, isUserTaskFollower, getTaskFollowerNames, isTaskReadyForAssignment, getTaskDiscussionSenderRole, canUserApproveTask } from '../utils/taskPermission';
@@ -22,6 +23,7 @@ export const MyTasksPage: React.FC = () => {
   const [searchParams] = useSearchParams();
 
   const [toastState, setToastState] = useState({ show: false, message: '', type: 'success' as 'success' | 'info' | 'warning' });
+  const [progressReportTask, setProgressReportTask] = useState<Task | null>(null);
   const triggerToast = (message: string, type: 'success' | 'info' | 'warning' = 'success') => {
     setToastState({ show: true, message, type });
     setTimeout(() => setToastState({ show: false, message: '', type: 'success' }), 3000);
@@ -826,7 +828,7 @@ export const MyTasksPage: React.FC = () => {
                                     {isAssignee && isDoing && (
                                       <button
                                         type="button"
-                                        onClick={() => navigate(`/projects/${t.projectCode || 'COMPANY'}/tasks?taskId=${t.id}`)}
+                                        onClick={() => setProgressReportTask(t)}
                                         className="px-2 py-1 rounded bg-[#002060] hover:bg-blue-900 text-white text-[11px] font-bold cursor-pointer"
                                       >
                                         Báo cáo
@@ -904,6 +906,7 @@ export const MyTasksPage: React.FC = () => {
                             Theo dõi
                           </span>
                         )}
+                        <TaskPaceBadge task={t} />
                         <span className="px-2.5 py-0.5 rounded-md font-semibold text-[11px] bg-slate-100 text-slate-700 border border-slate-200">
                           {isOverdue && !isCompleted ? 'Trễ hạn' : (t.status === 'Chưa làm' ? 'Chờ nhận việc' : (t.status || 'Chờ nhận việc'))}
                         </span>
@@ -1042,9 +1045,17 @@ export const MyTasksPage: React.FC = () => {
                                 <span className="material-symbols-outlined text-[14px]">chat</span>
                                 Trao đổi
                               </button>
+                              <button
+                                type="button"
+                                onClick={() => setProgressReportTask(t)}
+                                className="flex items-center gap-1 px-3 min-h-[44px] bg-[#002060] hover:bg-[#00184a] active:scale-95 text-white font-bold rounded-xl shadow-xs transition-all text-xs cursor-pointer"
+                              >
+                                <span className="material-symbols-outlined text-[16px]">add_chart</span>
+                                Báo cáo sản lượng
+                              </button>
                               <button 
                                 onClick={() => handleReportDone(t)} 
-                                className="flex items-center gap-1 px-3 py-1.5 bg-blue-500 hover:bg-blue-600 text-white font-bold rounded-lg shadow-xs transition-all"
+                                className="flex items-center gap-1 px-3 min-h-[44px] bg-blue-500 hover:bg-blue-600 text-white font-bold rounded-xl shadow-xs transition-all"
                               >
                                 <span className="material-symbols-outlined text-[14px]">done_all</span>
                                 Báo cáo hoàn thành
@@ -1220,6 +1231,12 @@ export const MyTasksPage: React.FC = () => {
           </div>
         </div>
       )}
+      <TaskProgressReportModal
+        isOpen={!!progressReportTask}
+        task={progressReportTask}
+        onClose={() => setProgressReportTask(null)}
+        onSubmitted={(msg) => triggerToast(msg, 'success')}
+      />
     </div>
   );
 };

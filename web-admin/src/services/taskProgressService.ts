@@ -1,0 +1,121 @@
+import { supabase } from '../lib/supabase';
+import { TaskStatus } from '../types';
+import { useRealtimeStore } from './realtimeStore';
+
+export interface TaskProgressReportRow {
+  id: string;
+  taskId: string;
+  projectCode: string;
+  reportDate: string;
+  reportedVolume: number;
+  cumulativeVolume: number;
+  progressPercent: number;
+  isOverVolume: boolean;
+  extraVolume: number;
+  note?: string;
+  images: string[];
+  reporterId?: string;
+  reporterName?: string;
+  createdAt: string;
+}
+
+export interface SubmitTaskProgressParams {
+  taskId: string;
+  reportedVolume: number;
+  reportDate?: string;
+  note?: string;
+  images?: string[];
+  reporterId?: string;
+  reporterName?: string;
+  markPendingAcceptance?: boolean;
+}
+
+export interface SubmitTaskProgressResult {
+  reportId: string;
+  taskId: string;
+  reportedVolume: number;
+  cumulativeVolume: number;
+  totalVolume: number;
+  progressRatio: number;
+  progressPercent: number;
+  isOverVolume: boolean;
+  extraVolume: number;
+  status: TaskStatus;
+}
+
+/**
+ * Submits a daily volume progress report via atomic RPC and syncs local task state.
+ */
+export const submitTaskProgressReport = async (
+  params: SubmitTaskProgressParams
+): Promise<SubmitTaskProgressResult> => {
+  const { data, error } = await supabase.rpc('submit_task_progress_report', {
+    p_task_id: params.taskId,
+    p_reported_volume: params.reportedVolume,
+    p_report_date: params.reportDate || new Date().toISOString().slice(0, 10),
+    p_note: params.note ?? null,
+    p_images: params.images ?? [],
+    p_reporter_id: params.reporterId ?? null,
+    p_reporter_name: params.reporterName ?? null,
+    p_mark_pending_acceptance: params.markPendingAcceptance ?? true,
+  });
+
+  if (error) {
+    throw new Error(error.message || 'Không thể lưu báo cáo sản lượng');
+  }
+
+  const res = data as SubmitTaskProgressResult;
+  const store = useRealtimeStore.getState();
+  const nextTasks = (store.tasks || []).map((t) =>
+    t.id === params.taskId
+      ? {
+          ...t,
+          completedVolume: res.cumulativeVolume,
+          extraVolume: res.extraVolume,
+          progress: res.progressRatio,
+          status: res.status,
+          constrStatus: res.status,
+          isDone: res.status === 'Hoàn thành',
+          updatedAt: new Date().toISOString(),
+        }
+      : t
+  );
+  useRealtimeStore.setState({ tasks: nextTasks });
+
+  return res;
+};
+
+/**
+ * Fetches daily progress report history for a given task.
+ */
+export const fetchTaskProgressReports = async (
+  taskId: string
+): Promise<TaskProgressReportRow[]> => {
+  const { data, error } = await supabase
+    .from('task_progress_reports')
+    .select('*')
+    .eq('task_id', taskId)
+    .order('report_date', { ascending: false })
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    throw new Error(error.message || 'Không thể tải lịch sử sản lượng');
+  }
+
+  return (data || []).map((r: any) => ({
+    id: r.id,
+    taskId: r.task_id,
+    projectCode: r.project_code,
+    reportDate: r.report_date,
+    reportedVolume: Number(r.reported_volume || 0),
+    cumulativeVolume: Number(r.cumulative_volume || 0),
+    progressPercent: Number(r.progress_percent || 0),
+    isOverVolume: Boolean(r.is_over_volume),
+    extraVolume: Number(r.extra_volume || 0),
+    note: r.note || undefined,
+    images: Array.isArray(r.images) ? r.images : [],
+    reporterId: r.reporter_id || undefined,
+    reporterName: r.reporter_name || undefined,
+    createdAt: r.created_at,
+  }));
+};
