@@ -1731,7 +1731,7 @@ export const AttendancePage: React.FC = () => {
         if (modeLabel !== filterLogType) return false;
       }
       if (filterLogProject !== 'all') {
-        if ((l.projectName || l.projectCode || '') !== filterLogProject) return false;
+        if ((l.projectName || l.projectId || '') !== filterLogProject) return false;
       }
       if (filterUser) {
         const selectedEng = engineers.find(e => String(e.id) === String(filterUser) || String((e as any).username) === String(filterUser));
@@ -1925,7 +1925,7 @@ export const AttendancePage: React.FC = () => {
                       filterDateFrom,
                       filterDateTo,
                     ].filter(Boolean).length;
-                    const uniqueLogProjects = Array.from(new Set(logs.map((l) => l.projectName || l.projectCode).filter(Boolean))) as string[];
+                    const uniqueLogProjects = Array.from(new Set(logs.map((l) => l.projectName || l.projectId).filter(Boolean))) as string[];
                     return (
                       <>
                         <button
@@ -2724,7 +2724,9 @@ export const AttendancePage: React.FC = () => {
                 <div className="block md:hidden p-3 space-y-2.5">
                   {displayedLeaves.map((l, idx) => {
                     const isMatch = Boolean(highlightLeaveId && l.id === highlightLeaveId);
-                    const { canReviewStep1, canReviewStep2 } = checkCanReviewLeave(l);
+                    const reviewPerm = checkCanReviewLeave(l);
+                    const canReviewStep1 = reviewPerm ? reviewPerm.canReviewStep1 : false;
+                    const canReviewStep2 = reviewPerm ? reviewPerm.canReviewStep2 : false;
 
                     return (
                       <div
@@ -2925,7 +2927,9 @@ export const AttendancePage: React.FC = () => {
                     <tbody className="divide-y divide-slate-100">
                       {displayedLeaves.map((l) => {
                         const isMatch = Boolean(highlightLeaveId && l.id === highlightLeaveId);
-                        const { canReviewStep1, canReviewStep2 } = checkCanReviewLeave(l);
+                        const reviewPerm = checkCanReviewLeave(l);
+                    const canReviewStep1 = reviewPerm ? reviewPerm.canReviewStep1 : false;
+                    const canReviewStep2 = reviewPerm ? reviewPerm.canReviewStep2 : false;
 
                         return (
                         <tr 

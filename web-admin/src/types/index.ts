@@ -105,6 +105,8 @@ export const CONSTRUCTION_STATUS_OPTIONS = [
 ];
 
 export interface Task {
+  _sectionKey?: string;
+  category?: string;
   id: string;
   stt: string;
   code: string;
@@ -284,6 +286,7 @@ export interface Project {
 }
 
 export interface Material {
+  quantityInStock?: number;
   id: string;
   stt?: number;
   code: string;
@@ -314,6 +317,11 @@ export interface Material {
 }
 
 export interface InventoryTransaction {
+  createdByName?: string;
+  creatorName?: string;
+  performedBy?: string;
+  performedByName?: string;
+  supplierName?: string;
   id: string;
   type: 'IMPORT' | 'EXPORT';
   date: string;
@@ -370,6 +378,8 @@ export interface Issue {
 export type AccountStatus = 'NOT_CREATED' | 'INVITED' | 'ACTIVE' | 'DISABLED' | 'SYNC_ERROR';
 
 export interface Engineer {
+  fullName?: string;
+  position?: string;
   id: string;
   code?: string;
   name: string;
@@ -827,6 +837,7 @@ export const DEFAULT_ATTENDANCE_CONFIG: AttendanceConfig = {
 export type PayrollSignatureStatus = 'pending' | 'signed' | 'disputed';
 
 export interface MonthlyPayrollItem {
+  role?: string;
   id: string; // `payroll-${year}-${month}-${userId}` hoặc UUID từ Supabase
   cloudId?: string;
   month: number; // 1 - 12
@@ -929,6 +940,15 @@ export interface ActivityLog {
 }
 
 export interface ProjectMaterialPlan {
+  _sectionKey?: string;
+  beforeTaxAmount?: number;
+  content?: string;
+  coStatus?: string;
+  cqStatus?: string;
+  model?: string;
+  pcccStatus?: string;
+  supplier?: string;
+  unitPrice?: number;
   id: string;
   parentId?: string;
   stt: string;
@@ -958,6 +978,8 @@ export interface ProjectMaterialPlan {
 }
 
 export interface ProjectPurchasing {
+  expectedPaymentDate?: string;
+  signerName?: string;
   id: string;
   parentId?: string;
   materialPlanId?: string;
@@ -1012,6 +1034,7 @@ export interface ProjectExpense {
 }
 
 export interface LaborPayroll {
+  totalNetPay?: number;
   id: string;
   stt: string;
   projectCode: string;
@@ -1096,6 +1119,15 @@ export interface DocumentVersion {
 }
 
 export interface DocumentTrack {
+  code?: string;
+  docCode?: string;
+  docName?: string;
+  docNumber?: string;
+  expectedDate?: string;
+  partnerName?: string;
+  status?: string;
+  title?: string;
+  totalValue?: number;
   id: string;
   projectId?: string;
   stt: string;
@@ -1386,6 +1418,8 @@ export interface PurchaseRequestAuditLog {
 }
 
 export interface PurchaseRequest {
+  requestCode?: string;
+  requesterName?: string;
   id: string;
   code: string;
   companyId?: string;

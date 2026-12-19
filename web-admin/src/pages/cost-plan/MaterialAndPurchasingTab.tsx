@@ -1104,9 +1104,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
         });
         const recipientIds = [formData.checkerId, formData.reviewerId].filter((id): id is string => Boolean(id));
         if (recipientIds.length > 0) {
-          await pushToUsers(recipientIds, {
-            title: notifTitle,
-            message: notifMsg,
+          await pushToUsers(recipientIds, notifTitle, notifMsg, {
             type: 'material_update',
             icon: 'shopping_cart',
             link: notifLink,
@@ -1298,12 +1296,10 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       for (const item of receivedItems) {
         if (item.id) {
           try {
-            await api.materialPlans.update(item.id, {
-              purchaseStatus: 'Đã có hàng',
-              orderedStatus: 'Đã có hàng',
-              orderStatus: 'Đã có hàng',
+            await supabase.from('material_plans').update({
+              ordered_status: 'Đã có hàng',
               notes: [item.specs, item.note].filter(Boolean).join(' | ') || undefined
-            } as any);
+            }).eq('id', item.id);
           } catch (_) {}
         }
         const qty = Number(item.receivedQuantity || 0);
@@ -2556,7 +2552,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                 key={p.id}
                 onClick={() => {
                   if (subTab === 'TECH' && isPurchasingMode) {
-                    toggleSelectId(p.id);
+                    toggleSelectRow(p.id);
                   } else {
                     onEditMaterial(p);
                   }
@@ -2574,7 +2570,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                       <input
                         type="checkbox"
                         checked={selectedIds.has(p.id)}
-                        onChange={() => toggleSelectId(p.id)}
+                        onChange={() => toggleSelectRow(p.id)}
                         className="w-4 h-4 text-primary rounded border-slate-300 focus:ring-primary shrink-0 mt-0.5 cursor-pointer"
                       />
                     )}

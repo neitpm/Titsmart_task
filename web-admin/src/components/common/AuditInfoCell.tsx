@@ -500,6 +500,7 @@ interface AuditUserInfo {
 }
 
 export const AuditInfoCell: React.FC<{ 
+  auditHistory?: any[];
   updatedBy?: string; 
   updatedAt?: string; 
   projectCode?: string; 

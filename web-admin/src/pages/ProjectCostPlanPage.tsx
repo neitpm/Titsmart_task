@@ -2893,7 +2893,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                     </div>
                     <button
                       type="button"
-                      onClick={() => setIsFundRequestModalOpen(true)}
+                      onClick={() => setFundRequestOpen(true)}
                       className="px-2.5 py-1 rounded bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
                     >
                       <span className="material-symbols-outlined text-[14px]">add</span>
@@ -3340,7 +3340,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                 onTransferFund={handleExpenseTransferFund}
                 onAllocateFund={handleExpenseAllocateFund}
                 fundRequests={fundRequests}
-                onOpenFundRequestModal={() => setIsFundRequestModalOpen(true)}
+                onOpenFundRequestModal={() => setFundRequestOpen(true)}
                 viewMode={expenseViewMode}
                 onViewModeChange={setExpenseViewMode}
                 onReviewFundRequest={(fr) => {
@@ -5629,7 +5629,7 @@ export const ProjectCostPlanPage: React.FC = () => {
               note: fundRequestForm.note || '',
               creatorSignature: (document.getElementById('creator-fund-sig-canvas') as HTMLCanvasElement | null)?.toDataURL('image/png') || undefined,
               status: initialStatus
-            });
+            } as any);
           } catch (err: any) {
             console.error('Failed to create fund request:', err);
             triggerToast(err?.message || 'Không thể lưu yêu cầu cấp quỹ. Vui lòng thử lại.', 'warning');

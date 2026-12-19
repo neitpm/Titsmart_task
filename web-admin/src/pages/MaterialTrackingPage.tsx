@@ -2625,8 +2625,8 @@ export const MaterialTrackingPage: React.FC = () => {
           ) : (
             filteredMaterials.map((mat) => {
               const stock = mat.quantityInStock || 0;
-              const imported = mat.totalImported || 0;
-              const exported = mat.totalExported || 0;
+              const imported = mat.totalImport || 0;
+              const exported = mat.totalExport || 0;
 
               return (
                 <div
@@ -2722,7 +2722,7 @@ export const MaterialTrackingPage: React.FC = () => {
 
                 <div className="flex items-center justify-between text-[10.5px] text-slate-500 pt-0.5 font-mono">
                   <span>📅 {tx.createdAt ? tx.createdAt.substring(0, 10).split('-').reverse().join('/') : '—'}</span>
-                  {tx.note && <span className="truncate max-w-[150px] italic">Ghi chú: {tx.note}</span>}
+                  {tx.notes && <span className="truncate max-w-[150px] italic">Ghi chú: {tx.notes}</span>}
                 </div>
               </div>
             ))

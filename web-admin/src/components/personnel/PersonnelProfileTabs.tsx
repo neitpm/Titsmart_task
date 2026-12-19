@@ -482,7 +482,7 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
                 className="h-8 px-2.5 text-xs border border-slate-200 bg-white rounded"
               >
                 <option value="ALL">Tất cả dự án</option>
-                {data.projects.map((p) => (
+                {(data?.projects || []).map((p) => (
                   <option key={p.code} value={p.code}>{p.code} - {p.name}</option>
                 ))}
               </CustomSelect>
@@ -944,7 +944,7 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
                 className="h-8 px-2.5 text-xs border border-slate-200 bg-white rounded"
               >
                 <option value="ALL">Tất cả dự án</option>
-                {data.projects.map((p) => (
+                {(data?.projects || []).map((p) => (
                   <option key={p.code} value={p.code}>{p.code} - {p.name}</option>
                 ))}
               </CustomSelect>

@@ -4,6 +4,7 @@ import { Permission } from '../types';
 import { api } from './apiSupabase';
 
 export interface CustomRoleLevel {
+  level?: number;
   id: string; // e.g. 'level1', 'level2', 'level3', 'level4', etc.
   name: string; // e.g. 'Cấp 1', 'Cấp 2 - Quản lý', 'Cấp 4 - Kế toán trưởng'
   description?: string;

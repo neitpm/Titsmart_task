@@ -35,7 +35,7 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
 
   // Calculations
   const totalMaterialCost = useMemo(() => {
-    return currentMaterialPlans.reduce((sum, p) => sum + (p.contractValue || p.beforeTaxAmount || 0), 0);
+    return currentMaterialPlans.reduce((sum, p) => sum + (p.beforeTaxAmount || 0), 0);
   }, [currentMaterialPlans]);
 
   const totalExpenseCost = useMemo(() => {

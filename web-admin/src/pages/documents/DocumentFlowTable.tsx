@@ -446,7 +446,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                           ? 'bg-rose-50 text-rose-700 border-rose-200'
                           : 'bg-amber-50 text-amber-700 border-amber-200'
                     }`}>
-                      {doc.status || dueInfo.label || 'Đang xử lý'}
+                      {doc.status || dueInfo.text || 'Đang xử lý'}
                     </span>
                   </div>
 
@@ -538,7 +538,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                     </div>
                     <div className="p-2 space-y-2 overflow-y-auto flex-1">
                       {colDocs.map(doc => (
-                        <div key={doc.id} onClick={() => onViewDetail(doc)} className="p-2.5 rounded border border-slate-200 hover:border-primary bg-white cursor-pointer transition-colors">
+                        <div key={doc.id} onClick={() => onViewDetail?.(doc)} className="p-2.5 rounded border border-slate-200 hover:border-primary bg-white cursor-pointer transition-colors">
                           <div className="flex items-center justify-between gap-2 mb-1">
                             <span className="text-[10px] font-bold text-slate-400 font-sans tabular-nums">{doc.docNumber || doc.docCode || '—'}</span>
                             <span className="text-[10px] font-bold text-slate-700 font-sans tabular-nums">{formatCurrency(doc.totalValue || 0)}</span>
@@ -555,7 +555,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
           ) : (appViewMode === 'grid' || appViewMode === 'compact_grid') ? (
             <div className={`p-3 grid gap-3 ${appViewMode === 'compact_grid' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'}`}>
               {filteredDocs.map(doc => (
-                <div key={doc.id} onClick={() => onViewDetail(doc)} className="p-3 rounded-lg border border-slate-200 bg-white hover:border-primary cursor-pointer transition-colors">
+                <div key={doc.id} onClick={() => onViewDetail?.(doc)} className="p-3 rounded-lg border border-slate-200 bg-white hover:border-primary cursor-pointer transition-colors">
                   <div className="flex items-center justify-between gap-2 mb-1">
                     <span className="text-[11px] font-bold text-slate-400 font-sans tabular-nums">{doc.docNumber || doc.docCode || '—'}</span>
                     <span className="text-[11px] font-bold text-primary font-sans tabular-nums">{formatCurrency(doc.totalValue || 0)}</span>

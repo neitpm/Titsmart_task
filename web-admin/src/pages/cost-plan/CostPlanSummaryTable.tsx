@@ -260,7 +260,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
               const levels = useRoleLevelStore.getState().levels || [];
               const minLvl = levels.length > 0 ? Math.min(...levels.map((l: any) => Number(l.level || 99))) : 1;
               const matchedLevel = levels.find((l: any) => l.id === u?.roleLevelId || l.name === u?.role || l.name === u?.title);
-              const userLvl = Number(u?.roleLevel ?? u?.level ?? matchedLevel?.level ?? 99);
+              const userLvl = Number(u?.roleLevel ?? u?.level ?? (matchedLevel as { level?: number } | undefined)?.level ?? 99);
               const isHighest =
                 u?.role === 'admin' ||
                 u?.username === 'admin' ||
@@ -273,7 +273,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
               return (
                 <button
                   type="button"
-                  onClick={() => setViewMode('direct')}
+                  onClick={() => setViewMode('direct' as 'grid' | 'cards')}
                   className={`px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1.5 transition-colors duration-150 cursor-pointer ${
                     viewMode === 'direct'
                       ? 'bg-white text-[#002060] shadow-xs'
