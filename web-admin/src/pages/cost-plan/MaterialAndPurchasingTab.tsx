@@ -3025,9 +3025,10 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                         ) : (
                           <div className="flex items-center justify-center gap-1">
                             {subTab === 'TECH' && isPurchasingMode && (() => {
-                              const curStatus = (pRecord as any)?.orderedStatus || (pRecord as any)?.orderStatus || (pRecord as any)?.purchaseStatus || '';
+                              const linkedPR = findItemPurchaseRequest(plan);
+                              const curStatus = linkedPR?.itemStatus || plan.orderedStatus || (pRecord as any)?.orderedStatus || (pRecord as any)?.orderStatus || (pRecord as any)?.purchaseStatus || '';
                               const hasActivePR = purchaseRequests.some(
-                                pr => !String(pr.status || '').startsWith('REJECTED') && (pr.items || []).some((it: any) => it.id === plan.id && it.currentStatus !== 'Từ chối')
+                                pr => !String(pr.status || '').startsWith('REJECTED') && (pr.items || []).some((it: any) => (it.materialPlanId === plan.id || it.id === plan.id) && it.currentStatus !== 'Từ chối')
                               );
                               const isLockedForPurchase = Boolean(
                                 hasActivePR ||
