@@ -10,7 +10,7 @@ interface FloatingSpeedDialProps {
 export const FloatingSpeedDial: React.FC<FloatingSpeedDialProps> = ({ onOpenChat }) => {
   const user = useAuthStore((s) => s.user);
   const hasApprovalPerm = useHasApprovalPermission();
-  const unreadChatCount = useRealtimeStore((s) => s.unreadChatCount || 0);
+  const unreadChatCount = useRealtimeStore((s) => (s as { unreadChatCount?: number }).unreadChatCount || 0);
 
   const [isExpanded, setIsExpanded] = useState(false);
   const [isApprovalOpen, setIsApprovalOpen] = useState(false);
