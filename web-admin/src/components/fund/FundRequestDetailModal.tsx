@@ -61,6 +61,7 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
   const [transferDate, setTransferDate] = useState('');
   const [transactionCode, setTransactionCode] = useState('');
   const [transferDocUrl, setTransferDocUrl] = useState('');
+  const [uncFileName, setUncFileName] = useState<string>('');
   const [receivedAmount, setReceivedAmount] = useState('');
 
   const sigCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -81,6 +82,7 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
     setTransferDate(request.transferDate || new Date().toISOString().split('T')[0]);
     setTransactionCode(request.transactionCode || '');
     setTransferDocUrl(request.transferDocUrl || '');
+    setUncFileName('');
     setReceivedAmount(amt > 0 ? amt.toLocaleString('vi-VN') : '');
     setHasSig(false);
     if (sigCanvasRef.current) {
@@ -156,10 +158,15 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
     setErrorMsg(null);
     try {
       const res = await uploadAttachment(file, 'fund_unc');
-      if (res?.url) setTransferDocUrl(res.url);
+      if (!res?.url) {
+        throw new Error('Tải lên thành công nhưng không nhận được đường dẫn chứng từ.');
+      }
+      setTransferDocUrl(res.url);
+      setUncFileName(file.name);
     } catch (err: any) {
       setErrorMsg(err?.message || 'Lỗi tải lên chứng từ UNC');
     } finally {
+      e.target.value = '';
       setUploadingUnc(false);
     }
   };
@@ -351,10 +358,52 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
                       className="h-8 flex-1 px-2 border border-slate-300 rounded text-xs"
                     />
                     <label className="h-8 px-2.5 border border-slate-300 rounded bg-slate-50 hover:bg-slate-100 flex items-center text-[11px] font-semibold cursor-pointer shrink-0">
-                      {uploadingUnc ? 'Đang tải...' : 'Tải UNC'}
+                      {uploadingUnc ? 'Đang tải...' : (transferDocUrl ? 'Đổi file' : 'Tải UNC')}
                       <input type="file" className="hidden" onChange={handleUncUpload} disabled={uploadingUnc} />
                     </label>
                   </div>
+                  {transferDocUrl && (
+                    <div className="mt-1.5 p-2 border border-emerald-200 bg-emerald-50/50 rounded flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        {/\.(png|jpe?g|webp|gif)(\?|$)/i.test(transferDocUrl) ? (
+                          <img
+                            src={transferDocUrl}
+                            alt="UNC"
+                            onClick={() => setPreviewUncUrl(transferDocUrl)}
+                            className="w-9 h-9 object-cover rounded border border-slate-200 shrink-0 cursor-pointer"
+                          />
+                        ) : (
+                          <span className="material-symbols-outlined text-emerald-700 text-[18px] shrink-0">description</span>
+                        )}
+                        <div className="min-w-0">
+                          <div className="text-[11px] font-bold text-emerald-800 truncate">
+                            {uncFileName || 'Chứng từ UNC đã tải lên'}
+                          </div>
+                          <div className="text-[10px] text-emerald-600">Sẵn sàng xác nhận chuyển tiền</div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setPreviewUncUrl(transferDocUrl)}
+                          className="px-2 py-1 text-[11px] font-semibold bg-white border border-slate-300 rounded text-slate-700 hover:bg-slate-50 cursor-pointer"
+                        >
+                          Xem
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTransferDocUrl('');
+                            setUncFileName('');
+                          }}
+                          className="px-2 py-1 text-[11px] font-semibold bg-white border border-rose-200 rounded text-rose-600 hover:bg-rose-50 cursor-pointer"
+                        >
+                          Xóa
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             )}
