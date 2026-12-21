@@ -1854,6 +1854,36 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
     },
 
     addInventoryTransaction: async (transactionData) => {
+      if (transactionData.type === 'EXPORT') {
+        const reqQty = Number(transactionData.quantity || 0);
+        if (!Number.isFinite(reqQty) || reqQty <= 0) {
+          throw new Error('Số lượng xuất kho phải lớn hơn 0.');
+        }
+        let availStock: number | null = null;
+        let matName = transactionData.materialName || transactionData.materialCode || 'Vật tư';
+        if (transactionData.materialId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(transactionData.materialId))) {
+          const { data: freshMat } = await supabase
+            .from('materials')
+            .select('id, name, current_stock')
+            .eq('id', transactionData.materialId)
+            .maybeSingle();
+          if (freshMat) {
+            availStock = Number(freshMat.current_stock ?? 0);
+            matName = freshMat.name || matName;
+          }
+        }
+        if (availStock === null) {
+          const localMat = get().materials.find((m) => m.id === transactionData.materialId);
+          if (localMat) {
+            availStock = Number(localMat.currentStock ?? 0);
+            matName = localMat.name || matName;
+          }
+        }
+        if (availStock !== null && (availStock <= 0 || reqQty > availStock)) {
+          throw new Error(`Không đủ tồn kho để xuất "${matName}" (Hiện còn: ${availStock}, Yêu cầu: ${reqQty}).`);
+        }
+      }
+
       try {
         const persisted = await api.materials.createTransaction(transactionData);
         set((state) => {
@@ -1898,7 +1928,11 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
         } catch (syncErr) {
           console.warn('Post-transaction sync failed, local state already updated', syncErr);
         }
-      } catch (e) {
+      } catch (e: any) {
+        const msg = String(e?.message || '');
+        if (transactionData.type === 'EXPORT' || msg.includes('Không đủ tồn kho')) {
+          throw e;
+        }
         console.error('Failed to persist inventory transaction, applying local fallback', e);
         set((state) => {
           const nextState = mergeInventoryTransactionIntoState(

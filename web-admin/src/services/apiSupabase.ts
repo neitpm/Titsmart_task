@@ -541,18 +541,51 @@ export const api = {
       delete payload.latitude;
       delete payload.longitude;
       delete payload.radius_meters;
-      if (
+      const hasMetadataFields =
         memberIds !== undefined ||
         category !== undefined ||
         priority !== undefined ||
         latitude !== undefined ||
         longitude !== undefined ||
-        radiusMeters !== undefined
-      ) {
-        payload.notes = encodeProjectMetadata(payload.notes, memberIds, category, priority, latitude, longitude, radiusMeters);
+        radiusMeters !== undefined;
+
+      if (hasMetadataFields || data.notes !== undefined) {
+        const incomingNotes = payload.notes !== undefined ? String(payload.notes) : undefined;
+        const missingMetaTags = incomingNotes === undefined || !/\[(PRIORITY|CATEGORY|MEMBERS|GEO):/i.test(incomingNotes);
+        let baseNotes = incomingNotes ?? '';
+
+        if (missingMetaTags) {
+          const { data: existingProj } = await supabase
+            .from('projects')
+            .select('notes')
+            .eq('id', id)
+            .maybeSingle();
+          const existingRaw = String(existingProj?.notes || '');
+          if (incomingNotes === undefined) {
+            baseNotes = existingRaw;
+          } else {
+            const existingTags = existingRaw.match(/\[(PRIORITY|CATEGORY|MEMBERS|GEO):[^\]]*\]/gi) || [];
+            const cleanIncoming = incomingNotes
+              .replace(/\[MEMBERS:[^\]]+\]/gi, '')
+              .replace(/\[CATEGORY:[^\]]*\]/gi, '')
+              .replace(/\[PRIORITY:[^\]]*\]/gi, '')
+              .replace(/\[GEO:[^\]]+\]/gi, '')
+              .trim();
+            baseNotes = existingTags.length > 0
+              ? (cleanIncoming ? `${cleanIncoming} ${existingTags.join(' ')}` : existingTags.join(' '))
+              : cleanIncoming;
+          }
+        }
+
+        payload.notes = encodeProjectMetadata(baseNotes, memberIds, category, priority, latitude, longitude, radiusMeters);
       }
-      if (!payload.manager_id || typeof payload.manager_id !== 'string' || payload.manager_id.length < 36) {
-         payload.manager_id = null;
+
+      if ('managerId' in data || 'manager_id' in data) {
+        if (!payload.manager_id || typeof payload.manager_id !== 'string' || payload.manager_id.length < 36) {
+          payload.manager_id = null;
+        }
+      } else {
+        delete payload.manager_id;
       }
 
       let attemptPayload = { ...payload };

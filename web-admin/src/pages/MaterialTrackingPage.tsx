@@ -726,8 +726,9 @@ export const MaterialTrackingPage: React.FC = () => {
       return;
     }
 
-    if (transferQuantity > (transferMaterial.currentStock !== undefined ? transferMaterial.currentStock : (transferMaterial.initialStock || 0))) {
-      triggerToast('Số lượng chuyển không thể lớn hơn tồn kho!', 'warning');
+    const avail = transferMaterial.currentStock !== undefined ? Number(transferMaterial.currentStock) : Number(transferMaterial.initialStock || 0);
+    if (avail <= 0 || transferQuantity > avail) {
+      triggerToast(`Không đủ tồn kho! Hiện còn ${avail} ${transferMaterial.unit || ''}, không được chuyển âm.`, 'warning');
       return;
     }
 
@@ -2016,6 +2017,7 @@ export const MaterialTrackingPage: React.FC = () => {
               ...(payload.goodsItems || []).map((it: any) => ({ ...it, _isEquipment: false })),
               ...(payload.equipmentItems || []).map((it: any) => ({ ...it, _isEquipment: true })),
             ];
+            const requestedByMat: Record<string, { qty: number; mat: any }> = {};
             for (const item of allItems) {
               if (item.quantity > 0) {
                 const matchedMat = (store.materials || []).find((m: any) =>
@@ -2024,12 +2026,17 @@ export const MaterialTrackingPage: React.FC = () => {
                   (item.name && m.name === item.name)
                 );
                 if (matchedMat) {
-                  const avail = Number(matchedMat.currentStock ?? 0);
-                  if (avail <= 0 || Number(item.quantity) > avail) {
-                    alert(`Không thể xuất kho! "${matchedMat.name}" chỉ còn tồn ${avail} ${matchedMat.unit || ''}.`);
-                    return;
+                  if (!requestedByMat[matchedMat.id]) {
+                    requestedByMat[matchedMat.id] = { qty: 0, mat: matchedMat };
                   }
+                  requestedByMat[matchedMat.id].qty += Number(item.quantity);
                 }
+              }
+            }
+            for (const entry of Object.values(requestedByMat)) {
+              const avail = Number(entry.mat.currentStock ?? 0);
+              if (avail <= 0 || entry.qty > avail) {
+                throw new Error(`Không thể xuất kho! "${entry.mat.name}" chỉ còn tồn ${avail} ${entry.mat.unit || ''}, yêu cầu xuất ${entry.qty}.`);
               }
             }
             const matchedEng = (engineers || []).find((e: any) => {
@@ -4092,10 +4099,11 @@ export const MaterialTrackingPage: React.FC = () => {
                   .map(m => {
                     const isCompany = m.projectCode === 'COMPANY' || !m.projectCode || m.projectCode === 'all';
                     const locationLabel = isCompany ? 'Kho Tổng' : (projects.find(p => p.code === m.projectCode)?.name || m.projectName || m.projectCode);
-                    const stockVal = m.currentStock !== undefined ? m.currentStock : (m.initialStock || 0);
+                    const stockVal = m.currentStock !== undefined ? Number(m.currentStock) : Number(m.initialStock || 0);
+                    const isOutOfStock = transactionType === 'EXPORT' && stockVal <= 0;
                     return (
-                      <option key={m.id} value={m.id}>
-                        [{m.code}] {m.name} {m.specs ? `- ${m.specs}` : ''} ({locationLabel}) - Tồn: {stockVal.toLocaleString('vi-VN')} {m.unit}
+                      <option key={m.id} value={m.id} disabled={isOutOfStock}>
+                        [{m.code}] {m.name} {m.specs ? `- ${m.specs}` : ''} ({locationLabel}) - {isOutOfStock ? `Hết hàng · Tồn: ${stockVal}` : `Tồn: ${stockVal.toLocaleString('vi-VN')} ${m.unit}`}
                       </option>
                     );
                   })}
@@ -4111,7 +4119,29 @@ export const MaterialTrackingPage: React.FC = () => {
             </div>
             <div>
               <label className="block font-semibold text-slate-700 mb-1">Số lượng *</label>
-              <input type="number" step="any" required min="0.001" value={txQuantity} onChange={(e) => setTxQuantity(Number(e.target.value))} className="w-full px-2.5 py-1.5 border border-slate-300 rounded bg-white font-medium outline-none focus:border-[#002060]" />
+              {(() => {
+                const selMat = materials.find(m => m.id === txMaterialId);
+                const avail = selMat ? Number(selMat.currentStock ?? selMat.initialStock ?? 0) : 0;
+                const isExportErr = transactionType === 'EXPORT' && !!selMat && (avail <= 0 || Number(txQuantity) <= 0 || Number(txQuantity) > avail);
+                return (
+                  <div>
+                    <input
+                      type="number"
+                      step="any"
+                      required
+                      min="0.001"
+                      value={txQuantity}
+                      onChange={(e) => setTxQuantity(Number(e.target.value))}
+                      className={`w-full px-2.5 py-1.5 border rounded bg-white font-medium outline-none focus:border-[#002060] ${isExportErr ? 'border-[#DC2626] bg-rose-50/40 text-[#DC2626]' : 'border-slate-300'}`}
+                    />
+                    {isExportErr && (
+                      <div className="text-[10px] text-[#DC2626] mt-0.5 leading-tight">
+                        Tồn kho không đủ (Hiện còn: {avail} {selMat?.unit || ''}, không được xuất âm)
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
             <div>
               <label className="block font-semibold text-slate-700 mb-1">Đơn giá (đ)</label>
@@ -4210,12 +4240,24 @@ export const MaterialTrackingPage: React.FC = () => {
             <label className="block font-bold text-slate-700 mb-1">Ghi chú</label>
             <input type="text" placeholder="Ghi chú thêm (nếu có)" value={txNotes} onChange={(e) => setTxNotes(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white" />
           </div>
-          <div className="pt-3 flex justify-end gap-2 border-t border-slate-100">
-            <button type="button" onClick={() => setIsTransactionModalOpen(false)} className="px-4 py-1.5 border border-slate-200 rounded-lg font-semibold text-slate-600 hover:bg-slate-100">Hủy</button>
-            <button type="submit" disabled={loading} className="px-5 py-1.5 bg-[#002060] hover:bg-blue-900 text-white disabled:opacity-50 rounded-lg font-bold cursor-pointer">
-              Lưu {transactionType === 'IMPORT' ? 'Nhập Kho' : 'Xuất Kho'}
-            </button>
-          </div>
+          {(() => {
+            const selMat = materials.find(m => m.id === txMaterialId);
+            const avail = selMat ? Number(selMat.currentStock ?? selMat.initialStock ?? 0) : 0;
+            const exportBlocked = transactionType === 'EXPORT' && (!selMat || avail <= 0 || Number(txQuantity) <= 0 || Number(txQuantity) > avail);
+            return (
+              <div className="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
+                {exportBlocked && selMat && (
+                  <span className="text-[11px] text-[#DC2626] mr-auto">
+                    Không thể xuất quá tồn kho hiện có ({avail} {selMat.unit || ''}).
+                  </span>
+                )}
+                <button type="button" onClick={() => setIsTransactionModalOpen(false)} className="px-4 py-1.5 border border-slate-200 rounded-lg font-semibold text-slate-600 hover:bg-slate-100">Hủy</button>
+                <button type="submit" disabled={loading || exportBlocked} className="px-5 py-1.5 bg-[#002060] hover:bg-blue-900 text-white disabled:opacity-50 disabled:cursor-not-allowed rounded-lg font-bold cursor-pointer">
+                  Lưu {transactionType === 'IMPORT' ? 'Nhập Kho' : 'Xuất Kho'}
+                </button>
+              </div>
+            );
+          })()}
         </form>
       </Modal>
             {/* MODAL CHUYỂN KHO */}
@@ -4238,17 +4280,40 @@ export const MaterialTrackingPage: React.FC = () => {
               ))}
             </CustomSelect>
           </div>
-          <div>
-            <label className="block font-bold text-slate-700 mb-1">Số lượng chuyển *</label>
-            <input type="number" step="any" required min="1" max={transferMaterial?.currentStock !== undefined ? transferMaterial.currentStock : (transferMaterial?.initialStock || 0)} value={transferQuantity || ''} onChange={(e) => setTransferQuantity(Number(e.target.value))} className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white" placeholder="Nhập số lượng..." />
-          </div>
-          <div className="pt-3 flex justify-end gap-2 border-t border-slate-100">
-            <button type="button" onClick={() => setIsTransferModalOpen(false)} className="px-4 py-1.5 border border-slate-200 rounded-lg font-semibold text-slate-600 hover:bg-slate-100">Hủy</button>
-            <button type="submit" disabled={loading} className="px-5 py-1.5 bg-primary disabled:opacity-50 text-white rounded-lg font-bold hover:opacity-90 flex items-center gap-1">
-              <span className="material-symbols-outlined text-[16px]">swap_horiz</span>
-              Thực hiện chuyển
-            </button>
-          </div>
+          {(() => {
+            const avail = transferMaterial?.currentStock !== undefined ? Number(transferMaterial.currentStock) : Number(transferMaterial?.initialStock || 0);
+            const transferInvalid = !transferMaterial || !transferTargetProject || avail <= 0 || Number(transferQuantity) <= 0 || Number(transferQuantity) > avail;
+            return (
+              <>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Số lượng chuyển *</label>
+                  <input
+                    type="number"
+                    step="any"
+                    required
+                    min="1"
+                    max={Math.max(0, avail)}
+                    value={transferQuantity || ''}
+                    onChange={(e) => setTransferQuantity(Number(e.target.value))}
+                    className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white ${avail <= 0 || Number(transferQuantity) > avail ? 'border-[#DC2626] bg-rose-50/40 text-[#DC2626]' : 'border-slate-200'}`}
+                    placeholder="Nhập số lượng..."
+                  />
+                  {(avail <= 0 || Number(transferQuantity) > avail) && (
+                    <div className="text-[10px] text-[#DC2626] mt-1">
+                      Tồn kho không đủ (Hiện còn: {avail} {transferMaterial?.unit || ''}, không được chuyển âm).
+                    </div>
+                  )}
+                </div>
+                <div className="pt-3 flex justify-end gap-2 border-t border-slate-100">
+                  <button type="button" onClick={() => setIsTransferModalOpen(false)} className="px-4 py-1.5 border border-slate-200 rounded-lg font-semibold text-slate-600 hover:bg-slate-100">Hủy</button>
+                  <button type="submit" disabled={loading || transferInvalid} className="px-5 py-1.5 bg-primary disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg font-bold hover:opacity-90 flex items-center gap-1">
+                    <span className="material-symbols-outlined text-[16px]">swap_horiz</span>
+                    Thực hiện chuyển
+                  </button>
+                </div>
+              </>
+            );
+          })()}
         </form>
       </Modal>
 

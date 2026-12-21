@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import ExcelJS from 'exceljs';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
@@ -61,6 +61,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
   currentProjectCode,
   initialSlip,
   onSubmitExport,
+  mode: slipMode = 'EXPORT',
 }) => {
   const today = new Date().toISOString().split('T')[0];
   const [slipNo] = useState(() => initialSlip?.slipNo || `PXK-NB/${new Date().getFullYear()}/${String(Math.floor(100 + Math.random() * 900))}`);
@@ -86,6 +87,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
   );
   const [mode, setMode] = useState<'edit' | 'preview'>(initialSlip ? 'preview' : 'edit');
   const [submitting, setSubmitting] = useState(false);
+  const isSubmittingRef = useRef(false);
   const [hasSubmittedExport, setHasSubmittedExport] = useState(Boolean(initialSlip));
 
   const engineers = useRealtimeStore((s) => s.engineers);
@@ -103,6 +105,55 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
         (selectedProj?.id && m.projectCode === selectedProj.id)
     );
   }, [materials, selectedProjCode, selectedProj]);
+
+  const requestedQtyByMaterialId = useMemo(() => {
+    const counts: Record<string, number> = {};
+    [...goodsItems, ...equipmentItems].forEach((row) => {
+      if (row.materialId) {
+        counts[row.materialId] = (counts[row.materialId] || 0) + Number(row.quantity || 0);
+      }
+    });
+    return counts;
+  }, [goodsItems, equipmentItems]);
+
+  const materialsById = useMemo(() => {
+    const map = new Map<string, Material>();
+    materials.forEach((m) => map.set(m.id, m));
+    return map;
+  }, [materials]);
+
+  const getRowStockError = (row: ExportSlipItem): string | null => {
+    if (slipMode !== 'EXPORT') return null;
+    const hasContent = Boolean(row.materialId || row.name.trim());
+    if (!hasContent) return null;
+    const qty = Number(row.quantity || 0);
+    if (!Number.isFinite(qty) || qty <= 0) {
+      return 'Số lượng xuất phải > 0';
+    }
+    if (row.materialId) {
+      const mat = materialsById.get(row.materialId);
+      const avail = Number(mat?.currentStock ?? 0);
+      const totalReq = requestedQtyByMaterialId[row.materialId] || 0;
+      if (avail <= 0 || totalReq > avail) {
+        return `Tồn kho không đủ (Hiện còn: ${avail} ${mat?.unit || row.unit || ''}, không được xuất âm)`;
+      }
+    }
+    return null;
+  };
+
+  const hasAnyRowStockError = useMemo(() => {
+    if (slipMode !== 'EXPORT') return false;
+    return [...goodsItems, ...equipmentItems].some((r) => getRowStockError(r) !== null);
+  }, [slipMode, goodsItems, equipmentItems, requestedQtyByMaterialId, materialsById]);
+
+  const hasAtLeastOneValidRow = useMemo(() => {
+    return (
+      goodsItems.some((i) => i.name.trim() && Number(i.quantity) > 0) ||
+      equipmentItems.some((i) => i.name.trim() && Number(i.quantity) > 0)
+    );
+  }, [goodsItems, equipmentItems]);
+
+  const canSubmitSlip = hasAtLeastOneValidRow && !hasAnyRowStockError;
 
   const handleSelectMaterial = (rowId: string, matId: string, listType: 'goods' | 'equipment') => {
     const mat = materials.find((m) => m.id === matId);
@@ -141,17 +192,27 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
       setAlertMessage('Vui lòng nhập ít nhất 1 mục Hàng hóa hoặc Máy móc, thiết bị!');
       return;
     }
+    if (hasAnyRowStockError) {
+      setAlertMessage('Có vật tư vượt quá tồn kho hiện tại hoặc số lượng <= 0. Vui lòng kiểm tra lại!');
+      return;
+    }
     setMode('preview');
   };
 
   const handleSaveSlip = async () => {
+    if (isSubmittingRef.current) return;
     const validGoods = goodsItems.filter((i) => i.name.trim() && i.quantity > 0);
     const validEquip = equipmentItems.filter((i) => i.name.trim() && i.quantity > 0);
     if (validGoods.length === 0 && validEquip.length === 0) {
       setAlertMessage('Vui lòng nhập ít nhất 1 mục Hàng hóa hoặc Máy móc, thiết bị!');
       return;
     }
+    if (hasAnyRowStockError) {
+      setAlertMessage('Không đủ tồn kho để xuất! Vui lòng kiểm tra lại số lượng.');
+      return;
+    }
     if (onSubmitExport && !hasSubmittedExport) {
+      isSubmittingRef.current = true;
       setSubmitting(true);
       try {
         await onSubmitExport({
@@ -183,6 +244,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
         setAlertMessage(err?.message || 'Có lỗi xảy ra khi xác nhận xuất kho!');
         return;
       } finally {
+        isSubmittingRef.current = false;
         setSubmitting(false);
       }
     }
@@ -544,11 +606,15 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                           className="w-full border border-slate-200 rounded px-1.5 py-1 bg-white"
                         >
                           <option value="">-- Chọn từ kho hoặc nhập tay --</option>
-                          {filteredMaterials.map((m) => (
-                            <option key={m.id} value={m.id}>
-                              {m.name} (Tồn: {m.currentStock ?? 0} {m.unit})
-                            </option>
-                          ))}
+                          {filteredMaterials.map((m) => {
+                            const stock = Number(m.currentStock ?? 0);
+                            const isDisabled = slipMode === 'EXPORT' && stock <= 0;
+                            return (
+                              <option key={m.id} value={m.id} disabled={isDisabled}>
+                                {m.name} {isDisabled ? `(Hết hàng · Tồn: ${stock})` : `(Tồn: ${stock} ${m.unit})`}
+                              </option>
+                            );
+                          })}
                         </CustomSelect>
                         {!row.materialId && (
                           <input
@@ -577,14 +643,24 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                         />
                       </td>
                       <td className="py-1.5 px-2">
-                        <input
-                          type="number"
-                          min={0}
-                          step="any"
-                          value={row.quantity}
-                          onChange={(e) => updateRow(row.id, 'quantity', parseFloat(e.target.value) || 0, 'goods')}
-                          className="w-full border border-slate-200 rounded px-1.5 py-1 text-right font-bold"
-                        />
+                        {(() => {
+                          const rowErr = getRowStockError(row);
+                          return (
+                            <div>
+                              <input
+                                type="number"
+                                min={0}
+                                step="any"
+                                value={row.quantity}
+                                onChange={(e) => updateRow(row.id, 'quantity', parseFloat(e.target.value) || 0, 'goods')}
+                                className={`w-full border rounded px-1.5 py-1 text-right font-bold ${rowErr ? 'border-[#DC2626] bg-rose-50/40 text-[#DC2626]' : 'border-slate-200'}`}
+                              />
+                              {rowErr && (
+                                <div className="text-[10px] text-[#DC2626] mt-0.5 leading-tight">{rowErr}</div>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </td>
                       <td className="py-1.5 px-2">
                         {renderSerialInputs(row, 'goods')}
@@ -655,11 +731,15 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                           className="w-full border border-slate-200 rounded px-1.5 py-1 bg-white"
                         >
                           <option value="">-- Chọn từ kho hoặc nhập tay --</option>
-                          {filteredMaterials.map((m) => (
-                            <option key={m.id} value={m.id}>
-                              {m.name} (Tồn: {m.currentStock ?? 0} {m.unit})
-                            </option>
-                          ))}
+                          {filteredMaterials.map((m) => {
+                            const stock = Number(m.currentStock ?? 0);
+                            const isDisabled = slipMode === 'EXPORT' && stock <= 0;
+                            return (
+                              <option key={m.id} value={m.id} disabled={isDisabled}>
+                                {m.name} {isDisabled ? `(Hết hàng · Tồn: ${stock})` : `(Tồn: ${stock} ${m.unit})`}
+                              </option>
+                            );
+                          })}
                         </CustomSelect>
                         <input
                           type="text"
@@ -686,14 +766,24 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                         />
                       </td>
                       <td className="py-1.5 px-2">
-                        <input
-                          type="number"
-                          min={0}
-                          step="any"
-                          value={row.quantity}
-                          onChange={(e) => updateRow(row.id, 'quantity', parseFloat(e.target.value) || 0, 'equipment')}
-                          className="w-full border border-slate-200 rounded px-1.5 py-1 text-right font-bold"
-                        />
+                        {(() => {
+                          const rowErr = getRowStockError(row);
+                          return (
+                            <div>
+                              <input
+                                type="number"
+                                min={0}
+                                step="any"
+                                value={row.quantity}
+                                onChange={(e) => updateRow(row.id, 'quantity', parseFloat(e.target.value) || 0, 'equipment')}
+                                className={`w-full border rounded px-1.5 py-1 text-right font-bold ${rowErr ? 'border-[#DC2626] bg-rose-50/40 text-[#DC2626]' : 'border-slate-200'}`}
+                              />
+                              {rowErr && (
+                                <div className="text-[10px] text-[#DC2626] mt-0.5 leading-tight">{rowErr}</div>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </td>
                       <td className="py-1.5 px-2">
                         {renderSerialInputs(row, 'equipment')}
@@ -724,7 +814,12 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
             </div>
           </div>
 
-          <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+            {hasAnyRowStockError && (
+              <span className="text-[11px] text-[#DC2626] mr-auto">
+                Vui lòng điều chỉnh số lượng xuất hợp lệ (&gt; 0 và ≤ tồn kho hiện có).
+              </span>
+            )}
             <button
               type="button"
               onClick={onClose}
@@ -734,9 +829,9 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
             </button>
             <button
               type="button"
-              disabled={submitting}
+              disabled={!canSubmitSlip || submitting}
               onClick={handleSaveAndPrint}
-              className="px-4 py-1.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white font-bold cursor-pointer disabled:opacity-50"
+              className="px-4 py-1.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {submitting ? 'Đang xuất kho...' : 'Xác nhận xuất kho & In'}
             </button>
