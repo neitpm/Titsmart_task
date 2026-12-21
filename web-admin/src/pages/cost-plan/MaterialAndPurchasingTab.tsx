@@ -781,7 +781,41 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
   });
 
   const { filteredData, resolveParentId, getSectionIndexForItem } = useMemo(() => {
-    let filtered = [...data];
+    const normSecName = (name?: string) =>
+      String(name || '')
+        .trim()
+        .toLowerCase()
+        .replace(/^(?:[ivxlcdm]+|\d+(?:\.\d+)*)\s*[-–.:|]?\s*/i, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    const childParentIds = new Set(data.map((r) => r.parentId).filter(Boolean) as string[]);
+    const keptSecByKey = new Map<string, any>();
+    const droppedSecMap = new Map<string, string>();
+    data.forEach((row) => {
+      const s = String(row.stt || '').trim();
+      const n = String(row.notes || '').toLowerCase();
+      const isSec = n.includes('[section]') || /^[IVXLCDM]+$/i.test(s) || /^[A-Z]{1,2}$/i.test(s);
+      if (!isSec) return;
+      const nn = normSecName(row.jobContent);
+      if (!nn) return;
+      const key = `${String(row.projectCode || '').trim().toLowerCase()}:::${nn}`;
+      const existing = keptSecByKey.get(key);
+      if (!existing) {
+        keptSecByKey.set(key, row);
+      } else if (!childParentIds.has(existing.id) && childParentIds.has(row.id)) {
+        droppedSecMap.set(existing.id, row.id);
+        keptSecByKey.set(key, row);
+      } else {
+        droppedSecMap.set(row.id, existing.id);
+      }
+    });
+
+    let filtered = droppedSecMap.size > 0
+      ? data
+          .filter((r) => !droppedSecMap.has(r.id))
+          .map((r) => (r.parentId && droppedSecMap.has(r.parentId) ? { ...r, parentId: droppedSecMap.get(r.parentId) } : r))
+      : [...data];
     if (searchQuery) {
         const q = searchQuery.toLowerCase();
         filtered = filtered.filter(p => 

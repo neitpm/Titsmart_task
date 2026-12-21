@@ -515,13 +515,69 @@ export const ProjectCostPlanPage: React.FC = () => {
     }
   };
 
+  const normalizeSectionName = (name?: string) =>
+    String(name || '')
+      .trim()
+      .toLowerCase()
+      .replace(/^(?:[ivxlcdm]+|\d+(?:\.\d+)*)\s*[-–.:|]?\s*/i, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+  const isSectionMarker = (stt?: string, notes?: string) => {
+    const s = String(stt || '').trim();
+    const n = String(notes || '').toLowerCase();
+    return n.includes('[section]') || /^[IVXLCDM]+$/i.test(s) || /^[A-Z]{1,2}$/i.test(s);
+  };
+
+  const deduplicateSectionRows = <T extends { id: string; parentId?: string; projectCode?: string; stt?: string; notes?: string }>(
+    rows: T[],
+    getName: (row: T) => string | undefined
+  ): T[] => {
+    const childParentIds = new Set(rows.map((r) => r.parentId).filter(Boolean) as string[]);
+    const keptByKey = new Map<string, T>();
+    const droppedIdToKeptId = new Map<string, string>();
+
+    rows.forEach((row) => {
+      if (!isSectionMarker(row.stt, row.notes)) return;
+      const normName = normalizeSectionName(getName(row));
+      if (!normName) return;
+      const key = `${String(row.projectCode || '').trim().toLowerCase()}:::${normName}`;
+      const existing = keptByKey.get(key);
+      if (!existing) {
+        keptByKey.set(key, row);
+      } else {
+        const existingHasChild = childParentIds.has(existing.id);
+        const currentHasChild = childParentIds.has(row.id);
+        if (!existingHasChild && currentHasChild) {
+          droppedIdToKeptId.set(existing.id, row.id);
+          keptByKey.set(key, row);
+        } else {
+          droppedIdToKeptId.set(row.id, existing.id);
+        }
+      }
+    });
+
+    if (droppedIdToKeptId.size === 0) return rows;
+    return rows
+      .filter((r) => !droppedIdToKeptId.has(r.id))
+      .map((r) => (r.parentId && droppedIdToKeptId.has(r.parentId) ? { ...r, parentId: droppedIdToKeptId.get(r.parentId) } : r));
+  };
+
   const handleUpdateMaterialPlanSync = async (id: string, updates: Partial<ProjectMaterialPlan>) => {
     syncingIdsRef.current.add(id);
-    const existing = materialPlans.find(p => p.id === id);
+    const latestStorePlans = useRealtimeStore.getState().materialPlans || materialPlans;
+    const existing = latestStorePlans.find(p => p.id === id);
 
     if (!existing) {
-      // Find all fake plans currently shown to auto-initialize them
-      const fakePlans = currentProjMaterialPlans.filter(p => !materialPlans.some(mp => mp.id === p.id));
+      const existingKeys = new Set(
+        latestStorePlans.map(mp => `${String(mp.projectCode || '').trim().toLowerCase()}:::${String(mp.stt || '').trim()}:::${normalizeSectionName(mp.jobContent)}`)
+      );
+      // Find all fake plans currently shown to auto-initialize them (excluding items already in latest store)
+      const fakePlans = currentProjMaterialPlans.filter(p => {
+        if (latestStorePlans.some(mp => mp.id === p.id)) return false;
+        const k = `${String(p.projectCode || '').trim().toLowerCase()}:::${String(p.stt || '').trim()}:::${normalizeSectionName(p.jobContent)}`;
+        return !existingKeys.has(k);
+      });
       if (fakePlans.length > 0) {
         try {
           const payloads = fakePlans.map(p => ({
@@ -2138,11 +2194,11 @@ export const ProjectCostPlanPage: React.FC = () => {
         }
       });
 
-      return mappedPlans;
+      return deduplicateSectionRows(mappedPlans, (r) => r.jobContent);
     }
 
     let orderCounter = 0;
-    return projTasks.map(task => {
+    return deduplicateSectionRows(projTasks.map(task => {
       const isSection = task.isSectionHeader;
       const orderTag = `[order:${String(++orderCounter).padStart(5, '0')}]`;
       const existingMat = materialPlans.find(m => m.id === task.id || (m.projectCode === task.projectCode && m.stt === task.stt && m.jobContent === task.name));
@@ -2175,7 +2231,7 @@ export const ProjectCostPlanPage: React.FC = () => {
         updatedBy: existingMat?.updatedBy || task.updatedBy,
         updatedAt: existingMat?.updatedAt || task.updatedAt,
       } as ProjectMaterialPlan;
-    });
+    }), (r) => r.jobContent);
   }, [materialPlans, tasks, selectedProject, projects]);
 
   const currentProjPurchasing = useMemo(() => {
@@ -2237,11 +2293,11 @@ export const ProjectCostPlanPage: React.FC = () => {
         }
       });
 
-      return mappedPurchasing;
+      return deduplicateSectionRows(mappedPurchasing, (r) => r.content);
     }
 
     let orderCounter = 0;
-    return projTasks.map(task => {
+    return deduplicateSectionRows(projTasks.map(task => {
       const isSection = task.isSectionHeader;
       const orderTag = `[order:${String(++orderCounter).padStart(5, '0')}]`;
       const existingPur = purchasingPlans.find(p => p.id === task.id || (p.projectCode === task.projectCode && p.stt === task.stt && p.content === task.name));
@@ -2274,7 +2330,7 @@ export const ProjectCostPlanPage: React.FC = () => {
         updatedBy: existingPur?.updatedBy || task.updatedBy,
         updatedAt: existingPur?.updatedAt || task.updatedAt,
       } as ProjectPurchasing;
-    });
+    }), (r) => r.content);
   }, [purchasingPlans, tasks, selectedProject, projects]);
 
   const isSyncingPurchasingRef = useRef(false);
