@@ -236,7 +236,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
             title: `Phiếu xuất kho [${slipNo}]`,
             message: msg,
             type: `export_slip:::${recEng.id || ''}:::${recEng.name || ''}`,
-            link: `/materials?tab=export&openSlipList=1&highlightSlip=${encodeURIComponent(slipNo)}`,
+            link: `/materials?tab=transactions&openSlipList=1&highlightSlip=${encodeURIComponent(slipNo)}`,
           } as any);
           pushToUsers(targets, `Phiếu xuất kho [${slipNo}]`, msg, { slipNo });
         }
@@ -1121,7 +1121,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                           message: msg,
                           type: `export_slip:::${recEng.id || ''}:::${recEng.name || ''}`,
                           senderName: 'Thủ kho',
-                          link: `/materials?tab=export&openSlipList=1&highlightSlip=${encodeURIComponent(slipNo)}`,
+                          link: `/materials?tab=transactions&openSlipList=1&highlightSlip=${encodeURIComponent(slipNo)}`,
                         } as any);
                         pushToUsers(targets, `Thủ kho đã ký phiếu xuất kho [${slipNo}]`, msg, { slipNo });
                       }

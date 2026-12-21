@@ -112,33 +112,22 @@ export function useTableDisplay<T>(
 
   const loadMore = useCallback(() => {
     if (tablePaginationMode !== 'infinite' || loadingRef.current || visibleLimit >= totalItems) return;
-    loadingRef.current = true;
-    setIsLoadingMore(true);
-    clearPendingTimer();
-    timerRef.current = setTimeout(() => {
-      setVisibleLimit((prev) => (prev < totalItems ? Math.min(totalItems, prev + effectivePageSize) : prev));
-      loadingRef.current = false;
-      setIsLoadingMore(false);
-    }, 220);
+    setVisibleLimit((prev) => (prev < totalItems ? Math.min(totalItems, prev + effectivePageSize) : prev));
+    loadingRef.current = false;
+    setIsLoadingMore(false);
   }, [tablePaginationMode, visibleLimit, totalItems, effectivePageSize]);
 
   const setPage: React.Dispatch<React.SetStateAction<number>> = useCallback((action) => {
-    setIsLoadingMore(true);
     clearPendingTimer();
+    setIsLoadingMore(false);
     setPageState(action);
-    timerRef.current = setTimeout(() => {
-      setIsLoadingMore(false);
-    }, 180);
   }, []);
 
   const setPageSize = useCallback((size: number) => {
-    setIsLoadingMore(true);
     clearPendingTimer();
+    setIsLoadingMore(false);
     setPageSizeState(size);
     setPageState(1);
-    timerRef.current = setTimeout(() => {
-      setIsLoadingMore(false);
-    }, 180);
   }, []);
 
   const handleScroll = (e: React.UIEvent<HTMLElement>) => {

@@ -194,15 +194,28 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
   const departmentNameMap = useMemo(() => {
     const map = new Map<string, string>();
     departments.forEach((d) => {
-      if (d.id) map.set(String(d.id), d.name);
-      if (d.code) map.set(String(d.code), d.name);
+      if (d.id) {
+        map.set(String(d.id), d.name);
+        map.set(String(d.id).toLowerCase(), d.name);
+      }
+      if (d.code) {
+        map.set(String(d.code), d.name);
+        map.set(String(d.code).toLowerCase(), d.name);
+      }
     });
     return map;
   }, [departments]);
 
   const getEngineerDepartment = (eng?: Engineer): string => {
-    if (!eng?.departmentId) return '';
-    return departmentNameMap.get(String(eng.departmentId)) || String(eng.departmentId);
+    if (!eng) return '';
+    const deptId = String(eng.departmentId || '').trim();
+    const mapped =
+      (deptId && (departmentNameMap.get(deptId) || departmentNameMap.get(deptId.toLowerCase()))) ||
+      String((eng as any).departmentName || (eng as any).department || '').trim();
+    if (mapped && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(mapped)) {
+      return mapped;
+    }
+    return '';
   };
 
   // Danh sách nhân sự trong phạm vi quyền
@@ -759,6 +772,9 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
 
   useEffect(() => {
     let cancelled = false;
+    const timeoutId = window.setTimeout(() => {
+      if (!cancelled) setPayrollLoading(false);
+    }, 12000);
     const loadPayrolls = async () => {
       setPayrollLoading(true);
       setPayrollError(null);
@@ -773,12 +789,14 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
           setPayrolls([]);
         }
       } finally {
+        window.clearTimeout(timeoutId);
         if (!cancelled) setPayrollLoading(false);
       }
     };
     loadPayrolls();
     return () => {
       cancelled = true;
+      window.clearTimeout(timeoutId);
     };
   }, [payrollTargetMonthYear.month, payrollTargetMonthYear.year]);
 
@@ -1324,7 +1342,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
             {payrollLoading ? (
               <div className="px-3 py-6 flex items-center justify-center gap-2 text-xs text-slate-500">
                 <span className="w-4 h-4 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
-                <span>Đang tải dữ liệu...</span>
+                <span>Đang tải kỳ lương...</span>
               </div>
             ) : payrollError ? (
               <div className="p-5 text-center text-xs text-rose-600">{payrollError}</div>

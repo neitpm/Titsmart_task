@@ -102,7 +102,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
     col_net: 130,
     col_sign_status: 110,
     col_signature: 85,
-    col_actions: 95,
+    col_actions: 136,
   }), []);
 
   const { widths: colWidths, startResize, resetWidths } = useTableColumnResize({
@@ -913,7 +913,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                   <col style={{ width: colWidths.col_net }} />
                   <col style={{ width: colWidths.col_sign_status }} />
                   <col style={{ width: colWidths.col_signature }} />
-                  <col style={{ width: colWidths.col_actions }} />
+                  <col style={{ width: Math.max(colWidths.col_actions || 136, 136) }} />
                 </colgroup>
                 <thead className="sticky top-0 z-10 bg-slate-50 text-slate-500 font-bold uppercase border-b border-slate-200 text-[11px]">
                   <tr>
@@ -927,7 +927,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                     <th className="py-2 px-3 text-right font-extrabold text-[#002060] relative">Thực lĩnh<ColumnResizeHandle onMouseDown={(e) => startResize('col_net', e)} /></th>
                     <th className="py-2 px-3 text-center relative">Tình trạng ký<ColumnResizeHandle onMouseDown={(e) => startResize('col_sign_status', e)} /></th>
                     <th className="py-2 px-3 text-center relative">Chữ ký<ColumnResizeHandle onMouseDown={(e) => startResize('col_signature', e)} /></th>
-                    <th className="py-2 px-3 text-center w-28 relative">Thao tác<ColumnResizeHandle onMouseDown={(e) => startResize('col_actions', e)} /></th>
+                    <th className="py-2 px-3 text-center w-36 relative">Thao tác<ColumnResizeHandle onMouseDown={(e) => startResize('col_actions', e)} /></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">

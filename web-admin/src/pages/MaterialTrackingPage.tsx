@@ -1378,35 +1378,49 @@ export const MaterialTrackingPage: React.FC = () => {
         })
         .sort((a: any, b: any) => String(b.date || b.createdAt || '').localeCompare(String(a.date || a.createdAt || '')));
 
-      data = txList.map((tx: any, idx: number) => ({
-        'STT': idx + 1,
-        'Ngày GD': tx.date || '',
-        'Loại': tx.type === 'IMPORT' ? 'Nhập kho' : tx.type === 'TRANSFER' ? 'Điều chuyển' : 'Xuất kho',
-        'Mã Vật Tư': tx.materialCode || '',
-        'Tên Vật Tư': tx.materialName || '',
-        'ĐVT': tx.unit || '',
-        'Số Lượng': tx.quantity || 0,
-        'Nguồn / Dự Án': tx.sourceOrProject || '',
-        'Người Nhận': tx.receiverName || '',
-        'Người Lập': tx.updatedBy || tx.createdByName || '',
-        'Ghi Chú': tx.notes || '',
-      }));
+      data = txList.map((tx: any, idx: number) => {
+        const mat = (materials || []).find((m: any) => m.id === tx.materialId || (tx.materialCode && m.code === tx.materialCode));
+        const unitPrice = tx.unitPrice !== undefined ? Number(tx.unitPrice) : Number(mat?.unitPrice || 0);
+        const qty = Number(tx.quantity || 0);
+        const totalPrice = tx.totalPrice !== undefined ? Number(tx.totalPrice) : qty * unitPrice;
+        return {
+          'STT': idx + 1,
+          'Loại phiếu': tx.type === 'IMPORT' ? 'Nhập' : tx.type === 'TRANSFER' ? 'Điều chuyển' : 'Xuất',
+          'Ngày': tx.date || '',
+          'Mã vật tư': tx.materialCode || '',
+          'Tên vật tư': tx.materialName || '',
+          'Quy cách': tx.specs || mat?.specs || '',
+          'ĐVT': tx.unit || mat?.unit || '',
+          'Số lượng': qty,
+          'Đơn giá (đ)': unitPrice,
+          'Thành tiền (đ)': totalPrice,
+          'Kho / Dự án': tx.sourceOrProject || '',
+          'Người nhận': tx.receiverName || '',
+          'Người lập': tx.performedByName || tx.performedBy || tx.updatedBy || tx.createdByName || '',
+          'Ghi chú': tx.notes || '',
+        };
+      });
       filename = `Nhat_Ky_Nhap_Xuat_Kho_${new Date().toISOString().split('T')[0]}.xlsx`;
       title = 'NHẬT KÝ NHẬP / XUẤT KHO VẬT TƯ';
       sheetName = 'NhapXuatKho';
     } else if (activeTab === 'ASSETS') {
-      data = filteredTransactions.map((tx: any, idx: number) => ({
-        'STT': idx + 1,
-        'Ngày Cấp Phát': tx.date || '',
-        'Mã Tài Sản / Vật Tư': tx.materialCode || '',
-        'Tên Tài Sản / Thiết Bị': tx.materialName || '',
-        'ĐVT': tx.unit || '',
-        'Số Lượng': tx.quantity || 0,
-        'Người Giữ / Nhận': tx.receiverName || '',
-        'Dự Án / Vị Trí': tx.sourceOrProject || '',
-        'Trạng Thái': tx.custodyStatus === 'RETURNED' ? 'Đã hoàn trả' : tx.custodyStatus === 'PENDING_RETURN' ? 'Chờ xác nhận trả' : 'Đang sử dụng',
-        'Ghi Chú': tx.notes || '',
-      }));
+      data = filteredTransactions.map((tx: any, idx: number) => {
+        const isReturned = tx.custodyStatus === 'RETURNED' || Boolean(tx.returnDate);
+        return {
+          'STT': idx + 1,
+          'Người lập': tx.performedByName || tx.performedBy || tx.createdByName || tx.creatorName || '',
+          'Ngày giao': tx.date || '',
+          'Mã thiết bị': tx.materialCode || '',
+          'Tên tài sản / thiết bị': tx.materialName || '',
+          'SL': tx.quantity || 0,
+          'ĐVT': tx.unit || '',
+          'Dự án / Nơi sử dụng': tx.sourceOrProject || '',
+          'Nhân sự phụ trách': tx.receiverName || '',
+          'Trạng thái': isReturned ? 'Đã thu hồi' : 'Đang sử dụng',
+          'Ngày thu hồi': tx.returnDate || '',
+          'Ghi chú': tx.notes || '',
+        };
+      });
       filename = `Danh_Sach_Cap_Phat_Tai_San_${new Date().toISOString().split('T')[0]}.xlsx`;
       title = 'DANH SÁCH CẤP PHÁT TÀI SẢN / THIẾT BỊ';
       sheetName = 'CapPhatTaiSan';
@@ -1541,7 +1555,7 @@ export const MaterialTrackingPage: React.FC = () => {
     setTxSourceOrProject('');
     setTxReceiverName('');
     setTxReceiverId('');
-    setTxIsAsset(type === 'EXPORT' ? false : false);
+    setTxIsAsset(false);
     setTxOwnership('COMPANY_OWNED');
     setTxNotes('');
     setIsTransactionModalOpen(true);
