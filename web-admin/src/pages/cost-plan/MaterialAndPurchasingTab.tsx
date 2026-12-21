@@ -788,33 +788,54 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
         .replace(/^(?:[ivxlcdm]+|\d+(?:\.\d+)*)\s*[-–.:|]?\s*/i, '')
         .replace(/\s+/g, ' ')
         .trim();
+    const normPlain = (name?: string) => String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
 
     const childParentIds = new Set(data.map((r) => r.parentId).filter(Boolean) as string[]);
-    const keptSecByKey = new Map<string, any>();
-    const droppedSecMap = new Map<string, string>();
+    const scoreRow = (r: any) => {
+      let sc = 0;
+      if (childParentIds.has(r.id)) sc += 100;
+      if (r.parentId) sc += 20;
+      const ordSt = String(r.orderedStatus || '').trim().toLowerCase();
+      if (ordSt && ordSt !== 'chưa đặt hàng' && ordSt !== 'chua dat hang') sc += 50;
+      if (Number(r.orderedVolume || 0) > 0) sc += 30;
+      if (Number((r as any).totalAmount || 0) > 0) sc += 20;
+      if (r.docCo || r.docCq || r.docFireInspection || r.dispatchToSite) sc += 15;
+      return sc;
+    };
+
+    const keptByKey = new Map<string, any>();
+    const droppedRowMap = new Map<string, string>();
     data.forEach((row) => {
+      const pCode = String(row.projectCode || '').trim().toLowerCase();
       const s = String(row.stt || '').trim();
       const n = String(row.notes || '').toLowerCase();
       const isSec = n.includes('[section]') || /^[IVXLCDM]+$/i.test(s) || /^[A-Z]{1,2}$/i.test(s);
-      if (!isSec) return;
-      const nn = normSecName(row.jobContent);
-      if (!nn) return;
-      const key = `${String(row.projectCode || '').trim().toLowerCase()}:::${nn}`;
-      const existing = keptSecByKey.get(key);
-      if (!existing) {
-        keptSecByKey.set(key, row);
-      } else if (!childParentIds.has(existing.id) && childParentIds.has(row.id)) {
-        droppedSecMap.set(existing.id, row.id);
-        keptSecByKey.set(key, row);
+      let key = '';
+      if (isSec) {
+        const nn = normSecName(row.jobContent);
+        if (!nn) return;
+        key = `SEC:::${pCode}:::${nn}`;
       } else {
-        droppedSecMap.set(row.id, existing.id);
+        const ns = s.toLowerCase().replace(/\s+/g, ' ');
+        const np = normPlain(row.jobContent);
+        if (!ns && !np) return;
+        key = `ROW:::${pCode}:::${ns}:::${np}`;
+      }
+      const existing = keptByKey.get(key);
+      if (!existing) {
+        keptByKey.set(key, row);
+      } else if (scoreRow(row) > scoreRow(existing)) {
+        droppedRowMap.set(existing.id, row.id);
+        keptByKey.set(key, row);
+      } else {
+        droppedRowMap.set(row.id, existing.id);
       }
     });
 
-    let filtered = droppedSecMap.size > 0
+    let filtered = droppedRowMap.size > 0
       ? data
-          .filter((r) => !droppedSecMap.has(r.id))
-          .map((r) => (r.parentId && droppedSecMap.has(r.parentId) ? { ...r, parentId: droppedSecMap.get(r.parentId) } : r))
+          .filter((r) => !droppedRowMap.has(r.id))
+          .map((r) => (r.parentId && droppedRowMap.has(r.parentId) ? { ...r, parentId: droppedRowMap.get(r.parentId) } : r))
       : [...data];
     if (searchQuery) {
         const q = searchQuery.toLowerCase();

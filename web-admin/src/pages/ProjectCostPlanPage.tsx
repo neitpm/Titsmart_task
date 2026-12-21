@@ -529,7 +529,25 @@ export const ProjectCostPlanPage: React.FC = () => {
     return n.includes('[section]') || /^[IVXLCDM]+$/i.test(s) || /^[A-Z]{1,2}$/i.test(s);
   };
 
-  const deduplicateSectionRows = <T extends { id: string; parentId?: string; projectCode?: string; stt?: string; notes?: string }>(
+  const normalizePlainName = (name?: string) =>
+    String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+
+  const normalizeSttKey = (stt?: string) =>
+    String(stt || '').trim().toLowerCase().replace(/\s+/g, ' ');
+
+  const scorePlanRowForKeep = (r: any, childParentIds: Set<string>): number => {
+    let score = 0;
+    if (childParentIds.has(r.id)) score += 100;
+    if (r.parentId) score += 20;
+    const ordSt = String(r.orderedStatus || r.orderStatus || '').trim().toLowerCase();
+    if (ordSt && ordSt !== 'chưa đặt hàng' && ordSt !== 'chua dat hang') score += 50;
+    if (Number(r.orderedVolume || r.volumeOrder || 0) > 0) score += 30;
+    if (Number(r.totalAmount || 0) > 0) score += 20;
+    if (r.docCo || r.docCq || r.docFireInspection || r.dispatchToSite) score += 15;
+    return score;
+  };
+
+  const deduplicatePlanRows = <T extends { id: string; parentId?: string; projectCode?: string; stt?: string; notes?: string }>(
     rows: T[],
     getName: (row: T) => string | undefined
   ): T[] => {
@@ -538,17 +556,27 @@ export const ProjectCostPlanPage: React.FC = () => {
     const droppedIdToKeptId = new Map<string, string>();
 
     rows.forEach((row) => {
-      if (!isSectionMarker(row.stt, row.notes)) return;
-      const normName = normalizeSectionName(getName(row));
-      if (!normName) return;
-      const key = `${String(row.projectCode || '').trim().toLowerCase()}:::${normName}`;
+      const pCode = String(row.projectCode || '').trim().toLowerCase();
+      const isSec = isSectionMarker(row.stt, row.notes);
+      let key = '';
+      if (isSec) {
+        const normName = normalizeSectionName(getName(row));
+        if (!normName) return;
+        key = `SEC:::${pCode}:::${normName}`;
+      } else {
+        const normStt = normalizeSttKey(row.stt);
+        const normPlain = normalizePlainName(getName(row));
+        if (!normStt && !normPlain) return;
+        key = `ROW:::${pCode}:::${normStt}:::${normPlain}`;
+      }
+
       const existing = keptByKey.get(key);
       if (!existing) {
         keptByKey.set(key, row);
       } else {
-        const existingHasChild = childParentIds.has(existing.id);
-        const currentHasChild = childParentIds.has(row.id);
-        if (!existingHasChild && currentHasChild) {
+        const existingScore = scorePlanRowForKeep(existing, childParentIds);
+        const currentScore = scorePlanRowForKeep(row, childParentIds);
+        if (currentScore > existingScore) {
           droppedIdToKeptId.set(existing.id, row.id);
           keptByKey.set(key, row);
         } else {
@@ -2194,11 +2222,11 @@ export const ProjectCostPlanPage: React.FC = () => {
         }
       });
 
-      return deduplicateSectionRows(mappedPlans, (r) => r.jobContent);
+      return deduplicatePlanRows(mappedPlans, (r) => r.jobContent);
     }
 
     let orderCounter = 0;
-    return deduplicateSectionRows(projTasks.map(task => {
+    return deduplicatePlanRows(projTasks.map(task => {
       const isSection = task.isSectionHeader;
       const orderTag = `[order:${String(++orderCounter).padStart(5, '0')}]`;
       const existingMat = materialPlans.find(m => m.id === task.id || (m.projectCode === task.projectCode && m.stt === task.stt && m.jobContent === task.name));
@@ -2293,11 +2321,11 @@ export const ProjectCostPlanPage: React.FC = () => {
         }
       });
 
-      return deduplicateSectionRows(mappedPurchasing, (r) => r.content);
+      return deduplicatePlanRows(mappedPurchasing, (r) => r.content);
     }
 
     let orderCounter = 0;
-    return deduplicateSectionRows(projTasks.map(task => {
+    return deduplicatePlanRows(projTasks.map(task => {
       const isSection = task.isSectionHeader;
       const orderTag = `[order:${String(++orderCounter).padStart(5, '0')}]`;
       const existingPur = purchasingPlans.find(p => p.id === task.id || (p.projectCode === task.projectCode && p.stt === task.stt && p.content === task.name));
