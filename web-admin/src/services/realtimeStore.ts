@@ -2677,6 +2677,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
         });
       } catch (e) {
         console.error('Failed to delete expense', e);
+        throw e;
       }
     },
 

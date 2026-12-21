@@ -322,6 +322,10 @@ export const ProjectCostPlanPage: React.FC = () => {
     type: 'material' | 'purchasing' | 'expense' | 'labor';
     title: string;
     itemName: string;
+    warningMessage?: string;
+    linkedExpenseId?: string;
+    linkedExpenseLabel?: string;
+    deleteLinkedExpense?: boolean;
   } | null>(null);
 
   const [previewImage, setPreviewImage] = useState<string | null>(null);
@@ -625,9 +629,76 @@ export const ProjectCostPlanPage: React.FC = () => {
     }
   };
 
-  const confirmDeleteAction = () => {
+  const openExpenseDeleteConfirm = (exp: any) => {
+    const contentLower = String(exp.content || '').trim().toLowerCase();
+    const descLower = String(exp.description || '').trim().toLowerCase();
+    const notesLower = String(exp.notes || '').trim().toLowerCase();
+    const isOutgoingTransfer =
+      contentLower.startsWith('chuyển quỹ đến') || contentLower.startsWith('chuyen quy den');
+    const isIncomingTransfer =
+      descLower.includes('nhận chuyển quỹ từ') ||
+      descLower.includes('nhận rút quỹ hoàn trả từ') ||
+      notesLower.includes('nhận rút quỹ hoàn trả từ') ||
+      notesLower.startsWith('nhận từ ');
+
+    const warnings: string[] = [];
+    let linkedExpenseId: string | undefined;
+    let linkedExpenseLabel: string | undefined;
+
+    if (isOutgoingTransfer || isIncomingTransfer) {
+      warnings.push(
+        'Đây là giao dịch chuyển / rút quỹ giữa 2 dự án. Nếu chỉ xóa 1 bên, tồn quỹ giữa dự án nguồn và dự án đích sẽ bị lệch 1 chiều.'
+      );
+      const amount = isOutgoingTransfer ? Number(exp.totalAmount || 0) : Number(exp.incomeAmount || 0);
+      if (amount > 0) {
+        const counterpart = expenses.find((other) => {
+          if (other.id === exp.id) return false;
+          if (String(other.projectCode || '').trim().toLowerCase() === String(exp.projectCode || '').trim().toLowerCase()) return false;
+          if (other.date !== exp.date) return false;
+          const oContent = String(other.content || '').trim().toLowerCase();
+          const oDesc = String(other.description || '').trim().toLowerCase();
+          const oNotes = String(other.notes || '').trim().toLowerCase();
+          if (isOutgoingTransfer) {
+            const matchIn =
+              Number(other.incomeAmount || 0) === amount &&
+              (oDesc.includes('nhận chuyển quỹ từ') || oDesc.includes('nhận rút quỹ hoàn trả từ') || oNotes.includes('nhận rút quỹ hoàn trả từ') || oNotes.startsWith('nhận từ '));
+            return matchIn;
+          }
+          const matchOut =
+            Number(other.totalAmount || 0) === amount &&
+            (oContent.startsWith('chuyển quỹ đến') || oContent.startsWith('chuyen quy den'));
+          return matchOut;
+        });
+        if (counterpart) {
+          const otherProj = projects.find((p) => p.code === counterpart.projectCode);
+          linkedExpenseId = counterpart.id;
+          linkedExpenseLabel = `${otherProj?.name || counterpart.projectCode} (${counterpart.date || ''})`;
+        }
+      }
+    }
+
+    if (exp.fundRequestId || String(exp.notes || '').includes('[FUND_ID:')) {
+      warnings.push(
+        'Khoản này đang gắn với Đề nghị cấp quỹ. Khi xóa, trạng thái giải ngân của đề nghị cấp quỹ tương ứng sẽ tự động hoàn lại.'
+      );
+    }
+
+    setDeleteConfirm({
+      isOpen: true,
+      id: exp.id,
+      type: 'expense',
+      title: 'Xóa phiếu chi / giao dịch quỹ',
+      itemName: `khoản "${exp.content}"`,
+      warningMessage: warnings.length > 0 ? warnings.join(' ') : undefined,
+      linkedExpenseId,
+      linkedExpenseLabel,
+      deleteLinkedExpense: !!linkedExpenseId,
+    });
+  };
+
+  const confirmDeleteAction = async () => {
     if (!deleteConfirm) return;
-    const { id, type } = deleteConfirm;
+    const { id, type, linkedExpenseId, deleteLinkedExpense } = deleteConfirm;
 
     if (type === 'material') {
       const plan = materialPlans.find(p => p.id === id);
@@ -676,8 +747,15 @@ export const ProjectCostPlanPage: React.FC = () => {
       deletePurchasingPlan(id);
       triggerToast(`Đã xóa \"${deleteConfirm?.itemName || 'mục'}\" thành công!`, 'success');
     } else if (type === 'expense') {
-      deleteExpense(id);
-      triggerToast(`Đã xóa \"${deleteConfirm?.itemName || 'mục'}\" thành công!`, 'success');
+      try {
+        await deleteExpense(id);
+        if (linkedExpenseId && deleteLinkedExpense) {
+          await deleteExpense(linkedExpenseId);
+        }
+        triggerToast(`Đã xóa \"${deleteConfirm?.itemName || 'mục'}\" thành công!`, 'success');
+      } catch (err: any) {
+        triggerToast(err?.message || 'Lỗi khi xóa giao dịch quỹ / chi phí!', 'warning');
+      }
     } else if (type === 'labor') {
       deleteLaborPayroll(id);
       triggerToast(`Đã xóa \"${deleteConfirm?.itemName || 'nhân công'}\" thành công!`, 'success');
@@ -2435,19 +2513,22 @@ export const ProjectCostPlanPage: React.FC = () => {
     return Array.from(names);
   }, [expenses, engineers]);
 
-  const combinedCashFlow = useMemo(() => {
-    const e = filteredProjExpenses.map(exp => ({ ...exp, isLabor: false }));
-    const l = filteredProjLabor.map(lab => ({ ...lab, isLabor: true }));
+  const allProjCashFlowWithBalance = useMemo(() => {
+    const e = currentProjExpenses.map(exp => ({ ...exp, isLabor: false as const }));
+    const l = currentProjLabor.map(lab => ({ ...lab, isLabor: true as const }));
 
     const combined = [...e, ...l].sort((a, b) => {
-        const dateA = parseDateValue(a.date);
-        const dateB = parseDateValue(b.date);
-        if (dateA !== dateB) return dateA - dateB; // Sắp xếp tăng dần để tính toán
-        return sttSortValue(a.stt) - sttSortValue(b.stt);
-      });
+      const dateA = parseDateValue(a.date);
+      const dateB = parseDateValue(b.date);
+      if (dateA !== dateB) return dateA - dateB; // Sắp xếp tăng dần để tính toán
+      const createdA = new Date((a as any).createdAt || 0).getTime();
+      const createdB = new Date((b as any).createdAt || 0).getTime();
+      if (createdA !== createdB) return createdA - createdB;
+      return sttSortValue(a.stt) - sttSortValue(b.stt);
+    });
 
     let currentBalance = 0;
-    const computed = combined.map(record => {
+    return combined.map(record => {
       if (!record.isLabor) {
         currentBalance = currentBalance + Number((record as any).incomeAmount || 0) - Number(record.totalAmount || 0);
       } else {
@@ -2455,8 +2536,15 @@ export const ProjectCostPlanPage: React.FC = () => {
       }
       return { ...record, autoBalance: currentBalance };
     });
-    return computed.reverse(); // Đảo ngược để hiển thị mới nhất lên đầu
-  }, [filteredProjExpenses, filteredProjLabor]);
+  }, [currentProjExpenses, currentProjLabor]);
+
+  const combinedCashFlow = useMemo(() => {
+    const filteredExpenseIds = new Set(filteredProjExpenses.map(e => e.id));
+    const filteredLaborIds = new Set(filteredProjLabor.map(l => l.id));
+    return allProjCashFlowWithBalance
+      .filter(record => (record.isLabor ? filteredLaborIds.has(record.id) : filteredExpenseIds.has(record.id)))
+      .reverse(); // Đảo ngược để hiển thị mới nhất lên đầu
+  }, [allProjCashFlowWithBalance, filteredProjExpenses, filteredProjLabor]);
 
   const effectiveExpensePageSize = expensePageSize || tablePageSize || 25;
   const expenseTotalPages = Math.max(1, Math.ceil(combinedCashFlow.length / effectiveExpensePageSize));
@@ -2522,9 +2610,9 @@ export const ProjectCostPlanPage: React.FC = () => {
     const totalLab = currentProjLabor.reduce((sum, l) => sum + Number(l.totalAmount || 0), 0);
     const totalSpent = totalExp + totalLab;
     const fund = currentProjExpenses.reduce((sum, e) => sum + Number(e.incomeAmount || 0), 0);
-    const balanceExp = currentProjExpenses[0]; // First is the newest after .reverse()
-    const balance = balanceExp
-      ? Number(balanceExp.autoBalance || 0)
+    const latestCashFlow = allProjCashFlowWithBalance[allProjCashFlowWithBalance.length - 1];
+    const balance = latestCashFlow
+      ? Number(latestCashFlow.autoBalance ?? 0)
       : fund - totalSpent;
     const missingCo = materialRows.filter(p => !p.docCo).length;
     const missingCq = materialRows.filter(p => !p.docCq).length;
@@ -2556,7 +2644,7 @@ export const ProjectCostPlanPage: React.FC = () => {
       progressPercent,
       totalProjectCost: totalPurchasing + totalExp + totalLab,
     };
-  }, [selectedProject, currentProjMaterialPlans, currentProjPurchasing, currentProjExpenses, currentProjLabor]);
+  }, [selectedProject, currentProjMaterialPlans, currentProjPurchasing, currentProjExpenses, currentProjLabor, allProjCashFlowWithBalance]);
 
   // Chart Data
   const chartData = useMemo(() => {
@@ -3409,7 +3497,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                             <td className="px-2 py-1.5 text-right whitespace-nowrap">{exp.taxAmount ? exp.taxAmount.toLocaleString('vi-VN') : '-'}</td>
                             <td className="px-2 py-1.5 text-right font-bold text-rose-600 whitespace-nowrap">{exp.totalAmount ? exp.totalAmount.toLocaleString('vi-VN') : '-'}</td>
                             <td className="px-2 py-1.5 text-right font-bold text-emerald-600 whitespace-nowrap">{exp.incomeAmount ? exp.incomeAmount.toLocaleString('vi-VN') : '-'}</td>
-                            <td className="px-2 py-1.5 text-right font-bold text-slate-700 whitespace-nowrap">{exp.autoBalance ? exp.autoBalance.toLocaleString('vi-VN') : '0'}</td>
+                            <td className="px-2 py-1.5 text-right font-bold text-slate-700 whitespace-nowrap">{(exp.autoBalance ?? 0).toLocaleString('vi-VN')}</td>
                             <td className="px-2 py-1.5 text-slate-400">-</td>
                             <td className="px-2 py-1.5 text-slate-400">-</td>
                             <td className="px-2 py-1.5 text-center" onClick={(e) => e.stopPropagation()}>
@@ -3455,7 +3543,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => setDeleteConfirm({ isOpen: true, id: exp.id, type: 'expense', title: 'Xóa phiếu chi', itemName: `khoản chi "${exp.content}"` })}
+                                  onClick={() => openExpenseDeleteConfirm(exp)}
                                   className="text-slate-300 hover:text-rose-500 transition-colors p-1 rounded-md hover:bg-rose-50 flex items-center justify-center"
                                   title="Xóa khoản chi này"
                                 >
@@ -3487,7 +3575,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                             <td className="px-2 py-1.5 text-right text-slate-400">-</td>
                             <td className="px-2 py-1.5 text-right font-bold text-rose-600 whitespace-nowrap">{lab.totalAmount ? lab.totalAmount.toLocaleString('vi-VN') : '-'}</td>
                             <td className="px-2 py-1.5 text-right text-slate-400">-</td>
-                            <td className="px-2 py-1.5 text-right font-bold text-slate-700 whitespace-nowrap">{lab.autoBalance ? lab.autoBalance.toLocaleString('vi-VN') : '0'}</td>
+                            <td className="px-2 py-1.5 text-right font-bold text-slate-700 whitespace-nowrap">{(lab.autoBalance ?? 0).toLocaleString('vi-VN')}</td>
                             <td className="px-2 py-1.5">
                               <div className="font-bold text-slate-900 line-clamp-1" title={lab.bankInfo}>{lab.bankInfo}</div>
                               <div className="font-mono text-[10px] text-slate-500 mt-0.5 whitespace-nowrap">{lab.bankAccount}</div>
@@ -3715,7 +3803,26 @@ export const ProjectCostPlanPage: React.FC = () => {
       {/* Confirm dialog: Xóa hạng mục */}
       <Modal isOpen={!!deleteConfirm} onClose={() => setDeleteConfirm(null)} title={deleteConfirm?.title || 'Xác nhận xóa'}>
         <div className="py-4">
-          <p className="mb-8 text-sm font-medium text-slate-700">Bạn chắc chắn muốn xóa {deleteConfirm?.itemName}?</p>
+          <p className="mb-4 text-sm font-medium text-slate-700">Bạn chắc chắn muốn xóa {deleteConfirm?.itemName}?</p>
+          {deleteConfirm?.warningMessage && (
+            <div className="mb-4 p-3 rounded-lg border border-amber-200 bg-amber-50 text-xs text-amber-900 leading-relaxed">
+              {deleteConfirm.warningMessage}
+            </div>
+          )}
+          {deleteConfirm?.linkedExpenseId && (
+            <label className="mb-6 flex items-start gap-2 text-xs text-slate-700 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={!!deleteConfirm.deleteLinkedExpense}
+                onChange={(e) => setDeleteConfirm((prev) => prev ? { ...prev, deleteLinkedExpense: e.target.checked } : prev)}
+                className="mt-0.5 rounded border-slate-300 text-[#002060] focus:ring-[#002060]"
+              />
+              <span>
+                Xóa đồng thời giao dịch đối ứng ở dự án liên quan: <strong className="text-slate-900">{deleteConfirm.linkedExpenseLabel}</strong>
+              </span>
+            </label>
+          )}
+          {!deleteConfirm?.warningMessage && !deleteConfirm?.linkedExpenseId && <div className="mb-4" />}
           <div className="flex justify-end gap-3 border-t pt-4">
             <button onClick={() => setDeleteConfirm(null)} className="px-4 py-2 border border-slate-300 text-slate-700 bg-white rounded hover:bg-slate-50 transition-colors font-medium">Hủy</button>
             <button onClick={confirmDeleteAction} className="px-4 py-2 bg-[#e53935] text-white rounded hover:bg-red-700 transition-colors font-bold shadow-md">Xóa</button>
