@@ -53,8 +53,6 @@ export const ProjectOverviewTab: React.FC = () => {
   const purchasingPlans = useRealtimeStore(s => s.purchasingPlans);
   const laborPayrolls = useRealtimeStore(s => s.laborPayrolls);
   const materials = useRealtimeStore(s => s.materials);
-  const fetchMaterials = useRealtimeStore(s => s.fetchMaterials);
-  const fetchAccounting = useRealtimeStore(s => s.fetchAccounting);
   const documentTracks = useRealtimeStore(s => s.documentTracks);
   const fieldLogs = useRealtimeStore(s => s.fieldLogs);
   const issues = useRealtimeStore(s => s.issues);
@@ -62,7 +60,6 @@ export const ProjectOverviewTab: React.FC = () => {
   const user = useAuthStore(s => s.user);
 
   const isAdmin = user?.role === 'admin' || user?.role === 'Quản trị viên' || user?.role === 'pm' || user?.username === 'admin';
-  const canAssignTasks = isAdmin || hasPermission(user, 'ASSIGN_TASKS');
   const canViewTasks = isAdmin || hasPermission(user, 'VIEW_TASKS');
 
   const project = useMemo(() => {
@@ -107,31 +104,6 @@ export const ProjectOverviewTab: React.FC = () => {
   }, [projTasks, project?.progressPercent]);
 
   const progressPercent = Math.min(100, Math.max(0, calculatedPercent));
-
-  // Trạng thái công việc
-  const taskStatusCounts = useMemo(() => {
-    let pending = 0;
-    let inProgress = 0;
-    let review = 0;
-    let completed = completedTasks;
-    let overdue = 0;
-
-    const now = new Date();
-    projTasks.forEach(t => {
-      const isDone = isTaskCompleted(t);
-      if (!isDone) {
-        if (t.dueDate && new Date(t.dueDate).getTime() < now.getTime()) {
-          overdue++;
-        }
-        const st = String(t.status || '').trim().toLowerCase();
-        if (st === 'chờ nghiệm thu' || st === 'review') review++;
-        else if (st === 'đang làm' || st === 'in_progress' || (t.progress && t.progress > 0)) inProgress++;
-        else pending++;
-      }
-    });
-
-    return { pending, inProgress, review, completed, overdue };
-  }, [projTasks, completedTasks, isTaskCompleted]);
 
   // Biểu đồ cột ngang (Tiến độ theo phân mục / sectionName)
   const sectionProgressData = useMemo(() => {
@@ -239,16 +211,21 @@ export const ProjectOverviewTab: React.FC = () => {
   // ==========================================
   // 6. PHÂN CÔNG NHÂN SỰ & TẢI CÔNG VIỆC
   // ==========================================
-  const cleanStaffName = (raw?: string) => (!raw ? '' : raw.split('|')[0].trim());
+  const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const cleanStaffName = (raw?: string) => {
+    if (!raw) return '';
+    const cleaned = raw.split('|')[0].trim();
+    return cleaned && !UUID_REGEX.test(cleaned) ? cleaned : '';
+  };
+  const isAdminAccount = (eng: any) => {
+    const r = String(eng.role || '').toLowerCase();
+    const u = String(eng.username || eng.email || '').toLowerCase();
+    const n = String(eng.name || '').toLowerCase();
+    return r === 'admin' || r === 'quản trị viên' || u === 'admin' || n === 'admin';
+  };
 
   const assignedEngineers = useMemo(() => {
     if (!project) return [];
-    const isAdminAccount = (eng: any) => {
-      const r = String(eng.role || '').toLowerCase();
-      const u = String(eng.username || eng.email || '').toLowerCase();
-      const n = String(eng.name || '').toLowerCase();
-      return r === 'admin' || r === 'quản trị viên' || u === 'admin' || n === 'admin';
-    };
 
     const names = new Set<string>();
     engineers.forEach(eng => {
@@ -262,7 +239,7 @@ export const ProjectOverviewTab: React.FC = () => {
     projTasks.forEach(t => {
       const rawName = String(t.assignedEngineerName || '').trim();
       if (rawName) {
-        rawName.split('|')[0].split(',').map(cleanStaffName).filter(Boolean).forEach(n => {
+        rawName.split(',').map(cleanStaffName).filter(Boolean).forEach(n => {
           if (n.toLowerCase() !== 'admin') names.add(n);
         });
       }
@@ -300,10 +277,17 @@ export const ProjectOverviewTab: React.FC = () => {
   const projectEngineers = useMemo(() => {
     if (!project) return [];
     return engineers.filter(e => {
-      const assignedProjects = (e as any).assignedProjects || (e as any).assigned_projects || [];
-      return assignedProjects.includes(project.code) || assignedProjects.includes(project.id) || e.id === project.managerId;
+      if (isAdminAccount(e)) return false;
+      const assignedProjects: string[] = (e as any).assignedProjects || (e as any).assigned_projects || [];
+      return (
+        (Array.isArray(project.members) && project.members.includes(e.id)) ||
+        (Array.isArray(project.memberIds) && project.memberIds.includes(e.id)) ||
+        (Array.isArray(e.projectCodes) && e.projectCodes.some(c => isProjectMatch(c))) ||
+        (Array.isArray(assignedProjects) && assignedProjects.some(c => isProjectMatch(c))) ||
+        e.id === project.managerId
+      );
     });
-  }, [engineers, project]);
+  }, [engineers, project, isProjectMatch]);
 
   const financeRows = [
     { label: 'Hợp đồng gốc', val: contractVal, color: '#94A3B8' },
@@ -419,10 +403,10 @@ export const ProjectOverviewTab: React.FC = () => {
   }
 
   return (
-    <div className="p-0 m-0 space-y-0 overflow-y-auto bg-slate-50 flex-1 pb-8 w-full">
+    <div className="p-0 m-0 space-y-0 overflow-y-auto bg-slate-50 flex-1 pb-32 w-full">
 
       {/* MOBILE (No-Slop) */}
-      <div className="md:hidden bg-white pb-16 divide-y divide-slate-200 border-b border-slate-200">
+      <div className="md:hidden bg-white pb-24 divide-y divide-slate-200 border-b border-slate-200">
 
         {/* THÔNG TIN DỰ ÁN */}
         <div>

@@ -3474,10 +3474,10 @@ const hasSyncedRef = useRef(false);
                               <span className={`material-symbols-outlined text-[15px] text-primary transition-transform duration-200 ${isCollapsed ? '-rotate-90' : ''}`}>expand_more</span>
                             </button>
                             <span className="material-symbols-outlined text-[15px] flex-shrink-0">{isCollapsed ? 'folder' : 'folder_open'}</span>
-                            <span onClick={() => handleOpenEditModal(t)} className="cursor-pointer hover:underline flex-1 min-w-[160px] whitespace-normal break-words leading-tight" title={t.name}>
+                            <span onClick={() => handleOpenEditModal(t)} className="cursor-pointer hover:underline flex-1 min-w-0 whitespace-normal break-words leading-tight" title={t.name}>
                               {formatSectionTitle(t.stt, t.name)}
                             </span>
-                            <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex md:hidden md:group-hover:flex items-center gap-1 bg-[#eff6ff]/95 backdrop-blur-xs pl-2 py-0.5 shadow-[-6px_0_10px_-2px_#eff6ff] z-20">
+                            <div className="shrink-0 flex md:hidden md:group-hover:flex items-center gap-1 pl-1">
                               {hasPermission(authStore.user, 'ASSIGN_TASKS') && (
                                 <button
                                   onClick={(e) => {
