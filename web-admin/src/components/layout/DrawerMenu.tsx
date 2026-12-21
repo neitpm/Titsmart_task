@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { PRIMARY_TABS, SECONDARY_TABS, TabItem } from '../../utils/iconMapping';
-import { useAuthStore } from '../../services/authStore';
+import { useAuthStore, isDirector } from '../../services/authStore';
 import { useUIStore } from '../../services/uiStore';
 
 interface DrawerMenuProps {
@@ -16,8 +16,31 @@ export const DrawerMenu: React.FC<DrawerMenuProps> = ({ isOpen, onClose }) => {
   const logout = useAuthStore((s) => s.logout);
   const companyName = useUIStore((s) => s.companyName) || 'TITSMART';
   const companyLogo = useUIStore((s) => s.companyLogo) || './logo.png';
+  const [isTasksOpen, setIsTasksOpen] = useState(
+    ['/tasks-overview', '/work-plan', '/task-assignment', '/my-tasks'].some((p) => location.pathname.startsWith(p))
+  );
 
   if (!isOpen) return null;
+
+  const isAdminOrManager =
+    isDirector(user) || ['admin', 'manager', 'pm'].includes(String(user?.role || '').toLowerCase());
+
+  const taskSubTabs = [
+    { label: 'Tổng quan', path: '/tasks-overview', icon: 'dashboard' },
+    { label: 'Kế hoạch', path: '/work-plan', icon: 'calendar_month' },
+    {
+      label: 'Dự án',
+      path: isAdminOrManager ? '/task-assignment?tab=project_tasks' : '/my-tasks?category=project',
+      icon: 'folder_open',
+    },
+    {
+      label: 'Phát sinh',
+      path: isAdminOrManager ? '/task-assignment?tab=direct' : '/my-tasks?category=direct',
+      icon: 'bolt',
+    },
+    { label: 'Việc của tôi', path: '/my-tasks?scope=assigned', icon: 'person' },
+    { label: 'Việc liên quan', path: '/my-tasks?scope=following', icon: 'visibility' },
+  ];
 
   const handleNav = (path: string) => {
     onClose();
@@ -75,24 +98,61 @@ export const DrawerMenu: React.FC<DrawerMenuProps> = ({ isOpen, onClose }) => {
             </div>
             <div className="space-y-1">
               {PRIMARY_TABS.map((item) => {
-                const active = isTabActive(item);
+                const isTasksParent = item.id === 'tasks' || item.label === 'Công việc';
+                const active = isTasksParent
+                  ? ['/tasks-overview', '/work-plan', '/task-assignment', '/my-tasks'].some((p) => location.pathname.startsWith(p))
+                  : isTabActive(item);
                 return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleNav(item.path)}
-                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                      active
-                        ? 'bg-[#002060] text-white shadow-sm'
-                        : 'text-slate-700 hover:bg-slate-100 active:bg-slate-200'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <span className="text-base">{item.emoji}</span>
-                      <span>{item.label}</span>
-                    </div>
-                    <span className="material-symbols-outlined text-base opacity-60">chevron_right</span>
-                  </button>
+                  <div key={item.id} className="space-y-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (isTasksParent) {
+                          setIsTasksOpen((prev) => !prev);
+                          return;
+                        }
+                        handleNav(item.path);
+                      }}
+                      className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                        active
+                          ? 'bg-[#002060] text-white shadow-sm'
+                          : 'text-slate-700 hover:bg-slate-100 active:bg-slate-200'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <span className="text-base">{item.emoji}</span>
+                        <span>{item.label}</span>
+                      </div>
+                      <span className={`material-symbols-outlined text-base opacity-60 transition-transform ${isTasksParent && isTasksOpen ? 'rotate-90' : ''}`}>
+                        chevron_right
+                      </span>
+                    </button>
+                    {isTasksParent && isTasksOpen && (
+                      <div className="pl-4 ml-3 border-l-2 border-blue-200 space-y-0.5 py-0.5">
+                        {taskSubTabs.map((sub) => {
+                          const [subPath, subQuery] = sub.path.split('?');
+                          const subActive =
+                            location.pathname === subPath &&
+                            (!subQuery || location.search.includes(subQuery));
+                          return (
+                            <button
+                              key={sub.path}
+                              type="button"
+                              onClick={() => handleNav(sub.path)}
+                              className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs transition-colors cursor-pointer ${
+                                subActive
+                                  ? 'bg-blue-50 text-[#002060] font-bold'
+                                  : 'text-slate-600 hover:bg-slate-100 font-medium'
+                              }`}
+                            >
+                              <span className="material-symbols-outlined text-[15px]">{sub.icon}</span>
+                              <span>{sub.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                 );
               })}
             </div>

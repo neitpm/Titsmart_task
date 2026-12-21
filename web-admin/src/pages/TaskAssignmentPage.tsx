@@ -1710,7 +1710,7 @@ export const TaskAssignmentPage: React.FC = () => {
           </div>
 
           {/* MOBILE DIRECT TASK CARDS LIST VIEW (100% Width) */}
-          <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-2 space-y-2.5 custom-scrollbar pb-16">
+          <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-2 space-y-2.5 custom-scrollbar pb-[calc(15rem+env(safe-area-inset-bottom,0px))]">
             {directDisplayedTasks.length === 0 ? (
               <div className="py-12 text-center text-slate-400 text-xs italic bg-white rounded-xl border border-slate-200">
                 Không có công việc phát sinh nào phù hợp.
@@ -2057,7 +2057,7 @@ export const TaskAssignmentPage: React.FC = () => {
             </div>
 
             {/* MOBILE TASK LIST CARDS (100% Width - Master Spec Redesign) */}
-          <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-2 space-y-2.5 custom-scrollbar pb-16">
+          <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-2 space-y-2.5 custom-scrollbar pb-[calc(15rem+env(safe-area-inset-bottom,0px))]">
             {projectDisplayedTasks.length === 0 ? (
               <div className="py-12 text-center text-slate-400 text-xs italic bg-white rounded-xl border border-slate-200">
                 Không có công việc dự án nào phù hợp.
@@ -2127,23 +2127,23 @@ export const TaskAssignmentPage: React.FC = () => {
           </div>
 
           {/* DESKTOP TABLE VIEW */}
-          <div className="hidden md:block flex-1 overflow-auto custom-scrollbar bg-white" onScroll={handleProjectTableScroll}>
-            <table className="w-full text-left border-collapse text-xs min-w-[900px]">
+          <div className="hidden md:block flex-1 overflow-x-hidden overflow-y-auto custom-scrollbar bg-white" onScroll={handleProjectTableScroll}>
+            <table className="w-full table-fixed text-left border-collapse text-xs">
               <thead className="bg-slate-50 text-slate-500 font-bold text-[11px] uppercase sticky top-0 z-10 shadow-[0_1px_0_0_#e2e8f0]">
                 <tr>
                   {(projectFilterStatus === 'unassigned' || projectFilterStatus === 'all') && (
-                    <th className="py-2.5 px-3 w-10 text-center border-r border-slate-200"></th>
+                    <th className="py-2.5 px-2 w-8 text-center border-r border-slate-200"></th>
                   )}
-                  <th className="py-2.5 px-4 border-r border-slate-200">Nội dung công việc</th>
-                  <th className="py-2.5 px-3 w-36 border-r border-slate-200">Người phụ trách</th>
-                  <th className="py-2.5 px-3 w-36 border-r border-slate-200">Người theo dõi</th>
-                  <th className="py-2.5 px-3 w-28 text-center border-r border-slate-200">Hạn</th>
-                  <th className="py-2.5 px-3 w-28 text-center border-r border-slate-200">Ngày nhận</th>
-                  <th className="py-2.5 px-3 w-28 text-center border-r border-slate-200">Hoàn thành</th>
-                  <th className="py-2.5 px-3 w-24 text-center border-r border-slate-200">Khối lượng</th>
-                  <th className="py-2.5 px-3 w-28 text-center border-r border-slate-200">Trạng thái</th>
-                  <th className="py-2.5 px-4 w-36 border-r border-slate-200 text-center">Người cập nhật</th>
-                  <th className="py-2.5 px-3 w-24 text-center"></th>
+                  <th className="py-2.5 px-3 border-r border-slate-200">Nội dung công việc</th>
+                  <th className="py-2.5 px-2 w-28 border-r border-slate-200">Người phụ trách</th>
+                  <th className="py-2.5 px-2 w-28 border-r border-slate-200">Người theo dõi</th>
+                  <th className="py-2.5 px-2 w-20 text-center border-r border-slate-200">Hạn</th>
+                  <th className="py-2.5 px-2 w-20 text-center border-r border-slate-200">Ngày nhận</th>
+                  <th className="py-2.5 px-2 w-20 text-center border-r border-slate-200">Hoàn thành</th>
+                  <th className="py-2.5 px-2 w-20 text-center border-r border-slate-200">Khối lượng</th>
+                  <th className="py-2.5 px-2 w-24 text-center border-r border-slate-200">Trạng thái</th>
+                  <th className="py-2.5 px-2 w-24 border-r border-slate-200 text-center">Người cập nhật</th>
+                  <th className="py-2.5 px-2 w-16 text-center"></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 font-medium">

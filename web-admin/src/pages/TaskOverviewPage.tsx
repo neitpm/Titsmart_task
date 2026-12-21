@@ -236,7 +236,15 @@ export const TaskOverviewPage: React.FC = () => {
         const inProgress = pTasks.filter((t) => !isTaskCompleted(t) && t.status === 'Đang làm').length;
         const overdue = pTasks.filter((t) => isTaskOverdue(t, todayStr)).length;
         const waitingReview = pTasks.filter((t) => !isTaskCompleted(t) && (t.status === 'Chờ nghiệm thu' || t.constrStatus === 'Chờ nghiệm thu')).length;
-        const avgProgress = total > 0 ? Math.round(pTasks.reduce((s, t) => s + Number(t.progress || (isTaskCompleted(t) ? 100 : 0)), 0) / total) : 0;
+        const avgProgress = total > 0
+          ? Math.round(
+              pTasks.reduce((s, t) => {
+                const raw = Number(t.progress ?? 0);
+                const pct = isTaskCompleted(t) ? 100 : (raw > 0 && raw <= 1 ? raw * 100 : raw);
+                return s + pct;
+              }, 0) / total
+            )
+          : 0;
         return {
           id: p.id,
           code: p.code,
@@ -748,7 +756,7 @@ export const TaskOverviewPage: React.FC = () => {
                     const maxVal = Math.max(1, ...trend14Days.days.map((d) => Math.max(d.created, d.completed)));
                     const w = 640;
                     const h = 110;
-                    const pad = 16;
+                    const pad = 24;
                     const stepX = (w - pad * 2) / Math.max(1, trend14Days.days.length - 1);
                     const toPts = (key: 'created' | 'completed') =>
                       trend14Days.days
@@ -756,12 +764,12 @@ export const TaskOverviewPage: React.FC = () => {
                         .join(' ');
                     return (
                       <div className="w-full overflow-x-auto">
-                        <svg viewBox={`0 0 ${w} ${h + 20}`} className="w-full h-32 min-w-[480px]">
+                        <svg viewBox={`0 0 ${w} ${h + 20}`} className="w-full h-32 min-w-[540px]">
                           <line x1={pad} y1={h - pad} x2={w - pad} y2={h - pad} stroke="#e2e8f0" strokeWidth="1" />
                           <polyline fill="none" stroke="#002060" strokeWidth="2" points={toPts('created')} />
                           <polyline fill="none" stroke="#059669" strokeWidth="2" points={toPts('completed')} />
                           {trend14Days.days.map((d, idx) =>
-                            idx % 2 === 0 ? (
+                            idx % 2 === 0 || idx === trend14Days.days.length - 1 ? (
                               <text key={d.dateStr} x={pad + idx * stepX} y={h + 4} textAnchor="middle" fontSize="9" fill="#64748b">
                                 {d.short}
                               </text>

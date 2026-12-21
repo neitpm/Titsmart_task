@@ -430,32 +430,6 @@ export const WorkPlanPage: React.FC = () => {
     });
   }, [tasks, todayStr, alertConfig]);
 
-  // Statistics for KPIs & Alerts
-  const stats = useMemo(() => {
-    let overdue = 0;
-    let dueToday = 0;
-    let dueSoon = 0;
-    let upcoming = 0;
-    let completed = 0;
-    let total = analyzedTasks.length;
-
-    analyzedTasks.forEach((t) => {
-      if (t.isDone) {
-        completed++;
-      } else if (t.deadlineStatus === 'overdue') {
-        overdue++;
-      } else if (t.deadlineStatus === 'due_today') {
-        dueToday++;
-      } else if (t.deadlineStatus === 'due_soon') {
-        dueSoon++;
-      } else if (t.deadlineStatus === 'upcoming') {
-        upcoming++;
-      }
-    });
-
-    return { overdue, dueToday, dueSoon, upcoming, completed, total };
-  }, [analyzedTasks]);
-
   // Filtered task list
   const personalIdentityKeys = useMemo(() => {
     const keys = new Set<string>();
@@ -489,11 +463,10 @@ export const WorkPlanPage: React.FC = () => {
     return keys;
   }, [engineers, user]);
 
-  const filteredTasks = useMemo(() => {
+  // Scope tasks by planScope, project, assignee, search (excluding statusFilter) so stats match filteredTasks
+  const scopedTasksForStats = useMemo(() => {
     return analyzedTasks.filter((t) => {
-      const currentUserId = String(user?.id || '').toLowerCase();
       const currentUserName = String(user?.name || '').trim().toLowerCase();
-      const currentUsername = String(user?.username || '').trim().toLowerCase();
       const assigneeId = String(t.assignedEngineerId || '').toLowerCase();
       const assigneeName = String(t.assignedEngineerName || '').split('|')[0].trim().toLowerCase();
       const assignerId = String(t.assignerId || '').toLowerCase();
@@ -507,12 +480,10 @@ export const WorkPlanPage: React.FC = () => {
         if (!t.projectCode || t.projectCode === 'KE_HOACH_CONG_TY') return false;
       }
 
-      // Filter by project
       if (selectedProject !== 'all' && t.projectCode !== selectedProject) {
         return false;
       }
 
-      // Filter by assignee
       if (selectedAssignee === 'me') {
         const uId = String(user?.id || '').toLowerCase();
         const uName = String(user?.name || '').toLowerCase();
@@ -532,14 +503,6 @@ export const WorkPlanPage: React.FC = () => {
         }
       }
 
-      // Filter by deadline / status
-      if (statusFilter === 'overdue' && (t.isDone || t.deadlineStatus !== 'overdue')) return false;
-      if (statusFilter === 'due_today' && (t.isDone || t.deadlineStatus !== 'due_today')) return false;
-      if (statusFilter === 'due_soon' && (t.isDone || t.deadlineStatus !== 'due_soon')) return false;
-      if (statusFilter === 'in_progress' && (t.isDone || t.deadlineStatus === 'overdue')) return false;
-      if (statusFilter === 'completed' && !t.isDone) return false;
-
-      // Filter by search keyword
       if (searchKeyword.trim()) {
         const q = searchKeyword.trim().toLowerCase();
         const matchName = t.name.toLowerCase().includes(q);
@@ -554,7 +517,44 @@ export const WorkPlanPage: React.FC = () => {
 
       return true;
     });
-  }, [analyzedTasks, selectedProject, selectedAssignee, planScope, statusFilter, searchKeyword, user, personalIdentityKeys]);
+  }, [analyzedTasks, selectedProject, selectedAssignee, planScope, searchKeyword, user, personalIdentityKeys]);
+
+  // Statistics for KPIs & Alerts (aligned with active scope/filters)
+  const stats = useMemo(() => {
+    let overdue = 0;
+    let dueToday = 0;
+    let dueSoon = 0;
+    let upcoming = 0;
+    let completed = 0;
+    const total = scopedTasksForStats.length;
+
+    scopedTasksForStats.forEach((t) => {
+      if (t.isDone) {
+        completed++;
+      } else if (t.deadlineStatus === 'overdue') {
+        overdue++;
+      } else if (t.deadlineStatus === 'due_today') {
+        dueToday++;
+      } else if (t.deadlineStatus === 'due_soon') {
+        dueSoon++;
+      } else if (t.deadlineStatus === 'upcoming') {
+        upcoming++;
+      }
+    });
+
+    return { overdue, dueToday, dueSoon, upcoming, completed, total };
+  }, [scopedTasksForStats]);
+
+  const filteredTasks = useMemo(() => {
+    return scopedTasksForStats.filter((t) => {
+      if (statusFilter === 'overdue' && (t.isDone || t.deadlineStatus !== 'overdue')) return false;
+      if (statusFilter === 'due_today' && (t.isDone || t.deadlineStatus !== 'due_today')) return false;
+      if (statusFilter === 'due_soon' && (t.isDone || t.deadlineStatus !== 'due_soon')) return false;
+      if (statusFilter === 'in_progress' && (t.isDone || t.deadlineStatus === 'overdue')) return false;
+      if (statusFilter === 'completed' && !t.isDone) return false;
+      return true;
+    });
+  }, [scopedTasksForStats, statusFilter]);
 
   // Month navigation helpers
   const year = currentDate.getFullYear();
@@ -1119,7 +1119,11 @@ export const WorkPlanPage: React.FC = () => {
               {stats.overdue > 0 && (
                 <button
                   type="button"
-                  onClick={() => setStatusFilter(statusFilter === 'overdue' ? 'all' : 'overdue')}
+                  onClick={() => {
+                    const next = statusFilter === 'overdue' ? 'all' : 'overdue';
+                    setStatusFilter(next);
+                    if (next === 'overdue') setViewMode('agenda');
+                  }}
                   className="px-2.5 py-1 rounded text-xs font-bold border border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100 transition-colors cursor-pointer"
                 >
                   Xem việc quá hạn ({stats.overdue})
@@ -1636,7 +1640,7 @@ export const WorkPlanPage: React.FC = () => {
                       className="w-full py-1.5 px-2 rounded text-[11px] font-bold text-slate-600 hover:text-primary hover:bg-blue-50 border border-dashed border-slate-200 transition-colors flex items-center justify-center gap-1 cursor-pointer"
                     >
                       <span className="material-symbols-outlined text-sm">add</span>
-                      <span>+ Thêm việc</span>
+                      <span>Thêm việc</span>
                     </button>
                   </div>
                 </div>

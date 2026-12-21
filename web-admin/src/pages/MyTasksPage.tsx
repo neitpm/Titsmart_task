@@ -661,6 +661,28 @@ export const MyTasksPage: React.FC = () => {
         </div>
       </div>
 
+      {/* MOBILE CATEGORY SWITCHER (Dự án / Phát sinh) */}
+      <div className="md:hidden bg-white border-b border-slate-200 px-3 flex items-center gap-4 shrink-0">
+        {[
+          { key: 'project' as const, label: 'Dự án', icon: 'folder' },
+          { key: 'direct' as const, label: 'Phát sinh', icon: 'flash_on' },
+        ].map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            onClick={() => setCategory(tab.key)}
+            className={`flex items-center gap-1.5 py-2 -mb-px border-b-2 text-xs font-bold transition-colors cursor-pointer ${
+              category === tab.key
+                ? 'border-[#002060] text-[#002060]'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[15px]">{tab.icon}</span>
+            <span>{tab.label}</span>
+          </button>
+        ))}
+      </div>
+
       {/* MOBILE SUB-TOOLBAR FILTERS (Single Row - All Filters Grouped Into Bottom Sheet) */}
       <div className="md:hidden bg-white border-b border-slate-200 p-2 flex items-center gap-2 shrink-0">
         <div className="relative flex-1 min-w-0">
@@ -692,7 +714,7 @@ export const MyTasksPage: React.FC = () => {
 
       {/* Main Content Area */}
       <div className="flex-1 overflow-hidden flex flex-col w-full">
-        <div className="w-full h-full overflow-auto custom-scrollbar bg-white p-0 pb-20 space-y-2">
+        <div className="w-full h-full overflow-auto custom-scrollbar bg-white p-0 pb-[calc(15rem+env(safe-area-inset-bottom,0px))] space-y-2">
           {displayedTasks.length === 0 ? (
             <div className="py-16 text-center text-slate-500 font-medium bg-white rounded-2xl border border-dashed border-slate-300 flex flex-col items-center justify-center gap-2">
               <span className="material-symbols-outlined text-4xl text-slate-400">

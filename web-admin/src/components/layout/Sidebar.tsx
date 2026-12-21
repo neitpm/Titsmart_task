@@ -1025,7 +1025,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                         <div className="flex items-center justify-between group">
                           <NavLink
                             to={item.path}
-                            onClick={() => setIsMobileDrawerOpen(false)}
+                            onClick={(e) => {
+                              if (hasChildren && item.label === 'Công việc') {
+                                e.preventDefault();
+                                toggleSubMenu(item.label);
+                                return;
+                              }
+                              setIsMobileDrawerOpen(false);
+                            }}
                             className={({ isActive }) =>
                               `flex-1 flex items-center gap-2.5 px-3 py-2 ${item.label === 'Công việc' ? 'rounded-[2px]' : 'rounded-xl'} text-xs font-bold transition-colors ${
                                 isActive || isParentActive

@@ -187,13 +187,10 @@ export const ProjectManagementPage: React.FC = () => {
 
   // Dùng cấu hình kiểu hiển thị chung trong Cài đặt giao diện.
   const viewMode = useUIStore(s => s.appViewMode) as ProjectViewMode;
-  const setAppViewMode = useUIStore(s => s.setAppViewMode);
-  const handleViewModeChange = (mode: ProjectViewMode) => setAppViewMode(mode);
   const tablePaginationMode = useUIStore(s => s.tablePaginationMode);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(24);
   const [projectVisibleLimit, setProjectVisibleLimit] = useState<number>(24);
-  const [sortBy, setSortBy] = useState<'latest' | 'oldest' | 'name_asc' | 'name_desc' | 'progress_desc' | 'progress_asc'>('latest');
 
   const [projectToDelete, setProjectToDelete] = useState<Project | null>(null);
   const [projectToEdit, setProjectToEdit] = useState<Project | null>(null);
@@ -508,11 +505,6 @@ export const ProjectManagementPage: React.FC = () => {
         return prioWeightA - prioWeightB;
       }
 
-      if (sortBy === 'progress_desc') return (b.progress || 0) - (a.progress || 0);
-      if (sortBy === 'progress_asc') return (a.progress || 0) - (b.progress || 0);
-      if (sortBy === 'name_asc') return (a.name || '').localeCompare(b.name || '', 'vi', { numeric: true });
-      if (sortBy === 'name_desc') return (b.name || '').localeCompare(a.name || '', 'vi', { numeric: true });
-
       const getTimestamp = (p: any) => {
         const time = new Date(p.createdAt || p.created_at || p.updatedAt || p.updated_at || p.startDate || 0).getTime();
         return isNaN(time) ? 0 : time;
@@ -520,24 +512,19 @@ export const ProjectManagementPage: React.FC = () => {
       const timeA = getTimestamp(a);
       const timeB = getTimestamp(b);
 
-      if (sortBy === 'oldest') {
-        if (timeA !== timeB) return timeA - timeB;
-        return (a.name || '').localeCompare(b.name || '', 'vi', { numeric: true });
-      }
-
       // Ưu tiên dự án mới nhất (thời gian tạo / cập nhật lớn nhất) lên đầu
       if (timeB !== timeA) {
         return timeB - timeA;
       }
       return (a.name || '').localeCompare(b.name || '', 'vi', { numeric: true });
     });
-  }, [allEnhancedProjects, searchQuery, statusFilter, categoryFilter, filterDateFrom, filterDateTo, sortBy, priorityFilter]);
+  }, [allEnhancedProjects, searchQuery, statusFilter, categoryFilter, filterDateFrom, filterDateTo, priorityFilter]);
 
   // Reset về trang 1 khi thay đổi bất kỳ bộ lọc hoặc chế độ sắp xếp nào
   useEffect(() => {
     setCurrentPage(1);
     setProjectVisibleLimit(24);
-  }, [searchQuery, statusFilter, categoryFilter, priorityFilter, filterDateFrom, filterDateTo, sortBy, pageSize]);
+  }, [searchQuery, statusFilter, categoryFilter, priorityFilter, filterDateFrom, filterDateTo, pageSize]);
 
   const totalPages = Math.max(1, Math.ceil(enhancedProjects.length / pageSize));
   const safeCurrentPage = Math.min(currentPage, totalPages);
@@ -575,6 +562,207 @@ export const ProjectManagementPage: React.FC = () => {
     triggerToast(data.tableTasks?.length ? `${TEXT.importedToForm} (${data.tableTasks.length} \u0111\u1ea7u m\u1ee5c)` : TEXT.importedToForm, 'info');
   };
 
+  const resolveProjectCoordinates = async (
+    location: string,
+    latStr: string,
+    lngStr: string
+  ): Promise<{ latitude?: number; longitude?: number } | null> => {
+    let parsedLat = parseFloat(latStr);
+    let parsedLng = parseFloat(lngStr);
+
+    if ((latStr.trim() || lngStr.trim()) && (isNaN(parsedLat) || isNaN(parsedLng) || parsedLat < -90 || parsedLat > 90 || parsedLng < -180 || parsedLng > 180)) {
+      triggerToast('Tọa độ GPS không hợp lệ. Vĩ độ phải trong [-90, 90] và Kinh độ trong [-180, 180].', 'warning');
+      return null;
+    }
+
+    const trimmedLocation = location.trim();
+    if ((isNaN(parsedLat) || isNaN(parsedLng)) && trimmedLocation.length >= 3) {
+      try {
+        const geoRes = await geocodeAddress(trimmedLocation);
+        if (geoRes) {
+          parsedLat = geoRes.latitude;
+          parsedLng = geoRes.longitude;
+        }
+      } catch {
+        // Bỏ qua lỗi ngầm
+      }
+    }
+
+    return {
+      latitude: !isNaN(parsedLat) ? parsedLat : undefined,
+      longitude: !isNaN(parsedLng) ? parsedLng : undefined,
+    };
+  };
+
+  const downloadProjectAppendixTemplate = async () => {
+    const ExcelJS = (await import('exceljs')).default;
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('PhuLucDuAn');
+
+    const fontTitle = { name: 'Times New Roman', size: 14, bold: true };
+    const fontSubTitle = { name: 'Times New Roman', size: 12, bold: true };
+    const fontContract = { name: 'Times New Roman', size: 11, bold: true, italic: true };
+    const fontHeader = { name: 'Times New Roman', size: 11, bold: true };
+    const fontBold = { name: 'Times New Roman', size: 11, bold: true };
+    const fontRegular = { name: 'Times New Roman', size: 11 };
+    const thinBorder = {
+      top: { style: 'thin' as const },
+      left: { style: 'thin' as const },
+      bottom: { style: 'thin' as const },
+      right: { style: 'thin' as const },
+    };
+
+    ws.mergeCells('A1:L1');
+    ws.getCell('A1').value = 'PHỤ LỤC 01: BẢNG CHI TIẾT GIÁ TRỊ HỢP ĐỒNG';
+    ws.getCell('A1').font = fontTitle;
+    ws.getCell('A1').alignment = { horizontal: 'center', vertical: 'middle' };
+
+    ws.mergeCells('A2:L2');
+    ws.getCell('A2').value = 'Công trình: [Nhập tên công trình / dự án]';
+    ws.getCell('A2').font = fontSubTitle;
+    ws.getCell('A2').alignment = { horizontal: 'center', vertical: 'middle' };
+
+    ws.mergeCells('A3:L3');
+    ws.getCell('A3').value = 'Hạng mục: [Nhập tên hạng mục]';
+    ws.getCell('A3').font = fontSubTitle;
+    ws.getCell('A3').alignment = { horizontal: 'center', vertical: 'middle' };
+
+    ws.mergeCells('A4:L4');
+    ws.getCell('A4').value = '(Đính kèm theo Hợp đồng số:      /2026/HĐ-... ngày    /   /2026)';
+    ws.getCell('A4').font = fontContract;
+    ws.getCell('A4').alignment = { horizontal: 'center', vertical: 'middle' };
+
+    ws.getRow(6).values = ['Stt', 'Mô tả công việc mời thầu', 'Khối lượng', 'Đơn vị tính', 'Mã hiệu', 'Nguồn sản xuất', 'Đơn giá', 'Thành tiền trước thuế VAT', 'Thuế VAT', '', 'Tổng tiền', 'Ghi chú'];
+    ws.getRow(7).values = ['', '', '', '', '', '', '', '', '%', 'Tiền thuế', '', ''];
+
+    ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'K', 'L'].forEach((col) => {
+      ws.mergeCells(`${col}6:${col}7`);
+    });
+    ws.mergeCells('I6:J6');
+
+    for (let r = 6; r <= 7; r++) {
+      const row = ws.getRow(r);
+      row.height = 22;
+      for (let c = 1; c <= 12; c++) {
+        const cell = row.getCell(c);
+        cell.font = fontHeader;
+        cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        cell.border = thinBorder;
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF2F2F2' } };
+      }
+    }
+
+    const sampleRows: Array<{ values: (string | number)[]; isGroup?: boolean }> = [
+      { values: ['A', 'PHẦN A: HỆ THỐNG PCCC & CUNG CẤP VẬT TƯ (Cấp 1: Chữ A, B...)', '', '', '', '', '', '', '', '', '', 'Đầu mục cấp 1'], isGroup: true },
+      { values: ['I', 'Cụm thiết bị bơm chữa cháy (Cấp 2: Số La Mã I, II...)', '', '', '', '', '', '', '', '', '', 'Đầu mục cấp 2'], isGroup: true },
+      { values: ['1', 'Máy bơm chữa cháy chính (Cấp 3: Số 1, 2...)', '', '', '', '', '', '', '', '', '', 'Đầu mục cấp 3'], isGroup: true },
+      { values: ['1.1', 'Máy bơm diesel, Q=54m3/h; H=30mH2O', 1, 'cái', 'MP-01', 'Việt Nam', 76312963, 76312963, 8, 6105037, 82418000, 'Đầu mục con có đủ KL & ĐVT'] },
+      { values: ['1.2', 'Cáp điện DC 1x4mm2', 100, 'm', 'CD-02', 'Việt Nam', 25000, 2500000, 10, 250000, 2750000, ''] },
+      { values: ['B', 'PHẦN B: THI CÔNG LẮP ĐẶT', '', '', '', '', '', '', '', '', '', 'Đầu mục cấp 1'], isGroup: true },
+      { values: ['I', 'Hệ thống tiếp địa & chống sét', '', '', '', '', '', '', '', '', '', 'Đầu mục cấp 2'], isGroup: true },
+      { values: ['1', 'Lắp đặt hệ thống tiếp địa', 1, 'hệ', 'TD-01', 'Việt Nam', 12000000, 12000000, 10, 1200000, 13200000, ''] },
+    ];
+
+    sampleRows.forEach((item, idx) => {
+      const row = ws.getRow(8 + idx);
+      row.values = item.values;
+      for (let c = 1; c <= 12; c++) {
+        const cell = row.getCell(c);
+        cell.font = item.isGroup ? fontBold : fontRegular;
+        cell.border = thinBorder;
+        cell.alignment = {
+          horizontal: c === 1 || c === 4 || c === 9 ? 'center' : (c === 3 || c === 7 || c === 8 || c === 10 || c === 11 ? 'right' : 'left'),
+          vertical: 'middle',
+          wrapText: c === 2 || c === 12,
+        };
+        if (typeof cell.value === 'number' && [3, 7, 8, 10, 11].includes(c)) {
+          cell.numFmt = '#,##0';
+        }
+      }
+    });
+
+    ws.columns = [
+      { width: 8 },
+      { width: 46 },
+      { width: 12 },
+      { width: 12 },
+      { width: 14 },
+      { width: 16 },
+      { width: 15 },
+      { width: 20 },
+      { width: 8 },
+      { width: 15 },
+      { width: 16 },
+      { width: 26 },
+    ];
+
+    const buffer = await wb.xlsx.writeBuffer();
+    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    await saveBlobFile(blob, 'Mau_Phu_Luc_Du_An_TITSMART.xlsx');
+  };
+
+  const renderQuickPriorityCell = (project: Project & { priority?: ProjectPriority }, prioInfo: { shortLabel: string }) => (
+    <div className="relative inline-block">
+      <button
+        type="button"
+        onClick={() => setQuickPriorityMenuProjectId(quickPriorityMenuProjectId === project.id ? null : project.id)}
+        className={`inline-flex items-center gap-1.5 rounded px-2 py-1 text-xs font-semibold hover:bg-slate-100 transition-colors cursor-pointer ${
+          project.priority === 'urgent'
+            ? 'text-rose-600'
+            : project.priority === 'high'
+            ? 'text-amber-600'
+            : project.priority === 'low'
+            ? 'text-slate-400'
+            : 'text-slate-700'
+        }`}
+        title="Nhấn để đổi cấp bậc ưu tiên"
+      >
+        <span
+          className={`w-2 h-2 rounded-full shrink-0 ${
+            project.priority === 'urgent'
+              ? 'bg-rose-500'
+              : project.priority === 'high'
+              ? 'bg-amber-500'
+              : project.priority === 'low'
+              ? 'bg-slate-300'
+              : 'bg-blue-500'
+          }`}
+        />
+        <span>{prioInfo.shortLabel}</span>
+        <span className="material-symbols-outlined text-[14px] text-slate-400">expand_more</span>
+      </button>
+      {quickPriorityMenuProjectId === project.id && (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="absolute left-1/2 -translate-x-1/2 top-full mt-1 z-30 w-52 bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 flex flex-col gap-1 text-left animate-in fade-in zoom-in-95 duration-100"
+        >
+          <div className="px-2 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+            Đổi mức ưu tiên
+          </div>
+          {PROJECT_PRIORITY_OPTIONS.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={(e) => handleQuickChangePriority(project.id, opt.value, e)}
+              className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-semibold hover:bg-slate-50 transition-colors cursor-pointer ${
+                (project.priority || 'normal') === opt.value ? 'bg-blue-50 text-blue-700 font-bold' : 'text-slate-700'
+              }`}
+            >
+              <span className="flex items-center gap-1.5">
+                <span className="material-symbols-outlined text-[15px]">{opt.icon}</span>
+                <span>{opt.shortLabel}</span>
+                <span className="text-[10px] opacity-75">({opt.subLabel})</span>
+              </span>
+              {(project.priority || 'normal') === opt.value && (
+                <span className="material-symbols-outlined text-sm text-blue-600">check</span>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
   const handleCreateProject = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!newProjName.trim()) return;
@@ -598,21 +786,8 @@ export const ProjectManagementPage: React.FC = () => {
     setLoading(true);
     setLoadingMessage('Đang tạo dự án...');
     try {
-      let finalLat = parseFloat(newProjLatitude);
-      let finalLng = parseFloat(newProjLongitude);
-
-      // Tự động tìm tọa độ ngầm nếu chưa có tọa độ nhưng có địa chỉ
-      if ((isNaN(finalLat) || isNaN(finalLng)) && newProjLocation.trim().length >= 3) {
-        try {
-          const geoRes = await geocodeAddress(newProjLocation.trim());
-          if (geoRes) {
-            finalLat = geoRes.latitude;
-            finalLng = geoRes.longitude;
-          }
-        } catch {
-          // Bỏ qua lỗi ngầm
-        }
-      }
+      const coords = await resolveProjectCoordinates(newProjLocation, newProjLatitude, newProjLongitude);
+      if (!coords) return;
 
       const selectedEngineers = engineers.filter(eng => selectedEngineerIds.includes(eng.id));
       const managerEng = engineers.find(eng => eng.id === newProjManagerId);
@@ -624,8 +799,8 @@ export const ProjectManagementPage: React.FC = () => {
         name: newProjName.trim(),
         client: newProjClient.trim() || undefined,
         location: newProjLocation.trim(),
-        latitude: !isNaN(finalLat) ? finalLat : undefined,
-        longitude: !isNaN(finalLng) ? finalLng : undefined,
+        latitude: coords.latitude,
+        longitude: coords.longitude,
         radiusMeters: newProjRadiusMeters > 0 ? newProjRadiusMeters : 500,
       category: newProjCategory.trim() || undefined,
       priority: newProjPriority || 'normal',
@@ -1015,33 +1190,15 @@ export const ProjectManagementPage: React.FC = () => {
       const managerName = managerEng ? managerEng.name : TEXT.unassigned;
       const managerId = managerEng ? managerEng.id : undefined;
 
-      let parsedEditLat = parseFloat(editProjLatitude);
-      let parsedEditLng = parseFloat(editProjLongitude);
-
-      // Chỉ tự động tìm tọa độ nếu người dùng chưa nhập tay tọa độ hợp lệ
       const trimmedEditLocation = editProjLocation.trim();
-      if ((isNaN(parsedEditLat) || isNaN(parsedEditLng)) && trimmedEditLocation.length >= 3) {
-        try {
-          const geoRes = await geocodeAddress(trimmedEditLocation);
-          if (geoRes) {
-            parsedEditLat = geoRes.latitude;
-            parsedEditLng = geoRes.longitude;
-          }
-        } catch {
-          // Bỏ qua lỗi ngầm
-        }
-      }
-
-      if ((editProjLatitude.trim() || editProjLongitude.trim()) && (isNaN(parsedEditLat) || isNaN(parsedEditLng) || parsedEditLat < -90 || parsedEditLat > 90 || parsedEditLng < -180 || parsedEditLng > 180)) {
-        alert('Tọa độ GPS không hợp lệ. Vĩ độ phải trong [-90, 90] và Kinh độ trong [-180, 180].');
-        return;
-      }
+      const coords = await resolveProjectCoordinates(trimmedEditLocation, editProjLatitude, editProjLongitude);
+      if (!coords) return;
 
       const payload = {
         name: editProjName.trim(),
         location: trimmedEditLocation,
-        latitude: !isNaN(parsedEditLat) ? parsedEditLat : undefined,
-        longitude: !isNaN(parsedEditLng) ? parsedEditLng : undefined,
+        latitude: coords.latitude,
+        longitude: coords.longitude,
         radiusMeters: editProjRadiusMeters > 0 ? editProjRadiusMeters : 500,
         client: editProjClient.trim() || undefined,
         category: editProjCategory.trim() || undefined,
@@ -2291,65 +2448,7 @@ export const ProjectManagementPage: React.FC = () => {
                               {project.code || '—'}
                             </td>
                             <td className="py-2.5 px-3 text-center border-r border-slate-200" onClick={(e) => e.stopPropagation()}>
-                              <div className="relative inline-block">
-                                <button
-                                  type="button"
-                                  onClick={() => setQuickPriorityMenuProjectId(quickPriorityMenuProjectId === project.id ? null : project.id)}
-                                  className={`inline-flex items-center gap-1.5 rounded px-2 py-1 text-xs font-semibold hover:bg-slate-100 transition-colors cursor-pointer ${
-                                    project.priority === 'urgent'
-                                      ? 'text-rose-600'
-                                      : project.priority === 'high'
-                                      ? 'text-amber-600'
-                                      : project.priority === 'low'
-                                      ? 'text-slate-400'
-                                      : 'text-slate-700'
-                                  }`}
-                                  title="Nhấn để đổi cấp bậc ưu tiên"
-                                >
-                                  <span
-                                    className={`w-2 h-2 rounded-full shrink-0 ${
-                                      project.priority === 'urgent'
-                                        ? 'bg-rose-500'
-                                        : project.priority === 'high'
-                                        ? 'bg-amber-500'
-                                        : project.priority === 'low'
-                                        ? 'bg-slate-300'
-                                        : 'bg-blue-500'
-                                    }`}
-                                  />
-                                  <span>{prioInfo.shortLabel}</span>
-                                  <span className="material-symbols-outlined text-[14px] text-slate-400">expand_more</span>
-                                </button>
-                                {quickPriorityMenuProjectId === project.id && (
-                                  <div
-                                    onClick={(e) => e.stopPropagation()}
-                                    className="absolute left-1/2 -translate-x-1/2 top-full mt-1 z-30 w-52 bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 flex flex-col gap-1 text-left animate-in fade-in zoom-in-95 duration-100"
-                                  >
-                                    <div className="px-2 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                                      Đổi mức ưu tiên
-                                    </div>
-                                    {PROJECT_PRIORITY_OPTIONS.map((opt) => (
-                                      <button
-                                        key={opt.value}
-                                        type="button"
-                                        onClick={(e) => handleQuickChangePriority(project.id, opt.value, e)}
-                                        className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-semibold hover:bg-slate-50 transition-colors cursor-pointer ${
-                                          (project.priority || 'normal') === opt.value ? 'bg-blue-50 text-blue-700 font-bold' : 'text-slate-700'
-                                        }`}
-                                      >
-                                        <span className="flex items-center gap-1.5">
-                                          <span className="material-symbols-outlined text-[15px]">{opt.icon}</span>
-                                          <span>{opt.shortLabel}</span>
-                                          <span className="text-[10px] opacity-75">({opt.subLabel})</span>
-                                        </span>
-                                        {(project.priority || 'normal') === opt.value && (
-                                          <span className="material-symbols-outlined text-sm text-blue-600">check</span>
-                                        )}
-                                      </button>
-                                    ))}
-                                  </div>
-                                )}
-                              </div>
+                              {renderQuickPriorityCell(project, prioInfo)}
                             </td>
                             <td className="py-2.5 px-4 border-r border-slate-200">
                               <div className="flex items-center gap-2">
@@ -2550,65 +2649,7 @@ export const ProjectManagementPage: React.FC = () => {
                               {String(globalIdx + 1).padStart(2, '0')}
                             </td>
                             <td className="py-2.5 px-3 text-center border-r border-slate-200" onClick={(e) => e.stopPropagation()}>
-                              <div className="relative inline-block">
-                                <button
-                                  type="button"
-                                  onClick={() => setQuickPriorityMenuProjectId(quickPriorityMenuProjectId === project.id ? null : project.id)}
-                                  className={`inline-flex items-center gap-1.5 rounded px-2 py-1 text-xs font-semibold hover:bg-slate-100 transition-colors cursor-pointer ${
-                                    project.priority === 'urgent'
-                                      ? 'text-rose-600'
-                                      : project.priority === 'high'
-                                      ? 'text-amber-600'
-                                      : project.priority === 'low'
-                                      ? 'text-slate-400'
-                                      : 'text-slate-700'
-                                  }`}
-                                  title="Nhấn để đổi cấp bậc ưu tiên"
-                                >
-                                  <span
-                                    className={`w-2 h-2 rounded-full shrink-0 ${
-                                      project.priority === 'urgent'
-                                        ? 'bg-rose-500'
-                                        : project.priority === 'high'
-                                        ? 'bg-amber-500'
-                                        : project.priority === 'low'
-                                        ? 'bg-slate-300'
-                                        : 'bg-blue-500'
-                                    }`}
-                                  />
-                                  <span>{prioInfo.shortLabel}</span>
-                                  <span className="material-symbols-outlined text-[14px] text-slate-400">expand_more</span>
-                                </button>
-                                {quickPriorityMenuProjectId === project.id && (
-                                  <div
-                                    onClick={(e) => e.stopPropagation()}
-                                    className="absolute left-1/2 -translate-x-1/2 top-full mt-1 z-30 w-52 bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 flex flex-col gap-1 text-left animate-in fade-in zoom-in-95 duration-100"
-                                  >
-                                    <div className="px-2 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                                      Đổi mức ưu tiên
-                                    </div>
-                                    {PROJECT_PRIORITY_OPTIONS.map((opt) => (
-                                      <button
-                                        key={opt.value}
-                                        type="button"
-                                        onClick={(e) => handleQuickChangePriority(project.id, opt.value, e)}
-                                        className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-semibold hover:bg-slate-50 transition-colors cursor-pointer ${
-                                          (project.priority || 'normal') === opt.value ? 'bg-blue-50 text-blue-700 font-bold' : 'text-slate-700'
-                                        }`}
-                                      >
-                                        <span className="flex items-center gap-1.5">
-                                          <span className="material-symbols-outlined text-[15px]">{opt.icon}</span>
-                                          <span>{opt.shortLabel}</span>
-                                          <span className="text-[10px] opacity-75">({opt.subLabel})</span>
-                                        </span>
-                                        {(project.priority || 'normal') === opt.value && (
-                                          <span className="material-symbols-outlined text-sm text-blue-600">check</span>
-                                        )}
-                                      </button>
-                                    ))}
-                                  </div>
-                                )}
-                              </div>
+                              {renderQuickPriorityCell(project, prioInfo)}
                             </td>
                             <td className="py-2.5 px-4 border-r border-slate-200">
                               <div className="flex items-center gap-2">
@@ -3476,112 +3517,7 @@ export const ProjectManagementPage: React.FC = () => {
             <span>Nên dùng <strong>Mẫu phụ lục chuẩn</strong> để hệ thống bóc tách đúng 100% đầu mục.</span>
             <button
               type="button"
-              onClick={async () => {
-                const ExcelJS = (await import('exceljs')).default;
-                const wb = new ExcelJS.Workbook();
-                const ws = wb.addWorksheet('PhuLucDuAn');
-
-                const fontTitle = { name: 'Times New Roman', size: 14, bold: true };
-                const fontSubTitle = { name: 'Times New Roman', size: 12, bold: true };
-                const fontContract = { name: 'Times New Roman', size: 11, bold: true, italic: true };
-                const fontHeader = { name: 'Times New Roman', size: 11, bold: true };
-                const fontBold = { name: 'Times New Roman', size: 11, bold: true };
-                const fontRegular = { name: 'Times New Roman', size: 11 };
-                const thinBorder = {
-                  top: { style: 'thin' as const },
-                  left: { style: 'thin' as const },
-                  bottom: { style: 'thin' as const },
-                  right: { style: 'thin' as const },
-                };
-
-                ws.mergeCells('A1:L1');
-                ws.getCell('A1').value = 'PHỤ LỤC 01: BẢNG CHI TIẾT GIÁ TRỊ HỢP ĐỒNG';
-                ws.getCell('A1').font = fontTitle;
-                ws.getCell('A1').alignment = { horizontal: 'center', vertical: 'middle' };
-
-                ws.mergeCells('A2:L2');
-                ws.getCell('A2').value = 'Công trình: [Nhập tên công trình / dự án]';
-                ws.getCell('A2').font = fontSubTitle;
-                ws.getCell('A2').alignment = { horizontal: 'center', vertical: 'middle' };
-
-                ws.mergeCells('A3:L3');
-                ws.getCell('A3').value = 'Hạng mục: [Nhập tên hạng mục]';
-                ws.getCell('A3').font = fontSubTitle;
-                ws.getCell('A3').alignment = { horizontal: 'center', vertical: 'middle' };
-
-                ws.mergeCells('A4:L4');
-                ws.getCell('A4').value = '(Đính kèm theo Hợp đồng số:      /2026/HĐ-... ngày    /   /2026)';
-                ws.getCell('A4').font = fontContract;
-                ws.getCell('A4').alignment = { horizontal: 'center', vertical: 'middle' };
-
-                ws.getRow(6).values = ['Stt', 'Mô tả công việc mời thầu', 'Khối lượng', 'Đơn vị tính', 'Mã hiệu', 'Nguồn sản xuất', 'Đơn giá', 'Thành tiền trước thuế VAT', 'Thuế VAT', '', 'Tổng tiền', 'Ghi chú'];
-                ws.getRow(7).values = ['', '', '', '', '', '', '', '', '%', 'Tiền thuế', '', ''];
-
-                ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'K', 'L'].forEach((col) => {
-                  ws.mergeCells(`${col}6:${col}7`);
-                });
-                ws.mergeCells('I6:J6');
-
-                for (let r = 6; r <= 7; r++) {
-                  const row = ws.getRow(r);
-                  row.height = 22;
-                  for (let c = 1; c <= 12; c++) {
-                    const cell = row.getCell(c);
-                    cell.font = fontHeader;
-                    cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
-                    cell.border = thinBorder;
-                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF2F2F2' } };
-                  }
-                }
-
-                const sampleRows: Array<{ values: (string | number)[]; isGroup?: boolean }> = [
-                  { values: ['A', 'PHẦN A: HỆ THỐNG PCCC & CUNG CẤP VẬT TƯ (Cấp 1: Chữ A, B...)', '', '', '', '', '', '', '', '', '', 'Đầu mục cấp 1'], isGroup: true },
-                  { values: ['I', 'Cụm thiết bị bơm chữa cháy (Cấp 2: Số La Mã I, II...)', '', '', '', '', '', '', '', '', '', 'Đầu mục cấp 2'], isGroup: true },
-                  { values: ['1', 'Máy bơm chữa cháy chính (Cấp 3: Số 1, 2...)', '', '', '', '', '', '', '', '', '', 'Đầu mục cấp 3'], isGroup: true },
-                  { values: ['1.1', 'Máy bơm diesel, Q=54m3/h; H=30mH2O', 1, 'cái', 'MP-01', 'Việt Nam', 76312963, 76312963, 8, 6105037, 82418000, 'Đầu mục con có đủ KL & ĐVT'] },
-                  { values: ['1.2', 'Cáp điện DC 1x4mm2', 100, 'm', 'CD-02', 'Việt Nam', 25000, 2500000, 10, 250000, 2750000, ''] },
-                  { values: ['B', 'PHẦN B: THI CÔNG LẮP ĐẶT', '', '', '', '', '', '', '', '', '', 'Đầu mục cấp 1'], isGroup: true },
-                  { values: ['I', 'Hệ thống tiếp địa & chống sét', '', '', '', '', '', '', '', '', '', 'Đầu mục cấp 2'], isGroup: true },
-                  { values: ['1', 'Lắp đặt hệ thống tiếp địa', 1, 'hệ', 'TD-01', 'Việt Nam', 12000000, 12000000, 10, 1200000, 13200000, ''] },
-                ];
-
-                sampleRows.forEach((item, idx) => {
-                  const row = ws.getRow(8 + idx);
-                  row.values = item.values;
-                  for (let c = 1; c <= 12; c++) {
-                    const cell = row.getCell(c);
-                    cell.font = item.isGroup ? fontBold : fontRegular;
-                    cell.border = thinBorder;
-                    cell.alignment = {
-                      horizontal: c === 1 || c === 4 || c === 9 ? 'center' : (c === 3 || c === 7 || c === 8 || c === 10 || c === 11 ? 'right' : 'left'),
-                      vertical: 'middle',
-                      wrapText: c === 2 || c === 12,
-                    };
-                    if (typeof cell.value === 'number' && [3, 7, 8, 10, 11].includes(c)) {
-                      cell.numFmt = '#,##0';
-                    }
-                  }
-                });
-
-                ws.columns = [
-                  { width: 8 },
-                  { width: 46 },
-                  { width: 12 },
-                  { width: 12 },
-                  { width: 14 },
-                  { width: 16 },
-                  { width: 15 },
-                  { width: 20 },
-                  { width: 8 },
-                  { width: 15 },
-                  { width: 16 },
-                  { width: 26 },
-                ];
-
-                const buffer = await wb.xlsx.writeBuffer();
-                const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-                await saveBlobFile(blob, 'Mau_Phu_Luc_Du_An_TITSMART.xlsx');
-              }}
+              onClick={downloadProjectAppendixTemplate}
               className="px-2.5 py-1 bg-white border border-blue-300 text-[#002060] rounded hover:bg-blue-100 text-[11px] font-bold cursor-pointer shrink-0"
             >
               Tải mẫu chuẩn (.xlsx)
