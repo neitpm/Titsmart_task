@@ -331,44 +331,140 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
         pushToUsers(targets, 'Cập nhật đặt hàng', `${actor} đã xác nhận đặt hàng đơn [${orderConfirmingReq.code}]`, { projectCode: orderConfirmingReq.projectCode, requestId: orderConfirmingReq.id });
         await onRefresh?.();
       }
-      console.log('[Đặt hàng -> Hồ sơ] confirmData.items:', confirmData.items);
-      for (const item of confirmData.items) {
-        console.log('[Đặt hàng -> Hồ sơ] checking item:', { id: item.id, selected: item.selected, attachmentUrl: item.attachmentUrl, docType: item.docType });
-        if (item.attachmentUrl && item.selected !== false) {
-          try {
-            const projObj = useRealtimeStore.getState().projects.find(p => p.code === orderConfirmingReq.projectCode || p.id === orderConfirmingReq.projectCode);
-            const docTitle = `${item.docType || 'Hồ sơ'} - ${item.name || orderConfirmingReq.code}${item.attachmentName ? ` (${item.attachmentName})` : ''}`;
+      const orderedItems = confirmData.items.filter((i) => i.selected !== false);
+      if (orderedItems.length > 0) {
+        try {
+          const storeState = useRealtimeStore.getState();
+          const projObj = storeState.projects.find((p) => p.code === orderConfirmingReq.projectCode || p.id === orderConfirmingReq.projectCode);
+          const projCode = projObj?.code || orderConfirmingReq.projectCode || '';
+
+          const checklistItems = orderedItems.map((item) => {
             const qty = Number((item as any).actualVolume ?? (item as any).orderedQty ?? (item as any).requestedQty ?? 0);
             const price = Number((item as any).unitPrice ?? 0);
             const vat = Number((item as any).vatRate ?? 0);
             const preVatAmt = Number((item as any).preVatAmount ?? Math.round(qty * price)) || 0;
-            const vatAmt = Number((item as any).vatAmount ?? Math.round(preVatAmt * vat / 100)) || 0;
-            const itemTotal = Number((item as any).totalAmount ?? (preVatAmt + vatAmt)) || 0;
-            const itemPaid = Number((item as any).paidAmount ?? 0) || 0;
+            const vatAmt = Number((item as any).vatAmount ?? Math.round((preVatAmt * vat) / 100)) || 0;
+            const itemTotal = Number((item as any).totalAmount ?? preVatAmt + vatAmt) || 0;
+            const itemFiles = item.attachmentUrl
+              ? String(item.attachmentUrl).split(' | ').map((s) => s.trim()).filter(Boolean)
+              : [];
+            return {
+              id: `po-${orderConfirmingReq.id}-${item.id}`,
+              itemType: 'CUSTOM' as const,
+              title: `${item.docType || 'Đơn đặt hàng (PO)'} - ${item.name} (SL: ${qty} · ${itemTotal.toLocaleString('vi-VN')} đ)`,
+              isRequired: true,
+              status: (itemFiles.length > 0 ? 'DA_TAI_LEN' : 'CHUA_CO') as 'DA_TAI_LEN' | 'CHUA_CO',
+              fileUrls: itemFiles,
+              notes: item.supplierNote || '',
+              _preVat: preVatAmt,
+              _vatAmt: vatAmt,
+              _total: itemTotal,
+              _paid: Number((item as any).paidAmount ?? 0) || 0,
+            };
+          });
+
+          const sumBeforeTax = checklistItems.reduce((s, c) => s + c._preVat, 0);
+          const sumVat = checklistItems.reduce((s, c) => s + c._vatAmt, 0);
+          const sumTotal = checklistItems.reduce((s, c) => s + c._total, 0);
+          const sumPaid = checklistItems.reduce((s, c) => s + c._paid, 0);
+          const allFileUrls = Array.from(new Set(checklistItems.flatMap((c) => c.fileUrls || [])));
+          const cleanChecklist = checklistItems.map(({ _preVat, _vatAmt, _total, _paid, ...rest }) => rest);
+
+          const existingDoc = (storeState.documentTracks || []).find(
+            (d) => d.flowType === 'input' && d.contractNo === orderConfirmingReq.code
+          );
+
+          const supplierLabel =
+            orderedItems.map((i) => i.supplierNote).filter(Boolean).join(', ') ||
+            confirmData.supplierNote ||
+            'NCC';
+
+          if (!existingDoc) {
+            const filesDoneCount = cleanChecklist.filter((c) => (c.fileUrls?.length || 0) > 0).length;
+            const docStatus =
+              filesDoneCount === cleanChecklist.length
+                ? 'Đã duyệt'
+                : filesDoneCount > 0
+                ? 'Đang xử lý'
+                : 'Chờ bổ sung chứng từ';
+
             const docPayload = {
               ...((currentUser as any)?.companyId ? { companyId: (currentUser as any).companyId } : {}),
-              projectCode: projObj?.code || orderConfirmingReq.projectCode || '',
+              projectCode: projCode,
               flowType: 'input' as const,
-              docType: item.docType || 'Hợp đồng',
-              docStatus: 'Đã duyệt',
+              docType: orderedItems[0]?.docType || 'Đơn đặt hàng (PO)',
+              docStatus,
               contractNo: orderConfirmingReq.code,
-              contractName: docTitle,
-              company: item.supplierNote || confirmData.supplierNote || 'NCC',
+              contractName: `Đơn đặt hàng [${orderConfirmingReq.code}] (${orderedItems.length} mục vật tư)`,
+              company: supplierLabel,
               sendDate: new Date().toISOString().split('T')[0],
-              beforeTaxAmount: preVatAmt,
-              vatRate: vat,
-              vatAmount: vatAmt,
-              totalAmount: itemTotal,
-              paidAmount: itemPaid,
-              fileUrls: String(item.attachmentUrl).split(' | ').map(s => s.trim()).filter(Boolean),
-              notes: item.supplierNote || confirmData.supplierNote || `Tự động đồng bộ từ đặt hàng ${orderConfirmingReq.code}`,
+              beforeTaxAmount: sumBeforeTax,
+              vatRate: sumBeforeTax > 0 ? Math.round((sumVat / sumBeforeTax) * 100) : 0,
+              vatAmount: sumVat,
+              totalAmount: sumTotal,
+              paidAmount: sumPaid,
+              fileUrls: allFileUrls,
+              checklist: cleanChecklist,
+              notes: confirmData.supplierNote || `Tự động đồng bộ từ đặt hàng ${orderConfirmingReq.code}`,
             };
-            console.log('[Đặt hàng -> Hồ sơ] creating document via addDocumentTrack:', docPayload);
-            await useRealtimeStore.getState().addDocumentTrack(docPayload as any);
-            console.log('[Đặt hàng -> Hồ sơ] addDocumentTrack success');
-          } catch (docErr) {
-            console.error('[Đặt hàng -> Hồ sơ] Lỗi tạo hồ sơ:', docErr);
+            await storeState.addDocumentTrack(docPayload as any);
+          } else {
+            const existingChecklist = Array.isArray(existingDoc.checklist) ? [...existingDoc.checklist] : [];
+            const existingIds = new Set(existingChecklist.map((c) => c.id));
+            let addedBeforeTax = 0;
+            let addedVat = 0;
+            let addedTotal = 0;
+            let addedPaid = 0;
+
+            checklistItems.forEach((ci) => {
+              const { _preVat, _vatAmt, _total, _paid, ...cleanCi } = ci;
+              const idx = existingChecklist.findIndex((ec) => ec.id === cleanCi.id);
+              if (idx >= 0) {
+                const prevFiles = Array.isArray(existingChecklist[idx].fileUrls) ? existingChecklist[idx].fileUrls || [] : [];
+                const mergedFiles = Array.from(new Set([...prevFiles, ...(cleanCi.fileUrls || [])]));
+                existingChecklist[idx] = {
+                  ...existingChecklist[idx],
+                  ...cleanCi,
+                  fileUrls: mergedFiles,
+                  status: mergedFiles.length > 0 ? 'DA_TAI_LEN' : existingChecklist[idx].status,
+                };
+              } else {
+                existingChecklist.push(cleanCi);
+                if (!existingIds.has(cleanCi.id)) {
+                  addedBeforeTax += _preVat;
+                  addedVat += _vatAmt;
+                  addedTotal += _total;
+                  addedPaid += _paid;
+                }
+              }
+            });
+
+            const mergedFileUrls = Array.from(
+              new Set([
+                ...(Array.isArray(existingDoc.fileUrls) ? existingDoc.fileUrls : []),
+                ...allFileUrls,
+              ])
+            );
+            const filesDoneCount = existingChecklist.filter((c) => (c.fileUrls?.length || 0) > 0).length;
+            const nextDocStatus =
+              filesDoneCount === existingChecklist.length && existingChecklist.length > 0
+                ? 'Đã duyệt'
+                : mergedFileUrls.length > 0
+                ? 'Đang xử lý'
+                : 'Chờ bổ sung chứng từ';
+
+            await storeState.updateDocumentTrack(existingDoc.id, {
+              checklist: existingChecklist,
+              fileUrls: mergedFileUrls,
+              docStatus: nextDocStatus,
+              beforeTaxAmount: Number((existingDoc as any).beforeTaxAmount || 0) + addedBeforeTax,
+              vatAmount: Number((existingDoc as any).vatAmount || 0) + addedVat,
+              totalAmount: Number(existingDoc.totalAmount || 0) + addedTotal,
+              paidAmount: Number(existingDoc.paidAmount || 0) + addedPaid,
+            } as any);
           }
+        } catch (docErr) {
+          console.error('[Đặt hàng -> Hồ sơ] Lỗi đồng bộ hồ sơ tổng:', docErr);
         }
       }
       if (orderConfirmingReq) {

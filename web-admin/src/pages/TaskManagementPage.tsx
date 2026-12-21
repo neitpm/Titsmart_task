@@ -2058,19 +2058,31 @@ const hasSyncedRef = useRef(false);
     // ĐỒNG BỘ SANG KẾ HOẠCH VẬT TƯ
     // ----------------------------------------------------------------
     if (!isSectionHeader) {
-      // Kiểm tra đã có chưa — check theo cả STT lẫn tên để tránh false positive
-      const existingMaterial = materialPlans.find(
+      const stripSectionPrefix = (s?: string) =>
+        String(s || '')
+          .trim()
+          .toLowerCase()
+          .replace(/^(?:[ivxlcdm]+|\d+(?:\.\d+)*)\s*[-–.:|]\s*/i, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+
+      const latestMaterialPlans = useRealtimeStore.getState().materialPlans || materialPlans;
+      const latestPurchasingPlans = useRealtimeStore.getState().purchasingPlans || purchasingPlans;
+
+      // Kiểm tra đã có chưa — check theo cả STT lẫn tên (đã bỏ tiền tố) để tránh false positive
+      const existingMaterial = latestMaterialPlans.find(
         m => m.projectCode === projectCode &&
              m.stt?.trim() === taskStt.trim() &&
-             m.jobContent?.trim().toLowerCase() === name.trim().toLowerCase()
+             stripSectionPrefix(m.jobContent) === stripSectionPrefix(name)
       );
       if (!existingMaterial) {
-        // Tìm section cha trong MaterialPlan theo sectionName
-        const sectionInMaterial = materialPlans.find(
+        // Tìm section cha trong MaterialPlan theo sectionName (đọc từ store mới nhất)
+        const targetSecNorm = stripSectionPrefix(finalSectionName);
+        const sectionInMaterial = latestMaterialPlans.find(
           m => m.projectCode === projectCode &&
                (String(m.notes || '').toLowerCase().includes('[section]') ||
                 /^[IVXLCDM]+$/i.test(String(m.stt || '').trim())) &&
-               m.jobContent?.trim().toLowerCase() === finalSectionName.trim().toLowerCase()
+               stripSectionPrefix(m.jobContent) === targetSecNorm
         );
 
         const normalizeVn = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/\u0111/g, 'd').replace(/đ/g,'d');
@@ -2079,17 +2091,17 @@ const hasSyncedRef = useRef(false);
 
         // Nếu chưa có section này trong MaterialPlan, tạo section trước
         let sectionMaterialId = sectionInMaterial?.id;
-        let sectionPurchasingId: string | undefined = undefined;
+        let sectionPurchasingId: string | undefined = latestPurchasingPlans.find(
+          p => p.projectCode === projectCode &&
+               (String(p.notes || '').toLowerCase().includes('[section]') ||
+                /^[IVXLCDM]+$/i.test(String(p.stt || '').trim())) &&
+               stripSectionPrefix(p.content) === targetSecNorm
+        )?.id;
 
         if (!sectionInMaterial && finalSectionName) {
-          const sectionCount = materialPlans.filter(
-            m => m.projectCode === projectCode &&
-                 (String(m.notes || '').toLowerCase().includes('[section]') ||
-                  /^[IVXLCDM]+$/i.test(String(m.stt || '').trim()))
-          ).length;
           const sectionTask = tasks.find(
             t => t.projectCode === projectCode && t.isSectionHeader &&
-                 (t.sectionName === finalSectionName || t.name === finalSectionName)
+                 (stripSectionPrefix(t.sectionName) === targetSecNorm || stripSectionPrefix(t.name) === targetSecNorm)
           );
           const sectionStt = sectionTask?.stt || '';
           sectionMaterialId = await addMaterialPlan({
@@ -2104,32 +2116,35 @@ const hasSyncedRef = useRef(false);
             supplyScope: 'unknown',
             notes: sectionIsOwner ? '[section][owner]' : '[section]',
           }, true);
-          
-          sectionPurchasingId = await addPurchasingPlan({
-            projectCode,
-            stt: sectionStt,
-            content: finalSectionName,
-            unit: '',
-            volumeContract: 0,
-            volumeOrder: 0,
-            unitPrice: 0,
-            vatRate: 10,
-            vatAmount: 0,
-            totalAmount: 0,
-            prepayPercent: 0,
-            prepayAmount: 0,
-            remainingAmount: 0,
-            orderStatus: 'Chưa đặt hàng',
-            contractStatus: 'Chưa ký',
-            invoiceStatus: 'Chưa xuất',
-            notes: sectionIsOwner ? '[section][owner]' : '[section]',
-          }, true);
+
+          if (!sectionPurchasingId) {
+            sectionPurchasingId = await addPurchasingPlan({
+              projectCode,
+              materialPlanId: sectionMaterialId,
+              stt: sectionStt,
+              content: finalSectionName,
+              unit: '',
+              volumeContract: 0,
+              volumeOrder: 0,
+              unitPrice: 0,
+              vatRate: 10,
+              vatAmount: 0,
+              totalAmount: 0,
+              prepayPercent: 0,
+              prepayAmount: 0,
+              remainingAmount: 0,
+              orderStatus: 'Chưa đặt hàng',
+              contractStatus: 'Chưa ký',
+              invoiceStatus: 'Chưa xuất',
+              notes: sectionIsOwner ? '[section][owner]' : '[section]',
+            }, true);
+          }
         }
 
         // Tìm section cha trong PurchasingPlan theo sectionName
         const sectionInPurchasing = sectionPurchasingId 
           ? { id: sectionPurchasingId } 
-          : purchasingPlans.find(
+          : latestPurchasingPlans.find(
               p => p.projectCode === projectCode &&
                    (String(p.notes || '').toLowerCase().includes('[section]') ||
                     /^[IVXLCDM]+$/i.test(String(p.stt || '').trim())) &&

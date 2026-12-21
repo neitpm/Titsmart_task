@@ -2277,85 +2277,119 @@ export const ProjectCostPlanPage: React.FC = () => {
     });
   }, [purchasingPlans, tasks, selectedProject, projects]);
 
-  // Tự động đồng bộ các hạng mục do nhà thầu cung cấp sang tab Mua hàng (chạy ngầm, không gây treo máy nhờ debounce)
+  const isSyncingPurchasingRef = useRef(false);
+
+  // Tự động đồng bộ các hạng mục do nhà thầu cung cấp sang tab Mua hàng (chạy ngầm, debounce 500ms, không lặp useEffect)
   useEffect(() => {
     if (!selectedProject || currentProjMaterialPlans.length === 0) return;
-    if (isSubmittingPlanRef.current) return;
+    if (isSubmittingPlanRef.current || isSyncingPurchasingRef.current) return;
 
     let isCancelled = false;
-    const norm = (s?: string) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const normText = (s?: string) =>
+      String(s || '')
+        .trim()
+        .toLowerCase()
+        .replace(/^(?:[ivxlcdm]+|\d+(?:\.\d+)*)\s*[-–.:|]\s*/i, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    const normStt = (s?: string) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
 
     const syncMissing = async () => {
-      const contractorPlans = currentProjMaterialPlans;
+      if (isCancelled || isSyncingPurchasingRef.current) return;
+      isSyncingPurchasingRef.current = true;
 
-      const purchasingKeySet = new Set(
-        currentProjPurchasing.map(p => p.materialPlanId || `${norm(p.stt)}|${norm(p.content)}`)
-      );
+      try {
+        const contractorPlans = currentProjMaterialPlans;
+        const validCodes = getValidProjectCodeSet(selectedProject || resolvedProjectCode || projectId || '');
+        const latestPurchasing = (useRealtimeStore.getState().purchasingPlans || []).filter(p => {
+          const pCode = String(p.projectCode || (p as any).project_code || '').trim().toLowerCase();
+          return pCode ? validCodes.has(pCode) : false;
+        });
 
-      const missingPlans = contractorPlans.filter(plan => {
-        if (syncingIdsRef.current.has(plan.id)) return false;
-        const keyByMatId = plan.id;
-        const keyBySttContent = `${norm(plan.stt)}|${norm(plan.jobContent)}`;
-        return !purchasingKeySet.has(keyByMatId) && !purchasingKeySet.has(keyBySttContent);
-      });
+        const purchasingKeySet = new Set<string>();
+        const purchasingSectionNameSet = new Set<string>();
+        latestPurchasing.forEach(p => {
+          if (p.materialPlanId) purchasingKeySet.add(p.materialPlanId);
+          purchasingKeySet.add(`${normStt(p.stt)}|${normText(p.content)}`);
+          if (normText(p.content)) {
+            const isSec = String(p.notes || '').toLowerCase().includes('[section]') || /^[ivxlcdm]+$/i.test(String(p.stt || '').trim());
+            if (isSec) purchasingSectionNameSet.add(normText(p.content));
+          }
+        });
 
-      if (missingPlans.length === 0) return;
+        const missingPlans = contractorPlans.filter(plan => {
+          if (syncingIdsRef.current.has(plan.id)) return false;
+          const keyByMatId = plan.id;
+          const keyBySttContent = `${normStt(plan.stt)}|${normText(plan.jobContent)}`;
+          const isPlanSection = String(plan.notes || '').toLowerCase().includes('[section]') || /^[ivxlcdm]+$/i.test(String(plan.stt || '').trim());
+          if (isPlanSection && purchasingSectionNameSet.has(normText(plan.jobContent))) {
+            return false;
+          }
+          return !purchasingKeySet.has(keyByMatId) && !purchasingKeySet.has(keyBySttContent);
+        });
 
-      const matMap = new Map(currentProjMaterialPlans.map(m => [m.id, m]));
-      const purchasingSttContentMap = new Map(currentProjPurchasing.map(p => [`${norm(p.stt)}|${norm(p.content)}`, p]));
+        if (missingPlans.length === 0) return;
 
-      const findPurchasingParentId = (matParentId?: string): string | undefined => {
-        if (!matParentId) return undefined;
-        const parentMat = matMap.get(matParentId);
-        if (!parentMat) return undefined;
-        const match = purchasingSttContentMap.get(`${norm(parentMat.stt)}|${norm(parentMat.jobContent)}`);
-        return match ? match.id : undefined;
-      };
+        const matMap = new Map(currentProjMaterialPlans.map(m => [m.id, m]));
+        const purchasingSttContentMap = new Map(latestPurchasing.map(p => [`${normStt(p.stt)}|${normText(p.content)}`, p]));
 
-      for (const plan of missingPlans) {
-        if (isCancelled) break;
+        const findPurchasingParentId = (matParentId?: string): string | undefined => {
+          if (!matParentId) return undefined;
+          const parentMat = matMap.get(matParentId);
+          if (!parentMat) return undefined;
+          const match = purchasingSttContentMap.get(`${normStt(parentMat.stt)}|${normText(parentMat.jobContent)}`);
+          return match ? match.id : undefined;
+        };
 
-        syncingIdsRef.current.add(plan.id);
-        const parentId = findPurchasingParentId(plan.parentId);
+        for (const plan of missingPlans) {
+          if (isCancelled) break;
 
-        try {
-          await addPurchasingPlan({
-            projectCode: selectedProject,
-            materialPlanId: plan.id,
-            stt: plan.stt || '',
-            content: plan.jobContent || '',
-            unit: plan.unit || 'bộ',
-            volumeContract: plan.contractVolume || 1,
-            volumeOrder: 0,
-            unitPrice: 0,
-            vatRate: 0,
-            vatAmount: 0,
-            totalAmount: 0,
-            prepayPercent: 0,
-            prepayAmount: 0,
-            remainingAmount: 0,
-            orderStatus: 'Chưa đặt hàng',
-            contractStatus: 'Đã có phụ lục',
-            invoiceStatus: 'Chưa xuất',
-            notes: plan.notes || '',
-            parentId: parentId
-          });
-          // Yield to event loop
-          await new Promise(r => setTimeout(r, 10));
-        } catch (e) {
-          console.error('Auto sync error:', e);
-        } finally {
-          syncingIdsRef.current.delete(plan.id);
+          syncingIdsRef.current.add(plan.id);
+          const parentId = findPurchasingParentId(plan.parentId);
+
+          try {
+            await addPurchasingPlan({
+              projectCode: selectedProject,
+              materialPlanId: plan.id,
+              stt: plan.stt || '',
+              content: plan.jobContent || '',
+              unit: plan.unit || 'bộ',
+              volumeContract: plan.contractVolume || 1,
+              volumeOrder: 0,
+              unitPrice: 0,
+              vatRate: 0,
+              vatAmount: 0,
+              totalAmount: 0,
+              prepayPercent: 0,
+              prepayAmount: 0,
+              remainingAmount: 0,
+              orderStatus: 'Chưa đặt hàng',
+              contractStatus: 'Đã có phụ lục',
+              invoiceStatus: 'Chưa xuất',
+              notes: plan.notes || '',
+              parentId: parentId
+            });
+            // Yield to event loop (giữ nguyên plan.id trong syncingIdsRef khi thành công)
+            await new Promise(r => setTimeout(r, 10));
+          } catch (e) {
+            syncingIdsRef.current.delete(plan.id);
+            console.error('Auto sync error:', e);
+          }
         }
+      } finally {
+        isSyncingPurchasingRef.current = false;
       }
     };
 
-    syncMissing();
+    const timer = setTimeout(() => {
+      syncMissing();
+    }, 500);
 
     return () => {
       isCancelled = true;
+      clearTimeout(timer);
     };
-  }, [selectedProject, currentProjMaterialPlans, currentProjPurchasing]);
+  }, [selectedProject, currentProjMaterialPlans]);
   const laborWorkerNames = useMemo(() => {
     const names = new Set<string>();
     laborPayrolls.forEach(l => { if (l.workerName?.trim()) names.add(l.workerName.trim()); });

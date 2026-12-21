@@ -1,4 +1,4 @@
-﻿import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Modal } from '@/components/common/Modal';
 import { CustomSelect } from '@/components/common/CustomSelect';
 import { FileUpload } from '@/components/common/FileUpload';
@@ -341,8 +341,14 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
       snapshot: undefined,
     };
 
+    const checklistFileUrls = updatedChecklist.flatMap((c) =>
+      Array.isArray(c.fileUrls) ? c.fileUrls : (typeof c.fileUrls === 'string' && c.fileUrls ? [c.fileUrls] : [])
+    );
+    const mergedDocFileUrls = Array.from(new Set([...(documentData.fileUrls || []), ...checklistFileUrls]));
+
     await onUpdate({
       checklist: updatedChecklist,
+      fileUrls: mergedDocFileUrls,
       versions: [...versions, newVersion as unknown as DocumentVersion],
     });
 
