@@ -3,6 +3,13 @@ name: Build Electron & Android App
 on:
   push:
     branches: [ "main", "fix/excel-import-logic-sync", "codex/realtime-sync-release-3.8.490" ]
+  workflow_dispatch:
+    inputs:
+      build_ios:
+        description: 'Chạy build iOS App (.ipa)'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -169,6 +176,7 @@ jobs:
 
   build-ios:
     name: Build iOS App (.ipa)
+    if: github.event_name == 'workflow_dispatch' && inputs.build_ios == true
     runs-on: macos-latest
 
     steps:

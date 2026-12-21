@@ -1145,7 +1145,7 @@ export const DashboardPage: React.FC = () => {
       <div className="flex-1 overflow-y-auto overflow-x-hidden p-0 space-y-0 w-full min-w-0 max-w-full">
 
         {/* MOBILE DASHBOARD SCREEN (Enterprise Jira / Linear Data Style) */}
-        <div className="md:hidden w-full bg-white text-[#1E293B] font-sans pb-24">
+        <div className="md:hidden w-full overflow-x-hidden bg-white text-[#1E293B] font-sans pb-[calc(6rem+env(safe-area-inset-bottom,0px))]">
 
           {/* BLOCK 1: PROJECT FILTER SELECT (100% Width - No Horizontal Overflow) */}
           <div className="pt-3 px-4 space-y-2">
@@ -1380,7 +1380,7 @@ export const DashboardPage: React.FC = () => {
                           {String(t.assignedEngineerName || '')
                             .split(',')
                             .map((s) => s.split('|')[0].trim())
-                            .filter(Boolean)
+                            .filter((s) => s && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s))
                             .join(', ') || 'Chưa giao'}
                         </span>
                       </div>
