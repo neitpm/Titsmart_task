@@ -1,4 +1,5 @@
 import { printCurrentView } from '../utils/nativeFileUtils';
+import { getMissingFields, isNonEmptyString, isPositiveNumber } from '../utils/formValidation';
 import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import * as XLSX from 'xlsx';
@@ -4863,22 +4864,35 @@ export const ProjectCostPlanPage: React.FC = () => {
               />
             </div>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
-              <button
-                type="button"
-                onClick={() => setAllocateModal(null)}
-                className="px-4 py-1.5 rounded-lg border border-slate-300 font-semibold hover:bg-slate-100 text-slate-600"
-              >
-                Hủy
-              </button>
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="px-5 py-1.5 rounded-lg bg-emerald-600 text-white font-bold hover:bg-emerald-700 disabled:opacity-50 transition-colors shadow-xs"
-              >
-                {isSubmitting ? 'Đang xử lý...' : 'Xác nhận nạp quỹ'}
-              </button>
-            </div>
+            {(() => {
+              const allocNum = parseInt((allocateModal.amountInput || '').replace(/[,.]/g, ''), 10);
+              const allocValidation = getMissingFields([
+                { label: 'Dự án', valid: isNonEmptyString(selectedProject) },
+                { label: 'Người nhận quỹ', valid: isNonEmptyString(allocateModal.name) },
+                { label: 'Số tiền > 0', valid: isPositiveNumber(allocNum) },
+              ]);
+              return (
+                <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
+                  {!allocValidation.canSubmit && (
+                    <span className="text-[11px] text-[#DC2626] mr-auto">{allocValidation.summaryText}</span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setAllocateModal(null)}
+                    className="px-4 py-1.5 rounded-lg border border-slate-300 font-semibold hover:bg-slate-100 text-slate-600"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={!allocValidation.canSubmit || isSubmitting}
+                    className="px-5 py-1.5 rounded-lg bg-emerald-600 text-white font-bold hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-xs"
+                  >
+                    {isSubmitting ? 'Đang xử lý...' : 'Xác nhận nạp quỹ'}
+                  </button>
+                </div>
+              );
+            })()}
           </form>
         )}
       </Modal>
@@ -4965,81 +4979,95 @@ export const ProjectCostPlanPage: React.FC = () => {
               </label>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
-              <button
-                type="button"
-                disabled={isSubmitting}
-                onClick={async () => {
-                  if (isSubmittingRef.current) return;
-                  isSubmittingRef.current = true;
-                  setIsSubmitting(true);
-                  try {
-                    // Vẫn lưu chi phí (chấp nhận ghi âm, không rút quỹ)
-                    const action = refundPrompt.pendingAction;
-                    setRefundPrompt(null);
-                    if (action) await action();
-                  } finally {
-                    isSubmittingRef.current = false;
-                    setIsSubmitting(false);
-                  }
-                }}
-                className="px-3 py-1.5 rounded-lg border border-slate-300 font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50"
-              >
-                Chỉ ghi chi (chấp nhận số dư âm)
-              </button>
-              <button
-                type="button"
-                disabled={isSubmitting || !refundPrompt.isConfirmedWithSpender || !refundPrompt.selectedSourceProject}
-                onClick={async () => {
-                  if (isSubmittingRef.current) return;
-                  isSubmittingRef.current = true;
-                  setIsSubmitting(true);
-                  try {
-                    const srcProj = refundPrompt.selectedSourceProject;
-                    const amount = refundPrompt.expenseAmount;
-                    const spender = refundPrompt.spenderName;
-                    const candidate = refundPrompt.candidateProjects.find(p => p.projectCode === srcProj);
-                    const srcProjName = candidate?.projectName || srcProj;
-                    const balBefore = candidate?.balance || 0;
-                    const balAfter = balBefore - amount;
+            {(() => {
+              const refundValidation = getMissingFields([
+                { label: 'Dự án nguồn', valid: isNonEmptyString(refundPrompt.selectedSourceProject) },
+                { label: 'Số tiền > 0', valid: isPositiveNumber(refundPrompt.expenseAmount) },
+                { label: 'Xác nhận với người phụ trách', valid: !!refundPrompt.isConfirmedWithSpender },
+              ]);
+              return (
+                <div className="pt-2 border-t border-slate-200 space-y-2">
+                  {!refundValidation.canSubmit && (
+                    <div className="text-[11px] text-[#DC2626]">{refundValidation.summaryText}</div>
+                  )}
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      disabled={isSubmitting}
+                      onClick={async () => {
+                        if (isSubmittingRef.current) return;
+                        isSubmittingRef.current = true;
+                        setIsSubmitting(true);
+                        try {
+                          // Vẫn lưu chi phí (chấp nhận ghi âm, không rút quỹ)
+                          const action = refundPrompt.pendingAction;
+                          setRefundPrompt(null);
+                          if (action) await action();
+                        } finally {
+                          isSubmittingRef.current = false;
+                          setIsSubmitting(false);
+                        }
+                      }}
+                      className="px-3 py-1.5 rounded-lg border border-slate-300 font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      Chỉ ghi chi (chấp nhận số dư âm)
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isSubmitting || !refundValidation.canSubmit}
+                      onClick={async () => {
+                        if (isSubmittingRef.current) return;
+                        isSubmittingRef.current = true;
+                        setIsSubmitting(true);
+                        try {
+                          const srcProj = refundPrompt.selectedSourceProject;
+                          const amount = refundPrompt.expenseAmount;
+                          const spender = refundPrompt.spenderName;
+                          const candidate = refundPrompt.candidateProjects.find(p => p.projectCode === srcProj);
+                          const srcProjName = candidate?.projectName || srcProj;
+                          const balBefore = candidate?.balance || 0;
+                          const balAfter = balBefore - amount;
 
-                    const curProjObj = projects.find(p => p.code === selectedProject);
-                    const curProjName = curProjObj?.name || selectedProject;
+                          const curProjObj = projects.find(p => p.code === selectedProject);
+                          const curProjName = curProjObj?.name || selectedProject;
 
-                    // 1. Thực hiện chuyển rút hoàn quỹ từ Dự án nguồn về Dự án hiện tại kèm chú thích chi tiết
-                    const noteSrc = `Rút ${amount.toLocaleString('vi-VN')} đ hoàn trả sang ${curProjName} (Số dư lúc rút: ${balBefore.toLocaleString('vi-VN')} đ, còn lại: ${balAfter.toLocaleString('vi-VN')} đ). Người lập: ${user?.name || user?.username || 'Hệ thống'} (Đã xác nhận với ${spender})`;
-                    const noteDest = `Nhận rút quỹ hoàn trả từ ${srcProjName} số tiền ${amount.toLocaleString('vi-VN')} đ (Số dư DA nguồn lúc rút: ${balBefore.toLocaleString('vi-VN')} đ, còn lại: ${balAfter.toLocaleString('vi-VN')} đ). Người lập: ${user?.name || user?.username || 'Hệ thống'}`;
+                          // 1. Thực hiện chuyển rút hoàn quỹ từ Dự án nguồn về Dự án hiện tại kèm chú thích chi tiết
+                          const noteSrc = `Rút ${amount.toLocaleString('vi-VN')} đ hoàn trả sang ${curProjName} (Số dư lúc rút: ${balBefore.toLocaleString('vi-VN')} đ, còn lại: ${balAfter.toLocaleString('vi-VN')} đ). Người lập: ${user?.name || user?.username || 'Hệ thống'} (Đã xác nhận với ${spender})`;
+                          const noteDest = `Nhận rút quỹ hoàn trả từ ${srcProjName} số tiền ${amount.toLocaleString('vi-VN')} đ (Số dư DA nguồn lúc rút: ${balBefore.toLocaleString('vi-VN')} đ, còn lại: ${balAfter.toLocaleString('vi-VN')} đ). Người lập: ${user?.name || user?.username || 'Hệ thống'}`;
 
-                    await handleExpenseTransferFund({
-                      fromProjectCode: srcProj,
-                      fromSpender: spender,
-                      toProjectCode: selectedProject,
-                      toSpender: spender,
-                      amount: amount,
-                      date: new Date().toISOString().split('T')[0],
-                      fromNotes: noteSrc,
-                      toNotes: noteDest,
-                      notes: noteSrc
-                    });
+                          await handleExpenseTransferFund({
+                            fromProjectCode: srcProj,
+                            fromSpender: spender,
+                            toProjectCode: selectedProject,
+                            toSpender: spender,
+                            amount: amount,
+                            date: new Date().toISOString().split('T')[0],
+                            fromNotes: noteSrc,
+                            toNotes: noteDest,
+                            notes: noteSrc
+                          });
 
-                    // 2. Thực hiện lưu phiếu chi
-                    const action = refundPrompt.pendingAction;
-                    setRefundPrompt(null);
-                    if (action) await action();
+                          // 2. Thực hiện lưu phiếu chi
+                          const action = refundPrompt.pendingAction;
+                          setRefundPrompt(null);
+                          if (action) await action();
 
-                    triggerToast(`Đã tự động rút ${amount.toLocaleString('vi-VN')} đ hoàn bù quỹ thành công!`, 'success');
-                  } catch (err: any) {
-                    triggerToast(err.message || 'Lỗi khi rút hoàn quỹ!', 'warning');
-                  } finally {
-                    isSubmittingRef.current = false;
-                    setIsSubmitting(false);
-                  }
-                }}
-                className="px-4 py-1.5 rounded-lg bg-emerald-600 text-white font-bold hover:bg-emerald-700 disabled:opacity-40 transition-colors shadow-xs"
-              >
-                {isSubmitting ? 'Đang xử lý...' : 'Rút quỹ hoàn trả & Lưu'}
-              </button>
-            </div>
+                          triggerToast(`Đã tự động rút ${amount.toLocaleString('vi-VN')} đ hoàn bù quỹ thành công!`, 'success');
+                        } catch (err: any) {
+                          triggerToast(err.message || 'Lỗi khi rút hoàn quỹ!', 'warning');
+                        } finally {
+                          isSubmittingRef.current = false;
+                          setIsSubmitting(false);
+                        }
+                      }}
+                      className="px-4 py-1.5 rounded-lg bg-emerald-600 text-white font-bold hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-xs"
+                    >
+                      {isSubmitting ? 'Đang xử lý...' : 'Rút quỹ hoàn trả & Lưu'}
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         )}
       </Modal>
@@ -5054,6 +5082,12 @@ export const ProjectCostPlanPage: React.FC = () => {
           const rawTotal = qty * price;
           const vatAmt = vat > 0 ? (vat <= 100 ? (rawTotal * vat / 100) : vat) : 0;
           const total = Math.round(rawTotal + vatAmt);
+
+          const contentNorm = String(newExpenseData.content || '').trim().toLowerCase();
+          if ((contentNorm === 'cấp quỹ' || contentNorm === 'cap quy' || contentNorm === 'cấp quỹ trực tiếp' || contentNorm === 'quỹ công trình') && total > 0) {
+            triggerToast('Nội dung "Cấp quỹ" phải nhập số tiền vào ô Thực thu (Đơn giá / Thành tiền phải bằng 0).', 'warning');
+            return;
+          }
 
           const spender = (newExpenseData.spenderName || '').trim();
           // Kiểm tra xem số dư hiện tại của nhân sự này tại dự án có bị âm không
@@ -5249,7 +5283,32 @@ export const ProjectCostPlanPage: React.FC = () => {
             />
           </div>
           <div><label className="block font-bold mb-1">Ghi chú</label><input type="text" value={newExpenseData.notes} onChange={(e) => setNewExpenseData({...newExpenseData, notes: e.target.value})} className="w-full border rounded-lg p-2 bg-white" /></div>
-          <div className="pt-3 border-t flex justify-end gap-2"><button type="button" onClick={() => { setIsNewExpenseOpen(false); setAdditionalItems([]); }} className="px-4 py-1.5 border rounded-lg font-semibold hover:bg-slate-100">Hủy</button><button type="submit" disabled={loading || isSubmitting} className="px-5 py-1.5 bg-primary text-white rounded-lg font-bold disabled:opacity-50">{isSubmitting ? 'Đang xử lý...' : 'Lưu phiếu chi'}</button></div>
+          {(() => {
+            const liveQty = Number(newExpenseData.quantity || 0);
+            const livePrice = Number(newExpenseData.unitPrice || 0);
+            const liveVat = Number((newExpenseData as any).vatAmount || (newExpenseData as any).taxAmount || 0);
+            const liveRaw = liveQty * livePrice;
+            const liveVatAmt = liveVat > 0 ? (liveVat <= 100 ? (liveRaw * liveVat / 100) : liveVat) : 0;
+            const liveTotal = Math.round(liveRaw + liveVatAmt);
+            const cNorm = String(newExpenseData.content || '').trim().toLowerCase();
+            const isFundType = cNorm === 'cấp quỹ' || cNorm === 'cap quy' || cNorm === 'cấp quỹ trực tiếp' || cNorm === 'quỹ công trình';
+            const liveIncome = Number((newExpenseData as any).incomeAmount || 0);
+            const newExpVal = getMissingFields([
+              { label: 'Ngày chi', valid: isNonEmptyString(newExpenseData.date) },
+              { label: 'Nội dung chi', valid: isNonEmptyString(newExpenseData.content) },
+              { label: 'Người chi', valid: isNonEmptyString(newExpenseData.spenderName) },
+              { label: isFundType ? 'Thực thu > 0' : 'Thành tiền > 0', valid: isFundType ? isPositiveNumber(liveIncome) : isPositiveNumber(liveTotal) },
+            ]);
+            return (
+              <div className="pt-3 border-t flex items-center justify-end gap-2">
+                {!newExpVal.canSubmit && (
+                  <span className="text-[11px] text-[#DC2626] mr-auto">{newExpVal.summaryText}</span>
+                )}
+                <button type="button" onClick={() => { setIsNewExpenseOpen(false); setAdditionalItems([]); }} className="px-4 py-1.5 border rounded-lg font-semibold hover:bg-slate-100">Hủy</button>
+                <button type="submit" disabled={!newExpVal.canSubmit || loading || isSubmitting} className="px-5 py-1.5 bg-primary text-white rounded-lg font-bold disabled:opacity-50 disabled:cursor-not-allowed">{isSubmitting ? 'Đang xử lý...' : 'Lưu phiếu chi'}</button>
+              </div>
+            );
+          })()}
         </form>
       </Modal>
 
@@ -5268,6 +5327,11 @@ export const ProjectCostPlanPage: React.FC = () => {
               const rawTotal = qty * price;
               const vatAmt = vat > 0 ? (vat <= 100 ? (rawTotal * vat / 100) : vat) : 0;
               const total = Math.round(rawTotal + vatAmt);
+              const editContentNorm = String(editingExpense.content || '').trim().toLowerCase();
+              if ((editContentNorm === 'cấp quỹ' || editContentNorm === 'cap quy' || editContentNorm === 'cấp quỹ trực tiếp' || editContentNorm === 'quỹ công trình') && total > 0) {
+                triggerToast('Nội dung "Cấp quỹ" phải nhập số tiền vào ô Thực thu (Đơn giá / Thành tiền phải bằng 0).', 'warning');
+                return;
+              }
 
               const cleanDate = formatDateForInput(editingExpense.date) || new Date().toISOString().split('T')[0];
               await updateExpense(editingExpense.id, {
@@ -5405,7 +5469,32 @@ export const ProjectCostPlanPage: React.FC = () => {
               />
             </div>
             <div><label className="block font-bold mb-1">Ghi chú</label><input type="text" value={editingExpense.notes} onChange={(e) => setEditingExpense({...editingExpense, notes: e.target.value})} className="w-full border rounded-lg p-2 bg-white" /></div>
-            <div className="pt-3 border-t flex justify-end gap-2"><button type="button" onClick={() => { setEditingExpense(null); setAdditionalItems([]); }} className="px-4 py-1.5 border rounded-lg font-semibold hover:bg-slate-100">Hủy</button><button type="submit" disabled={loading || isSubmitting} className="px-5 py-1.5 bg-primary text-white rounded-lg font-bold disabled:opacity-50">{isSubmitting ? 'Đang xử lý...' : 'Lưu thay đổi'}</button></div>
+            {(() => {
+              const eQty = Number(editingExpense.quantity || 0);
+              const ePrice = Number(editingExpense.unitPrice || 0);
+              const eVat = Number(editingExpense.taxAmount || 0);
+              const eRaw = eQty * ePrice;
+              const eVatAmt = eVat > 0 ? (eVat <= 100 ? (eRaw * eVat / 100) : eVat) : 0;
+              const eTotal = Math.round(eRaw + eVatAmt);
+              const eNorm = String(editingExpense.content || '').trim().toLowerCase();
+              const isEditFundType = eNorm === 'cấp quỹ' || eNorm === 'cap quy' || eNorm === 'cấp quỹ trực tiếp' || eNorm === 'quỹ công trình';
+              const eIncome = Number(editingExpense.incomeAmount || 0);
+              const editExpVal = getMissingFields([
+                { label: 'Ngày chi', valid: isNonEmptyString(editingExpense.date) },
+                { label: 'Nội dung chi', valid: isNonEmptyString(editingExpense.content) },
+                { label: 'Người chi', valid: isNonEmptyString(editingExpense.spenderName) },
+                { label: isEditFundType ? 'Thực thu > 0' : 'Thành tiền > 0', valid: isEditFundType ? isPositiveNumber(eIncome) : isPositiveNumber(eTotal) },
+              ]);
+              return (
+                <div className="pt-3 border-t flex items-center justify-end gap-2">
+                  {!editExpVal.canSubmit && (
+                    <span className="text-[11px] text-[#DC2626] mr-auto">{editExpVal.summaryText}</span>
+                  )}
+                  <button type="button" onClick={() => { setEditingExpense(null); setAdditionalItems([]); }} className="px-4 py-1.5 border rounded-lg font-semibold hover:bg-slate-100">Hủy</button>
+                  <button type="submit" disabled={!editExpVal.canSubmit || loading || isSubmitting} className="px-5 py-1.5 bg-primary text-white rounded-lg font-bold disabled:opacity-50 disabled:cursor-not-allowed">{isSubmitting ? 'Đang xử lý...' : 'Lưu thay đổi'}</button>
+                </div>
+              );
+            })()}
           </form>
         )}
       </Modal>

@@ -4,6 +4,7 @@ import { CustomSelect } from '../../components/common/CustomSelect';
 import { useRealtimeStore } from '../../services/realtimeStore';
 import { api } from '../../services/apiSupabase';
 import { pushToUsers } from '../../services/notificationDispatchService';
+import { getMissingFields, isNonEmptyString, isPositiveNumber } from '../../utils/formValidation';
 
 interface DirectFundTransferTabProps {
   user: any;
@@ -265,21 +266,39 @@ export const DirectFundTransferTab: React.FC<DirectFundTransferTabProps> = ({
                 className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs text-slate-800 min-h-16 focus:outline-none focus:border-[#002060]"
               />
             </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setIsModalOpen(false)}
-                className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-              >
-                Hủy
-              </button>
-              <button
-                type="submit"
-                disabled={submitting || !recipientId || !amountInput}
-                className="px-4 py-1.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
-              >
-                {submitting ? 'Đang xử lý...' : 'Xác nhận cấp quỹ'}
-              </button>
+            <div className="pt-2 space-y-2">
+              {(() => {
+                const numericAmt = Number(String(amountInput).replace(/[^\d]/g, ''));
+                const validation = getMissingFields([
+                  { label: 'Dự án', valid: isNonEmptyString(selectedProjectCode) && selectedProjectCode !== 'all' },
+                  { label: 'Người nhận quỹ', valid: isNonEmptyString(recipientId) },
+                  { label: 'Số tiền > 0', valid: isPositiveNumber(numericAmt) },
+                  { label: 'Ngày cấp', valid: isNonEmptyString(dateInput) },
+                ]);
+                return (
+                  <>
+                    {!validation.canSubmit && (
+                      <div className="text-[11px] text-[#DC2626]">{validation.summaryText}</div>
+                    )}
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setIsModalOpen(false)}
+                        className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                      >
+                        Hủy
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={!validation.canSubmit || submitting}
+                        className="px-4 py-1.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {submitting ? 'Đang xử lý...' : 'Xác nhận cấp quỹ'}
+                      </button>
+                    </div>
+                  </>
+                );
+              })()}
             </div>
           </form>
         </Modal>

@@ -1,4 +1,4 @@
-﻿
+
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useLocation, useSearchParams, useNavigate, Navigate } from 'react-router-dom';
 import { CustomSelect } from '../components/common/CustomSelect';
@@ -14,6 +14,7 @@ import { appendTaskDiscussion, parseTaskDiscussions, getLatestDiscussion, stripD
 import { getEngineersForProject } from '../utils/projectMemberUtils';
 import { deleteStorageFiles, uploadAttachment } from '../utils/fileUploadHelper';
 import { Toast } from '../components/common/Toast';
+import { getMissingFields, isNonEmptyString } from '../utils/formValidation';
 
 const formatDateVN = (val?: string): string => {
   if (!val) return '—';
@@ -2861,23 +2862,35 @@ export const TaskAssignmentPage: React.FC = () => {
               </div>
 
               {/* Modal Footer */}
-              <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
-                <button 
-                  type="button"
-                  onClick={() => setIsDirectModalOpen(false)} 
-                  className="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-200 transition-colors bg-white border border-slate-300 cursor-pointer"
-                >
-                  Hủy
-                </button>
-                <button 
-                  type="submit"
-                  disabled={savingDirectTask || isDirectUploading}
-                  className="px-5 py-2 bg-primary hover:bg-primary/90 text-white font-bold text-xs sm:text-sm rounded-lg shadow-xs transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[16px]">send</span>
-                  <span>{savingDirectTask ? 'Đang gửi...' : 'Giao việc'}</span>
-                </button>
-              </div>
+              {(() => {
+                const directVal = getMissingFields([
+                  { label: 'Tên công việc', valid: isNonEmptyString(directTaskName) },
+                  { label: 'Dự án', valid: isNonEmptyString(directProjectCode) },
+                  { label: 'Người nhận việc', valid: isNonEmptyString(directEngineerId) },
+                ]);
+                return (
+                  <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-3">
+                    {!directVal.canSubmit && (
+                      <span className="text-[11px] text-[#DC2626] mr-auto">{directVal.summaryText}</span>
+                    )}
+                    <button 
+                      type="button"
+                      onClick={() => setIsDirectModalOpen(false)} 
+                      className="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-200 transition-colors bg-white border border-slate-300 cursor-pointer"
+                    >
+                      Hủy
+                    </button>
+                    <button 
+                      type="submit"
+                      disabled={savingDirectTask || isDirectUploading || !directVal.canSubmit}
+                      className="px-5 py-2 bg-primary hover:bg-primary/90 text-white font-bold text-xs sm:text-sm rounded-lg shadow-xs transition-all flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-[16px]">send</span>
+                      <span>{savingDirectTask ? 'Đang gửi...' : 'Giao việc'}</span>
+                    </button>
+                  </div>
+                );
+              })()}
             </form>
           </div>
         </div>

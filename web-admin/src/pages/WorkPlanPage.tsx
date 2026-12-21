@@ -9,6 +9,7 @@ import { Toast } from '../components/common/Toast';
 import { CustomSelect } from '../components/common/CustomSelect';
 import { getTaskTimeBounds } from '../utils/taskPeriodFilter';
 import { cleanNotes } from '../utils/cleanNotesUtils';
+import { getMissingFields, isNonEmptyString } from '../utils/formValidation';
 
 type CalendarViewMode = 'month' | 'week' | 'agenda';
 
@@ -1905,22 +1906,35 @@ export const WorkPlanPage: React.FC = () => {
           </div>
 
           {/* Buttons */}
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
-            <button
-              type="button"
-              onClick={() => setIsAddModalOpen(false)}
-              className="px-4 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-md transition-colors cursor-pointer"
-            >
-              Hủy
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="px-5 py-1.5 text-xs font-bold text-white bg-primary hover:bg-blue-700 rounded-md transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
-            >
-              {isSubmitting ? 'Đang lưu...' : 'Lưu kế hoạch'}
-            </button>
-          </div>
+          {(() => {
+            const planVal = getMissingFields([
+              { label: 'Tên công việc', valid: isNonEmptyString(formName) },
+              { label: 'Dự án', valid: isNonEmptyString(formProjectCode) },
+              { label: 'Ngày bắt đầu', valid: isNonEmptyString(formStartDate) },
+              { label: 'Hạn chót', valid: isNonEmptyString(formDueDate) },
+            ]);
+            return (
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                {!planVal.canSubmit && (
+                  <span className="text-[11px] text-[#DC2626] mr-auto">{planVal.summaryText}</span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setIsAddModalOpen(false)}
+                  className="px-4 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-md transition-colors cursor-pointer"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting || !planVal.canSubmit}
+                  className="px-5 py-1.5 text-xs font-bold text-white bg-primary hover:bg-blue-700 rounded-md transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  {isSubmitting ? 'Đang lưu...' : 'Lưu kế hoạch'}
+                </button>
+              </div>
+            );
+          })()}
         </form>
       </Modal>
 

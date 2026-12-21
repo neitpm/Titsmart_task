@@ -1,4 +1,5 @@
 import { printCurrentView } from '../utils/nativeFileUtils';
+import { getMissingFields, isNonEmptyString } from '../utils/formValidation';
 import { Permission, Engineer } from '../types';
 import { getDefaultPermissions, hasPermission, isDirector } from '../services/authStore';
 import React, { useMemo, useState, useRef, useEffect } from 'react';
@@ -1847,16 +1848,30 @@ export const PersonnelPage: React.FC = () => {
               </div>
             </div>
           
-            <div className="pt-4 mt-3 flex justify-end gap-3 border-t border-slate-100">
-            <button type="button" onClick={closeForm} className="px-5 py-2 bg-slate-100 text-slate-700 rounded-lg font-bold text-sm hover:bg-slate-200 transition-colors">Hủy</button>
-            <button
-              type="submit"
-              disabled={submitting || projects.length === 0 || !name.trim()}
-              className="bg-primary text-white px-5 py-2 rounded-lg text-sm font-bold hover:opacity-90 disabled:opacity-50 shadow-sm transition-all"
-            >
-              {submitting ? 'Đang xử lý...' : (editingPersonId ? 'Lưu thay đổi' : 'Thêm nhân sự')}
-            </button>
-          </div>
+            {(() => {
+              const personVal = getMissingFields([
+                { label: 'Họ tên', valid: isNonEmptyString(name) },
+                { label: 'Email / SĐT liên hệ', valid: isNonEmptyString(email) || isNonEmptyString(phone) },
+                { label: 'Phòng ban trực thuộc', valid: isNonEmptyString(departmentId) },
+                { label: 'Tên đăng nhập', valid: isNonEmptyString(username) },
+                ...(!editingPersonId ? [{ label: 'Mật khẩu', valid: isNonEmptyString(password) }] : []),
+              ]);
+              return (
+                <div className="pt-4 mt-3 flex items-center justify-end gap-3 border-t border-slate-100">
+                  {!personVal.canSubmit && (
+                    <span className="text-[11px] text-[#DC2626] mr-auto">{personVal.summaryText}</span>
+                  )}
+                  <button type="button" onClick={closeForm} className="px-5 py-2 bg-slate-100 text-slate-700 rounded-lg font-bold text-sm hover:bg-slate-200 transition-colors">Hủy</button>
+                  <button
+                    type="submit"
+                    disabled={submitting || projects.length === 0 || !personVal.canSubmit}
+                    className="bg-primary text-white px-5 py-2 rounded-lg text-sm font-bold hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm transition-all"
+                  >
+                    {submitting ? 'Đang xử lý...' : (editingPersonId ? 'Lưu thay đổi' : 'Thêm nhân sự')}
+                  </button>
+                </div>
+              );
+            })()}
 </div>
 <div className={showPermissionsSection ? 'w-full p-3 max-h-[75vh] overflow-y-auto' : 'w-full p-3 border-t border-slate-200'}>
 <div className="mb-2 flex items-center justify-between">
@@ -2484,23 +2499,34 @@ export const PersonnelPage: React.FC = () => {
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
-            <button
-              type="button"
-              onClick={() => setIsQuickAssignModalOpen(false)}
-              className="px-4 py-2 border border-slate-200 rounded-lg font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
-            >
-              Hủy
-            </button>
-            <button
-              type="submit"
-              disabled={savingQuickTask}
-              className="px-5 py-2 bg-primary hover:bg-primary-dark text-white rounded-lg font-bold flex items-center gap-1.5 shadow-xs transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-[16px]">send</span>
-              <span>{savingQuickTask ? 'Đang giao việc...' : 'Xác nhận giao việc'}</span>
-            </button>
-          </div>
+          {(() => {
+            const quickVal = getMissingFields([
+              { label: 'Dự án', valid: isNonEmptyString(quickTaskProject) },
+              { label: 'Tên công việc', valid: isNonEmptyString(quickTaskName) },
+            ]);
+            return (
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                {!quickVal.canSubmit && (
+                  <span className="text-[11px] text-[#DC2626] mr-auto">{quickVal.summaryText}</span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setIsQuickAssignModalOpen(false)}
+                  className="px-4 py-2 border border-slate-200 rounded-lg font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingQuickTask || !quickVal.canSubmit}
+                  className="px-5 py-2 bg-primary hover:bg-primary-dark text-white rounded-lg font-bold flex items-center gap-1.5 shadow-xs transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[16px]">send</span>
+                  <span>{savingQuickTask ? 'Đang giao việc...' : 'Xác nhận giao việc'}</span>
+                </button>
+              </div>
+            );
+          })()}
         </form>
       </Modal>
 

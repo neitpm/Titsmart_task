@@ -1,10 +1,11 @@
-﻿import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Modal } from '@/components/common/Modal';
 import { CustomSelect } from '@/components/common/CustomSelect';
 import { FileUpload } from '@/components/common/FileUpload';
 import { DocumentTrack, DocumentChecklistItem } from '@/types';
 import { useRealtimeStore } from '@/services/realtimeStore';
 import { useAuthStore } from '@/services/authStore';
+import { getMissingFields, isNonEmptyString } from '@/utils/formValidation';
 import {
   DocumentFlow,
   INPUT_SUBTYPES,
@@ -50,6 +51,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
   const expenses = useRealtimeStore(s => s.expenses);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const isSubmittingRef = useRef(false);
   const [duplicateWarning, setDuplicateWarning] = useState<string | null>(null);
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('');
 
@@ -337,6 +339,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmittingRef.current) return;
     if (!contractName.trim()) {
       triggerToast?.('Vui lòng nhập tên hoặc trích yếu hồ sơ!', 'warning');
       return;
@@ -347,6 +350,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
       if (!confirmDup) return;
     }
 
+    isSubmittingRef.current = true;
     setIsSubmitting(true);
     try {
       // Xác định trạng thái thanh toán tự động nếu người dùng chưa chọn thủ công
@@ -440,6 +444,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
     } catch (err: any) {
       triggerToast?.('Lỗi khi lưu hồ sơ: ' + (err.message || 'Xin thử lại'), 'warning');
     } finally {
+      isSubmittingRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -1006,23 +1011,37 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
         </div>
 
         {/* Nút hành động */}
-        <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 border border-slate-200 text-slate-600 rounded hover:bg-slate-100 font-semibold cursor-pointer"
-          >
-            Hủy
-          </button>
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="px-5 py-2 bg-primary text-white rounded font-bold hover:bg-primary/90 flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50"
-          >
-            <span className="material-symbols-outlined text-[18px]">save</span>
-            <span>{isSubmitting ? 'Đang lưu...' : 'Lưu hồ sơ'}</span>
-          </button>
-        </div>
+        {(() => {
+          const docVal = getMissingFields([
+            { label: 'Loại hồ sơ', valid: isNonEmptyString(subType) },
+            { label: 'Dự án', valid: isNonEmptyString(projectCode) },
+            { label: 'Số hợp đồng / Chứng từ', valid: isNonEmptyString(contractNo) },
+            { label: 'Tên đối tác / Đơn vị', valid: isNonEmptyString(partnerName) },
+            { label: 'Địa chỉ', valid: isNonEmptyString(address) },
+          ]);
+          return (
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
+              {!docVal.canSubmit && (
+                <span className="text-[11px] text-[#DC2626] mr-auto">{docVal.summaryText}</span>
+              )}
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2 border border-slate-200 text-slate-600 rounded hover:bg-slate-100 font-semibold cursor-pointer"
+              >
+                Hủy
+              </button>
+              <button
+                type="submit"
+                disabled={!docVal.canSubmit || isSubmitting}
+                className="px-5 py-2 bg-primary text-white rounded font-bold hover:bg-primary/90 flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <span className="material-symbols-outlined text-[18px]">save</span>
+                <span>{isSubmitting ? 'Đang lưu...' : 'Lưu hồ sơ'}</span>
+              </button>
+            </div>
+          );
+        })()}
       </form>
     </Modal>
   );
