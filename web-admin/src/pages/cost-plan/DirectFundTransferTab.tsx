@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal } from '../../components/common/Modal';
 import { CustomSelect } from '../../components/common/CustomSelect';
 import { useRealtimeStore } from '../../services/realtimeStore';
@@ -35,6 +35,7 @@ export const DirectFundTransferTab: React.FC<DirectFundTransferTabProps> = ({
   const [dateInput, setDateInput] = useState(new Date().toISOString().split('T')[0]);
   const [noteInput, setNoteInput] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const isSubmittingRef = useRef(false);
 
   const directTransfers = useMemo(() => {
     return (expenses || [])
@@ -59,10 +60,12 @@ export const DirectFundTransferTab: React.FC<DirectFundTransferTabProps> = ({
 
   const handleDirectTransfer = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmittingRef.current) return;
     const numericAmount = Number(String(amountInput).replace(/[^\d]/g, ''));
     const rec = engineers.find((eng: any) => eng.id === recipientId);
     if (!rec || !numericAmount || numericAmount <= 0) return;
 
+    isSubmittingRef.current = true;
     setSubmitting(true);
     try {
       const projObj = projects.find((p: any) => p.code === selectedProjectCode || p.id === selectedProjectCode);
@@ -111,6 +114,7 @@ export const DirectFundTransferTab: React.FC<DirectFundTransferTabProps> = ({
       setAmountInput('');
       setNoteInput('');
     } finally {
+      isSubmittingRef.current = false;
       setSubmitting(false);
     }
   };

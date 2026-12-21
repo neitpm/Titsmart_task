@@ -605,7 +605,7 @@ interface RealtimeStoreState {
   updatePurchasingPlan: (id: string, fields: Partial<ProjectPurchasing>) => void;
   deletePurchasingPlan: (id: string) => void;
 
-  addExpense: (expense: Omit<ProjectExpense, 'id'>) => void;
+  addExpense: (expense: Omit<ProjectExpense, 'id'>) => Promise<ProjectExpense | void>;
   addExpensesBatch: (expenses: (Omit<ProjectExpense, 'id'> | ProjectExpense)[]) => Promise<ProjectExpense[]>;
   updateExpense: (id: string, fields: Partial<ProjectExpense>) => void;
   deleteExpense: (id: string) => void;
@@ -2606,6 +2606,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
             ...(targets.length > 0 ? { targetUserIds: targets } : {}),
           } as any);
         } catch {}
+        return created;
       } catch (e) {
         console.error('Failed to add expense', e);
         throw e;

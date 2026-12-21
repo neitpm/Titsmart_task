@@ -10,6 +10,7 @@ import {
   CartesianGrid,
   XAxis,
   YAxis,
+  ReferenceLine,
   Tooltip,
   Legend,
 } from 'recharts';
@@ -49,6 +50,47 @@ const AMBER = '#d97706';
 function toDayStr(raw?: string): string {
   if (!raw) return '';
   return String(raw).slice(0, 10);
+}
+
+function parseDateSafe(raw?: string): { year: number; month: number; day: number } | null {
+  if (!raw) return null;
+  const s = String(raw).trim();
+  if (!s) return null;
+
+  const datePart = s.split(/[T\s]/)[0];
+  const parts = datePart.split(/[-/]/).map((p) => Number(p));
+
+  if (parts.length === 3 && parts.every((n) => Number.isFinite(n))) {
+    const [p0, p1, p2] = parts;
+    let year: number | null = null;
+    let month: number | null = null;
+    let day: number | null = null;
+
+    if (p0 >= 1000) {
+      // YYYY-MM-DD
+      year = p0;
+      month = p1;
+      day = p2;
+    } else if (p2 > 1000) {
+      // DD/MM/YYYY or DD-MM-YYYY
+      day = p0;
+      month = p1;
+      year = p2;
+    } else if (p0 >= 20 && p0 <= 35) {
+      // YY-MM-DD
+      year = 2000 + p0;
+      month = p1;
+      day = p2;
+    }
+
+    if (year !== null && month !== null && day !== null && month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      return { year, month, day };
+    }
+  }
+
+  const d = new Date(s);
+  if (Number.isNaN(d.getTime())) return null;
+  return { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate() };
 }
 
 function formatCompactMillions(v: number): string {
@@ -256,27 +298,51 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
       totalOutflow += netOut;
 
       const dateStr = e.date || e.updatedAt || (e as any).createdAt;
-      if (!dateStr) return;
-      const d = new Date(dateStr);
-      if (Number.isNaN(d.getTime())) return;
+      const parsed = parseDateSafe(dateStr);
+      if (!parsed) return;
 
-      const key = `T${d.getMonth() + 1}/${String(d.getFullYear()).slice(2)}`;
-      const sortKey = d.getFullYear() * 100 + (d.getMonth() + 1);
+      const key = `T${parsed.month}/${String(parsed.year).slice(2)}`;
+      const sortKey = parsed.year * 100 + parsed.month;
       const cur = map.get(key) || { sortKey, inflow: 0, outflow: 0 };
       cur.inflow += netIn;
       cur.outflow += netOut;
       map.set(key, cur);
     });
 
+    laborPayrolls.forEach((lp) => {
+      const pCode = (lp.projectCode || (lp as any).project_code || '').trim();
+      if (targetCodes.length > 0 && !targetCodes.includes(pCode)) return;
+      const amt = Number(lp.totalAmount || 0);
+      if (amt === 0) return;
+
+      totalOutflow += amt;
+
+      const dateStr = lp.date || (lp as any).updatedAt || (lp as any).createdAt;
+      const parsed = parseDateSafe(dateStr);
+      if (!parsed) return;
+
+      const key = `T${parsed.month}/${String(parsed.year).slice(2)}`;
+      const sortKey = parsed.year * 100 + parsed.month;
+      const cur = map.get(key) || { sortKey, inflow: 0, outflow: 0 };
+      cur.outflow += amt;
+      map.set(key, cur);
+    });
+
+    let runningBalance = 0;
     const series = Array.from(map.entries())
-      .sort((a, b) => a[1].sortKey - a[1].sortKey)
-      .slice(-6)
-      .map(([month, val]) => ({
-        month,
-        'Thu thực tế': val.inflow,
-        'Chi thực tế': val.outflow,
-        'Tiền ròng': val.inflow - val.outflow,
-      }));
+      .sort((a, b) => a[1].sortKey - b[1].sortKey)
+      .map(([month, val]) => {
+        const posInflow = Math.max(0, val.inflow);
+        const posOutflow = Math.max(0, val.outflow) + (val.inflow < 0 ? Math.abs(val.inflow) : 0);
+        runningBalance += posInflow - posOutflow;
+        return {
+          month,
+          'Thu thực tế': posInflow,
+          'Chi thực tế': posOutflow,
+          'Tồn lũy kế': runningBalance,
+        };
+      })
+      .slice(-6);
 
     const hasAnyTx = totalInflow !== 0 || totalOutflow !== 0;
     return {
@@ -286,7 +352,7 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
       totalOutflow,
       totalNet: totalInflow - totalOutflow,
     };
-  }, [expenses, targetCodes]);
+  }, [expenses, laborPayrolls, targetCodes]);
 
   // 4. Cơ cấu chi phí thực tế: Vật tư, Nhân công, Chi phí ngoài, Quản lý
   const costStructure = useMemo(() => {
@@ -516,15 +582,15 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
                     <XAxis dataKey="month" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
                     <YAxis yAxisId="left" tick={{ fontSize: 10, fill: '#64748b' }} tickFormatter={formatCompactMillions} axisLine={false} tickLine={false} />
-                    <YAxis yAxisId="out" orientation="right" tick={{ fontSize: 10, fill: '#dc2626' }} tickFormatter={formatCompactMillions} axisLine={false} tickLine={false} />
+                    <ReferenceLine yAxisId="left" y={0} stroke="#94a3b8" strokeDasharray="2 2" />
                     <Tooltip
                       formatter={(val: number) => formatCurrency(val)}
                       contentStyle={{ borderRadius: '6px', border: '1px solid #e2e8f0', boxShadow: 'none', fontSize: '11px' }}
                     />
                     <Legend verticalAlign="top" align="right" height={20} iconSize={9} wrapperStyle={{ fontSize: '10px' }} />
-                    <Bar yAxisId="left" isAnimationActive={false} dataKey="Thu thực tế" fill={EMERALD} maxBarSize={18} />
-                    <Bar yAxisId="out" isAnimationActive={false} dataKey="Chi thực tế" fill={ROSE} maxBarSize={18} />
-                    <Line yAxisId="left" isAnimationActive={false} type="monotone" dataKey="Tiền ròng" stroke={NAVY} strokeWidth={2} dot={{ r: 3 }} />
+                    <Bar yAxisId="left" isAnimationActive={false} dataKey="Thu thực tế" fill={EMERALD} radius={[3, 3, 0, 0]} maxBarSize={20} />
+                    <Bar yAxisId="left" isAnimationActive={false} dataKey="Chi thực tế" fill={ROSE} radius={[3, 3, 0, 0]} maxBarSize={20} />
+                    <Line yAxisId="left" isAnimationActive={false} type="linear" dataKey="Tồn lũy kế" stroke={NAVY} strokeWidth={2.5} dot={{ r: 3.5, fill: NAVY }} activeDot={{ r: 5 }} />
                   </ComposedChart>
                 </ResponsiveContainer>
               </div>
