@@ -669,7 +669,6 @@ const hasSyncedRef = useRef(false);
 
   const [selectedProjectCode, setSelectedProjectCode] = useState<string>('all');
   const [selectedTaskId, setSelectedTaskId] = useState<string>('all');
-  const [selectedRomanSection, setSelectedRomanSection] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState(searchParams.get('search') || '');
   const [loading, setLoading] = useState(false);
   const isSubmittingRef = useRef(false);
@@ -680,7 +679,6 @@ const hasSyncedRef = useRef(false);
   const [filterUnit, setFilterUnit] = useState<string>('all');
   const [filterDateFrom, setFilterDateFrom] = useState<string>('');
   const [filterDateTo, setFilterDateTo] = useState<string>('');
-  const [isScrolledHorizontally, setIsScrolledHorizontally] = useState(false);
   
   // Detailed Attribute Filters
   const [filterPurchase, setFilterPurchase] = useState<string>('all');
@@ -741,13 +739,7 @@ const hasSyncedRef = useRef(false);
     });
   };
 
-  // Custom Section Menu Popover state
-  const [isSectionMenuOpen, setIsSectionMenuOpen] = useState<boolean>(false);
-  const [sectionSearchQuery, setSectionSearchQuery] = useState<string>('');
-
-  // File import/export menu state
-  const [isImportMenuOpen, setIsImportMenuOpen] = useState<boolean>(false);
-  const [isExportMenuOpen, setIsExportMenuOpen] = useState<boolean>(false);
+  // File import/export state
   const [currentImportFormat, setCurrentImportFormat] = useState<ImportFileFormat>('xlsx');
   const [deleteConfirm, setDeleteConfirm] = useState<{isOpen: boolean; task: any | null}>({isOpen: false, task: null});
 
@@ -758,7 +750,6 @@ const hasSyncedRef = useRef(false);
   };
 
   const [isNewTaskModalOpen, setIsNewTaskModalOpen] = useState(false);
-  const [isNewProjectModalOpen, setIsNewProjectModalOpen] = useState(false);
 
 
   // Edit Task Modal state
@@ -979,14 +970,6 @@ const hasSyncedRef = useRef(false);
   const [isSectionHeader, setIsSectionHeader] = useState(false);
   const [ocrIssueDraft, setOcrIssueDraft] = useState('');
   const [parentIdSelect, setParentIdSelect] = useState<string>('default');
-
-  // New project form state
-  const [newProjName, setNewProjName] = useState('');
-  const [newProjCode, setNewProjCode] = useState('');
-  const [newProjLocation, setNewProjLocation] = useState('');
-  const [newProjManagerId, setNewProjManagerId] = useState(engineers[0]?.id || '');
-  const [newManagerName, setNewManagerName] = useState('');
-  const [newManagerTitle, setNewManagerTitle] = useState('Chỉ huy trưởng cng trnh');
 
   useEffect(() => {
     if (!selectedProjectFromUrl) return;
@@ -1396,7 +1379,6 @@ const hasSyncedRef = useRef(false);
 
   const openImportPicker = (format: ImportFileFormat) => {
     setCurrentImportFormat(format);
-    setIsImportMenuOpen(false);
     window.setTimeout(() => fileInputRef.current?.click(), 0);
   };
 
@@ -1902,7 +1884,6 @@ const hasSyncedRef = useRef(false);
   });
 
   const handleExportFile = async (format: ExportFileFormat) => {
-    setIsExportMenuOpen(false);
     const exportData = getTaskExportData();
     const baseFileName = `Tien_Do_Cong_Viec_${todayStamp()}`;
 
@@ -2272,82 +2253,6 @@ const hasSyncedRef = useRef(false);
     setIsNewTaskModalOpen(false);
     setIsSectionHeader(false);
     setSectionSelect('default');
-  };
-
-  const handleCreateProject = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newProjName.trim()) return;
-
-    const code = newProjCode.trim() ? newProjCode.trim().toUpperCase() : 'PROJ-' + Math.floor(Math.random() * 1000);
-
-    // Kiểm tra trùng lặp Tên dự án hoặc Mã dự án
-    const normNewCode = code.toUpperCase().replace(/[-_]/g, '');
-    const normNewName = newProjName.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\u0111\u0110]/g, 'd').toLowerCase().replace(/\s+/g, '');
-    const duplicateProject = projects.find((p) => {
-      const pCode = (p.code || '').toUpperCase().replace(/[-_]/g, '');
-      const pName = (p.name || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\u0111\u0110]/g, 'd').toLowerCase().replace(/\s+/g, '');
-      return (normNewCode && pCode === normNewCode) || (normNewName && pName === normNewName);
-    });
-
-    if (duplicateProject) {
-      triggerToast(`Cảnh báo: Dự án hoặc Mã dự án "${code}" đã tồn tại (${duplicateProject.name})! Vui lòng kiểm tra lại.`, 'warning');
-      return;
-    }
-
-    const selectedManager = engineers.find((eng) => eng.id === newProjManagerId);
-    const createdManager =
-      newProjManagerId === '__NEW__' && newManagerName.trim()
-        ? addEngineer({
-            name: newManagerName.trim(),
-            title: newManagerTitle.trim() || 'Chỉ huy trưởng cng trnh',
-            avatar: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=150&q=80',
-            phone: '',
-            email: '',
-          })
-        : null;
-
-    const managerName = createdManager?.name || selectedManager?.name || 'Kỹ sư Nam';
-
-    addProject({
-      code,
-      name: newProjName,
-      location: newProjLocation || 'Hiện trường mới',
-      progressPercent: 0,
-      status: 'active',
-      activeTeams: 1,
-      totalTasks: 0,
-      completedTasks: 0,
-      issueTasksCount: 0,
-      managerName,
-      startDate: new Date().toISOString().split('T')[0],
-      endDate: '2025-12-31',
-    });
-
-    if (addNotification) {
-      const creator = authStore?.user;
-      const creatorName = creator?.name || creator?.username || 'Quản lý';
-      const creatorId = creator?.id || '';
-      const managerTargetId = createdManager?.id || newProjManagerId || '';
-      addNotification({
-        title: `Dự án mới: [${code}] ${newProjName}`,
-        message: `${creatorName} vừa tạo dự án mới: "${newProjName}" (${code}).`,
-        type: `project_created:::${encodeURIComponent(code)}:::${managerTargetId}`,
-        link: `/projects/${encodeURIComponent(code)}`,
-        senderId: creatorId,
-        senderName: creatorName,
-        createdById: creatorId,
-        createdByName: creatorName,
-      }).catch(err => console.error('Failed to notify project creation:', err));
-    }
-
-    setIsNewProjectModalOpen(false);
-    setSelectedProjectCode(code);
-    setNewProjName('');
-    setNewProjCode('');
-    setNewProjLocation('');
-    setNewProjManagerId(createdManager?.id || engineers[0]?.id || '');
-    setNewManagerName('');
-    setNewManagerTitle('Chỉ huy trưởng công trình');
   };
 
   const isMatchingProject = React.useCallback((taskProj?: string, targetProj?: string) => {
@@ -3336,8 +3241,6 @@ const hasSyncedRef = useRef(false);
         {/* DESKTOP 12-COLUMN TABLE */}
         <div
           onScroll={(e) => {
-            const scrollLeft = e.currentTarget.scrollLeft;
-            setIsScrolledHorizontally(scrollLeft > 10);
             if (tablePaginationMode === 'infinite') {
               const { scrollTop, scrollHeight, clientHeight } = e.currentTarget;
               if (scrollHeight - (scrollTop + clientHeight) < 350) {
@@ -5206,99 +5109,6 @@ const hasSyncedRef = useRef(false);
             </button>
             <button type="submit" disabled={loading}  className="px-5 py-1.5 bg-primary text-white rounded-lg font-bold hover:opacity-90 disabled:opacity-50">
               {isSectionHeader ? 'L\u01b0u \u0110\u1ea7u m\u1ee5c l\u1edbn' : 'L\u01b0u H\u1ea1ng m\u1ee5c nh\u1ecf'}
-            </button>
-          </div>
-        </form>
-      </Modal>
-
-      {/* NEW PROJECT MODAL */}
-      <Modal isOpen={isNewProjectModalOpen} onClose={() => setIsNewProjectModalOpen(false)} title="Khởi tạo Dự n / Cng trnh Mới">
-        <form onSubmit={async (e) => { e.preventDefault(); if (loading || isSubmittingRef.current) return; isSubmittingRef.current = true; setLoading(true); try { await handleCreateProject(e); } finally { isSubmittingRef.current = false; setLoading(false); } }} className="space-y-3 text-xs">
-          <div>
-            <label className="block font-bold text-slate-700 mb-1">Tn Dự n / Cng trnh Mới *</label>
-            <input
-              type="text"
-              required
-              placeholder="VD: Trạm biến p 220kV C Mau"
-              value={newProjName}
-              onChange={(e) => setNewProjName(e.target.value)}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white font-bold"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block font-bold text-slate-700 mb-1">M Dự n</label>
-              <input
-                type="text"
-                placeholder="VD: 220KV_CAMAU"
-                value={newProjCode}
-                onChange={(e) => setNewProjCode(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white font-mono"
-              />
-            </div>
-            <div>
-              <label className="block font-bold text-slate-700 mb-1">Địa điểm cng trnh</label>
-              <input
-                type="text"
-                placeholder="VD: C Mau"
-                value={newProjLocation}
-                onChange={(e) => setNewProjLocation(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block font-bold text-slate-700 mb-1">Chỉ huy trưởng</label>
-            <CustomSelect
-              value={newProjManagerId}
-              onChange={(e) => setNewProjManagerId(e.target.value)}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white"
-            >
-              {engineers.map((eng) => (
-                <option key={eng.id} value={eng.id}>
-                  {eng.name}
-                </option>
-              ))}
-              <option value="__NEW__">+ Thm người mới...</option>
-            </CustomSelect>
-
-            {newProjManagerId === '__NEW__' && (
-              <div className="grid grid-cols-2 gap-3 mt-2">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Tn người mới *</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="VD: Kỹ sư Minh"
-                    value={newManagerName}
-                    onChange={(e) => setNewManagerName(e.target.value)}
-                    className="w-full px-3 py-2 border border-blue-300 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white font-bold"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Chức danh</label>
-                  <input
-                    type="text"
-                    placeholder="VD: Chỉ huy trưởng cng trnh"
-                    value={newManagerTitle}
-                    onChange={(e) => setNewManagerTitle(e.target.value)}
-                    className="w-full px-3 py-2 border border-blue-300 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white"
-                  />
-                </div>
-              </div>
-            )}
-          </div><div className="pt-3 flex justify-end gap-2 border-t border-slate-100">
-            <button
-              type="button"
-              onClick={() => setIsNewProjectModalOpen(false)}
-              className="px-4 py-1.5 border border-slate-200 rounded-lg font-semibold text-slate-600 hover:bg-slate-100"
-            >
-              Hủy
-            </button>
-            <button type="submit" disabled={loading}  className="px-5 py-1.5 bg-primary text-white rounded-lg font-bold hover:opacity-90 disabled:opacity-50">
-              Tạo Dự n
             </button>
           </div>
         </form>

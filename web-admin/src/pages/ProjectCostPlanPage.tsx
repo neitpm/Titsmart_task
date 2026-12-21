@@ -783,70 +783,121 @@ export const ProjectCostPlanPage: React.FC = () => {
   };
 
   const confirmDeleteAction = async () => {
-    if (!deleteConfirm) return;
+    if (!deleteConfirm || isSubmittingRef.current) return;
+    isSubmittingRef.current = true;
     const { id, type, linkedExpenseId, deleteLinkedExpense } = deleteConfirm;
+    const normText = (s?: string) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
 
-    if (type === 'material') {
-      const plan = materialPlans.find(p => p.id === id);
-      if (plan) {
-        if (isContractorMaterialPlan(plan)) {
-          const linkedPurchasing = purchasingPlans.find(p => p.materialPlanId === id);
-          if (linkedPurchasing) {
-            deletePurchasingPlan(linkedPurchasing.id);
-          } else {
-            const key = normalizePlanKey(plan.stt, plan.jobContent, plan.parentId);
-            const matchingPurchasing = purchasingPlans.find(p =>
-              p.projectCode === plan.projectCode &&
-              normalizePlanKey(p.stt, p.content, p.parentId) === key
-            );
-            if (matchingPurchasing) deletePurchasingPlan(matchingPurchasing.id);
-          }
+    try {
+      if (type === 'material') {
+        const plan =
+          materialPlans.find((p) => p.id === id) ||
+          currentProjMaterialPlans.find((p) => p.id === id);
+        const targetProj = plan?.projectCode || selectedProject || resolvedProjectCode || projectId || '';
+        const validCodes = getValidProjectCodeSet(targetProj);
+        const targetName = normText(plan?.jobContent);
+        const targetStt = normText(plan?.stt);
+        const targetKey = plan ? normalizePlanKey(plan.stt, plan.jobContent, plan.parentId) : '';
+
+        const matchProject = (code?: string) => {
+          const c = String(code || '').trim().toLowerCase();
+          return !targetProj || validCodes.has(c);
+        };
+
+        // 1. Xóa các bản ghi tương ứng trong tasks (bao gồm trường hợp dòng được tổng hợp từ tasks)
+        const matchingTasks = tasks.filter((t) => {
+          if (t.id === id) return true;
+          if (!plan || !matchProject(t.projectCode)) return false;
+          const tName = normText(t.name);
+          const tStt = normText(t.stt);
+          if (targetStt && tStt === targetStt && targetName && tName === targetName) return true;
+          if (targetName && tName === targetName) return true;
+          return Boolean(targetKey && normalizePlanKey(t.stt, t.name, t.parentId) === targetKey);
+        });
+        for (const t of matchingTasks) {
+          await deleteTask(t.id);
         }
 
-        // Đồng bộ xóa sang Quản lý tiến độ
-        const matchingTask = tasks.find(t => t.projectCode === plan.projectCode && t.name === plan.jobContent);
-        if (matchingTask) deleteTask(matchingTask.id);
-      }
-      deleteMaterialPlan(id);
-      triggerToast(`Đã xóa \"${deleteConfirm?.itemName || 'hạng mục'}\" thành công!`, 'success');
-    } else if (type === 'purchasing') {
-      const pPlan = purchasingPlans.find(p => p.id === id);
-      if (pPlan) {
-        let matPlan = null;
-        if (pPlan.materialPlanId) {
-          matPlan = materialPlans.find(m => m.id === pPlan.materialPlanId);
-        } else {
-          const key = normalizePlanKey(pPlan.stt, pPlan.content, pPlan.parentId);
-          matPlan = materialPlans.find(m =>
-            m.projectCode === pPlan.projectCode &&
-            normalizePlanKey(m.stt, m.jobContent, m.parentId) === key
-          );
+        // 2. Xóa các bản ghi liên kết trong purchasingPlans
+        const matchingPurchasings = purchasingPlans.filter((p) => {
+          if (p.materialPlanId === id) return true;
+          if (!plan || !matchProject(p.projectCode)) return false;
+          const pName = normText(p.content);
+          const pStt = normText(p.stt);
+          if (targetStt && pStt === targetStt && targetName && pName === targetName) return true;
+          return Boolean(targetKey && normalizePlanKey(p.stt, p.content, p.parentId) === targetKey);
+        });
+        for (const p of matchingPurchasings) {
+          await deletePurchasingPlan(p.id);
         }
 
-        if (matPlan) {
-          deleteMaterialPlan(matPlan.id);
-          // Đồng bộ xóa sang Quản lý tiến độ
-          const matchingTask = tasks.find(t => t.projectCode === matPlan!.projectCode && t.name === matPlan!.jobContent);
-          if (matchingTask) deleteTask(matchingTask.id);
+        // 3. Xóa bản ghi (và bản sao trùng nếu có) trong materialPlans
+        const matchingMaterials = materialPlans.filter((m) => {
+          if (m.id === id) return true;
+          if (!plan || !matchProject(m.projectCode)) return false;
+          const mName = normText(m.jobContent);
+          const mStt = normText(m.stt);
+          if (targetStt && mStt === targetStt && targetName && mName === targetName) return true;
+          return Boolean(targetKey && normalizePlanKey(m.stt, m.jobContent, m.parentId) === targetKey);
+        });
+        for (const m of matchingMaterials) {
+          await deleteMaterialPlan(m.id);
         }
-      }
-      deletePurchasingPlan(id);
-      triggerToast(`Đã xóa \"${deleteConfirm?.itemName || 'mục'}\" thành công!`, 'success');
-    } else if (type === 'expense') {
-      try {
+
+        triggerToast(`Đã xóa "${deleteConfirm?.itemName || 'hạng mục'}" thành công!`, 'success');
+      } else if (type === 'purchasing') {
+        const pPlan = purchasingPlans.find((p) => p.id === id);
+        const targetProj = pPlan?.projectCode || selectedProject || resolvedProjectCode || projectId || '';
+        const validCodes = getValidProjectCodeSet(targetProj);
+        const targetName = normText(pPlan?.content);
+        const targetStt = normText(pPlan?.stt);
+        const targetKey = pPlan ? normalizePlanKey(pPlan.stt, pPlan.content, pPlan.parentId) : '';
+        const matchProject = (code?: string) => {
+          const c = String(code || '').trim().toLowerCase();
+          return !targetProj || validCodes.has(c);
+        };
+
+        const matchingTasks = tasks.filter((t) => {
+          if (!pPlan || !matchProject(t.projectCode)) return false;
+          const tName = normText(t.name);
+          const tStt = normText(t.stt);
+          if (targetStt && tStt === targetStt && targetName && tName === targetName) return true;
+          return Boolean(targetKey && normalizePlanKey(t.stt, t.name, t.parentId) === targetKey);
+        });
+        for (const t of matchingTasks) {
+          await deleteTask(t.id);
+        }
+
+        const matchingMaterials = materialPlans.filter((m) => {
+          if (pPlan?.materialPlanId && m.id === pPlan.materialPlanId) return true;
+          if (!pPlan || !matchProject(m.projectCode)) return false;
+          const mName = normText(m.jobContent);
+          const mStt = normText(m.stt);
+          if (targetStt && mStt === targetStt && targetName && mName === targetName) return true;
+          return Boolean(targetKey && normalizePlanKey(m.stt, m.jobContent, m.parentId) === targetKey);
+        });
+        for (const m of matchingMaterials) {
+          await deleteMaterialPlan(m.id);
+        }
+
+        await deletePurchasingPlan(id);
+        triggerToast(`Đã xóa "${deleteConfirm?.itemName || 'mục'}" thành công!`, 'success');
+      } else if (type === 'expense') {
         await deleteExpense(id);
         if (linkedExpenseId && deleteLinkedExpense) {
           await deleteExpense(linkedExpenseId);
         }
-        triggerToast(`Đã xóa \"${deleteConfirm?.itemName || 'mục'}\" thành công!`, 'success');
-      } catch (err: any) {
-        triggerToast(err?.message || 'Lỗi khi xóa giao dịch quỹ / chi phí!', 'warning');
+        triggerToast(`Đã xóa "${deleteConfirm?.itemName || 'mục'}" thành công!`, 'success');
+      } else if (type === 'labor') {
+        await deleteLaborPayroll(id);
+        triggerToast(`Đã xóa "${deleteConfirm?.itemName || 'nhân công'}" thành công!`, 'success');
       }
-    } else if (type === 'labor') {
-      deleteLaborPayroll(id);
-      triggerToast(`Đã xóa \"${deleteConfirm?.itemName || 'nhân công'}\" thành công!`, 'success');
+      setDeleteConfirm(null);
+    } catch (err: any) {
+      triggerToast(err?.message || 'Lỗi khi xóa!', 'warning');
+    } finally {
+      isSubmittingRef.current = false;
     }
-    setDeleteConfirm(null);
   };
 
   const [toastState, setToastState] = useState({ show: false, message: '', type: 'success' as 'success' | 'info' | 'warning' });

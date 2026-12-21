@@ -2557,6 +2557,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
         });
       } catch (e) {
         console.error('Failed to delete material plan', e);
+        throw e;
       }
     },
 
@@ -2631,6 +2632,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
         });
       } catch (e) {
         console.error('Failed to delete purchasing plan', e);
+        throw e;
       }
     },
 

@@ -666,7 +666,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                   const paid = doc.paidAmount ?? doc.prepayAmount ?? 0;
                   const remain = Math.max(0, val - paid);
                   const dueInfo = calculateDocumentDueInfo(doc);
-                  const openMenuUpward = filteredDocs.length > 2 && idx >= filteredDocs.length - 3;
+                  const openMenuUpward = filteredDocs.length >= 5 && idx >= filteredDocs.length - 2;
 
                   return (
                     <tr key={doc.id} className="hover:bg-blue-50/40 transition-colors">
@@ -816,7 +816,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                           {openActionMenuDocId === doc.id && (
                             <div
                               onClick={(e) => e.stopPropagation()}
-                              className={`absolute right-0 ${openMenuUpward ? 'bottom-full mb-1' : 'top-full mt-1'} z-40 w-44 bg-white rounded shadow-lg border border-slate-200 py-1 text-left`}
+                              className={`absolute right-0 ${openMenuUpward ? 'bottom-full mb-1' : 'top-full mt-1'} z-50 w-44 bg-white rounded shadow-lg border border-slate-200 py-1 text-left`}
                             >
                               <button
                                 type="button"
