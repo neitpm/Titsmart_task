@@ -45,7 +45,7 @@ export const DepartmentHistoryModal: React.FC<DepartmentHistoryModalProps> = ({
       title={engineer ? `Lịch sử điều chuyển phòng ban: ${engineer.name}` : 'Lịch sử điều chuyển nhân sự toàn công ty'}
       size="lg"
       icon="history"
-      zIndexClass="z-[110]"
+      zIndexClass="z-[10020]"
       requireConfirmOnClose={false}
     >
       <div className="flex flex-col max-h-[65vh] bg-white rounded-lg overflow-hidden text-xs">

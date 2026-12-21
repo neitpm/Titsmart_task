@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X, RefreshCw, Edit3, PlusCircle, Phone, Mail } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../services/authStore';
@@ -146,8 +147,8 @@ export const PersonnelOverviewModal: React.FC<PersonnelOverviewModalProps> = ({
     ...(canViewAdmin ? [{ key: 'permissions' as PersonnelProfileTabKey, label: 'Phân quyền' }] : []),
   ];
 
-  return (
-    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-2 sm:p-4">
+  const modalContent = (
+    <div className="fixed inset-0 z-[10000] bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-2 sm:p-4">
       <div className="bg-white w-[96vw] max-w-[1360px] max-h-[92vh] rounded-xl border border-slate-200 shadow-xl flex flex-col overflow-hidden">
         {/* Compact Fixed Header */}
         <div className="px-4 py-2.5 border-b border-slate-200 bg-white flex flex-wrap items-center justify-between gap-3 shrink-0">
@@ -251,4 +252,6 @@ export const PersonnelOverviewModal: React.FC<PersonnelOverviewModalProps> = ({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };

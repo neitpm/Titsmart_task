@@ -283,6 +283,7 @@ export const PersonnelPage: React.FC = () => {
   const [isDepartmentModalOpen, setIsDepartmentModalOpen] = useState(false);
   const [transferringPerson, setTransferringPerson] = useState<Engineer | null>(null);
   const [historyPerson, setHistoryPerson] = useState<Engineer | null>(null);
+  const [showAllDeptHistory, setShowAllDeptHistory] = useState(false);
   const [departmentId, setDepartmentId] = useState<string>('');
   const [editingDeptFallback, setEditingDeptFallback] = useState<{ id: string; code: string; name: string } | null>(null);
 
@@ -1077,7 +1078,18 @@ export const PersonnelPage: React.FC = () => {
             )}
 
             {activeTab === 'department' && (
-              <div id="dept-header-toolbar" className="contents" />
+              <>
+                <button
+                  type="button"
+                  onClick={() => setShowAllDeptHistory(true)}
+                  title="Lịch sử điều chuyển phòng ban"
+                  className="order-4 h-8 md:h-[34px] px-2.5 md:px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 shadow-2xs shrink-0 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[15px] text-primary">history</span>
+                  <span className="hidden md:inline">Lịch sử điều chuyển</span>
+                </button>
+                <div id="dept-header-toolbar" className="contents" />
+              </>
             )}
 
             {activeTab === 'list' && (hasPermission(user, 'MANAGE_USERS') || hasPermission(user, 'EDIT_USERS')) && (
@@ -2634,8 +2646,11 @@ export const PersonnelPage: React.FC = () => {
 
       {/* Modal Lịch sử điều chuyển phòng ban */}
       <DepartmentHistoryModal
-        isOpen={Boolean(historyPerson)}
-        onClose={() => setHistoryPerson(null)}
+        isOpen={Boolean(historyPerson) || showAllDeptHistory}
+        onClose={() => {
+          setHistoryPerson(null);
+          setShowAllDeptHistory(false);
+        }}
         engineer={historyPerson}
       />
 
