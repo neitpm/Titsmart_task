@@ -162,6 +162,23 @@ export const DashboardPage: React.FC = () => {
     return () => controller.abort();
   }, [filterCacheKey]);
 
+  // Tải nền dữ liệu tài chính/thu mua/công việc/vật tư ngay sau Ưu tiên 1
+  // (trên Mobile các section charts/tables Desktop bị ẩn nên IntersectionObserver không kích hoạt)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (expenses.length === 0 || purchasingPlans.length === 0 || laborPayrolls.length === 0) {
+        const t0 = performance.now();
+        void fetchAccounting().finally(() => {
+          dashboardPerf.tablesMs = dashboardPerf.tablesMs ?? Math.round(performance.now() - t0);
+          setPerfTick((v) => v + 1);
+        });
+      }
+      if (tasks.length === 0) void fetchTasks();
+      if (materials.length === 0) void fetchMaterials();
+    }, 100);
+    return () => clearTimeout(timer);
+  }, []);
+
   // Chỉ tải chấm công hôm nay (không tải toàn bộ lịch sử attendance)
   useEffect(() => {
     let isMounted = true;
@@ -294,7 +311,11 @@ export const DashboardPage: React.FC = () => {
   useEffect(() => {
     if (!tablesInView || tablesLoadedRef.current) return;
     tablesLoadedRef.current = true;
-    if (expenses.length > 0) return;
+    if (expenses.length > 0) {
+      dashboardPerf.tablesMs = dashboardPerf.tablesMs ?? 0;
+      setPerfTick((v) => v + 1);
+      return;
+    }
 
     const t0 = performance.now();
     setTablesLoading(true);
@@ -1124,7 +1145,7 @@ export const DashboardPage: React.FC = () => {
       <div className="flex-1 overflow-y-auto overflow-x-hidden p-0 space-y-0 w-full min-w-0 max-w-full">
 
         {/* MOBILE DASHBOARD SCREEN (Enterprise Jira / Linear Data Style) */}
-        <div className="md:hidden w-full bg-white text-[#1E293B] font-sans pb-12">
+        <div className="md:hidden w-full bg-white text-[#1E293B] font-sans pb-24">
 
           {/* BLOCK 1: PROJECT FILTER SELECT (100% Width - No Horizontal Overflow) */}
           <div className="pt-3 px-4 space-y-2">
@@ -1137,7 +1158,7 @@ export const DashboardPage: React.FC = () => {
               }}
               searchable={true}
               placeholder="Tất cả dự án"
-              className="w-full h-[38px] text-xs font-bold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-3 cursor-pointer"
+              className="w-full h-[38px] text-xs font-bold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg pl-3 pr-8 truncate cursor-pointer"
             >
               <option value="all">Toàn bộ dự án ({enhancedProjects.length})</option>
               {enhancedProjects.map((p) => (
@@ -1355,7 +1376,13 @@ export const DashboardPage: React.FC = () => {
                       <div className="flex items-center gap-1.5 text-[11px] text-[#64748B] tabular-nums">
                         <span className="font-bold text-[#2563EB]">{t.projectCode || 'PROJ'}</span>
                         <span>•</span>
-                        <span className="truncate">{t.assignedEngineerName || 'Chưa giao'}</span>
+                        <span className="truncate">
+                          {String(t.assignedEngineerName || '')
+                            .split(',')
+                            .map((s) => s.split('|')[0].trim())
+                            .filter(Boolean)
+                            .join(', ') || 'Chưa giao'}
+                        </span>
                       </div>
                       <div className="text-[13px] font-bold text-[#1E293B] truncate leading-tight mt-0.5">{t.name}</div>
                     </div>

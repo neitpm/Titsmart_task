@@ -69,6 +69,7 @@ export const dashboardPerf: DashboardPerfMetrics = {
 export function buildDashboardCacheKey(params: DashboardFilterParams): string {
   const codes = [...params.projectCodes].sort().join(',');
   return [
+    getTodayStr(),
     params.companyId || 'default',
     params.userId || 'anon',
     params.role || 'user',

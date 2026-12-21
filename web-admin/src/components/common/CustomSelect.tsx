@@ -246,8 +246,8 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
         >
           <input
             type="text"
-            className="w-full h-full bg-transparent border-none outline-none pr-6 cursor-pointer"
-            style={{ color: "inherit", fontWeight: "inherit", fontSize: "inherit", margin: 0, padding: 0 }}
+            className="w-full h-full bg-transparent border-none outline-none pr-7 truncate cursor-pointer"
+            style={{ color: "inherit", fontWeight: "inherit", fontSize: "inherit", margin: 0, paddingLeft: 0, paddingTop: 0, paddingBottom: 0, paddingRight: '1.75rem' }}
             placeholder={isOpen ? "Nhập để tìm kiếm..." : "-- Chọn --"}
             disabled={disabled}
             value={isOpen ? searchTerm : (allowCustomInput ? String(value || "") : ((typeof displayLabel === "string" ? displayLabel : extractText(displayLabel)) || ""))}
