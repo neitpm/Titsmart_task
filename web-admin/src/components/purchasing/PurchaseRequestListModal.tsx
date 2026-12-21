@@ -132,9 +132,12 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
     return req.reviewerId === currentUser?.id;
   };
 
-  const FINAL_ITEM_STATUSES = ['Đang đặt hàng', 'Đang giao hàng', 'Đã có hàng', 'Đã nhận đủ', 'Từ chối'];
+  const FINAL_ITEM_STATUSES = ['Đang đặt hàng', 'Đang giao', 'Đang giao hàng', 'Đã có hàng', 'Đã nhận đủ', 'Từ chối'];
 
   const canUserApproveItems = (req: PurchaseRequest) => {
+    if (!['PENDING_CHECK', 'CHECKED_WAITING_APPROVAL', 'RE_APPROVAL_REQUIRED'].includes(req.status)) {
+      return false;
+    }
     if (canApprove(req) || canApprovePurchase(req, currentUser)) return true;
     if (isHighestLevelPerson(currentUser)) return true;
     return req.reviewerId === currentUser?.id;
@@ -142,10 +145,13 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
 
   const computeNextRequestStatus = (items: any[], currentStatus: PurchaseRequestStatus): PurchaseRequestStatus => {
     if (!items || items.length === 0) return currentStatus;
+    if (['ORDERED', 'PARTIAL_RECEIVED', 'RECEIVED', 'DOCUMENT_RECONCILIATION', 'COMPLETED'].includes(currentStatus)) {
+      return currentStatus;
+    }
     const allRejected = items.every((x: any) => x.currentStatus === 'Từ chối');
     if (allRejected) return 'REJECTED';
     const allFinalized = items.every((x: any) => FINAL_ITEM_STATUSES.includes(x.currentStatus || ''));
-    const hasApproved = items.some((x: any) => ['Đang đặt hàng', 'Đang giao hàng', 'Đã có hàng', 'Đã nhận đủ'].includes(x.currentStatus || ''));
+    const hasApproved = items.some((x: any) => ['Đang đặt hàng', 'Đang giao', 'Đang giao hàng', 'Đã có hàng', 'Đã nhận đủ'].includes(x.currentStatus || ''));
     if (allFinalized && hasApproved) return 'APPROVED';
     return currentStatus;
   };
@@ -154,23 +160,42 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
     if (!detailReq || targetKeys.length === 0 || isSubmittingRef.current) return;
     isSubmittingRef.current = true;
     setIsActionLoading(true);
+    setActionError(null);
     try {
       const actor = currentUser?.name || currentUser?.username || 'Duyệt';
       const nowIso = new Date().toISOString();
       const targetSet = new Set(targetKeys);
       const affectedNames: string[] = [];
+      const itemsPatch: any[] = [];
 
       const nextItems = (detailReq.items || []).map((x: any, xi: number) => {
         const key = String(x.id || xi);
         if (!targetSet.has(key)) return x;
         affectedNames.push(x.materialName || x.name || `Mục ${xi + 1}`);
+        const itemId = String(x.id || x.materialPlanId || '');
         if (mode === 'approve') {
+          if (itemId) {
+            itemsPatch.push({
+              id: itemId,
+              itemStatus: 'Đang đặt hàng',
+              approvedQuantity: Number(x.approvedQuantity ?? x.requestedQuantity ?? x.quantity ?? 0),
+            });
+          }
           return {
             ...x,
             currentStatus: 'Đang đặt hàng',
             updatedBy: actor,
             updatedAt: nowIso,
           };
+        }
+        if (itemId) {
+          itemsPatch.push({
+            id: itemId,
+            itemStatus: 'Từ chối',
+            supplierNote: `Từ chối: ${reasonText}`,
+            note: `Từ chối: ${reasonText}`,
+            rejectReason: reasonText,
+          });
         }
         return {
           ...x,
@@ -183,11 +208,21 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
       });
 
       const nextReqStatus = computeNextRequestStatus(nextItems, detailReq.status);
-      await (api as any).purchaseRequests?.update?.(detailReq.id, {
-        items: nextItems,
-        ...(nextReqStatus !== detailReq.status ? { status: nextReqStatus } : {}),
+      const rpcAction =
+        nextReqStatus === 'APPROVED'
+          ? 'APPROVE'
+          : nextReqStatus === 'REJECTED'
+          ? 'REJECT'
+          : 'UPDATE_ITEMS';
+
+      const updated = await transitionPurchaseRequestRpc({
+        requestId: detailReq.id,
+        action: rpcAction,
+        expectedVersion: detailReq.version,
+        note: mode === 'reject' ? reasonText : undefined,
+        itemsPatch,
       });
-      setDetailReq({ ...detailReq, status: nextReqStatus, items: nextItems });
+      setDetailReq(updated);
       setSelectedItemKeys((prev) => prev.filter((k) => !targetSet.has(k)));
 
       const targets = Array.from(new Set([detailReq.creatorId, detailReq.creatorName, detailReq.checkerId, detailReq.checkerName].filter(Boolean))) as string[];
@@ -207,9 +242,10 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
         link: `/projects/${detailReq.projectCode || ''}/cost-plan`,
       } as any);
       pushToUsers(targets, title, msg, { projectCode: detailReq.projectCode, requestId: detailReq.id });
-      emitPurchaseRequestUpdated({ requestId: detailReq.id, projectCode: detailReq.projectCode, status: nextReqStatus });
       await onRefresh?.();
       window.dispatchEvent(new CustomEvent('titsmart-purchasing-updated'));
+    } catch (err: any) {
+      setActionError(err?.message || 'Lỗi xử lý mục vật tư');
     } finally {
       isSubmittingRef.current = false;
       setIsActionLoading(false);
@@ -1050,33 +1086,26 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                               <button
                                 type="button"
                                 onClick={async () => {
+                                  if (isSubmittingRef.current) return;
+                                  isSubmittingRef.current = true;
                                   setIsActionLoading(true);
+                                  setActionError(null);
                                   try {
                                     const actor = currentUser?.name || currentUser?.username || 'KT';
-                                    const nowIso = new Date().toISOString();
                                     const nextItems = (detailReq.items || []).map((x, xi) =>
                                       (x.id ? x.id === it.id : xi === i)
-                                        ? {
-                                            ...x,
-                                            currentStatus: 'Chờ duyệt',
-                                            updatedBy: actor,
-                                            updatedAt: nowIso,
-                                            auditHistory: [
-                                              ...(Array.isArray((x as any).auditHistory) ? (x as any).auditHistory : []),
-                                              {
-                                                action: `Xác nhận kiểm tra mục vật tư trong đơn [${detailReq.code}]`,
-                                                actorName: actor,
-                                                actorRole: (currentUser as any)?.title || currentUser?.role || 'Kiểm tra',
-                                                timestamp: nowIso,
-                                              },
-                                            ],
-                                          }
+                                        ? { ...x, currentStatus: 'Chờ duyệt' }
                                         : x
                                     );
-                                    const allChecked = nextItems.every((x: any) => !['', 'Chưa đặt hàng', 'Chờ kiểm tra'].includes(x.currentStatus || ''));
-                                    const nextReqStatus = allChecked ? 'CHECKED_WAITING_APPROVAL' : detailReq.status;
-                                    await (api as any).purchaseRequests?.update?.(detailReq.id, { items: nextItems, ...(allChecked ? { status: 'CHECKED_WAITING_APPROVAL' } : {}) });
-                                    setDetailReq({ ...detailReq, status: nextReqStatus, items: nextItems });
+                                    const allChecked = nextItems.every((x: any) => !['', 'Chưa đặt', 'Chưa đặt hàng', 'Chờ kiểm tra'].includes(x.currentStatus || ''));
+                                    const itemId = String(it.id || (it as any).materialPlanId || '');
+                                    const updated = await transitionPurchaseRequestRpc({
+                                      requestId: detailReq.id,
+                                      action: allChecked ? 'CHECK' : 'UPDATE_ITEMS',
+                                      expectedVersion: detailReq.version,
+                                      itemsPatch: itemId ? [{ id: itemId, itemStatus: 'Chờ duyệt' }] : [],
+                                    });
+                                    setDetailReq(updated);
                                     const targets = Array.from(new Set([detailReq.creatorId, detailReq.creatorName, detailReq.reviewerId, detailReq.reviewerName].filter(Boolean))) as string[];
                                     const msg = `${actor} đã xác nhận kiểm tra "${it.materialName}" trong phiếu [${detailReq.code}]`;
                                     useRealtimeStore.getState().addNotification({
@@ -1091,7 +1120,10 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                     pushToUsers(targets, 'Cập nhật phiếu mua hàng', msg, { projectCode: detailReq.projectCode, requestId: detailReq.id });
                                     await onRefresh?.();
                                     window.dispatchEvent(new CustomEvent('titsmart-purchasing-updated'));
+                                  } catch (err: any) {
+                                    setActionError(err?.message || 'Lỗi xác nhận kiểm tra mục vật tư');
                                   } finally {
+                                    isSubmittingRef.current = false;
                                     setIsActionLoading(false);
                                   }
                                 }}
@@ -1135,7 +1167,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                 Đặt hàng
                               </button>
                             )}
-                            {st === 'Đang giao hàng' && (
+                            {(st === 'Đang giao' || st === 'Đang giao hàng') && (
                               <button
                                 type="button"
                                 onClick={() => {

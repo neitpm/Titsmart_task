@@ -130,6 +130,7 @@ export const mergePurchaseRequestIfNewer = (
 export type PurchaseTransitionAction =
   | 'CHECK'
   | 'APPROVE'
+  | 'UPDATE_ITEMS'
   | 'ORDER'
   | 'RECONCILE'
   | 'COMPLETE'

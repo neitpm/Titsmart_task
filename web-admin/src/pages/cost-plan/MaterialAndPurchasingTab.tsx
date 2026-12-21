@@ -18,7 +18,7 @@ import { useUIStore } from '../../services/uiStore';
 import { ImportExportDropdown } from '../../components/common/ImportExportDropdown';
 import { PurchaseRequestModal } from '../../components/purchasing/PurchaseRequestModal';
 import { PurchaseRequestListModal } from '../../components/purchasing/PurchaseRequestListModal';
-import { emitPurchaseRequestUpdated, mergePurchaseRequestIfNewer, subscribePurchaseRequestUpdated } from '../../services/purchaseRequestService';
+import { confirmPurchaseGoodsReceiptRpc, emitPurchaseRequestUpdated, mergePurchaseRequestIfNewer, subscribePurchaseRequestUpdated } from '../../services/purchaseRequestService';
 import { PurchaseOrderConfirmationData } from '../../components/purchasing/ConfirmPurchaseOrderModal';
 import { GoodsReceiptConfirmationData } from '../../components/purchasing/ConfirmGoodsReceiptModal';
 import { api } from '../../services/apiSupabase';
@@ -1358,27 +1358,21 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
         showToast?.('Vui lòng chọn ít nhất 1 vật tư có số lượng thực nhận > 0', 'warning');
         return;
       }
-      const receivedIds = new Set(receivedItems.map(it => it.id));
-      const nowIso = new Date().toISOString();
-      const actorName = user?.name || user?.username || 'Người nhận hàng';
-      const updatedItems = (req.items || []).map(it =>
-        receivedIds.has(it.id) ? { ...it, currentStatus: 'Đã có hàng', updatedBy: actorName, updatedAt: nowIso } : it
-      );
-      const allReceived = updatedItems.every(it => it.currentStatus === 'Đã có hàng');
-      const nextReqStatus = allReceived ? 'RECEIVED' : 'ORDERED';
+      const payloadItems = receivedItems.map(it => ({
+        id: it.id,
+        receivedQuantity: Number(it.receivedQuantity || 0),
+        specs: it.specs || '',
+        note: it.note || '',
+      }));
 
-      await api.purchaseRequests.update(
-        req.id,
-        { status: nextReqStatus, items: updatedItems },
-        {
-          action: allReceived ? 'Xác nhận đã nhận đủ hàng & nhập kho' : `Xác nhận nhận trước ${receivedItems.length}/${receiptData.items.length} mục hàng`,
-          actorId: user?.id || '',
-          actorName: user?.name || user?.username || 'Người nhận hàng',
-          actorRole: (user as any)?.title || user?.role || 'Nhân sự',
-          timestamp: new Date().toISOString(),
-          note: receiptData.receiverNote || `Đã nhận hàng ngày ${receiptData.receivedDate}`
-        }
-      );
+      await confirmPurchaseGoodsReceiptRpc({
+        requestId: req.id,
+        expectedVersion: req.version,
+        receivedDate: receiptData.receivedDate,
+        warehouseMode: receiptData.warehouseMode || 'project_direct',
+        note: receiptData.receiverNote || `Đã nhận hàng ngày ${receiptData.receivedDate}`,
+        items: payloadItems,
+      });
 
       for (const item of receivedItems) {
         if (item.id) {
