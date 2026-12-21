@@ -16,7 +16,6 @@ import { useRoleLevelStore, CustomRoleLevel } from '../services/roleLevelStore';
 import { isSystemAdmin } from '../services/authStore';
 import { CustomSelect } from '@/components/common/CustomSelect';
 import { PullToRefresh } from '../components/common/PullToRefresh';
-import { EmployeePeriodToolbar } from '../components/tasks/EmployeePeriodToolbar';
 import { TimePeriodType, getDateRangeForPeriod, isTaskInPeriod, getTaskTimeBounds } from '../utils/taskPeriodFilter';
 import { cleanNotes } from '../utils/cleanNotesUtils';
 import { uploadAttachment } from '../utils/fileUploadHelper';
@@ -29,7 +28,6 @@ import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from 
 import { ViewModeToolbar, resolveViewMode, AppViewMode } from '../components/common/ViewModeToolbar';
 import { StatusKanbanBoard } from '../components/common/StatusKanbanBoard';
 import { PersonnelOverviewModal } from '../components/personnel/PersonnelOverviewModal';
-import { DepartmentManagementModal } from '../components/personnel/DepartmentManagementModal';
 import { DepartmentManagementView } from '../components/personnel/DepartmentManagementView';
 import { DepartmentTransferModal } from '../components/personnel/DepartmentTransferModal';
 import { DepartmentHistoryModal } from '../components/personnel/DepartmentHistoryModal';
@@ -173,7 +171,6 @@ export const PersonnelPage: React.FC = () => {
 
   // Chế độ xem theo chuẩn appViewMode chung và toolbar
   const appViewMode = useUIStore(s => s.appViewMode);
-  const setAppViewMode = useUIStore(s => s.setAppViewMode);
   const supportedPersonnelModes: AppViewMode[] = ['grid', 'compact_grid', 'table', 'table_detailed', 'kanban'];
   const viewMode = resolveViewMode(appViewMode, supportedPersonnelModes);
 
@@ -280,7 +277,6 @@ export const PersonnelPage: React.FC = () => {
   const [showPersonnelFilterPopover, setShowPersonnelFilterPopover] = useState(false);
   const [filterRole, setFilterRole] = useState<string>('all');
   const [filterPersonStatus, setFilterPersonStatus] = useState<string>('all');
-  const [isDepartmentModalOpen, setIsDepartmentModalOpen] = useState(false);
   const [transferringPerson, setTransferringPerson] = useState<Engineer | null>(null);
   const [historyPerson, setHistoryPerson] = useState<Engineer | null>(null);
   const [showAllDeptHistory, setShowAllDeptHistory] = useState(false);
@@ -2619,16 +2615,6 @@ export const PersonnelPage: React.FC = () => {
           setAssigningToPerson(person);
           setQuickTaskProject((person.assignedProjects && person.assignedProjects[0]?.code) || 'COMPANY');
           setIsQuickAssignModalOpen(true);
-        }}
-      />
-
-      {/* Modal Quản lý Phòng ban */}
-      <DepartmentManagementModal
-        isOpen={isDepartmentModalOpen}
-        onClose={() => setIsDepartmentModalOpen(false)}
-        engineers={engineers}
-        onSelectDepartmentFilter={(deptId) => {
-          setSelectedDepartmentFilter(deptId);
         }}
       />
 
