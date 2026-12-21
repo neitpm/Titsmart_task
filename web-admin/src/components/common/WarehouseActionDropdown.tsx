@@ -5,6 +5,7 @@ export interface WarehouseActionDropdownProps {
   onImportClick: () => void;
   onExportClick: () => void;
   onSlipListClick?: () => void;
+  onExportExcelClick?: () => void;
   buttonLabel?: string;
   className?: string;
   buttonClassName?: string;
@@ -15,6 +16,7 @@ export const WarehouseActionDropdown: React.FC<WarehouseActionDropdownProps> = (
   onImportClick,
   onExportClick,
   onSlipListClick,
+  onExportExcelClick,
   buttonLabel = 'Thao tác',
   className = '',
   buttonClassName = '',
@@ -142,6 +144,21 @@ export const WarehouseActionDropdown: React.FC<WarehouseActionDropdownProps> = (
             >
               <span className="material-symbols-outlined text-base text-[#002060]">receipt_long</span>
               <span>Danh sách phiếu</span>
+            </button>
+          )}
+
+          {onExportExcelClick && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsOpen(false);
+                onExportExcelClick();
+              }}
+              className="w-full px-3 py-2 text-left text-xs font-semibold text-emerald-700 hover:bg-emerald-50 flex items-center gap-2 cursor-pointer transition-colors border-t border-slate-100 mt-1 pt-2"
+            >
+              <span className="material-symbols-outlined text-base text-emerald-600">table_view</span>
+              <span>Xuất Excel</span>
             </button>
           )}
         </div>,

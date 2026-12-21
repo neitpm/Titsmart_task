@@ -85,26 +85,26 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
     return ['all', ...list];
   }, [documents]);
 
-  // Độ rộng cột
+  // Độ rộng cột tối ưu cho Laptop 15.6" (1366x768 / 1536x864)
   const defaultColWidths = useMemo(() => ({
-    col_stt: 50,
-    col_code: 130,
-    col_type: 160,
-    col_name: 240,
-    col_partner: 220,
-    col_project: 150,
-    col_invoice_no: 120,
-    col_pre_tax: 125,
-    col_vat: 110,
-    col_total: 135,
-    col_paid: 130,
-    col_remaining: 130,
-    col_send_date: 105,
-    col_due_date: 135,
-    col_actual_date: 110,
-    col_status: 120,
+    col_stt: 44,
+    col_code: 115,
+    col_type: 135,
+    col_name: 220,
+    col_partner: 190,
+    col_project: 140,
+    col_invoice_no: 110,
+    col_pre_tax: 120,
+    col_vat: 105,
+    col_total: 125,
+    col_paid: 125,
+    col_remaining: 125,
+    col_send_date: 98,
+    col_due_date: 120,
+    col_actual_date: 100,
+    col_status: 110,
     col_files: 60,
-    col_audit: 140,
+    col_audit: 120,
     col_actions: 90
   }), []);
 
@@ -569,7 +569,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
               ))}
             </div>
           ) : (
-          <table className="w-full text-xs text-left border-collapse min-w-[2100px]">
+          <table className="w-full text-xs text-left border-collapse min-w-[1680px]">
             <thead className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 uppercase text-[11px] whitespace-nowrap sticky top-0 z-20 shadow-2xs">
               <tr>
                 <th style={{ width: colWidths.col_stt }} className="p-2.5 text-center relative">
@@ -666,7 +666,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                   const paid = doc.paidAmount ?? doc.prepayAmount ?? 0;
                   const remain = Math.max(0, val - paid);
                   const dueInfo = calculateDocumentDueInfo(doc);
-                  const openMenuUpward = filteredDocs.length > 2 && idx >= filteredDocs.length - 2;
+                  const openMenuUpward = filteredDocs.length > 2 && idx >= filteredDocs.length - 3;
 
                   return (
                     <tr key={doc.id} className="hover:bg-blue-50/40 transition-colors">
@@ -728,23 +728,23 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                       </td>
 
                       {/* Trước VAT */}
-                      <td className="p-2.5 text-right font-sans tabular-nums text-slate-700">
+                      <td className="p-2.5 text-right font-sans tabular-nums whitespace-nowrap text-slate-700">
                         {formatCurrency(beforeTax)}
                       </td>
 
                       {/* Thuế & Tiền VAT */}
-                      <td className="p-2.5 text-right font-sans tabular-nums text-slate-600 text-[11px]">
+                      <td className="p-2.5 text-right font-sans tabular-nums whitespace-nowrap text-slate-600 text-[11px]">
                         <div>{formatCurrency(vatAmount)}</div>
                         <div className="text-[10px] text-slate-400">({vatRate}%)</div>
                       </td>
 
                       {/* Tổng tiền sau VAT */}
-                      <td className="p-2.5 text-right font-sans tabular-nums font-bold text-slate-900">
+                      <td className="p-2.5 text-right font-sans tabular-nums whitespace-nowrap font-bold text-slate-900">
                         {formatCurrency(val)}
                       </td>
 
                       {/* Đã thanh toán / Đã thu */}
-                      <td className="p-2.5 text-right font-sans tabular-nums font-semibold">
+                      <td className="p-2.5 text-right font-sans tabular-nums whitespace-nowrap font-semibold">
                         <div className="text-emerald-700 font-bold">
                           {formatCurrency(paid)}
                         </div>
@@ -762,7 +762,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                       </td>
 
                       {/* Còn phải trả / Còn phải thu */}
-                      <td className={`p-2.5 text-right font-sans tabular-nums font-bold ${remain > 0 ? 'text-amber-800' : 'text-slate-400'}`}>
+                      <td className={`p-2.5 text-right font-sans tabular-nums whitespace-nowrap font-bold ${remain > 0 ? 'text-amber-800' : 'text-slate-400'}`}>
                         {formatCurrency(remain)}
                       </td>
 

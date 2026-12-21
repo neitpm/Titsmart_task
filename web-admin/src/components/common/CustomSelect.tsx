@@ -29,7 +29,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const options: { value: string | number; label: React.ReactNode; className?: string }[] = [];
+  const options: { value: string | number; label: React.ReactNode; className?: string; disabled?: boolean }[] = [];
 
   const childrenArray = React.Children.toArray(children);
   childrenArray.forEach((child: any) => {
@@ -38,7 +38,8 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
       options.push({
         value: childElement.props.value !== undefined ? childElement.props.value : childElement.props.children,
         label: childElement.props.children,
-        className: childElement.props.className
+        className: childElement.props.className,
+        disabled: Boolean(childElement.props.disabled)
       });
     }
   });
@@ -217,13 +218,22 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
         filteredOptions.map((option, idx) => (
           <div
             key={String(option.value) + idx}
-            className={`px-3 py-2 cursor-pointer transition-colors ${fontSizeClass} ${option.className || ''} ${
-              String(value) === String(option.value)
-                ? 'bg-blue-50 text-primary font-semibold'
-                : 'hover:bg-slate-50'
-            } ${!option.className ? 'text-slate-700' : ''}`}
-            onMouseDown={(e) => { e.preventDefault(); handleSelect(option.value); }}
-            onClick={(e) => { e.preventDefault(); handleSelect(option.value); }}
+            aria-disabled={option.disabled || undefined}
+            className={`px-3 py-2 transition-colors ${fontSizeClass} ${option.className || ''} ${
+              option.disabled
+                ? 'opacity-50 cursor-not-allowed bg-slate-50/70 text-rose-500'
+                : String(value) === String(option.value)
+                ? 'bg-blue-50 text-primary font-semibold cursor-pointer'
+                : 'hover:bg-slate-50 cursor-pointer'
+            } ${!option.className && !option.disabled ? 'text-slate-700' : ''}`}
+            onMouseDown={(e) => {
+              e.preventDefault();
+              if (!option.disabled) handleSelect(option.value);
+            }}
+            onClick={(e) => {
+              e.preventDefault();
+              if (!option.disabled) handleSelect(option.value);
+            }}
           >
             {option.label}
           </div>
@@ -266,8 +276,9 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();
-                if (filteredOptions.length > 0) {
-                  handleSelect(filteredOptions[0].value);
+                const firstEnabled = filteredOptions.find((o) => !o.disabled);
+                if (firstEnabled) {
+                  handleSelect(firstEnabled.value);
                 } else if (allowCustomInput) {
                   handleSelect(searchTerm);
                 }

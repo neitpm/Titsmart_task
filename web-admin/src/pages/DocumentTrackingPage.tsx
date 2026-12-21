@@ -4,7 +4,7 @@ import { useParams, useSearchParams, useOutletContext } from 'react-router-dom';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { createPortal } from 'react-dom';
 import { useRealtimeStore } from '../services/realtimeStore';
-import { useAuthStore, hasPermission, canManageItem, isDirector, isSystemAdmin } from '../services/authStore';
+import { useAuthStore, hasPermission, isDirector, isSystemAdmin } from '../services/authStore';
 import { Toast } from '../components/common/Toast';
 import { ConfirmModal } from '../components/common/ConfirmModal';
 import { Modal } from '../components/common/Modal';
@@ -25,7 +25,6 @@ import { DocumentOverviewTab } from './documents/DocumentOverviewTab';
 import { DocumentFlowTable } from './documents/DocumentFlowTable';
 import { DocumentFormModal } from './documents/DocumentFormModal';
 import { DocumentDetailModal } from './documents/DocumentDetailModal';
-import { CustomSelect } from '@/components/common/CustomSelect';
 
 export const DocumentTrackingPage: React.FC = () => {
   const documentTracks = useRealtimeStore(s => s.documentTracks);
@@ -62,7 +61,88 @@ export const DocumentTrackingPage: React.FC = () => {
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    const renderDocumentHeaderActions = (options?: {
+    menuRightClass?: string;
+    wrapperPaddingClass?: string;
+  }) => {
+    const menuRightClass = options?.menuRightClass || 'right-0';
+    const wrapperPaddingClass = options?.wrapperPaddingClass || '';
+
+    return (
+      <>
+        <ImportExportDropdown
+          onImportClick={() => fileInputRef.current?.click()}
+          importLabel="Nhập Excel"
+          onExportExcel={handleExportCurrentExcel}
+          onExportCsv={handleExportCurrentExcel}
+          onExportPdf={() => printCurrentView()}
+          onExportWord={handleExportCurrentExcel}
+        />
+
+        {isAllowedToManage && (
+          <div className={`relative shrink-0 ${wrapperPaddingClass} no-drag-region electron-no-drag`} ref={addDocMenuRef}>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowAddDocMenu(v => !v);
+              }}
+              className="flex items-center justify-center gap-1 bg-primary text-white px-2.5 sm:px-3 h-8 rounded-lg text-xs font-bold hover:bg-primary-dark active:scale-95 transition-all shadow-xs whitespace-nowrap cursor-pointer shrink-0 no-drag-region electron-no-drag"
+            >
+              <span className="material-symbols-outlined text-[16px]">add</span>
+              <span>Thêm hồ sơ mới</span>
+              <span className="material-symbols-outlined text-[14px]">expand_more</span>
+            </button>
+            {showAddDocMenu && (
+              <div
+                onMouseDown={(e) => e.stopPropagation()}
+                className={`absolute ${menuRightClass} top-full mt-1.5 z-[99999] w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl animate-in fade-in zoom-in duration-100 no-drag-region electron-no-drag`}
+              >
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowAddDocMenu(false);
+                    handleOpenNew('input' as DocumentFlow);
+                  }}
+                  className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[18px] text-amber-600">file_download</span>
+                  <span>Hồ sơ đầu vào (Phải trả)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowAddDocMenu(false);
+                    handleOpenNew('output' as DocumentFlow);
+                  }}
+                  className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-emerald-700 hover:bg-emerald-50 cursor-pointer transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[18px] text-emerald-600">file_upload</span>
+                  <span>Hồ sơ đầu ra (Phải thu)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowAddDocMenu(false);
+                    handleOpenNew('unclassified' as DocumentFlow);
+                  }}
+                  className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer transition-colors border-t border-slate-100 mt-1 pt-1.5"
+                >
+                  <span className="material-symbols-outlined text-[18px] text-slate-500">help_outline</span>
+                  <span>Hồ sơ không xác định</span>
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </>
+    );
+  };
+
+  return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
   const [flowSummary, setFlowSummary] = useState<{ totalValue: number; totalPaid: number; totalRemain: number; overdueCount: number; warningCount: number } | null>(null);
@@ -356,6 +436,87 @@ export const DocumentTrackingPage: React.FC = () => {
     reader.readAsBinaryString(file);
   };
 
+  const renderDocumentHeaderActions = (options?: {
+    menuRightClass?: string;
+    wrapperPaddingClass?: string;
+  }) => {
+    const menuRightClass = options?.menuRightClass || 'right-0';
+    const wrapperPaddingClass = options?.wrapperPaddingClass || '';
+
+    return (
+      <>
+        <ImportExportDropdown
+          onImportClick={() => fileInputRef.current?.click()}
+          importLabel="Nhập Excel"
+          onExportExcel={handleExportCurrentExcel}
+          onExportCsv={handleExportCurrentExcel}
+          onExportPdf={() => printCurrentView()}
+          onExportWord={handleExportCurrentExcel}
+        />
+
+        {isAllowedToManage && (
+          <div className={`relative shrink-0 ${wrapperPaddingClass} no-drag-region electron-no-drag`} ref={addDocMenuRef}>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowAddDocMenu(v => !v);
+              }}
+              className="flex items-center justify-center gap-1 bg-primary text-white px-2.5 sm:px-3 h-8 rounded-lg text-xs font-bold hover:bg-primary-dark active:scale-95 transition-all shadow-xs whitespace-nowrap cursor-pointer shrink-0 no-drag-region electron-no-drag"
+            >
+              <span className="material-symbols-outlined text-[16px]">add</span>
+              <span>Thêm hồ sơ mới</span>
+              <span className="material-symbols-outlined text-[14px]">expand_more</span>
+            </button>
+            {showAddDocMenu && (
+              <div
+                onMouseDown={(e) => e.stopPropagation()}
+                className={`absolute ${menuRightClass} top-full mt-1.5 z-[99999] w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl animate-in fade-in zoom-in duration-100 no-drag-region electron-no-drag`}
+              >
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowAddDocMenu(false);
+                    handleOpenNew('input' as DocumentFlow);
+                  }}
+                  className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[18px] text-amber-600">file_download</span>
+                  <span>Hồ sơ đầu vào (Phải trả)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowAddDocMenu(false);
+                    handleOpenNew('output' as DocumentFlow);
+                  }}
+                  className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-emerald-700 hover:bg-emerald-50 cursor-pointer transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[18px] text-emerald-600">file_upload</span>
+                  <span>Hồ sơ đầu ra (Phải thu)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowAddDocMenu(false);
+                    handleOpenNew('unclassified' as DocumentFlow);
+                  }}
+                  className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer transition-colors border-t border-slate-100 mt-1 pt-1.5"
+                >
+                  <span className="material-symbols-outlined text-[18px] text-slate-500">help_outline</span>
+                  <span>Hồ sơ không xác định</span>
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </>
+    );
+  };
+
   return (
     <div className="flex flex-col flex-1 h-full bg-slate-50 relative overflow-hidden text-slate-800">
       {/* 1. HEADER SECTION (Cấp Công ty hoặc Cấp Dự án) */}
@@ -414,78 +575,8 @@ export const DocumentTrackingPage: React.FC = () => {
 
             <div id="doc-header-toolbar" className="hidden md:flex items-center gap-2" />
 
-            {activeMainTab !== 'overview' && (
-              <>
-                <ImportExportDropdown
-                  onImportClick={() => fileInputRef.current?.click()}
-                  importLabel="Nhập Excel"
-                  onExportExcel={handleExportCurrentExcel}
-                  onExportCsv={handleExportCurrentExcel}
-                  onExportPdf={() => printCurrentView()}
-                  onExportWord={handleExportCurrentExcel}
-                />
-
-                {isAllowedToManage && (
-                  <div className="relative shrink-0 pr-12 no-drag-region electron-no-drag" ref={addDocMenuRef}>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setShowAddDocMenu(v => !v);
-                      }}
-                      className="flex items-center justify-center gap-1 bg-primary text-white px-2.5 sm:px-3 h-8 rounded-lg text-xs font-bold hover:bg-primary-dark active:scale-95 transition-all shadow-xs whitespace-nowrap cursor-pointer shrink-0 no-drag-region electron-no-drag"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">add</span>
-                      <span>Thêm hồ sơ mới</span>
-                      <span className="material-symbols-outlined text-[14px]">expand_more</span>
-                    </button>
-                    {showAddDocMenu && (
-                      <div
-                        onMouseDown={(e) => e.stopPropagation()}
-                        className="absolute right-12 top-full mt-1.5 z-[99999] w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl animate-in fade-in zoom-in duration-100 no-drag-region electron-no-drag"
-                      >
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setShowAddDocMenu(false);
-                            handleOpenNew('input' as DocumentFlow);
-                          }}
-                          className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors"
-                        >
-                          <span className="material-symbols-outlined text-[18px] text-amber-600">file_download</span>
-                          <span>Hồ sơ đầu vào (Phải trả)</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setShowAddDocMenu(false);
-                            handleOpenNew('output' as DocumentFlow);
-                          }}
-                          className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-emerald-700 hover:bg-emerald-50 cursor-pointer transition-colors"
-                        >
-                          <span className="material-symbols-outlined text-[18px] text-emerald-600">file_upload</span>
-                          <span>Hồ sơ đầu ra (Phải thu)</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setShowAddDocMenu(false);
-                            handleOpenNew('unclassified' as DocumentFlow);
-                          }}
-                          className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer transition-colors border-t border-slate-100 mt-1 pt-1.5"
-                        >
-                          <span className="material-symbols-outlined text-[18px] text-slate-500">help_outline</span>
-                          <span>Hồ sơ không xác định</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </>
-            )}
+            {activeMainTab !== 'overview' &&
+              renderDocumentHeaderActions({ menuRightClass: 'right-12', wrapperPaddingClass: 'pr-12' })}
           </div>
         </section>
       ) : (
@@ -494,74 +585,7 @@ export const DocumentTrackingPage: React.FC = () => {
           <div className="flex items-center gap-2">
             <div id="doc-header-toolbar" className="hidden md:flex items-center gap-2" />
 
-            <ImportExportDropdown
-              onImportClick={() => fileInputRef.current?.click()}
-              importLabel="Nhập Excel"
-              onExportExcel={handleExportCurrentExcel}
-              onExportCsv={handleExportCurrentExcel}
-              onExportPdf={() => printCurrentView()}
-              onExportWord={handleExportCurrentExcel}
-            />
-
-            {isAllowedToManage && (
-              <div className="relative shrink-0 no-drag-region electron-no-drag" ref={addDocMenuRef}>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setShowAddDocMenu(v => !v);
-                  }}
-                  className="flex items-center justify-center gap-1 bg-primary text-white px-2.5 sm:px-3 h-8 rounded-lg text-xs font-bold hover:bg-primary-dark active:scale-95 transition-all shadow-xs whitespace-nowrap cursor-pointer shrink-0 no-drag-region electron-no-drag"
-                >
-                  <span className="material-symbols-outlined text-[16px]">add</span>
-                  <span>Thêm hồ sơ mới</span>
-                  <span className="material-symbols-outlined text-[14px]">expand_more</span>
-                </button>
-                {showAddDocMenu && (
-                  <div
-                    onMouseDown={(e) => e.stopPropagation()}
-                    className="absolute right-0 top-full mt-1.5 z-[99999] w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl animate-in fade-in zoom-in duration-100 no-drag-region electron-no-drag"
-                  >
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setShowAddDocMenu(false);
-                        handleOpenNew('input' as DocumentFlow);
-                      }}
-                      className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors"
-                    >
-                      <span className="material-symbols-outlined text-[18px] text-amber-600">file_download</span>
-                      <span>Hồ sơ đầu vào (Phải trả)</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setShowAddDocMenu(false);
-                        handleOpenNew('output' as DocumentFlow);
-                      }}
-                      className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-emerald-700 hover:bg-emerald-50 cursor-pointer transition-colors"
-                    >
-                      <span className="material-symbols-outlined text-[18px] text-emerald-600">file_upload</span>
-                      <span>Hồ sơ đầu ra (Phải thu)</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setShowAddDocMenu(false);
-                        handleOpenNew('unclassified' as DocumentFlow);
-                      }}
-                      className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer transition-colors border-t border-slate-100 mt-1 pt-1.5"
-                    >
-                      <span className="material-symbols-outlined text-[18px] text-slate-500">help_outline</span>
-                      <span>Hồ sơ không xác định</span>
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
+            {activeMainTab !== 'overview' && renderDocumentHeaderActions()}
           </div>,
           portalNode
         ) : null
@@ -705,7 +729,88 @@ export const DocumentTrackingPage: React.FC = () => {
           const { doc, targetFlow } = classificationDialog;
           const hasFinancialActivity = Number(doc.paidAmount ?? doc.prepayAmount ?? 0) > 0;
           const targetLabel = targetFlow === 'input' ? 'Hồ sơ đầu vào (phải trả)' : 'Hồ sơ đầu ra (phải thu)';
-          return (
+          const renderDocumentHeaderActions = (options?: {
+    menuRightClass?: string;
+    wrapperPaddingClass?: string;
+  }) => {
+    const menuRightClass = options?.menuRightClass || 'right-0';
+    const wrapperPaddingClass = options?.wrapperPaddingClass || '';
+
+    return (
+      <>
+        <ImportExportDropdown
+          onImportClick={() => fileInputRef.current?.click()}
+          importLabel="Nhập Excel"
+          onExportExcel={handleExportCurrentExcel}
+          onExportCsv={handleExportCurrentExcel}
+          onExportPdf={() => printCurrentView()}
+          onExportWord={handleExportCurrentExcel}
+        />
+
+        {isAllowedToManage && (
+          <div className={`relative shrink-0 ${wrapperPaddingClass} no-drag-region electron-no-drag`} ref={addDocMenuRef}>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowAddDocMenu(v => !v);
+              }}
+              className="flex items-center justify-center gap-1 bg-primary text-white px-2.5 sm:px-3 h-8 rounded-lg text-xs font-bold hover:bg-primary-dark active:scale-95 transition-all shadow-xs whitespace-nowrap cursor-pointer shrink-0 no-drag-region electron-no-drag"
+            >
+              <span className="material-symbols-outlined text-[16px]">add</span>
+              <span>Thêm hồ sơ mới</span>
+              <span className="material-symbols-outlined text-[14px]">expand_more</span>
+            </button>
+            {showAddDocMenu && (
+              <div
+                onMouseDown={(e) => e.stopPropagation()}
+                className={`absolute ${menuRightClass} top-full mt-1.5 z-[99999] w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl animate-in fade-in zoom-in duration-100 no-drag-region electron-no-drag`}
+              >
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowAddDocMenu(false);
+                    handleOpenNew('input' as DocumentFlow);
+                  }}
+                  className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[18px] text-amber-600">file_download</span>
+                  <span>Hồ sơ đầu vào (Phải trả)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowAddDocMenu(false);
+                    handleOpenNew('output' as DocumentFlow);
+                  }}
+                  className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-emerald-700 hover:bg-emerald-50 cursor-pointer transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[18px] text-emerald-600">file_upload</span>
+                  <span>Hồ sơ đầu ra (Phải thu)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowAddDocMenu(false);
+                    handleOpenNew('unclassified' as DocumentFlow);
+                  }}
+                  className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer transition-colors border-t border-slate-100 mt-1 pt-1.5"
+                >
+                  <span className="material-symbols-outlined text-[18px] text-slate-500">help_outline</span>
+                  <span>Hồ sơ không xác định</span>
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </>
+    );
+  };
+
+  return (
             <div className="space-y-4">
               <div className="text-sm text-slate-700 leading-6">
                 Xác nhận chuyển <strong>{doc.contractNo || doc.contractName || 'hồ sơ này'}</strong> sang <strong className="text-primary">{targetLabel}</strong>.

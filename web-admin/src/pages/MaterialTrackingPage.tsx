@@ -1353,6 +1353,63 @@ export const MaterialTrackingPage: React.FC = () => {
       filename = `Nhat_Ky_Xuat_Kho_${new Date().toISOString().split('T')[0]}.xlsx`;
       title = 'NHẬT KÝ XUẤT KHO VẬT TƯ';
       sheetName = 'XuatKho';
+    } else if (activeTab === 'TRANSACTIONS') {
+      const txList = [...(inventoryTransactions || [])]
+        .filter((tx: any) => {
+          if (projectCodeFilter) {
+            const mat = (materials || []).find((m: any) => m.id === tx.materialId || m.code === tx.materialCode);
+            if (!matchesProjectCode(projectCodeFilter, mat, tx)) return false;
+          }
+          if (searchQuery.trim()) {
+            const q = searchQuery.toLowerCase();
+            const hit =
+              String(tx.materialName || '').toLowerCase().includes(q) ||
+              String(tx.materialCode || '').toLowerCase().includes(q) ||
+              String(tx.notes || '').toLowerCase().includes(q) ||
+              String(tx.receiverName || '').toLowerCase().includes(q);
+            if (!hit) return false;
+          }
+          if (filterDateFrom || filterDateTo) {
+            const txDate = String(tx.date || tx.createdAt || '').slice(0, 10);
+            if (filterDateFrom && txDate < filterDateFrom) return false;
+            if (filterDateTo && txDate > filterDateTo) return false;
+          }
+          return true;
+        })
+        .sort((a: any, b: any) => String(b.date || b.createdAt || '').localeCompare(String(a.date || a.createdAt || '')));
+
+      data = txList.map((tx: any, idx: number) => ({
+        'STT': idx + 1,
+        'Ngày GD': tx.date || '',
+        'Loại': tx.type === 'IMPORT' ? 'Nhập kho' : tx.type === 'TRANSFER' ? 'Điều chuyển' : 'Xuất kho',
+        'Mã Vật Tư': tx.materialCode || '',
+        'Tên Vật Tư': tx.materialName || '',
+        'ĐVT': tx.unit || '',
+        'Số Lượng': tx.quantity || 0,
+        'Nguồn / Dự Án': tx.sourceOrProject || '',
+        'Người Nhận': tx.receiverName || '',
+        'Người Lập': tx.updatedBy || tx.createdByName || '',
+        'Ghi Chú': tx.notes || '',
+      }));
+      filename = `Nhat_Ky_Nhap_Xuat_Kho_${new Date().toISOString().split('T')[0]}.xlsx`;
+      title = 'NHẬT KÝ NHẬP / XUẤT KHO VẬT TƯ';
+      sheetName = 'NhapXuatKho';
+    } else if (activeTab === 'ASSETS') {
+      data = filteredTransactions.map((tx: any, idx: number) => ({
+        'STT': idx + 1,
+        'Ngày Cấp Phát': tx.date || '',
+        'Mã Tài Sản / Vật Tư': tx.materialCode || '',
+        'Tên Tài Sản / Thiết Bị': tx.materialName || '',
+        'ĐVT': tx.unit || '',
+        'Số Lượng': tx.quantity || 0,
+        'Người Giữ / Nhận': tx.receiverName || '',
+        'Dự Án / Vị Trí': tx.sourceOrProject || '',
+        'Trạng Thái': tx.custodyStatus === 'RETURNED' ? 'Đã hoàn trả' : tx.custodyStatus === 'PENDING_RETURN' ? 'Chờ xác nhận trả' : 'Đang sử dụng',
+        'Ghi Chú': tx.notes || '',
+      }));
+      filename = `Danh_Sach_Cap_Phat_Tai_San_${new Date().toISOString().split('T')[0]}.xlsx`;
+      title = 'DANH SÁCH CẤP PHÁT TÀI SẢN / THIẾT BỊ';
+      sheetName = 'CapPhatTaiSan';
     }
 
     if (data.length === 0) {
@@ -2154,12 +2211,16 @@ export const MaterialTrackingPage: React.FC = () => {
                     if (v === 'list') {
                       setIsAssetReqListOpen(true);
                     }
+                    if (v === 'export_excel') {
+                      void handleExportExcel();
+                    }
                   }}
                   placeholder="Thao tác"
                   className="!bg-[#002060] !text-white !border-[#002060] font-semibold text-xs py-1.5 px-3 !rounded-lg"
                 >
                   <option value="create" className="font-bold text-[#002060]">Yêu cầu cấp phát tài sản</option>
                   <option value="list" className="font-bold text-slate-800">Danh sách phiếu yêu cầu ({assetRequests.length})</option>
+                  <option value="export_excel" className="font-bold text-emerald-700">Xuất Excel</option>
                 </CustomSelect>
               </div>
             )}
@@ -2173,6 +2234,7 @@ export const MaterialTrackingPage: React.FC = () => {
                   }}
                   onExportClick={() => setIsExportSlipOpen(true)}
                   onSlipListClick={() => setIsExportSlipListOpen(true)}
+                onExportExcelClick={handleExportExcel}
                 />
               </div>
             )}
@@ -2257,6 +2319,7 @@ export const MaterialTrackingPage: React.FC = () => {
                   onImportClick={() => handleOpenTransaction('IMPORT')}
                   onExportClick={() => handleOpenTransaction('EXPORT')}
                   onSlipListClick={() => setIsExportSlipListOpen(true)}
+                onExportExcelClick={handleExportExcel}
                   buttonLabel=""
                   buttonClassName="!h-8 !px-2"
                 />
@@ -2357,6 +2420,7 @@ export const MaterialTrackingPage: React.FC = () => {
                 onImportClick={() => handleOpenTransaction('IMPORT')}
                 onExportClick={() => handleOpenTransaction('EXPORT')}
                 onSlipListClick={() => setIsExportSlipListOpen(true)}
+                onExportExcelClick={handleExportExcel}
               />
             )}
           </div>
@@ -2388,6 +2452,7 @@ export const MaterialTrackingPage: React.FC = () => {
                   onImportClick={() => handleOpenTransaction('IMPORT')}
                   onExportClick={() => handleOpenTransaction('EXPORT')}
                   onSlipListClick={() => setIsExportSlipListOpen(true)}
+                onExportExcelClick={handleExportExcel}
                   buttonLabel=""
                   buttonClassName="!h-8 !px-2"
                 />
