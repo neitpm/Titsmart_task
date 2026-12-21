@@ -1470,8 +1470,22 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
         ? `Đã đặt hàng NCC - Ghi chú: ${confirmData.supplierNote}` 
         : 'Đã hoàn tất đặt hàng với nhà cung cấp';
 
-      // Tạo map khối lượng thực mua và ngày có hàng theo từng item
-      const itemConfirmMap = new Map<string, { selected?: boolean; actualVolume: number; expectedDate?: string; supplierNote?: string; docType?: string; attachmentUrl?: string; attachmentName?: string }>();
+      // Tạo map khối lượng thực mua, đơn giá, VAT và ngày có hàng theo từng item
+      const itemConfirmMap = new Map<string, {
+        selected?: boolean;
+        actualVolume: number;
+        unitPrice?: number;
+        preVatAmount?: number;
+        vatRate?: number;
+        vatAmount?: number;
+        totalAmount?: number;
+        paidAmount?: number;
+        expectedDate?: string;
+        supplierNote?: string;
+        docType?: string;
+        attachmentUrl?: string;
+        attachmentName?: string;
+      }>();
       if (confirmData?.items && confirmData.items.length > 0) {
         confirmData.items.forEach(ci => {
           itemConfirmMap.set(ci.id, ci);
@@ -1483,12 +1497,22 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
         if ((confirmData?.items && confirmData.items.length > 0 && !ci) || (ci && ci.selected === false)) {
           return { ...it, currentStatus: (it as any).currentStatus || 'Chưa đặt hàng' };
         }
+        const orderedQty = Number(ci?.actualVolume ?? it.quantity ?? 0);
+        const supName = ci?.supplierNote || (it as any).supplierName || (it as any).supplierNote || '';
         return {
           ...it,
           currentStatus: 'Đang giao hàng',
-          actualVolume: ci?.actualVolume ?? it.quantity,
+          actualVolume: orderedQty,
+          orderedQuantity: orderedQty,
+          remainingQuantity: orderedQty,
+          supplierName: supName,
+          unitPrice: Number(ci?.unitPrice ?? (it as any).unitPrice ?? 0),
+          vatPercent: Number(ci?.vatRate ?? (it as any).vatPercent ?? 0),
+          totalAmount: Number(ci?.totalAmount ?? (it as any).totalAmount ?? 0),
+          paidAmount: Number(ci?.paidAmount ?? (it as any).paidAmount ?? 0),
           expectedDate: ci?.expectedDate || (it as any).expectedDate,
-          supplierNote: ci?.supplierNote || (it as any).supplierNote,
+          supplierNote: supName,
+          note: supName,
           docType: ci?.docType || (it as any).docType,
           attachmentUrl: ci?.attachmentUrl || (it as any).attachmentUrl,
           attachmentName: ci?.attachmentName || (it as any).attachmentName,

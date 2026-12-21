@@ -530,10 +530,14 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
 
   const pendingItems = useMemo(() => items.filter((i) => i.isPending), [items]);
   const doneItems = useMemo(() => items.filter((i) => !i.isPending), [items]);
+  const actionablePendingCount = useMemo(
+    () => pendingItems.filter((i) => i.queueGroup !== 'tracking').length,
+    [pendingItems]
+  );
 
   useEffect(() => {
-    onCountChange?.(pendingItems.length);
-  }, [pendingItems.length, onCountChange]);
+    onCountChange?.(actionablePendingCount);
+  }, [actionablePendingCount, onCountChange]);
 
   const baseItems = useMemo(
     () => (activeTab === 'pending' ? pendingItems : doneItems),
@@ -558,9 +562,13 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
   const queueCounts = useMemo(() => {
     const counts = { check: 0, approve: 0, order: 0, receive: 0, reconcile: 0 };
     pendingItems.forEach((it) => {
-      if (it.queueGroup && it.queueGroup in counts) {
-        counts[it.queueGroup as keyof typeof counts] += 1;
-      } else if (it.statusLabel === 'Chờ kiểm tra' || it.statusLabel === 'Chờ kiểm tra kỹ thuật') {
+      if (it.queueGroup) {
+        if (it.queueGroup in counts) {
+          counts[it.queueGroup as keyof typeof counts] += 1;
+        }
+        return;
+      }
+      if (it.statusLabel === 'Chờ kiểm tra' || it.statusLabel === 'Chờ kiểm tra kỹ thuật') {
         counts.check += 1;
       } else if (it.statusLabel.includes('Chờ duyệt') || it.statusLabel.includes('Chờ phê duyệt')) {
         counts.approve += 1;
@@ -573,7 +581,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
     let filtered = category === 'ALL' ? baseItems : baseItems.filter((i) => i.category === category);
     if (activeTab === 'pending' && queueFilter !== 'ALL') {
       filtered = filtered.filter((i) => {
-        if (i.queueGroup === queueFilter) return true;
+        if (i.queueGroup) return i.queueGroup === queueFilter;
         if (queueFilter === 'check') return i.statusLabel === 'Chờ kiểm tra' || i.statusLabel === 'Chờ kiểm tra kỹ thuật';
         if (queueFilter === 'approve') return i.statusLabel.includes('Chờ duyệt') || i.statusLabel.includes('Chờ phê duyệt');
         return false;

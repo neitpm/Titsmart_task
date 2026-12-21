@@ -88,6 +88,33 @@ export const getCurrentCompanyId = (): string => {
   }
 };
 
+const missingColsByTable = new Map<string, Set<string>>();
+
+const stripKnownMissingCols = (table: string, payload: Record<string, any>) => {
+  const known = missingColsByTable.get(table);
+  if (known) {
+    known.forEach((col) => {
+      delete payload[col];
+    });
+  }
+  if (!getCurrentCompanyId()) {
+    delete payload.company_id;
+  }
+};
+
+const recordMissingCol = (table: string, error: any): string | null => {
+  const match = (error?.message || '').match(/Could not find the '([^']+)' column/i);
+  if (!match?.[1]) return null;
+  const col = match[1];
+  let set = missingColsByTable.get(table);
+  if (!set) {
+    set = new Set<string>();
+    missingColsByTable.set(table, set);
+  }
+  set.add(col);
+  return col;
+};
+
 /**
  * Đảm bảo Supabase Auth Session luôn hợp lệ.
  * Nếu phiên làm việc Supabase Auth bị hết hạn hoặc không còn hiệu lực,
@@ -868,6 +895,7 @@ export const api = {
           delete payload[key];
         }
       }
+      stripKnownMissingCols('tasks', payload);
 
       let lastError: any = null;
       for (let attempt = 0; attempt < 7; attempt++) {
@@ -921,9 +949,9 @@ export const api = {
             }
           }
 
-          const missingColMatch = (error.message || '').match(/Could not find the '([^']+)' column/i);
-          if (missingColMatch) {
-            delete payload[missingColMatch[1]];
+          const missingCol = recordMissingCol('tasks', error);
+          if (missingCol) {
+            delete payload[missingCol];
             continue;
           }
           if (error.code === 'PGRST204' || String(error.code).includes('400') || String(error.message).includes('column')) {
@@ -1117,6 +1145,7 @@ export const api = {
           delete payload[key];
         }
       }
+      stripKnownMissingCols('tasks', payload);
 
       let lastError: any = null;
       for (let attempt = 0; attempt < 7; attempt++) {
@@ -1171,9 +1200,9 @@ export const api = {
               // Fallback
             }
           }
-          const missingColMatch = (error.message || '').match(/Could not find the '([^']+)' column/i);
-          if (missingColMatch) {
-            delete payload[missingColMatch[1]];
+          const missingCol = recordMissingCol('tasks', error);
+          if (missingCol) {
+            delete payload[missingCol];
             continue;
           }
           if (error.code === 'PGRST204' || String(error.code).includes('400') || String(error.message).includes('column')) {
@@ -2188,24 +2217,36 @@ export const api = {
     },
     createPurchasing: async (data: any) => {
       const payload = toSnakeCase(data);
-      if (!payload.company_id) {
-        payload.company_id = (window as any).__titsmart_current_user?.companyId || '00000000-0000-0000-0000-000000000001';
+      const cid = getCurrentCompanyId();
+      if (cid) {
+        if (!payload.company_id) payload.company_id = cid;
+      } else {
+        delete payload.company_id;
       }
-      const { data: result, error } = await supabase.from('purchasing_plans').insert(payload).select().single();
-      if (error) {
-        if (error.code === 'PGRST204' || String(error.code).includes('400') || String(error.message).includes('column')) {
+      stripKnownMissingCols('purchasing_plans', payload);
+      for (let attempt = 0; attempt < 10; attempt++) {
+        const { data: result, error } = await supabase.from('purchasing_plans').insert(payload).select().single();
+        if (!error && result) {
+          return toCamelCase({ ...result, parent_id: data.parentId, material_plan_id: data.materialPlanId });
+        }
+        const missingCol = recordMissingCol('purchasing_plans', error);
+        if (missingCol && payload[missingCol] !== undefined) {
+          delete payload[missingCol];
+          continue;
+        }
+        if (error && (error.code === 'PGRST204' || String(error.code).includes('400') || String(error.message).includes('column'))) {
           delete payload.parent_id;
           delete payload.material_plan_id;
           delete payload.updated_at;
           delete payload.updated_by;
           delete payload.company_id;
-          const { data: retryResult, error: retryError } = await supabase.from('purchasing_plans').insert(payload).select().single();
-          if (retryError) throw retryError;
-          return toCamelCase({ ...retryResult, parent_id: data.parentId, material_plan_id: data.materialPlanId });
+          continue;
         }
         throw error;
       }
-      return toCamelCase(result);
+      const { data: finalRes, error: finalErr } = await supabase.from('purchasing_plans').insert(payload).select().single();
+      if (finalErr) throw finalErr;
+      return toCamelCase({ ...finalRes, parent_id: data.parentId, material_plan_id: data.materialPlanId });
     },
     createPurchasingBatch: async (dataArray: any[]) => {
       const payloads = dataArray.map(toSnakeCase);
@@ -2230,29 +2271,37 @@ export const api = {
     },
     updatePurchasing: async (id: string, data: any) => {
       const payload = toSnakeCase(data);
-      if (!payload.company_id) {
-        payload.company_id = (window as any).__titsmart_current_user?.companyId || '00000000-0000-0000-0000-000000000001';
+      const cid = getCurrentCompanyId();
+      if (cid) {
+        if (!payload.company_id) payload.company_id = cid;
+      } else {
+        delete payload.company_id;
       }
       if (Object.keys(payload).length === 0) return { id };
-      const { data: result, error } = await supabase.from('purchasing_plans').update(payload).eq('id', id).select().single();
-      if (error) {
-        if (error.code === 'PGRST116') throw new Error('Dữ liệu không tồn tại trên máy chủ (có thể đã bị xóa bởi người khác). Vui lòng F5 tải lại trang.');
-        if (error.code === 'PGRST204' || String(error.code).includes('400') || String(error.message).includes('column')) {
+      stripKnownMissingCols('purchasing_plans', payload);
+      for (let attempt = 0; attempt < 10; attempt++) {
+        if (Object.keys(payload).length === 0) return { id };
+        const { data: result, error } = await supabase.from('purchasing_plans').update(payload).eq('id', id).select().single();
+        if (!error && result) {
+          return toCamelCase({ ...result, parent_id: data.parentId, material_plan_id: data.materialPlanId });
+        }
+        if (error?.code === 'PGRST116') throw new Error('Dữ liệu không tồn tại trên máy chủ (có thể đã bị xóa bởi người khác). Vui lòng F5 tải lại trang.');
+        const missingCol = recordMissingCol('purchasing_plans', error);
+        if (missingCol && payload[missingCol] !== undefined) {
+          delete payload[missingCol];
+          continue;
+        }
+        if (error && (error.code === 'PGRST204' || String(error.code).includes('400') || String(error.message).includes('column'))) {
           delete payload.parent_id;
           delete payload.material_plan_id;
           delete payload.updated_at;
           delete payload.updated_by;
           delete payload.company_id;
-          const { data: retryResult, error: retryError } = await supabase.from('purchasing_plans').update(payload).eq('id', id).select().single();
-          if (retryError) {
-            if (retryError.code === 'PGRST116') throw new Error('Dữ liệu không tồn tại trên máy chủ (có thể đã bị xóa bởi người khác). Vui lòng F5 tải lại trang.');
-            throw retryError;
-          }
-          return toCamelCase({ ...retryResult, parent_id: data.parentId, material_plan_id: data.materialPlanId });
+          continue;
         }
         throw error;
       }
-      return toCamelCase(result);
+      return { id };
     },
     deletePurchasing: async (id: string) => {
       const { error } = await supabase.from('purchasing_plans').delete().eq('id', id);
@@ -2656,13 +2705,14 @@ export const api = {
 
       const tryInsert = async (initialPayload: any) => {
         let currentPayload = { ...initialPayload };
+        stripKnownMissingCols('document_tracks', currentPayload);
         for (let attempt = 0; attempt < 12; attempt++) {
           const { data: res, error } = await supabase.from('document_tracks').insert(currentPayload).select().single();
           if (!error) return { data: res, error: null };
           
-          const missingMatch = (error.message || '').match(/Could not find the '([^']+)' column/i);
-          if (missingMatch && missingMatch[1] && currentPayload[missingMatch[1]] !== undefined) {
-            delete currentPayload[missingMatch[1]];
+          const missingCol = recordMissingCol('document_tracks', error);
+          if (missingCol && currentPayload[missingCol] !== undefined) {
+            delete currentPayload[missingCol];
             continue;
           }
           if (error.code === '23503' || String(error.message).includes('foreign key constraint')) {

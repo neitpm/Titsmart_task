@@ -120,14 +120,23 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
     );
   }, [requests, statusFilter, requesterFilter, searchQuery]);
 
+  const isSelfCreatorReq = (req: PurchaseRequest) => {
+    if (!currentUser || !req) return false;
+    if (req.creatorId && currentUser.id && String(req.creatorId) === String(currentUser.id)) return true;
+    if (req.creatorName && currentUser.name && req.creatorName.trim().toLowerCase() === currentUser.name.trim().toLowerCase()) return true;
+    return false;
+  };
+
   const canCheck = (req: PurchaseRequest) => {
     if (req.status !== 'PENDING_CHECK') return false;
+    if (isSelfCreatorReq(req)) return false;
     if (isHighestLevelPerson(currentUser)) return true;
     return req.checkerId === currentUser?.id;
   };
 
   const canApprove = (req: PurchaseRequest) => {
     if (req.status !== 'CHECKED_WAITING_APPROVAL') return false;
+    if (isSelfCreatorReq(req)) return false;
     if (isHighestLevelPerson(currentUser)) return true;
     return req.reviewerId === currentUser?.id;
   };
@@ -135,6 +144,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
   const FINAL_ITEM_STATUSES = ['Đang đặt hàng', 'Đang giao', 'Đang giao hàng', 'Đã có hàng', 'Đã nhận đủ', 'Từ chối'];
 
   const canUserApproveItems = (req: PurchaseRequest) => {
+    if (isSelfCreatorReq(req)) return false;
     if (!['PENDING_CHECK', 'CHECKED_WAITING_APPROVAL', 'RE_APPROVAL_REQUIRED'].includes(req.status)) {
       return false;
     }
@@ -306,9 +316,11 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
             orderedQuantity: Number(ci.actualVolume || 0),
             remainingQuantity: Number(ci.actualVolume || 0),
             supplierName: ci.supplierNote || '',
+            note: ci.supplierNote || '',
             unitPrice: Number(ci.unitPrice || 0),
             preVatAmount: Number(ci.preVatAmount || 0),
             vatRate: Number(ci.vatRate || 0),
+            vatPercent: Number(ci.vatRate || 0),
             vatAmount: Number(ci.vatAmount || 0),
             totalAmount: Number(ci.totalAmount || 0),
             paidAmount: Number(ci.paidAmount || 0),
@@ -548,8 +560,9 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
   };
 
   return (
+    <>
     <Modal
-      isOpen={isOpen}
+      isOpen={isOpen && !(initialDetailReq && detailReq)}
       onClose={onClose}
       title="Danh sách Yêu cầu Mua hàng"
       size="2xl"
@@ -718,6 +731,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
           </table>
         </div>
       </div>
+    </Modal>
 
       {/* Modal xác nhận đặt hàng & cập nhật khối lượng thực mua vào tiến độ hàng hóa */}
       {orderConfirmingReq && (
@@ -786,6 +800,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
         <Modal
           isOpen={!!detailReq}
           noPadding
+          zIndexClass="z-[10020]"
           onClose={() => {
             setDetailReq(null);
             if (initialDetailReq) onClose();
@@ -1082,7 +1097,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                         </td>
                         <td className="py-2 px-2.5 text-center" onClick={(e) => e.stopPropagation()}>
                           <div className="flex items-center justify-center gap-1">
-                            {(canCheck(detailReq) || ((isHighestLevelPerson(currentUser) || detailReq.checkerId === currentUser?.id) && st === 'Chưa đặt hàng')) && st === 'Chưa đặt hàng' && detailReq.status === 'PENDING_CHECK' && (
+                            {!isSelfCreatorReq(detailReq) && (canCheck(detailReq) || ((isHighestLevelPerson(currentUser) || detailReq.checkerId === currentUser?.id) && st === 'Chưa đặt hàng')) && st === 'Chưa đặt hàng' && detailReq.status === 'PENDING_CHECK' && (
                               <button
                                 type="button"
                                 onClick={async () => {
@@ -1142,7 +1157,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                 Duyệt
                               </button>
                             )}
-                            {(canUserApproveItems(detailReq) || canCheck(detailReq) || detailReq.checkerId === currentUser?.id) && !FINAL_ITEM_STATUSES.includes(st) && (
+                            {!isSelfCreatorReq(detailReq) && (canUserApproveItems(detailReq) || canCheck(detailReq) || detailReq.checkerId === currentUser?.id) && !FINAL_ITEM_STATUSES.includes(st) && (
                               <button
                                 type="button"
                                 disabled={isActionLoading}
@@ -1156,7 +1171,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                 Từ chối
                               </button>
                             )}
-                            {st === 'Đang đặt hàng' && (
+                            {st === 'Đang đặt hàng' && ['APPROVED', 'ORDERED', 'PARTIAL_RECEIVED'].includes(detailReq.status) && (
                               <button
                                 type="button"
                                 onClick={() => {
@@ -1394,6 +1409,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
           {previewDoc && (
         <Modal
           isOpen={!!previewDoc}
+          zIndexClass="z-[10040]"
           onClose={() => setPreviewDoc(null)}
           title={previewDoc.title}
           size="2xl"
@@ -1467,6 +1483,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
       {rejectItemTarget && detailReq && (
         <Modal
           isOpen={true}
+          zIndexClass="z-[10040]"
           onClose={() => setRejectItemTarget(null)}
           title="Lý do từ chối"
           size="sm"
@@ -1534,6 +1551,6 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
           </div>
         </div>
       )}
-    </Modal>
+    </>
   );
 };

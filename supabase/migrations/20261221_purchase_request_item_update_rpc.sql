@@ -28,8 +28,8 @@ BEGIN
     RAISE EXCEPTION 'Phiếu đã được cập nhật bởi người khác (version % != %). Vui lòng làm mới.', v_req.version, p_expected_version;
   END IF;
 
-  -- Chặn người tạo tự kiểm tra hoặc tự phê duyệt
-  IF p_action IN ('CHECK', 'APPROVE') AND v_req.creator_id = v_actor.actor_id THEN
+  -- Chặn người tạo tự kiểm tra hoặc tự phê duyệt (kể cả thao tác từng dòng UPDATE_ITEMS)
+  IF p_action IN ('CHECK', 'APPROVE', 'UPDATE_ITEMS') AND v_req.creator_id = v_actor.actor_id THEN
     RAISE EXCEPTION 'Người lập phiếu không được tự kiểm tra hoặc tự phê duyệt phiếu của chính mình.';
   END IF;
 

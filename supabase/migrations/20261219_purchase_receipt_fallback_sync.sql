@@ -43,6 +43,7 @@ DECLARE
   v_qty NUMERIC;
   v_new_received NUMERIC;
   v_new_remaining NUMERIC;
+  v_effective_remaining NUMERIC;
   v_gen_mat_id UUID;
   v_proj_mat_id UUID;
   v_tx_id UUID;
@@ -101,8 +102,14 @@ BEGIN
       RAISE EXCEPTION 'Không tìm thấy dòng vật tư (%) trong phiếu.', v_item->>'id';
     END IF;
 
-    IF v_qty > v_pri.remaining_quantity THEN
-      RAISE EXCEPTION 'Số lượng thực nhận (%) của "%" vượt quá số còn chờ nhận (%).', v_qty, v_pri.name, v_pri.remaining_quantity;
+    v_effective_remaining := CASE
+      WHEN COALESCE(v_pri.ordered_quantity, 0) <= 0 AND COALESCE(v_pri.remaining_quantity, 0) <= 0
+        THEN GREATEST(0, COALESCE(NULLIF(v_pri.approved_quantity, 0), v_pri.requested_quantity, 0) - COALESCE(v_pri.received_quantity, 0) - COALESCE(v_pri.returned_quantity, 0))
+      ELSE COALESCE(v_pri.remaining_quantity, 0)
+    END;
+
+    IF v_qty > v_effective_remaining THEN
+      RAISE EXCEPTION 'Số lượng thực nhận (%) của "%" vượt quá số còn chờ nhận (%).', v_qty, v_pri.name, v_effective_remaining;
     END IF;
 
     IF p_warehouse_mode = 'general_then_transfer' THEN
@@ -189,8 +196,8 @@ BEGIN
       v_receipt_id, v_pri.id, v_proj_mat_id::TEXT, v_qty, v_item->>'specs', v_item->>'note', v_tx_id::TEXT
     );
 
-    v_new_received := v_pri.received_quantity + v_qty;
-    v_new_remaining := GREATEST(0, v_pri.remaining_quantity - v_qty);
+    v_new_received := COALESCE(v_pri.received_quantity, 0) + v_qty;
+    v_new_remaining := GREATEST(0, v_effective_remaining - v_qty);
 
     UPDATE public.purchase_request_items
     SET received_quantity = v_new_received,
@@ -233,8 +240,17 @@ BEGIN
   SELECT NOT EXISTS (
     SELECT 1 FROM public.purchase_request_items
     WHERE purchase_request_id = p_request_id
-      AND item_status NOT IN ('Từ chối', 'Trả hàng')
-      AND remaining_quantity > 0
+      AND COALESCE(item_status, '') NOT IN ('Từ chối', 'Trả hàng', 'Đã nhận đủ')
+      AND (
+        COALESCE(remaining_quantity, 0) > 0
+        OR COALESCE(item_status, '') IN ('Đang giao', 'Đang giao hàng', 'Nhận một phần', 'Giao thiếu', 'Đang đặt hàng', 'Chờ đặt hàng')
+        OR GREATEST(
+          0,
+          COALESCE(NULLIF(ordered_quantity, 0), NULLIF(approved_quantity, 0), requested_quantity, 0)
+          - COALESCE(received_quantity, 0)
+          - COALESCE(returned_quantity, 0)
+        ) > 0
+      )
   ) INTO v_all_received;
 
   v_next_status := CASE WHEN v_all_received THEN 'RECEIVED' ELSE 'PARTIAL_RECEIVED' END;

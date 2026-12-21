@@ -52,11 +52,16 @@ export const ConfirmGoodsReceiptModal: React.FC<ConfirmGoodsReceiptModalProps> =
       setWarehouseMode(request.warehouseMode || 'project_direct');
       setItems(
         (request.items || []).map((item: any) => {
-          const ordered = Number(item.orderedQuantity ?? item.quantity ?? 0);
+          const fallbackQty = Number(item.approvedQuantity || item.requestedQuantity || item.quantity || 0);
+          const rawOrdered = Number(item.orderedQuantity ?? 0);
+          const ordered = rawOrdered > 0 ? rawOrdered : fallbackQty;
           const prevReceived = Number(item.receivedQuantity ?? 0);
-          const remaining = Math.max(0, Number(item.remainingQuantity ?? ordered - prevReceived));
+          const rawRemaining = Number(item.remainingQuantity ?? 0);
           const isReceiveStage = ['Đang giao', 'Đang giao hàng', 'Nhận một phần'].includes(item.currentStatus || '') ||
             (!item.currentStatus && ['ORDERED', 'PARTIAL_RECEIVED', 'SHORT_DELIVERY', 'WAREHOUSE_SYNC_ERROR'].includes(request.status));
+          const remaining = rawOrdered > 0 || rawRemaining > 0
+            ? Math.max(0, rawRemaining > 0 ? rawRemaining : ordered - prevReceived)
+            : (isReceiveStage ? Math.max(0, fallbackQty - prevReceived) : 0);
           const alreadyReceived = !isReceiveStage || remaining <= 0 || ['Đã có hàng', 'Đã nhận đủ', 'Từ chối'].includes(item.currentStatus || '');
           return {
             id: item.id,
