@@ -540,12 +540,22 @@ export const PersonnelPage: React.FC = () => {
       legacyCode = legacyCode.replace('/THO', '');
     }
 
-    // Tự động phân bổ phòng ban mặc định nếu nhân sự chưa có phòng ban
+    // Khớp phòng ban theo departmentId -> departmentCode -> departmentName; chỉ fallback PB-UNASSIGNED khi cả 3 đều rỗng
     let assignedDeptId = engineer.departmentId;
     let assignedDeptCode = engineer.departmentCode;
     let assignedDeptName = engineer.departmentName || (engineer as any).department;
 
-    if (!assignedDeptId && !assignedDeptCode && !assignedDeptName) {
+    const matchedDept = departments.find(
+      (d) =>
+        (assignedDeptId && d.id === assignedDeptId) ||
+        (assignedDeptCode && d.code?.toUpperCase() === assignedDeptCode.toUpperCase()) ||
+        (assignedDeptName && d.name.trim().toLowerCase() === assignedDeptName.trim().toLowerCase())
+    );
+    if (matchedDept) {
+      assignedDeptId = matchedDept.id;
+      assignedDeptCode = matchedDept.code;
+      assignedDeptName = matchedDept.name;
+    } else if (!assignedDeptId && !assignedDeptCode && !assignedDeptName) {
       const defaultDept = departments.find(d => d.code === 'PB-UNASSIGNED') || departments[0];
       if (defaultDept) {
         assignedDeptId = defaultDept.id;
@@ -679,7 +689,12 @@ export const PersonnelPage: React.FC = () => {
     setSubmitting(true);
     try {
       if (editingPersonId) {
-        const selectedDeptObj = departments.find(d => d.id === departmentId);
+        const isUuidStr = (v?: string) => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v.trim());
+        const rawDeptObj = departments.find(d => d.id === departmentId);
+        const selectedDeptObj =
+          rawDeptObj && !isUuidStr(rawDeptObj.id)
+            ? (departments.find(d => isUuidStr(d.id) && d.code?.toUpperCase() === rawDeptObj.code?.toUpperCase()) || rawDeptObj)
+            : rawDeptObj;
         const cleanRoleValue = role.trim() || 'Nhân viên';
         await updateEngineer(editingPersonId, {
           name: name.trim(),

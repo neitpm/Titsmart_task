@@ -327,6 +327,9 @@ export const useDepartmentStore = create<DepartmentState>((set, get) => ({
       createdAt: new Date().toISOString()
     };
 
+    const isUuid = (v?: string) => Boolean(v && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v.trim()));
+    const targetDeptCode = get().departments.find(d => d.id === params.toDepartmentId)?.code || '';
+
     try {
       if (supabase) {
         const { data, error } = await supabase
@@ -334,9 +337,9 @@ export const useDepartmentStore = create<DepartmentState>((set, get) => ({
           .insert({
             engineer_id: newRecord.engineerId,
             engineer_name: newRecord.engineerName,
-            from_department_id: newRecord.fromDepartmentId,
+            from_department_id: isUuid(newRecord.fromDepartmentId) ? newRecord.fromDepartmentId : null,
             from_department_name: newRecord.fromDepartmentName,
-            to_department_id: newRecord.toDepartmentId,
+            to_department_id: isUuid(newRecord.toDepartmentId) ? newRecord.toDepartmentId : null,
             to_department_name: newRecord.toDepartmentName,
             transferred_by_id: newRecord.transferredById,
             transferred_by_name: newRecord.transferredByName,
@@ -351,22 +354,13 @@ export const useDepartmentStore = create<DepartmentState>((set, get) => ({
           newRecord.id = data.id;
         }
 
-        // Cập nhật thông tin phòng ban trực tiếp vào bảng engineers
-        const isUuid = (v?: string) => Boolean(v && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v));
-        const targetDeptCode = get().departments.find(d => d.id === params.toDepartmentId)?.code || '';
-        const { error: engErr } = await supabase
-          .from('engineers')
-          .update({
-            department_id: isUuid(params.toDepartmentId) ? params.toDepartmentId : null,
-            department_code: targetDeptCode,
-            department_name: params.toDepartmentName,
-            updated_at: new Date().toISOString()
-          })
-          .eq('id', params.engineerId);
-
-        if (engErr) {
-          throw new Error(engErr.message || 'Không thể cập nhật phòng ban cho nhân sự');
-        }
+        // Cập nhật thông tin phòng ban qua api.engineers.update (đã có retry an toàn & chuẩn hóa UUID/FK)
+        const { api } = await import('./apiSupabase');
+        await api.engineers.update(params.engineerId, {
+          departmentId: isUuid(params.toDepartmentId) ? params.toDepartmentId : null,
+          departmentCode: targetDeptCode,
+          departmentName: params.toDepartmentName,
+        });
       }
     } catch (err: any) {
       throw err;

@@ -1676,6 +1676,9 @@ export const api = {
       delete payload.managedProjects;
       delete payload.memberProjects;
       delete payload.projectCodes;
+      if ('department_id' in payload && !(typeof payload.department_id === 'string' && UUID_RE.test(payload.department_id.trim()))) {
+        payload.department_id = null;
+      }
 
       const { data: result, error } = await supabase.from('engineers').insert(payload).select().single();
       if (error) {
@@ -1735,12 +1738,16 @@ export const api = {
         return clean;
       };
 
+      const isUuid = (v?: any) => typeof v === 'string' && UUID_RE.test(v.trim());
       const sanitized = sanitizeEngineersPayload(payload);
       if (sanitized.join_date === '') {
         sanitized.join_date = null;
       }
       if (sanitized.password === '') {
         delete sanitized.password;
+      }
+      if ('department_id' in sanitized && !isUuid(sanitized.department_id)) {
+        sanitized.department_id = null;
       }
 
       const currentPayload: any = { ...sanitized };
@@ -1769,9 +1776,16 @@ export const api = {
         const colMatch = msg.match(/Could not find the '([^']+)' column|column "([^"]+)" of relation/i);
         const isMissingCol = error.code === 'PGRST204' || Boolean(colMatch);
         const isInvalidDate = /invalid input syntax for type date/i.test(msg);
+        const isUuidOrFkError = error.code === '23503' || /invalid input syntax for type uuid|foreign key constraint/i.test(msg);
 
         if (isInvalidDate && 'join_date' in currentPayload && attempt < 7) {
           delete currentPayload.join_date;
+          continue;
+        }
+
+        if (isUuidOrFkError && 'department_id' in currentPayload && currentPayload.department_id !== null && attempt < 7) {
+          console.warn('[Engineers] Invalid UUID/FK for department_id, setting department_id=null and retrying...');
+          currentPayload.department_id = null;
           continue;
         }
 
