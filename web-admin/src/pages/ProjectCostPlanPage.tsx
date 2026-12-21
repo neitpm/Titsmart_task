@@ -1832,6 +1832,9 @@ export const ProjectCostPlanPage: React.FC = () => {
             cachedFundRequests = next;
             return next;
           });
+          if (String(fresh.status || '').toUpperCase() === 'COMPLETED') {
+            void useRealtimeStore.getState().fetchAccounting(true);
+          }
         }
       } catch {}
     });

@@ -226,11 +226,16 @@ export const isFundTerminal = (status?: string): boolean => {
 
 const isSelfCreator = (fr: FundRequest, user: any): boolean => {
   if (!user || !fr) return false;
-  const uid = String(user.id || '');
-  if (uid && (String(fr.creatorId || '') === uid || String(fr.requesterId || '') === uid)) return true;
+  const uid = String(user.id || '').trim().toLowerCase();
+  const cId = String(fr.creatorId || '').trim().toLowerCase();
+  const rId = String(fr.requesterId || '').trim().toLowerCase();
+  if (uid && ((cId && cId === uid) || (rId && rId === uid))) return true;
   const uName = String(user.name || '').trim().toLowerCase();
+  const uUser = String(user.username || '').trim().toLowerCase();
   const cName = String(fr.creatorName || fr.requesterName || '').trim().toLowerCase();
-  return Boolean(uName && cName && uName === cName);
+  const cBy = String((fr as any).createdBy || '').trim().toLowerCase();
+  if (uName && cName && uName === cName) return true;
+  return Boolean(uUser && ((cName && uUser === cName) || (cBy && uUser === cBy)));
 };
 
 export const canCheckFund = (fr: FundRequest, user: any): boolean => {

@@ -232,15 +232,14 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
   };
 
   return createPortal(
-    <div className="relative z-[100050]">
-      <Modal
+    <Modal
       isOpen={isOpen}
       onClose={onClose}
       noPadding
       title={`Phiếu Yêu cầu Cấp quỹ [${req.code}]`}
       size="xl"
       icon="account_balance_wallet"
-      zIndexClass="z-[10000]"
+      zIndexClass="z-[10060]"
     >
       <div className="p-4 space-y-3 text-xs">
         {/* Timeline trạng thái chuẩn */}
@@ -671,8 +670,7 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
           </div>
         </div>
       )}
-      </Modal>
-    </div>,
+      </Modal>,
     document.body
   );
 };

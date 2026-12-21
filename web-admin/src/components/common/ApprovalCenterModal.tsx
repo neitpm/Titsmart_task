@@ -208,8 +208,14 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
         isTechnicalAdminUser(currentUser)
       )
     );
-    const isCheck = (st === 'PENDING_CHECK' || st === 'PENDING') && (fr.checkerId ? (fr.checkerId === currentUser?.id || isHighest) : isHighest);
-    const isApprove = st === 'CHECKED_WAITING_APPROVAL' && (fr.approverId ? (fr.approverId === currentUser?.id || isHighest) : (perms.includes('APPROVE_FUND_REQUEST' as any) || isHighest));
+    const uid = String(currentUser?.id || '').trim().toLowerCase();
+    const cId = String(fr.creatorId || '').trim().toLowerCase();
+    const rId = String(fr.requesterId || '').trim().toLowerCase();
+    const uName = String(currentUser?.name || '').trim().toLowerCase();
+    const cName = String(fr.creatorName || fr.requesterName || '').trim().toLowerCase();
+    const isSelf = Boolean((uid && ((cId && cId === uid) || (rId && rId === uid))) || (uName && cName && uName === cName));
+    const isCheck = !isSelf && (st === 'PENDING_CHECK' || st === 'PENDING') && (fr.checkerId ? (fr.checkerId === currentUser?.id || isHighest) : isHighest);
+    const isApprove = !isSelf && st === 'CHECKED_WAITING_APPROVAL' && (fr.approverId ? (fr.approverId === currentUser?.id || isHighest) : (perms.includes('APPROVE_FUND_REQUEST' as any) || isHighest));
     const isTransfer = (st === 'APPROVED_WAITING_TRANSFER' || st === 'APPROVED_WAITING_ACCOUNTING' || st === 'ACCOUNTING_PROCESSING') && (fr.accountantId ? (fr.accountantId === currentUser?.id || isHighest) : (perms.includes('PROCESS_FUND_TRANSFER' as any) || isHighest));
     const isConfirmReceipt = (st === 'TRANSFERRED_WAITING_CONFIRMATION' || st === 'TRANSFERRED') && (fr.creatorId === currentUser?.id || fr.requesterId === currentUser?.id || (fr.creatorName && (fr.creatorName === currentUser?.name || fr.creatorName === currentUser?.username)) || (fr.requesterName && (fr.requesterName === currentUser?.name || fr.requesterName === currentUser?.username)));
     const statusLabel = getFundStatusMeta(st).label;
@@ -721,9 +727,11 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
         if (fn) {
           await fn(fr.id, {
             status: nextStatus,
+            expectedVersion: fr.version,
             reviewerId: user.id,
             reviewerName: actorName,
             notes: fundApproveNote || undefined,
+            ...(sigOverride?.dataUrl ? { signature: sigOverride.dataUrl } : {}),
             ...(nextStatus === 'APPROVED_WAITING_ACCOUNTING' && fundAccountantId
               ? { accountantId: fundAccountantId, accountantName: accUser?.name || accUser?.username || fr.accountantName || '' }
               : {}),
@@ -732,6 +740,12 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                   transferAmount: Number(String(fundTransferAmount).replace(/\D/g, '')) || Number(fr.amount || 0),
                   transferDate: fundTransferDate || new Date().toISOString().split('T')[0],
                   ...(fundTransferDocUrl ? { transferDocUrl: fundTransferDocUrl } : {}),
+                  ...(fundApproveNote ? { transferNote: fundApproveNote } : {}),
+                }
+              : {}),
+            ...(nextStatus === 'COMPLETED'
+              ? {
+                  receivedAmount: Number(fr.transferAmount || fr.amount || 0),
                 }
               : {}),
           });
@@ -1312,15 +1326,22 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                           setFundFormError('Vui lòng chọn Kế toán xử lý chuyển khoản trước khi phê duyệt.');
                           return;
                         }
-                        if (detailFundItem.statusLabel === 'Chờ chuyển khoản' && !fundTransferDocUrl) {
-                          setFundFormError('Vui lòng tải lên chứng từ Ủy nhiệm chi (UNC) / Bill chuyển tiền.');
+                        if (detailFundItem.statusLabel === 'Chờ chuyển khoản') {
+                          if (!fundTransferDocUrl) {
+                            setFundFormError('Vui lòng tải lên chứng từ Ủy nhiệm chi (UNC) / Bill chuyển tiền.');
+                            return;
+                          }
+                          await handleAction(detailFundItem, true);
+                          setDetailFundItem(null);
+                          setFundApproveNote('');
+                          setFundActionMenuOpen(false);
+                          setStandaloneFundOnly(false);
+                          onClose();
                           return;
                         }
                         const sigType =
                           detailFundItem.statusLabel === 'Chờ kiểm tra'
                             ? 'CHECK'
-                            : detailFundItem.statusLabel === 'Chờ chuyển khoản'
-                            ? 'TRANSFER'
                             : detailFundItem.statusLabel === 'Chờ xác nhận nhận tiền'
                             ? 'RECEIVE'
                             : 'APPROVE';
@@ -1606,130 +1627,6 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                 <img src={previewUncDoc.url} alt={previewUncDoc.name} className="max-w-full max-h-[70vh] object-contain rounded" />
               )}
             </div>
-            {fundSigAction && (
-          <Modal
-            isOpen={!!fundSigAction}
-            onClose={() => setFundSigAction(null)}
-            title={
-              fundSigAction === 'CHECK'
-                ? 'Ký xác nhận - Người kiểm tra'
-                : fundSigAction === 'APPROVE'
-                ? 'Ký xác nhận - Giám đốc / Người duyệt'
-                : fundSigAction === 'TRANSFER'
-                ? 'Ký xác nhận - Kế toán'
-                : 'Ký xác nhận - Người nhận tiền'
-            }
-            size="sm"
-            zIndexClass="z-[10070]"
-          >
-            <div className="space-y-3">
-              {fundSigAction === 'APPROVE' && (
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Kế toán xử lý chuyển khoản <span className="text-rose-600">*</span>
-                  </label>
-                  <CustomSelect
-                    value={fundAccountantId || detailFundItem?.raw?.accountantId || ''}
-                    onChange={(e) => setFundAccountantId(e.target.value)}
-                    className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:border-[#002060]"
-                  >
-                    <option value="">-- Chọn kế toán --</option>
-                    {(initialEngineers.length > 0 ? initialEngineers : (useRealtimeStore.getState().engineers || []))
-                      .filter((eng: any) => {
-                        const dept = String(eng.department || eng.departmentName || '').toLowerCase();
-                        const role = String(eng.role || '').toLowerCase();
-                        const title = String(eng.title || '').toLowerCase();
-                        return dept.includes('kế toán') || role.includes('kế toán') || title.includes('kế toán') || role === 'accountant';
-                      })
-                      .map((eng: any) => (
-                        <option key={eng.id} value={eng.id}>
-                          {eng.name} ({eng.title || eng.role || 'Kế toán'})
-                        </option>
-                      ))}
-                  </CustomSelect>
-                </div>
-              )}
-              <div className="text-xs text-slate-500">Dùng chuột hoặc ngón tay vẽ chữ ký vào khung bên dưới:</div>
-              <canvas
-                ref={fundSigCanvasRef}
-                width={380}
-                height={160}
-                className="w-full h-40 border border-dashed border-slate-300 rounded bg-white cursor-crosshair touch-none"
-                onPointerDown={(e) => {
-                  const canvas = fundSigCanvasRef.current;
-                  if (!canvas) return;
-                  const ctx = canvas.getContext('2d');
-                  if (!ctx) return;
-                  const rect = canvas.getBoundingClientRect();
-                  const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
-                  const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
-                  ctx.strokeStyle = '#002060';
-                  ctx.lineWidth = 2.2;
-                  ctx.lineCap = 'round';
-                  ctx.beginPath();
-                  ctx.moveTo(x, y);
-                  fundSigDrawingRef.current = true;
-                }}
-                onPointerMove={(e) => {
-                  if (!fundSigDrawingRef.current) return;
-                  const canvas = fundSigCanvasRef.current;
-                  if (!canvas) return;
-                  const ctx = canvas.getContext('2d');
-                  if (!ctx) return;
-                  const rect = canvas.getBoundingClientRect();
-                  const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
-                  const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
-                  ctx.lineTo(x, y);
-                  ctx.stroke();
-                }}
-                onPointerUp={() => { fundSigDrawingRef.current = false; }}
-                onPointerLeave={() => { fundSigDrawingRef.current = false; }}
-              />
-              <div className="flex items-center justify-between pt-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const canvas = fundSigCanvasRef.current;
-                    if (!canvas) return;
-                    const ctx = canvas.getContext('2d');
-                    if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
-                  }}
-                  className="px-3 py-1.5 rounded border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-                >
-                  Vẽ lại
-                </button>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setFundSigAction(null)}
-                    className="px-3 py-1.5 rounded border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-                  >
-                    Hủy
-                  </button>
-                  <button
-                    type="button"
-                    disabled={processingId === detailFundItem?.id}
-                    onClick={async () => {
-                      if (!detailFundItem) return;
-                      if (fundSigAction === 'APPROVE' && !fundAccountantId && !detailFundItem?.raw?.accountantId) {
-                        alert('Vui lòng chọn Kế toán xử lý chuyển khoản trước khi ký duyệt.');
-                        return;
-                      }
-                      const sigDataUrl = fundSigCanvasRef.current?.toDataURL('image/png') || '';
-                      const curAction = fundSigAction;
-                      setFundSigAction(null);
-                      await handleAction(detailFundItem, true, undefined, curAction ? { action: curAction, dataUrl: sigDataUrl } : undefined);
-                      setDetailFundItem(null);
-                    }}
-                    className="px-4 py-1.5 rounded bg-[#002060] hover:bg-[#00184a] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
-                  >
-                    Xác nhận ký
-                  </button>
-                </div>
-              </div>
-            </div>
-          </Modal>
-        )}
       </Modal>
         )}
         {fundSigAction && (
