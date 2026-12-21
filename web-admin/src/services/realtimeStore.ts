@@ -3123,10 +3123,9 @@ export function setupRealtimeSync() {
       return;
     }
 
-    // Với dữ liệu nghiệp vụ lớn (tasks, materials, accounting, field_logs):
-    // Gom nhiều thao tác trong 2 giây thành 1 lần gọi duy nhất
+    // Với dữ liệu nghiệp vụ: gom nhiều thao tác trong 500ms thành 1 lần fetch chọn lọc đúng bảng thay đổi
     if (refreshTimeout) clearTimeout(refreshTimeout);
-    refreshTimeout = setTimeout(() => {
+    refreshTimeout = setTimeout(async () => {
       const store = useRealtimeStore.getState();
       // Nếu thao tác vừa diễn ra trên chính tab này (trong vòng 5s) -> Bỏ qua re-fetch
       if (Date.now() - store.lastMutationTime < 5000) {
@@ -3146,11 +3145,43 @@ export function setupRealtimeSync() {
       if (tables.includes('materials') || tables.includes('inventory_transactions')) store.fetchMaterials(undefined);
       if (tables.includes('issues')) store.fetchIssues(undefined);
       if (tables.includes('engineers')) store.fetchEngineers();
-      
-      // Chỉ re-fetch accounting nếu người dùng đã từng mở hoặc đang xem trang chi phí / kế toán
-      const isAccountingLoaded = store.materialPlans.length > 0 || store.expenses.length > 0 || store.laborPayrolls.length > 0;
-      if (isAccountingLoaded && (tables.includes('expenses') || tables.includes('labor_payrolls') || tables.includes('material_plans') || tables.includes('purchasing_plans') || tables.includes('document_tracks'))) {
-        store.fetchAccounting(true);
+
+      // Selective refresh cho từng bảng kế toán / hồ sơ thay vì fetch toàn bộ
+      if (tables.includes('expenses')) {
+        try {
+          const expenses = await api.accounting.getExpenses();
+          if (Array.isArray(expenses)) useRealtimeStore.setState({ expenses });
+        } catch (e) { console.warn('[Realtime] Selective expenses fetch failed', e); }
+      }
+      if (tables.includes('labor_payrolls')) {
+        try {
+          const laborPayrolls = await api.accounting.getLaborPayrolls();
+          if (Array.isArray(laborPayrolls)) useRealtimeStore.setState({ laborPayrolls });
+        } catch (e) { console.warn('[Realtime] Selective labor_payrolls fetch failed', e); }
+      }
+      if (tables.includes('material_plans')) {
+        try {
+          const plans = await api.accounting.getMaterialPlans();
+          if (Array.isArray(plans)) useRealtimeStore.setState({ materialPlans: plans.map(normalizeMaterialPlan) });
+        } catch (e) { console.warn('[Realtime] Selective material_plans fetch failed', e); }
+      }
+      if (tables.includes('project_purchasing') || tables.includes('purchasing_plans')) {
+        try {
+          const purchasings = await api.accounting.getPurchasings();
+          if (Array.isArray(purchasings)) useRealtimeStore.setState({ purchasingPlans: purchasings.map(normalizePurchasingPlan) });
+        } catch (e) { console.warn('[Realtime] Selective purchasing_plans fetch failed', e); }
+      }
+      if (tables.includes('documents') || tables.includes('document_tracks')) {
+        try {
+          const docs = await api.accounting.getDocumentTracks();
+          if (Array.isArray(docs)) useRealtimeStore.setState({ documentTracks: docs });
+        } catch (e) { console.warn('[Realtime] Selective documents fetch failed', e); }
+      }
+      if (tables.includes('purchase_requests')) {
+        window.dispatchEvent(new CustomEvent('titsmart-purchasing-updated'));
+      }
+      if (tables.includes('fund_requests')) {
+        window.dispatchEvent(new CustomEvent('titsmart_fund_updated'));
       }
 
       // Chỉ re-fetch field_logs nếu đã từng tải
@@ -3165,7 +3196,7 @@ export function setupRealtimeSync() {
         window.dispatchEvent(new CustomEvent('titsmart_leaves_updated'));
         window.dispatchEvent(new CustomEvent('titsmart_attendance_updated'));
       }
-    }, 2000);
+    }, 500);
   };
 
   // Tạo 1 Channel tổng lắng nghe broadcast và database changes thời gian thực
@@ -3220,28 +3251,65 @@ export function setupRealtimeSync() {
   channel.on('postgres_changes', { event: '*', schema: 'public', table: 'attendance_logs' }, () => {
     window.dispatchEvent(new CustomEvent('titsmart_attendance_updated'));
   });
+  channel.on('postgres_changes', { event: '*', schema: 'public', table: 'materials' }, () => {
+    debouncedRefresh({ table: 'materials' });
+  });
+  channel.on('postgres_changes', { event: '*', schema: 'public', table: 'inventory_transactions' }, () => {
+    debouncedRefresh({ table: 'materials' });
+  });
+  channel.on('postgres_changes', { event: '*', schema: 'public', table: 'purchase_requests' }, () => {
+    debouncedRefresh({ table: 'purchase_requests' });
+    window.dispatchEvent(new CustomEvent('titsmart-purchasing-updated'));
+  });
+  channel.on('postgres_changes', { event: '*', schema: 'public', table: 'project_purchasing' }, () => {
+    debouncedRefresh({ table: 'project_purchasing' });
+  });
+  channel.on('postgres_changes', { event: '*', schema: 'public', table: 'material_plans' }, () => {
+    debouncedRefresh({ table: 'material_plans' });
+  });
+  channel.on('postgres_changes', { event: '*', schema: 'public', table: 'fund_requests' }, () => {
+    debouncedRefresh({ table: 'fund_requests' });
+    window.dispatchEvent(new CustomEvent('titsmart_fund_updated'));
+  });
+  channel.on('postgres_changes', { event: '*', schema: 'public', table: 'labor_payrolls' }, () => {
+    debouncedRefresh({ table: 'labor_payrolls' });
+  });
+  channel.on('postgres_changes', { event: '*', schema: 'public', table: 'documents' }, () => {
+    debouncedRefresh({ table: 'documents' });
+  });
+
+  // Trạng thái kết nối WebSocket cho Smart Heartbeat Polling
+  let isWsSubscribed = false;
+  let lastSlowPollAt = 0;
 
   // Đăng ký channel và tự động kết nối lại nếu bị gián đoạn mạng
   const subscribeChannel = () => {
     try {
-      channel.subscribe((status: string, err?: any) => {
+      channel.subscribe((status: string) => {
         console.log('[Realtime] Trạng thái kết nối:', status);
-        if (status === 'CLOSED' || status === 'CHANNEL_ERROR') {
+        if (status === 'SUBSCRIBED') {
+          isWsSubscribed = true;
+        } else if (status === 'CLOSED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          isWsSubscribed = false;
           console.warn('[Realtime] Kết nối Realtime bị ngắt, tự động thử kết nối lại sau 3s...');
           setTimeout(subscribeChannel, 3000);
         }
       });
     } catch (e) {
+      isWsSubscribed = false;
       console.warn('[Realtime] Could not subscribe to realtime channel', e);
     }
   };
   subscribeChannel();
 
-  // Heartbeat polling 10s tự động kiểm tra tin nhắn, thông báo và dữ liệu chấm công (lưới an toàn khi mạng chập chờn)
+  // Smart Heartbeat Polling: 45s khi WebSocket đang kết nối (SUBSCRIBED), 10s khi mất WebSocket
   // Trong Electron desktop app, cho phép chạy cả khi app đang thu nhỏ/chạy ngầm để không bỏ lỡ thông báo Windows
   const isElectron = typeof window !== 'undefined' && Boolean((window as any).electronAPI);
   const heartbeatInterval = setInterval(() => {
     if (!isElectron && typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+    const now = Date.now();
+    if (isWsSubscribed && now - lastSlowPollAt < 45000) return;
+    lastSlowPollAt = now;
     const store = useRealtimeStore.getState();
     store.fetchNotifications();
     store.fetchDirectMessages();

@@ -270,6 +270,10 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
             orderedQuantity: Number(ci.actualVolume || 0),
             remainingQuantity: Number(ci.actualVolume || 0),
             supplierName: ci.supplierNote || '',
+            unitPrice: Number(ci.unitPrice || 0),
+            preVatAmount: Number(ci.preVatAmount || 0),
+            vatRate: Number(ci.vatRate || 0),
+            vatAmount: Number(ci.vatAmount || 0),
             totalAmount: Number(ci.totalAmount || 0),
             paidAmount: Number(ci.paidAmount || 0),
             expectedDate: ci.expectedDate || confirmData.expectedDate || null,
@@ -294,6 +298,29 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
           },
         });
         if (detailReq?.id === orderConfirmingReq.id) setDetailReq(updated);
+        // Đồng bộ giá & VAT sang bảng project_purchasing nếu có liên kết
+        try {
+          const storeState = useRealtimeStore.getState();
+          const plans = storeState.purchasingPlans || [];
+          const reqItems = orderConfirmingReq.items || [];
+          for (const ci of confirmData.items.filter((x) => x.selected !== false)) {
+            const origItem = reqItems.find((r: any) => r.id === ci.id);
+            const matchedPlan = plans.find((p: any) =>
+              p.projectCode === orderConfirmingReq.projectCode &&
+              ((origItem?.materialPlanId && p.materialPlanId === origItem.materialPlanId) ||
+               (origItem?.stt && p.stt === origItem.stt))
+            );
+            if (matchedPlan && Number(ci.totalAmount || 0) > 0) {
+              storeState.updatePurchasingPlan(matchedPlan.id, {
+                unitPrice: Number(ci.unitPrice || 0),
+                vatRate: Number(ci.vatRate || 0),
+                vatAmount: Number(ci.vatAmount || 0),
+                totalAmount: Number(ci.totalAmount || 0),
+                prepayAmount: Number(ci.paidAmount || 0),
+              } as any);
+            }
+          }
+        } catch {}
         const projObj = useRealtimeStore.getState().projects.find(p => p.code === orderConfirmingReq.projectCode || p.id === orderConfirmingReq.projectCode);
         const memberIds = Array.isArray((projObj as any)?.members) ? (projObj as any).members.map((m: any) => m.id || m.userId || m) : [];
         const targets = Array.from(new Set([
@@ -314,7 +341,9 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
             const qty = Number((item as any).actualVolume ?? (item as any).orderedQty ?? (item as any).requestedQty ?? 0);
             const price = Number((item as any).unitPrice ?? 0);
             const vat = Number((item as any).vatRate ?? 0);
-            const itemTotal = Number((item as any).totalAmount ?? (qty * price * (1 + vat / 100))) || 0;
+            const preVatAmt = Number((item as any).preVatAmount ?? Math.round(qty * price)) || 0;
+            const vatAmt = Number((item as any).vatAmount ?? Math.round(preVatAmt * vat / 100)) || 0;
+            const itemTotal = Number((item as any).totalAmount ?? (preVatAmt + vatAmt)) || 0;
             const itemPaid = Number((item as any).paidAmount ?? 0) || 0;
             const docPayload = {
               ...((currentUser as any)?.companyId ? { companyId: (currentUser as any).companyId } : {}),
@@ -326,6 +355,9 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
               contractName: docTitle,
               company: item.supplierNote || confirmData.supplierNote || 'NCC',
               sendDate: new Date().toISOString().split('T')[0],
+              beforeTaxAmount: preVatAmt,
+              vatRate: vat,
+              vatAmount: vatAmt,
               totalAmount: itemTotal,
               paidAmount: itemPaid,
               fileUrls: String(item.attachmentUrl).split(' | ').map(s => s.trim()).filter(Boolean),

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Modal } from '../common/Modal';
 import { CustomSelect } from '../common/CustomSelect';
@@ -20,6 +20,10 @@ export interface PurchaseOrderConfirmationData {
     docType?: string;
     attachmentUrl?: string;
     attachmentName?: string;
+    unitPrice?: number;
+    preVatAmount?: number;
+    vatRate?: number;
+    vatAmount?: number;
     totalAmount?: number;
     paidAmount?: number;
   }[];
@@ -41,8 +45,34 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
   const defaultExpectedDate = request.neededDate || new Date().toISOString().split('T')[0];
   const [itemExpectedDates, setItemExpectedDates] = useState<Record<string, string>>({});
   const [itemNotes, setItemNotes] = useState<Record<string, string>>({});
-  const [itemTotalAmounts, setItemTotalAmounts] = useState<Record<string, string>>({});
-  const [itemPaidAmounts, setItemPaidAmounts] = useState<Record<string, string>>({});
+  const [itemUnitPrices, setItemUnitPrices] = useState<Record<string, string>>(() => {
+    const init: Record<string, string> = {};
+    (request.items || []).forEach((it: any) => {
+      if (Number(it.unitPrice || 0) > 0) init[it.id] = String(Math.round(Number(it.unitPrice)));
+    });
+    return init;
+  });
+  const [itemVatRates, setItemVatRates] = useState<Record<string, number>>(() => {
+    const init: Record<string, number> = {};
+    (request.items || []).forEach((it: any) => {
+      init[it.id] = it.vatRate !== undefined ? Number(it.vatRate) : 0;
+    });
+    return init;
+  });
+  const [itemTotalAmounts, setItemTotalAmounts] = useState<Record<string, string>>(() => {
+    const init: Record<string, string> = {};
+    (request.items || []).forEach((it: any) => {
+      if (Number(it.totalAmount || 0) > 0) init[it.id] = String(Math.round(Number(it.totalAmount)));
+    });
+    return init;
+  });
+  const [itemPaidAmounts, setItemPaidAmounts] = useState<Record<string, string>>(() => {
+    const init: Record<string, string> = {};
+    (request.items || []).forEach((it: any) => {
+      if (Number(it.paidAmount || 0) > 0) init[it.id] = String(Math.round(Number(it.paidAmount)));
+    });
+    return init;
+  });
   const [openDocTypeRowId, setOpenDocTypeRowId] = useState<string | null>(null);
   const [docTypeMenuPos, setDocTypeMenuPos] = useState<{ top: number; left: number } | null>(null);
   const [itemDocs, setItemDocs] = useState<Record<string, { docType: string; attachmentUrl: string; attachmentName: string }>>(() => {
@@ -76,25 +106,99 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
     return init;
   });
   const [submitting, setSubmitting] = useState(false);
+  const isSubmittingRef = useRef(false);
+
+  const parseDigits = (val?: string | number) => {
+    if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+    const cleaned = String(val || '').replace(/[^\d]/g, '');
+    return cleaned ? Number(cleaned) : 0;
+  };
+
+  const formatThousands = (val?: string | number) => {
+    const n = parseDigits(val);
+    return n > 0 ? Math.round(n).toLocaleString('vi-VN') : '';
+  };
+
+  const recalcForward = (itemId: string, qty: number, unitPrice: number, vatRate: number) => {
+    const preVat = Math.round(qty * unitPrice);
+    const vatAmt = Math.round((preVat * vatRate) / 100);
+    const total = preVat + vatAmt;
+    setItemTotalAmounts((prev) => ({ ...prev, [itemId]: total > 0 ? String(total) : '' }));
+  };
+
+  const summaryTotals = useMemo(() => {
+    let sumPreVat = 0;
+    let sumVat = 0;
+    let sumTotal = 0;
+    let sumPaid = 0;
+    (request.items || []).forEach((item) => {
+      const st = (item as any).currentStatus || '';
+      const canOrder = st === 'Đang đặt hàng' || (!st && request.status === 'APPROVED');
+      if (!canOrder || selectedMap[item.id] === false) return;
+      const qty = volumes[item.id] !== undefined ? volumes[item.id] : Number(item.quantity || 1);
+      const unitPrice = parseDigits(itemUnitPrices[item.id]);
+      const vatRate = itemVatRates[item.id] ?? 0;
+      const preVat = Math.round(qty * unitPrice);
+      const totalAmt = parseDigits(itemTotalAmounts[item.id]) || Math.round(preVat * (1 + vatRate / 100));
+      const vatAmt = totalAmt > preVat ? totalAmt - preVat : Math.round((preVat * vatRate) / 100);
+      const paidAmt = parseDigits(itemPaidAmounts[item.id]);
+      sumPreVat += preVat;
+      sumVat += vatAmt;
+      sumTotal += totalAmt;
+      sumPaid += paidAmt;
+    });
+    return { sumPreVat, sumVat, sumTotal, sumPaid };
+  }, [request.items, request.status, selectedMap, volumes, itemUnitPrices, itemVatRates, itemTotalAmounts, itemPaidAmounts]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmittingRef.current) return;
+
+    const selectedItems = (request.items || []).filter((item) => {
+      const st = (item as any).currentStatus || '';
+      const canOrder = st === 'Đang đặt hàng' || (!st && request.status === 'APPROVED');
+      return canOrder && selectedMap[item.id] !== false;
+    });
+    if (selectedItems.some((it) => (volumes[it.id] !== undefined ? volumes[it.id] : Number(it.quantity || 1)) <= 0)) {
+      alert('Khối lượng mua (KL Mua) của các mục được chọn phải lớn hơn 0.');
+      return;
+    }
+    const missingPriceItems = selectedItems.filter((it) => parseDigits(itemTotalAmounts[it.id]) <= 0);
+    if (missingPriceItems.length > 0) {
+      const ok = window.confirm(
+        `Có ${missingPriceItems.length} mục vật tư được chọn chưa nhập Tổng tiền (> 0). Bạn vẫn muốn xác nhận đặt hàng?`
+      );
+      if (!ok) return;
+    }
+
+    isSubmittingRef.current = true;
     setSubmitting(true);
     try {
       const items = (request.items || []).map(item => {
         const doc = itemDocs[item.id];
+        const qty = volumes[item.id] !== undefined ? volumes[item.id] : Number(item.quantity || 1);
+        const unitPrice = parseDigits(itemUnitPrices[item.id]);
+        const vatRate = itemVatRates[item.id] ?? 0;
+        const preVatAmount = Math.round(qty * unitPrice);
+        const totalAmount = parseDigits(itemTotalAmounts[item.id]) || Math.round(preVatAmount * (1 + vatRate / 100));
+        const vatAmount = totalAmount >= preVatAmount ? totalAmount - preVatAmount : Math.round((preVatAmount * vatRate) / 100);
+        const paidAmount = parseDigits(itemPaidAmounts[item.id]);
         return {
           id: item.id,
           name: item.name,
           selected: selectedMap[item.id] !== false,
-          actualVolume: volumes[item.id] !== undefined ? volumes[item.id] : Number(item.quantity || 1),
+          actualVolume: qty,
           expectedDate: itemExpectedDates[item.id] || defaultExpectedDate,
           supplierNote: (itemNotes[item.id] || '').trim() || undefined,
           docType: doc?.attachmentUrl ? (doc.docType || 'Đơn đặt hàng (PO)') : undefined,
           attachmentUrl: doc?.attachmentUrl || undefined,
           attachmentName: doc?.attachmentName || undefined,
-          totalAmount: Number(itemTotalAmounts[item.id] || 0) || 0,
-          paidAmount: Number(itemPaidAmounts[item.id] || 0) || 0,
+          unitPrice,
+          preVatAmount,
+          vatRate,
+          vatAmount,
+          totalAmount,
+          paidAmount,
         };
       });
 
@@ -107,6 +211,7 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
     } catch (err: any) {
       alert(err.message || 'Lỗi khi xác nhận khối lượng mua!');
     } finally {
+      isSubmittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -161,6 +266,8 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
                   <th className="py-2 px-1.5 text-right w-16">KL ĐX</th>
                   <th className="py-2 px-1.5 text-right w-24">KL Mua *</th>
                   <th className="py-2 px-1.5 text-center w-16">So ĐX</th>
+                  <th className="py-2 px-1.5 text-right w-28">Đơn giá (trước VAT)</th>
+                  <th className="py-2 px-1.5 text-center w-24">VAT (%)</th>
                   <th className="py-2 px-1.5 text-right w-28">Tổng tiền (sau VAT)</th>
                   <th className="py-2 px-1.5 text-right w-28">Đã thanh toán</th>
                   <th className="py-2 px-1.5 w-32">Ngày có hàng</th>
@@ -209,6 +316,10 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
                           onChange={(e) => {
                             const val = parseFloat(e.target.value) || 0;
                             setVolumes(prev => ({ ...prev, [item.id]: val }));
+                            const uPrice = parseDigits(itemUnitPrices[item.id]);
+                            if (uPrice > 0) {
+                              recalcForward(item.id, val, uPrice, itemVatRates[item.id] ?? 0);
+                            }
                           }}
                           className="w-20 px-1.5 py-1 border border-indigo-300 rounded text-right font-mono font-bold text-indigo-900 bg-indigo-50/30 focus:ring-1 focus:ring-indigo-500 outline-none"
                         />
@@ -230,24 +341,83 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
                       </td>
                       <td className="py-2 px-1.5">
                         <input
-                          type="number"
-                          min="0"
+                          type="text"
+                          inputMode="numeric"
                           disabled={selectedMap[item.id] === false}
-                          value={itemTotalAmounts[item.id] ?? ''}
-                          onChange={(e) => setItemTotalAmounts(prev => ({ ...prev, [item.id]: e.target.value }))}
+                          value={formatThousands(itemUnitPrices[item.id])}
+                          onChange={(e) => {
+                            const raw = e.target.value.replace(/[^\d]/g, '');
+                            setItemUnitPrices(prev => ({ ...prev, [item.id]: raw }));
+                            recalcForward(item.id, actualQty, Number(raw || 0), itemVatRates[item.id] ?? 0);
+                          }}
                           placeholder="0"
-                          className="w-full border border-slate-300 rounded px-1.5 py-1 text-right text-[11px] font-semibold focus:ring-1 focus:ring-primary outline-none disabled:bg-slate-100"
+                          className="w-full border border-slate-300 rounded px-1.5 py-1 text-right text-[11px] font-semibold tabular-nums focus:ring-1 focus:ring-primary outline-none disabled:bg-slate-100"
+                        />
+                      </td>
+                      <td className="py-2 px-1.5">
+                        {(() => {
+                          const vRate = itemVatRates[item.id] ?? 0;
+                          const uPrice = parseDigits(itemUnitPrices[item.id]);
+                          const preVat = Math.round(actualQty * uPrice);
+                          const totalVal = parseDigits(itemTotalAmounts[item.id]);
+                          const vatAmt = totalVal > preVat && uPrice > 0
+                            ? totalVal - preVat
+                            : Math.round((preVat * vRate) / 100);
+                          return (
+                            <div>
+                              <select
+                                disabled={selectedMap[item.id] === false}
+                                value={vRate}
+                                onChange={(e) => {
+                                  const nextVat = Number(e.target.value);
+                                  setItemVatRates(prev => ({ ...prev, [item.id]: nextVat }));
+                                  recalcForward(item.id, actualQty, uPrice, nextVat);
+                                }}
+                                className="w-full border border-slate-300 rounded px-1 py-1 text-[11px] font-semibold bg-white focus:ring-1 focus:ring-primary outline-none disabled:bg-slate-100"
+                              >
+                                <option value={0}>0%</option>
+                                <option value={5}>5%</option>
+                                <option value={8}>8%</option>
+                                <option value={10}>10%</option>
+                              </select>
+                              <div className="text-[10px] text-slate-500 tabular-nums text-right mt-0.5">
+                                +{vatAmt.toLocaleString('vi-VN')} đ
+                              </div>
+                            </div>
+                          );
+                        })()}
+                      </td>
+                      <td className="py-2 px-1.5">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          disabled={selectedMap[item.id] === false}
+                          value={formatThousands(itemTotalAmounts[item.id])}
+                          onChange={(e) => {
+                            const raw = e.target.value.replace(/[^\d]/g, '');
+                            setItemTotalAmounts(prev => ({ ...prev, [item.id]: raw }));
+                            const totalNum = Number(raw || 0);
+                            const vRate = itemVatRates[item.id] ?? 0;
+                            const preVat = Math.round(totalNum / (1 + vRate / 100));
+                            const unitP = actualQty > 0 ? Math.round(preVat / actualQty) : 0;
+                            setItemUnitPrices(prev => ({ ...prev, [item.id]: unitP > 0 ? String(unitP) : '' }));
+                          }}
+                          placeholder="0"
+                          className="w-full border border-slate-300 rounded px-1.5 py-1 text-right text-[11px] font-semibold tabular-nums focus:ring-1 focus:ring-primary outline-none disabled:bg-slate-100"
                         />
                       </td>
                       <td className="py-2 px-1.5">
                         <input
-                          type="number"
-                          min="0"
+                          type="text"
+                          inputMode="numeric"
                           disabled={selectedMap[item.id] === false}
-                          value={itemPaidAmounts[item.id] ?? ''}
-                          onChange={(e) => setItemPaidAmounts(prev => ({ ...prev, [item.id]: e.target.value }))}
+                          value={formatThousands(itemPaidAmounts[item.id])}
+                          onChange={(e) => {
+                            const raw = e.target.value.replace(/[^\d]/g, '');
+                            setItemPaidAmounts(prev => ({ ...prev, [item.id]: raw }));
+                          }}
                           placeholder="0"
-                          className="w-full border border-slate-300 rounded px-1.5 py-1 text-right text-[11px] font-semibold text-emerald-700 focus:ring-1 focus:ring-primary outline-none disabled:bg-slate-100"
+                          className="w-full border border-slate-300 rounded px-1.5 py-1 text-right text-[11px] font-semibold tabular-nums text-emerald-700 focus:ring-1 focus:ring-primary outline-none disabled:bg-slate-100"
                         />
                       </td>
                       <td className="py-2 px-2.5">
@@ -397,6 +567,26 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
                 })}
               </tbody>
             </table>
+          </div>
+        </div>
+
+        {/* Thanh tổng hợp trước VAT / VAT / Sau VAT / Đã thanh toán */}
+        <div className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs tabular-nums">
+          <div>
+            <span className="text-[10px] text-slate-500 block">Tổng trước VAT</span>
+            <span className="font-bold text-slate-800">{summaryTotals.sumPreVat.toLocaleString('vi-VN')} đ</span>
+          </div>
+          <div>
+            <span className="text-[10px] text-slate-500 block">Tổng tiền VAT</span>
+            <span className="font-bold text-amber-700">{summaryTotals.sumVat.toLocaleString('vi-VN')} đ</span>
+          </div>
+          <div>
+            <span className="text-[10px] text-slate-500 block">Tổng sau VAT</span>
+            <span className="font-extrabold text-[#002060]">{summaryTotals.sumTotal.toLocaleString('vi-VN')} đ</span>
+          </div>
+          <div>
+            <span className="text-[10px] text-slate-500 block">Đã thanh toán</span>
+            <span className="font-bold text-emerald-700">{summaryTotals.sumPaid.toLocaleString('vi-VN')} đ</span>
           </div>
         </div>
 
