@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { Modal } from '../common/Modal';
 import { StandardFilterToolbar } from '../common/StandardFilterToolbar';
 import { AuditInfoCell } from '../common/AuditInfoCell';
@@ -71,8 +71,14 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
   React.useEffect(() => {
     if (initialDetailReq) setDetailReq(initialDetailReq);
   }, [initialDetailReq]);
-  const [rejectItemTarget, setRejectItemTarget] = useState<{ item: any; index: number } | null>(null);
+  const [rejectItemTarget, setRejectItemTarget] = useState<{ item?: any; index?: number; isBulk?: boolean } | null>(null);
   const [rejectReason, setRejectReason] = useState('');
+  const [selectedItemKeys, setSelectedItemKeys] = useState<string[]>([]);
+  const isSubmittingRef = useRef(false);
+
+  React.useEffect(() => {
+    setSelectedItemKeys([]);
+  }, [detailReq?.id]);
 
   React.useEffect(() => {
     if (!detailReq) return;
@@ -124,6 +130,90 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
     if (req.status !== 'CHECKED_WAITING_APPROVAL') return false;
     if (isHighestLevelPerson(currentUser)) return true;
     return req.reviewerId === currentUser?.id;
+  };
+
+  const FINAL_ITEM_STATUSES = ['Đang đặt hàng', 'Đang giao hàng', 'Đã có hàng', 'Đã nhận đủ', 'Từ chối'];
+
+  const canUserApproveItems = (req: PurchaseRequest) => {
+    if (canApprove(req) || canApprovePurchase(req, currentUser)) return true;
+    if (isHighestLevelPerson(currentUser)) return true;
+    return req.reviewerId === currentUser?.id;
+  };
+
+  const computeNextRequestStatus = (items: any[], currentStatus: PurchaseRequestStatus): PurchaseRequestStatus => {
+    if (!items || items.length === 0) return currentStatus;
+    const allRejected = items.every((x: any) => x.currentStatus === 'Từ chối');
+    if (allRejected) return 'REJECTED';
+    const allFinalized = items.every((x: any) => FINAL_ITEM_STATUSES.includes(x.currentStatus || ''));
+    const hasApproved = items.some((x: any) => ['Đang đặt hàng', 'Đang giao hàng', 'Đã có hàng', 'Đã nhận đủ'].includes(x.currentStatus || ''));
+    if (allFinalized && hasApproved) return 'APPROVED';
+    return currentStatus;
+  };
+
+  const handleItemDecision = async (mode: 'approve' | 'reject', targetKeys: string[], reasonText?: string) => {
+    if (!detailReq || targetKeys.length === 0 || isSubmittingRef.current) return;
+    isSubmittingRef.current = true;
+    setIsActionLoading(true);
+    try {
+      const actor = currentUser?.name || currentUser?.username || 'Duyệt';
+      const nowIso = new Date().toISOString();
+      const targetSet = new Set(targetKeys);
+      const affectedNames: string[] = [];
+
+      const nextItems = (detailReq.items || []).map((x: any, xi: number) => {
+        const key = String(x.id || xi);
+        if (!targetSet.has(key)) return x;
+        affectedNames.push(x.materialName || x.name || `Mục ${xi + 1}`);
+        if (mode === 'approve') {
+          return {
+            ...x,
+            currentStatus: 'Đang đặt hàng',
+            updatedBy: actor,
+            updatedAt: nowIso,
+          };
+        }
+        return {
+          ...x,
+          currentStatus: 'Từ chối',
+          rejectReason: reasonText,
+          supplierNote: `Từ chối: ${reasonText}`,
+          updatedBy: actor,
+          updatedAt: nowIso,
+        };
+      });
+
+      const nextReqStatus = computeNextRequestStatus(nextItems, detailReq.status);
+      await (api as any).purchaseRequests?.update?.(detailReq.id, {
+        items: nextItems,
+        ...(nextReqStatus !== detailReq.status ? { status: nextReqStatus } : {}),
+      });
+      setDetailReq({ ...detailReq, status: nextReqStatus, items: nextItems });
+      setSelectedItemKeys((prev) => prev.filter((k) => !targetSet.has(k)));
+
+      const targets = Array.from(new Set([detailReq.creatorId, detailReq.creatorName, detailReq.checkerId, detailReq.checkerName].filter(Boolean))) as string[];
+      const namesPreview = affectedNames.slice(0, 3).join(', ') + (affectedNames.length > 3 ? ` (+${affectedNames.length - 3} mục)` : '');
+      const title = mode === 'approve' ? 'Duyệt phiếu mua hàng' : 'Từ chối mua hàng';
+      const msg = mode === 'approve'
+        ? `${actor} đã duyệt mua "${namesPreview}" trong phiếu [${detailReq.code}]`
+        : `${actor} đã từ chối "${namesPreview}" trong phiếu [${detailReq.code}]. Lý do: ${reasonText}`;
+
+      useRealtimeStore.getState().addNotification({
+        title,
+        message: msg,
+        type: `purchasing_update:::${detailReq.projectCode || ''}`,
+        targetUserIds: targets,
+        senderId: currentUser?.id || '',
+        senderName: actor,
+        link: `/projects/${detailReq.projectCode || ''}/cost-plan`,
+      } as any);
+      pushToUsers(targets, title, msg, { projectCode: detailReq.projectCode, requestId: detailReq.id });
+      emitPurchaseRequestUpdated({ requestId: detailReq.id, projectCode: detailReq.projectCode, status: nextReqStatus });
+      await onRefresh?.();
+      window.dispatchEvent(new CustomEvent('titsmart-purchasing-updated'));
+    } finally {
+      isSubmittingRef.current = false;
+      setIsActionLoading(false);
+    }
   };
 
   const handleAction = async (action: 'check' | 'approve' | 'reject' | 'order', req: PurchaseRequest) => {
@@ -604,11 +694,76 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
               </div>
             </div>
 
-            <div className="border border-slate-200 rounded-lg overflow-hidden">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
-                  <tr>
-                    <th className="py-2 px-2.5 text-center w-10">STT</th>
+            {(() => {
+              const allItems = detailReq.items || [];
+              const approvedCount = allItems.filter((x: any) => ['Đang đặt hàng', 'Đang giao hàng', 'Đã có hàng', 'Đã nhận đủ'].includes(x.currentStatus || '')).length;
+              const rejectedCount = allItems.filter((x: any) => x.currentStatus === 'Từ chối').length;
+              const pendingCount = Math.max(0, allItems.length - approvedCount - rejectedCount);
+              const selectableKeys = allItems
+                .map((x: any, xi: number) => ({ key: String(x.id || xi), st: (x as any).currentStatus || '' }))
+                .filter((o) => !FINAL_ITEM_STATUSES.includes(o.st))
+                .map((o) => o.key);
+              const allSelectableChecked = selectableKeys.length > 0 && selectableKeys.every((k) => selectedItemKeys.includes(k));
+              const showBulkApprove = canUserApproveItems(detailReq);
+              const showBulkReject = showBulkApprove || canCheck(detailReq) || detailReq.checkerId === currentUser?.id;
+
+              return (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs">
+                    <div className="flex items-center gap-3 font-semibold">
+                      <span className="text-emerald-700">Đã duyệt: <b>{approvedCount}</b></span>
+                      <span className="text-slate-300">|</span>
+                      <span className="text-rose-600">Từ chối: <b>{rejectedCount}</b></span>
+                      <span className="text-slate-300">|</span>
+                      <span className="text-amber-700">Chờ: <b>{pendingCount}</b></span>
+                    </div>
+                    {selectedItemKeys.length > 0 && (showBulkApprove || showBulkReject) && (
+                      <div className="flex items-center gap-2">
+                        {showBulkApprove && (
+                          <button
+                            type="button"
+                            disabled={isActionLoading}
+                            onClick={() => handleItemDecision('approve', selectedItemKeys)}
+                            className="px-2.5 py-1 rounded bg-[#002060] hover:bg-blue-900 text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                          >
+                            Duyệt {selectedItemKeys.length} mục đã chọn
+                          </button>
+                        )}
+                        {showBulkReject && (
+                          <button
+                            type="button"
+                            disabled={isActionLoading}
+                            onClick={() => {
+                              setRejectItemTarget({ isBulk: true });
+                              setRejectReason('');
+                            }}
+                            className="px-2.5 py-1 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                          >
+                            Từ chối {selectedItemKeys.length} mục đã chọn
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="border border-slate-200 rounded-lg overflow-hidden">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
+                        <tr>
+                          <th className="py-2 px-2 text-center w-8">
+                            <input
+                              type="checkbox"
+                              disabled={selectableKeys.length === 0 || isActionLoading}
+                              checked={allSelectableChecked}
+                              onChange={(e) => {
+                                if (e.target.checked) setSelectedItemKeys(selectableKeys);
+                                else setSelectedItemKeys([]);
+                              }}
+                              title="Chọn tất cả mục chưa xử lý"
+                              className="rounded border-slate-300 text-[#002060] focus:ring-[#002060] cursor-pointer"
+                            />
+                          </th>
+                          <th className="py-2 px-2.5 text-center w-10">STT</th>
                     <th className="py-2 px-2.5">Tên vật tư / Thiết bị</th>
                     <th className="py-2 px-2.5 text-center w-16">ĐVT</th>
                     <th className="py-2 px-2 text-right w-16">KL HĐ</th>
@@ -627,8 +782,26 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                 <tbody className="divide-y divide-slate-100">
                   {(detailReq.items || []).map((it, i) => {
                     const st = (it as any).currentStatus || (STATUS_CONFIG[detailReq.status]?.label || detailReq.status);
+                    const rowKey = String(it.id || i);
+                    const isFinalRow = FINAL_ITEM_STATUSES.includes((it as any).currentStatus || '');
+                    const isCheckedRow = selectedItemKeys.includes(rowKey);
                     return (
-                      <tr key={it.id || i} className="hover:bg-slate-50">
+                      <tr key={it.id || i} className={`hover:bg-slate-50 ${isCheckedRow ? 'bg-blue-50/40' : ''}`}>
+                        <td className="py-2 px-2 text-center" onClick={(e) => e.stopPropagation()}>
+                          <input
+                            type="checkbox"
+                            disabled={isFinalRow || isActionLoading}
+                            checked={isCheckedRow}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setSelectedItemKeys((prev) => Array.from(new Set([...prev, rowKey])));
+                              } else {
+                                setSelectedItemKeys((prev) => prev.filter((k) => k !== rowKey));
+                              }
+                            }}
+                            className="rounded border-slate-300 text-[#002060] focus:ring-[#002060] cursor-pointer disabled:opacity-40"
+                          />
+                        </td>
                         <td className="py-2 px-2.5 text-center font-mono text-slate-500 font-semibold">{(it as any).stt || i + 1}</td>
                         <td className="py-2 px-2.5 font-medium text-slate-800">{it.name}</td>
                         <td className="py-2 px-2.5 text-center text-slate-600">{it.unit || '-'}</td>
@@ -799,56 +972,28 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                 Xác nhận KT
                               </button>
                             )}
-                            {(canApprove(detailReq) || (st === 'Chờ duyệt' && (isHighestLevelPerson(currentUser) || detailReq.reviewerId === currentUser?.id))) && !['Đang đặt hàng', 'Đang giao hàng', 'Đã có hàng', 'Từ chối'].includes(st) && (
+                            {canUserApproveItems(detailReq) && !FINAL_ITEM_STATUSES.includes(st) && (
                               <button
                                 type="button"
-                                onClick={async () => {
-                                  setIsActionLoading(true);
-                                  try {
-                                    const nextItems = (detailReq.items || []).map((x, xi) =>
-                                      (x.id ? x.id === it.id : xi === i)
-                                        ? { ...x, currentStatus: 'Đang đặt hàng', updatedBy: currentUser?.name || currentUser?.username || 'Duyệt', updatedAt: new Date().toISOString() }
-                                        : x
-                                    );
-                                    const allApproved = nextItems.every((x: any) => !['', 'Chưa đặt hàng', 'Chờ kiểm tra', 'Chờ duyệt'].includes(x.currentStatus || ''));
-                                    const nextReqStatus = allApproved ? 'APPROVED' : detailReq.status;
-                                    await (api as any).purchaseRequests?.update?.(detailReq.id, { items: nextItems, ...(allApproved ? { status: 'APPROVED' } : {}) });
-                                    setDetailReq({ ...detailReq, status: nextReqStatus, items: nextItems });
-                                    const actor = currentUser?.name || currentUser?.username || 'Duyệt';
-                                    const targets = Array.from(new Set([detailReq.creatorId, detailReq.creatorName, detailReq.checkerId, detailReq.checkerName].filter(Boolean))) as string[];
-                                    const msg = `${actor} đã duyệt mua "${it.materialName}" trong phiếu [${detailReq.code}]`;
-                                    useRealtimeStore.getState().addNotification({
-                                      title: 'Duyệt phiếu mua hàng',
-                                      message: msg,
-                                      type: `purchasing_update:::${detailReq.projectCode || ''}`,
-                                      targetUserIds: targets,
-                                      senderId: currentUser?.id || '',
-                                      senderName: actor,
-                                      link: `/projects/${detailReq.projectCode || ''}/cost-plan`,
-                                    } as any);
-                                    pushToUsers(targets, 'Duyệt phiếu mua hàng', msg, { projectCode: detailReq.projectCode, requestId: detailReq.id });
-                                    await onRefresh?.();
-                                    window.dispatchEvent(new CustomEvent('titsmart-purchasing-updated'));
-                                  } finally {
-                                    setIsActionLoading(false);
-                                  }
-                                }}
-                                className="px-2 py-0.5 rounded bg-[#002060] hover:bg-blue-900 text-white text-[10.5px] font-bold cursor-pointer whitespace-nowrap"
+                                disabled={isActionLoading}
+                                onClick={() => handleItemDecision('approve', [String(it.id || i)])}
+                                className="px-2 py-0.5 rounded bg-[#002060] hover:bg-blue-900 text-white text-[10.5px] font-bold cursor-pointer whitespace-nowrap disabled:opacity-50"
                               >
                                 Duyệt
                               </button>
                             )}
-                            {(((canCheck(detailReq) || ((isHighestLevelPerson(currentUser) || detailReq.checkerId === currentUser?.id) && st === 'Chưa đặt hàng')) && !['Chờ duyệt', 'Đang đặt hàng', 'Đang giao hàng', 'Đã có hàng', 'Từ chối'].includes(st)) || ((canApprove(detailReq) || (st === 'Chờ duyệt' && (isHighestLevelPerson(currentUser) || detailReq.reviewerId === currentUser?.id))) && !['Đang đặt hàng', 'Đang giao hàng', 'Đã có hàng', 'Từ chối'].includes(st))) && (
+                            {(canUserApproveItems(detailReq) || canCheck(detailReq) || detailReq.checkerId === currentUser?.id) && !FINAL_ITEM_STATUSES.includes(st) && (
                               <button
                                 type="button"
+                                disabled={isActionLoading}
                                 onClick={() => {
                                   setRejectItemTarget({ item: it, index: i });
                                   setRejectReason('');
                                 }}
                                 title="Từ chối mục này"
-                                className="p-0.5 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer"
+                                className="px-1.5 py-0.5 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10.5px] font-bold cursor-pointer whitespace-nowrap disabled:opacity-50"
                               >
-                                <span className="material-symbols-outlined text-[13px]">close</span>
+                                Từ chối
                               </button>
                             )}
                             {st === 'Đang đặt hàng' && (
@@ -881,6 +1026,9 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                 </tbody>
               </table>
             </div>
+                </>
+              );
+            })()}
 
             {Array.isArray(detailReq.history) && detailReq.history.length > 0 && (
               <div className="space-y-1.5">
@@ -1166,7 +1314,11 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
         >
           <div className="p-4 space-y-3 text-xs">
             <div className="text-slate-600">
-              Vật tư: <b className="text-slate-900">{rejectItemTarget.item.materialName}</b>
+              {rejectItemTarget.isBulk ? (
+                <span>Từ chối <b className="text-slate-900">{selectedItemKeys.length} mục vật tư</b> đã chọn</span>
+              ) : (
+                <span>Vật tư: <b className="text-slate-900">{rejectItemTarget.item?.materialName || rejectItemTarget.item?.name}</b></span>
+              )}
             </div>
             <div>
               <label className="block font-bold text-slate-700 mb-1">Nhập lý do từ chối *</label>
@@ -1188,53 +1340,19 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
               </button>
               <button
                 type="button"
-                disabled={!rejectReason.trim()}
+                disabled={!rejectReason.trim() || isActionLoading}
                 onClick={async () => {
                   const reasonText = rejectReason.trim();
                   if (!reasonText) return;
-                  const targetIt = rejectItemTarget.item;
-                  const targetIdx = rejectItemTarget.index;
-                  const actor = currentUser?.name || currentUser?.username || 'Người duyệt';
-                  const nextItems = (detailReq.items || []).map((x, xi) =>
-                    (x.id ? x.id === targetIt.id : xi === targetIdx)
-                      ? {
-                          ...x,
-                          currentStatus: 'Từ chối',
-                          rejectReason: reasonText,
-                          supplierNote: `Từ chối: ${reasonText}`,
-                          updatedBy: actor,
-                          updatedAt: new Date().toISOString(),
-                        }
-                      : x
-                  );
-                  setIsActionLoading(true);
-                  try {
-                    const allRejected = nextItems.every((x: any) => x.currentStatus === 'Từ chối');
-                    const nextReqStatus = allRejected ? 'REJECTED' : detailReq.status;
-                    await (api as any).purchaseRequests?.update?.(detailReq.id, { items: nextItems, ...(allRejected ? { status: 'REJECTED' } : {}) });
-                    setDetailReq({ ...detailReq, status: nextReqStatus, items: nextItems });
-                    const targets = Array.from(new Set([detailReq.creatorId, detailReq.creatorName, detailReq.checkerId, detailReq.checkerName].filter(Boolean))) as string[];
-                    const msg = `${actor} đã từ chối "${targetIt.materialName}" trong phiếu [${detailReq.code}]. Lý do: ${reasonText}`;
-                    useRealtimeStore.getState().addNotification({
-                      title: 'Từ chối mua hàng',
-                      message: msg,
-                      type: `purchasing_update:::${detailReq.projectCode || ''}`,
-                      targetUserIds: targets,
-                      senderId: currentUser?.id || '',
-                      senderName: actor,
-                      link: `/projects/${detailReq.projectCode || ''}/cost-plan`,
-                    } as any);
-                    pushToUsers(targets, 'Từ chối mua hàng', msg, { projectCode: detailReq.projectCode, requestId: detailReq.id });
-                    setRejectItemTarget(null);
-                    await onRefresh?.();
-                    window.dispatchEvent(new CustomEvent('titsmart-purchasing-updated'));
-                  } finally {
-                    setIsActionLoading(false);
-                  }
+                  const targetKeys = rejectItemTarget.isBulk
+                    ? selectedItemKeys
+                    : [String(rejectItemTarget.item?.id || rejectItemTarget.index)];
+                  await handleItemDecision('reject', targetKeys, reasonText);
+                  setRejectItemTarget(null);
                 }}
-                className="px-4 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold disabled:opacity-50 cursor-pointer"
+                className="px-4 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
-                Xác nhận từ chối
+                {isActionLoading ? 'Đang xử lý...' : 'Xác nhận từ chối'}
               </button>
             </div>
           </div>
