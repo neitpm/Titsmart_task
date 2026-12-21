@@ -284,6 +284,7 @@ export const PersonnelPage: React.FC = () => {
   const [transferringPerson, setTransferringPerson] = useState<Engineer | null>(null);
   const [historyPerson, setHistoryPerson] = useState<Engineer | null>(null);
   const [departmentId, setDepartmentId] = useState<string>('');
+  const [editingDeptFallback, setEditingDeptFallback] = useState<{ id: string; code: string; name: string } | null>(null);
 
   // Overview Modal state
   const [viewingOverviewPerson, setViewingOverviewPerson] = useState<any | null>(null);
@@ -476,6 +477,7 @@ export const PersonnelPage: React.FC = () => {
     setIsAllProjects(false);
     setPermissions(getDefaultPermissions('Nhân viên'));
     setDepartmentId('');
+    setEditingDeptFallback(null);
   };
 
   const closeForm = () => {
@@ -640,12 +642,28 @@ export const PersonnelPage: React.FC = () => {
     setSelectedProjectCodes(initialCodes);
 
     // Set department
+    const fallbackDeptName = (eng.departmentName || (eng as any).department || '').trim();
+    const fallbackDeptCode = (eng.departmentCode || '').trim();
     const foundDept = departments.find(d =>
       d.id === eng.departmentId ||
-      d.code?.toUpperCase() === eng.departmentCode?.toUpperCase() ||
-      d.name.toLowerCase() === (eng.departmentName || (eng as any).department || '').trim().toLowerCase()
+      (fallbackDeptCode && d.code?.toUpperCase() === fallbackDeptCode.toUpperCase()) ||
+      (fallbackDeptName && d.name.toLowerCase() === fallbackDeptName.toLowerCase())
     );
-    setDepartmentId(foundDept ? foundDept.id : (eng.departmentId || ''));
+    if (foundDept) {
+      setEditingDeptFallback(null);
+      setDepartmentId(foundDept.id);
+    } else if (eng.departmentId || fallbackDeptName || fallbackDeptCode) {
+      const fallbackId = eng.departmentId || `__legacy_${fallbackDeptCode || fallbackDeptName}`;
+      setEditingDeptFallback({
+        id: fallbackId,
+        code: fallbackDeptCode,
+        name: fallbackDeptName || fallbackDeptCode || 'Phòng ban hiện tại',
+      });
+      setDepartmentId(fallbackId);
+    } else {
+      setEditingDeptFallback(null);
+      setDepartmentId('');
+    }
 
     setIsFormOpen(true);
   };
@@ -670,6 +688,30 @@ export const PersonnelPage: React.FC = () => {
     }
   };
 
+  const resolveDepartmentForSave = (deptId: string) => {
+    const isUuidStr = (v?: string) =>
+      typeof v === 'string' &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v.trim());
+    const rawDeptObj = departments.find(d => d.id === deptId);
+    if (rawDeptObj) {
+      if (!isUuidStr(rawDeptObj.id) && rawDeptObj.code) {
+        const uuidMatch = departments.find(
+          d => isUuidStr(d.id) && d.code?.toUpperCase() === rawDeptObj.code?.toUpperCase()
+        );
+        if (uuidMatch) return uuidMatch;
+      }
+      return rawDeptObj;
+    }
+    if (editingDeptFallback && editingDeptFallback.id === deptId) {
+      return {
+        id: isUuidStr(editingDeptFallback.id) ? editingDeptFallback.id : undefined,
+        code: editingDeptFallback.code || undefined,
+        name: editingDeptFallback.name || undefined,
+      };
+    }
+    return undefined;
+  };
+
   const handleSavePerson = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!name.trim() || submitting) return;
@@ -689,12 +731,7 @@ export const PersonnelPage: React.FC = () => {
     setSubmitting(true);
     try {
       if (editingPersonId) {
-        const isUuidStr = (v?: string) => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v.trim());
-        const rawDeptObj = departments.find(d => d.id === departmentId);
-        const selectedDeptObj =
-          rawDeptObj && !isUuidStr(rawDeptObj.id)
-            ? (departments.find(d => isUuidStr(d.id) && d.code?.toUpperCase() === rawDeptObj.code?.toUpperCase()) || rawDeptObj)
-            : rawDeptObj;
+        const selectedDeptObj = resolveDepartmentForSave(departmentId);
         const cleanRoleValue = role.trim() || 'Nhân viên';
         await updateEngineer(editingPersonId, {
           name: name.trim(),
@@ -774,7 +811,7 @@ export const PersonnelPage: React.FC = () => {
           return;
         }
 
-        const selectedDeptObj = departments.find(d => d.id === departmentId);
+        const selectedDeptObj = resolveDepartmentForSave(departmentId);
         const created = await createEngineer({
           name: name.trim(),
           avatar,
@@ -1768,6 +1805,11 @@ export const PersonnelPage: React.FC = () => {
                   className="w-full text-sm font-semibold"
                 >
                   <option value="">-- Chọn phòng ban --</option>
+                  {editingDeptFallback && !departments.some(d => d.id === editingDeptFallback.id) && (
+                    <option value={editingDeptFallback.id}>
+                      {editingDeptFallback.name}{editingDeptFallback.code ? ` (${editingDeptFallback.code})` : ''}
+                    </option>
+                  )}
                   {departments.filter(d => d.status === 'ACTIVE' || d.id === departmentId).map((dept) => (
                     <option key={dept.id} value={dept.id}>
                       {dept.name} ({dept.code}) {dept.status === 'INACTIVE' ? '- Ngừng dùng' : ''}

@@ -1682,6 +1682,24 @@ export const api = {
 
       const { data: result, error } = await supabase.from('engineers').insert(payload).select().single();
       if (error) {
+        const errMsg = String(error.message || error.details || '').toLowerCase();
+        const isDeptUuidOrFkError =
+          error.code === '23503' ||
+          errMsg.includes('invalid input syntax for type uuid') ||
+          errMsg.includes('department_id');
+
+        if (isDeptUuidOrFkError && payload.department_id) {
+          const retryPayload = { ...payload, department_id: null };
+          const { data: retryRes, error: retryErr } = await supabase
+            .from('engineers')
+            .insert(retryPayload)
+            .select()
+            .single();
+          if (!retryErr && retryRes) {
+            return toCamelCase(retryRes);
+          }
+        }
+
         // Tự động gỡ bỏ các cột mở rộng nếu DB Cloud chưa chạy migration mới (department_id, department_code, company_id, v.v.)
         const copy1 = { ...payload };
         delete copy1.department_id;

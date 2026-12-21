@@ -330,6 +330,7 @@ export const useDepartmentStore = create<DepartmentState>((set, get) => ({
     const isUuid = (v?: string) => Boolean(v && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v.trim()));
     const targetDeptCode = get().departments.find(d => d.id === params.toDepartmentId)?.code || '';
 
+    let syncedDepartmentId: string | undefined = isUuid(params.toDepartmentId) ? params.toDepartmentId : undefined;
     try {
       if (supabase) {
         const { data, error } = await supabase
@@ -350,17 +351,21 @@ export const useDepartmentStore = create<DepartmentState>((set, get) => ({
           .select()
           .single();
 
-        if (!error && data) {
+        if (error) {
+          throw new Error(error.message || 'Không thể lưu lịch sử điều chuyển phòng ban');
+        }
+        if (data) {
           newRecord.id = data.id;
         }
 
         // Cập nhật thông tin phòng ban qua api.engineers.update (đã có retry an toàn & chuẩn hóa UUID/FK)
         const { api } = await import('./apiSupabase');
-        await api.engineers.update(params.engineerId, {
+        const updatedEng = await api.engineers.update(params.engineerId, {
           departmentId: isUuid(params.toDepartmentId) ? params.toDepartmentId : null,
           departmentCode: targetDeptCode,
           departmentName: params.toDepartmentName,
         });
+        syncedDepartmentId = (updatedEng as any)?.departmentId ?? syncedDepartmentId;
       }
     } catch (err: any) {
       throw err;
@@ -375,7 +380,7 @@ export const useDepartmentStore = create<DepartmentState>((set, get) => ({
           e.id === params.engineerId
             ? {
                 ...e,
-                departmentId: params.toDepartmentId,
+                departmentId: syncedDepartmentId,
                 departmentCode: targetDeptCode,
                 departmentName: params.toDepartmentName,
               }

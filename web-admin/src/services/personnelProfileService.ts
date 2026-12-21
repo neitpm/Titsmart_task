@@ -509,7 +509,7 @@ export async function loadPersonnelProfileData(
   try {
     const { data: logs } = await supabase
       .from('activity_logs')
-      .select('id, timestamp, action, project_code')
+      .select('id, timestamp, action')
       .eq('user_id', identity.id)
       .order('timestamp', { ascending: false })
       .limit(40);
