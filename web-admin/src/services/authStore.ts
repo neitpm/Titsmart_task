@@ -527,6 +527,47 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
     // 2.2 FALLBACK ĐĂNG NHẬP THEO BẢNG NHÂN SỰ (ENGINEERS)
     // Nếu Supabase Auth trả về lỗi xác thực nhưng tài khoản tồn tại trong bảng engineers và khớp mật khẩu quản trị viên cấp:
     if ((authError || !authData?.user) && preEngineer && preEngineer.password && preEngineer.password === password) {
+      // Cố gắng tạo/đồng bộ phiên Supabase Auth (JWT) để các RPC kiểm tra auth.uid() hoạt động bình thường
+      try {
+        const targetEmail =
+          preEngineer.email && preEngineer.email.trim() !== ''
+            ? preEngineer.email.trim()
+            : resolvedEmail;
+        const { data: signUpData, error: signUpErr } = await supabase.auth.signUp({
+          email: targetEmail,
+          password,
+          options: {
+            data: {
+              name: preEngineer.name || cleanInput,
+              username: preEngineer.username || cleanInput,
+            },
+          },
+        });
+        if (signUpData?.session) {
+          authData = signUpData;
+        } else if (!signUpErr || signUpErr.message?.toLowerCase().includes('already')) {
+          const retrySignIn = await supabase.auth.signInWithPassword({
+            email: targetEmail,
+            password,
+          });
+          if (!retrySignIn.error && retrySignIn.data?.session) {
+            authData = retrySignIn.data;
+          } else {
+            const { api } = await import('./apiSupabase');
+            await api.engineers.syncAuthAccount(preEngineer, password);
+            const afterSyncSignIn = await supabase.auth.signInWithPassword({
+              email: targetEmail,
+              password,
+            });
+            if (!afterSyncSignIn.error && afterSyncSignIn.data?.session) {
+              authData = afterSyncSignIn.data;
+            }
+          }
+        }
+      } catch (syncAuthErr) {
+        console.warn('[authStore] Fallback Supabase Auth sync warning:', syncAuthErr);
+      }
+
       const isSystemAdmin = cleanInput.toLowerCase() === 'admin' || resolvedEmail.toLowerCase() === 'admin@titsmart.vn';
       let rawRole = preEngineer?.role || (isSystemAdmin ? 'Quản trị viên' : 'staff');
       let englishRole = rawRole;

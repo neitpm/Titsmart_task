@@ -5,6 +5,7 @@ import { MonthlyPayrollItem } from '../../types';
 import { formatVND } from '../../utils/payrollCalculator';
 import { DigitalSignatureModal } from './DigitalSignatureModal';
 import { PayrollDisputeModal } from './PayrollDisputeModal';
+import { useUIStore } from '../../services/uiStore';
 
 interface PayrollSlipViewModalProps {
   isOpen: boolean;
@@ -25,6 +26,10 @@ export const PayrollSlipViewModal: React.FC<PayrollSlipViewModalProps> = ({
 }) => {
   const [isSignModalOpen, setIsSignModalOpen] = useState(false);
   const [isDisputeModalOpen, setIsDisputeModalOpen] = useState(false);
+  const companyName = useUIStore((s) => s.companyName);
+  const companySlogan = useUIStore((s) => s.companySlogan);
+  const displayCompanyName = (companyName || '').trim() || 'CÔNG TY CỔ PHẦN TITSMART';
+  const displayCompanySlogan = (companySlogan || '').trim() || 'Hệ thống Quản lý Kỹ thuật & Thi công Công trình';
 
   const handlePrint = () => {
     printCurrentView();
@@ -98,9 +103,8 @@ export const PayrollSlipViewModal: React.FC<PayrollSlipViewModalProps> = ({
             {/* Header doanh nghiệp */}
             <div className="flex items-start justify-between border-b-2 border-slate-900 pb-4 mb-4">
               <div>
-                <h3 className="text-sm font-extrabold text-blue-900 uppercase tracking-wider">CÔNG TY CỔ PHẦN TITSMART</h3>
-                <p className="text-[11px] text-slate-500">Hệ thống Quản lý Kỹ thuật & Thi công Công trình</p>
-                <p className="text-[10px] text-slate-400">Trụ sở: TP. Hồ Chí Minh | Website: titsmart.vn</p>
+                <h3 className="text-sm font-extrabold text-blue-900 uppercase tracking-wider">{displayCompanyName}</h3>
+                <p className="text-[11px] text-slate-500">{displayCompanySlogan}</p>
               </div>
               <div className="text-right">
                 <h2 className="text-base font-extrabold text-slate-900 uppercase tracking-tight">

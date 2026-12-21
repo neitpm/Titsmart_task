@@ -83,8 +83,10 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
   React.useEffect(() => {
     if (!detailReq) return;
     const fresh = requests.find((r) => r.id === detailReq.id);
-    if (fresh) setDetailReq(fresh);
-  }, [requests]);
+    if (fresh && Number(fresh.version ?? 0) >= Number(detailReq.version ?? 0)) {
+      setDetailReq(fresh);
+    }
+  }, [requests, detailReq?.id]);
   const [previewDoc, setPreviewDoc] = useState<{ url: string; title: string } | null>(null);
   const [orderConfirmingReq, setOrderConfirmingReq] = useState<PurchaseRequest | null>(null);
   const [receiptConfirmingReq, setReceiptConfirmingReq] = useState<PurchaseRequest | null>(null);
@@ -264,8 +266,11 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
 
   const handleAction = async (action: 'check' | 'approve' | 'reject' | 'order', req: PurchaseRequest) => {
     if (action === 'order') {
-      // Mở modal xác nhận khối lượng thực mua và tiến độ hàng hóa
-      setOrderConfirmingReq(req);
+      // Lấy bản ghi mới nhất từ DB trước khi mở modal xác nhận đặt hàng để tránh lệch version
+      const latest = await api.purchaseRequests.getById(req.id).catch(() => null);
+      const target = latest || req;
+      if (latest && detailReq?.id === req.id) setDetailReq(latest);
+      setOrderConfirmingReq(target);
       return;
     }
 
@@ -307,6 +312,11 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
     try {
       if (onMarkOrdered) {
         await onMarkOrdered(orderConfirmingReq, confirmData);
+        const fresh = await api.purchaseRequests.getById(orderConfirmingReq.id).catch(() => null);
+        if (fresh && detailReq?.id === orderConfirmingReq.id) {
+          setDetailReq(fresh);
+        }
+        await onRefresh?.();
       } else {
         const itemsPatch = confirmData.items
           .filter((ci) => ci.selected !== false)
@@ -750,48 +760,67 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
           onClose={() => setReceiptConfirmingReq(null)}
           request={receiptConfirmingReq}
           onConfirm={async (data) => {
-            if (onConfirmReceipt) {
-              await onConfirmReceipt(receiptConfirmingReq, data);
+            try {
+              if (onConfirmReceipt) {
+                await onConfirmReceipt(receiptConfirmingReq, data);
+                const fresh = await api.purchaseRequests.getById(receiptConfirmingReq.id).catch(() => null);
+                if (fresh && detailReq?.id === receiptConfirmingReq.id) {
+                  setDetailReq(fresh);
+                }
+                await onRefresh?.();
+                setReceiptConfirmingReq(null);
+                return;
+              }
+              const payloadItems = data.items
+                .filter((ri) => ri.selected !== false && Number(ri.receivedQuantity || 0) > 0)
+                .map((ri) => ({
+                  id: ri.id,
+                  receivedQuantity: Number(ri.receivedQuantity || 0),
+                  specs: ri.specs || '',
+                  note: ri.note || '',
+                }));
+              const updatedReq = await confirmPurchaseGoodsReceiptRpc({
+                requestId: receiptConfirmingReq.id,
+                expectedVersion: receiptConfirmingReq.version,
+                receivedDate: data.receivedDate,
+                warehouseMode: data.warehouseMode,
+                note: data.receiverNote,
+                items: payloadItems,
+              });
+              if (detailReq && detailReq.id === receiptConfirmingReq.id) {
+                setDetailReq(updatedReq);
+              }
+              const store = useRealtimeStore.getState();
+              await store.fetchMaterials();
+              const projObj = store.projects.find(p => p.code === receiptConfirmingReq.projectCode || p.id === receiptConfirmingReq.projectCode);
+              const memberIds = Array.isArray((projObj as any)?.members) ? (projObj as any).members.map((m: any) => m.id || m.userId || m) : [];
+              const targets = Array.from(new Set([
+                receiptConfirmingReq.creatorId, receiptConfirmingReq.checkerId, receiptConfirmingReq.reviewerId,
+                (projObj as any)?.managerId, (projObj as any)?.directorId, ...memberIds
+              ].filter(Boolean))) as string[];
+              const actor = currentUser?.name || currentUser?.username || 'Thủ kho';
+              const allDone = updatedReq.status === 'RECEIVED';
+              pushToUsers(
+                targets,
+                allDone ? 'Đã nhận đủ & nhập kho' : 'Đã nhận hàng một phần',
+                `${actor} đã xác nhận nhận hàng đơn [${receiptConfirmingReq.code}]`,
+                { projectCode: receiptConfirmingReq.projectCode, requestId: receiptConfirmingReq.id }
+              );
+              await onRefresh?.();
               setReceiptConfirmingReq(null);
-              return;
+            } catch (err: any) {
+              const msg = String(err?.message || '');
+              if (/version\s+\d+\s*!=\s*\d+/i.test(msg) || msg.includes('Phiếu đã được cập nhật')) {
+                const latest = await api.purchaseRequests.getById(receiptConfirmingReq.id).catch(() => null);
+                if (latest) {
+                  setReceiptConfirmingReq(latest);
+                  if (detailReq?.id === latest.id) setDetailReq(latest);
+                  await onRefresh?.();
+                  throw new Error(`${msg} Đã tự động cập nhật phiên bản mới nhất (v${latest.version}), vui lòng bấm xác nhận lại.`);
+                }
+              }
+              throw err;
             }
-            const payloadItems = data.items
-              .filter((ri) => ri.selected !== false && Number(ri.receivedQuantity || 0) > 0)
-              .map((ri) => ({
-                id: ri.id,
-                receivedQuantity: Number(ri.receivedQuantity || 0),
-                specs: ri.specs || '',
-                note: ri.note || '',
-              }));
-            const updatedReq = await confirmPurchaseGoodsReceiptRpc({
-              requestId: receiptConfirmingReq.id,
-              expectedVersion: receiptConfirmingReq.version,
-              receivedDate: data.receivedDate,
-              warehouseMode: data.warehouseMode,
-              note: data.receiverNote,
-              items: payloadItems,
-            });
-            if (detailReq && detailReq.id === receiptConfirmingReq.id) {
-              setDetailReq(updatedReq);
-            }
-            const store = useRealtimeStore.getState();
-            await store.fetchMaterials();
-            const projObj = store.projects.find(p => p.code === receiptConfirmingReq.projectCode || p.id === receiptConfirmingReq.projectCode);
-            const memberIds = Array.isArray((projObj as any)?.members) ? (projObj as any).members.map((m: any) => m.id || m.userId || m) : [];
-            const targets = Array.from(new Set([
-              receiptConfirmingReq.creatorId, receiptConfirmingReq.checkerId, receiptConfirmingReq.reviewerId,
-              (projObj as any)?.managerId, (projObj as any)?.directorId, ...memberIds
-            ].filter(Boolean))) as string[];
-            const actor = currentUser?.name || currentUser?.username || 'Thủ kho';
-            const allDone = updatedReq.status === 'RECEIVED';
-            pushToUsers(
-              targets,
-              allDone ? 'Đã nhận đủ & nhập kho' : 'Đã nhận hàng một phần',
-              `${actor} đã xác nhận nhận hàng đơn [${receiptConfirmingReq.code}]`,
-              { projectCode: receiptConfirmingReq.projectCode, requestId: receiptConfirmingReq.id }
-            );
-            await onRefresh?.();
-            setReceiptConfirmingReq(null);
           }}
         />
       )}
@@ -1185,8 +1214,10 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                             {(st === 'Đang giao' || st === 'Đang giao hàng') && (
                               <button
                                 type="button"
-                                onClick={() => {
-                                  setReceiptConfirmingReq(detailReq);
+                                onClick={async () => {
+                                  const latest = await api.purchaseRequests.getById(detailReq.id).catch(() => null);
+                                  if (latest) setDetailReq(latest);
+                                  setReceiptConfirmingReq(latest || detailReq);
                                 }}
                                 className="px-2 py-0.5 rounded bg-teal-600 hover:bg-teal-700 text-white text-[10.5px] font-bold cursor-pointer whitespace-nowrap"
                               >
@@ -1358,7 +1389,11 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                   <button
                     type="button"
                     disabled={isActionLoading}
-                    onClick={() => setReceiptConfirmingReq(detailReq)}
+                    onClick={async () => {
+                      const latest = await api.purchaseRequests.getById(detailReq.id).catch(() => null);
+                      if (latest) setDetailReq(latest);
+                      setReceiptConfirmingReq(latest || detailReq);
+                    }}
                     className="px-3 py-1.5 rounded bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
                   >
                     Xác nhận nhận hàng

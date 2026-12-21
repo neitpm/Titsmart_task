@@ -153,7 +153,7 @@ export const AttendancePage: React.FC = () => {
 
   const isAdmin = user?.role === 'admin' || user?.role === 'Quản trị viên' || user?.role === 'pm';
 
-  const [mainTab, setMainTab] = useState<'overview' | 'attendance' | 'leave' | 'adjustment' | 'payroll'>('attendance');
+  const [mainTab, setMainTab] = useState<'overview' | 'attendance' | 'leave' | 'adjustment'>('attendance');
   const [attendanceSubTab, setAttendanceSubTab] = useState<'timesheet' | 'logs'>('timesheet');
   const [highlightLeaveId, setHighlightLeaveId] = useState<string | null>(null);
   const [isHighlightActive, setIsHighlightActive] = useState<boolean>(false);
@@ -1793,7 +1793,7 @@ export const AttendancePage: React.FC = () => {
             arrow_forward_ios
           </span>
           <h1 className="text-sm md:text-base font-bold text-slate-700 shrink-0">
-            {mainTab === 'overview' ? 'Tổng quan' : mainTab === 'attendance' ? (attendanceSubTab === 'timesheet' ? 'Bảng chấm công' : 'Nhật ký vào/ra') : mainTab === 'leave' ? 'Xin nghỉ' : mainTab === 'payroll' ? 'Bảng lương' : 'Bù công'}
+            {mainTab === 'overview' ? 'Tổng quan' : mainTab === 'attendance' ? (attendanceSubTab === 'timesheet' ? 'Bảng chấm công' : 'Nhật ký vào/ra') : mainTab === 'leave' ? 'Xin nghỉ' : 'Bù công'}
           </h1>
         </div>
       </header>
@@ -1876,7 +1876,7 @@ export const AttendancePage: React.FC = () => {
               arrow_forward_ios
             </span>
             <h1 className="text-sm md:text-base font-bold text-slate-700 shrink-0">
-              {mainTab === 'attendance' ? (attendanceSubTab === 'timesheet' ? 'Bảng chấm công' : 'Nhật ký vào/ra') : mainTab === 'leave' ? 'Xin nghỉ' : mainTab === 'payroll' ? 'Bảng lương' : 'Bù công'}
+              {mainTab === 'attendance' ? (attendanceSubTab === 'timesheet' ? 'Bảng chấm công' : 'Nhật ký vào/ra') : mainTab === 'leave' ? 'Xin nghỉ' : 'Bù công'}
             </h1>
           </div>
 
@@ -2461,6 +2461,11 @@ export const AttendancePage: React.FC = () => {
             if (opts?.userId && canViewAll) {
               setTab('all');
               setFilterUser(opts.userId);
+            }
+            if (targetTab === 'payroll') {
+              setMainTab('attendance');
+              setAttendanceSubTab('timesheet');
+              return;
             }
             if (targetTab === 'attendance') {
               setAttendanceSubTab(opts?.subTab || 'logs');
@@ -3282,17 +3287,6 @@ export const AttendancePage: React.FC = () => {
               </>
             )}
           </PullToRefresh>
-        </div>
-      ) : mainTab === 'payroll' ? (
-        /* Tab Bảng công & Lương (Ký xác nhận) */
-        <div className="flex-1 w-full max-w-full overflow-y-auto bg-slate-50">
-          <MonthlyPayrollTab
-            logs={logs}
-            leaves={leaves}
-            adjustments={adjustments}
-            showToast={showToast}
-            isAdmin={isAdmin}
-          />
         </div>
       ) : null}
 
