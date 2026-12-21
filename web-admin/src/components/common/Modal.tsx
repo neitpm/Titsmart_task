@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import ReactDOM from 'react-dom';
 
 interface ModalProps {
   isOpen: boolean;
@@ -34,7 +35,7 @@ export const Modal: React.FC<ModalProps> = ({
   defaultMaximized = false,
   requireConfirmOnClose,
   isDirty,
-  zIndexClass = "z-[100]",
+  zIndexClass = "z-[10000]",
   headerContent,
   noPadding = false,
 }) => {
@@ -183,7 +184,7 @@ export const Modal: React.FC<ModalProps> = ({
     ? 'max-w-[98vw] h-[95dvh]'
     : `${modalSizeClasses[size]} max-h-[92dvh] md:max-h-[94dvh]`;
 
-  return (
+  const modalNode = (
     <>
       <div data-modal-root="true" data-app-exit={zIndexClass.includes("999999") ? "true" : undefined} onClick={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} className={`fixed inset-0 ${zIndexClass} flex items-center justify-center bg-black/50 backdrop-blur-sm p-1.5 sm:p-4 pt-[calc(env(safe-area-inset-top,0px)+8px)] pb-[calc(env(safe-area-inset-bottom,0px)+8px)] md:pb-4 animate-fadeIn`}>
         <div onClick={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} className={`bg-white rounded-xl shadow-lg border border-outline-variant w-full ${sizeClass} max-h-[90vh] overflow-hidden flex flex-col transition-colors duration-150`}>
@@ -243,5 +244,7 @@ export const Modal: React.FC<ModalProps> = ({
       )}
     </>
   );
+
+  return typeof document !== 'undefined' ? ReactDOM.createPortal(modalNode, document.body) : modalNode;
 };
 

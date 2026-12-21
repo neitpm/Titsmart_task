@@ -88,7 +88,7 @@ export const DocumentTrackingPage: React.FC = () => {
     const tabParam = searchParams.get('tab');
     if (tabParam === 'input' || tabParam === 'output' || tabParam === 'unclassified') {
       setActiveMainTab(tabParam);
-    } else if (tabParam === 'overview') {
+    } else {
       setActiveMainTab('overview');
     }
   }, [searchParams]);
@@ -605,11 +605,11 @@ export const DocumentTrackingPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleOpenNew(activeMainTab === 'output' ? 'output' : 'input')}
-                className="h-8 px-2 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-bold flex items-center gap-0.5 shrink-0 cursor-pointer active:scale-95 transition-all shadow-xs"
+                className="h-8 px-2.5 rounded-lg border border-slate-200 bg-[#002060] text-white text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer active:scale-95 transition-all shadow-xs"
                 title="Thêm hồ sơ mới"
               >
-                <span className="material-symbols-outlined text-[16px]">swap_horiz</span>
-                <span className="material-symbols-outlined text-xs">expand_more</span>
+                <span className="material-symbols-outlined text-[15px]">add</span>
+                <span>Thêm</span>
               </button>
             )}
 

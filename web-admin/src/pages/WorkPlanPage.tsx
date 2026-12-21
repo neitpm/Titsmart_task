@@ -10,6 +10,7 @@ import { CustomSelect } from '../components/common/CustomSelect';
 import { getTaskTimeBounds } from '../utils/taskPeriodFilter';
 import { cleanNotes } from '../utils/cleanNotesUtils';
 import { getMissingFields, isNonEmptyString } from '../utils/formValidation';
+import { isUserTaskAssignee, formatAssigneeDisplayName } from '../utils/taskPermission';
 
 type CalendarViewMode = 'month' | 'week' | 'agenda';
 
@@ -485,18 +486,7 @@ export const WorkPlanPage: React.FC = () => {
       }
 
       if (selectedAssignee === 'me') {
-        const uId = String(user?.id || '').toLowerCase();
-        const uName = String(user?.name || '').toLowerCase();
-        const uUsername = String(user?.username || '').toLowerCase();
-        const aId = String(t.assignedEngineerId || '').toLowerCase();
-        const aName = String(t.assignedEngineerName || '').toLowerCase();
-
-        const match =
-          (uId && aId === uId) ||
-          (uUsername && aId === uUsername) ||
-          (uName && aName === uName) ||
-          (uName && aName.includes(uName));
-        if (!match) return false;
+        if (!isUserTaskAssignee(user, t, engineers)) return false;
       } else if (selectedAssignee !== 'all') {
         if (t.assignedEngineerId !== selectedAssignee && t.assignedEngineerName !== selectedAssignee) {
           return false;
@@ -517,7 +507,7 @@ export const WorkPlanPage: React.FC = () => {
 
       return true;
     });
-  }, [analyzedTasks, selectedProject, selectedAssignee, planScope, searchKeyword, user, personalIdentityKeys]);
+  }, [analyzedTasks, selectedProject, selectedAssignee, planScope, searchKeyword, user, engineers, personalIdentityKeys]);
 
   // Statistics for KPIs & Alerts (aligned with active scope/filters)
   const stats = useMemo(() => {
@@ -1610,7 +1600,7 @@ export const WorkPlanPage: React.FC = () => {
                           <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
                             <span className="truncate flex items-center gap-1">
                               <span className="material-symbols-outlined text-[13px] text-slate-400">person</span>
-                              {task.assignedEngineerName ? String(task.assignedEngineerName).split('|')[0] : 'Chưa giao'}
+                              {formatAssigneeDisplayName(task.assignedEngineerName, 'Chưa giao')}
                             </span>
                             <button
                               type="button"
@@ -1761,7 +1751,7 @@ export const WorkPlanPage: React.FC = () => {
                             <div className="text-right max-w-[240px]">
                               <div className="font-bold text-slate-700 flex items-center gap-1 justify-end">
                                 <span className="material-symbols-outlined text-sm text-slate-400 shrink-0">person</span>
-                                <span className="truncate">{task.assignedEngineerName ? String(task.assignedEngineerName).split('|')[0] : 'Chưa phân công'}</span>
+                                <span className="truncate">{formatAssigneeDisplayName(task.assignedEngineerName, 'Chưa phân công')}</span>
                               </div>
                               <div className="text-[11px] text-slate-400 flex items-center gap-1 justify-end mt-0.5">
                                 <span className="material-symbols-outlined text-xs">event</span>
@@ -1998,9 +1988,7 @@ export const WorkPlanPage: React.FC = () => {
                     </div>
                     <div className="divide-y divide-slate-100">
                       {projTasks.map((task) => {
-                        const assigneeText = task.assignedEngineerName
-                          ? String(task.assignedEngineerName).split('|')[0]
-                          : 'Chưa giao';
+                        const assigneeText = formatAssigneeDisplayName(task.assignedEngineerName, 'Chưa giao');
                         return (
                           <div
                             key={task.id}
@@ -2083,7 +2071,7 @@ export const WorkPlanPage: React.FC = () => {
                 <div className="text-slate-400 font-bold mb-1">Người phụ trách</div>
                 <div className="font-bold text-slate-800 flex items-center gap-1.5">
                   <span className="material-symbols-outlined text-base text-primary">person</span>
-                  <span>{selectedTaskDetail.assignedEngineerName ? String(selectedTaskDetail.assignedEngineerName).split('|')[0] : 'Chưa phân công'}</span>
+                  <span>{formatAssigneeDisplayName(selectedTaskDetail.assignedEngineerName, 'Chưa phân công')}</span>
                 </div>
               </div>
 

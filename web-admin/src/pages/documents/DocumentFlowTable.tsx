@@ -412,7 +412,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
       <div className="bg-white flex-1 overflow-hidden flex flex-col">
 
         {/* MOBILE DOCUMENT ROW CARDS (Master Spec Redesign) */}
-        <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-2 space-y-2.5 pb-16 custom-scrollbar">
+        <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-2 space-y-2.5 pb-[calc(15rem+env(safe-area-inset-bottom,0px))] custom-scrollbar">
           {filteredDocs.length === 0 ? (
             <div className="py-12 text-center text-slate-400 bg-white rounded-xl border border-slate-200 shadow-2xs">
               <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
@@ -454,7 +454,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                   <div className="flex items-center justify-between text-[11px] text-slate-600 bg-slate-50 p-1.5 rounded-lg border border-slate-100 font-sans tabular-nums">
                     <span>Số HĐ: <b>{doc.contractNo || doc.code || '—'}</b></span>
                     <span className="text-slate-400">|</span>
-                    <span className="truncate max-w-[120px]"><b>{doc.subType || doc.company || 'Dự án'}</b></span>
+                    <span className="truncate max-w-[120px]"><b>{String(doc.subType || doc.company || 'Dự án').replace(/^\|+\s*/, '').trim() || 'Dự án'}</b></span>
                   </div>
 
                   {/* Row 3: Giá trị HĐ & Hạn nhận/ký */}
@@ -660,9 +660,13 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
               ) : (
                 filteredDocs.map((doc, idx) => {
                   const val = doc.approvedAmount ?? doc.totalAmount ?? doc.contractValue ?? 0;
+                  const vatRate = doc.vatRate ?? 10;
+                  const beforeTax = doc.beforeTaxAmount ?? (val > 0 ? Math.round(val / (1 + vatRate / 100)) : 0);
+                  const vatAmount = doc.vatAmount ?? Math.max(0, val - beforeTax);
                   const paid = doc.paidAmount ?? doc.prepayAmount ?? 0;
                   const remain = Math.max(0, val - paid);
                   const dueInfo = calculateDocumentDueInfo(doc);
+                  const openMenuUpward = filteredDocs.length > 2 && idx >= filteredDocs.length - 2;
 
                   return (
                     <tr key={doc.id} className="hover:bg-blue-50/40 transition-colors">
@@ -725,13 +729,13 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
 
                       {/* Trước VAT */}
                       <td className="p-2.5 text-right font-sans tabular-nums text-slate-700">
-                        {formatCurrency(doc.beforeTaxAmount ?? (doc.contractValue ? Math.round(doc.contractValue / (1 + (doc.vatRate ?? 10) / 100)) : 0))}
+                        {formatCurrency(beforeTax)}
                       </td>
 
                       {/* Thuế & Tiền VAT */}
                       <td className="p-2.5 text-right font-sans tabular-nums text-slate-600 text-[11px]">
-                        <div>{formatCurrency(doc.vatAmount ?? Math.max(0, val - (doc.beforeTaxAmount || 0)))}</div>
-                        <div className="text-[10px] text-slate-400">({doc.vatRate ?? 10}%)</div>
+                        <div>{formatCurrency(vatAmount)}</div>
+                        <div className="text-[10px] text-slate-400">({vatRate}%)</div>
                       </td>
 
                       {/* Tổng tiền sau VAT */}
@@ -812,7 +816,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                           {openActionMenuDocId === doc.id && (
                             <div
                               onClick={(e) => e.stopPropagation()}
-                              className="absolute right-0 top-full mt-1 z-30 w-44 bg-white rounded shadow-lg border border-slate-200 py-1 text-left"
+                              className={`absolute right-0 ${openMenuUpward ? 'bottom-full mb-1' : 'top-full mt-1'} z-40 w-44 bg-white rounded shadow-lg border border-slate-200 py-1 text-left`}
                             >
                               <button
                                 type="button"

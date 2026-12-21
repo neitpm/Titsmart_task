@@ -5,6 +5,7 @@ import { useAuthStore, hasPermission } from '../services/authStore';
 import { CustomSelect } from '../components/common/CustomSelect';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { useTableDisplay, TablePaginationFooter } from '../components/common/TablePagination';
+import { isUserTaskAssignee, isUserTaskFollower, formatAssigneeDisplayName } from '../utils/taskPermission';
 import type { Task } from '../types';
 
 type TimeRangePreset = 'today' | '7d' | '30d' | 'custom';
@@ -113,15 +114,14 @@ export const TaskOverviewPage: React.FC = () => {
   const scopedTasks = useMemo(() => {
     if (!user) return [];
     const uid = user.id;
-    const uname = (user.name || user.username || '').trim().toLowerCase();
 
     return (tasks || []).filter((t) => {
       if (t.isSectionHeader) return false;
       if (isAdminOrDirector) return true;
 
-      const isMine = t.assignedEngineerId === uid || (uname && (t.assignedEngineerName || '').trim().toLowerCase() === uname);
+      const isMine = isUserTaskAssignee(user, t, engineers);
       const isRelated =
-        (Array.isArray(t.followerIds) && t.followerIds.includes(uid)) ||
+        isUserTaskFollower(user, t, engineers) ||
         t.reviewerId === uid ||
         t.assignerId === uid;
       if (isMine || isRelated) return true;
@@ -134,7 +134,7 @@ export const TaskOverviewPage: React.FC = () => {
       }
       return false;
     });
-  }, [tasks, projects, user, isAdminOrDirector, isManagerOrAbove]);
+  }, [tasks, projects, engineers, user, isAdminOrDirector, isManagerOrAbove]);
 
   // Scoped projects for dropdown & project progress table
   const scopedProjects = useMemo(() => {
@@ -204,13 +204,11 @@ export const TaskOverviewPage: React.FC = () => {
   // C. "Việc cần tôi xử lý"
   const myActionTasks = useMemo(() => {
     if (!user) return [];
-    const uid = user.id;
-    const uname = (user.name || user.username || '').trim().toLowerCase();
 
     const mine = scopedTasks.filter((t) => {
       if (isTaskCompleted(t)) return false;
       if (filterProject && t.projectCode !== filterProject) return false;
-      return t.assignedEngineerId === uid || (uname && (t.assignedEngineerName || '').trim().toLowerCase() === uname);
+      return isUserTaskAssignee(user, t, engineers);
     });
 
     const rank = (t: Task) => {
@@ -658,7 +656,7 @@ export const TaskOverviewPage: React.FC = () => {
                               <div className="min-w-0">
                                 <div className="font-medium text-slate-800 truncate">{t.name}</div>
                                 <div className="text-[11px] text-slate-500 truncate">
-                                  {t.projectName || t.projectCode} · {t.assignedEngineerName || 'Chưa phân công'}
+                                  {t.projectName || t.projectCode} · {formatAssigneeDisplayName(t.assignedEngineerName, 'Chưa phân công')}
                                 </div>
                               </div>
                               {t.priority === 'High' && (

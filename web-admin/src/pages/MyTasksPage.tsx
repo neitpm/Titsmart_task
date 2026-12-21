@@ -9,7 +9,7 @@ import { TaskDiscussionModal } from '../components/tasks/TaskDiscussionModal';
 import { TaskPaceBadge, TaskProgressReportModal } from '../components/tasks/TaskProgressReportModal';
 import { Toast } from '../components/common/Toast';
 import { appendTaskDiscussion, getLatestDiscussion } from '../utils/taskDiscussion';
-import { isUserTaskAssignee, isUserTaskAssigner, isUserTaskFollower, getTaskFollowerNames, isTaskReadyForAssignment, getTaskDiscussionSenderRole, canUserApproveTask } from '../utils/taskPermission';
+import { isUserTaskAssignee, isUserTaskAssigner, isUserTaskFollower, getTaskFollowerNames, isTaskReadyForAssignment, getTaskDiscussionSenderRole, canUserApproveTask, formatAssigneeDisplayName } from '../utils/taskPermission';
 
 export const MyTasksPage: React.FC = () => {
   const navigate = useNavigate();
@@ -804,7 +804,7 @@ export const MyTasksPage: React.FC = () => {
                             const isDoing = t.status === 'Đang làm';
                             const isCompleted = t.status === 'Hoàn thành';
                             const isAssignee = isUserTaskAssignee(user, t, engineers);
-                            const assigneeLabel = t.assignedEngineerName ? String(t.assignedEngineerName).split('|')[0] : 'Chưa nhận';
+                            const assigneeLabel = formatAssigneeDisplayName(t.assignedEngineerName, 'Chưa nhận');
                             const assignerLabel = t.assignerName ? String(t.assignerName).split('|')[0] : 'Quản lý';
                             return (
                               <tr key={t.id} className="hover:bg-slate-50/80 transition-colors">
@@ -973,7 +973,7 @@ export const MyTasksPage: React.FC = () => {
                             <span className="material-symbols-outlined text-[15px] text-blue-600">engineering</span>
                             Người nhận việc:
                           </span>
-                          <span className="font-bold text-blue-700">{t.assignedEngineerName?.split('|')[0] || 'Chưa nhận'}</span>
+                          <span className="font-bold text-blue-700">{formatAssigneeDisplayName(t.assignedEngineerName, 'Chưa nhận')}</span>
                         </div>
                         {(() => {
                           const followers = getTaskFollowerNames(t, engineers);

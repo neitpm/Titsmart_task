@@ -9,7 +9,7 @@ export const BottomNav: React.FC = () => {
   const isDirectorUser = isDirector(user);
   const isAdmin = isDirectorUser || isSystemAdminUser || user?.role === 'pm' || hasPermission(user, 'ASSIGN_TASKS');
 
-  const defaultTaskPath = isAdmin ? '/task-assignment?tab=overview' : '/my-tasks';
+  const defaultTaskPath = isAdmin ? '/tasks-overview' : '/my-tasks';
 
   const navItems = [
     { label: 'Trang chủ', path: '/', icon: 'dashboard', exact: true },

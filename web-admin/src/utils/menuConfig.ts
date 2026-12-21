@@ -22,7 +22,7 @@ export function getSystemMenuConfig(user: any, isAdmin: boolean): MenuItemConfig
     ];
   }
 
-  const defaultTaskPath = isAdmin ? '/task-assignment?tab=overview' : '/my-tasks';
+  const defaultTaskPath = isAdmin ? '/tasks-overview' : '/my-tasks';
 
   const menu: MenuItemConfig[] = [
     {
@@ -131,16 +131,16 @@ export function getSystemMenuConfig(user: any, isAdmin: boolean): MenuItemConfig
       icon: 'checklist',
       path: defaultTaskPath,
       reqPermission: 'VIEW_TASKS',
-      isActive: (pathname) => pathname === '/my-tasks' || pathname === '/task-assignment' || pathname === '/work-plan',
+      isActive: (pathname) => pathname === '/tasks-overview' || pathname === '/my-tasks' || pathname === '/task-assignment' || pathname === '/work-plan',
       children: [
         {
           id: 'task_overview',
           label: 'Tổng quan',
           icon: 'dashboard',
-          path: isAdmin ? '/task-assignment?tab=overview' : '/my-tasks?tab=overview',
+          path: isAdmin ? '/tasks-overview' : '/my-tasks?tab=overview',
           isActive: (pathname, search) => {
             const sp = new URLSearchParams(search);
-            return (pathname === '/task-assignment' || pathname === '/my-tasks') && (sp.get('tab') === 'overview');
+            return pathname === '/tasks-overview' || (pathname === '/my-tasks' && sp.get('tab') === 'overview');
           },
         },
         {

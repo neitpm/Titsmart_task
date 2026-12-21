@@ -978,7 +978,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
           />
 
           {/* Left Drawer Panel */}
-          <aside className="relative w-[280px] max-w-[85vw] h-full bg-white flex flex-col z-[101] shadow-2xl border-r border-slate-200 animate-in slide-in-from-left duration-250">
+          <aside className="relative w-[280px] max-w-[85vw] h-full bg-white flex flex-col z-[101] shadow-2xl border-r border-slate-200 pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] animate-in slide-in-from-left duration-250">
             {/* Header Brand */}
             <div className="px-4 py-3.5 border-b border-slate-100 bg-white shrink-0 flex items-center justify-between">
               <div className="flex items-center gap-2.5 min-w-0">
@@ -1121,17 +1121,34 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsMobileDrawerOpen(false);
-                    navigate('/settings?tab=account');
-                  }}
-                  className="w-8 h-8 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 flex items-center justify-center text-slate-600 transition-colors shadow-2xs cursor-pointer shrink-0"
-                  title="Cài đặt tài khoản"
-                >
-                  <span className="material-symbols-outlined text-lg">settings</span>
-                </button>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileDrawerOpen(false);
+                      navigate('/settings?tab=account');
+                    }}
+                    className="w-8 h-8 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 flex items-center justify-center text-slate-600 transition-colors shadow-2xs cursor-pointer shrink-0"
+                    title="Cài đặt tài khoản"
+                  >
+                    <span className="material-symbols-outlined text-lg">settings</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setIsMobileDrawerOpen(false);
+                      try {
+                        await logout();
+                      } finally {
+                        navigate('/login', { replace: true });
+                      }
+                    }}
+                    className="w-8 h-8 rounded-lg bg-white border border-slate-200 hover:bg-rose-50 flex items-center justify-center text-rose-500 transition-colors shadow-2xs cursor-pointer shrink-0"
+                    title="Đăng xuất"
+                  >
+                    <span className="material-symbols-outlined text-lg">logout</span>
+                  </button>
+                </div>
               </div>
             )}
           </aside>

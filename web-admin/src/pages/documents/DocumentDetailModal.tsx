@@ -416,6 +416,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
       icon="folder_managed"
       size="2xl"
       noPadding
+      requireConfirmOnClose={false}
       headerContent={
         <div className="hidden md:flex items-center gap-1 text-xs ml-4">
           <button

@@ -363,12 +363,13 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
       const { remaining } = getDocAmounts(d);
       if (remaining <= 0) return;
 
-      const key =
+      const rawLabel =
         debtStructureGroup === 'project'
           ? projectNameMap.get(String(d.projectCode || d.projectId || '')) || d.projectCode || 'Chưa gắn dự án'
-          : d.company || 'Chưa rõ đối tác';
+          : (String(d.company || 'Chưa rõ đối tác').replace(/^\|+\s*/, '').trim() || 'Chưa rõ đối tác');
 
-      const cur = map.get(key) || { label: key, amount: 0, count: 0 };
+      const key = debtStructureGroup === 'project' ? rawLabel : rawLabel.toLowerCase();
+      const cur = map.get(key) || { label: rawLabel, amount: 0, count: 0 };
       cur.amount += remaining;
       cur.count += 1;
       map.set(key, cur);

@@ -22,12 +22,12 @@ const formatDateVN = (val?: string): string => {
   if (Number.isNaN(d.getTime())) return val;
   return d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
 };
-import { isUserTaskAssignee, isUserTaskAssigner, isUserTaskFollower, getTaskFollowerNames, isTaskReadyForAssignment, getTaskDiscussionSenderRole, canUserApproveTask } from '../utils/taskPermission';
+import { isUserTaskAssignee, isUserTaskAssigner, isUserTaskFollower, getTaskFollowerNames, isTaskReadyForAssignment, getTaskDiscussionSenderRole, canUserApproveTask, formatAssigneeDisplayName } from '../utils/taskPermission';
 import { EmployeePeriodToolbar } from '../components/tasks/EmployeePeriodToolbar';
 import { TimePeriodType, getDateRangeForPeriod, isTaskInPeriod, isTaskAssignedToPerson, getTaskTimeBounds } from '../utils/taskPeriodFilter';
 import { useUIStore } from '../services/uiStore';
 import { TabOverview } from '../components/common/TabOverview';
-import { ResponsiveContainer, BarChart, Bar, LineChart, Line, CartesianGrid, XAxis, YAxis, Tooltip, Cell } from 'recharts';
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from 'recharts';
 
 export const TaskAssignmentPage: React.FC = () => {
   const navigate = useNavigate();
@@ -63,7 +63,6 @@ export const TaskAssignmentPage: React.FC = () => {
     }
   }, []);
 
-  const [staffOverviewPeriod, setStaffOverviewPeriod] = useState<'today' | 'month' | 'quarter' | 'year' | 'all'>('all');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -308,8 +307,7 @@ export const TaskAssignmentPage: React.FC = () => {
   const highlightedTaskId = searchParams.get('taskId');
   const highlightKeyword = searchParams.get('highlight')?.toLowerCase().trim() || null;
   const [isHighlightActive, setIsHighlightActive] = useState<boolean>(false);
-  const [activeTab, setActiveTab] = useState<'overview' | 'project_tasks' | 'unassigned' | 'assigned' | 'completed' | 'direct' | 'my-tasks'>(() => {
-    if (urlTab === 'overview') return 'overview';
+  const [activeTab, setActiveTab] = useState<'project_tasks' | 'unassigned' | 'assigned' | 'completed' | 'direct' | 'my-tasks'>(() => {
     if (urlTab === 'direct') return 'direct';
     return 'project_tasks';
   });
@@ -600,7 +598,8 @@ export const TaskAssignmentPage: React.FC = () => {
     }
 
     if (qTab === 'overview') {
-      setActiveTab('overview');
+      navigate('/tasks-overview', { replace: true });
+      return;
     } else if (qTab === 'direct') {
       setActiveTab('direct');
       if (qStatus && ['all', 'pending', 'in_progress', 'review', 'completed', 'overdue'].includes(qStatus)) {
@@ -1198,12 +1197,12 @@ export const TaskAssignmentPage: React.FC = () => {
               arrow_forward_ios
             </span>
             <h1 className="text-sm md:text-base font-bold text-slate-700 shrink-0">
-              {activeTab === 'overview' ? 'Tổng quan' : activeTab === 'direct' ? 'Phát sinh' : 'Dự án'}
+              {activeTab === 'direct' ? 'Phát sinh' : 'Dự án'}
             </h1>
           </div>
         </div>
 
-        {activeTab !== 'overview' && activeTab !== 'direct' && (
+        {activeTab !== 'direct' && (
           <div className="hidden md:flex items-center gap-2 ml-auto -mr-3 shrink-0">
             <EmployeePeriodToolbar
               engineers={engineers}
@@ -1308,269 +1307,7 @@ export const TaskAssignmentPage: React.FC = () => {
         )}
       </div>
 
-      {activeTab === 'overview' ? (() => {
-        const todayStr = new Date().toISOString().split('T')[0];
-        const allActionableTasks = tasks.filter((t) => !isTaskSectionHeaderItem(t));
-        const pendingCount = allActionableTasks.filter((t) => String(t.status) === 'pending' || (!t.assignedEngineerId && !isTaskActuallyDone(t))).length;
-        const inProgressCount = allActionableTasks.filter((t) => !isTaskActuallyDone(t) && (String(t.status) === 'in_progress' || String(t.status) === 'review')).length;
-        const overdueCount = allActionableTasks.filter((t) => !isTaskActuallyDone(t) && t.dueDate && String(t.dueDate).slice(0, 10) < todayStr).length;
-        const completedCount = allActionableTasks.filter((t) => isTaskActuallyDone(t)).length;
-        return (
-        <div className="flex-1 overflow-y-auto bg-slate-50">
-          <TabOverview
-            kpis={[
-              {
-                id: 'all',
-                label: 'Tổng công việc',
-                value: allActionableTasks.length,
-                onClick: () => {
-                  setProjectFilterStatus('all');
-                  setActiveTab('project_tasks');
-                },
-                tone: 'default',
-              },
-              {
-                id: 'pending',
-                label: 'Chờ nhận / Chưa giao',
-                value: pendingCount,
-                onClick: () => {
-                  setProjectFilterStatus('unassigned');
-                  setActiveTab('project_tasks');
-                },
-                tone: 'info',
-              },
-              {
-                id: 'in_progress',
-                label: 'Đang làm',
-                value: inProgressCount,
-                onClick: () => {
-                  setProjectFilterStatus('in_progress');
-                  setActiveTab('project_tasks');
-                },
-                tone: 'primary',
-              },
-              {
-                id: 'overdue',
-                label: 'Quá hạn',
-                value: overdueCount,
-                onClick: () => {
-                  setProjectFilterStatus('overdue');
-                  setActiveTab('project_tasks');
-                },
-                tone: 'danger',
-              },
-              {
-                id: 'completed',
-                label: 'Hoàn thành',
-                value: completedCount,
-                onClick: () => {
-                  setProjectFilterStatus('completed');
-                  setActiveTab('project_tasks');
-                },
-                tone: 'success',
-              },
-            ]}
-            chartTitle="Phân bố trạng thái & Xu hướng 7 ngày gần nhất"
-            hasChartData={allActionableTasks.length > 0}
-            chartContent={
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-                <div className="h-52 w-full bg-white border border-slate-200 rounded-md p-2">
-                  <div className="text-[11px] font-bold text-slate-600 mb-1">Theo trạng thái (Bấm cột để lọc)</div>
-                  <ResponsiveContainer width="100%" height="88%">
-                    <BarChart
-                      data={[
-                        { key: 'unassigned', name: 'Chờ nhận', count: pendingCount, fill: '#0284c7' },
-                        { key: 'in_progress', name: 'Đang làm', count: inProgressCount, fill: '#1d4ed8' },
-                        { key: 'overdue', name: 'Quá hạn', count: overdueCount, fill: '#e11d48' },
-                        { key: 'completed', name: 'Hoàn thành', count: completedCount, fill: '#059669' },
-                      ]}
-                      margin={{ top: 8, right: 12, left: 0, bottom: 4 }}
-                    >
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                      <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#475569' }} axisLine={false} tickLine={false} />
-                      <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} width={28} />
-                      <Tooltip cursor={{ fill: '#f1f5f9' }} contentStyle={{ fontSize: '12px', borderRadius: '6px' }} />
-                      <Bar
-                        dataKey="count"
-                        name="Số việc"
-                        radius={[4, 4, 0, 0]}
-                        barSize={36}
-                        className="cursor-pointer"
-                        onClick={(entry: any) => {
-                          if (entry?.key) {
-                            setProjectFilterStatus(entry.key);
-                            setActiveTab('project_tasks');
-                          }
-                        }}
-                      >
-                        {[
-                          { key: 'unassigned', fill: '#0284c7' },
-                          { key: 'in_progress', fill: '#1d4ed8' },
-                          { key: 'overdue', fill: '#e11d48' },
-                          { key: 'completed', fill: '#059669' },
-                        ].map((item) => (
-                          <Cell key={item.key} fill={item.fill} />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-                <div className="h-52 w-full bg-white border border-slate-200 rounded-md p-2">
-                  <div className="text-[11px] font-bold text-slate-600 mb-1">Xu hướng tạo mới & hoàn thành (7 ngày)</div>
-                  <ResponsiveContainer width="100%" height="88%">
-                    <LineChart
-                      data={Array.from({ length: 7 }, (_, i) => {
-                        const d = new Date();
-                        d.setDate(d.getDate() - (6 - i));
-                        const iso = d.toISOString().split('T')[0];
-                        const label = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
-                        const createdCount = allActionableTasks.filter((t) => String(t.createdAt || '').startsWith(iso)).length;
-                        const doneCount = allActionableTasks.filter((t) => isTaskActuallyDone(t) && String(t.completedAt || t.updatedAt || '').startsWith(iso)).length;
-                        return { label, created: createdCount, completed: doneCount };
-                      })}
-                      margin={{ top: 8, right: 12, left: 0, bottom: 4 }}
-                    >
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                      <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#475569' }} axisLine={false} tickLine={false} />
-                      <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} width={28} />
-                      <Tooltip contentStyle={{ fontSize: '12px', borderRadius: '6px' }} />
-                      <Line type="monotone" dataKey="created" name="Tạo mới" stroke="#1d4ed8" strokeWidth={2} dot={{ r: 3 }} />
-                      <Line type="monotone" dataKey="completed" name="Hoàn thành" stroke="#059669" strokeWidth={2} dot={{ r: 3 }} />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
-            }
-          />
-          {/* Bảng theo dõi công việc theo từng nhân sự cấp dưới */}
-          <div>
-            <div className="bg-white border-t border-slate-200 overflow-hidden">
-              <div className="px-3.5 py-2 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                  Theo dõi công việc theo nhân sự ({engineers.length})
-                </span>
-                <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                  <span className="text-slate-500 font-bold uppercase tracking-wide mr-1">KỲ THỐNG KÊ:</span>
-                  {[
-                    { key: 'today', label: 'Hôm nay' },
-                    { key: 'month', label: 'Tháng này' },
-                    { key: 'quarter', label: 'Quý này' },
-                    { key: 'year', label: 'Năm nay' },
-                    { key: 'all', label: 'Tất cả' },
-                  ].map((p) => (
-                    <button
-                      key={p.key}
-                      type="button"
-                      onClick={() => setStaffOverviewPeriod(p.key as any)}
-                      className={`px-2.5 py-1 rounded text-[11px] font-semibold transition-all cursor-pointer border ${
-                        staffOverviewPeriod === p.key
-                          ? 'bg-[#002060] text-white border-[#002060]'
-                          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
-                      }`}
-                    >
-                      {p.label}
-                    </button>
-                  ))}
-                  <span className="text-slate-400 hidden md:inline ml-1">• Nhấp vào nhân sự để lọc chi tiết</span>
-                </div>
-              </div>
-              <div className="overflow-x-auto max-h-72 overflow-y-auto">
-                <table className="w-full text-left border-collapse text-xs">
-                  <thead className="bg-slate-50/80 text-[10px] font-bold uppercase text-slate-500 border-b border-slate-200 sticky top-0">
-                    <tr>
-                      <th className="py-2 px-3">Nhân sự</th>
-                      <th className="py-2 px-3 text-center">Tổng việc</th>
-                      <th className="py-2 px-3 text-center">Chờ nhận</th>
-                      <th className="py-2 px-3 text-center">Đang làm</th>
-                      <th className="py-2 px-3 text-center">Quá hạn</th>
-                      <th className="py-2 px-3 text-center">Hoàn thành</th>
-                      <th className="py-2 px-3 text-right">Tỷ lệ</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {engineers
-                      .map((eng) => {
-                        const engTasks = allActionableTasks.filter((t) => {
-                          if (!isUserTaskAssignee(eng as any, t, engineers)) return false;
-                          if (staffOverviewPeriod !== 'all') {
-                            const taskDateStr = String(t.dueDate || (t as any).createdAt || (t as any).startDate || '').slice(0, 10);
-                            if (!taskDateStr) return false;
-                            const now = new Date();
-                            const todayYmd = now.toISOString().slice(0, 10);
-                            if (staffOverviewPeriod === 'today' && taskDateStr !== todayYmd) return false;
-                            if (staffOverviewPeriod === 'month' && taskDateStr.slice(0, 7) !== todayYmd.slice(0, 7)) return false;
-                            if (staffOverviewPeriod === 'quarter') {
-                              const q = Math.floor(now.getMonth() / 3);
-                              const d = new Date(taskDateStr);
-                              if (d.getFullYear() !== now.getFullYear() || Math.floor(d.getMonth() / 3) !== q) return false;
-                            }
-                            if (staffOverviewPeriod === 'year' && taskDateStr.slice(0, 4) !== todayYmd.slice(0, 4)) return false;
-                          }
-                          return true;
-                        });
-                        const total = engTasks.length;
-                        const pending = engTasks.filter((t) => !isTaskActuallyDone(t) && t.status === 'Chờ nhận việc').length;
-                        const doing = engTasks.filter((t) => !isTaskActuallyDone(t) && (t.status === 'Đang làm' || t.status === 'Chờ nghiệm thu')).length;
-                        const todayYmd = new Date().toISOString().slice(0, 10);
-                        const overdue = engTasks.filter((t) => !isTaskActuallyDone(t) && t.dueDate && String(t.dueDate).slice(0, 10) < todayYmd).length;
-                        const done = engTasks.filter((t) => isTaskActuallyDone(t)).length;
-                        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-                        return { eng, total, pending, doing, overdue, done, pct };
-                      })
-                      .filter((row) => row.total > 0)
-                      .sort((a, b) => b.total - a.total)
-                      .map(({ eng, total, pending, doing, overdue, done, pct }) => (
-                        <tr
-                          key={eng.id}
-                          onClick={() => {
-                            setFilterEmployeeId(eng.id);
-                            setActiveTab('project_tasks');
-                          }}
-                          className="hover:bg-blue-50/50 cursor-pointer transition-colors"
-                        >
-                          <td className="py-2 px-3 font-semibold text-slate-800">{eng.name}</td>
-                          <td className="py-2 px-3 text-center font-bold text-slate-700">{total}</td>
-                          <td className="py-2 px-3 text-center font-semibold text-blue-600">{pending}</td>
-                          <td className="py-2 px-3 text-center font-semibold text-amber-600">{doing}</td>
-                          <td className="py-2 px-3 text-center font-bold text-rose-600">{overdue}</td>
-                          <td className="py-2 px-3 text-center font-bold text-emerald-600">{done}</td>
-                          <td className="py-2 px-3 text-right font-mono font-bold text-slate-700">{pct}%</td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-          <div className="p-3 grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={() => navigate('/task-assignment?tab=unassigned')}
-              className="text-left p-3 bg-white border border-slate-200 rounded-md hover:border-primary transition-colors cursor-pointer"
-            >
-              <div className="text-xs font-bold text-slate-900">Công việc Dự án</div>
-              <div className="text-[11px] text-slate-500 mt-0.5">Xem và giao việc theo từng hạng mục dự án</div>
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/task-assignment?tab=direct')}
-              className="text-left p-3 bg-white border border-slate-200 rounded-md hover:border-primary transition-colors cursor-pointer"
-            >
-              <div className="text-xs font-bold text-slate-900">Công việc Phát sinh</div>
-              <div className="text-[11px] text-slate-500 mt-0.5">Quản lý việc giao trực tiếp và xử lý nhanh</div>
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/work-plan')}
-              className="text-left p-3 bg-white border border-slate-200 rounded-md hover:border-primary transition-colors cursor-pointer"
-            >
-              <div className="text-xs font-bold text-slate-900">Kế hoạch công việc</div>
-              <div className="text-[11px] text-slate-500 mt-0.5">Theo dõi lịch tổng hợp theo tháng, tuần</div>
-            </button>
-          </div>
-        </div>
-        );
-      })() : activeTab === 'direct' ? (
+      {activeTab === 'direct' ? (
         /* GIAO DIỆN GIAO VIỆC TRỰC TIẾP / VIỆC PHÁT SINH (EDGE-TO-EDGE & TỐI ƯU MOBILE) */
         <div className="flex-1 overflow-hidden flex flex-col bg-white">
           <TabOverview
@@ -1748,7 +1485,7 @@ export const TaskAssignmentPage: React.FC = () => {
 
                     {/* Row 2: Assignee + Due Date */}
                     <div className="flex items-center justify-between text-[11px] text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-100 font-mono">
-                      <span>👤 Người nhận: <b>{t.assignedEngineerName?.split('|')[0] || 'Chưa giao'}</b></span>
+                      <span>👤 Người nhận: <b>{formatAssigneeDisplayName(t.assignedEngineerName)}</b></span>
                       <span>📅 Hạn: <b>{t.dueDate ? formatDateVN(t.dueDate) : '—'}</b></span>
                     </div>
 
@@ -1847,7 +1584,7 @@ export const TaskAssignmentPage: React.FC = () => {
                             <span className="w-5 h-5 rounded-full bg-blue-100 text-primary flex items-center justify-center text-[10px] font-black shrink-0">
                               {t.assignedEngineerName?.[0] || 'N'}
                             </span>
-                            <span className="truncate">{t.assignedEngineerName?.split('|')[0] || 'Chưa giao'}</span>
+                            <span className="truncate">{formatAssigneeDisplayName(t.assignedEngineerName)}</span>
                           </div>
                         </td>
                         <td className="py-2.5 px-3 border-r border-slate-200">
@@ -2417,7 +2154,7 @@ export const TaskAssignmentPage: React.FC = () => {
                                     <span className="w-5 h-5 rounded-full bg-blue-100 text-primary flex items-center justify-center text-[10px] font-black shrink-0">
                                       {t.assignedEngineerName[0]}
                                     </span>
-                                    <span className="truncate">{t.assignedEngineerName.split('|')[0]}</span>
+                                    <span className="truncate">{formatAssigneeDisplayName(t.assignedEngineerName)}</span>
                                   </div>
                                 ) : (
                                   <span className="text-slate-400 font-normal italic">Chưa phân công</span>

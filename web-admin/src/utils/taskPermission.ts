@@ -1,6 +1,21 @@
 import { AuthUser, isDirector, isSystemAdmin, hasPermission } from '../services/authStore';
 import { Task, Engineer, ProjectMaterialPlan } from '../types';
 
+const ASSIGNEE_UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Formats assignedEngineerName for display: strips `|uuid` suffixes and standalone UUID tokens.
+ */
+export const formatAssigneeDisplayName = (raw?: string | null, fallback = 'Chưa giao'): string => {
+  if (!raw) return fallback;
+  const cleaned = String(raw)
+    .split(',')
+    .map((s) => s.split('|')[0].trim())
+    .filter((s) => s && !ASSIGNEE_UUID_REGEX.test(s))
+    .join(', ');
+  return cleaned || fallback;
+};
+
 /**
  * Normalizes a string for comparison (trims, lowercases, NFC)
  */
