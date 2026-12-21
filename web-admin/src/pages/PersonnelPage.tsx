@@ -618,7 +618,7 @@ export const PersonnelPage: React.FC = () => {
     setIdentityNumber((person as any).identityNumber || (person as any).identity_number || '');
     setEmergencyContactName((person as any).emergencyContactName || (person as any).emergency_contact_name || '');
     setAvatar((person as any).avatar || '');
-    setRole(person.role || 'Nhân viên');
+    setRole(person.role || (person as any).title || 'Nhân viên');
     setUsername((person as any).username || '');
     setPassword('');
     
@@ -680,18 +680,19 @@ export const PersonnelPage: React.FC = () => {
     try {
       if (editingPersonId) {
         const selectedDeptObj = departments.find(d => d.id === departmentId);
+        const cleanRoleValue = role.trim() || 'Nhân viên';
         await updateEngineer(editingPersonId, {
           name: name.trim(),
           avatar,
           email: email.trim(),
           phone,
           emergencyPhone,
-          joinDate,
+          joinDate: joinDate ? joinDate.trim() : null,
           address,
           identityNumber,
           emergencyContactName,
-          role,
-          title: role,
+          role: cleanRoleValue,
+          title: cleanRoleValue,
           ...(username ? { username: username.trim() } : {}),
           ...(password ? { password } : {}),
           projectCodes: finalProjectCodes,

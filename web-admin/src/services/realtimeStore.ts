@@ -1654,6 +1654,9 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
       if (input.username !== undefined) updateData.username = input.username;
       if (input.password !== undefined) updateData.password = input.password;
       if (input.isLocked !== undefined) updateData.isLocked = input.isLocked;
+      if ((input as any).departmentId !== undefined) updateData.departmentId = (input as any).departmentId;
+      if ((input as any).departmentCode !== undefined) updateData.departmentCode = (input as any).departmentCode;
+      if ((input as any).departmentName !== undefined) updateData.departmentName = (input as any).departmentName;
       
       if (input.projectCodes !== undefined) {
         updateData.projectCodes = input.projectCodes;
@@ -1668,15 +1671,34 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
       }
 
       const updated = await api.engineers.update(id, updateData);
+      const savedRole = (updated as any)?.role || (updated as any)?.title || updateData.role || updateData.title;
+      const savedTitle = (updated as any)?.title || (updated as any)?.role || updateData.title || updateData.role;
       
       // Update in-place to preserve row order
       const currentEngineers = get().engineers || [];
-      const updatedEngineers = currentEngineers.map(e => e.id === id ? { ...e, ...updateData, ...updated } : e);
+      const updatedEngineers = currentEngineers.map(e =>
+        e.id === id
+          ? {
+              ...e,
+              ...updateData,
+              ...updated,
+              ...(savedRole ? { role: savedRole } : {}),
+              ...(savedTitle ? { title: savedTitle } : {}),
+            }
+          : e
+      );
       
       set(() => {
         persistAndNotify({ engineers: updatedEngineers });
         return { engineers: updatedEngineers };
       });
+      const authState = useAuthStore.getState();
+      if (authState.user?.id === id) {
+        const mergedSelf = updatedEngineers.find((e) => e.id === id);
+        if (mergedSelf) {
+          authState.updateUser({ ...authState.user, ...(mergedSelf as any) });
+        }
+      }
       get().logActivity('Đã cập nhật nhân sự: ' + (input.name || existing?.name || id), input.name || existing?.name || id);
       return updated;
     },

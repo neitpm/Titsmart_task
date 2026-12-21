@@ -1736,45 +1736,82 @@ export const api = {
       };
 
       const sanitized = sanitizeEngineersPayload(payload);
-      try {
-        delete (sanitized as any).updated_at;
-        const { data: result, error } = await supabase.from('engineers').update(sanitized).eq('id', id).select();
-        if (!error && Array.isArray(result) && result.length > 0) {
-          const row = toCamelCase(result[0]);
-          if (projCodes !== undefined) row.projectCodes = projCodes;
-          if (data.password) row.password = data.password;
-          return row;
+      if (sanitized.join_date === '') {
+        sanitized.join_date = null;
+      }
+      if (sanitized.password === '') {
+        delete sanitized.password;
+      }
+
+      const currentPayload: any = { ...sanitized };
+      for (let attempt = 0; attempt < 8; attempt++) {
+        if (Object.keys(currentPayload).length === 0) {
+          throw new Error('Không còn trường hợp lệ nào để cập nhật hồ sơ nhân sự.');
         }
-        if (error) {
-          console.warn('[Engineers] Update error, retrying without status columns:', error.message);
-          const retryPayload = { ...sanitized };
-          delete retryPayload.is_locked;
-          delete retryPayload.is_active;
-          delete retryPayload.department_id;
-          delete retryPayload.department_code;
-          delete retryPayload.department_name;
-          const { data: retryResult, error: retryError } = await supabase.from('engineers').update(retryPayload).eq('id', id).select();
-          if (!retryError && Array.isArray(retryResult) && retryResult.length > 0) {
-            const row = toCamelCase(retryResult[0]);
+
+        const { data: result, error } = await supabase
+          .from('engineers')
+          .update(currentPayload)
+          .eq('id', id)
+          .select();
+
+        if (!error) {
+          if (Array.isArray(result) && result.length > 0) {
+            const row = toCamelCase(result[0]);
             if (projCodes !== undefined) row.projectCodes = projCodes;
             if (data.password) row.password = data.password;
             return row;
           }
-          if (retryError) {
-            console.warn('[Engineers] Retry failed, updating without password column:', retryError.message);
-            delete retryPayload.password;
-            const { data: finalResult } = await supabase.from('engineers').update(retryPayload).eq('id', id).select();
-            const row = Array.isArray(finalResult) && finalResult.length > 0 ? finalResult[0] : { id, ...data };
-            const camel = toCamelCase(row);
-            if (projCodes !== undefined) camel.projectCodes = projCodes;
-            if (data.password) camel.password = data.password;
-            return camel;
+          throw new Error('Không thể cập nhật hồ sơ nhân sự (không tìm thấy bản ghi hoặc thiếu quyền RLS).');
+        }
+
+        const msg = String(error.message || '');
+        const colMatch = msg.match(/Could not find the '([^']+)' column|column "([^"]+)" of relation/i);
+        const isMissingCol = error.code === 'PGRST204' || Boolean(colMatch);
+        const isInvalidDate = /invalid input syntax for type date/i.test(msg);
+
+        if (isInvalidDate && 'join_date' in currentPayload && attempt < 7) {
+          delete currentPayload.join_date;
+          continue;
+        }
+
+        if (isMissingCol && attempt < 7) {
+          const missingCol = colMatch?.[1] || colMatch?.[2];
+          if (missingCol && missingCol in currentPayload) {
+            console.warn(`[Engineers] Removing missing column "${missingCol}" and retrying update...`);
+            delete currentPayload[missingCol];
+            continue;
+          }
+          const fallbackCols = [
+            'is_locked',
+            'is_active',
+            'department_id',
+            'department_code',
+            'department_name',
+            'title',
+            'join_date',
+            'emergency_phone',
+            'identity_number',
+            'emergency_contact_name',
+            'password',
+          ];
+          const removedAny = fallbackCols.some((col) => {
+            if (col in currentPayload) {
+              delete currentPayload[col];
+              return true;
+            }
+            return false;
+          });
+          if (removedAny) {
+            console.warn('[Engineers] Fallback removing optional columns and retrying update...');
+            continue;
           }
         }
-      } catch (err) {
-        console.warn('[Engineers] Update catch error:', err);
+
+        throw error;
       }
-      return { id, ...data };
+
+      throw new Error('Không thể cập nhật hồ sơ nhân sự sau nhiều lần thử.');
     },
     delete: async (id: string) => {
       const { error } = await supabase.from('engineers').delete().eq('id', id);
