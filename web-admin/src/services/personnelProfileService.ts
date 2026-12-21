@@ -507,12 +507,14 @@ export async function loadPersonnelProfileData(
   } catch {}
 
   try {
-    const { data: logs } = await supabase
-      .from('activity_logs')
-      .select('id, timestamp, action')
-      .eq('user_id', identity.id)
-      .order('timestamp', { ascending: false })
-      .limit(40);
+    const logs = identity.name && identity.name.trim()
+      ? (await supabase
+          .from('activity_logs')
+          .select('id, timestamp, action, user')
+          .eq('user', identity.name.trim())
+          .order('timestamp', { ascending: false })
+          .limit(40)).data
+      : [];
     if (Array.isArray(logs)) {
       logs.forEach((l: any) => {
         const ts = String(l.timestamp || '');
