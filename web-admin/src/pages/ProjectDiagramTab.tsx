@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 import { useRealtimeStore } from '../services/realtimeStore';
 import { useAuthStore, hasPermission } from '../services/authStore';
@@ -26,18 +26,49 @@ export const ProjectDiagramTab: React.FC = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  // Parse saved diagrams from comma-separated string
-  let savedDiagrams: {url: string, name: string}[] = [];
-  if (project?.diagramUrl) {
-    if (project.diagramUrl.trim().startsWith('[')) {
+  const normalizeDisplayUrl = (rawUrl: string): string =>
+    String(rawUrl || '')
+      .trim()
+      .replace(/http:\/\/(127\.0\.0\.1|localhost):54321/g, `http://${window.location.hostname}:54321`);
+
+  const buildDiagramEntries = (urls: string[], baseName: string, fallbackPrefix: string) => {
+    const cleanBase = baseName.trim();
+    return urls.map((url, idx) => ({
+      url,
+      name: urls.length === 1
+        ? (cleanBase || fallbackPrefix)
+        : (cleanBase ? `${cleanBase} ${idx + 1}` : `${fallbackPrefix} ${idx + 1}`),
+    }));
+  };
+
+  // Parse saved diagrams from JSON array or comma-separated string
+  const savedDiagrams = useMemo<{ url: string; name: string }[]>(() => {
+    const raw = String(project?.diagramUrl || '').trim();
+    if (!raw) return [];
+
+    let parsed: any[] = [];
+    if (raw.startsWith('[')) {
       try {
-        savedDiagrams = JSON.parse(project.diagramUrl);
-      } catch (e) {}
+        const json = JSON.parse(raw);
+        if (Array.isArray(json)) parsed = json;
+      } catch {}
     }
-    if (savedDiagrams.length === 0 && project.diagramUrl.length > 0) {
-      savedDiagrams = project.diagramUrl.split(',').filter(Boolean).map((url, i) => ({ url, name: `Sơ đồ ${i + 1}` }));
+    if (parsed.length === 0) {
+      parsed = raw.split(',').map((u) => u.trim()).filter(Boolean);
     }
-  }
+
+    return parsed
+      .map((item, idx) => {
+        if (typeof item === 'string') {
+          return { url: item.trim(), name: `Sơ đồ ${idx + 1}` };
+        }
+        return {
+          url: String(item?.url || '').trim(),
+          name: String(item?.name || `Sơ đồ ${idx + 1}`).trim(),
+        };
+      })
+      .filter((item) => Boolean(item.url));
+  }, [project?.diagramUrl]);
   
   const [pendingUrls, setPendingUrls] = useState<string[]>([]);
   const [diagramName, setDiagramName] = useState<string>('');
@@ -47,7 +78,27 @@ export const ProjectDiagramTab: React.FC = () => {
   const [deleteIndex, setDeleteIndex] = useState<number | null>(null);
 
   useEffect(() => {
-    setPortalNode(document.getElementById('project-header-actions'));
+    let rafId = 0;
+    let timerId: number | undefined;
+    const resolvePortal = () => {
+      const el = document.getElementById('project-header-actions');
+      if (el) {
+        setPortalNode(el);
+        return true;
+      }
+      return false;
+    };
+    if (!resolvePortal()) {
+      rafId = requestAnimationFrame(() => {
+        if (!resolvePortal()) {
+          timerId = window.setTimeout(resolvePortal, 80);
+        }
+      });
+    }
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      if (timerId) clearTimeout(timerId);
+    };
   }, []);
   
   const [viewerItem, setViewerItem] = useState<{url: string, name: string} | null>(null);
@@ -83,44 +134,34 @@ export const ProjectDiagramTab: React.FC = () => {
     if (!project || pendingUrls.length === 0) return;
     setIsSaving(true);
     try {
+      const oldUrl = editingIndex !== null ? savedDiagrams[editingIndex]?.url : undefined;
       let combinedUrls: string;
       if (editingIndex !== null) {
         const newSaved = [...savedDiagrams];
-        // Replace the item with potentially new URL and new name
-        // If they uploaded multiple files, we just use the first one, or we can expand it. Let's expand if multiple.
-        if (pendingUrls.length === 1) {
-          newSaved[editingIndex] = {
-            url: pendingUrls[0],
-            name: diagramName.trim() || `Sơ đồ ${editingIndex + 1}`
-          };
-        } else {
-          // If they somehow uploaded multiple files during edit, replace the current one with multiple
-          const newEntries = pendingUrls.map((url, idx) => ({
-            url,
-            name: diagramName.trim() ? (pendingUrls.length > 1 ? `${diagramName.trim()} ${idx + 1}` : diagramName.trim()) : `Sơ đồ mới ${idx + 1}`
-          }));
-          newSaved.splice(editingIndex, 1, ...newEntries);
-        }
+        const newEntries = buildDiagramEntries(pendingUrls, diagramName, `Sơ đồ ${editingIndex + 1}`);
+        newSaved.splice(editingIndex, 1, ...newEntries);
         combinedUrls = JSON.stringify(newSaved);
       } else {
-        const newEntries = pendingUrls.map((url, idx) => ({
-          url,
-          name: diagramName.trim() ? (pendingUrls.length > 1 ? `${diagramName.trim()} ${idx + 1}` : diagramName.trim()) : `Sơ đồ mới ${idx + 1}`
-        }));
+        const newEntries = buildDiagramEntries(pendingUrls, diagramName, 'Sơ đồ mới');
         combinedUrls = JSON.stringify([...savedDiagrams, ...newEntries]);
       }
-      
+
       const updated = await updateProject(project.id, { diagramUrl: combinedUrls });
       if (!updated) {
-        alert('Cơ sở dữ liệu Supabase local chưa có cột "diagram_url". Vui lòng thêm cột "diagram_url" (TEXT) vào bảng "projects" trong Supabase!');
+        triggerToast('Không thể lưu tài liệu thư viện. Vui lòng thử lại.', 'warning');
       } else {
+        if (oldUrl && !pendingUrls.includes(oldUrl)) {
+          await deleteStorageFiles([oldUrl]);
+        }
         handleCloseModal();
         triggerToast('Lưu sơ đồ dự án thành công!', 'success');
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to save diagram', err);
+      triggerToast(`Không thể lưu tài liệu thư viện: ${err?.message || 'Vui lòng thử lại.'}`, 'warning');
+    } finally {
+      setIsSaving(false);
     }
-    setIsSaving(false);
   };
   
   const handleDelete = (idxToRemove: number) => {
@@ -136,18 +177,21 @@ export const ProjectDiagramTab: React.FC = () => {
       newSaved.splice(deleteIndex, 1);
       const combinedUrls = newSaved.length > 0 ? JSON.stringify(newSaved) : '';
       const updated = await updateProject(project.id, { diagramUrl: combinedUrls });
-      if (updated) {
-        if (itemToDelete) {
-          const fileUrl = typeof itemToDelete === 'string' ? itemToDelete : (itemToDelete as any)?.url;
-          if (fileUrl) await deleteStorageFiles([fileUrl]);
+      if (!updated) {
+        triggerToast('Không thể xóa tài liệu thư viện. Vui lòng thử lại.', 'warning');
+      } else {
+        if (itemToDelete?.url) {
+          await deleteStorageFiles([itemToDelete.url]);
         }
         triggerToast('Đã xóa sơ đồ thành công!', 'success');
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to delete diagram', err);
+      triggerToast(`Không thể xóa tài liệu thư viện: ${err?.message || 'Vui lòng thử lại.'}`, 'warning');
+    } finally {
+      setIsSaving(false);
+      setDeleteIndex(null);
     }
-    setIsSaving(false);
-    setDeleteIndex(null);
   };
 
   if (!project) {
@@ -170,7 +214,7 @@ export const ProjectDiagramTab: React.FC = () => {
           </div>
         )}
 
-        <div className="flex flex-col gap-4 flex-1 p-0">
+        <div className="flex flex-col gap-4 flex-1 p-4 md:p-5">
           
           {savedDiagrams.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -199,7 +243,7 @@ export const ProjectDiagramTab: React.FC = () => {
                     </div>
 
                     {(() => {
-                      const displayUrl = (url || '').replace(/http:\/\/(127\.0\.0\.1|localhost):54321/g, `http://${window.location.hostname}:54321`);
+                      const displayUrl = normalizeDisplayUrl(url);
                       return (
                         <div className="h-64 flex justify-center items-center p-2 relative overflow-hidden bg-white/50 backdrop-blur-sm cursor-pointer group-hover:bg-slate-100 transition-colors" onClick={() => setViewerItem({url: displayUrl, name})} title="Nhấn để xem">
                           {(!isPdf || displayUrl.startsWith('data:image/') || displayUrl.startsWith('blob:')) ? (
@@ -277,8 +321,9 @@ export const ProjectDiagramTab: React.FC = () => {
 
               <div className="flex justify-end gap-2 mt-4 pt-4 border-t border-slate-200">
                 <button 
-                  onClick={handleCloseModal} 
-                  className="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-lg hover:bg-slate-200 transition-colors"
+                  onClick={handleCloseModal}
+                  disabled={isSaving}
+                  className="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-lg hover:bg-slate-200 disabled:opacity-50 transition-colors"
                 >
                   Hủy
                 </button>

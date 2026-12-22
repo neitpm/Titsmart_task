@@ -126,6 +126,7 @@ export const ConfirmGoodsReceiptModal: React.FC<ConfirmGoodsReceiptModalProps> =
       onClose={onClose}
       title={`Xác nhận đã nhận hàng & Nhập kho [${request.code}]`}
       size="2xl"
+      zIndexClass="z-[10040]"
     >
       <form onSubmit={handleSubmit} className="space-y-3">
         <div className="bg-slate-50 border border-slate-200 rounded px-3 py-2 text-xs text-slate-700 flex flex-wrap gap-4 justify-between items-center">
