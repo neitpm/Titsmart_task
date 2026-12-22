@@ -44,6 +44,8 @@ const ALL_PERMISSION_GROUPS: {
       { key: 'EDIT_MATERIALS', label: 'Sửa/Xóa vật tư' },
       { key: 'UPDATE_MATERIAL_STATUS', label: 'Cập nhật trạng thái' },
       { key: 'MANAGE_INVENTORY', label: 'Nhập/Xuất/Chuyển kho' },
+      { key: 'CREATE_PURCHASE_REQUEST', label: 'Lập yêu cầu mua hàng' },
+      { key: 'APPROVE_PURCHASE_ORDER', label: 'Phê duyệt đơn mua hàng' },
     ]
   },
   {
@@ -148,7 +150,9 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
     setSaving(true);
     try {
       if (isCreating) {
+        const nextLevelNum = levels.reduce((max, l) => Math.max(max, Number(l.level || 0)), levels.length) + 1;
         const created = await addLevel({
+          level: nextLevelNum,
           name: formName.trim(),
           description: formDescription.trim(),
           defaultRoleName: formDefaultRole.trim(),
@@ -156,7 +160,10 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
         }, user?.username || 'Admin');
         setActiveLevelId(created.id);
       } else if (isEditing && currentLevel) {
+        const fallbackMatch = String(currentLevel.id || '').match(/(\d+)/);
+        const preservedLevel = currentLevel.level ?? (fallbackMatch ? Number(fallbackMatch[1]) : undefined);
         await updateLevel(currentLevel.id, {
+          ...(preservedLevel ? { level: preservedLevel } : {}),
           name: formName.trim(),
           description: formDescription.trim(),
           defaultRoleName: formDefaultRole.trim(),

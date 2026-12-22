@@ -630,9 +630,22 @@ export const PersonnelPage: React.FC = () => {
     setRole(person.role || (person as any).title || 'Nhân viên');
     setUsername((person as any).username || '');
     setPassword('');
-    
-    // Read projectCodes directly from engineer object in engineers store
+
+    // Read projectCodes & roleLevel directly from engineer object in engineers store
     const eng = engineers.find(e => e.id === person.id) || person;
+    const explicitLevel = (eng as any).roleLevel || (eng as any).role_level || '';
+    if (explicitLevel) {
+      setSelectedLevel(explicitLevel);
+    } else {
+      const roleStr = String(eng.role || eng.title || '').toLowerCase();
+      if (roleStr.includes('giám đốc') || roleStr.includes('chủ tịch') || roleStr.includes('director')) {
+        setSelectedLevel('level1');
+      } else if (roleStr.includes('quản lý') || roleStr.includes('trưởng phòng') || roleStr.includes('chỉ huy trưởng') || roleStr.includes('manager')) {
+        setSelectedLevel('level2');
+      } else {
+        setSelectedLevel(null);
+      }
+    }
     const rawProjectCodes = (eng as any).projectCodes || (eng as any).project_codes || [];
     const initialCodes = Array.isArray(rawProjectCodes) ? rawProjectCodes : [];
     
@@ -742,6 +755,7 @@ export const PersonnelPage: React.FC = () => {
           emergencyContactName,
           role: cleanRoleValue,
           title: cleanRoleValue,
+          ...(selectedLevel ? { roleLevel: selectedLevel } : {}),
           ...(username ? { username: username.trim() } : {}),
           ...(password ? { password } : {}),
           projectCodes: finalProjectCodes,
@@ -821,6 +835,7 @@ export const PersonnelPage: React.FC = () => {
           emergencyContactName,
           role,
           title: role,
+          ...(selectedLevel ? { roleLevel: selectedLevel } : {}),
           username: username.trim(),
           password,
           projectCodes: finalProjectCodes,
@@ -1854,27 +1869,7 @@ export const PersonnelPage: React.FC = () => {
               
               <div className="space-y-1.5 bg-slate-50 border border-slate-200 rounded-lg p-2.5 max-h-48 overflow-y-auto custom-scrollbar">
                 {roleLevels.filter(lvl => lvl.id !== 'admin_sys' && !lvl.name.toLowerCase().includes('admin')).map((lvl) => {
-                  const isChecked = selectedLevel === lvl.id || (
-                    lvl.id === 'level1' && permissions.includes('APPROVE_LEAVE_FINAL') && permissions.includes('DELETE_PROJECTS')
-                  ) || (
-                    lvl.id === 'level2' && permissions.includes('APPROVE_LEAVE_STEP1') && !permissions.includes('APPROVE_LEAVE_FINAL')
-                  ) || (
-                    lvl.id === 'level3' &&
-                    permissions.includes('VIEW_PROJECTS') &&
-                    permissions.includes('VIEW_TASKS') &&
-                    permissions.includes('UPDATE_TASK_PROGRESS') &&
-                    permissions.includes('VIEW_FIELD_LOGS') &&
-                    permissions.includes('MANAGE_FIELD_LOGS') &&
-                    permissions.includes('VIEW_MATERIALS') &&
-                    permissions.includes('UPDATE_MATERIAL_STATUS') &&
-                    permissions.includes('VIEW_USERS') &&
-                    permissions.includes('VIEW_PROJECT_DIAGRAM') &&
-                    permissions.includes('VIEW_DOCUMENTS') &&
-                    !permissions.includes('APPROVE_LEAVE_STEP1') &&
-                    !permissions.includes('APPROVE_LEAVE_FINAL') &&
-                    !permissions.includes('VIEW_FINANCE') &&
-                    !permissions.includes('CREATE_PROJECTS')
-                  );
+                  const isChecked = selectedLevel === lvl.id;
 
                   return (
                     <label

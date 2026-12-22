@@ -241,16 +241,16 @@ const isSelfCreator = (fr: FundRequest, user: any): boolean => {
 export const canCheckFund = (fr: FundRequest, user: any): boolean => {
   if (!user || !fr) return false;
   if (fr.status !== 'PENDING_CHECK') return false;
-  if (isSelfCreator(fr, user)) return false;
   if (isHighestLevelPerson(user)) return true;
+  if (isSelfCreator(fr, user)) return false;
   return Boolean(fr.checkerId && String(fr.checkerId) === String(user.id));
 };
 
 export const canApproveFund = (fr: FundRequest, user: any): boolean => {
   if (!user || !fr) return false;
   if (fr.status !== 'CHECKED_WAITING_APPROVAL') return false;
-  if (isSelfCreator(fr, user)) return false;
   if (isHighestLevelPerson(user)) return true;
+  if (isSelfCreator(fr, user)) return false;
   const revId = fr.reviewerId || fr.approverId;
   if (revId && String(revId) === String(user.id)) return true;
   return !revId && hasPermission(user, 'APPROVE_FUND_REQUEST');

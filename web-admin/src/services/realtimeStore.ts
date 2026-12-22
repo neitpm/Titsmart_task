@@ -1600,6 +1600,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
     createEngineer: async (input) => {
       const created = await api.engineers.create({
           role: input.role,
+          roleLevel: (input as any).roleLevel ?? (input as any).role_level,
           username: input.username,
           password: input.password,
           isLocked: input.isLocked,
@@ -1651,6 +1652,8 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
       if (input.emergencyContactName !== undefined) updateData.emergencyContactName = input.emergencyContactName;
       if (input.title !== undefined) updateData.title = input.title;
       if (input.role !== undefined) updateData.role = input.role;
+      if ((input as any).roleLevel !== undefined) updateData.roleLevel = (input as any).roleLevel;
+      else if ((input as any).role_level !== undefined) updateData.roleLevel = (input as any).role_level;
       if (input.username !== undefined) updateData.username = input.username;
       if (input.password !== undefined) updateData.password = input.password;
       if (input.isLocked !== undefined) updateData.isLocked = input.isLocked;

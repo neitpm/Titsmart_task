@@ -131,27 +131,27 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
 
   const canCheck = (req: PurchaseRequest) => {
     if (req.status !== 'PENDING_CHECK') return false;
-    if (isSelfCreatorReq(req)) return false;
     if (isHighestLevelPerson(currentUser)) return true;
+    if (isSelfCreatorReq(req)) return false;
     return req.checkerId === currentUser?.id;
   };
 
   const canApprove = (req: PurchaseRequest) => {
     if (req.status !== 'CHECKED_WAITING_APPROVAL') return false;
-    if (isSelfCreatorReq(req)) return false;
     if (isHighestLevelPerson(currentUser)) return true;
+    if (isSelfCreatorReq(req)) return false;
     return req.reviewerId === currentUser?.id;
   };
 
   const FINAL_ITEM_STATUSES = ['Đang đặt hàng', 'Đang giao', 'Đang giao hàng', 'Đã có hàng', 'Đã nhận đủ', 'Từ chối'];
 
   const canUserApproveItems = (req: PurchaseRequest) => {
-    if (isSelfCreatorReq(req)) return false;
     if (!['PENDING_CHECK', 'CHECKED_WAITING_APPROVAL', 'RE_APPROVAL_REQUIRED'].includes(req.status)) {
       return false;
     }
-    if (canApprove(req) || canApprovePurchase(req, currentUser)) return true;
     if (isHighestLevelPerson(currentUser)) return true;
+    if (isSelfCreatorReq(req)) return false;
+    if (canApprove(req) || canApprovePurchase(req, currentUser)) return true;
     return req.reviewerId === currentUser?.id;
   };
 
@@ -1126,7 +1126,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                         </td>
                         <td className="py-2 px-2.5 text-center" onClick={(e) => e.stopPropagation()}>
                           <div className="flex items-center justify-center gap-1">
-                            {!isSelfCreatorReq(detailReq) && (canCheck(detailReq) || ((isHighestLevelPerson(currentUser) || detailReq.checkerId === currentUser?.id) && st === 'Chưa đặt hàng')) && st === 'Chưa đặt hàng' && detailReq.status === 'PENDING_CHECK' && (
+                            {(isHighestLevelPerson(currentUser) || !isSelfCreatorReq(detailReq)) && (canCheck(detailReq) || ((isHighestLevelPerson(currentUser) || detailReq.checkerId === currentUser?.id) && st === 'Chưa đặt hàng')) && st === 'Chưa đặt hàng' && detailReq.status === 'PENDING_CHECK' && (
                               <button
                                 type="button"
                                 onClick={async () => {

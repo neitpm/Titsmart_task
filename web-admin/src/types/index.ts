@@ -389,6 +389,7 @@ export interface Engineer {
   name: string;
   title: string;
   role?: string;
+  roleLevel?: string;
   username?: string;
   password?: string;
   isLocked?: boolean;

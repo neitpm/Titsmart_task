@@ -1,4 +1,5 @@
 import { AuthUser, isDirector, isSystemAdmin, hasPermission } from '../services/authStore';
+import { useRoleLevelStore } from '../services/roleLevelStore';
 import { Task, Engineer, ProjectMaterialPlan } from '../types';
 
 const ASSIGNEE_UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -296,26 +297,27 @@ export const getUserRankLevel = (u: any): number => {
   if (!u) return 99;
   if (isTechnicalAdminUser(u)) return 99;
 
-  // 1. Kiểm tra trường roleLevel / role_level trực tiếp nếu có
-  const rLevel = String(u.roleLevel || u.role_level || (u as any).level_id || '').toLowerCase();
-  if (rLevel === 'level1' || rLevel === '1' || rLevel.includes('cap_1') || rLevel.includes('cấp 1')) return 1;
-  if (rLevel === 'level2' || rLevel === '2' || rLevel.includes('cap_2') || rLevel.includes('cấp 2')) return 2;
-  if (rLevel === 'level3' || rLevel === '3' || rLevel.includes('cap_3') || rLevel.includes('cấp 3')) return 3;
-
-  // 2. Kiểm tra bộ quyền permissions được cấu hình trong bảng Cấp bậc
-  const perms: string[] = Array.isArray(u.permissions) ? u.permissions : [];
-
-  // Quyền đặc thù chỉ có ở Cấp 1: Phê duyệt nghỉ phép Cấp 2 (Ban GĐ), Xóa dự án, Toàn quyền điều hành
-  if (perms.includes('APPROVE_LEAVE_FINAL') || (perms.includes('APPROVE_FUND_REQUEST') && perms.includes('DELETE_PROJECTS'))) {
-    return 1;
+  // 1. Ưu tiên đọc tường minh roleLevel / role_level và đối chiếu động với roleLevelStore
+  const rawLevel = String(u.roleLevel || u.role_level || (u as any).level_id || '').trim();
+  if (rawLevel) {
+    const rLevel = rawLevel.toLowerCase();
+    const configuredLevels = useRoleLevelStore.getState().levels || [];
+    const matchedConfig = configuredLevels.find(
+      (l) => String(l.id || '').toLowerCase() === rLevel
+    );
+    if (matchedConfig && typeof matchedConfig.level === 'number' && matchedConfig.level > 0) {
+      return matchedConfig.level;
+    }
+    if (rLevel === 'level1' || rLevel === '1' || rLevel.includes('cap_1') || rLevel.includes('cấp 1')) return 1;
+    if (rLevel === 'level2' || rLevel === '2' || rLevel.includes('cap_2') || rLevel.includes('cấp 2')) return 2;
+    if (rLevel === 'level3' || rLevel === '3' || rLevel.includes('cap_3') || rLevel.includes('cấp 3')) return 3;
+    const numericMatch = rLevel.match(/(\d+)/);
+    if (numericMatch) return Math.max(1, Number(numericMatch[1]));
   }
+
+  // 2. Fallback cho dữ liệu cũ chưa có roleLevel (tuyệt đối không suy diễn Cấp 1 từ permissions)
   if (u.companyRole === 'company_admin') {
     return 1;
-  }
-
-  // Quyền đặc thù của Cấp 2: Quản lý trực tiếp duyệt đơn phép Cấp 1, Kiểm tra quỹ
-  if (perms.includes('APPROVE_LEAVE_STEP1') || perms.includes('CHECK_FUND_REQUEST')) {
-    return 2;
   }
 
   // 3. Quy chiếu theo chức danh / vai trò hệ thống
@@ -343,8 +345,11 @@ export const getUserRankLevel = (u: any): number => {
     }
   }
 
+  const perms: string[] = Array.isArray(u.permissions) ? u.permissions : [];
   if (
     isTeamLead ||
+    perms.includes('APPROVE_LEAVE_STEP1') ||
+    perms.includes('CHECK_FUND_REQUEST') ||
     role.includes('quản lý') || 
     title.includes('quản lý') || 
     role.includes('chỉ huy') || 
@@ -358,6 +363,16 @@ export const getUserRankLevel = (u: any): number => {
   }
 
   return 3;
+};
+
+/**
+ * Kiểm tra xem actor có cấp bậc cao hơn target hay không (Cấp 1 luôn outrank cấp dưới)
+ */
+export const canOutrank = (actor: any, target: any): boolean => {
+  if (!actor) return false;
+  if (isHighestLevelPerson(actor)) return true;
+  if (!target) return false;
+  return getUserRankLevel(actor) < getUserRankLevel(target);
 };
 
 /**

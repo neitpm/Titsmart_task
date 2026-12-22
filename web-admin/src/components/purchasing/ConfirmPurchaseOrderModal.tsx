@@ -223,6 +223,7 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
       title={`Xác nhận Đặt hàng & Khối lượng thực mua [${request.code}]`}
       size="2xl"
       icon="local_shipping"
+      zIndexClass="z-[10040]"
     >
       <form onSubmit={handleSubmit} className="p-3 space-y-2.5">
         {/* Banner thông tin đơn yêu cầu */}

@@ -102,6 +102,12 @@ export const isDirector = (user: AuthUser | null | undefined): boolean => {
  *    Giám đốc không tự động có quyền can thiệp vào các quyền cấu hình hạ tầng kỹ thuật.
  * 3. Các vị trí khác: Tuân thủ đúng mảng permissions được cấp phát.
  */
+const isRank1ByRoleLevel = (user: AuthUser | null | undefined): boolean => {
+  if (!user) return false;
+  const rawLevel = String(user.roleLevel || (user as any).role_level || '').trim().toLowerCase();
+  return rawLevel === 'level1' || rawLevel === '1' || rawLevel === 'cap_1' || rawLevel === 'cấp 1';
+};
+
 export const hasPermission = (user: AuthUser | null | undefined, perm: Permission): boolean => {
   if (!user) return false;
 
@@ -111,8 +117,8 @@ export const hasPermission = (user: AuthUser | null | undefined, perm: Permissio
     return user.permissions?.includes(perm) || false;
   }
 
-  // 2. Phân quyền điều hành nghiệp vụ (Director)
-  if (isDirector(user)) {
+  // 2. Phân quyền điều hành nghiệp vụ (Director hoặc nhân sự có roleLevel Cấp 1)
+  if (isDirector(user) || isRank1ByRoleLevel(user)) {
     if (BUSINESS_PERMISSIONS.includes(perm)) return true;
     return user.permissions?.includes(perm) || false;
   }
@@ -228,6 +234,7 @@ export interface AuthUser {
   username: string;
   name: string;
   role: string;
+  roleLevel?: string;
   title: string;
   email: string;
   phone: string;
@@ -244,6 +251,7 @@ export interface DemoAccount {
   password: string;
   name: string;
   role: string;
+  roleLevel?: string;
   title: string;
   email: string;
   phone: string;
@@ -438,6 +446,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
           ...current,
           name: engineerData.name || current.name,
           title: engineerData.title || current.title,
+          roleLevel: engineerData.role_level || engineerData.roleLevel || current.roleLevel,
           projectCodes: engineerData.project_codes || engineerData.projectCodes || [],
           permissions: engineerData.permissions || current.permissions,
           role: engineerData.role === 'Quản trị viên' ? 'admin' :
@@ -581,6 +590,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
         username: preEngineer.username || cleanInput,
         name: preEngineer.name || cleanInput,
         role: englishRole,
+        roleLevel: preEngineer.role_level || preEngineer.roleLevel || undefined,
         title: preEngineer.title || preEngineer.role || 'Nhân sự',
         email: preEngineer.email || resolvedEmail,
         phone: preEngineer.phone || '',
@@ -722,6 +732,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
       username: engineerData?.username || cleanInput,
       name: engineerData?.name || cleanInput,
       role: englishRole,
+      roleLevel: engineerData?.role_level || engineerData?.roleLevel || undefined,
       title: engineerData?.title || engineerData?.role || (isSystemAdmin ? 'Quản trị viên' : 'Nhân sự'),
       email: authUser.email || resolvedEmail,
       phone: engineerData?.phone || '',

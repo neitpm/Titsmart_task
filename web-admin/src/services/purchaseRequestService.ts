@@ -333,17 +333,18 @@ const isSelfCreator = (req: PurchaseRequest, user: any): boolean => {
 export const canCheckPurchase = (req: PurchaseRequest, user: any): boolean => {
   if (!user || !req) return false;
   if (req.status !== 'PENDING_CHECK') return false;
-  if (isSelfCreator(req, user)) return false; // Người tạo không được tự kiểm tra
   if (isHighestLevelPerson(user)) return true;
+  if (isSelfCreator(req, user)) return false; // Cấp dưới không được tự kiểm tra phiếu của mình
   return Boolean(req.checkerId && String(req.checkerId) === String(user.id));
 };
 
 export const canApprovePurchase = (req: PurchaseRequest, user: any): boolean => {
   if (!user || !req) return false;
   if (req.status !== 'CHECKED_WAITING_APPROVAL' && req.status !== 'RE_APPROVAL_REQUIRED') return false;
-  if (isSelfCreator(req, user)) return false; // Người tạo không được tự duyệt
   if (isHighestLevelPerson(user)) return true;
+  if (isSelfCreator(req, user)) return false; // Cấp dưới không được tự duyệt phiếu của mình
   if (req.reviewerId && String(req.reviewerId) === String(user.id)) return true;
+  if ((req as any).creatorRoleLevel === 'level1') return false; // Cấp 2 không tự ý duyệt thay khi phiếu của Cấp 1 không chỉ định mình
   return !req.reviewerId && hasPermission(user, 'APPROVE_PURCHASE_ORDER');
 };
 

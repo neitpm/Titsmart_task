@@ -15,15 +15,17 @@ export interface CustomRoleLevel {
 
 export const DEFAULT_ROLE_LEVELS: CustomRoleLevel[] = [
   {
+    level: 1,
     id: 'level1',
-    name: 'Cấp 1 - Ban Giám Đốc (Điều hành)',
-    description: 'Thẩm quyền tối cao về nghiệp vụ, điều hành toàn diện, duyệt cấp cao, duyệt quỹ, phê duyệt dự án',
+    name: 'Cấp 1 - Ban Giám Đốc (Full quyền)',
+    description: 'Thẩm quyền tối cao về nghiệp vụ, toàn quyền điều hành, tự kiểm tra/duyệt phiếu của mình và can thiệp mọi luồng duyệt',
     defaultRoleName: 'Giám đốc',
     isBuiltin: true,
     permissions: [
       'VIEW_PROJECTS', 'CREATE_PROJECTS', 'EDIT_PROJECTS', 'DELETE_PROJECTS',
       'VIEW_TASKS', 'IMPORT_TASKS', 'EDIT_TASKS', 'ASSIGN_TASKS', 'UPDATE_TASK_PROGRESS', 'APPROVE_TASKS', 'VIEW_FIELD_LOGS', 'MANAGE_FIELD_LOGS',
       'VIEW_MATERIALS', 'IMPORT_MATERIALS', 'EDIT_MATERIALS', 'UPDATE_MATERIAL_STATUS', 'MANAGE_INVENTORY',
+      'CREATE_PURCHASE_REQUEST', 'APPROVE_PURCHASE_ORDER',
       'VIEW_FINANCE', 'EDIT_PRICES', 'VIEW_PAYMENTS', 'EDIT_PAYMENTS', 'VIEW_EXPENSES', 'EDIT_EXPENSES',
       'CHECK_FUND_REQUEST', 'APPROVE_FUND_REQUEST', 'PROCESS_FUND_TRANSFER', 'CONFIRM_FUND_RECEIPT',
       'VIEW_USERS', 'EDIT_USERS', 'MANAGE_USERS', 'MANAGE_PERMISSIONS', 'MANAGE_PAYROLL', 'APPROVE_LEAVE_STEP1', 'APPROVE_LEAVE_FINAL', 'EXPORT_DATA', 'VIEW_ACTIVITY_LOG',
@@ -31,23 +33,25 @@ export const DEFAULT_ROLE_LEVELS: CustomRoleLevel[] = [
     ]
   },
   {
+    level: 2,
     id: 'level2',
-    name: 'Cấp 2 - Quản lý / Chỉ huy trưởng',
-    description: 'Quản lý tiến độ, chi phí, vật tư, giao việc và duyệt C1',
+    name: 'Cấp 2 - Quản lý / Trưởng phòng',
+    description: 'Kế thừa đầy đủ quyền vận hành nghiệp vụ nhưng đứng dưới Cấp 1 (không tự duyệt phiếu mình, không ghi đè Cấp 1)',
     defaultRoleName: 'Quản lý dự án',
     isBuiltin: true,
     permissions: [
-      'VIEW_PROJECTS', 'CREATE_PROJECTS', 'EDIT_PROJECTS',
+      'VIEW_PROJECTS', 'CREATE_PROJECTS', 'EDIT_PROJECTS', 'DELETE_PROJECTS',
       'VIEW_TASKS', 'IMPORT_TASKS', 'EDIT_TASKS', 'ASSIGN_TASKS', 'UPDATE_TASK_PROGRESS', 'APPROVE_TASKS', 'VIEW_FIELD_LOGS', 'MANAGE_FIELD_LOGS',
       'VIEW_MATERIALS', 'IMPORT_MATERIALS', 'EDIT_MATERIALS', 'UPDATE_MATERIAL_STATUS', 'MANAGE_INVENTORY',
-      'VIEW_FINANCE', 'VIEW_PAYMENTS', 'VIEW_EXPENSES', 'EDIT_EXPENSES',
-      'CHECK_FUND_REQUEST', 'CONFIRM_FUND_RECEIPT',
-      'VIEW_USERS', 'MANAGE_PAYROLL', 'EXPORT_DATA', 'VIEW_ACTIVITY_LOG',
-      'APPROVE_LEAVE_STEP1',
-      'VIEW_PROJECT_DIAGRAM', 'VIEW_DOCUMENTS', 'MANAGE_DOCUMENTS'
+      'CREATE_PURCHASE_REQUEST', 'APPROVE_PURCHASE_ORDER',
+      'VIEW_FINANCE', 'EDIT_PRICES', 'VIEW_PAYMENTS', 'EDIT_PAYMENTS', 'VIEW_EXPENSES', 'EDIT_EXPENSES',
+      'CHECK_FUND_REQUEST', 'APPROVE_FUND_REQUEST', 'PROCESS_FUND_TRANSFER', 'CONFIRM_FUND_RECEIPT',
+      'VIEW_USERS', 'EDIT_USERS', 'MANAGE_USERS', 'MANAGE_PAYROLL', 'APPROVE_LEAVE_STEP1', 'APPROVE_LEAVE_FINAL', 'EXPORT_DATA', 'VIEW_ACTIVITY_LOG',
+      'VIEW_PROJECT_DIAGRAM', 'MANAGE_PROJECT_DIAGRAM', 'VIEW_DOCUMENTS', 'CREATE_DOCUMENTS', 'EDIT_DOCUMENTS', 'DELETE_DOCUMENTS', 'MANAGE_DOCUMENTS'
     ]
   },
   {
+    level: 3,
     id: 'level3',
     name: 'Cấp 3 - Nhân viên / Kỹ sư hiện trường',
     description: 'Thực thi công việc, báo cáo tiến độ, cập nhật vật tư và nhật ký hiện trường',
@@ -84,10 +88,22 @@ export const useRoleLevelStore = create<RoleLevelStoreState>()(
         try {
           const cloudLevels = await api.customRoleLevels.get();
           if (Array.isArray(cloudLevels) && cloudLevels.length > 0) {
-            // Đảm bảo các cấp mặc định luôn có mặt và hợp nhất với các cấp tùy chỉnh
+            // Đảm bảo các cấp mặc định luôn có mặt và giữ nguyên trường level số
             const mergedMap = new Map<string, CustomRoleLevel>();
             DEFAULT_ROLE_LEVELS.forEach(lvl => mergedMap.set(lvl.id, lvl));
-            cloudLevels.forEach((lvl: CustomRoleLevel) => mergedMap.set(lvl.id, lvl));
+            cloudLevels.forEach((lvl: CustomRoleLevel, idx: number) => {
+              const fallback = mergedMap.get(lvl.id);
+              const parsedMatch = String(lvl.id || '').match(/(\d+)/);
+              const numericLevel =
+                typeof lvl.level === 'number' && lvl.level > 0
+                  ? lvl.level
+                  : (fallback?.level ?? (parsedMatch ? Number(parsedMatch[1]) : idx + 1));
+              mergedMap.set(lvl.id, {
+                ...(fallback || {}),
+                ...lvl,
+                level: numericLevel
+              });
+            });
             set({ levels: Array.from(mergedMap.values()) });
           }
         } catch (err) {
