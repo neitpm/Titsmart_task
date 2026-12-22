@@ -2131,6 +2131,7 @@ export const MaterialTrackingPage: React.FC = () => {
                   materialId: targetMaterialId,
                   materialCode: item.code || matchedMat?.code || '',
                   materialName: item.name || matchedMat?.name || '',
+                  specs: item.serialNumber || item.specs || matchedMat?.specs || '',
                   type: 'EXPORT',
                   quantity: item.quantity,
                   unit: item.unit || matchedMat?.unit || 'Cái',
@@ -2430,7 +2431,10 @@ export const MaterialTrackingPage: React.FC = () => {
             ) : (
               <WarehouseActionDropdown
                 onImportClick={() => handleOpenTransaction('IMPORT')}
-                onExportClick={() => handleOpenTransaction('EXPORT')}
+                onExportClick={() => {
+                  setViewingExportSlip(null);
+                  setIsExportSlipOpen(true);
+                }}
                 onSlipListClick={() => setIsExportSlipListOpen(true)}
                 onExportExcelClick={handleExportExcel}
               />

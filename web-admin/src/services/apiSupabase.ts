@@ -1366,16 +1366,35 @@ export const api = {
         const qty = Number(data.quantity) || 0;
 
         if (currentMat) {
-          const initialStock = Number(currentMat.initial_stock) || 0;
+          const prevStock = Number(currentMat.current_stock ?? 0);
           const newImport = (Number(currentMat.total_import) || 0) + (isImport ? qty : 0);
           const newExport = (Number(currentMat.total_export) || 0) + (!isImport ? qty : 0);
-          const currentStock = initialStock + newImport - newExport;
-          
-          const { data: updatedMat } = await supabase.from('materials').update({
-            total_import: newImport,
-            total_export: newExport,
-            current_stock: currentStock
-          }).eq('id', currentMat.id).select().maybeSingle();
+          const currentStock = isImport ? prevStock + qty : prevStock - qty;
+
+          let { data: updatedMat, error: updateMatError } = await supabase
+            .from('materials')
+            .update({
+              total_import: newImport,
+              total_export: newExport,
+              current_stock: currentStock
+            })
+            .eq('id', currentMat.id)
+            .select()
+            .maybeSingle();
+
+          if (updateMatError) {
+            // Fallback nếu bảng materials thiếu cột total_import / total_export
+            const retryRes = await supabase
+              .from('materials')
+              .update({ current_stock: currentStock })
+              .eq('id', currentMat.id)
+              .select()
+              .maybeSingle();
+            if (retryRes.error) {
+              throw retryRes.error;
+            }
+            updatedMat = retryRes.data;
+          }
 
           returnedMaterial = toCamelCase(updatedMat || {
             ...currentMat,

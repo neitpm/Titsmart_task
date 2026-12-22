@@ -91,6 +91,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
   const [hasSubmittedExport, setHasSubmittedExport] = useState(Boolean(initialSlip));
 
   const engineers = useRealtimeStore((s) => s.engineers);
+  const inventoryTransactions = useRealtimeStore((s) => s.inventoryTransactions || []);
   const selectedProj = useMemo(
     () => projects.find((p) => p.code === selectedProjCode || p.id === selectedProjCode),
     [projects, selectedProjCode]
@@ -424,47 +425,145 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
     await saveBlobFile(blob, `Phieu_xuat_kho_${slipNo || 'XK'}.xlsx`);
   };
 
+  const getSerialPoolForRow = (row: ExportSlipItem): { available: string[]; hasHistory: boolean } => {
+    const mat = row.materialId ? materialsById.get(row.materialId) : undefined;
+    const matNameLower = String(row.name || mat?.name || '').trim().toLowerCase();
+    const matCodeLower = String(row.code || mat?.code || '').trim().toLowerCase();
+    if (!row.materialId && !matNameLower && !matCodeLower) return { available: [], hasHistory: false };
+
+    const importedSet = new Set<string>();
+    const exportedSet = new Set<string>();
+
+    const splitTokens = (raw?: string) =>
+      String(raw || '')
+        .split(/[,;\n|]+/)
+        .map((s) => s.trim())
+        .filter((s) => s && s !== '-');
+
+    if (mat?.specs) {
+      splitTokens(mat.specs).forEach((s) => importedSet.add(s));
+    }
+
+    inventoryTransactions.forEach((tx: any) => {
+      const sameMat =
+        (row.materialId && tx.materialId === row.materialId) ||
+        (matCodeLower && String(tx.materialCode || '').trim().toLowerCase() === matCodeLower) ||
+        (matNameLower && String(tx.materialName || '').trim().toLowerCase() === matNameLower);
+      if (!sameMat) return;
+      const tokens = splitTokens(tx.specs);
+      if (tx.type === 'IMPORT') {
+        tokens.forEach((s) => importedSet.add(s));
+      } else if (tx.type === 'EXPORT' && tx.custodyStatus !== 'RETURNED') {
+        tokens.forEach((s) => exportedSet.add(s));
+      }
+    });
+
+    const allImported = Array.from(importedSet);
+    const available = allImported.filter((s) => !exportedSet.has(s));
+    return { available, hasHistory: allImported.length > 0 };
+  };
+
   const renderSerialInputs = (row: ExportSlipItem, listType: 'goods' | 'equipment') => {
     const serials = row.serialNumber ? row.serialNumber.split(/,\s*/) : [''];
+    const hasSelectedMaterial = Boolean(row.materialId || row.name.trim());
+    const { available: availableSerials, hasHistory } =
+      slipMode === 'EXPORT' && hasSelectedMaterial
+        ? getSerialPoolForRow(row)
+        : { available: [], hasHistory: false };
+
     const updateSerials = (next: string[]) => {
       updateRow(row.id, 'serialNumber', next.join(', '), listType);
     };
+
+    if (slipMode === 'EXPORT' && !hasSelectedMaterial) {
+      return (
+        <select
+          disabled
+          value=""
+          className="w-full border border-slate-200 rounded px-1.5 py-1 bg-slate-100 text-slate-400 cursor-not-allowed text-[11px]"
+        >
+          <option value="">-- Chọn vật tư trước --</option>
+        </select>
+      );
+    }
+
+    if (slipMode === 'EXPORT' && hasHistory && availableSerials.length === 0 && !serials.some(Boolean)) {
+      return (
+        <select
+          disabled
+          value=""
+          className="w-full border border-slate-200 rounded px-1.5 py-1 bg-slate-100 text-amber-700 cursor-not-allowed text-[11px]"
+        >
+          <option value="">-- Đã xuất hết Serial --</option>
+        </select>
+      );
+    }
+
     return (
       <div className="space-y-1">
-        {serials.map((sn, sIdx) => (
-          <div key={sIdx} className="flex items-center gap-1">
-            <input
-              type="text"
-              value={sn}
-              placeholder={serials.length > 1 ? `Serial ${sIdx + 1}` : ''}
-              onChange={(e) => {
-                const next = [...serials];
-                next[sIdx] = e.target.value;
-                updateSerials(next);
-              }}
-              className="w-full border border-slate-200 rounded px-1.5 py-1"
-            />
-            {sIdx === 0 ? (
-              <button
-                type="button"
-                onClick={() => updateSerials([...serials, ''])}
-                title="Thêm Serial Number"
-                className="shrink-0 w-6 h-6 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-[14px]">add</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => updateSerials(serials.filter((_, i) => i !== sIdx))}
-                title="Xóa Serial"
-                className="shrink-0 w-6 h-6 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-[14px]">close</span>
-              </button>
-            )}
-          </div>
-        ))}
+        {serials.map((sn, sIdx) => {
+          const useDropdown = slipMode === 'EXPORT' && (availableSerials.length > 0 || hasHistory);
+          const optionsForSlot = Array.from(
+            new Set([...availableSerials, ...(sn.trim() ? [sn.trim()] : [])])
+          );
+          return (
+            <div key={sIdx} className="flex items-center gap-1">
+              {useDropdown ? (
+                <CustomSelect
+                  value={sn}
+                  searchable
+                  onChange={(e) => {
+                    const next = [...serials];
+                    next[sIdx] = e.target.value;
+                    updateSerials(next);
+                  }}
+                  className="w-full border border-slate-200 rounded px-1.5 py-1 bg-white text-[11px] font-mono"
+                >
+                  <option value="">-- Chọn Serial Number --</option>
+                  {optionsForSlot.map((opt) => {
+                    const pickedInOtherSlot = serials.some((other, oi) => oi !== sIdx && other.trim() === opt);
+                    return (
+                      <option key={opt} value={opt} disabled={pickedInOtherSlot}>
+                        {opt}
+                      </option>
+                    );
+                  })}
+                </CustomSelect>
+              ) : (
+                <input
+                  type="text"
+                  value={sn}
+                  placeholder={serials.length > 1 ? `Serial ${sIdx + 1}` : 'Nhập S/N (nếu có)'}
+                  onChange={(e) => {
+                    const next = [...serials];
+                    next[sIdx] = e.target.value;
+                    updateSerials(next);
+                  }}
+                  className="w-full border border-slate-200 rounded px-1.5 py-1"
+                />
+              )}
+              {sIdx === 0 ? (
+                <button
+                  type="button"
+                  onClick={() => updateSerials([...serials, ''])}
+                  title="Thêm Serial Number"
+                  className="shrink-0 w-6 h-6 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[14px]">add</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => updateSerials(serials.filter((_, i) => i !== sIdx))}
+                  title="Xóa Serial"
+                  className="shrink-0 w-6 h-6 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[14px]">close</span>
+                </button>
+              )}
+            </div>
+          );
+        })}
       </div>
     );
   };
@@ -611,7 +710,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                             const isDisabled = slipMode === 'EXPORT' && stock <= 0;
                             return (
                               <option key={m.id} value={m.id} disabled={isDisabled}>
-                                {m.name} {isDisabled ? `(Hết hàng · Tồn: ${stock})` : `(Tồn: ${stock} ${m.unit})`}
+                                {m.code ? `[${m.code}] ` : ''}{m.name} {isDisabled ? `(Hết hàng · Tồn: ${stock})` : `(Tồn: ${stock} ${m.unit})`}
                               </option>
                             );
                           })}
@@ -625,6 +724,15 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                             className="w-full border border-slate-200 rounded px-2 py-1"
                           />
                         )}
+                      </td>
+                      <td className="py-1.5 px-2">
+                        <input
+                          type="text"
+                          value={row.specs || ''}
+                          placeholder="Quy cách..."
+                          onChange={(e) => updateRow(row.id, 'specs', e.target.value, 'goods')}
+                          className="w-full border border-slate-200 rounded px-1.5 py-1"
+                        />
                       </td>
                       <td className="py-1.5 px-2">
                         <input
@@ -736,7 +844,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                             const isDisabled = slipMode === 'EXPORT' && stock <= 0;
                             return (
                               <option key={m.id} value={m.id} disabled={isDisabled}>
-                                {m.name} {isDisabled ? `(Hết hàng · Tồn: ${stock})` : `(Tồn: ${stock} ${m.unit})`}
+                                {m.code ? `[${m.code}] ` : ''}{m.name} {isDisabled ? `(Hết hàng · Tồn: ${stock})` : `(Tồn: ${stock} ${m.unit})`}
                               </option>
                             );
                           })}
@@ -887,12 +995,13 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
               <tbody>
                 <tr className="bg-slate-100 font-bold">
                   <td className="border border-slate-400 py-1 px-1.5 text-center">A</td>
-                  <td className="border border-slate-400 py-1 px-2" colSpan={6}>Hàng hóa</td>
+                  <td className="border border-slate-400 py-1 px-2" colSpan={7}>Hàng hóa</td>
                 </tr>
                 {goodsItems.filter((i) => i.name.trim()).map((it, idx) => (
                   <tr key={it.id}>
                     <td className="border border-slate-400 py-1 px-1.5 text-center">{idx + 1}</td>
                     <td className="border border-slate-400 py-1 px-2">{it.name}</td>
+                    <td className="border border-slate-400 py-1 px-2">{it.specs || ''}</td>
                     <td className="border border-slate-400 py-1 px-2 font-mono">{it.code}</td>
                     <td className="border border-slate-400 py-1 px-1.5 text-center">{it.unit}</td>
                     <td className="border border-slate-400 py-1 px-1.5 text-right font-bold">{it.quantity}</td>
@@ -902,7 +1011,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                 ))}
                 <tr className="bg-slate-100 font-bold">
                   <td className="border border-slate-400 py-1 px-1.5 text-center">B</td>
-                  <td className="border border-slate-400 py-1 px-2" colSpan={6}>
+                  <td className="border border-slate-400 py-1 px-2" colSpan={7}>
                     MÁY MÓC, THIẾT BỊ <span className="font-normal italic">(Công cụ dụng cụ / Tài sản cho mượn thi công – Phải thu hồi)</span>
                   </td>
                 </tr>
@@ -910,6 +1019,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                   <tr key={it.id}>
                     <td className="border border-slate-400 py-1 px-1.5 text-center">{idx + 1}</td>
                     <td className="border border-slate-400 py-1 px-2">{it.name}</td>
+                    <td className="border border-slate-400 py-1 px-2">{it.specs || ''}</td>
                     <td className="border border-slate-400 py-1 px-2 font-mono">{it.code}</td>
                     <td className="border border-slate-400 py-1 px-1.5 text-center">{it.unit}</td>
                     <td className="border border-slate-400 py-1 px-1.5 text-right font-bold">{it.quantity}</td>

@@ -1913,13 +1913,26 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
         }
       }
 
+      const authUser = useAuthStore.getState().user;
+      const actorDisplayName =
+        (transactionData as any).performedByName ||
+        (transactionData as any).createdByName ||
+        authUser?.name ||
+        authUser?.username ||
+        'Hệ thống';
+      const enrichedTxData: any = {
+        ...transactionData,
+        performedByName: actorDisplayName,
+        createdByName: (transactionData as any).createdByName || actorDisplayName,
+      };
+
       try {
-        const persisted = await api.materials.createTransaction(transactionData);
+        const persisted = await api.materials.createTransaction(enrichedTxData);
         set((state) => {
           const nextState = mergeInventoryTransactionIntoState(
             state.materials,
             state.inventoryTransactions,
-            transactionData,
+            enrichedTxData,
             persisted
           );
           persistAndNotify(nextState);
