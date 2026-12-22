@@ -148,14 +148,22 @@ export const DocumentTrackingPage: React.FC = () => {
   const [flowSummary, setFlowSummary] = useState<{ totalValue: number; totalPaid: number; totalRemain: number; overdueCount: number; warningCount: number } | null>(null);
   // Lọc theo dự án ở cấp toàn công ty
   const [filterProjectCode, setFilterProjectCode] = useState<string>(() => {
-    return resolvedProjectCode || searchParams.get('project') || 'all';
+    const projectParam = searchParams.get('project');
+    return resolvedProjectCode || (projectParam && projectParam !== 'COMPANY' ? projectParam : 'all');
   });
 
   useEffect(() => {
     if (resolvedProjectCode) {
       setFilterProjectCode(resolvedProjectCode);
+    } else {
+      const projectParam = searchParams.get('project');
+      if (projectParam) {
+        setFilterProjectCode(projectParam === 'COMPANY' ? 'all' : projectParam);
+      }
     }
-  }, [resolvedProjectCode]);
+  }, [resolvedProjectCode, searchParams]);
+
+  const highlightParam = (searchParams.get('highlight') || '').trim();
 
   // Hồ sơ lịch sử chưa có flowType phải được xác nhận trước khi vào Đầu vào/Đầu ra.
   const [activeMainTab, setActiveMainTab] = useState<'overview' | 'unclassified' | 'input' | 'output'>(() => {
@@ -164,18 +172,10 @@ export const DocumentTrackingPage: React.FC = () => {
     return 'overview';
   });
 
-  useEffect(() => {
-    const tabParam = searchParams.get('tab');
-    if (tabParam === 'input' || tabParam === 'output' || tabParam === 'unclassified') {
-      setActiveMainTab(tabParam);
-    } else {
-      setActiveMainTab('overview');
-    }
-  }, [searchParams]);
-
   const handleSelectMainTab = (tab: 'overview' | 'unclassified' | 'input' | 'output') => {
     setActiveMainTab(tab);
     const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete('highlight');
     if (tab === 'overview') {
       nextParams.delete('tab');
     } else {
@@ -229,6 +229,9 @@ export const DocumentTrackingPage: React.FC = () => {
         return doc.projectCode === resolvedProjectCode;
       }
       if (filterProjectCode !== 'all') {
+        if (filterProjectCode === 'COMPANY') {
+          return !doc.projectCode || doc.projectCode === 'COMPANY';
+        }
         return doc.projectCode === filterProjectCode;
       }
       return true;
@@ -247,6 +250,38 @@ export const DocumentTrackingPage: React.FC = () => {
   const unclassifiedDocs = useMemo(() => {
     return projectScopedDocs.filter(d => resolveDocumentFlow(d) === 'unclassified');
   }, [projectScopedDocs]);
+
+  const highlightedDoc = useMemo(() => {
+    if (!highlightParam) return null;
+    const q = highlightParam.toLowerCase();
+    const pool = projectScopedDocs.length > 0 ? projectScopedDocs : documentTracks;
+    return (
+      pool.find(
+        d =>
+          (d.contractNo || '').trim().toLowerCase() === q ||
+          (d.contractName || '').trim().toLowerCase() === q
+      ) ||
+      pool.find(
+        d =>
+          (d.contractNo || '').toLowerCase().includes(q) ||
+          (d.contractName || '').toLowerCase().includes(q)
+      ) ||
+      null
+    );
+  }, [highlightParam, projectScopedDocs, documentTracks]);
+
+  useEffect(() => {
+    const tabParam = searchParams.get('tab');
+    if (tabParam === 'input' || tabParam === 'output' || tabParam === 'unclassified') {
+      setActiveMainTab(tabParam);
+      return;
+    }
+    if (highlightParam && highlightedDoc) {
+      setActiveMainTab(resolveDocumentFlow(highlightedDoc));
+      return;
+    }
+    setActiveMainTab('overview');
+  }, [searchParams, highlightParam, highlightedDoc]);
 
   // Handlers mở modal tạo mới
   const handleOpenNew = (flow: DocumentFlow) => {
@@ -678,6 +713,7 @@ export const DocumentTrackingPage: React.FC = () => {
             onSummaryChange={setFlowSummary}
             flow={activeMainTab as DocumentFlow}
             documents={activeMainTab === 'input' ? inputDocs : (activeMainTab === 'output' ? outputDocs : unclassifiedDocs)}
+            highlightTerm={highlightParam}
             isLockedProject={isLockedProject}
             onEdit={handleEditDoc}
             onDelete={handleDeleteDoc}

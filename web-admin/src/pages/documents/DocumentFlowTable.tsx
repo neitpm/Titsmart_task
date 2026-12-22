@@ -24,6 +24,7 @@ import { useUIStore } from '@/services/uiStore';
 interface DocumentFlowTableProps {
   flow: DocumentFlow;
   documents: DocumentTrack[];
+  highlightTerm?: string;
   isLockedProject?: boolean;
   onEdit: (doc: DocumentTrack) => void;
   onDelete: (doc: DocumentTrack) => void;
@@ -38,6 +39,7 @@ interface DocumentFlowTableProps {
 export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
   flow,
   documents,
+  highlightTerm = '',
   isLockedProject = false,
   onEdit,
   onDelete,
@@ -51,7 +53,24 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
   const isUnclassified = flow === 'unclassified';
   const appViewMode = useUIStore(s => s.appViewMode);
   // Bộ lọc
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState(() => highlightTerm.trim());
+
+  useEffect(() => {
+    if (highlightTerm.trim()) {
+      setSearchTerm(highlightTerm.trim());
+    }
+  }, [highlightTerm]);
+
+  const normalizedHighlight = highlightTerm.trim().toLowerCase();
+  const isDocHighlighted = (doc: DocumentTrack) => {
+    if (!normalizedHighlight) return false;
+    return (
+      (doc.contractNo || '').trim().toLowerCase() === normalizedHighlight ||
+      (doc.contractName || '').trim().toLowerCase() === normalizedHighlight ||
+      (doc.contractNo || '').toLowerCase().includes(normalizedHighlight) ||
+      (doc.contractName || '').toLowerCase().includes(normalizedHighlight)
+    );
+  };
   const [filterSubType, setFilterSubType] = useState('all');
   const [openActionMenuDocId, setOpenActionMenuDocId] = useState<string | null>(null);
   const [filterStatus, setFilterStatus] = useState('all');
@@ -429,7 +448,11 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                 <div
                   key={doc.id}
                   onClick={() => onViewDetail ? onViewDetail(doc) : onEdit(doc)}
-                  className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs space-y-2 active:scale-98 transition-all cursor-pointer relative"
+                  className={`rounded-xl p-3.5 shadow-2xs space-y-2 active:scale-98 transition-all cursor-pointer relative ${
+                    isDocHighlighted(doc)
+                      ? 'bg-amber-50/70 border border-amber-400 ring-1 ring-amber-200'
+                      : 'bg-white border border-slate-200'
+                  }`}
                 >
                   {/* Row 1: Tên hợp đồng & Mã số */}
                   <div className="flex items-start justify-between gap-2">
@@ -669,7 +692,14 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                   const openMenuUpward = filteredDocs.length >= 5 && idx >= filteredDocs.length - 2;
 
                   return (
-                    <tr key={doc.id} className="hover:bg-blue-50/40 transition-colors">
+                    <tr
+                      key={doc.id}
+                      className={`transition-colors ${
+                        isDocHighlighted(doc)
+                          ? 'bg-amber-50/80 ring-1 ring-inset ring-amber-300 hover:bg-amber-100/70'
+                          : 'hover:bg-blue-50/40'
+                      }`}
+                    >
                       {/* # STT */}
                       <td className="p-2.5 text-center text-slate-400 font-sans tabular-nums">
                         {idx + 1}
