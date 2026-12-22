@@ -702,6 +702,8 @@ export const DocumentTrackingPage: React.FC = () => {
             <DocumentOverviewTab
               inputDocs={inputDocs}
               outputDocs={outputDocs}
+              isLockedProject={isLockedProject}
+              lockedProjectCode={resolvedProjectCode}
               onSelectTab={(tab) => handleSelectMainTab(tab)}
               onViewDetail={handleViewDetailDoc}
             />

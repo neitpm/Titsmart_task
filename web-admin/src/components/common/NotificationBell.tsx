@@ -5,7 +5,7 @@ import { useRealtimeStore, generateTaskDueNotifications } from '../../services/r
 import { useAuthStore, isSystemAdmin, isDirector } from '../../services/authStore';
 import { useUIStore } from '../../services/uiStore';
 import { sendSystemNotification, requestSystemNotificationPermission } from '../../services/systemNotificationService';
-import { sendExpoPushNotification, registerWebDeviceToken } from '../../services/notificationDispatchService';
+import { registerWebDeviceToken } from '../../services/notificationDispatchService';
 import { isUserTaskAssigner, isUserTaskAssignee, isUserTaskFollower } from '../../utils/taskPermission';
 
 interface NotificationBellProps {
@@ -1500,6 +1500,164 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
     return renderCenterModal();
   }
 
+  const renderPopoverContent = () => (
+    <>
+      <div className="border-b border-slate-200 bg-white">
+        {/* Header: Tiêu đề + Nút Đã đọc / Dọn dẹp */}
+        <div className="flex items-center justify-between px-3.5 pt-2.5 pb-1">
+          <span className="font-bold text-xs text-slate-800 uppercase tracking-tight">Trung tâm thông báo</span>
+          {activeTab === 'unread' ? (
+            unreadCount > 0 && (
+              <button
+                type="button"
+                onClick={handleMarkAllAsRead}
+                className="text-[11px] text-primary font-bold hover:underline cursor-pointer flex items-center gap-0.5 transition-colors whitespace-nowrap"
+                title="Đánh dấu tất cả là đã đọc"
+              >
+                <span className="material-symbols-outlined text-[14px]">done_all</span>
+                <span>Đã đọc</span>
+              </button>
+            )
+          ) : (
+            displayNotifications.some(n => n.read) && (
+              <button
+                type="button"
+                onClick={handleClearRead}
+                className="text-[11px] text-rose-600 font-bold hover:underline cursor-pointer flex items-center gap-0.5 transition-colors whitespace-nowrap"
+                title="Dọn dẹp các thông báo đã đọc"
+              >
+                <span className="material-symbols-outlined text-[14px]">delete_sweep</span>
+                <span>Dọn dẹp</span>
+              </button>
+            )
+          )}
+        </div>
+
+        {/* Hàng Tab chuẩn doanh nghiệp: border dưới, phẳng */}
+        <div className="flex items-center px-3 gap-4 border-b border-slate-200 text-xs font-bold">
+          <button
+            type="button"
+            onClick={() => setCategoryTab('notifications')}
+            className={`py-2 border-b-2 flex items-center gap-1.5 transition-colors cursor-pointer ${
+              categoryTab === 'notifications'
+                ? 'border-primary text-primary'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <span>Thông báo</span>
+            {unreadDirectCount > 0 && (
+              <span className="px-1.5 py-0.2 bg-slate-100 text-slate-700 border border-slate-300 rounded-full text-[10px] font-bold">
+                {unreadDirectCount}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setCategoryTab('alerts')}
+            className={`py-2 border-b-2 flex items-center gap-1.5 transition-colors cursor-pointer ${
+              categoryTab === 'alerts'
+                ? 'border-amber-600 text-amber-700'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <span>Cảnh báo</span>
+            {unreadAlertCount > 0 && (
+              <span className="px-1.5 py-0.2 bg-amber-100 text-amber-800 border border-amber-300 rounded-full text-[10px] font-bold">
+                {unreadAlertCount}
+              </span>
+            )}
+          </button>
+        </div>
+
+        {/* Bộ lọc trạng thái: Chưa đọc | Tất cả */}
+        <div className="flex items-center justify-between px-3.5 py-1.5 bg-slate-50 text-[11px] text-slate-500 font-medium">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveTab('unread')}
+              className={`cursor-pointer transition-colors ${activeTab === 'unread' ? 'text-primary font-bold' : 'hover:text-slate-800'}`}
+            >
+              Chưa đọc ({activeCategoryUnreadList.length})
+            </button>
+            <span>•</span>
+            <button
+              type="button"
+              onClick={() => setActiveTab('all')}
+              className={`cursor-pointer transition-colors ${activeTab === 'all' ? 'text-primary font-bold' : 'hover:text-slate-800'}`}
+            >
+              Tất cả ({categoryNotifications.length})
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-h-[60vh] overflow-y-auto custom-scrollbar divide-y divide-slate-100">
+        {activeNotifications.length === 0 ? (
+          <div className="p-8 text-center flex flex-col items-center justify-center gap-2">
+            <span className="material-symbols-outlined text-slate-300 text-3xl">
+              {activeTab === 'unread' ? 'task_alt' : (categoryTab === 'alerts' ? 'verified' : 'notifications_off')}
+            </span>
+            <span className="text-slate-500 text-xs font-medium">
+              {activeTab === 'unread'
+                ? (categoryTab === 'alerts' ? 'Không có cảnh báo mới nào' : 'Tất cả thông báo đã được đọc')
+                : (categoryTab === 'alerts' ? 'Không có cảnh báo quá hạn nào' : 'Không có thông báo nào')
+              }
+            </span>
+          </div>
+        ) : (
+          activeNotifications.map(notification => {
+            let dateStr = notification.timestamp;
+            try {
+              const d = new Date(notification.timestamp || '');
+              if (!isNaN(d.getTime())) {
+                dateStr = `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')} ${d.getDate()}/${d.getMonth() + 1}`;
+              }
+            } catch (e) {}
+
+            const isOverdue = notification.title.includes('quá hạn');
+            const iconName = isOverdue ? 'warning' : (notification.icon || 'notifications');
+            const iconColorClass = isOverdue ? 'text-amber-700' : (!notification.read ? 'text-primary' : 'text-slate-400');
+
+            return (
+              <div
+                key={notification.id}
+                onClick={() => handleNotificationClick(notification)}
+                className={`group relative p-3 text-xs hover:bg-blue-50/50 cursor-pointer flex gap-2.5 transition-colors ${!notification.read ? 'bg-blue-50/35 font-medium' : 'opacity-80'}`}
+              >
+                <span className={`material-symbols-outlined text-lg flex-shrink-0 mt-0.5 ${iconColorClass}`}>
+                  {iconName}
+                </span>
+                <div className="flex-1 min-w-0 pr-2">
+                  <div className="flex justify-between items-start gap-2 mb-1">
+                    <span className={`font-bold truncate ${!notification.read ? 'text-slate-900' : 'text-slate-700'}`}>
+                      {notification.title.replace(/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]/gu, '').trim()}
+                    </span>
+                    <span className="text-[10px] text-slate-400 font-mono flex-shrink-0">{dateStr}</span>
+                  </div>
+                  <p className={`leading-tight text-[11.5px] ${!notification.read ? 'text-slate-700' : 'text-slate-500'}`}>{notification.message}</p>
+                </div>
+                <div className="flex flex-col items-center justify-between flex-shrink-0">
+                  {!notification.read ? (
+                    <div className="w-2 h-2 bg-blue-500 rounded-full mt-1"></div>
+                  ) : <div className="w-2 h-2"></div>}
+                  <button
+                    type="button"
+                    onClick={(e) => handleDismissNotification(e, notification.id)}
+                    className="opacity-100 md:opacity-0 md:group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-all cursor-pointer"
+                    title="Xóa thông báo này"
+                  >
+                    <span className="material-symbols-outlined text-[15px] block">close</span>
+                  </button>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+    </>
+  );
+
   if (isSidebar) {
     return (
       <>
@@ -1545,179 +1703,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
 
         {showPopover && (
           <div className="fixed left-[12px] sm:left-[60px] md:left-[175px] bottom-4 sm:bottom-6 bg-white rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.18)] border border-slate-200 overflow-hidden z-[9999] w-[calc(100vw-24px)] sm:w-[350px] max-w-[350px] animate-in fade-in slide-in-from-left-2 duration-150 flex flex-col">
-            <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/80">
-              <div className="flex justify-between items-center mb-2.5">
-                <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-primary text-lg">notifications</span>
-                  <h3 className="font-bold text-sm text-slate-800">Thông báo</h3>
-                  {unreadCount > 0 && (
-                    <span className="px-1.5 py-0.5 bg-red-100 text-red-600 rounded-full text-[10px] font-bold">
-                      {unreadCount}
-                    </span>
-                  )}
-                </div>
-                <div className="flex items-center gap-2">
-                  {activeTab === 'unread' ? (
-                    unreadCount > 0 && (
-                      <button
-                        type="button"
-                        onClick={handleMarkAllAsRead}
-                        className="text-[11px] text-primary font-bold hover:underline cursor-pointer flex items-center gap-1 transition-colors"
-                        title="Đánh dấu tất cả là đã đọc"
-                      >
-                        <span className="material-symbols-outlined text-[14px]">done_all</span>
-                        Đã đọc tất cả
-                      </button>
-                    )
-                  ) : (
-                    displayNotifications.some(n => n.read) && (
-                      <button
-                        type="button"
-                        onClick={handleClearRead}
-                        className="text-[11px] text-primary font-bold hover:underline cursor-pointer flex items-center gap-1 transition-colors"
-                        title="Dọn dẹp các thông báo đã đọc"
-                      >
-                        <span className="material-symbols-outlined text-[14px]">delete_sweep</span>
-                        Xóa đã đọc
-                      </button>
-                    )
-                  )}
-                </div>
-              </div>
-              {/* Hàng 1: Phân tách rõ ràng THÔNG BÁO (Người dùng) và CẢNH BÁO (Hệ thống/Hạn chót) */}
-              <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-200/80 rounded-xl mb-2 text-xs font-bold">
-                <button
-                  type="button"
-                  onClick={() => setCategoryTab('notifications')}
-                  className={`py-1.5 px-2 rounded-lg text-center flex items-center justify-center gap-1.5 transition-all ${
-                    categoryTab === 'notifications'
-                      ? 'bg-white text-primary shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[16px]">notifications</span>
-                  <span>Thông báo</span>
-                  {unreadDirectCount > 0 && (
-                    <span className="px-1.5 py-0.2 bg-blue-600 text-white rounded-full text-[10px] font-bold">
-                      {unreadDirectCount}
-                    </span>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCategoryTab('alerts')}
-                  className={`py-1.5 px-2 rounded-lg text-center flex items-center justify-center gap-1.5 transition-all ${
-                    categoryTab === 'alerts'
-                      ? 'bg-amber-500 text-white shadow-xs font-bold'
-                      : 'text-amber-800 hover:text-amber-950'
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[16px]">warning</span>
-                  <span>Cảnh báo</span>
-                  {unreadAlertCount > 0 && (
-                    <span className="px-1.5 py-0.2 bg-red-600 text-white rounded-full text-[10px] font-bold">
-                      {unreadAlertCount}
-                    </span>
-                  )}
-                </button>
-              </div>
-
-              {/* Hàng 2: Bộ lọc Chưa đọc / Tất cả trong tab đang chọn */}
-              <div className="flex rounded-lg bg-slate-200/50 p-0.5 text-[11px] font-semibold">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('unread')}
-                  className={`flex-1 py-1 rounded-md text-center transition-all ${
-                    activeTab === 'unread'
-                      ? 'bg-white text-primary shadow-2xs font-bold'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  Chưa đọc ({activeCategoryUnreadList.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('all')}
-                  className={`flex-1 py-1 rounded-md text-center transition-all ${
-                    activeTab === 'all'
-                      ? 'bg-white text-primary shadow-2xs font-bold'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  Tất cả ({categoryNotifications.length})
-                </button>
-              </div>
-            </div>
-
-            <div className="max-h-[60vh] overflow-y-auto custom-scrollbar divide-y divide-slate-100">
-              {activeNotifications.length === 0 ? (
-                <div className="p-8 text-center flex flex-col items-center justify-center gap-2">
-                  <span className="material-symbols-outlined text-slate-300 text-3xl">
-                    {activeTab === 'unread' ? 'task_alt' : (categoryTab === 'alerts' ? 'verified' : 'notifications_off')}
-                  </span>
-                  <span className="text-slate-500 text-xs font-medium">
-                    {activeTab === 'unread' 
-                      ? (categoryTab === 'alerts' ? 'Không có cảnh báo mới nào' : 'Tất cả thông báo đã được đọc')
-                      : (categoryTab === 'alerts' ? 'Không có cảnh báo quá hạn nào' : 'Không có thông báo nào')
-                    }
-                  </span>
-                </div>
-              ) : (
-                activeNotifications.map(notification => {
-                  let dateStr = notification.timestamp;
-                  try {
-                    const d = new Date(notification.timestamp || '');
-                    if (!isNaN(d.getTime())) {
-                      const h = d.getHours();
-                      const m = d.getMinutes();
-                      if (h === 0 && m === 0) {
-                        dateStr = `${d.getDate()}/${d.getMonth()+1}`;
-                      } else {
-                        dateStr = `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')} ${d.getDate()}/${d.getMonth()+1}`;
-                      }
-                    }
-                  } catch(e) {}
-                  
-                  const isOverdue = notification.title.includes('quá hạn');
-                  const iconName = isOverdue ? 'warning' : (notification.icon || 'notifications');
-                  const iconColorClass = isOverdue ? 'text-amber-700' : (!notification.read ? 'text-primary' : 'text-slate-400');
-
-                  return (
-                    <div
-                      key={notification.id}
-                      onClick={() => handleNotificationClick(notification)}
-                      className={`group relative p-3 text-xs hover:bg-blue-50/50 cursor-pointer flex gap-2.5 transition-colors ${!notification.read ? 'bg-blue-50/35 font-medium' : 'opacity-80'}`}
-                    >
-                      <span className={`material-symbols-outlined text-lg flex-shrink-0 mt-0.5 ${iconColorClass}`}>
-                        {iconName}
-                      </span>
-                      <div className="flex-1 min-w-0 pr-2">
-                        <div className="flex justify-between items-start gap-2 mb-1">
-                          <span className={`font-bold truncate ${!notification.read ? 'text-slate-900' : 'text-slate-700'}`}>
-                            {notification.title.replace(/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]/gu, '').trim()}
-                          </span>
-                          <span className="text-[10px] text-slate-400 font-mono flex-shrink-0">{dateStr}</span>
-                        </div>
-                        <p className={`leading-tight text-[11.5px] ${!notification.read ? 'text-slate-700' : 'text-slate-500'}`}>{notification.message}</p>
-                      </div>
-                      <div className="flex flex-col items-center justify-between flex-shrink-0">
-                        {!notification.read ? (
-                          <div className="w-2 h-2 bg-blue-500 rounded-full mt-1"></div>
-                        ) : <div className="w-2 h-2"></div>}
-                        <button
-                          type="button"
-                          onClick={(e) => handleDismissNotification(e, notification.id)}
-                          className="opacity-100 md:opacity-0 md:group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-all cursor-pointer"
-                          title="Xóa thông báo này"
-                        >
-                          <span className="material-symbols-outlined text-[15px] block">close</span>
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
+            {renderPopoverContent()}
           </div>
         )}
 
@@ -1779,159 +1765,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
           style={floatingPopoverStyle}
           className="bg-white rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.18)] border border-slate-200 overflow-hidden w-[calc(100vw-24px)] sm:w-[380px] max-w-[380px] flex flex-col pointer-events-auto animate-in fade-in zoom-in-95 duration-150"
         >
-          <div className="border-b border-slate-200 bg-white">
-            {/* Header: Tiêu đề + Nút Đã đọc / Dọn dẹp */}
-            <div className="flex items-center justify-between px-3.5 pt-2.5 pb-1">
-              <span className="font-bold text-xs text-slate-800 uppercase tracking-tight">Trung tâm thông báo</span>
-              {activeTab === 'unread' ? (
-                unreadCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={handleMarkAllAsRead}
-                    className="text-[11px] text-primary font-bold hover:underline cursor-pointer flex items-center gap-0.5 transition-colors whitespace-nowrap"
-                    title="Đánh dấu tất cả là đã đọc"
-                  >
-                    <span className="material-symbols-outlined text-[14px]">done_all</span>
-                    <span>Đã đọc</span>
-                  </button>
-                )
-              ) : (
-                displayNotifications.some(n => n.read) && (
-                  <button
-                    type="button"
-                    onClick={handleClearRead}
-                    className="text-[11px] text-rose-600 font-bold hover:underline cursor-pointer flex items-center gap-0.5 transition-colors whitespace-nowrap"
-                    title="Dọn dẹp các thông báo đã đọc"
-                  >
-                    <span className="material-symbols-outlined text-[14px]">delete_sweep</span>
-                    <span>Dọn dẹp</span>
-                  </button>
-                )
-              )}
-            </div>
-
-            {/* Hàng Tab chuẩn doanh nghiệp: border dưới, phẳng, không bo viền lòe loẹt */}
-            <div className="flex items-center px-3 gap-4 border-b border-slate-200 text-xs font-bold">
-              <button
-                type="button"
-                onClick={() => setCategoryTab('notifications')}
-                className={`py-2 border-b-2 flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  categoryTab === 'notifications'
-                    ? 'border-primary text-primary'
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                <span>Thông báo</span>
-                {unreadDirectCount > 0 && (
-                  <span className="px-1.5 py-0.2 bg-slate-100 text-slate-700 border border-slate-300 rounded-full text-[10px] font-bold">
-                    {unreadDirectCount}
-                  </span>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setCategoryTab('alerts')}
-                className={`py-2 border-b-2 flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  categoryTab === 'alerts'
-                    ? 'border-amber-600 text-amber-700'
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                <span>Cảnh báo</span>
-                {unreadAlertCount > 0 && (
-                  <span className="px-1.5 py-0.2 bg-amber-100 text-amber-800 border border-amber-300 rounded-full text-[10px] font-bold">
-                    {unreadAlertCount}
-                  </span>
-                )}
-              </button>
-            </div>
-
-            {/* Bộ lọc trạng thái: Chưa đọc | Tất cả */}
-            <div className="flex items-center justify-between px-3.5 py-1.5 bg-slate-50 text-[11px] text-slate-500 font-medium">
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('unread')}
-                  className={`cursor-pointer transition-colors ${activeTab === 'unread' ? 'text-primary font-bold' : 'hover:text-slate-800'}`}
-                >
-                  Chưa đọc ({activeCategoryUnreadList.length})
-                </button>
-                <span>•</span>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('all')}
-                  className={`cursor-pointer transition-colors ${activeTab === 'all' ? 'text-primary font-bold' : 'hover:text-slate-800'}`}
-                >
-                  Tất cả ({categoryNotifications.length})
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div className="max-h-[60vh] overflow-y-auto custom-scrollbar divide-y divide-slate-100">
-            {activeNotifications.length === 0 ? (
-              <div className="p-8 text-center flex flex-col items-center justify-center gap-2">
-                <span className="material-symbols-outlined text-slate-300 text-3xl">
-                  {activeTab === 'unread' ? 'task_alt' : (categoryTab === 'alerts' ? 'verified' : 'notifications_off')}
-                </span>
-                <span className="text-slate-500 text-xs font-medium">
-                  {activeTab === 'unread' 
-                    ? (categoryTab === 'alerts' ? 'Không có cảnh báo mới nào' : 'Tất cả thông báo đã được đọc')
-                    : (categoryTab === 'alerts' ? 'Không có cảnh báo quá hạn nào' : 'Không có thông báo nào')
-                  }
-                </span>
-              </div>
-            ) : (
-              activeNotifications.map(notification => {
-                let dateStr = notification.timestamp;
-                try {
-                  const d = new Date(notification.timestamp || '');
-                  if (!isNaN(d.getTime())) {
-                    dateStr = `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')} ${d.getDate()}/${d.getMonth()+1}`;
-                  }
-                } catch(e) {}
-                
-                const isOverdue = notification.title.includes('quá hạn');
-                const iconName = isOverdue ? 'warning' : (notification.icon || 'notifications');
-                const iconColorClass = isOverdue ? 'text-amber-700' : (!notification.read ? 'text-primary' : 'text-slate-400');
-
-                return (
-                  <div
-                    key={notification.id}
-                    onClick={() => handleNotificationClick(notification)}
-                    className={`group relative p-3 text-xs hover:bg-blue-50/50 cursor-pointer flex gap-2.5 transition-colors ${!notification.read ? 'bg-blue-50/35 font-medium' : 'opacity-80'}`}
-                  >
-                    <span className={`material-symbols-outlined text-lg flex-shrink-0 mt-0.5 ${iconColorClass}`}>
-                      {iconName}
-                    </span>
-                    <div className="flex-1 min-w-0 pr-2">
-                      <div className="flex justify-between items-start gap-2 mb-1">
-                        <span className={`font-bold truncate ${!notification.read ? 'text-slate-900' : 'text-slate-700'}`}>
-                          {notification.title.replace(/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]/gu, '').trim()}
-                        </span>
-                        <span className="text-[10px] text-slate-400 font-mono flex-shrink-0">{dateStr}</span>
-                      </div>
-                      <p className={`leading-tight text-[11.5px] ${!notification.read ? 'text-slate-700' : 'text-slate-500'}`}>{notification.message}</p>
-                    </div>
-                    <div className="flex flex-col items-center justify-between flex-shrink-0">
-                      {!notification.read ? (
-                        <div className="w-2 h-2 bg-blue-500 rounded-full mt-1"></div>
-                      ) : <div className="w-2 h-2"></div>}
-                      <button
-                        type="button"
-                        onClick={(e) => handleDismissNotification(e, notification.id)}
-                        className="opacity-100 md:opacity-0 md:group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-all cursor-pointer"
-                        title="Xóa thông báo này"
-                      >
-                        <span className="material-symbols-outlined text-[15px] block">close</span>
-                      </button>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
+          {renderPopoverContent()}
         </div>
       )}
 

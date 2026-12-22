@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ResponsiveContainer,
   BarChart,
@@ -18,6 +18,8 @@ import { formatCurrency, calculateDocumentDueInfo, formatDateDisplay } from './d
 interface DocumentOverviewTabProps {
   inputDocs: DocumentTrack[];
   outputDocs: DocumentTrack[];
+  isLockedProject?: boolean;
+  lockedProjectCode?: string;
   onSelectTab: (tab: 'input' | 'output') => void;
   onViewDetail: (doc: DocumentTrack) => void;
 }
@@ -87,13 +89,23 @@ function hasPostApprovalVersionChange(d: DocumentTrack): boolean {
 export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
   inputDocs,
   outputDocs,
+  isLockedProject = false,
+  lockedProjectCode = '',
   onSelectTab,
   onViewDetail,
 }) => {
   const projects = useRealtimeStore((s) => s.projects || []);
   const isInitialLoading = useRealtimeStore((s) => (s as any).isLoading);
 
-  const [scopeProject, setScopeProject] = useState<string>('ALL');
+  const [scopeProject, setScopeProject] = useState<string>(() =>
+    isLockedProject && lockedProjectCode ? lockedProjectCode : 'ALL'
+  );
+
+  useEffect(() => {
+    if (isLockedProject && lockedProjectCode) {
+      setScopeProject(lockedProjectCode);
+    }
+  }, [isLockedProject, lockedProjectCode]);
   const [timePreset, setTimePreset] = useState<TimeRangePreset>('6m');
   const [customFrom, setCustomFrom] = useState('');
   const [customTo, setCustomTo] = useState('');
@@ -440,11 +452,14 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
         <div className="w-44">
           <CustomSelect
             value={scopeProject}
-            onChange={(e) => setScopeProject(e.target.value)}
-            searchable
+            onChange={(e) => {
+              if (!isLockedProject) setScopeProject(e.target.value);
+            }}
+            disabled={isLockedProject}
+            searchable={!isLockedProject}
             className="text-xs py-1.5 px-2.5 !rounded bg-white border border-slate-200"
           >
-            <option value="ALL">Phạm vi: Toàn công ty</option>
+            {!isLockedProject && <option value="ALL">Phạm vi: Toàn công ty</option>}
             {projects.map((p: any) => (
               <option key={p.id} value={p.code || p.id}>
                 {p.name}
