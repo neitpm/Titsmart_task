@@ -63,26 +63,7 @@ interface ApprovalCenterModalProps {
 
 export const useHasApprovalPermission = () => {
   const user = useAuthStore((s) => s.user);
-  const projects = useRealtimeStore((s) => s.projects);
-  return useMemo(() => {
-    if (!user) return false;
-    const perms = Array.isArray(user.permissions) ? user.permissions : [];
-    const roleStr = String(user.role || '').toLowerCase();
-    const isHighest =
-      user.role === 'admin' ||
-      roleStr === 'admin' ||
-      getUserRankLevel(user) === 1 ||
-      isTechnicalAdminUser(user);
-    return (
-      isHighest ||
-      perms.includes('APPROVE_LEAVE_STEP1' as any) ||
-      perms.includes('APPROVE_LEAVE_FINAL' as any) ||
-      perms.includes('APPROVE_ATTENDANCE_ADJUSTMENT' as any) ||
-      perms.includes('CHECK_FUND_REQUEST' as any) ||
-      perms.includes('APPROVE_FUND_REQUEST' as any) ||
-      perms.includes('PROCESS_FUND_TRANSFER' as any)
-    );
-  }, [user]);
+  return useMemo(() => Boolean(user), [user]);
 };
 
 export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
@@ -511,7 +492,12 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       const isAccPending = st === 'PENDING_ACCOUNTANT_APPROVAL' && (isHighest || perms.includes('APPROVE_PAYMENT_REQUEST' as any) || String((user as any).department || '').toLowerCase().includes('kế toán'));
       const isDelPending = st === 'PENDING_DELEGATE_APPROVAL' && (isHighest || perms.includes('APPROVE_PAYMENT_REQUEST' as any));
       const isPending = (isAccPending || isDelPending) && py.creatorId !== user.id;
-      const isDone = st === 'APPROVED' || st === 'PAID' || st === 'COMPLETED' || st === 'REJECTED';
+      const isPaymentAuthorized =
+        isHighest ||
+        perms.includes('APPROVE_PAYMENT_REQUEST' as any) ||
+        String((user as any).department || '').toLowerCase().includes('kế toán') ||
+        py.creatorId === user.id;
+      const isDone = (st === 'APPROVED' || st === 'PAID' || st === 'COMPLETED' || st === 'REJECTED') && isPaymentAuthorized;
       if (!isPending && !isDone) return;
       const projObj = projects.find((p) => p.code === py.projectCode);
       const projDisplayName = projObj?.name || py.projectName || py.projectCode || '-';
