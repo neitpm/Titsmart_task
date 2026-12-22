@@ -1224,15 +1224,27 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
 
 
   const userClosedCenterModalRef = useRef(false);
+  const [hasInitialScanDone, setHasInitialScanDone] = useState(false);
 
   useEffect(() => {
     try {
       const hasShown = sessionStorage.getItem('has_shown_center_notif_modal');
-      if (autoShowNotificationPopup && !hasShown && !userClosedCenterModalRef.current && centerModalNotifications.length > 0) {
+      if (!autoShowNotificationPopup || hasShown || userClosedCenterModalRef.current) {
+        return;
+      }
+      if (!hasInitialScanDone) {
+        if (centerModalNotifications.length > 0) {
+          setShowCenterModal(true);
+        }
+        return;
+      }
+      if (centerModalNotifications.length > 0) {
         setShowCenterModal(true);
+      } else {
+        setShowCenterModal(false);
       }
     } catch {}
-  }, [centerModalNotifications, autoShowNotificationPopup]);
+  }, [centerModalNotifications, autoShowNotificationPopup, hasInitialScanDone]);
 
   const closeCenterModal = (e?: React.MouseEvent) => {
     if (e) {
@@ -1324,6 +1336,8 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
         }
       } catch (err) {
         console.warn('Deadline scan error:', err);
+      } finally {
+        setHasInitialScanDone(true);
       }
     };
 
@@ -1432,7 +1446,8 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
   }, [showPopover]);
 
   const renderCenterModal = () => {
-    if (!showCenterModal || centerModalNotifications.length === 0) return null;
+    if (!showCenterModal) return null;
+    if (hasInitialScanDone && centerModalNotifications.length === 0) return null;
     return (
       <div 
         className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-xs animate-fadeIn pointer-events-auto"
@@ -1460,26 +1475,33 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
           </div>
           
           <div className="p-4 overflow-y-auto space-y-3 bg-slate-50 flex-1">
-            {centerModalNotifications.map(n => (
-              <div
-                key={n.id}
-                onClick={() => handleNotificationClick(n)}
-                className="p-3 bg-white rounded-lg border border-slate-200 shadow-2xs flex items-start gap-3 cursor-pointer hover:border-blue-300 hover:shadow-md transition-all group"
-              >
-                <div className={`p-2 rounded-lg shrink-0 ${n.title.includes('quá hạn') ? 'bg-red-50 text-red-600' : 'bg-blue-50 text-blue-600'}`}>
-                  <span className="material-symbols-outlined text-xl pointer-events-none">
-                    {n.title.includes('quá hạn') ? 'warning' : 'event_available'}
-                  </span>
-                </div>
-                <div className="flex-1 min-w-0 pointer-events-none">
-                  <h4 className="font-bold text-xs text-slate-800 group-hover:text-blue-600 transition-colors flex items-center justify-between">
-                    <span>{n.title}</span>
-                    <span className="material-symbols-outlined text-sm text-slate-400 group-hover:text-blue-600 transition-colors">chevron_right</span>
-                  </h4>
-                  <p className="text-xs text-slate-600 mt-1 leading-relaxed">{n.message}</p>
-                </div>
+            {!hasInitialScanDone ? (
+              <div className="py-10 flex flex-col items-center justify-center gap-3">
+                <div className="h-9 w-9 animate-spin rounded-full border-4 border-primary/20 border-t-primary" />
+                <span className="text-xs font-semibold text-slate-500">Đang tải dữ liệu cảnh báo...</span>
               </div>
-            ))}
+            ) : (
+              centerModalNotifications.map(n => (
+                <div
+                  key={n.id}
+                  onClick={() => handleNotificationClick(n)}
+                  className="p-3 bg-white rounded-lg border border-slate-200 shadow-2xs flex items-start gap-3 cursor-pointer hover:border-blue-300 hover:shadow-md transition-all group"
+                >
+                  <div className={`p-2 rounded-lg shrink-0 ${n.title.includes('quá hạn') ? 'bg-red-50 text-red-600' : 'bg-blue-50 text-blue-600'}`}>
+                    <span className="material-symbols-outlined text-xl pointer-events-none">
+                      {n.title.includes('quá hạn') ? 'warning' : 'event_available'}
+                    </span>
+                  </div>
+                  <div className="flex-1 min-w-0 pointer-events-none">
+                    <h4 className="font-bold text-xs text-slate-800 group-hover:text-blue-600 transition-colors flex items-center justify-between">
+                      <span>{n.title}</span>
+                      <span className="material-symbols-outlined text-sm text-slate-400 group-hover:text-blue-600 transition-colors">chevron_right</span>
+                    </h4>
+                    <p className="text-xs text-slate-600 mt-1 leading-relaxed">{n.message}</p>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
 
           <div className="p-3 bg-white border-t border-slate-200 flex justify-end">

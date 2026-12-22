@@ -21,8 +21,6 @@ import { MaterialHistoryModal } from './materials/MaterialHistoryModal';
 import { MaterialOverviewTab } from '../components/materials/MaterialOverviewTab';
 import { ExportSlipModal } from '../components/materials/ExportSlipModal';
 import { PullToRefresh } from '../components/common/PullToRefresh';
-import { TabOverview } from '../components/common/TabOverview';
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from 'recharts';
 import { useTableColumnResize } from '../services/useTableColumnResize';
 import { ColumnResizeHandle } from '../components/common/ColumnResizeHandle';
 

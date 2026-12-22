@@ -1,39 +1,21 @@
 import { printCurrentView } from '../utils/nativeFileUtils';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
-import * as XLSX from 'xlsx';
 import { exportToStyledExcel } from '../utils/excelExportUtils';
 import { useRealtimeStore } from '../services/realtimeStore';
 import { useAuthStore, canManageItem } from '../services/authStore';
-import { useParams, useSearchParams, useOutletContext, Link } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { FieldLog } from '../types';
 import { FieldLogsTaskTable } from '../components/FieldLogsTaskTable';
 import { CustomSelect } from '@/components/common/CustomSelect';
 import { Modal } from '../components/common/Modal';
 import { ConfirmModal } from '../components/common/ConfirmModal';
-import { supabase } from '../lib/supabase';
 import { PullToRefresh } from '../components/common/PullToRefresh';
 import { uploadAttachment } from '../utils/fileUploadHelper';
 import { ImportExportDropdown } from '../components/common/ImportExportDropdown';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-
-const formatTime = (value: string) => {
-  try {
-    return new Date(value).toLocaleString('vi-VN');
-  } catch {
-    return value;
-  }
-};
-
-const formatDate = (value: string) => {
-  try {
-    return new Date(value).toLocaleDateString('vi-VN');
-  } catch {
-    return value;
-  }
-};
 
 const formatTimeOnly = (value: string) => {
   try {
@@ -43,53 +25,6 @@ const formatTimeOnly = (value: string) => {
     return value;
   }
 };
-
-// ── Lightbox ──────────────────────────────────────────────────────────────────
-
-const Lightbox: React.FC<{ images: string[]; index: number; onClose: () => void; onPrev: () => void; onNext: () => void }> = ({
-  images, index, onClose, onPrev, onNext,
-}) => (
-  <div className="fixed inset-0 z-[100] flex flex-col bg-black/95">
-    {/* Header / Actions */}
-    <div className="absolute top-0 left-0 right-0 p-4 flex justify-between items-center z-10 pointer-events-none">
-      <span className="rounded-full bg-black/50 px-3 py-1 text-[13px] font-bold text-white shadow-lg backdrop-blur-md">
-        {index + 1} / {images.length}
-      </span>
-      <button onClick={onClose} className="rounded-full bg-black/50 p-2 text-white hover:bg-white/20 transition pointer-events-auto shadow-lg backdrop-blur-md cursor-pointer">
-        <span className="material-symbols-outlined">close</span>
-      </button>
-    </div>
-
-    {/* Image Container (Scrollable) */}
-    <div className="flex-1 overflow-auto p-4 text-center whitespace-nowrap" onClick={onClose}>
-      <span className="inline-block h-full align-middle" />
-      <img 
-        src={images[index]} 
-        alt="Ảnh hiện trường" 
-        className="inline-block align-middle w-full max-w-5xl h-auto rounded-lg shadow-2xl cursor-default" 
-        onClick={(e) => e.stopPropagation()} 
-      />
-    </div>
-
-    {/* Navigation */}
-    {images.length > 1 && (
-      <>
-        {index > 0 && (
-          <button onClick={(e) => { e.stopPropagation(); onPrev(); }}
-            className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full bg-black/50 p-3 text-white hover:bg-white/20 transition shadow-lg backdrop-blur-md">
-            <span className="material-symbols-outlined">chevron_left</span>
-          </button>
-        )}
-        {index < images.length - 1 && (
-          <button onClick={(e) => { e.stopPropagation(); onNext(); }}
-            className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full bg-black/50 p-3 text-white hover:bg-white/20 transition shadow-lg backdrop-blur-md">
-            <span className="material-symbols-outlined">chevron_right</span>
-          </button>
-        )}
-      </>
-    )}
-  </div>
-);
 
 // ── Upload Modal ──────────────────────────────────────────────────────────────
 
@@ -367,14 +302,11 @@ export const FieldLogsPage: React.FC = () => {
 
   const [portalNode, setPortalNode] = useState<HTMLElement | null>(null);
   useEffect(() => { setPortalNode(document.getElementById('project-header-actions')); }, []);
-  const [showMobileExportMenu, setShowMobileExportMenu] = useState(false);
-  const [showDesktopExportMenu, setShowDesktopExportMenu] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [uploadTaskId, setUploadTaskId] = useState<string>('');
   const [editLog, setEditLog] = useState<any>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [lightbox, setLightbox] = useState<{ images: string[]; index: number } | null>(null);
 
   useEffect(() => {
     fetchFieldLogs();
@@ -399,7 +331,6 @@ export const FieldLogsPage: React.FC = () => {
   }, [visibleLogs]);
 
   const projectName = (code: string) => projects.find(p => p.code === code)?.name || code;
-  const totalImages = visibleLogs.reduce((sum, l) => sum + l.images.length, 0);
 
   const handleDeleteLog = (log: FieldLog) => {
     if (!canManageItem(user, log)) {
@@ -671,16 +602,6 @@ export const FieldLogsPage: React.FC = () => {
             setEditLog(null);
           }}
         />
-      )}
-
-      {/* Lightbox */}
-      {lightbox && (
-        <Lightbox
-          images={lightbox.images}
-          index={lightbox.index}
-          onClose={() => setLightbox(null)}
-          onPrev={() => setLightbox(l => l ? { ...l, index: l.index - 1 } : l)}
-          onNext={() => setLightbox(l => l ? { ...l, index: l.index + 1 } : l)} />
       )}
 
       {/* Confirm delete */}
