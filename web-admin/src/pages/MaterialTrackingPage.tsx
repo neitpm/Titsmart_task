@@ -2169,7 +2169,17 @@ export const MaterialTrackingPage: React.FC = () => {
                 arrow_forward_ios
               </span>
               <h2 className="text-sm md:text-base font-bold text-slate-700 shrink-0">
-                {['overview', 'stock'].includes(String(activeTab).toLowerCase()) ? 'Tồn kho' : String(activeTab).toLowerCase() === 'transactions' ? 'Nhập / Xuất kho' : String(activeTab).toLowerCase() === 'import' ? 'Nhập kho' : String(activeTab).toLowerCase() === 'export' ? 'Xuất kho' : 'Cấp phát tài sản'}
+                {String(activeTab).toUpperCase() === 'OVERVIEW'
+                  ? 'Tổng quan'
+                  : String(activeTab).toUpperCase() === 'STOCK'
+                  ? 'Tồn kho'
+                  : String(activeTab).toUpperCase() === 'TRANSACTIONS'
+                  ? 'Nhập / Xuất kho'
+                  : String(activeTab).toUpperCase() === 'IMPORT'
+                  ? 'Nhập kho'
+                  : String(activeTab).toUpperCase() === 'EXPORT'
+                  ? 'Xuất kho'
+                  : 'Cấp phát tài sản'}
               </h2>
             </div>
             {(String(activeTab).toLowerCase() === 'transactions' || (!!projectId && String(activeTab).toLowerCase() === 'overview')) && (
@@ -2203,7 +2213,7 @@ export const MaterialTrackingPage: React.FC = () => {
               }`}
             />
             {String(activeTab).toLowerCase() === 'assets' && (
-              <div className="mr-14 shrink-0">
+              <div className="hidden md:block mr-14 shrink-0">
                 <CustomSelect
                   value=""
                   onChange={(e) => {
@@ -2237,7 +2247,7 @@ export const MaterialTrackingPage: React.FC = () => {
               </div>
             )}
             {(String(activeTab).toLowerCase() === 'transactions' || (!!projectId && String(activeTab).toLowerCase() === 'overview')) && (
-              <div className="mr-14 shrink-0">
+              <div className="hidden md:block mr-14 shrink-0">
                 <WarehouseActionDropdown
                   buttonLabel="Thao tác"
                   onImportClick={() => {
@@ -2257,14 +2267,14 @@ export const MaterialTrackingPage: React.FC = () => {
                   setTransactionType('IMPORT');
                   setIsTransactionModalOpen(true);
                 }}
-                className="mr-12 px-3 py-1.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+                className="hidden md:flex mr-12 px-3 py-1.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold items-center gap-1.5 cursor-pointer shrink-0"
               >
                 <span className="material-symbols-outlined text-[16px]">input</span>
                 Nhập kho
               </button>
             )}
             {String(activeTab).toLowerCase() === 'export' && (
-              <div className="mr-12 flex items-center gap-2 shrink-0">
+              <div className="hidden md:flex mr-12 items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => setIsExportSlipListOpen(true)}
@@ -2289,18 +2299,18 @@ export const MaterialTrackingPage: React.FC = () => {
             )}
           </header>
 
-          {/* Mobile Search & Single Row Action Bar */}
-          <section className="md:hidden border-b border-slate-200 bg-white px-2.5 py-1.5 relative z-20 shrink-0">
-            {/* Single Row: Search + Filter + Actions */}
-            <div className="flex items-center gap-1.5 justify-between w-full">
+          {/* Mobile Search & Action Toolbar (Only when not on Overview) */}
+          {String(activeTab).toUpperCase() !== 'OVERVIEW' && (
+            <section className="md:hidden border-b border-slate-200 bg-white px-3 py-2 flex items-center justify-between gap-2 relative z-20 shrink-0">
+            <div className="flex items-center gap-2 justify-between w-full">
               <div className="relative flex-1 min-w-0">
                 <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">search</span>
                 <input
                   type="text"
-                  placeholder="Tìm vật tư..."
+                  placeholder="Tìm vật tư, mã..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white transition-all h-8 font-medium"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-md pl-8 pr-2 h-9 text-xs focus:outline-none focus:border-[#002060] focus:bg-white transition-all font-medium"
                 />
               </div>
 
@@ -2308,12 +2318,12 @@ export const MaterialTrackingPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsMaterialFilterSheetOpen(true)}
-                className="h-8 px-2 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer active:scale-95 transition-all shadow-2xs"
+                className="h-9 px-3 rounded-md border border-slate-200 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer active:opacity-90 transition-all shadow-2xs"
               >
                 <span className="material-symbols-outlined text-sm">tune</span>
                 <span>Lọc</span>
                 {(filterProject || filterCategory || filterStockStatus !== 'ALL') && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#002060] shrink-0" />
                 )}
               </button>
 
@@ -2325,31 +2335,21 @@ export const MaterialTrackingPage: React.FC = () => {
                 className="hidden" 
               />
 
-              {/* Mobile Warehouse Action Dropdown */}
-              <div className="shrink-0">
-                <WarehouseActionDropdown
-                  onImportClick={() => handleOpenTransaction('IMPORT')}
-                  onExportClick={() => handleOpenTransaction('EXPORT')}
-                  onSlipListClick={() => setIsExportSlipListOpen(true)}
+              {/* Mobile Warehouse Action Dropdown (Icon Only, No text) */}
+              <WarehouseActionDropdown
+                buttonLabel=""
+                buttonClassName="!h-9 !px-2.5 !bg-[#002060] !border-[#002060] !rounded-md"
+                onImportClick={() => {
+                  setTransactionType('IMPORT');
+                  setIsTransactionModalOpen(true);
+                }}
+                onExportClick={() => setIsExportSlipOpen(true)}
+                onSlipListClick={() => setIsExportSlipListOpen(true)}
                 onExportExcelClick={handleExportExcel}
-                  buttonLabel=""
-                  buttonClassName="!h-8 !px-2"
-                />
-              </div>
-
-              {/* Mobile Export File Dropdown Menu */}
-              <div className="shrink-0">
-                <ImportExportDropdown
-                  onExportExcel={handleExportExcel}
-                  onExportCsv={handleExportExcel}
-                  onExportPdf={() => printCurrentView()}
-                  onExportWord={handleExportExcel}
-                  buttonLabel=""
-                  buttonClassName="!h-8 !px-2"
-                />
-              </div>
+              />
             </div>
           </section>
+          )}
         </>
       )}
 
@@ -2695,12 +2695,11 @@ export const MaterialTrackingPage: React.FC = () => {
           })()}
         </div>
 
-      {/* MOBILE INVENTORY CARDS VIEW (Master Spec Redesign) */}
-      <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-2 space-y-2.5 pb-20 custom-scrollbar">
-
-        {activeTab === 'OVERVIEW' ? (
+      {/* MOBILE INVENTORY CARDS VIEW (Flush Zero-Margin Redesign) */}
+      <div className="md:hidden flex-1 overflow-y-auto bg-white divide-y divide-slate-200 pb-[calc(80px+env(safe-area-inset-bottom,0px))] custom-scrollbar">
+        {activeTab === 'OVERVIEW' || activeTab === 'STOCK' ? (
           filteredMaterials.length === 0 ? (
-            <div className="py-12 text-center text-slate-400 bg-white rounded-xl border border-slate-200 shadow-2xs">
+            <div className="py-12 px-4 text-center text-slate-400 bg-white">
               <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
                 inventory_2
               </span>
@@ -2716,52 +2715,44 @@ export const MaterialTrackingPage: React.FC = () => {
                 <div
                   key={mat.id}
                   onClick={() => setHistoryMaterial(mat)}
-                  className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs space-y-2 active:scale-98 transition-all cursor-pointer relative"
+                  className="w-full px-3 py-3 active:bg-slate-50 transition-colors cursor-pointer relative"
                 >
-                  {/* Row 1: Icon & Tên vật tư */}
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-start gap-2 min-w-0 flex-1">
-                      <span className="material-symbols-outlined text-xl text-primary shrink-0">inventory_2</span>
-                      <h4 className="text-xs font-bold text-slate-900 leading-snug line-clamp-2" title={mat.name}>
-                        {mat.name}
-                      </h4>
-                    </div>
-                    <span className="font-mono text-xs font-extrabold text-primary shrink-0">
-                      {mat.code}
-                    </span>
+                  {/* Row 1: Icon & Name (Full Width) */}
+                  <div className="flex items-start gap-2 min-w-0 w-full">
+                    <span className="material-symbols-outlined text-[18px] text-[#002060] shrink-0 mt-0.5">inventory_2</span>
+                    <h4 className="text-[13.5px] font-bold text-slate-900 leading-snug line-clamp-2 w-full flex-1 min-w-0" title={mat.name}>
+                      {mat.name}
+                    </h4>
                   </div>
 
-                  {/* Row 2: Tồn kho & ĐVT */}
-                  <div className="flex items-center justify-between text-xs bg-slate-50 p-2 rounded-lg border border-slate-100 font-mono">
-                    <span className="text-slate-700">Tồn kho: <b className="text-emerald-700 font-black">{stock.toLocaleString('vi-VN')} {mat.unit || 'cái'}</b></span>
-                    <span className="text-slate-400">|</span>
-                    <span className="text-slate-600">ĐVT: <b>{mat.unit || 'cái'}</b></span>
-                  </div>
-
-                  {/* Row 3: Nhập / Xuất lũy kế */}
-                  <div className="flex items-center justify-between text-[11px] font-mono text-slate-500 pt-0.5">
+                  {/* Row 2: Metadata (Mã, Stock, Unit, Import, Export) */}
+                  <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-1.5 text-[11px] tabular-nums text-slate-600">
+                    <span>Mã: <b className="font-mono text-[#002060]">{mat.code}</b></span>
+                    <span>•</span>
+                    <span>Tồn kho: <b className="text-emerald-700 font-bold">{stock.toLocaleString('vi-VN')} {mat.unit || 'cái'}</b></span>
+                    <span>•</span>
                     <span>Nhập: <b className="text-blue-700">{imported.toLocaleString('vi-VN')}</b></span>
                     <span>•</span>
                     <span>Xuất: <b className="text-amber-700">{exported.toLocaleString('vi-VN')}</b></span>
                   </div>
 
-                  {/* Row 4: Action Buttons (Nhập kho & Xuất kho) */}
-                  <div className="flex items-center gap-2 pt-1 border-t border-slate-100" onClick={(e) => e.stopPropagation()}>
+                  {/* Row 3: Action Buttons (Nhập kho & Xuất kho) */}
+                  <div className="flex items-center gap-2 mt-2.5" onClick={(e) => e.stopPropagation()}>
                     <button
                       type="button"
                       onClick={() => handleOpenTransactionForMaterial(mat, 'IMPORT')}
-                      className="flex-1 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-primary font-bold text-[11px] hover:bg-blue-100 transition-colors flex items-center justify-center gap-1 cursor-pointer active:scale-95"
+                      className="h-8 px-3 rounded-md bg-blue-50 border border-blue-200 text-[#002060] text-xs font-bold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
                     >
                       <span className="material-symbols-outlined text-sm">login</span>
-                      <span>⬇ Nhập kho</span>
+                      <span>Nhập kho</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => handleOpenTransactionForMaterial(mat, 'EXPORT')}
-                      className="flex-1 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 font-bold text-[11px] hover:bg-amber-100 transition-colors flex items-center justify-center gap-1 cursor-pointer active:scale-95"
+                      className="h-8 px-3 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
                     >
                       <span className="material-symbols-outlined text-sm">logout</span>
-                      <span>⬆ Xuất kho</span>
+                      <span>Xuất kho</span>
                     </button>
                   </div>
                 </div>
@@ -2771,7 +2762,7 @@ export const MaterialTrackingPage: React.FC = () => {
         ) : (
           /* TAB NHẬP / XUẤT KHO TRANSACTIONS */
           filteredTransactions.length === 0 ? (
-            <div className="py-12 text-center text-slate-400 bg-white rounded-xl border border-slate-200 shadow-2xs">
+            <div className="py-12 px-4 text-center text-slate-400 bg-white">
               <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
                 history
               </span>
@@ -2781,53 +2772,45 @@ export const MaterialTrackingPage: React.FC = () => {
             filteredTransactions.map((tx) => (
               <div
                 key={tx.id}
-                className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs space-y-2 relative"
+                className="w-full px-3 py-3 active:bg-slate-50 transition-colors cursor-pointer relative"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-start gap-2 min-w-0 flex-1">
-                    <span className={`material-symbols-outlined text-lg ${tx.type === 'IMPORT' ? 'text-blue-600' : 'text-amber-600'}`}>
+                    <span className={`material-symbols-outlined text-base mt-0.5 shrink-0 ${tx.type === 'IMPORT' ? 'text-blue-600' : 'text-amber-600'}`}>
                       {tx.type === 'IMPORT' ? 'login' : 'logout'}
                     </span>
-                    <h4 className="text-xs font-bold text-slate-900 leading-snug line-clamp-2">
+                    <h4 className="text-[13.5px] font-bold text-slate-900 leading-snug line-clamp-2">
                       {tx.materialName || tx.materialCode}
                     </h4>
                   </div>
-                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
-                    tx.type === 'IMPORT' ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-amber-50 text-amber-800 border-amber-200'
+                  <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${
+                    tx.type === 'IMPORT' ? 'bg-blue-50 text-[#002060] border-blue-200' : 'bg-amber-50 text-amber-800 border-amber-200'
                   }`}>
                     {tx.type === 'IMPORT' ? 'Phiếu Nhập' : 'Phiếu Xuất'}
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between text-xs bg-slate-50 p-2 rounded-lg border border-slate-100 font-mono">
-                  <span>Số lượng: <b className="text-slate-900 font-black">{tx.quantity?.toLocaleString('vi-VN')} {tx.unit}</b></span>
-                  <span className="text-[10.5px] text-slate-500 font-sans">👤 {tx.performedByName || 'Kỹ sư'}</span>
+                <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-1.5 text-[11px] text-slate-600">
+                  <span>SL: <b className="text-slate-900 font-extrabold tabular-nums">{tx.quantity?.toLocaleString('vi-VN')} {tx.unit}</b></span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="material-symbols-outlined text-[13px] text-slate-400">person</span>
+                    <span>{tx.performedByName ? String(tx.performedByName).split('|')[0] : 'Kỹ sư'}</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="material-symbols-outlined text-[13px] text-slate-400">calendar_today</span>
+                    <span>{tx.createdAt ? tx.createdAt.substring(0, 10).split('-').reverse().join('/') : '—'}</span>
+                  </span>
                 </div>
 
-                <div className="flex items-center justify-between text-[10.5px] text-slate-500 pt-0.5 font-mono">
-                  <span>📅 {tx.createdAt ? tx.createdAt.substring(0, 10).split('-').reverse().join('/') : '—'}</span>
-                  {tx.notes && <span className="truncate max-w-[150px] italic">Ghi chú: {tx.notes}</span>}
-                </div>
+                {tx.notes && (
+                  <div className="text-[11px] text-slate-500 italic mt-1 truncate">
+                    Ghi chú: {tx.notes}
+                  </div>
+                )}
               </div>
             ))
           )
         )}
-      </div>
-
-      {/* FAB FOR MOBILE (Nhập / Xuất kho) */}
-      <div className="md:hidden fixed bottom-[calc(env(safe-area-inset-bottom,0px)+64px)] right-4 z-40">
-        <button
-          type="button"
-          onClick={() => handleOpenTransaction(activeTab === 'EXPORT' ? 'EXPORT' : 'IMPORT')}
-          className={`w-12 h-12 rounded-2xl text-white shadow-xl flex items-center justify-center cursor-pointer active:scale-90 transition-transform ${
-            activeTab === 'EXPORT' ? 'bg-amber-600' : 'bg-primary'
-          }`}
-          title={activeTab === 'EXPORT' ? 'Tạo phiếu xuất kho' : 'Tạo phiếu nhập kho'}
-        >
-          <span className="material-symbols-outlined text-2xl">
-            {activeTab === 'EXPORT' ? 'logout' : 'add'}
-          </span>
-        </button>
       </div>
 
       {/* DESKTOP VIEW */}
@@ -3131,6 +3114,7 @@ export const MaterialTrackingPage: React.FC = () => {
                     <th className="p-2.5 whitespace-nowrap">Loại</th>
                     <th className="p-2.5 whitespace-nowrap">Mã vật tư</th>
                     <th className="p-2.5 whitespace-nowrap">Tên vật tư</th>
+                    <th className="p-2.5 whitespace-nowrap">Số seri / Thông số</th>
                     <th className="p-2.5 whitespace-nowrap">ĐVT</th>
                     <th className="p-2.5 text-right whitespace-nowrap">Số lượng</th>
                     <th className="p-2.5 text-right whitespace-nowrap">Còn lại</th>
@@ -3144,7 +3128,7 @@ export const MaterialTrackingPage: React.FC = () => {
                 <tbody className="divide-y divide-slate-100 text-xs">
                   {withBalance.length === 0 ? (
                     <tr>
-                      <td colSpan={12} className="p-8 text-center text-slate-400">
+                      <td colSpan={14} className="p-8 text-center text-slate-400">
                         Chưa có giao dịch nhập/xuất kho nào.
                       </td>
                     </tr>
@@ -3181,6 +3165,7 @@ export const MaterialTrackingPage: React.FC = () => {
                           </td>
                           <td className="p-2.5 font-mono text-[11px] text-slate-500 whitespace-nowrap">{tx.materialCode || '-'}</td>
                           <td className="p-2.5 font-semibold text-slate-900">{tx.materialName || '-'}</td>
+                          <td className="p-2.5 font-mono text-[11px] text-slate-600">{tx.specs || '-'}</td>
                           <td className="p-2.5 text-slate-600 whitespace-nowrap">{tx.unit || '-'}</td>
                           <td className={`p-2.5 text-right font-bold tabular-nums whitespace-nowrap ${isImp ? 'text-emerald-600' : 'text-amber-600'}`}>
                             {isImp ? `+${tx.quantity}` : `-${tx.quantity}`}
