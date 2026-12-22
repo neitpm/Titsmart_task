@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Modal } from '../common/Modal';
 import { CustomSelect } from '../common/CustomSelect';
 import { PurchaseRequest, PurchaseRequestItem, ProjectMaterialPlan, Engineer } from '../../types';
@@ -47,6 +47,7 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
   const [priority, setPriority] = useState<'normal' | 'urgent'>('normal');
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isSupplementItem = (item: ProjectMaterialPlan) => {
     const st = String(item.orderedStatus || '').trim();
@@ -60,24 +61,67 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
     return init;
   });
 
+  const activeEligibleEngineers = useMemo(
+    () =>
+      engineers.filter(
+        eng => !eng.isLocked && eng.isActive !== false && !isTechnicalAdminUser(eng) && eng.id !== currentUser?.id
+      ),
+    [engineers, currentUser?.id]
+  );
+
+  const checkerOptions = useMemo(() => {
+    const checkPerms = ['CHECK_PURCHASE_REQUEST', 'APPROVE_TASKS', 'ASSIGN_TASKS', 'CREATE_PURCHASE_REQUEST', 'MANAGE_INVENTORY'];
+    const filtered = activeEligibleEngineers.filter(eng => {
+      if (isHighestLevelPerson(eng)) return true;
+      if (Array.isArray(eng.permissions) && checkPerms.some(p => eng.permissions!.includes(p as any))) return true;
+      const roleTitle = `${eng.role || ''} ${eng.title || ''}`.toLowerCase();
+      return ['quản lý', 'chỉ huy trưởng', 'kỹ sư', 'trưởng phòng', 'pm', 'engineer', 'manager'].some(k => roleTitle.includes(k));
+    });
+    return filtered.length > 0 ? filtered : activeEligibleEngineers;
+  }, [activeEligibleEngineers]);
+
   const selectedChecker = engineers.find(e => e.id === checkerId);
   const isCheckerHighest = isHighestLevelPerson(selectedChecker);
-  const isCreatorHighest = isHighestLevelPerson(currentUser);
   const highestLeader = getHighestRankLeader(engineers);
+
+  const reviewerOptions = useMemo(() => {
+    return activeEligibleEngineers.filter(eng => {
+      if (checkerId && !isCheckerHighest && eng.id === checkerId) return false;
+      const hasApprovePerm = Array.isArray(eng.permissions) && eng.permissions.includes('APPROVE_PURCHASE_ORDER' as any);
+      if (hasApprovePerm || isHighestLevelPerson(eng)) return true;
+      const roleTitle = `${eng.role || ''} ${eng.title || ''}`.toLowerCase();
+      return ['giám đốc', 'chủ tịch', 'lãnh đạo'].some(k => roleTitle.includes(k));
+    });
+  }, [activeEligibleEngineers, checkerId, isCheckerHighest]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    if (reviewerId && reviewerOptions.some(e => e.id === reviewerId)) return;
+    const preferred =
+      reviewerOptions.find(e => highestLeader?.id && e.id === highestLeader.id) ||
+      reviewerOptions.find(e => isHighestLevelPerson(e)) ||
+      reviewerOptions[0];
+    setReviewerId(preferred ? preferred.id : '');
+  }, [isOpen, reviewerOptions, highestLeader?.id]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!checkerId && !isCheckerHighest && !isCreatorHighest) {
-      alert('Vui lòng chọn Người kiểm tra!');
+    setFormError(null);
+    if (!checkerId) {
+      setFormError('Vui lòng chọn Người kiểm tra kỹ thuật / Chỉ huy trưởng!');
       return;
     }
-    if (checkerId && reviewerId && checkerId === reviewerId && !isCheckerHighest && !isCreatorHighest) {
-      alert('Người kiểm tra và Người duyệt cuối cùng không được là cùng một người!');
+    if (!reviewerId) {
+      setFormError('Vui lòng chọn Lãnh đạo phê duyệt mua hàng!');
+      return;
+    }
+    if (checkerId === reviewerId && !isCheckerHighest) {
+      setFormError('Người kiểm tra và Lãnh đạo phê duyệt không được là cùng một người!');
       return;
     }
 
     const checker = engineers.find(e => e.id === checkerId);
-    const reviewer = engineers.find(e => e.id === reviewerId) || (isCheckerHighest ? selectedChecker : (isCreatorHighest ? currentUser : highestLeader));
+    const reviewer = engineers.find(e => e.id === reviewerId);
 
     const items: PurchaseRequestItem[] = selectedItems.map(p => {
       const planQty = Number(p.contractVolume || 0);
@@ -111,7 +155,7 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
       onClose();
     } catch (err: any) {
       console.error(err);
-      alert(err.message || 'Lỗi khi gửi yêu cầu mua hàng!');
+      setFormError(err.message || 'Lỗi khi gửi yêu cầu mua hàng!');
     } finally {
       setIsSubmitting(false);
     }
@@ -229,49 +273,45 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
             </label>
             <CustomSelect
               value={checkerId}
-              onChange={e => setCheckerId(e.target.value)}
+              onChange={e => {
+                setCheckerId(e.target.value);
+                if (formError) setFormError(null);
+              }}
               searchable={true}
               className="w-full border border-slate-300 rounded-lg p-2 text-xs bg-white"
             >
               <option value="">-- Chọn Người kiểm tra --</option>
-              {engineers
-                .filter(eng => !eng.isLocked && !isTechnicalAdminUser(eng) && eng.id !== currentUser?.id)
-                .map(eng => {
-                  const isHighest = isHighestLevelPerson(eng);
-                  return (
-                    <option key={eng.id} value={eng.id}>
-                      {eng.name} ({eng.title || eng.role || 'Kỹ thuật'}{isHighest ? ' - Cấp cao nhất' : ''})
-                    </option>
-                  );
-                })}
+              {checkerOptions.map(eng => {
+                const isHighest = isHighestLevelPerson(eng);
+                return (
+                  <option key={eng.id} value={eng.id}>
+                    {eng.name} ({eng.title || eng.role || 'Kỹ thuật'}{isHighest ? ' - Cấp cao nhất' : ''})
+                  </option>
+                );
+              })}
             </CustomSelect>
           </div>
 
           {/* Lãnh đạo phê duyệt */}
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">
-              Lãnh đạo phê duyệt mua hàng <span className="text-slate-400 font-normal">(mặc định cấp cao nhất duyệt)</span>
+              Lãnh đạo phê duyệt mua hàng <span className="text-rose-500">*</span>
             </label>
             <CustomSelect
               value={reviewerId}
-              onChange={e => setReviewerId(e.target.value)}
+              onChange={e => {
+                setReviewerId(e.target.value);
+                if (formError) setFormError(null);
+              }}
               searchable={true}
-              disabled={isCheckerHighest}
-              className={`w-full border border-slate-300 rounded-lg p-2 text-xs ${isCheckerHighest ? 'bg-slate-100 opacity-80' : 'bg-white'}`}
+              className="w-full border border-slate-300 rounded-lg p-2 text-xs bg-white"
             >
-              <option value="">{isCheckerHighest ? `-- Tự động duyệt thẳng bởi ${selectedChecker?.name} --` : '-- Chọn Lãnh đạo duyệt --'}</option>
-              {engineers
-                .filter(eng => {
-                  if (eng.isLocked || isTechnicalAdminUser(eng) || eng.id === currentUser?.id) return false;
-                  if (checkerId && eng.id === checkerId && !isCheckerHighest) return false;
-                  const isExec = String(eng.role || '').toLowerCase().includes('giám đốc') || String(eng.title || '').toLowerCase().includes('giám đốc');
-                  return isExec || isHighestLevelPerson(eng);
-                })
-                .map(eng => (
-                  <option key={eng.id} value={eng.id}>
-                    {eng.name} ({eng.title || eng.role || 'Lãnh đạo'})
-                  </option>
-                ))}
+              <option value="">-- Chọn Lãnh đạo phê duyệt --</option>
+              {reviewerOptions.map(eng => (
+                <option key={eng.id} value={eng.id}>
+                  {eng.name} ({eng.title || eng.role || 'Lãnh đạo'})
+                </option>
+              ))}
             </CustomSelect>
           </div>
         </div>
@@ -332,6 +372,13 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
             className="w-full border border-slate-300 rounded-lg p-2 text-xs focus:ring-1 focus:ring-primary outline-none"
           />
         </div>
+
+        {formError && (
+          <div className="px-3 py-2 rounded-lg border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 flex items-center gap-1.5">
+            <span className="material-symbols-outlined text-[16px]">error</span>
+            <span>{formError}</span>
+          </div>
+        )}
 
         {/* Nút hành động */}
         <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
