@@ -48,10 +48,14 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const isSupplementItem = (item: ProjectMaterialPlan) => {
+    const st = String(item.orderedStatus || '').trim();
+    return st === 'Đã có hàng' || st === 'Đã nhận đủ';
+  };
   const [quantities, setQuantities] = useState<Record<string, number>>(() => {
     const init: Record<string, number> = {};
     selectedItems.forEach(item => {
-      init[item.id] = Number(item.contractVolume || 1);
+      init[item.id] = isSupplementItem(item) ? 1 : Number(item.contractVolume || 1);
     });
     return init;
   });
@@ -85,7 +89,7 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
         unit: p.unit || 'Bộ',
         quantity: reqQty,
         planQuantity: planQty,
-        currentStatus: p.orderedStatus || 'Chưa đặt hàng'
+        currentStatus: isSupplementItem(p) ? 'Chưa đặt hàng' : (p.orderedStatus || 'Chưa đặt hàng')
       };
     });
 
@@ -157,7 +161,14 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
                   return (
                     <tr key={item.id} className="hover:bg-slate-50">
                       <td className="py-2 px-2 text-center font-mono font-bold text-slate-500">{item.stt || idx + 1}</td>
-                      <td className="py-2 px-2 font-medium text-slate-800">{item.jobContent}</td>
+                      <td className="py-2 px-2 font-medium text-slate-800">
+                        <span>{item.jobContent}</span>
+                        {isSupplementItem(item) && (
+                          <span className="ml-1.5 inline-block px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold whitespace-nowrap">
+                            Mua bổ sung
+                          </span>
+                        )}
+                      </td>
                       <td className="py-2 px-2 text-center text-slate-600 font-semibold">{item.unit || '-'}</td>
                       <td className="py-2 px-2 text-right font-mono font-bold text-slate-600">
                         {planQty.toLocaleString('vi-VN')}

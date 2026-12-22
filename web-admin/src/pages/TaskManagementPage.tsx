@@ -559,12 +559,12 @@ export const TaskManagementPage: React.FC = () => {
     }
   };
 
-  // Cập nhật trạng thái công việc và đồng bộ tên, STT sang Vật tư & Mua hàng
+  // Cập nhật trạng thái công việc và đồng bộ tên, STT, ĐVT, khối lượng sang Vật tư & Mua hàng
   const handleUpdateTaskSync = (id: string, updates: Partial<Task>) => {
     updateTask(id, updates);
 
-    // Đồng bộ nếu có thay đổi STT, Tên công việc/đầu mục hoặc Đơn vị tính
-    if (updates.name !== undefined || updates.stt !== undefined || updates.unit !== undefined) {
+    // Đồng bộ nếu có thay đổi STT, Tên công việc/đầu mục, Đơn vị tính hoặc Khối lượng
+    if (updates.name !== undefined || updates.stt !== undefined || updates.unit !== undefined || updates.volume !== undefined) {
       const existingTask = tasks.find(t => t.id === id);
       if (existingTask) {
         const norm = (s?: string) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -580,11 +580,13 @@ export const TaskManagementPage: React.FC = () => {
             ...(updates.name !== undefined ? { jobContent: updates.name } : {}),
             ...(updates.stt !== undefined ? { stt: updates.stt } : {}),
             ...(updates.unit !== undefined ? { unit: updates.unit } : {}),
+            ...(updates.volume !== undefined ? { contractVolume: Number(updates.volume) } : {}),
           });
         }
 
         const matchingPur = purchasingPlans.find(p =>
-          p.id === id || (
+          p.id === id ||
+          (matchingMat && p.materialPlanId === matchingMat.id) || (
             p.projectCode === existingTask.projectCode &&
             norm(p.stt) === norm(existingTask.stt) &&
             norm(p.content) === norm(existingTask.name)
@@ -595,6 +597,7 @@ export const TaskManagementPage: React.FC = () => {
             ...(updates.name !== undefined ? { content: updates.name } : {}),
             ...(updates.stt !== undefined ? { stt: updates.stt } : {}),
             ...(updates.unit !== undefined ? { unit: updates.unit } : {}),
+            ...(updates.volume !== undefined ? { volumeContract: Number(updates.volume) } : {}),
           });
         }
       }

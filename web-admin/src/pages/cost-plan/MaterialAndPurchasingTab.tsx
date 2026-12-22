@@ -1114,14 +1114,68 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
     return { filteredData: sortedFiltered, resolveParentId, getSectionIndexForItem };
   }, [data, searchQuery, statusFilter, filterParent, filterUnit, filterProgress, filterOrder, filterModel, filterOrigin, filterDocs, filterExpectedDateFrom, filterExpectedDateTo, filterPaymentDateFrom, filterPaymentDateTo, filterContractStatus, filterPaymentDate, filterInvoiceStatus, purchasingMatchMap]);
 
+  const FINISHED_PR_STATUSES = React.useMemo(
+    () => new Set(['REJECTED', 'CANCELLED', 'RECEIVED', 'COMPLETED', 'RETURNED']),
+    []
+  );
+  const FINISHED_ITEM_STATUSES = React.useMemo(
+    () => new Set(['Từ chối', 'Đã có hàng', 'Đã nhận đủ']),
+    []
+  );
+  const ACTIVE_ITEM_STATUSES = React.useMemo(
+    () => new Set(['Chờ duyệt', 'Đang xem xét', 'Đã đặt hàng', 'Đang đặt hàng', 'Đang giao', 'Đang giao hàng']),
+    []
+  );
+
+  const getPurchaseLockInfo = React.useCallback((plan: any, pRecord?: any) => {
+    const linkedPR = findItemPurchaseRequest(plan);
+    const curStatus = String(
+      linkedPR?.itemStatus ||
+      plan?.orderedStatus ||
+      pRecord?.orderedStatus ||
+      pRecord?.orderStatus ||
+      pRecord?.purchaseStatus ||
+      ''
+    ).trim();
+
+    const hasActivePR = purchaseRequests.some((pr) => {
+      const prSt = String(pr.status || '').trim().toUpperCase();
+      if (FINISHED_PR_STATUSES.has(prSt)) return false;
+      return (pr.items || []).some((it: any) => {
+        const matchId = it.materialPlanId === plan.id || it.id === plan.id;
+        if (!matchId) return false;
+        const itSt = String(it.currentStatus || '').trim();
+        return !FINISHED_ITEM_STATUSES.has(itSt);
+      });
+    });
+
+    const isReceivedBefore = curStatus === 'Đã có hàng' || curStatus === 'Đã nhận đủ';
+    if (!hasActivePR && isReceivedBefore) {
+      return { isLocked: false, isAdditionalPurchase: true, curStatus };
+    }
+    const isLocked = Boolean(hasActivePR || ACTIVE_ITEM_STATUSES.has(curStatus));
+    return { isLocked, isAdditionalPurchase: false, curStatus };
+  }, [purchaseRequests, findItemPurchaseRequest, FINISHED_PR_STATUSES, FINISHED_ITEM_STATUSES, ACTIVE_ITEM_STATUSES]);
+
   const selectableItems = useMemo(() => filteredData.filter((p: ProjectMaterialPlan) => !isParentRow(p)), [filteredData]);
-  const isAllSelected = useMemo(() => selectableItems.length > 0 && selectableItems.every(p => selectedIds.has(p.id)), [selectableItems, selectedIds]);
+  const purchasableItems = useMemo(
+    () =>
+      selectableItems.filter((p: ProjectMaterialPlan) => {
+        const pRecord = purchasingMatchMap.get(p.id);
+        return !getPurchaseLockInfo(p, pRecord).isLocked;
+      }),
+    [selectableItems, purchasingMatchMap, getPurchaseLockInfo]
+  );
+  const isAllSelected = useMemo(
+    () => purchasableItems.length > 0 && purchasableItems.every(p => selectedIds.has(p.id)),
+    [purchasableItems, selectedIds]
+  );
 
   const toggleSelectAll = () => {
     if (isAllSelected) {
       setSelectedIds(new Set());
     } else {
-      setSelectedIds(new Set(selectableItems.map(p => p.id)));
+      setSelectedIds(new Set(purchasableItems.map(p => p.id)));
     }
   };
 
@@ -1849,6 +1903,8 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
     const orderedFull = [...fullTasks]
       .map((t, i) => ({ t, i }))
       .sort((a, b) => {
+        const sttDiff = compareTaskStt(a.t.stt, b.t.stt);
+        if (sttDiff !== 0) return sttDiff;
         const d = orderTagOf(a.t.notes) - orderTagOf(b.t.notes);
         return d !== 0 ? d : a.i - b.i;
       })
@@ -1872,11 +1928,14 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
         while (parts.length > 1) {
           parts.pop();
           const parentStt = parts.join('.');
+          const isSubParent = parentStt.includes('.');
           for (let j = idx - 1; j >= 0; j--) {
             const prev = orderedFull[j];
             if ((prev.projectCode || '') !== (item.projectCode || '')) continue;
             if (isMajorSection(prev)) break;
-            if (isParentRow(prev) && String(prev.stt || '').trim() === parentStt) return prev.id;
+            if (prev.id !== item.id && (isSubParent || isParentRow(prev)) && String(prev.stt || '').trim() === parentStt) {
+              return prev.id;
+            }
           }
           const synthParent = missingParents.find(
             (mp) => (mp.projectCode || '') === (item.projectCode || '') && String(mp.stt || '').trim() === parentStt
@@ -1888,12 +1947,13 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       // 1.5. Nếu STT có dấu chấm (vd: 2.1, 3.2), ưu tiên ghép vào dòng cha có STT tiền tố tương ứng (vd: 2, 3) trước khi dùng parentId lưu sẵn
       if (stt.includes('.')) {
         const parentStt = stt.slice(0, stt.lastIndexOf('.')).trim();
+        const isSubParent = parentStt.includes('.');
         const itemSec = String(item.sectionName || '').trim().toLowerCase();
         if (itemSec) {
           const matchedBySec = orderedFull.find((x: any) =>
             (x.projectCode || '') === (item.projectCode || '') &&
             x.id !== item.id &&
-            isParentRow(x) &&
+            (isSubParent || isParentRow(x)) &&
             String(x.stt || '').trim() === parentStt &&
             map.has(x.id) &&
             (String(x.jobContent || x.name || '').trim().toLowerCase().includes(itemSec) ||
@@ -1906,7 +1966,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
           const prev = orderedFull[j];
           if ((prev.projectCode || '') !== (item.projectCode || '')) continue;
           if (isMajorSection(prev)) break;
-          if (prev.id !== item.id && isParentRow(prev) && String(prev.stt || '').trim() === parentStt && map.has(prev.id)) {
+          if (prev.id !== item.id && (isSubParent || isParentRow(prev)) && String(prev.stt || '').trim() === parentStt && map.has(prev.id)) {
             return prev.id;
           }
         }
@@ -2995,12 +3055,12 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                               <input
                                 type="checkbox"
                                 checked={(() => {
-                                  const sectionChildren = selectableItems.filter((p: ProjectMaterialPlan) => p.parentId === plan.id || (p.stt && plan.stt && p.stt.startsWith(plan.stt + '.')));
+                                  const sectionChildren = purchasableItems.filter((p: ProjectMaterialPlan) => p.parentId === plan.id || (p.stt && plan.stt && p.stt.startsWith(plan.stt + '.')));
                                   return sectionChildren.length > 0 && sectionChildren.every((p: ProjectMaterialPlan) => selectedIds.has(p.id));
                                 })()}
                                 onChange={(e) => {
                                   e.stopPropagation();
-                                  const sectionChildren = selectableItems.filter((p: ProjectMaterialPlan) => p.parentId === plan.id || (p.stt && plan.stt && p.stt.startsWith(plan.stt + '.')));
+                                  const sectionChildren = purchasableItems.filter((p: ProjectMaterialPlan) => p.parentId === plan.id || (p.stt && plan.stt && p.stt.startsWith(plan.stt + '.')));
                                   const allChildrenSelected = sectionChildren.length > 0 && sectionChildren.every((p: ProjectMaterialPlan) => selectedIds.has(p.id));
                                   setSelectedIds(prev => {
                                     const next = new Set(prev);
@@ -3098,23 +3158,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                         ) : (
                           <div className="flex items-center justify-center gap-1">
                             {subTab === 'TECH' && isPurchasingMode && (() => {
-                              const linkedPR = findItemPurchaseRequest(plan);
-                              const curStatus = linkedPR?.itemStatus || plan.orderedStatus || (pRecord as any)?.orderedStatus || (pRecord as any)?.orderStatus || (pRecord as any)?.purchaseStatus || '';
-                              const hasActivePR = purchaseRequests.some(
-                                pr => !String(pr.status || '').startsWith('REJECTED') && (pr.items || []).some((it: any) => (it.materialPlanId === plan.id || it.id === plan.id) && it.currentStatus !== 'Từ chối')
-                              );
-                              const isLockedForPurchase = Boolean(
-                                hasActivePR ||
-                                curStatus === 'Đã có hàng' ||
-                                curStatus === 'Đã đặt hàng' ||
-                                curStatus === 'Đang đặt hàng' ||
-                                curStatus === 'Đang giao' ||
-                                curStatus === 'Đang giao hàng' ||
-                                curStatus === 'Đang đặt hàng' ||
-                                curStatus === 'Đã có hàng' ||
-                                curStatus === 'Đang xem xét' ||
-                                curStatus === 'Chờ duyệt'
-                              );
+                              const { isLocked: isLockedForPurchase, isAdditionalPurchase, curStatus } = getPurchaseLockInfo(plan, pRecord);
                               return (
                                 <input
                                   type="checkbox"
@@ -3122,7 +3166,13 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                   checked={!isLockedForPurchase && selectedIds.has(plan.id)}
                                   onChange={(e) => { e.stopPropagation(); if (!isLockedForPurchase) toggleSelectRow(plan.id); }}
                                   className={`w-3.5 h-3.5 rounded border-slate-300 text-primary flex-shrink-0 ${isLockedForPurchase ? 'opacity-35 cursor-not-allowed' : 'cursor-pointer'}`}
-                                  title={isLockedForPurchase ? `Đã ở trạng thái "${curStatus}", không thể tích chọn mua thêm` : 'Tích chọn để yêu cầu mua hàng'}
+                                  title={
+                                    isLockedForPurchase
+                                      ? `Đã ở trạng thái "${curStatus || 'Đang xử lý'}", không thể tích chọn mua thêm`
+                                      : isAdditionalPurchase
+                                      ? 'Đã có hàng — Tích chọn để tạo yêu cầu mua bổ sung'
+                                      : 'Tích chọn để yêu cầu mua hàng'
+                                  }
                                 />
                               );
                             })()}

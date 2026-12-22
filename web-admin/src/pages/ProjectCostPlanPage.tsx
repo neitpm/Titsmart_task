@@ -652,9 +652,10 @@ export const ProjectCostPlanPage: React.FC = () => {
         updates.techSpecStatus !== undefined
       ) {
         const matchingPurchasing = purchasingPlans.find(p =>
-          p.projectCode === existing.projectCode &&
+          p.materialPlanId === id ||
+          (p.projectCode === existing.projectCode &&
           norm(p.stt) === norm(existing.stt) &&
-          norm(p.content) === norm(existing.jobContent)
+          norm(p.content) === norm(existing.jobContent))
         );
         if (matchingPurchasing) {
           await updatePurchasingPlan(matchingPurchasing.id, {
@@ -2232,6 +2233,8 @@ export const ProjectCostPlanPage: React.FC = () => {
           ...plan,
           stt: matchingTask?.stt || plan.stt,
           jobContent: matchingTask?.name || plan.jobContent,
+          unit: matchingTask?.unit || plan.unit,
+          contractVolume: matchingTask?.volume !== undefined ? Number(matchingTask.volume) : plan.contractVolume,
           unitPrice: (plan as any).unitPrice || (matchingTask as any)?.unitPrice || 0,
           vatRate: (plan as any).vatRate !== undefined ? (plan as any).vatRate : ((matchingTask as any)?.vatRate !== undefined ? (matchingTask as any).vatRate : 10),
           vatAmount: (plan as any).vatAmount || (matchingTask as any)?.vatAmount || 0,
@@ -2337,6 +2340,8 @@ export const ProjectCostPlanPage: React.FC = () => {
           ...plan,
           stt: matchingTask?.stt || plan.stt,
           content: matchingTask?.name || plan.content,
+          unit: matchingTask?.unit || plan.unit,
+          volumeContract: matchingTask?.volume !== undefined ? Number(matchingTask.volume) : plan.volumeContract,
           unitPrice: price,
           vatRate: vatR,
           vatAmount: vatA,
