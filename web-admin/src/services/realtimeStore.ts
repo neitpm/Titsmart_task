@@ -1051,7 +1051,10 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
         } catch {}
       } catch (e) {
         console.error('Failed to send direct message', e);
-        // Nếu gửi thất bại, giữ lại tempMsg dưới dạng tin nhắn cục bộ
+        set(state => ({
+          directMessages: state.directMessages.filter(m => m.id !== tempId)
+        }));
+        throw e;
       }
     },
 

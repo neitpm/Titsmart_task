@@ -4700,8 +4700,10 @@ export const api = {
       fileType?: 'image' | 'file';
       fileName?: string;
     }) => {
-      // Explicit payload matching exact table column schema
-      const payload: any = {
+      const missingCols = (api.directMessages as any)._missingCols as Set<string> || new Set<string>();
+      (api.directMessages as any)._missingCols = missingCols;
+
+      const payload: Record<string, any> = {
         sender_id: messageData.senderId,
         sender_name: messageData.senderName,
         sender_avatar: messageData.senderAvatar || null,
@@ -4710,47 +4712,39 @@ export const api = {
         content: messageData.content,
         file_url: messageData.fileUrl || null,
         file_type: messageData.fileType || null,
-        file_name: messageData.fileName || null,
       };
+      if (messageData.fileName) {
+        payload.file_name = messageData.fileName;
+      }
 
-      try {
-        let { data, error } = await supabase
+      missingCols.forEach((col) => {
+        delete payload[col];
+      });
+
+      let lastError: any = null;
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const { data, error } = await supabase
           .from('direct_messages')
           .insert(payload)
           .select()
           .single();
 
-        // If file_name column doesn't exist on older table schema, retry without it
-        if (error && (error.message?.includes('file_name') || error.code === 'PGRST204')) {
-          delete payload.file_name;
-          const retryRes = await supabase
-            .from('direct_messages')
-            .insert(payload)
-            .select()
-            .single();
-          data = retryRes.data;
-          error = retryRes.error;
+        if (!error) {
+          return toCamelCase(data);
         }
 
-        if (error) {
-          console.warn('[DirectMessages] Supabase insert failed, using local message fallback:', error);
-          return {
-            id: `local-${Date.now()}`,
-            ...messageData,
-            createdAt: new Date().toISOString(),
-            readBy: [messageData.senderId]
-          };
+        lastError = error;
+        const msg = String(error.message || '');
+        const match = msg.match(/Could not find the '([^']+)' column/i) || msg.match(/column "([^"]+)"/i);
+        if ((error.code === 'PGRST204' || match) && match?.[1] && match[1] in payload) {
+          missingCols.add(match[1]);
+          delete payload[match[1]];
+          continue;
         }
-        return toCamelCase(data);
-      } catch (err: any) {
-        console.warn('[DirectMessages] Error sending message, using local fallback:', err);
-        return {
-          id: `local-${Date.now()}`,
-          ...messageData,
-          createdAt: new Date().toISOString(),
-          readBy: [messageData.senderId]
-        };
+        break;
       }
+
+      throw lastError || new Error('Không thể gửi tin nhắn lên máy chủ.');
     },
     markAsRead: async (messageId: string, userId: string) => {
       try {

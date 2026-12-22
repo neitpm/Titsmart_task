@@ -85,6 +85,7 @@ export const ChatWidget: React.FC = () => {
   const [mentionedUsers, setMentionedUsers] = useState<Array<{ id: string; username?: string; name: string }>>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [selectedFile, setSelectedFile] = useState<{ url: string; type: 'image' | 'file'; name: string } | null>(null);
+  const [sendError, setSendError] = useState<string | null>(null);
   // Mobile: show contact list panel or message panel
   const [mobileView, setMobileView] = useState<'contacts' | 'messages'>('contacts');
   const [isProjectsCollapsed, setIsProjectsCollapsed] = useState(false);
@@ -504,6 +505,7 @@ export const ChatWidget: React.FC = () => {
 
     setInputText('');
     setMentionQuery(null);
+    setSendError(null);
     const taggedTargets = [...mentionedUsers];
     setMentionedUsers([]);
     setSelectedFile(null);
@@ -529,8 +531,10 @@ export const ChatWidget: React.FC = () => {
       });
       isNearBottomRef.current = true;
       setTimeout(() => scrollToBottom(true, 'smooth'), 60);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Lỗi gửi tin nhắn:', err);
+      setInputText(content);
+      setSendError(err?.message || 'Không thể gửi tin nhắn. Vui lòng thử lại.');
     }
   };
 
@@ -832,6 +836,12 @@ export const ChatWidget: React.FC = () => {
                 </div>
 
                 <form onSubmit={handleSend} className="p-2 border-t border-slate-100 bg-white flex flex-col gap-1 shrink-0 relative">
+                  {sendError && (
+                    <div className="flex items-center justify-between gap-2 bg-rose-50 px-2.5 py-1.5 rounded-lg text-[11px] text-rose-700 border border-rose-200">
+                      <span className="truncate font-medium">{sendError}</span>
+                      <button type="button" onClick={() => setSendError(null)} className="text-rose-500 hover:text-rose-700 font-bold shrink-0">✕</button>
+                    </div>
+                  )}
                   {selectedFile && (
                     <div className="flex items-center justify-between bg-blue-50 px-2.5 py-1.5 rounded-lg text-[11px] text-blue-900 border border-blue-100">
                       <div className="flex items-center gap-1.5 min-w-0">
@@ -1174,6 +1184,12 @@ export const ChatWidget: React.FC = () => {
                     </div>
 
                     <form onSubmit={handleSend} className="p-2 border-t border-slate-100 bg-white flex flex-col gap-1 shrink-0 relative">
+                      {sendError && (
+                        <div className="flex items-center justify-between gap-2 bg-rose-50 px-2.5 py-1.5 rounded-lg text-[11px] text-rose-700 border border-rose-200">
+                          <span className="truncate font-medium">{sendError}</span>
+                          <button type="button" onClick={() => setSendError(null)} className="text-rose-500 hover:text-rose-700 font-bold shrink-0">✕</button>
+                        </div>
+                      )}
                       {selectedFile && (
                         <div className="flex items-center justify-between bg-blue-50 px-2.5 py-1.5 rounded-lg text-[11px] text-blue-900 border border-blue-100">
                           <div className="flex items-center gap-1.5 min-w-0">
