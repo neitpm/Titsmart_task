@@ -94,7 +94,7 @@ export const DepartmentTransferModal: React.FC<DepartmentTransferModalProps> = (
       title={`Điều chuyển phòng ban: ${engineer.name}`}
       size="md"
       icon="move_down"
-      zIndexClass="z-[110]"
+      zIndexClass="z-[10030]"
       requireConfirmOnClose={false}
     >
       <form onSubmit={handleSubmit} className="space-y-3.5 p-1 text-xs">

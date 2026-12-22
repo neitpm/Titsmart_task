@@ -875,7 +875,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
           title={editingDept ? `Chỉnh sửa: ${editingDept.name}` : 'Tạo mới Phòng ban'}
           size="md"
           icon="domain"
-          zIndexClass="z-[110]"
+          zIndexClass="z-[10030]"
           requireConfirmOnClose={true}
         >
           <form onSubmit={handleSaveForm} className="space-y-3 p-1">
@@ -1004,7 +1004,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
           title={`Danh sách nhân sự: ${viewingMembersDept.name} (${membersOfViewingDept.length})`}
           size="lg"
           icon="group"
-          zIndexClass="z-[110]"
+          zIndexClass="z-[10030]"
           requireConfirmOnClose={false}
         >
           <div className="flex flex-col max-h-[60vh] bg-white rounded-lg overflow-hidden">

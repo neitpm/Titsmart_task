@@ -3902,7 +3902,7 @@ export const ProjectCostPlanPage: React.FC = () => {
           size="full"
           defaultMaximized={true}
           icon="receipt_long"
-          zIndexClass="z-[9999]"
+          zIndexClass="z-[10050]"
         >
           <div className="flex flex-col flex-1 h-full min-h-0 bg-slate-50 p-2 sm:p-3 rounded-lg border border-slate-200 gap-2">
             {(() => {
@@ -4956,7 +4956,7 @@ export const ProjectCostPlanPage: React.FC = () => {
         onClose={() => setAllocateModal(null)}
         title={`CẤP / NẠP / BÙ QUỸ CHO ${allocateModal?.name.toUpperCase()}`}
         size="md"
-        zIndexClass="z-[150]"
+        zIndexClass="z-[10050]"
         requireConfirmOnClose={false}
       >
         {allocateModal && (
@@ -5079,7 +5079,7 @@ export const ProjectCostPlanPage: React.FC = () => {
         isOpen={!!refundPrompt?.isOpen}
         onClose={() => setRefundPrompt(null)}
         title="XÁC NHẬN ĐIỀU CHUYỂN HOÀN QUỸ LIÊN DỰ ÁN"
-        zIndexClass="z-[200]"
+        zIndexClass="z-[10050]"
         requireConfirmOnClose={false}
       >
         {refundPrompt && (

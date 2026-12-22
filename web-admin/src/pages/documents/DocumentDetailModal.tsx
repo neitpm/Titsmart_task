@@ -1288,7 +1288,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
       title="Xem tệp đính kèm"
       icon="visibility"
       size="xl"
-      zIndexClass="z-[120]"
+      zIndexClass="z-[10030]"
     >
       {previewFiles && previewFiles.length > 0 && (() => {
         const activeUrl = previewFiles[previewFileIndex] || previewFiles[0];
