@@ -73,6 +73,9 @@ export const EmailPage: React.FC = () => {
         setCfgEmail(activeAcc.email || '');
         setCfgName(activeAcc.display_name || '');
         setCfgPassword(activeAcc.app_password || '');
+        setCfgMailHost(activeAcc.smtp_host || activeAcc.imap_host || '');
+        setCfgSmtpPort(String(activeAcc.smtp_port || 465));
+        setCfgImapPort(String(activeAcc.imap_port || 993));
       }
       const list = await listMyEmails(folder, activeAcc?.id);
       setEmails(list);
@@ -86,6 +89,80 @@ export const EmailPage: React.FC = () => {
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
   const [errorModalMsg, setErrorModalMsg] = useState<string | null>(null);
   const [deleteConfirmAccount, setDeleteConfirmAccount] = useState<{ id: string; email: string } | null>(null);
+
+  const renderPagination = () => {
+    if (totalEmailPages <= 1) return null;
+    return (
+      <div className="px-3 py-2 border-t border-slate-200 bg-white flex items-center justify-between text-xs shrink-0">
+        <button
+          type="button"
+          disabled={emailPage <= 1}
+          onClick={() => setEmailPage(p => Math.max(1, p - 1))}
+          className="px-2.5 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold flex items-center gap-0.5 disabled:opacity-40 cursor-pointer transition-colors"
+        >
+          <span className="material-symbols-outlined text-[15px]">chevron_left</span>
+          Trước
+        </button>
+        <span className="px-2.5 py-0.5 rounded-full bg-[#002060] text-white font-bold text-[11px]">
+          {emailPage} / {totalEmailPages}
+        </span>
+        <button
+          type="button"
+          disabled={emailPage >= totalEmailPages}
+          onClick={() => setEmailPage(p => Math.min(totalEmailPages, p + 1))}
+          className="px-2.5 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold flex items-center gap-0.5 disabled:opacity-40 cursor-pointer transition-colors"
+        >
+          Sau
+          <span className="material-symbols-outlined text-[15px]">chevron_right</span>
+        </button>
+      </div>
+    );
+  };
+
+  const renderEmailBody = (email: EmailRecord) => (
+    <div className="space-y-4">
+      <div className="text-xs text-slate-800 leading-relaxed font-sans prose prose-sm max-w-none">
+        {email.body_html ? (
+          <div
+            dangerouslySetInnerHTML={{
+              __html: DOMPurify.sanitize(email.body_html),
+            }}
+          />
+        ) : (
+          <div className="whitespace-pre-wrap">{email.body_text}</div>
+        )}
+      </div>
+
+      {Array.isArray(email.attachments) && email.attachments.length > 0 && (
+        <div className="pt-3 border-t border-slate-200 space-y-2">
+          <div className="text-[11px] font-bold text-slate-600 uppercase tracking-wide flex items-center gap-1">
+            <span className="material-symbols-outlined text-[15px] text-slate-500">attach_file</span>
+            <span>Tệp đính kèm ({email.attachments.length})</span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {email.attachments.map((att, idx) => (
+              <button
+                key={`${att.url}-${idx}`}
+                type="button"
+                onClick={() => openExternalUrl(att.url)}
+                className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-200 text-xs text-slate-700 hover:text-[#002060] transition-colors cursor-pointer"
+                title={att.name}
+              >
+                <span className="material-symbols-outlined text-[16px] text-amber-500 shrink-0">description</span>
+                <span className="font-semibold truncate max-w-[200px]">{att.name || `Tệp ${idx + 1}`}</span>
+                {typeof att.size === 'number' && att.size > 0 && (
+                  <span className="text-[10px] text-slate-400 shrink-0">
+                    ({att.size >= 1024 * 1024 ? `${(att.size / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(att.size / 1024))} KB`})
+                  </span>
+                )}
+                <span className="material-symbols-outlined text-[15px] text-slate-400 shrink-0">open_in_new</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
 
   useEffect(() => {
     if (!isWaitingOAuth) return;
@@ -337,6 +414,18 @@ export const EmailPage: React.FC = () => {
             <button
               type="button"
               onClick={() => {
+                setStatusMsg(null);
+                setIsSettingsOpen(true);
+              }}
+              className="w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-700 flex items-center justify-center cursor-pointer active:scale-95 transition-all shrink-0"
+              title="Cài đặt Gmail"
+            >
+              <span className="material-symbols-outlined text-base">settings</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
                 if (!account) {
                   setStatusMsg({ type: 'err', text: 'Vui lòng cấu hình Gmail trước khi gửi thư.' });
                   setIsSettingsOpen(true);
@@ -350,31 +439,6 @@ export const EmailPage: React.FC = () => {
               <span className="material-symbols-outlined text-base">edit_square</span>
             </button>
           </div>
-          {totalEmailPages > 1 && (
-            <div className="px-3 py-2 border-t border-slate-200 bg-white flex items-center justify-between text-xs shrink-0">
-              <button
-                type="button"
-                disabled={emailPage <= 1}
-                onClick={() => setEmailPage(p => Math.max(1, p - 1))}
-                className="px-2.5 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold flex items-center gap-0.5 disabled:opacity-40 cursor-pointer transition-colors"
-              >
-                <span className="material-symbols-outlined text-[15px]">chevron_left</span>
-                Trước
-              </button>
-              <span className="px-2.5 py-0.5 rounded-full bg-[#002060] text-white font-bold text-[11px]">
-                {emailPage} / {totalEmailPages}
-              </span>
-              <button
-                type="button"
-                disabled={emailPage >= totalEmailPages}
-                onClick={() => setEmailPage(p => Math.min(totalEmailPages, p + 1))}
-                className="px-2.5 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold flex items-center gap-0.5 disabled:opacity-40 cursor-pointer transition-colors"
-              >
-                Sau
-                <span className="material-symbols-outlined text-[15px]">chevron_right</span>
-              </button>
-            </div>
-          )}
         </div>
 
         {/* Mobile Folder Sub-nav Tabs */}
@@ -448,31 +512,23 @@ export const EmailPage: React.FC = () => {
                 <span className="material-symbols-outlined text-sm">forward</span>
                 <span>Chuyển tiếp</span>
               </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  await moveEmailToFolder(selectedEmail.id, 'trash');
-                  setSelectedEmail(null);
-                  await loadAccountAndEmails(activeFolder);
-                }}
-                className="py-1.5 px-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-bold text-xs flex items-center justify-center gap-1 cursor-pointer active:scale-95"
-              >
-                <span className="material-symbols-outlined text-sm">delete</span>
-              </button>
+              {activeFolder !== 'trash' && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await moveEmailToFolder(selectedEmail.id, 'trash');
+                    setSelectedEmail(null);
+                    await loadAccountAndEmails(activeFolder);
+                  }}
+                  className="py-1.5 px-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-bold text-xs flex items-center justify-center gap-1 cursor-pointer active:scale-95"
+                >
+                  <span className="material-symbols-outlined text-sm">delete</span>
+                </button>
+              )}
             </div>
 
             {/* Email Body Content */}
-            <div className="text-xs text-slate-800 leading-relaxed font-sans prose prose-sm max-w-none">
-              {selectedEmail.body_html ? (
-                <div
-                  dangerouslySetInnerHTML={{
-                    __html: DOMPurify.sanitize(selectedEmail.body_html),
-                  }}
-                />
-              ) : (
-                <p className="whitespace-pre-wrap">{selectedEmail.body_text}</p>
-              )}
-            </div>
+            {renderEmailBody(selectedEmail)}
           </div>
         ) : (
           /* Mobile Email List View */
@@ -559,6 +615,7 @@ export const EmailPage: React.FC = () => {
                   );
                 })}
             </div>
+            {renderPagination()}
           </div>
         )}
       </div>
@@ -582,29 +639,32 @@ export const EmailPage: React.FC = () => {
                   <span className="material-symbols-outlined text-[15px] text-slate-400">expand_more</span>
                 </button>
                 {isAccountMenuOpen && (
-                  <div className="absolute left-0 top-full mt-1 w-64 bg-white border border-slate-200 rounded shadow-lg z-40 py-1">
-                    {accounts.map((acc) => {
-                      const isCurrent = acc.id === account?.id;
-                      return (
-                        <button
-                          key={acc.id}
-                          type="button"
-                          onClick={async () => {
-                            setIsAccountMenuOpen(false);
-                            if (isCurrent) return;
-                            await setActiveEmailAccount(acc.id);
-                            await loadAccountAndEmails(activeFolder);
-                          }}
-                          className={`w-full px-3 py-1.5 text-left text-xs flex items-center justify-between gap-2 cursor-pointer ${
-                            isCurrent ? 'bg-blue-50 text-[#002060] font-bold' : 'text-slate-700 hover:bg-slate-50'
-                          }`}
-                        >
-                          <span className="truncate">{acc.email}</span>
-                          {isCurrent && <span className="material-symbols-outlined text-[15px] text-[#002060]">check</span>}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <>
+                    <div className="fixed inset-0 z-30" onClick={() => setIsAccountMenuOpen(false)} />
+                    <div className="absolute left-0 top-full mt-1 w-64 bg-white border border-slate-200 rounded shadow-lg z-40 py-1">
+                      {accounts.map((acc) => {
+                        const isCurrent = acc.id === account?.id;
+                        return (
+                          <button
+                            key={acc.id}
+                            type="button"
+                            onClick={async () => {
+                              setIsAccountMenuOpen(false);
+                              if (isCurrent) return;
+                              await setActiveEmailAccount(acc.id);
+                              await loadAccountAndEmails(activeFolder);
+                            }}
+                            className={`w-full px-3 py-1.5 text-left text-xs flex items-center justify-between gap-2 cursor-pointer ${
+                              isCurrent ? 'bg-blue-50 text-[#002060] font-bold' : 'text-slate-700 hover:bg-slate-50'
+                            }`}
+                          >
+                            <span className="truncate">{acc.email}</span>
+                            {isCurrent && <span className="material-symbols-outlined text-[15px] text-[#002060]">check</span>}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
                 )}
               <button
                 type="button"
@@ -612,6 +672,9 @@ export const EmailPage: React.FC = () => {
                   setCfgEmail('');
                   setCfgName('');
                   setCfgPassword('');
+                  setCfgMailHost('');
+                  setCfgSmtpPort('465');
+                  setCfgImapPort('993');
                   setStatusMsg(null);
                   setIsSettingsOpen(true);
                 }}
@@ -756,31 +819,7 @@ export const EmailPage: React.FC = () => {
                 );
               })}
           </div>
-          {totalEmailPages > 1 && (
-            <div className="px-3 py-2 border-t border-slate-200 bg-white flex items-center justify-between text-xs shrink-0">
-              <button
-                type="button"
-                disabled={emailPage <= 1}
-                onClick={() => setEmailPage(p => Math.max(1, p - 1))}
-                className="px-2.5 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold flex items-center gap-0.5 disabled:opacity-40 cursor-pointer transition-colors"
-              >
-                <span className="material-symbols-outlined text-[15px]">chevron_left</span>
-                Trước
-              </button>
-              <span className="px-2.5 py-0.5 rounded-full bg-[#002060] text-white font-bold text-[11px]">
-                {emailPage} / {totalEmailPages}
-              </span>
-              <button
-                type="button"
-                disabled={emailPage >= totalEmailPages}
-                onClick={() => setEmailPage(p => Math.min(totalEmailPages, p + 1))}
-                className="px-2.5 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold flex items-center gap-0.5 disabled:opacity-40 cursor-pointer transition-colors"
-              >
-                Sau
-                <span className="material-symbols-outlined text-[15px]">chevron_right</span>
-              </button>
-            </div>
-          )}
+          {renderPagination()}
         </div>
 
         {/* Col 3: Detail */}
@@ -852,16 +891,7 @@ export const EmailPage: React.FC = () => {
                   </div>
                 </div>
               </div>
-              {selectedEmail.body_html ? (
-                <div
-                  className="text-xs text-slate-800 leading-relaxed prose prose-sm max-w-none"
-                  dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(selectedEmail.body_html) }}
-                />
-              ) : (
-                <div className="text-xs text-slate-800 leading-relaxed whitespace-pre-wrap">
-                  {selectedEmail.body_text}
-                </div>
-              )}
+              {renderEmailBody(selectedEmail)}
             </div>
           )}
         </div>
@@ -1138,31 +1168,6 @@ export const EmailPage: React.FC = () => {
               </button>
             </div>
           </div>
-          {totalEmailPages > 1 && (
-            <div className="px-3 py-2 border-t border-slate-200 bg-white flex items-center justify-between text-xs shrink-0">
-              <button
-                type="button"
-                disabled={emailPage <= 1}
-                onClick={() => setEmailPage(p => Math.max(1, p - 1))}
-                className="px-2.5 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold flex items-center gap-0.5 disabled:opacity-40 cursor-pointer transition-colors"
-              >
-                <span className="material-symbols-outlined text-[15px]">chevron_left</span>
-                Trước
-              </button>
-              <span className="px-2.5 py-0.5 rounded-full bg-[#002060] text-white font-bold text-[11px]">
-                {emailPage} / {totalEmailPages}
-              </span>
-              <button
-                type="button"
-                disabled={emailPage >= totalEmailPages}
-                onClick={() => setEmailPage(p => Math.min(totalEmailPages, p + 1))}
-                className="px-2.5 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold flex items-center gap-0.5 disabled:opacity-40 cursor-pointer transition-colors"
-              >
-                Sau
-                <span className="material-symbols-outlined text-[15px]">chevron_right</span>
-              </button>
-            </div>
-          )}
         </div>
       )}
 
@@ -1192,31 +1197,6 @@ export const EmailPage: React.FC = () => {
               </button>
             </div>
           </div>
-          {totalEmailPages > 1 && (
-            <div className="px-3 py-2 border-t border-slate-200 bg-white flex items-center justify-between text-xs shrink-0">
-              <button
-                type="button"
-                disabled={emailPage <= 1}
-                onClick={() => setEmailPage(p => Math.max(1, p - 1))}
-                className="px-2.5 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold flex items-center gap-0.5 disabled:opacity-40 cursor-pointer transition-colors"
-              >
-                <span className="material-symbols-outlined text-[15px]">chevron_left</span>
-                Trước
-              </button>
-              <span className="px-2.5 py-0.5 rounded-full bg-[#002060] text-white font-bold text-[11px]">
-                {emailPage} / {totalEmailPages}
-              </span>
-              <button
-                type="button"
-                disabled={emailPage >= totalEmailPages}
-                onClick={() => setEmailPage(p => Math.min(totalEmailPages, p + 1))}
-                className="px-2.5 py-1 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold flex items-center gap-0.5 disabled:opacity-40 cursor-pointer transition-colors"
-              >
-                Sau
-                <span className="material-symbols-outlined text-[15px]">chevron_right</span>
-              </button>
-            </div>
-          )}
         </div>
       )}
     </div>
