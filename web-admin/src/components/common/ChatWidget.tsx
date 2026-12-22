@@ -1,9 +1,8 @@
 import { openLinkNativeAware } from '../../utils/nativeFileUtils';
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, useMemo, useCallback } from 'react';
 import { useAuthStore } from '../../services/authStore';
 import { useRealtimeStore } from '../../services/realtimeStore';
 import { useUIStore } from '../../services/uiStore';
-import { DirectMessage, Engineer, Project } from '../../types';
 import { supabase } from '../../lib/supabase';
 import { deleteStorageFiles, uploadAttachment } from '../../utils/fileUploadHelper';
 import { isUserMemberOfProject } from '../../utils/projectMemberUtils';
@@ -75,8 +74,6 @@ export const ChatWidget: React.FC = () => {
   const sendDirectMessage = useRealtimeStore(s => s.sendDirectMessage);
   const addNotification = useRealtimeStore(s => s.addNotification);
   const markDirectMessageRead = useRealtimeStore(s => s.markDirectMessageRead);
-  const fetchEngineers = useRealtimeStore(s => s.fetchEngineers);
-  const fetchProjects = useRealtimeStore(s => s.fetchProjects);
 
   const [isOpen, setIsOpen] = useState(false);
   const [selectedTarget, setSelectedTarget] = useState<{ type: 'user' | 'project'; id: string; name: string; avatar?: string } | null>(null);
@@ -86,6 +83,7 @@ export const ChatWidget: React.FC = () => {
   const [isUploading, setIsUploading] = useState(false);
   const [selectedFile, setSelectedFile] = useState<{ url: string; type: 'image' | 'file'; name: string } | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   // Mobile: show contact list panel or message panel
   const [mobileView, setMobileView] = useState<'contacts' | 'messages'>('contacts');
   const [isProjectsCollapsed, setIsProjectsCollapsed] = useState(false);
@@ -299,13 +297,20 @@ export const ChatWidget: React.FC = () => {
     }
   }, [mobileView, selectedTarget]);
 
+  const myIds = useMemo(() => {
+    if (!currentUser) return [];
+    return [currentUser.id, currentUser.username, currentUser.name]
+      .filter(Boolean)
+      .map(s => String(s).trim().toLowerCase());
+  }, [currentUser]);
+
   // Filter messages for current conversation
-  const currentMessages = directMessages.filter(msg => {
-    if (!selectedTarget || !currentUser) return false;
-    if (selectedTarget.type === 'project') {
-      return String(msg.projectCode || '').trim().toUpperCase() === String(selectedTarget.id || '').trim().toUpperCase();
-    } else {
-      const myIds = [currentUser.id, currentUser.username, currentUser.name].filter(Boolean).map(s => String(s).trim().toLowerCase());
+  const currentMessages = useMemo(() => {
+    if (!selectedTarget || !currentUser) return [];
+    return directMessages.filter(msg => {
+      if (selectedTarget.type === 'project') {
+        return String(msg.projectCode || '').trim().toUpperCase() === String(selectedTarget.id || '').trim().toUpperCase();
+      }
       const targetObj = selectedTarget as any;
       const targetIds = [selectedTarget.id, targetObj.username, targetObj.name].filter(Boolean).map(s => String(s).trim().toLowerCase());
 
@@ -318,23 +323,21 @@ export const ChatWidget: React.FC = () => {
       const isReceiverTarget = targetIds.includes(rId);
 
       return (isSenderMe && isReceiverTarget) || (isSenderTarget && isReceiverMe);
-    }
-  });
+    });
+  }, [directMessages, selectedTarget, currentUser, myIds]);
 
   // Other users excluding self
-  const otherUsers = React.useMemo(() => {
+  const otherUsers = useMemo(() => {
     if (!currentUser) return [];
-    const myIds = [currentUser.id, currentUser.username, currentUser.name].filter(Boolean).map(s => String(s).trim().toLowerCase());
     return engineers.filter(e => {
       const eIds = [e.id, e.username, e.name].filter(Boolean).map(s => String(s).trim().toLowerCase());
       return !myIds.some(myId => eIds.includes(myId));
     });
-  }, [engineers, currentUser]);
+  }, [engineers, currentUser, myIds]);
 
   // Unread count per conversation (for badge in contact list)
-  const getUnreadForTarget = React.useCallback((type: 'user' | 'project', id: string, username?: string, targetName?: string) => {
+  const getUnreadForTarget = useCallback((type: 'user' | 'project', id: string, username?: string, targetName?: string) => {
     if (!currentUser) return 0;
-    const myIds = [currentUser.id, currentUser.username, currentUser.name].filter(Boolean).map(s => String(s).trim().toLowerCase());
 
     return directMessages.filter(msg => {
       const sId = String(msg.senderId || '').trim().toLowerCase();
@@ -355,21 +358,21 @@ export const ChatWidget: React.FC = () => {
       const isToMe = myIds.includes(rId);
       return isFromTarget && isToMe;
     }).length;
-  }, [directMessages, currentUser]);
+  }, [directMessages, currentUser, myIds]);
 
   // Chỉ hiển thị các dự án mà người dùng được phân quyền tham gia
-  const assignedProjects = React.useMemo(() => {
+  const assignedProjects = useMemo(() => {
     if (!currentUser) return [];
     return projects.filter(p => isUserMemberOfProject(currentUser, p, engineers));
   }, [projects, currentUser, engineers]);
 
   // Section unread counts (chỉ tính cho các dự án được phép xem)
-  const projectsUnreadCount = React.useMemo(() => {
+  const projectsUnreadCount = useMemo(() => {
     if (!currentUser) return 0;
     return assignedProjects.reduce((sum, p) => sum + getUnreadForTarget('project', p.code), 0);
   }, [assignedProjects, getUnreadForTarget, currentUser]);
 
-  const colleaguesUnreadCount = React.useMemo(() => {
+  const colleaguesUnreadCount = useMemo(() => {
     if (!currentUser) return 0;
     return otherUsers.reduce((sum, u) => sum + getUnreadForTarget('user', u.id, u.username, u.name), 0);
   }, [otherUsers, getUnreadForTarget, currentUser]);
@@ -450,25 +453,25 @@ export const ChatWidget: React.FC = () => {
   }, [directMessages, currentUser, engineers, assignedProjects]);
 
   // Total unread count strictly matches the sum of unread across openable project groups and colleagues
-  const unreadCount = React.useMemo(() => {
+  const unreadCount = useMemo(() => {
     return projectsUnreadCount + colleaguesUnreadCount;
   }, [projectsUnreadCount, colleaguesUnreadCount]);
 
   // Mark as read when viewing
   useEffect(() => {
     if (!currentUser || !isOpen || !selectedTarget || currentMessages.length === 0) return;
-    const myIds = [currentUser.id, currentUser.username, currentUser.name].filter(Boolean);
     const myIdToMark = currentUser.username || currentUser.id;
 
     currentMessages.forEach(msg => {
-      const isNotMine = !myIds.includes(msg.senderId);
-      const readArray = Array.isArray(msg.readBy) ? msg.readBy : [];
+      const sId = String(msg.senderId || '').trim().toLowerCase();
+      const isNotMine = !myIds.includes(sId);
+      const readArray = (Array.isArray(msg.readBy) ? msg.readBy : []).map(s => String(s).trim().toLowerCase());
       const isUnread = !myIds.some(myId => readArray.includes(myId));
       if (isNotMine && isUnread) {
         markDirectMessageRead(msg.id, myIdToMark);
       }
     });
-  }, [isOpen, selectedTarget, currentMessages.length, currentUser, markDirectMessageRead]);
+  }, [isOpen, selectedTarget, currentMessages, currentUser, myIds, markDirectMessageRead]);
 
   // Scroll to bottom on conversation change or chat open
   useEffect(() => {
@@ -506,6 +509,7 @@ export const ChatWidget: React.FC = () => {
     setInputText('');
     setMentionQuery(null);
     setSendError(null);
+    setUploadError(null);
     const taggedTargets = [...mentionedUsers];
     setMentionedUsers([]);
     setSelectedFile(null);
@@ -538,17 +542,25 @@ export const ChatWidget: React.FC = () => {
     }
   };
 
+  const showInlineUploadError = (msg: string) => {
+    setUploadError(msg);
+    window.setTimeout(() => {
+      setUploadError(prev => (prev === msg ? null : prev));
+    }, 4000);
+  };
+
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     setIsUploading(true);
+    setUploadError(null);
     try {
       const result = await uploadAttachment(file, 'chat');
       setSelectedFile(result);
     } catch (err) {
       console.error('Lỗi tải file:', err);
-      alert('Không thể tải file lên. Vui lòng kiểm tra lại kết nối mạng.');
+      showInlineUploadError('Không thể tải file lên. Vui lòng kiểm tra lại kết nối mạng.');
     } finally {
       setIsUploading(false);
       e.target.value = '';
@@ -563,11 +575,13 @@ export const ChatWidget: React.FC = () => {
         const file = items[i].getAsFile();
         if (file) {
           setIsUploading(true);
+          setUploadError(null);
           try {
             const result = await uploadAttachment(file, 'chat');
             setSelectedFile(result);
           } catch (err) {
             console.error('Lỗi tải ảnh từ clipboard:', err);
+            showInlineUploadError('Không thể tải ảnh dán từ clipboard lên.');
           } finally {
             setIsUploading(false);
           }
@@ -604,7 +618,227 @@ export const ChatWidget: React.FC = () => {
     setIsOpen(false);
     setSelectedTarget(null);
     setMobileView('contacts');
+    setSendError(null);
+    setUploadError(null);
   };
+
+  const renderMessageList = (containerRef: React.RefObject<HTMLDivElement>, isCompactEmpty = false) => (
+    <div ref={containerRef} onScroll={handleMessagesScroll} className="flex-1 p-3 overflow-y-auto space-y-3 bg-slate-50/50 custom-scrollbar">
+      {currentMessages.length === 0 ? (
+        <div className="h-full flex flex-col items-center justify-center text-slate-400 text-[12px]">
+          <span className={`material-symbols-outlined ${isCompactEmpty ? 'text-[32px] mb-1' : 'text-[40px] mb-2 text-slate-300'}`}>chat_bubble_outline</span>
+          <span className={isCompactEmpty ? '' : 'font-semibold'}>Chưa có tin nhắn nào.</span>
+        </div>
+      ) : (
+        currentMessages.map((msg, idx) => {
+          const isMe = msg.senderId === currentUser?.id || msg.senderId === currentUser?.username;
+          const prevMsg = idx > 0 ? currentMessages[idx - 1] : null;
+          const showDateDivider = !prevMsg || !isSameDay(prevMsg.createdAt, msg.createdAt);
+          return (
+            <React.Fragment key={msg.id}>
+              {showDateDivider && (
+                <div className="flex justify-center my-2">
+                  <span className="px-2.5 py-0.5 text-[10px] font-bold text-slate-500 bg-slate-200/80 rounded-full shadow-2xs">
+                    {getMessageDateLabel(msg.createdAt)}
+                  </span>
+                </div>
+              )}
+              <div className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
+                <div className="flex items-center gap-1.5 text-[10px] text-slate-400 mb-0.5">
+                  {!isMe && <span className="font-semibold text-slate-600">{msg.senderName}</span>}
+                  <span>{formatMessageTime(msg.createdAt)}</span>
+                </div>
+                <div className={`max-w-[85%] rounded-xl text-[13px] leading-relaxed shadow-xs transition-all ${
+                  msg.fileUrl && msg.fileType === 'image' && !msg.content
+                    ? 'p-1 bg-transparent border-0'
+                    : isMe
+                      ? 'px-3 py-2 bg-blue-900 text-white'
+                      : 'px-3 py-2 bg-white text-slate-800 border border-slate-200'
+                }`}>
+                  {msg.content && <p>{msg.content}</p>}
+                  {msg.fileUrl && (
+                    <div className={msg.content ? 'mt-1.5' : ''}>
+                      {msg.fileType === 'image' ? (
+                        <img
+                          src={msg.fileUrl}
+                          alt={msg.fileName || 'Ảnh đính kèm'}
+                          onClick={() => setPreviewImage(msg.fileUrl || null)}
+                          className="max-w-full max-h-[220px] rounded-lg object-contain border border-slate-200/80 bg-slate-50 cursor-pointer hover:opacity-95 transition-opacity shadow-xs"
+                        />
+                      ) : (
+                        <a
+                          href={msg.fileUrl}
+                          download={msg.fileName || 'file_dinh_kem'}
+                          target="_blank"
+                          rel="noreferrer"
+                          onClick={openLinkNativeAware}
+                          className={`flex items-center gap-2 p-2 rounded-lg border transition-all ${isMe ? 'bg-blue-800/80 hover:bg-blue-800 border-blue-700 text-white' : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-800'}`}
+                        >
+                          <span className="material-symbols-outlined text-[24px] text-amber-400 shrink-0">
+                            {msg.fileName?.endsWith('.pdf') ? 'picture_as_pdf' :
+                             msg.fileName?.match(/\.(xlsx|xls|csv)$/i) ? 'table_view' :
+                             msg.fileName?.match(/\.(docx|doc)$/i) ? 'description' :
+                             msg.fileName?.match(/\.(zip|rar|7z)$/i) ? 'folder_zip' :
+                             msg.fileName?.match(/\.(dwg|dxf)$/i) ? 'architecture' : 'insert_drive_file'}
+                          </span>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-semibold text-[12px] truncate leading-tight">
+                              {msg.fileName || 'Tệp đính kèm'}
+                            </p>
+                            <span className={`text-[10px] ${isMe ? 'text-blue-200' : 'text-slate-400'}`}>Nhấn để tải về / xem</span>
+                          </div>
+                          <span className="material-symbols-outlined text-[18px] opacity-75 shrink-0">download</span>
+                        </a>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </React.Fragment>
+          );
+        })
+      )}
+    </div>
+  );
+
+  const renderMessageComposer = (isMobileLayout = false) => (
+    <form onSubmit={handleSend} className="p-2 border-t border-slate-100 bg-white flex flex-col gap-1 shrink-0 relative">
+      {(sendError || uploadError) && (
+        <div className="flex items-center justify-between gap-2 bg-rose-50 px-2.5 py-1.5 rounded-lg text-[11px] text-rose-700 border border-rose-200">
+          <span className="truncate font-medium">{sendError || uploadError}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setSendError(null);
+              setUploadError(null);
+            }}
+            className="text-rose-500 hover:text-rose-700 font-bold shrink-0"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+      {selectedFile && (
+        <div className="flex items-center justify-between bg-blue-50 px-2.5 py-1.5 rounded-lg text-[11px] text-blue-900 border border-blue-100">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="material-symbols-outlined text-[16px] text-blue-700 shrink-0">
+              {selectedFile.type === 'image' ? 'image' : 'attach_file'}
+            </span>
+            <span className="truncate font-medium max-w-[220px]">{selectedFile.name}</span>
+          </div>
+          <button type="button" onClick={() => { if (selectedFile?.url) deleteStorageFiles([selectedFile.url]); setSelectedFile(null); }} className="text-red-500 hover:text-red-700 font-bold ml-2">✕</button>
+        </div>
+      )}
+
+      {showAttachMenu && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setShowAttachMenu(false)} />
+          <div className="absolute bottom-14 left-2 z-50 bg-white rounded-xl shadow-2xl border border-slate-200 p-2 flex flex-col gap-1 min-w-[180px] animate-in fade-in slide-in-from-bottom-2 duration-150">
+            <button
+              type="button"
+              onClick={() => {
+                setShowAttachMenu(false);
+                cameraInputRef.current?.click();
+              }}
+              className="flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-lg transition-colors text-left"
+            >
+              <span className="material-symbols-outlined text-emerald-600 text-[20px]">photo_camera</span>
+              <span>Chụp ảnh mới</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setShowAttachMenu(false);
+                imageInputRef.current?.click();
+              }}
+              className="flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-lg transition-colors text-left"
+            >
+              <span className="material-symbols-outlined text-blue-600 text-[20px]">image</span>
+              <span>Thư viện ảnh</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setShowAttachMenu(false);
+                fileInputRef.current?.click();
+              }}
+              className="flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-lg transition-colors text-left"
+            >
+              <span className="material-symbols-outlined text-amber-500 text-[20px]">folder_open</span>
+              <span>Tệp tài liệu</span>
+            </button>
+          </div>
+        </>
+      )}
+
+      {mentionQuery !== null && (() => {
+        const q = mentionQuery.toLowerCase();
+        const candidates = engineers.filter(eng =>
+          (eng.id !== currentUser?.id && eng.username !== currentUser?.username) &&
+          (eng.name?.toLowerCase().includes(q) || eng.username?.toLowerCase().includes(q))
+        ).slice(0, 8);
+        if (candidates.length === 0) return null;
+        return (
+          <div className="absolute bottom-full left-2 right-2 mb-1 z-50 bg-white rounded-lg shadow-xl border border-slate-200 max-h-48 overflow-y-auto py-1">
+            {candidates.map(eng => (
+              <button
+                key={eng.id}
+                type="button"
+                onClick={() => {
+                  setInputText(prev => prev.replace(/(?:^|\s)@([^\s@]*)$/, (match, _p1) => {
+                    const leadingSpace = match.startsWith(' ') ? ' ' : '';
+                    return `${leadingSpace}@${eng.name} `;
+                  }));
+                  setMentionedUsers(prev => prev.some(u => u.id === eng.id) ? prev : [...prev, { id: eng.id, username: eng.username, name: eng.name }]);
+                  setMentionQuery(null);
+                }}
+                className="w-full px-3 py-1.5 text-left text-xs hover:bg-blue-50 flex items-center gap-2 cursor-pointer"
+              >
+                <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-800 font-bold flex items-center justify-center text-[10px] shrink-0">
+                  {(eng.name || '?').charAt(0).toUpperCase()}
+                </span>
+                <span className="font-semibold text-slate-800 truncate">{eng.name}</span>
+                {eng.position && <span className="text-[10px] text-slate-400 truncate ml-auto">{eng.position}</span>}
+              </button>
+            ))}
+          </div>
+        );
+      })()}
+
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => setShowAttachMenu(!showAttachMenu)}
+          disabled={isUploading}
+          className={`p-1.5 rounded transition-colors ${showAttachMenu ? 'text-blue-900 bg-blue-100' : 'text-slate-400 hover:text-blue-900 hover:bg-slate-100'}`}
+          title="Đính kèm ảnh / máy ảnh / tài liệu"
+        >
+          <span className="material-symbols-outlined text-[20px]">attach_file</span>
+        </button>
+        <input
+          ref={isMobileLayout ? inputRef : undefined}
+          type="text"
+          value={inputText}
+          onChange={e => {
+            const val = e.target.value;
+            setInputText(val);
+            const m = val.match(/(?:^|\s)@([^\s@]*)$/);
+            setMentionQuery(m ? m[1] : null);
+          }}
+          onPaste={handlePaste}
+          placeholder="Nhập tin nhắn..."
+          className="flex-1 px-3 py-1.5 text-[13px] bg-slate-100 border border-slate-200 rounded focus:bg-white focus:border-blue-900 outline-none transition-all"
+        />
+        <button
+          type="submit"
+          disabled={!inputText.trim() && !selectedFile}
+          className="px-2.5 py-1.5 bg-blue-900 text-white rounded hover:bg-blue-800 disabled:opacity-40 transition-colors shrink-0 flex items-center justify-center"
+        >
+          <span className="material-symbols-outlined text-[18px]">send</span>
+        </button>
+      </div>
+    </form>
+  );
 
   const renderContactList = () => (
     <div className="flex-1 overflow-y-auto overscroll-contain custom-scrollbar">
@@ -758,216 +992,8 @@ export const ChatWidget: React.FC = () => {
               renderContactList()
             ) : selectedTarget ? (
               <>
-                <div ref={mobileContainerRef} onScroll={handleMessagesScroll} className="flex-1 p-3 overflow-y-auto space-y-3 bg-slate-50/50">
-                  {currentMessages.length === 0 ? (
-                    <div className="h-full flex flex-col items-center justify-center text-slate-400 text-[12px]">
-                      <span className="material-symbols-outlined text-[40px] mb-2 text-slate-300">chat_bubble_outline</span>
-                      <span className="font-semibold">Chưa có tin nhắn nào.</span>
-                    </div>
-                  ) : (
-                    currentMessages.map((msg, idx) => {
-                      const isMe = msg.senderId === currentUser.id || msg.senderId === currentUser.username;
-                      const prevMsg = idx > 0 ? currentMessages[idx - 1] : null;
-                      const showDateDivider = !prevMsg || !isSameDay(prevMsg.createdAt, msg.createdAt);
-                      return (
-                        <React.Fragment key={msg.id}>
-                          {showDateDivider && (
-                            <div className="flex justify-center my-2">
-                              <span className="px-2.5 py-0.5 text-[10px] font-bold text-slate-500 bg-slate-200/80 rounded-full shadow-2xs">
-                                {getMessageDateLabel(msg.createdAt)}
-                              </span>
-                            </div>
-                          )}
-                          <div className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
-                            <div className="flex items-center gap-1.5 text-[10px] text-slate-400 mb-0.5">
-                              {!isMe && <span className="font-semibold text-slate-600">{msg.senderName}</span>}
-                              <span>{formatMessageTime(msg.createdAt)}</span>
-                            </div>
-                          <div className={`max-w-[85%] rounded-xl text-[13px] leading-relaxed shadow-xs transition-all ${
-                            msg.fileUrl && msg.fileType === 'image' && !msg.content
-                              ? 'p-1 bg-transparent border-0'
-                              : isMe
-                                ? 'px-3 py-2 bg-blue-900 text-white'
-                                : 'px-3 py-2 bg-white text-slate-800 border border-slate-200'
-                          }`}>
-                            {msg.content && <p>{msg.content}</p>}
-                            {msg.fileUrl && (
-                              <div className={msg.content ? "mt-1.5" : ""}>
-                                {msg.fileType === 'image' ? (
-                                  <img
-                                    src={msg.fileUrl}
-                                    alt={msg.fileName || 'Ảnh đính kèm'}
-                                    onClick={() => setPreviewImage(msg.fileUrl || null)}
-                                    className="max-w-full max-h-[220px] rounded-lg object-contain border border-slate-200/80 bg-slate-50 cursor-pointer hover:opacity-95 transition-opacity shadow-xs"
-                                  />
-                                ) : (
-                                  <a
-                                    href={msg.fileUrl}
-                                    download={msg.fileName || 'file_dinh_kem'}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    onClick={openLinkNativeAware}
-                                    className={`flex items-center gap-2 p-2 rounded-lg border transition-all ${isMe ? 'bg-blue-800/80 hover:bg-blue-800 border-blue-700 text-white' : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-800'}`}
-                                  >
-                                    <span className="material-symbols-outlined text-[24px] text-amber-400 shrink-0">
-                                      {msg.fileName?.endsWith('.pdf') ? 'picture_as_pdf' :
-                                       msg.fileName?.match(/\.(xlsx|xls|csv)$/i) ? 'table_view' :
-                                       msg.fileName?.match(/\.(docx|doc)$/i) ? 'description' :
-                                       msg.fileName?.match(/\.(zip|rar|7z)$/i) ? 'folder_zip' :
-                                       msg.fileName?.match(/\.(dwg|dxf)$/i) ? 'architecture' : 'insert_drive_file'}
-                                    </span>
-                                    <div className="flex-1 min-w-0">
-                                      <p className="font-semibold text-[12px] truncate leading-tight">
-                                        {msg.fileName || 'Tệp đính kèm'}
-                                      </p>
-                                      <span className={`text-[10px] ${isMe ? 'text-blue-200' : 'text-slate-400'}`}>Nhấn để tải về / xem</span>
-                                    </div>
-                                    <span className="material-symbols-outlined text-[18px] opacity-75 shrink-0">download</span>
-                                  </a>
-                                )}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </React.Fragment>
-                    );
-                    })
-                  )}
-                </div>
-
-                <form onSubmit={handleSend} className="p-2 border-t border-slate-100 bg-white flex flex-col gap-1 shrink-0 relative">
-                  {sendError && (
-                    <div className="flex items-center justify-between gap-2 bg-rose-50 px-2.5 py-1.5 rounded-lg text-[11px] text-rose-700 border border-rose-200">
-                      <span className="truncate font-medium">{sendError}</span>
-                      <button type="button" onClick={() => setSendError(null)} className="text-rose-500 hover:text-rose-700 font-bold shrink-0">✕</button>
-                    </div>
-                  )}
-                  {selectedFile && (
-                    <div className="flex items-center justify-between bg-blue-50 px-2.5 py-1.5 rounded-lg text-[11px] text-blue-900 border border-blue-100">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="material-symbols-outlined text-[16px] text-blue-700 shrink-0">
-                          {selectedFile.type === 'image' ? 'image' : 'attach_file'}
-                        </span>
-                        <span className="truncate font-medium max-w-[220px]">{selectedFile.name}</span>
-                      </div>
-                      <button type="button" onClick={() => { if (selectedFile?.url) deleteStorageFiles([selectedFile.url]); setSelectedFile(null); }} className="text-red-500 hover:text-red-700 font-bold ml-2">✕</button>
-                    </div>
-                  )}
-
-                  {/* Attachment Choice Menu (Camera / Gallery / Files) */}
-                  {showAttachMenu && (
-                    <>
-                      <div className="fixed inset-0 z-40" onClick={() => setShowAttachMenu(false)} />
-                      <div className="absolute bottom-14 left-2 z-50 bg-white rounded-xl shadow-2xl border border-slate-200 p-2 flex flex-col gap-1 min-w-[180px] animate-in fade-in slide-in-from-bottom-2 duration-150">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setShowAttachMenu(false);
-                            cameraInputRef.current?.click();
-                          }}
-                          className="flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-lg transition-colors text-left"
-                        >
-                          <span className="material-symbols-outlined text-emerald-600 text-[20px]">photo_camera</span>
-                          <span>Chụp ảnh mới</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setShowAttachMenu(false);
-                            imageInputRef.current?.click();
-                          }}
-                          className="flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-lg transition-colors text-left"
-                        >
-                          <span className="material-symbols-outlined text-blue-600 text-[20px]">image</span>
-                          <span>Thư viện ảnh</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setShowAttachMenu(false);
-                            fileInputRef.current?.click();
-                          }}
-                          className="flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-lg transition-colors text-left"
-                        >
-                          <span className="material-symbols-outlined text-amber-500 text-[20px]">folder_open</span>
-                          <span>Tệp tài liệu</span>
-                        </button>
-                      </div>
-                    </>
-                  )}
-
-                  {/* Mention (@tag) Popup */}
-                  {mentionQuery !== null && (() => {
-                    const q = mentionQuery.toLowerCase();
-                    const candidates = engineers.filter(eng =>
-                      (eng.id !== currentUser?.id && eng.username !== currentUser?.username) &&
-                      (eng.name?.toLowerCase().includes(q) || eng.username?.toLowerCase().includes(q))
-                    ).slice(0, 8);
-                    if (candidates.length === 0) return null;
-                    return (
-                      <div className="absolute bottom-full left-2 right-2 mb-1 z-50 bg-white rounded-lg shadow-xl border border-slate-200 max-h-48 overflow-y-auto py-1">
-                        {candidates.map(eng => (
-                          <button
-                            key={eng.id}
-                            type="button"
-                            onClick={() => {
-                              setInputText(prev => prev.replace(/(?:^|\s)@([^\s@]*)$/, (match, _p1) => {
-                                const leadingSpace = match.startsWith(' ') ? ' ' : '';
-                                return `${leadingSpace}@${eng.name} `;
-                              }));
-                              setMentionedUsers(prev => prev.some(u => u.id === eng.id) ? prev : [...prev, { id: eng.id, username: eng.username, name: eng.name }]);
-                              setMentionQuery(null);
-                            }}
-                            className="w-full px-3 py-1.5 text-left text-xs hover:bg-blue-50 flex items-center gap-2 cursor-pointer"
-                          >
-                            <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-800 font-bold flex items-center justify-center text-[10px] shrink-0">
-                              {(eng.name || '?').charAt(0).toUpperCase()}
-                            </span>
-                            <span className="font-semibold text-slate-800 truncate">{eng.name}</span>
-                            {eng.position && <span className="text-[10px] text-slate-400 truncate ml-auto">{eng.position}</span>}
-                          </button>
-                        ))}
-                      </div>
-                    );
-                  })()}
-
-                  <div className="flex items-center gap-1.5">
-                    {/* Native Inputs */}
-                    <input type="file" ref={cameraInputRef} onChange={handleFileUpload} className="hidden" accept="image/*" capture="environment" />
-                    <input type="file" ref={imageInputRef} onChange={handleFileUpload} className="hidden" accept="image/*" />
-                    <input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" accept="*/*" />
-
-                    <button
-                      type="button"
-                      onClick={() => setShowAttachMenu(!showAttachMenu)}
-                      disabled={isUploading}
-                      className={`p-1.5 rounded transition-colors ${showAttachMenu ? 'text-blue-900 bg-blue-100' : 'text-slate-400 hover:text-blue-900 hover:bg-slate-100'}`}
-                      title="Đính kèm ảnh / máy ảnh / tài liệu"
-                    >
-                      <span className="material-symbols-outlined text-[20px]">attach_file</span>
-                    </button>
-                    <input
-                      type="text"
-                      value={inputText}
-                      onChange={e => {
-                        const val = e.target.value;
-                        setInputText(val);
-                        const m = val.match(/(?:^|\s)@([^\s@]*)$/);
-                        setMentionQuery(m ? m[1] : null);
-                      }}
-                      onPaste={handlePaste}
-                      placeholder="Nhập tin nhắn..."
-                      className="flex-1 px-3 py-1.5 text-[13px] bg-slate-100 border border-slate-200 rounded focus:bg-white focus:border-blue-900 outline-none transition-all"
-                    />
-                    <button
-                      type="submit"
-                      disabled={!inputText.trim() && !selectedFile}
-                      className="px-2.5 py-1.5 bg-blue-900 text-white rounded hover:bg-blue-800 disabled:opacity-40 transition-colors shrink-0 flex items-center justify-center"
-                    >
-                      <span className="material-symbols-outlined text-[18px]">send</span>
-                    </button>
-                  </div>
-                </form>
+                {renderMessageList(mobileContainerRef, false)}
+                {renderMessageComposer(true)}
               </>
             ) : (
               <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-slate-400 text-[13px]">
@@ -1000,100 +1026,8 @@ export const ChatWidget: React.FC = () => {
 
             <div className="flex-1 flex overflow-hidden">
               {/* Contact sidebar */}
-              <div className="w-[250px] border-r border-slate-100 bg-slate-50 flex flex-col overflow-y-auto shrink-0 custom-scrollbar">
-                {/* NHÓM DỰ ÁN */}
-                <button
-                  type="button"
-                  onClick={() => setIsProjectsCollapsed(!isProjectsCollapsed)}
-                  className="w-full px-2.5 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-700 bg-slate-100 border-b border-slate-200 flex items-center justify-between hover:bg-slate-200/80 transition-colors cursor-pointer select-none sticky top-0 z-10"
-                >
-                  <span className="flex items-center gap-1">
-                    <span>Nhóm Dự Án</span>
-                    <span className="text-[9px] text-slate-500 font-normal">({assignedProjects.length})</span>
-                  </span>
-                  <div className="flex items-center gap-1">
-                    {isProjectsCollapsed && projectsUnreadCount > 0 && (
-                      <span className="px-1.5 py-0.2 rounded-full bg-red-500 text-white text-[9px] font-bold leading-none">
-                        {projectsUnreadCount > 9 ? '9+' : projectsUnreadCount}
-                      </span>
-                    )}
-                    <span className={`material-symbols-outlined text-blue-900 text-[16px] transition-transform duration-200 ${isProjectsCollapsed ? '-rotate-90' : 'rotate-0'}`}>
-                      expand_more
-                    </span>
-                  </div>
-                </button>
-
-                {!isProjectsCollapsed && assignedProjects.map(p => {
-                  const isSelected = selectedTarget?.type === 'project' && selectedTarget.id === p.code;
-                  const unread = getUnreadForTarget('project', p.code);
-                  const displayName = p.name || p.code;
-                  return (
-                    <button
-                      key={p.id}
-                      onClick={(e) => handleSelectTarget({ type: 'project', id: p.code, name: p.name }, e)}
-                      className={`w-full text-left px-2.5 py-2 text-[12px] font-medium transition-colors flex items-start gap-1.5 ${isSelected ? 'bg-blue-100 text-blue-900 font-bold border-r-2 border-blue-900' : 'text-slate-700 hover:bg-slate-100'}`}
-                      title={displayName}
-                    >
-                      <span className="shrink-0 mt-0.5">🏢</span>
-                      <span className="flex-1 leading-snug break-words">{displayName}</span>
-                      {unread > 0 && (
-                        <span className="w-4 h-4 rounded-full bg-red-500 text-white text-[9px] font-bold flex items-center justify-center shrink-0 mt-0.5">{unread}</span>
-                      )}
-                    </button>
-                  );
-                })}
-
-                {/* ĐỒNG NGHIỆP */}
-                <button
-                  type="button"
-                  onClick={() => setIsColleaguesCollapsed(!isColleaguesCollapsed)}
-                  className="w-full px-2.5 py-2 mt-1 text-[10px] font-bold uppercase tracking-wider text-slate-700 bg-slate-100 border-b border-slate-200 border-t border-t-slate-200 flex items-center justify-between hover:bg-slate-200/80 transition-colors cursor-pointer select-none sticky top-0 z-10"
-                >
-                  <span className="flex items-center gap-1">
-                    <span>Đồng Nghiệp</span>
-                    <span className="text-[9px] text-slate-500 font-normal">({otherUsers.length})</span>
-                  </span>
-                  <div className="flex items-center gap-1">
-                    {isColleaguesCollapsed && colleaguesUnreadCount > 0 && (
-                      <span className="px-1.5 py-0.2 rounded-full bg-red-500 text-white text-[9px] font-bold leading-none">
-                        {colleaguesUnreadCount > 9 ? '9+' : colleaguesUnreadCount}
-                      </span>
-                    )}
-                    <span className={`material-symbols-outlined text-blue-900 text-[16px] transition-transform duration-200 ${isColleaguesCollapsed ? '-rotate-90' : 'rotate-0'}`}>
-                      expand_more
-                    </span>
-                  </div>
-                </button>
-
-                {!isColleaguesCollapsed && (
-                  <>
-                    {otherUsers.length === 0 && (
-                      <div className="px-3 py-3 text-[11px] text-slate-400 text-center">Chưa có đồng nghiệp.</div>
-                    )}
-                    {otherUsers.map(u => {
-                      const isSelected = selectedTarget?.type === 'user' && (selectedTarget.id === u.id || (selectedTarget as any).username === u.username);
-                      const unread = getUnreadForTarget('user', u.id, u.username, u.name);
-                      const isOnline = Boolean(
-                        (u.id && onlineUserIds.includes(u.id)) ||
-                        (u.username && onlineUserIds.includes(u.username)) ||
-                        (u.name && onlineUserIds.includes(u.name))
-                      );
-                      return (
-                        <button
-                          key={u.id}
-                          onClick={(e) => handleSelectTarget({ type: 'user', id: u.id, username: u.username, name: u.name, avatar: u.avatar }, e)}
-                          className={`w-full text-left px-3 py-2.5 text-[13px] truncate font-medium flex items-center gap-2 transition-colors ${isSelected ? 'bg-blue-100 text-blue-900 font-bold border-r-2 border-blue-900' : 'text-slate-700 hover:bg-slate-100'}`}
-                        >
-                          <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${isOnline ? 'bg-emerald-500' : 'bg-slate-300'}`} />
-                          <span className="flex-1 truncate">{u.name}</span>
-                          {unread > 0 && (
-                            <span className="w-4 h-4 rounded-full bg-red-500 text-white text-[9px] font-bold flex items-center justify-center shrink-0">{unread}</span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </>
-                )}
+              <div className="w-[250px] border-r border-slate-100 bg-slate-50 flex flex-col overflow-hidden shrink-0">
+                {renderContactList()}
               </div>
 
               {/* Message panel */}
@@ -1106,216 +1040,8 @@ export const ChatWidget: React.FC = () => {
                       </span>
                     </div>
 
-                    <div ref={desktopContainerRef} onScroll={handleMessagesScroll} className="flex-1 p-3 overflow-y-auto space-y-3 bg-slate-50/50 custom-scrollbar">
-                      {currentMessages.length === 0 ? (
-                        <div className="h-full flex flex-col items-center justify-center text-slate-400 text-[12px]">
-                          <span className="material-symbols-outlined text-[32px] mb-1">chat_bubble_outline</span>
-                          <span>Chưa có tin nhắn nào.</span>
-                        </div>
-                      ) : (
-                        currentMessages.map((msg, idx) => {
-                          const isMe = msg.senderId === currentUser.id || msg.senderId === currentUser.username;
-                          const prevMsg = idx > 0 ? currentMessages[idx - 1] : null;
-                          const showDateDivider = !prevMsg || !isSameDay(prevMsg.createdAt, msg.createdAt);
-                          return (
-                            <React.Fragment key={msg.id}>
-                              {showDateDivider && (
-                                <div className="flex justify-center my-2">
-                                  <span className="px-2.5 py-0.5 text-[10px] font-bold text-slate-500 bg-slate-200/80 rounded-full shadow-2xs">
-                                    {getMessageDateLabel(msg.createdAt)}
-                                  </span>
-                                </div>
-                              )}
-                              <div className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
-                                <div className="flex items-center gap-1.5 text-[10px] text-slate-400 mb-0.5">
-                                  {!isMe && <span className="font-semibold text-slate-600">{msg.senderName}</span>}
-                                  <span>{formatMessageTime(msg.createdAt)}</span>
-                                </div>
-                                <div className={`max-w-[85%] rounded-xl text-[13px] leading-relaxed shadow-xs transition-all ${
-                                  msg.fileUrl && msg.fileType === 'image' && !msg.content
-                                    ? 'p-1 bg-transparent border-0'
-                                    : isMe
-                                      ? 'px-3 py-2 bg-blue-900 text-white'
-                                      : 'px-3 py-2 bg-white text-slate-800 border border-slate-200'
-                                }`}>
-                                  {msg.content && <p>{msg.content}</p>}
-                                  {msg.fileUrl && (
-                                    <div className={msg.content ? "mt-1.5" : ""}>
-                                      {msg.fileType === 'image' ? (
-                                        <img
-                                          src={msg.fileUrl}
-                                          alt={msg.fileName || 'Ảnh đính kèm'}
-                                          onClick={() => setPreviewImage(msg.fileUrl || null)}
-                                          className="max-w-full max-h-[220px] rounded-lg object-contain border border-slate-200/80 bg-slate-50 cursor-pointer hover:opacity-95 transition-opacity shadow-xs"
-                                        />
-                                      ) : (
-                                        <a
-                                          href={msg.fileUrl}
-                                          download={msg.fileName || 'file_dinh_kem'}
-                                          target="_blank"
-                                          rel="noreferrer"
-                                          onClick={openLinkNativeAware}
-                                          className={`flex items-center gap-2 p-2 rounded-lg border transition-all ${isMe ? 'bg-blue-800/80 hover:bg-blue-800 border-blue-700 text-white' : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-800'}`}
-                                        >
-                                          <span className="material-symbols-outlined text-[24px] text-amber-400 shrink-0">
-                                            {msg.fileName?.endsWith('.pdf') ? 'picture_as_pdf' :
-                                             msg.fileName?.match(/\.(xlsx|xls|csv)$/i) ? 'table_view' :
-                                             msg.fileName?.match(/\.(docx|doc)$/i) ? 'description' :
-                                             msg.fileName?.match(/\.(zip|rar|7z)$/i) ? 'folder_zip' :
-                                             msg.fileName?.match(/\.(dwg|dxf)$/i) ? 'architecture' : 'insert_drive_file'}
-                                          </span>
-                                          <div className="flex-1 min-w-0">
-                                            <p className="font-semibold text-[12px] truncate leading-tight">
-                                              {msg.fileName || 'Tệp đính kèm'}
-                                            </p>
-                                            <span className={`text-[10px] ${isMe ? 'text-blue-200' : 'text-slate-400'}`}>Nhấn để tải về / xem</span>
-                                          </div>
-                                          <span className="material-symbols-outlined text-[18px] opacity-75 shrink-0">download</span>
-                                        </a>
-                                      )}
-                                    </div>
-                                  )}
-                                </div>
-                              </div>
-                            </React.Fragment>
-                          );
-                        })
-                      )}
-                    </div>
-
-                    <form onSubmit={handleSend} className="p-2 border-t border-slate-100 bg-white flex flex-col gap-1 shrink-0 relative">
-                      {sendError && (
-                        <div className="flex items-center justify-between gap-2 bg-rose-50 px-2.5 py-1.5 rounded-lg text-[11px] text-rose-700 border border-rose-200">
-                          <span className="truncate font-medium">{sendError}</span>
-                          <button type="button" onClick={() => setSendError(null)} className="text-rose-500 hover:text-rose-700 font-bold shrink-0">✕</button>
-                        </div>
-                      )}
-                      {selectedFile && (
-                        <div className="flex items-center justify-between bg-blue-50 px-2.5 py-1.5 rounded-lg text-[11px] text-blue-900 border border-blue-100">
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <span className="material-symbols-outlined text-[16px] text-blue-700 shrink-0">
-                              {selectedFile.type === 'image' ? 'image' : 'attach_file'}
-                            </span>
-                            <span className="truncate font-medium max-w-[220px]">{selectedFile.name}</span>
-                          </div>
-                          <button type="button" onClick={() => { if (selectedFile?.url) deleteStorageFiles([selectedFile.url]); setSelectedFile(null); }} className="text-red-500 hover:text-red-700 font-bold ml-2">✕</button>
-                        </div>
-                      )}
-
-                      {/* Attachment Choice Menu (Camera / Gallery / Files) */}
-                      {showAttachMenu && (
-                        <>
-                          <div className="fixed inset-0 z-40" onClick={() => setShowAttachMenu(false)} />
-                          <div className="absolute bottom-14 left-2 z-50 bg-white rounded-xl shadow-2xl border border-slate-200 p-2 flex flex-col gap-1 min-w-[180px] animate-in fade-in slide-in-from-bottom-2 duration-150">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setShowAttachMenu(false);
-                                cameraInputRef.current?.click();
-                              }}
-                              className="flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-lg transition-colors text-left"
-                            >
-                              <span className="material-symbols-outlined text-emerald-600 text-[20px]">photo_camera</span>
-                              <span>Chụp ảnh mới</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setShowAttachMenu(false);
-                                imageInputRef.current?.click();
-                              }}
-                              className="flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-lg transition-colors text-left"
-                            >
-                              <span className="material-symbols-outlined text-blue-600 text-[20px]">image</span>
-                              <span>Thư viện ảnh</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setShowAttachMenu(false);
-                                fileInputRef.current?.click();
-                              }}
-                              className="flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-lg transition-colors text-left"
-                            >
-                              <span className="material-symbols-outlined text-amber-500 text-[20px]">folder_open</span>
-                              <span>Tệp tài liệu</span>
-                            </button>
-                          </div>
-                        </>
-                      )}
-
-                      {/* Mention (@tag) Popup */}
-                  {mentionQuery !== null && (() => {
-                    const q = mentionQuery.toLowerCase();
-                    const candidates = engineers.filter(eng =>
-                      (eng.id !== currentUser?.id && eng.username !== currentUser?.username) &&
-                      (eng.name?.toLowerCase().includes(q) || eng.username?.toLowerCase().includes(q))
-                    ).slice(0, 8);
-                    if (candidates.length === 0) return null;
-                    return (
-                      <div className="absolute bottom-full left-2 right-2 mb-1 z-50 bg-white rounded-lg shadow-xl border border-slate-200 max-h-48 overflow-y-auto py-1">
-                        {candidates.map(eng => (
-                          <button
-                            key={eng.id}
-                            type="button"
-                            onClick={() => {
-                              setInputText(prev => prev.replace(/(?:^|\s)@([^\s@]*)$/, (match, _p1) => {
-                                const leadingSpace = match.startsWith(' ') ? ' ' : '';
-                                return `${leadingSpace}@${eng.name} `;
-                              }));
-                              setMentionedUsers(prev => prev.some(u => u.id === eng.id) ? prev : [...prev, { id: eng.id, username: eng.username, name: eng.name }]);
-                              setMentionQuery(null);
-                            }}
-                            className="w-full px-3 py-1.5 text-left text-xs hover:bg-blue-50 flex items-center gap-2 cursor-pointer"
-                          >
-                            <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-800 font-bold flex items-center justify-center text-[10px] shrink-0">
-                              {(eng.name || '?').charAt(0).toUpperCase()}
-                            </span>
-                            <span className="font-semibold text-slate-800 truncate">{eng.name}</span>
-                            {eng.position && <span className="text-[10px] text-slate-400 truncate ml-auto">{eng.position}</span>}
-                          </button>
-                        ))}
-                      </div>
-                    );
-                  })()}
-
-                  <div className="flex items-center gap-1.5">
-                        {/* Native Inputs */}
-                        <input type="file" ref={cameraInputRef} onChange={handleFileUpload} className="hidden" accept="image/*" capture="environment" />
-                        <input type="file" ref={imageInputRef} onChange={handleFileUpload} className="hidden" accept="image/*" />
-                        <input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" accept="*/*" />
-
-                        <button
-                          type="button"
-                          onClick={() => setShowAttachMenu(!showAttachMenu)}
-                          disabled={isUploading}
-                          className={`p-1.5 rounded transition-colors ${showAttachMenu ? 'text-blue-900 bg-blue-100' : 'text-slate-400 hover:text-blue-900 hover:bg-slate-100'}`}
-                          title="Đính kèm ảnh / máy ảnh / tài liệu"
-                        >
-                          <span className="material-symbols-outlined text-[20px]">attach_file</span>
-                        </button>
-                        <input
-                          type="text"
-                          value={inputText}
-                          onChange={e => {
-                            const val = e.target.value;
-                            setInputText(val);
-                            const m = val.match(/(?:^|\s)@([^\s@]*)$/);
-                            setMentionQuery(m ? m[1] : null);
-                          }}
-                          onPaste={handlePaste}
-                          placeholder="Nhập tin nhắn..."
-                          className="flex-1 px-3 py-1.5 text-[13px] bg-slate-100 border border-slate-200 rounded focus:bg-white focus:border-blue-900 outline-none transition-all"
-                        />
-                        <button
-                          type="submit"
-                          disabled={!inputText.trim() && !selectedFile}
-                          className="px-2.5 py-1.5 bg-blue-900 text-white rounded hover:bg-blue-800 disabled:opacity-40 transition-colors shrink-0 flex items-center justify-center"
-                        >
-                          <span className="material-symbols-outlined text-[18px]">send</span>
-                        </button>
-                      </div>
-                    </form>
+                    {renderMessageList(desktopContainerRef, true)}
+                    {renderMessageComposer(false)}
                   </>
                 ) : (
                   <div className="h-full flex flex-col items-center justify-center p-4 text-center text-slate-400 text-[12px]">
@@ -1329,6 +1055,11 @@ export const ChatWidget: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* Shared hidden file inputs (single set of refs for both Mobile & Desktop) */}
+      <input type="file" ref={cameraInputRef} onChange={handleFileUpload} className="hidden" accept="image/*" capture="environment" />
+      <input type="file" ref={imageInputRef} onChange={handleFileUpload} className="hidden" accept="image/*" />
+      <input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" accept="*/*" />
 
       {/* Image Lightbox Modal */}
       {previewImage && (
