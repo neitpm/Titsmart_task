@@ -429,11 +429,26 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
 
       {/* 2. Bảng dữ liệu có thanh cuộn ngang có tay kéo và kéo giãn độ rộng cột */}
       <div className="bg-white flex-1 overflow-hidden flex flex-col">
+        {/* MOBILE FINANCIAL SUMMARY STRIP */}
+        <div className="md:hidden grid grid-cols-3 w-full bg-slate-50 border-b border-slate-200 divide-x divide-slate-200 text-xs py-2 px-3 shrink-0 select-none">
+          <div className="text-center">
+            <div className="text-[10px] font-semibold text-slate-500">Tổng Sau VAT</div>
+            <div className="text-xs font-extrabold tabular-nums text-slate-900 mt-0.5">{formatCurrency(stats.totalValue)}</div>
+          </div>
+          <div className="text-center">
+            <div className="text-[10px] font-semibold text-slate-500">{flow === 'input' ? 'Đã thanh toán' : (flow === 'output' ? 'Đã thu' : 'Đã TT')}</div>
+            <div className="text-xs font-extrabold tabular-nums text-emerald-700 mt-0.5">{formatCurrency(stats.totalPaid)}</div>
+          </div>
+          <div className="text-center">
+            <div className="text-[10px] font-semibold text-slate-500">{flow === 'input' ? 'Còn phải trả' : (flow === 'output' ? 'Còn phải thu' : 'Còn lại')}</div>
+            <div className="text-xs font-extrabold tabular-nums text-[#002060] mt-0.5">{formatCurrency(stats.totalRemain)}</div>
+          </div>
+        </div>
 
-        {/* MOBILE DOCUMENT ROW CARDS (Master Spec Redesign) */}
-        <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-2 space-y-2.5 pb-[calc(15rem+env(safe-area-inset-bottom,0px))] custom-scrollbar">
+        {/* MOBILE DOCUMENT ROW CARDS (Flush Zero-Margin Redesign with Full Actions) */}
+        <div className="md:hidden w-full bg-white divide-y divide-slate-200 pb-[calc(80px+env(safe-area-inset-bottom,0px))] custom-scrollbar">
           {filteredDocs.length === 0 ? (
-            <div className="py-12 text-center text-slate-400 bg-white rounded-xl border border-slate-200 shadow-2xs">
+            <div className="py-12 px-4 text-center text-slate-400 bg-white">
               <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
                 folder_open
               </span>
@@ -441,102 +456,125 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
             </div>
           ) : (
             filteredDocs.map((doc) => {
-              const val = doc.totalAmount ?? doc.contractValue ?? 0;
+              const val = doc.approvedAmount ?? doc.totalAmount ?? doc.contractValue ?? 0;
+              const paid = doc.paidAmount ?? doc.prepayAmount ?? 0;
+              const remain = Math.max(0, val - paid);
               const dueInfo = calculateDocumentDueInfo(doc);
 
               return (
                 <div
                   key={doc.id}
                   onClick={() => onViewDetail ? onViewDetail(doc) : onEdit(doc)}
-                  className={`rounded-xl p-3.5 shadow-2xs space-y-2 active:scale-98 transition-all cursor-pointer relative ${
-                    isDocHighlighted(doc)
-                      ? 'bg-amber-50/70 border border-amber-400 ring-1 ring-amber-200'
-                      : 'bg-white border border-slate-200'
+                  className={`w-full px-3 py-3 active:bg-slate-50 transition-colors cursor-pointer relative ${
+                    isDocHighlighted(doc) ? 'bg-amber-50/70 border-l-4 border-l-amber-500' : ''
                   }`}
                 >
-                  {/* Row 1: Tên hợp đồng & Mã số */}
+                  {/* Row 1: Name + Status Badge */}
                   <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-start gap-2 min-w-0 flex-1">
-                      <span className="material-symbols-outlined text-lg text-primary shrink-0">description</span>
-                      <h4 className="text-xs font-bold text-slate-900 leading-snug line-clamp-2">
+                    <div className="flex items-start gap-1.5 min-w-0 flex-1">
+                      <span className="material-symbols-outlined text-base text-[#002060] shrink-0 mt-0.5">description</span>
+                      <h4 className="text-[13.5px] font-bold text-slate-900 leading-snug line-clamp-2">
                         {doc.contractName || doc.title || 'Hồ sơ chứng từ'}
                       </h4>
                     </div>
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold border shrink-0 ${
+                    <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${
                       dueInfo.status === 'completed'
                         ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                         : dueInfo.status === 'overdue'
                           ? 'bg-rose-50 text-rose-700 border-rose-200'
                           : 'bg-amber-50 text-amber-700 border-amber-200'
                     }`}>
-                      {doc.status || dueInfo.text || 'Đang xử lý'}
+                      {doc.docStatus || dueInfo.text || 'Đang xử lý'}
                     </span>
                   </div>
 
-                  {/* Row 2: Số HĐ & Phân loại */}
-                  <div className="flex items-center justify-between text-[11px] text-slate-600 bg-slate-50 p-1.5 rounded-lg border border-slate-100 font-sans tabular-nums">
-                    <span>Số HĐ: <b>{doc.contractNo || doc.code || '—'}</b></span>
-                    <span className="text-slate-400">|</span>
-                    <span className="truncate max-w-[120px]"><b>{String(doc.subType || doc.company || 'Dự án').replace(/^\|+\s*/, '').trim() || 'Dự án'}</b></span>
+                  {/* Row 2: Metadata (Code, Partner, Project) */}
+                  <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-1.5 text-[11px] text-slate-600">
+                    <span className="inline-flex items-center gap-1 shrink-0">
+                      <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">tag</span>
+                      <span>Mã: <b className="text-[#002060] font-mono font-bold">{doc.contractNo || doc.code || '—'}</b></span>
+                    </span>
+
+                    {doc.company && (
+                      <span className="inline-flex items-center gap-1 shrink-0">
+                        <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">business</span>
+                        <span className="truncate max-w-[150px]">{doc.company}</span>
+                      </span>
+                    )}
+
+                    <span className="inline-flex items-center gap-1 min-w-0">
+                      <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">folder</span>
+                      <span className="truncate">{String(doc.subType || doc.projectCode || 'Dự án').replace(/^\|+\s*/, '').trim() || 'Dự án'}</span>
+                    </span>
                   </div>
 
-                  {/* Row 3: Giá trị HĐ & Hạn nhận/ký */}
-                  <div className="flex items-center justify-between text-xs pt-0.5">
-                    <div className="font-sans tabular-nums font-black text-slate-900">
-                      💰 {formatCurrency(val)}
-                    </div>
-                    <div className="text-[10.5px] text-slate-500 font-sans tabular-nums">
-                      📅 {formatDateDisplay(doc.expectedDate || doc.dueDate || doc.sendDate)}
-                    </div>
+                  {/* Row 3: Amount & Due Date */}
+                  <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-2 pt-1.5 border-t border-slate-100 text-xs font-medium tabular-nums">
+                    <span>Tổng: <b className="text-slate-900 font-bold">{formatCurrency(val)}</b></span>
+                    <span>•</span>
+                    <span>Đã TT: <b className="text-emerald-700 font-bold">{formatCurrency(paid)}</b></span>
+                    <span>•</span>
+                    <span>Còn lại: <b className="text-[#002060] font-extrabold">{formatCurrency(remain)}</b></span>
+                    <span className="inline-flex items-center gap-1 shrink-0 ml-auto text-[10.5px] text-slate-500">
+                      <span className="material-symbols-outlined text-[13px] text-slate-400">calendar_today</span>
+                      <span>{formatDateDisplay(doc.dueDate || doc.expectedDate || doc.sendDate)}</span>
+                    </span>
                   </div>
 
-                  {/* Unclassified Quick Action Buttons */}
-                  {isUnclassified && onClassify && (
-                    <div className="flex items-center gap-2 pt-1 border-t border-slate-100" onClick={(e) => e.stopPropagation()}>
-                      <button
-                        type="button"
-                        onClick={() => onClassify(doc, 'input')}
-                        className="flex-1 py-1.5 rounded-lg bg-teal-50 border border-teal-200 text-teal-800 font-bold text-[11px] hover:bg-teal-100 transition-colors flex items-center justify-center gap-1 cursor-pointer"
-                      >
-                        <span className="material-symbols-outlined text-sm">login</span>
-                        <span>📥 Phân vào Đầu vào</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onClassify(doc, 'output')}
-                        className="flex-1 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-primary font-bold text-[11px] hover:bg-blue-100 transition-colors flex items-center justify-center gap-1 cursor-pointer"
-                      >
-                        <span className="material-symbols-outlined text-sm">logout</span>
-                        <span>📤 Phân vào Đầu ra</span>
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Standard Action Buttons */}
-                  {!isUnclassified && (
-                    <div className="flex items-center gap-2 pt-1 border-t border-slate-100" onClick={(e) => e.stopPropagation()}>
-                      {onViewDetail && (
+                  {/* Row 4: Full Action Buttons (Phân loại, Chi tiết, Sửa, Xóa) */}
+                  <div className="flex items-center flex-wrap gap-2 mt-2.5" onClick={(e) => e.stopPropagation()}>
+                    {isUnclassified && onClassify && (
+                      <>
                         <button
                           type="button"
-                          onClick={() => onViewDetail(doc)}
-                          className="flex-1 py-1 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 font-bold text-[11px] hover:bg-slate-200 transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                          onClick={() => onClassify(doc, 'input')}
+                          className="h-8 px-2.5 rounded-md bg-teal-50 border border-teal-200 text-teal-800 font-bold text-xs inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
                         >
-                          <span className="material-symbols-outlined text-sm">visibility</span>
-                          <span>Xem chi tiết</span>
+                          <span className="material-symbols-outlined text-sm">login</span>
+                          <span>Đầu vào</span>
                         </button>
-                      )}
-                      {isAllowedToManage && (
+                        <button
+                          type="button"
+                          onClick={() => onClassify(doc, 'output')}
+                          className="h-8 px-2.5 rounded-md bg-blue-50 border border-blue-200 text-[#002060] font-bold text-xs inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
+                        >
+                          <span className="material-symbols-outlined text-sm">logout</span>
+                          <span>Đầu ra</span>
+                        </button>
+                      </>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => onViewDetail ? onViewDetail(doc) : onEdit(doc)}
+                      className="h-8 px-2.5 rounded-md border border-slate-200 bg-white text-slate-700 text-xs font-semibold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
+                    >
+                      <span className="material-symbols-outlined text-sm">visibility</span>
+                      <span>Chi tiết</span>
+                    </button>
+
+                    {isAllowedToManage && (
+                      <>
                         <button
                           type="button"
                           onClick={() => onEdit(doc)}
-                          className="flex-1 py-1 rounded-lg bg-blue-50 border border-blue-200 text-primary font-bold text-[11px] hover:bg-blue-100 transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                          className="h-8 px-2.5 rounded-md border border-slate-200 bg-white text-slate-700 text-xs font-semibold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
                         >
                           <span className="material-symbols-outlined text-sm">edit</span>
-                          <span>Chỉnh sửa</span>
+                          <span>Sửa</span>
                         </button>
-                      )}
-                    </div>
-                  )}
+
+                        <button
+                          type="button"
+                          onClick={() => onDelete(doc)}
+                          className="h-8 px-2.5 rounded-md border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
+                        >
+                          <span className="material-symbols-outlined text-sm">delete</span>
+                          <span>Xóa</span>
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
               );
             })
@@ -860,34 +898,33 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                                 <span className="material-symbols-outlined text-[15px] text-blue-600">visibility</span>
                                 <span>Xem chi tiết</span>
                               </button>
-                              {isUnclassified ? (
-                                isAllowedToManage && onClassify && (
-                                  <>
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setOpenActionMenuDocId(null);
-                                        onClassify(doc, 'input');
-                                      }}
-                                      className="w-full px-3 py-1.5 text-xs text-rose-700 hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
-                                    >
-                                      <span className="material-symbols-outlined text-[15px]">south_west</span>
-                                      <span>Chuyển sang Đầu vào</span>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setOpenActionMenuDocId(null);
-                                        onClassify(doc, 'output');
-                                      }}
-                                      className="w-full px-3 py-1.5 text-xs text-emerald-700 hover:bg-emerald-50 flex items-center gap-2 cursor-pointer"
-                                    >
-                                      <span className="material-symbols-outlined text-[15px]">north_east</span>
-                                      <span>Chuyển sang Đầu ra</span>
-                                    </button>
-                                  </>
-                                )
-                              ) : (
+                              {isUnclassified && isAllowedToManage && onClassify && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setOpenActionMenuDocId(null);
+                                      onClassify(doc, 'input');
+                                    }}
+                                    className="w-full px-3 py-1.5 text-xs text-rose-700 hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
+                                  >
+                                    <span className="material-symbols-outlined text-[15px]">south_west</span>
+                                    <span>Chuyển sang Đầu vào</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setOpenActionMenuDocId(null);
+                                      onClassify(doc, 'output');
+                                    }}
+                                    className="w-full px-3 py-1.5 text-xs text-emerald-700 hover:bg-emerald-50 flex items-center gap-2 cursor-pointer"
+                                  >
+                                    <span className="material-symbols-outlined text-[15px]">north_east</span>
+                                    <span>Chuyển sang Đầu ra</span>
+                                  </button>
+                                </>
+                              )}
+                              {isAllowedToManage && (
                                 <button
                                   type="button"
                                   onClick={() => {
