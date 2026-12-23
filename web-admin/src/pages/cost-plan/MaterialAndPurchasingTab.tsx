@@ -1268,6 +1268,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
           : it
       );
       const updated = await api.purchaseRequests.update(req.id, {
+        version: req.version,
         status: 'CHECKED_WAITING_APPROVAL',
         items: nextItems,
       }, {
@@ -1299,6 +1300,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       showToast(`Đã xác nhận kiểm tra đơn ${req.code} thành công! Đã chuyển tiếp Lãnh đạo phê duyệt.`, 'success');
     } catch (err: any) {
       showToast('Lỗi khi duyệt kiểm tra: ' + err.message, 'error');
+      throw err;
     }
   };
 
@@ -1312,6 +1314,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
           : it
       );
       const updated = await api.purchaseRequests.update(req.id, {
+        version: req.version,
         status: 'APPROVED',
         items: nextItems,
       }, {
@@ -1352,6 +1355,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       showToast(`Đã phê duyệt mua hàng đơn ${req.code}! Trạng thái vật tư đã chuyển sang "Đang đặt hàng".`, 'success');
     } catch (err: any) {
       showToast('Lỗi khi phê duyệt mua hàng: ' + err.message, 'error');
+      throw err;
     }
   };
 
@@ -1365,6 +1369,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
           : it
       );
       const updated = await api.purchaseRequests.update(req.id, {
+        version: req.version,
         status: 'REJECTED',
         items: nextItems,
       }, {
@@ -1568,6 +1573,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       });
 
       const updated = await api.purchaseRequests.update(req.id, {
+        version: req.version,
         status: 'ORDERED',
         items: updatedReqItems,
       }, {
@@ -1633,6 +1639,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       showToast(`Đã cập nhật đơn ${req.code} và đồng bộ khối lượng thực mua vào Tiến độ hàng hóa!`, 'success');
     } catch (err: any) {
       showToast('Lỗi khi cập nhật đặt hàng: ' + err.message, 'error');
+      throw err;
     }
   };
 

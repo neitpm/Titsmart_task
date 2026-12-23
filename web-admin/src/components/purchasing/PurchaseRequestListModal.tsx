@@ -81,6 +81,17 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
   }, [detailReq?.id]);
 
   React.useEffect(() => {
+    if (!detailReq?.id) return;
+    let cancelled = false;
+    api.purchaseRequests.getById(detailReq.id).then((fresh) => {
+      if (!cancelled && fresh) {
+        setDetailReq((prev) => (prev && prev.id === fresh.id && Number(fresh.version ?? 0) >= Number(prev.version ?? 0) ? fresh : prev));
+      }
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [detailReq?.id]);
+
+  React.useEffect(() => {
     if (!detailReq) return;
     const fresh = requests.find((r) => r.id === detailReq.id);
     if (fresh && Number(fresh.version ?? 0) >= Number(detailReq.version ?? 0)) {
@@ -299,7 +310,13 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
       setActionNote('');
       setSelectedReq(null);
     } catch (err: any) {
-      setActionError(err.message || 'Lỗi khi xử lý yêu cầu mua hàng!');
+      const msg = String(err?.message || 'Lỗi khi xử lý yêu cầu mua hàng!');
+      if (msg.includes('version') || msg.includes('làm mới') || msg.includes('tải lại')) {
+        const latest = await api.purchaseRequests.getById(req.id).catch(() => null);
+        if (latest && detailReq?.id === req.id) setDetailReq(latest);
+        await onRefresh?.();
+      }
+      setActionError(msg);
     } finally {
       setProcessingId(null);
     }
@@ -356,6 +373,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
           },
         });
         if (detailReq?.id === orderConfirmingReq.id) setDetailReq(updated);
+        setOrderConfirmingReq(updated);
         // Đồng bộ giá & VAT sang bảng project_purchasing nếu có liên kết
         try {
           const storeState = useRealtimeStore.getState();
@@ -563,7 +581,21 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
       }
       setOrderConfirmingReq(null);
     } catch (err: any) {
-      alert(err.message || 'Lỗi khi xác nhận đặt hàng!');
+      const msg = String(err?.message || 'Lỗi khi xác nhận đặt hàng!');
+      if (orderConfirmingReq) {
+        const latest = await api.purchaseRequests.getById(orderConfirmingReq.id).catch(() => null);
+        if (latest) {
+          if (detailReq?.id === latest.id) setDetailReq(latest);
+          await onRefresh?.();
+          if (!canOrderPurchase(latest, currentUser)) {
+            setOrderConfirmingReq(null);
+            setActionError('Phiếu đã được cập nhật trạng thái bởi người khác. Dữ liệu vừa được làm mới.');
+            return;
+          }
+          setOrderConfirmingReq(latest);
+        }
+      }
+      alert(msg);
     } finally {
       setProcessingId(null);
     }
@@ -1379,7 +1411,17 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                   <button
                     type="button"
                     disabled={isActionLoading}
-                    onClick={() => setOrderConfirmingReq(detailReq)}
+                    onClick={async () => {
+                      const latest = await api.purchaseRequests.getById(detailReq.id).catch(() => null);
+                      const target = latest || detailReq;
+                      if (latest) setDetailReq(latest);
+                      if (!canOrderPurchase(target, currentUser)) {
+                        setActionError('Phiếu đã được cập nhật trạng thái bởi người khác. Dữ liệu vừa được làm mới.');
+                        await onRefresh?.();
+                        return;
+                      }
+                      setOrderConfirmingReq(target);
+                    }}
                     className="px-3 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
                   >
                     Xác nhận đặt hàng
