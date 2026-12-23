@@ -2472,7 +2472,14 @@ const hasSyncedRef = useRef(false);
       }
     });
 
-    const fullTasks = [...missingParents, ...Array.from(neededSections.values()), ...displayTasks];
+    const fullTasks = [...missingParents, ...Array.from(neededSections.values()), ...displayTasks].sort((a, b) => {
+      const sttCmp = compareTaskStt(a.stt, b.stt);
+      if (sttCmp !== 0) return sttCmp;
+      const aIsSec = isTaskSectionHeader(a) ? 0 : 1;
+      const bIsSec = isTaskSectionHeader(b) ? 0 : 1;
+      if (aIsSec !== bIsSec) return aIsSec - bIsSec;
+      return 0;
+    });
 
     // Initialize map with all fullTasks
     fullTasks.forEach((t) => map.set(t.id, { ...t, children: [] }));

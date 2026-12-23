@@ -882,7 +882,7 @@ export const api = {
       // Whitelist — chỉ giữ lại các cột thực sự có trong DB (tránh 400 Bad Request khi insert)
       const TASK_DB_COLUMNS = new Set([
         'id','stt','code','name','project_code','project_name','volume','unit','progress','status',
-        'purchase_status','constr_status','tech_spec_status','issue','issue_status',
+        'purchase_status','constr_status','issue','issue_status',
         'is_done','parent_id','notes','assigner_id','assigned_engineer_id','assigned_engineer_name',
         'reviewer_id','due_date','priority','is_section_header','section_name',
         'created_at','updated_by','updated_at','company_id',
@@ -1152,7 +1152,7 @@ export const api = {
       // Whitelist — chỉ giữ lại các cột thực sự có trong DB (tránh 400 Bad Request)
       const TASK_DB_COLUMNS = new Set([
         'id','stt','code','name','project_code','project_name','volume','unit','progress','status',
-        'purchase_status','constr_status','tech_spec_status','issue','issue_status',
+        'purchase_status','constr_status','issue','issue_status',
         'is_done','parent_id','notes','assigner_id','assigned_engineer_id','assigned_engineer_name',
         'reviewer_id','due_date','priority','is_section_header','section_name',
         'created_at','updated_by','updated_at','company_id',
@@ -1248,7 +1248,7 @@ export const api = {
       try {
         let rawContent: any = knownNotes;
         if (!rawContent) {
-          const { data: tRow } = await supabase.from('tasks').select('notes, attachments').eq('id', id).maybeSingle();
+          const { data: tRow } = await supabase.from('tasks').select('notes').eq('id', id).maybeSingle();
           if (tRow) rawContent = tRow;
         }
         if (rawContent) {
@@ -2163,21 +2163,40 @@ export const api = {
     },
     createMaterialPlan: async (data: any) => {
       const payload = toSnakeCase(data);
-      if (!payload.company_id) {
-        payload.company_id = (window as any).__titsmart_current_user?.companyId || '00000000-0000-0000-0000-000000000001';
-      }
-      const { data: result, error } = await supabase.from('material_plans').insert(payload).select().single();
-      if (error) {
-        if (error.code === 'PGRST204' || String(error.code).includes('400') || String(error.message).includes('column') || String(error.message).includes('updated_at') || String(error.message).includes('updated_by')) {
-          delete payload.updated_at;
-          delete payload.updated_by;
-          const { data: retryResult, error: retryError } = await supabase.from('material_plans').insert(payload).select().single();
-          if (retryError) throw retryError;
-          return toCamelCase(retryResult);
+      delete payload.company_id;
+      const allowedKeys = ['id', 'parent_id', 'project_code', 'stt', 'job_content', 'unit', 'contract_volume', 'tech_spec_model', 'tech_spec_origin', 'tech_spec_status', 'progress_status', 'ordered_volume', 'ordered_status', 'expected_date', 'issue_content', 'issue_status', 'doc_co', 'doc_cq', 'doc_fire_inspection', 'dispatch_to_site', 'supply_scope', 'notes'];
+      for (const key of Object.keys(payload)) {
+        if (!allowedKeys.includes(key)) {
+          delete payload[key];
         }
-        throw error;
       }
-      return toCamelCase(result);
+      stripKnownMissingCols('material_plans', payload);
+
+      let lastError: any = null;
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const { data: result, error } = await supabase.from('material_plans').insert(payload).select().single();
+        if (!error && result) {
+          return toCamelCase(result);
+        }
+        lastError = error;
+        if (error) {
+          const missingCol = recordMissingCol('material_plans', error);
+          if (missingCol) {
+            delete payload[missingCol];
+            continue;
+          }
+          if (error.code === 'PGRST204' || String(error.code).includes('400') || String(error.message).includes('column')) {
+            delete payload.updated_at;
+            delete payload.updated_by;
+            delete payload.company_id;
+            delete payload.progress_status;
+            delete payload.dispatch_to_site;
+            continue;
+          }
+        }
+        break;
+      }
+      throw lastError;
     },
     createMaterialPlanBatch: async (dataArray: any[]) => {
       const payloads = dataArray.map(toSnakeCase);
@@ -2202,9 +2221,7 @@ export const api = {
     },
     updateMaterialPlan: async (id: string, data: any) => {
       const payload = toSnakeCase(data);
-      if (!payload.company_id) {
-        payload.company_id = (window as any).__titsmart_current_user?.companyId || '00000000-0000-0000-0000-000000000001';
-      }
+      delete payload.company_id;
       if (Object.keys(payload).length === 0) return { id, ...data };
 
       const allowedKeys = ['parent_id', 'project_code', 'stt', 'job_content', 'unit', 'contract_volume', 'tech_spec_model', 'tech_spec_origin', 'tech_spec_status', 'ordered_volume', 'ordered_status', 'expected_date', 'issue_content', 'issue_status', 'doc_co', 'doc_cq', 'doc_fire_inspection', 'dispatch_to_site', 'supply_scope', 'notes', 'updated_by', 'updated_at'];

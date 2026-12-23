@@ -221,7 +221,7 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
       isOpen={isOpen}
       onClose={onClose}
       title={`Xác nhận Đặt hàng & Khối lượng thực mua [${request.code}]`}
-      size="2xl"
+      size="full"
       icon="local_shipping"
       zIndexClass="z-[10040]"
     >
@@ -244,7 +244,7 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
           </div>
         </div>
 
-        {/* Bảng danh sách vật tư và xác nhận khối lượng */}
+        {/* Danh sách vật tư và xác nhận khối lượng (bố cục 2 tầng gọn, không cuộn ngang) */}
         <div>
           <div className="flex items-center justify-between mb-1.5">
             <label className="text-xs font-bold text-slate-700">
@@ -255,319 +255,368 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
             </span>
           </div>
 
-          <div className="border border-slate-200 rounded-lg overflow-x-auto max-h-60 custom-scrollbar">
-            <table className="w-full text-xs text-left">
-              <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
-                <tr>
-                  <th className="py-2 px-1.5 text-center w-8">Chọn</th>
-                  <th className="py-2 px-1.5 text-center w-9">STT</th>
-                  <th className="py-2 px-2 min-w-[130px]">Tên vật tư / Thiết bị</th>
-                  <th className="py-2 px-1.5 text-center w-11">ĐVT</th>
-                  <th className="py-2 px-1.5 text-right w-16">KL KH</th>
-                  <th className="py-2 px-1.5 text-right w-16">KL ĐX</th>
-                  <th className="py-2 px-1.5 text-right w-24">KL Mua *</th>
-                  <th className="py-2 px-1.5 text-center w-16">So ĐX</th>
-                  <th className="py-2 px-1.5 text-right w-28">Đơn giá (trước VAT)</th>
-                  <th className="py-2 px-1.5 text-center w-24">VAT (%)</th>
-                  <th className="py-2 px-1.5 text-right w-28">Tổng tiền (sau VAT)</th>
-                  <th className="py-2 px-1.5 text-right w-28">Đã thanh toán</th>
-                  <th className="py-2 px-1.5 w-32">Ngày có hàng</th>
-                  <th className="py-2 px-1.5 min-w-[135px]">NCC / Ghi chú</th>
-                  <th className="py-2 px-1.5 min-w-[185px]">Hồ sơ đính kèm</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {(request.items || []).map((item, idx) => {
-                  const reqQty = Number(item.quantity || 0);
-                  const planQty = Number(item.planQuantity || 0);
-                  const actualQty = volumes[item.id] !== undefined ? volumes[item.id] : reqQty;
-                  const diffFromReq = actualQty - reqQty;
+          <div className="border border-slate-200 rounded-lg overflow-y-auto max-h-[45vh] min-h-[280px] divide-y divide-slate-200 bg-white custom-scrollbar">
+            {(request.items || []).map((item, idx) => {
+              const reqQty = Number(item.quantity || 0);
+              const planQty = Number(item.planQuantity || 0);
+              const actualQty = volumes[item.id] !== undefined ? volumes[item.id] : reqQty;
+              const diffFromReq = actualQty - reqQty;
 
-                  const st = (item as any).currentStatus || '';
-                  const canOrder = st === 'Đang đặt hàng' || (!st && request.status === 'APPROVED');
+              const st = (item as any).currentStatus || '';
+              const canOrder = st === 'Đang đặt hàng' || (!st && request.status === 'APPROVED');
+              const isSelected = selectedMap[item.id] !== false;
 
-                  return (
-                    <tr key={item.id} className={canOrder ? 'hover:bg-slate-50' : 'bg-slate-50/60 opacity-50 pointer-events-none select-none'}>
-                      <td className="py-2 px-1.5 text-center">
-                        <input
-                          type="checkbox"
-                          disabled={!canOrder}
-                          checked={canOrder && selectedMap[item.id] !== false}
-                          onChange={(e) => canOrder && setSelectedMap(prev => ({ ...prev, [item.id]: e.target.checked }))}
-                          title={!canOrder ? 'Mục này chưa được kiểm tra/duyệt hoặc đã đặt hàng' : 'Chọn đặt hàng'}
-                          className={`w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 ${canOrder ? 'cursor-pointer' : 'cursor-not-allowed opacity-40'}`}
-                        />
-                      </td>
-                      <td className="py-2 px-2.5 text-center font-mono font-bold text-slate-400">{idx + 1}</td>
-                      <td className="py-2 px-2.5 font-medium text-slate-800">{item.name}</td>
-                      <td className="py-2 px-2.5 text-center font-semibold text-slate-600">{item.unit || '-'}</td>
-                      <td className="py-2 px-2.5 text-right font-mono text-slate-500">
-                        {planQty > 0 ? planQty.toLocaleString('vi-VN') : '-'}
-                      </td>
-                      <td className="py-2 px-2.5 text-right font-mono font-bold text-slate-700">
-                        {reqQty.toLocaleString('vi-VN')}
-                      </td>
-                      <td className="py-2 px-2.5 text-right">
-                        <input
-                          type="number"
-                          step="any"
-                          min="0.001"
-                          required
-                          value={actualQty}
-                          onChange={(e) => {
-                            const val = parseFloat(e.target.value) || 0;
-                            setVolumes(prev => ({ ...prev, [item.id]: val }));
-                            const uPrice = parseDigits(itemUnitPrices[item.id]);
-                            if (uPrice > 0) {
-                              recalcForward(item.id, val, uPrice, itemVatRates[item.id] ?? 0);
-                            }
-                          }}
-                          className="w-20 px-1.5 py-1 border border-indigo-300 rounded text-right font-mono font-bold text-indigo-900 bg-indigo-50/30 focus:ring-1 focus:ring-indigo-500 outline-none"
-                        />
-                      </td>
-                      <td className="py-2 px-2.5 text-center">
+              const vRate = itemVatRates[item.id] ?? 0;
+              const uPrice = parseDigits(itemUnitPrices[item.id]);
+              const preVat = Math.round(actualQty * uPrice);
+              const totalVal = parseDigits(itemTotalAmounts[item.id]);
+              const vatAmt = totalVal > preVat && uPrice > 0
+                ? totalVal - preVat
+                : Math.round((preVat * vRate) / 100);
+
+              const doc = itemDocs[item.id] || { docType: 'Đơn đặt hàng (PO)', attachmentUrl: '', attachmentName: '' };
+              const isUp = uploadingItemId === item.id;
+              const attachedNames = doc.attachmentName ? doc.attachmentName.split(' | ').filter(Boolean) : [];
+
+              const openDocMenu = (anchorEl: HTMLElement | null) => {
+                if (!anchorEl) return;
+                const rect = anchorEl.getBoundingClientRect();
+                const menuW = 180;
+                const menuH = 190;
+                const left = Math.max(8, Math.min(rect.left, window.innerWidth - menuW - 8));
+                const openUp = rect.bottom + 4 + menuH > window.innerHeight - 8;
+                const top = openUp ? Math.max(8, rect.top - menuH - 4) : rect.bottom + 4;
+                setDocTypeMenuPos({ top, left });
+              };
+
+              return (
+                <div
+                  key={item.id}
+                  className={`p-3 space-y-2.5 transition-colors ${
+                    canOrder ? 'hover:bg-slate-50/70' : 'bg-slate-50/60 opacity-50 pointer-events-none select-none'
+                  }`}
+                >
+                  {/* Hàng 1: Chọn, STT, Tên vật tư, Khối lượng & Số tiền */}
+                  <div className="flex flex-wrap xl:flex-nowrap items-start gap-2.5">
+                    <div className="w-9 pt-5 flex justify-center shrink-0">
+                      <input
+                        type="checkbox"
+                        disabled={!canOrder}
+                        checked={canOrder && isSelected}
+                        onChange={(e) => canOrder && setSelectedMap(prev => ({ ...prev, [item.id]: e.target.checked }))}
+                        title={!canOrder ? 'Mục này chưa được kiểm tra/duyệt hoặc đã đặt hàng' : 'Chọn đặt hàng'}
+                        className={`w-4 h-4 rounded border-slate-300 text-indigo-600 ${canOrder ? 'cursor-pointer' : 'cursor-not-allowed opacity-40'}`}
+                      />
+                    </div>
+
+                    <div className="w-9 pt-5 text-center font-mono text-xs font-bold text-slate-400 shrink-0">
+                      #{idx + 1}
+                    </div>
+
+                    <div className="flex-1 min-w-[220px]">
+                      <div className="text-[10px] font-bold uppercase tracking-wide text-slate-400 mb-0.5">
+                        Tên vật tư / Thiết bị
+                      </div>
+                      <div className="text-xs font-semibold text-slate-800 leading-snug break-words">
+                        {item.name}
+                      </div>
+                      <div className="mt-1 text-[11px] text-slate-500 font-medium flex flex-wrap items-center gap-1.5">
+                        <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">
+                          {item.unit || '-'}
+                        </span>
+                        <span>•</span>
+                        <span>KH: <strong className="font-mono text-slate-700">{planQty > 0 ? planQty.toLocaleString('vi-VN') : '-'}</strong></span>
+                        <span>•</span>
+                        <span>ĐX: <strong className="font-mono text-slate-800">{reqQty.toLocaleString('vi-VN')}</strong></span>
+                      </div>
+                    </div>
+
+                    {/* KL Mua * + So ĐX */}
+                    <div className="w-[84px] shrink-0">
+                      <label className="block text-[10px] font-bold text-slate-500 mb-1">KL Mua *</label>
+                      <input
+                        type="number"
+                        step="any"
+                        min="0.001"
+                        required
+                        disabled={!canOrder || !isSelected}
+                        value={actualQty}
+                        onChange={(e) => {
+                          const val = parseFloat(e.target.value) || 0;
+                          setVolumes(prev => ({ ...prev, [item.id]: val }));
+                          const up = parseDigits(itemUnitPrices[item.id]);
+                          if (up > 0) {
+                            recalcForward(item.id, val, up, itemVatRates[item.id] ?? 0);
+                          }
+                        }}
+                        className="w-full px-2 py-1.5 border border-indigo-300 rounded text-right text-xs font-mono font-bold text-indigo-900 bg-indigo-50/30 focus:ring-1 focus:ring-indigo-500 outline-none disabled:bg-slate-100"
+                      />
+                      <div className="mt-1 text-center">
                         {diffFromReq === 0 ? (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-500">
+                          <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-500">
                             Khớp ĐX
                           </span>
                         ) : diffFromReq > 0 ? (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800" title={`Mua nhiều hơn đề xuất +${diffFromReq.toLocaleString('vi-VN')}`}>
+                          <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800" title={`Mua nhiều hơn đề xuất +${diffFromReq.toLocaleString('vi-VN')}`}>
                             ▲ +{diffFromReq.toLocaleString('vi-VN')}
                           </span>
                         ) : (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800" title={`Mua ít hơn đề xuất ${diffFromReq.toLocaleString('vi-VN')}`}>
+                          <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800" title={`Mua ít hơn đề xuất ${diffFromReq.toLocaleString('vi-VN')}`}>
                             ▼ {diffFromReq.toLocaleString('vi-VN')}
                           </span>
                         )}
-                      </td>
-                      <td className="py-2 px-1.5">
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          disabled={selectedMap[item.id] === false}
-                          value={formatThousands(itemUnitPrices[item.id])}
-                          onChange={(e) => {
-                            const raw = e.target.value.replace(/[^\d]/g, '');
-                            setItemUnitPrices(prev => ({ ...prev, [item.id]: raw }));
-                            recalcForward(item.id, actualQty, Number(raw || 0), itemVatRates[item.id] ?? 0);
-                          }}
-                          placeholder="0"
-                          className="w-full border border-slate-300 rounded px-1.5 py-1 text-right text-[11px] font-semibold tabular-nums focus:ring-1 focus:ring-primary outline-none disabled:bg-slate-100"
-                        />
-                      </td>
-                      <td className="py-2 px-1.5">
-                        {(() => {
-                          const vRate = itemVatRates[item.id] ?? 0;
-                          const uPrice = parseDigits(itemUnitPrices[item.id]);
-                          const preVat = Math.round(actualQty * uPrice);
-                          const totalVal = parseDigits(itemTotalAmounts[item.id]);
-                          const vatAmt = totalVal > preVat && uPrice > 0
-                            ? totalVal - preVat
-                            : Math.round((preVat * vRate) / 100);
-                          return (
-                            <div>
-                              <select
-                                disabled={selectedMap[item.id] === false}
-                                value={vRate}
-                                onChange={(e) => {
-                                  const nextVat = Number(e.target.value);
-                                  setItemVatRates(prev => ({ ...prev, [item.id]: nextVat }));
-                                  recalcForward(item.id, actualQty, uPrice, nextVat);
-                                }}
-                                className="w-full border border-slate-300 rounded px-1 py-1 text-[11px] font-semibold bg-white focus:ring-1 focus:ring-primary outline-none disabled:bg-slate-100"
-                              >
-                                <option value={0}>0%</option>
-                                <option value={5}>5%</option>
-                                <option value={8}>8%</option>
-                                <option value={10}>10%</option>
-                              </select>
-                              <div className="text-[10px] text-slate-500 tabular-nums text-right mt-0.5">
-                                +{vatAmt.toLocaleString('vi-VN')} đ
-                              </div>
-                            </div>
-                          );
-                        })()}
-                      </td>
-                      <td className="py-2 px-1.5">
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          disabled={selectedMap[item.id] === false}
-                          value={formatThousands(itemTotalAmounts[item.id])}
-                          onChange={(e) => {
-                            const raw = e.target.value.replace(/[^\d]/g, '');
-                            setItemTotalAmounts(prev => ({ ...prev, [item.id]: raw }));
-                            const totalNum = Number(raw || 0);
-                            const vRate = itemVatRates[item.id] ?? 0;
-                            const preVat = Math.round(totalNum / (1 + vRate / 100));
-                            const unitP = actualQty > 0 ? Math.round(preVat / actualQty) : 0;
-                            setItemUnitPrices(prev => ({ ...prev, [item.id]: unitP > 0 ? String(unitP) : '' }));
-                          }}
-                          placeholder="0"
-                          className="w-full border border-slate-300 rounded px-1.5 py-1 text-right text-[11px] font-semibold tabular-nums focus:ring-1 focus:ring-primary outline-none disabled:bg-slate-100"
-                        />
-                      </td>
-                      <td className="py-2 px-1.5">
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          disabled={selectedMap[item.id] === false}
-                          value={formatThousands(itemPaidAmounts[item.id])}
-                          onChange={(e) => {
-                            const raw = e.target.value.replace(/[^\d]/g, '');
-                            setItemPaidAmounts(prev => ({ ...prev, [item.id]: raw }));
-                          }}
-                          placeholder="0"
-                          className="w-full border border-slate-300 rounded px-1.5 py-1 text-right text-[11px] font-semibold tabular-nums text-emerald-700 focus:ring-1 focus:ring-primary outline-none disabled:bg-slate-100"
-                        />
-                      </td>
-                      <td className="py-2 px-2.5">
-                        <input
-                          type="date"
-                          value={itemExpectedDates[item.id] ?? defaultExpectedDate}
-                          onChange={(e) => setItemExpectedDates(prev => ({ ...prev, [item.id]: e.target.value }))}
-                          className="w-full border border-slate-300 rounded px-1.5 py-1 text-[11px] focus:ring-1 focus:ring-primary outline-none"
-                        />
-                      </td>
-                      <td className="py-2 px-2.5">
-                        <input
-                          type="text"
-                          placeholder="NCC / Số HĐ / Ghi chú..."
-                          value={itemNotes[item.id] || ''}
-                          onChange={(e) => setItemNotes(prev => ({ ...prev, [item.id]: e.target.value }))}
-                          className="w-full border border-slate-300 rounded px-2 py-1 text-[11px] focus:ring-1 focus:ring-primary outline-none"
-                        />
-                      </td>
-                      <td className="py-2 px-2.5">
-                        {(() => {
-                          const doc = itemDocs[item.id] || { docType: 'Đơn đặt hàng (PO)', attachmentUrl: '', attachmentName: '' };
-                          const isUp = uploadingItemId === item.id;
-                          return (
-                            <div className="flex items-center gap-1.5">
-                              <div className="relative w-[150px] shrink-0">
-                                <input
-                                  type="text"
-                                  spellCheck={false}
-                                  value={doc.docType}
-                                  onChange={(e) => setItemDocs(prev => ({ ...prev, [item.id]: { ...doc, docType: e.target.value } }))}
-                                  onFocus={(e) => {
-                                    const rect = e.currentTarget.getBoundingClientRect();
-                                    setDocTypeMenuPos({ top: rect.bottom + 4, left: rect.left });
-                                    setOpenDocTypeRowId(item.id);
-                                  }}
-                                  placeholder="Loại hồ sơ..."
-                                  className="w-full border border-slate-300 rounded px-2 py-1 pr-6 text-[11px] bg-white outline-none focus:ring-1 focus:ring-primary"
-                                />
+                      </div>
+                    </div>
+
+                    {/* Đơn giá (trước VAT) */}
+                    <div className="w-[130px] shrink-0">
+                      <label className="block text-[10px] font-bold text-slate-500 mb-1 text-right">Đơn giá (trước VAT)</label>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        disabled={!canOrder || !isSelected}
+                        value={formatThousands(itemUnitPrices[item.id])}
+                        onChange={(e) => {
+                          const raw = e.target.value.replace(/[^\d]/g, '');
+                          setItemUnitPrices(prev => ({ ...prev, [item.id]: raw }));
+                          recalcForward(item.id, actualQty, Number(raw || 0), itemVatRates[item.id] ?? 0);
+                        }}
+                        placeholder="0"
+                        className="w-full border border-slate-300 rounded px-2 py-1.5 text-right text-xs font-semibold tabular-nums focus:ring-1 focus:ring-primary outline-none disabled:bg-slate-100"
+                      />
+                    </div>
+
+                    {/* VAT (%) */}
+                    <div className="w-[82px] shrink-0">
+                      <label className="block text-[10px] font-bold text-slate-500 mb-1 text-center">VAT (%)</label>
+                      <select
+                        disabled={!canOrder || !isSelected}
+                        value={vRate}
+                        onChange={(e) => {
+                          const nextVat = Number(e.target.value);
+                          setItemVatRates(prev => ({ ...prev, [item.id]: nextVat }));
+                          recalcForward(item.id, actualQty, uPrice, nextVat);
+                        }}
+                        className="w-full border border-slate-300 rounded px-2 py-1.5 pr-6 text-xs font-semibold bg-white focus:ring-1 focus:ring-primary outline-none disabled:bg-slate-100"
+                      >
+                        <option value={0}>0%</option>
+                        <option value={5}>5%</option>
+                        <option value={8}>8%</option>
+                        <option value={10}>10%</option>
+                      </select>
+                      <div className="text-[10px] text-slate-500 tabular-nums text-right mt-1 truncate">
+                        +{vatAmt.toLocaleString('vi-VN')} đ
+                      </div>
+                    </div>
+
+                    {/* Tổng tiền (sau VAT) */}
+                    <div className="w-[135px] shrink-0">
+                      <label className="block text-[10px] font-bold text-slate-500 mb-1 text-right">Tổng tiền (sau VAT)</label>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        disabled={!canOrder || !isSelected}
+                        value={formatThousands(itemTotalAmounts[item.id])}
+                        onChange={(e) => {
+                          const raw = e.target.value.replace(/[^\d]/g, '');
+                          setItemTotalAmounts(prev => ({ ...prev, [item.id]: raw }));
+                          const totalNum = Number(raw || 0);
+                          const vr = itemVatRates[item.id] ?? 0;
+                          const pv = Math.round(totalNum / (1 + vr / 100));
+                          const unitP = actualQty > 0 ? Math.round(pv / actualQty) : 0;
+                          setItemUnitPrices(prev => ({ ...prev, [item.id]: unitP > 0 ? String(unitP) : '' }));
+                        }}
+                        placeholder="0"
+                        className="w-full border border-slate-300 rounded px-2 py-1.5 text-right text-xs font-bold tabular-nums focus:ring-1 focus:ring-primary outline-none disabled:bg-slate-100"
+                      />
+                    </div>
+
+                    {/* Đã thanh toán */}
+                    <div className="w-[130px] shrink-0">
+                      <label className="block text-[10px] font-bold text-slate-500 mb-1 text-right">Đã thanh toán</label>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        disabled={!canOrder || !isSelected}
+                        value={formatThousands(itemPaidAmounts[item.id])}
+                        onChange={(e) => {
+                          const raw = e.target.value.replace(/[^\d]/g, '');
+                          setItemPaidAmounts(prev => ({ ...prev, [item.id]: raw }));
+                        }}
+                        placeholder="0"
+                        className="w-full border border-slate-300 rounded px-2 py-1.5 text-right text-xs font-bold tabular-nums text-emerald-700 focus:ring-1 focus:ring-primary outline-none disabled:bg-slate-100"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Hàng 2: Ngày có hàng, NCC / Ghi chú & Hồ sơ đính kèm */}
+                  <div className="flex flex-wrap lg:flex-nowrap items-end gap-2.5 pl-0 sm:pl-[82px]">
+                    <div className="w-[140px] shrink-0">
+                      <label className="block text-[10px] font-bold text-slate-500 mb-1">Ngày có hàng</label>
+                      <input
+                        type="date"
+                        disabled={!canOrder || !isSelected}
+                        value={itemExpectedDates[item.id] ?? defaultExpectedDate}
+                        onChange={(e) => setItemExpectedDates(prev => ({ ...prev, [item.id]: e.target.value }))}
+                        className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs bg-white focus:ring-1 focus:ring-primary outline-none disabled:bg-slate-100"
+                      />
+                    </div>
+
+                    <div className="flex-1 min-w-[200px]">
+                      <label className="block text-[10px] font-bold text-slate-500 mb-1">NCC / Số HĐ / Ghi chú</label>
+                      <input
+                        type="text"
+                        disabled={!canOrder || !isSelected}
+                        placeholder="NCC / Số HĐ / Ghi chú..."
+                        value={itemNotes[item.id] || ''}
+                        onChange={(e) => setItemNotes(prev => ({ ...prev, [item.id]: e.target.value }))}
+                        className="w-full border border-slate-300 rounded px-2.5 py-1.5 text-xs bg-white focus:ring-1 focus:ring-primary outline-none disabled:bg-slate-100"
+                      />
+                    </div>
+
+                    <div className="w-full lg:w-auto flex flex-wrap sm:flex-nowrap items-end gap-1.5 shrink-0">
+                      <div className="relative w-[180px] shrink-0">
+                        <label className="block text-[10px] font-bold text-slate-500 mb-1">Loại hồ sơ</label>
+                        <div className="relative">
+                          <input
+                            type="text"
+                            spellCheck={false}
+                            disabled={!canOrder || !isSelected}
+                            value={doc.docType}
+                            onChange={(e) => setItemDocs(prev => ({ ...prev, [item.id]: { ...doc, docType: e.target.value } }))}
+                            onFocus={(e) => {
+                              openDocMenu(e.currentTarget);
+                              setOpenDocTypeRowId(item.id);
+                            }}
+                            placeholder="Loại hồ sơ..."
+                            className="w-full border border-slate-300 rounded px-2.5 py-1.5 pr-7 text-xs bg-white outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-100"
+                          />
+                          <button
+                            type="button"
+                            disabled={!canOrder || !isSelected}
+                            onClick={(e) => {
+                              openDocMenu(e.currentTarget.parentElement);
+                              setOpenDocTypeRowId((prev) => (prev === item.id ? null : item.id));
+                            }}
+                            className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer disabled:cursor-not-allowed"
+                            tabIndex={-1}
+                          >
+                            <span className="material-symbols-outlined text-[16px]">expand_more</span>
+                          </button>
+                        </div>
+
+                        {openDocTypeRowId === item.id && docTypeMenuPos && createPortal(
+                          <>
+                            <div className="fixed inset-0 z-[10060]" onClick={() => setOpenDocTypeRowId(null)} />
+                            <div
+                              style={{ position: 'fixed', top: docTypeMenuPos.top, left: docTypeMenuPos.left }}
+                              className="w-[180px] bg-white border border-slate-200 rounded-lg shadow-xl py-1 z-[10070]"
+                            >
+                              {[
+                                'Đơn đặt hàng (PO)',
+                                'Báo giá NCC',
+                                'Hợp đồng mua bán',
+                                'Hóa đơn GTGT',
+                                'Chứng chỉ CO/CQ/PCCC',
+                              ].map((opt) => (
                                 <button
+                                  key={opt}
                                   type="button"
-                                  onClick={(e) => {
-                                    const rect = e.currentTarget.parentElement?.getBoundingClientRect();
-                                    if (rect) setDocTypeMenuPos({ top: rect.bottom + 4, left: rect.left });
-                                    setOpenDocTypeRowId((prev) => (prev === item.id ? null : item.id));
+                                  onClick={() => {
+                                    setItemDocs(prev => ({ ...prev, [item.id]: { ...doc, docType: opt } }));
+                                    setOpenDocTypeRowId(null);
                                   }}
-                                  className="absolute right-1 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                                  tabIndex={-1}
+                                  className={`w-full text-left px-3 py-1.5 text-xs hover:bg-blue-50 cursor-pointer ${
+                                    doc.docType === opt ? 'font-bold text-primary bg-blue-50/50' : 'text-slate-700'
+                                  }`}
                                 >
-                                  <span className="material-symbols-outlined text-[14px]">expand_more</span>
+                                  {opt}
                                 </button>
-                                {openDocTypeRowId === item.id && docTypeMenuPos && createPortal(
-                                  <>
-                                    <div className="fixed inset-0 z-[9998]" onClick={() => setOpenDocTypeRowId(null)} />
-                                    <div
-                                      style={{ position: 'fixed', top: docTypeMenuPos.top, left: docTypeMenuPos.left }}
-                                      className="w-44 bg-white border border-slate-200 rounded shadow-lg py-1 z-[9999]"
-                                    >
-                                      {[
-                                        'Đơn đặt hàng (PO)',
-                                        'Báo giá NCC',
-                                        'Hợp đồng mua bán',
-                                        'Hóa đơn GTGT',
-                                        'Chứng chỉ CO/CQ/PCCC',
-                                      ].map((opt) => (
-                                        <button
-                                          key={opt}
-                                          type="button"
-                                          onClick={() => {
-                                            setItemDocs(prev => ({ ...prev, [item.id]: { ...doc, docType: opt } }));
-                                            setOpenDocTypeRowId(null);
-                                          }}
-                                          className={`w-full text-left px-2.5 py-1.5 text-[11px] hover:bg-blue-50 cursor-pointer ${
-                                            doc.docType === opt ? 'font-bold text-primary bg-blue-50/50' : 'text-slate-700'
-                                          }`}
-                                        >
-                                          {opt}
-                                        </button>
-                                      ))}
-                                    </div>
-                                  </>,
-                                  document.body
-                                )}
-                              </div>
-                              <label className="flex-1 flex items-center gap-1 px-2 py-1 border border-dashed border-slate-300 rounded bg-white hover:bg-blue-50/40 text-[11px] text-slate-700 cursor-pointer min-w-0">
-                                <span className="material-symbols-outlined text-[14px] text-primary shrink-0">upload_file</span>
-                                <span className="truncate">
-                                  {isUp
-                                    ? 'Đang tải...'
-                                    : doc.attachmentName
-                                    ? `${doc.attachmentName.split(' | ').length} file (+ Thêm)`
-                                    : 'Chọn nhiều file'}
-                                </span>
-                                <input
-                                  type="file"
-                                  multiple
-                                  className="hidden"
-                                  disabled={isUp}
-                                  onChange={async (e) => {
-                                    const files = Array.from(e.target.files || []);
-                                    if (files.length === 0) return;
-                                    setUploadingItemId(item.id);
-                                    try {
-                                      const uploaded = await Promise.all(
-                                        files.map(async (f) => {
-                                          const res = await uploadAttachment(f, 'purchasing-docs');
-                                          return { url: res.url, name: f.name };
-                                        })
-                                      );
-                                      const prevUrls = doc.attachmentUrl ? doc.attachmentUrl.split(' | ').filter(Boolean) : [];
-                                      const prevNames = doc.attachmentName ? doc.attachmentName.split(' | ').filter(Boolean) : [];
-                                      const nextUrls = [...prevUrls, ...uploaded.map((u) => u.url)];
-                                      const nextNames = [...prevNames, ...uploaded.map((u) => u.name)];
-                                      setItemDocs(prev => ({
-                                        ...prev,
-                                        [item.id]: {
-                                          ...doc,
-                                          attachmentUrl: nextUrls.join(' | '),
-                                          attachmentName: nextNames.join(' | '),
-                                        },
-                                      }));
-                                    } catch (err: any) {
-                                      alert(err?.message || 'Lỗi tải file hồ sơ');
-                                    } finally {
-                                      setUploadingItemId(null);
-                                      e.target.value = '';
-                                    }
-                                  }}
-                                />
-                              </label>
-                              {doc.attachmentUrl && (
-                                <button
-                                  type="button"
-                                  onClick={() => setItemDocs(prev => ({ ...prev, [item.id]: { ...doc, attachmentUrl: '', attachmentName: '' } }))}
-                                  className="p-1 text-rose-500 hover:bg-rose-50 rounded cursor-pointer shrink-0"
-                                  title="Xóa file"
-                                >
-                                  <span className="material-symbols-outlined text-[14px]">close</span>
-                                </button>
-                              )}
+                              ))}
                             </div>
-                          );
-                        })()}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                          </>,
+                          document.body
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <label className="flex items-center gap-1.5 px-2.5 py-1.5 border border-dashed border-slate-300 rounded bg-white hover:bg-blue-50/40 text-xs text-slate-700 cursor-pointer shrink-0">
+                          <span className="material-symbols-outlined text-[15px] text-primary shrink-0">upload_file</span>
+                          <span>
+                            {isUp
+                              ? 'Đang tải...'
+                              : attachedNames.length > 0
+                              ? `${attachedNames.length} file (+ Thêm)`
+                              : 'Chọn nhiều file'}
+                          </span>
+                          <input
+                            type="file"
+                            multiple
+                            className="hidden"
+                            disabled={isUp || !canOrder || !isSelected}
+                            onChange={async (e) => {
+                              const files = Array.from(e.target.files || []);
+                              if (files.length === 0) return;
+                              setUploadingItemId(item.id);
+                              try {
+                                const uploaded = await Promise.all(
+                                  files.map(async (f) => {
+                                    const res = await uploadAttachment(f, 'purchasing-docs');
+                                    return { url: res.url, name: f.name };
+                                  })
+                                );
+                                const prevUrls = doc.attachmentUrl ? doc.attachmentUrl.split(' | ').filter(Boolean) : [];
+                                const prevNames = doc.attachmentName ? doc.attachmentName.split(' | ').filter(Boolean) : [];
+                                const nextUrls = [...prevUrls, ...uploaded.map((u) => u.url)];
+                                const nextNames = [...prevNames, ...uploaded.map((u) => u.name)];
+                                setItemDocs(prev => ({
+                                  ...prev,
+                                  [item.id]: {
+                                    ...doc,
+                                    attachmentUrl: nextUrls.join(' | '),
+                                    attachmentName: nextNames.join(' | '),
+                                  },
+                                }));
+                              } catch (err: any) {
+                                alert(err?.message || 'Lỗi tải file hồ sơ');
+                              } finally {
+                                setUploadingItemId(null);
+                                e.target.value = '';
+                              }
+                            }}
+                          />
+                        </label>
+                        {doc.attachmentUrl && (
+                          <button
+                            type="button"
+                            onClick={() => setItemDocs(prev => ({ ...prev, [item.id]: { ...doc, attachmentUrl: '', attachmentName: '' } }))}
+                            className="p-1.5 text-rose-500 hover:bg-rose-50 rounded cursor-pointer shrink-0"
+                            title="Xóa file"
+                          >
+                            <span className="material-symbols-outlined text-[15px]">close</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {attachedNames.length > 0 && (
+                    <div className="pl-0 sm:pl-[82px] flex flex-wrap gap-1.5">
+                      {attachedNames.map((fname, fIdx) => (
+                        <span
+                          key={`${item.id}-file-${fIdx}`}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 border border-blue-200 text-[11px] text-blue-800 max-w-[260px]"
+                          title={fname}
+                        >
+                          <span className="material-symbols-outlined text-[12px] shrink-0">attach_file</span>
+                          <span className="truncate">{fname}</span>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
 
