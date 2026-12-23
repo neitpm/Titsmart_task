@@ -1269,7 +1269,7 @@ export const DashboardPage: React.FC = () => {
                 {overviewError ? (
                   <div className="px-3 py-3 text-xs text-rose-600">{overviewError}</div>
                 ) : (
-                  <div className="overflow-x-auto">
+                  <div className="overflow-x-auto no-scrollbar">
                     <table className="w-full text-xs text-left border-collapse">
                       <thead className="bg-slate-50 text-slate-500 font-bold text-[11px] border-b border-slate-200">
                         <tr>
