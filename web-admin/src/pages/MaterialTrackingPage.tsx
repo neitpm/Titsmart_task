@@ -7,6 +7,8 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import * as XLSX from 'xlsx';
 import { exportToStyledExcel } from '../utils/excelExportUtils';
 import { useRealtimeStore } from '../services/realtimeStore';
+import { useAuthStore, hasPermission } from '../services/authStore';
+import { isHighestLevelPerson } from '../utils/taskPermission';
 import { supabase } from '../lib/supabase';
 import { useUIStore } from '../services/uiStore';
 import { Modal } from '../components/common/Modal';
@@ -119,8 +121,13 @@ export const MaterialTrackingPage: React.FC = () => {
   const addInventoryTransaction = useRealtimeStore(s => s.addInventoryTransaction);
   const addInventoryTransactionsBatch = useRealtimeStore(s => s.addInventoryTransactionsBatch);
   const updateInventoryTransaction = useRealtimeStore(s => s.updateInventoryTransaction);
+  const deleteInventoryTransaction = useRealtimeStore(s => s.deleteInventoryTransaction);
   const logActivity = useRealtimeStore(s => s.logActivity);
   const fetchMaterials = useRealtimeStore(s => s.fetchMaterials);
+  const user = useAuthStore(s => s.user);
+  const canManageInventory = Boolean(
+    user && (isHighestLevelPerson(user) || hasPermission(user, 'MANAGE_INVENTORY') || hasPermission(user, 'EDIT_MATERIALS'))
+  );
 
   const currentProject = projects.find(p => p.id === projectId || p.code === projectId);
   const projectCodeFilter = currentProject ? currentProject.code : (projectId || null);
@@ -146,6 +153,30 @@ export const MaterialTrackingPage: React.FC = () => {
       supabase.removeChannel(channel);
     };
   }, [projectId, projects, fetchMaterials, fetchEngineers]);
+
+  const handleDeleteTransactionAndRevertStock = (tx: InventoryTransaction) => {
+    const actionLabel = tx.type === 'IMPORT' ? 'Nhập kho' : 'Xuất kho';
+    setConfirmConfig({
+      isOpen: true,
+      title: `Xóa phiếu ${actionLabel} & hoàn trả tồn kho`,
+      message: `Xóa phiếu ${actionLabel} "${tx.materialName || tx.materialCode || ''}" sẽ tự động hoàn trả / điều chỉnh lại số lượng ${Number(tx.quantity || 0).toLocaleString('vi-VN')} ${tx.unit || ''} trong tồn kho.`,
+      icon: 'danger',
+      isDestructive: true,
+      confirmText: 'Xóa & hoàn tồn',
+      onConfirm: async () => {
+        try {
+          await deleteInventoryTransaction(tx.id);
+          logActivity(
+            `Đã xóa phiếu ${actionLabel} "${tx.materialName || tx.materialCode}" (${tx.quantity} ${tx.unit || ''}) và hoàn trả tồn kho`,
+            tx.sourceOrProject || 'Tổng kho'
+          );
+          triggerToast('Đã xóa phiếu và hoàn trả tồn kho thành công!', 'success');
+        } catch (error: any) {
+          triggerToast(error?.message || 'Lỗi khi xóa phiếu giao dịch!', 'warning');
+        }
+      },
+    });
+  };
 
   const [toastState, setToastState] = useState({ show: false, message: '', type: 'success' as 'success' | 'info' | 'warning' });
   const [loading, setLoading] = useState(false);
@@ -2752,8 +2783,8 @@ export const MaterialTrackingPage: React.FC = () => {
                     <span>Xuất: <b className="text-amber-700">{exported.toLocaleString('vi-VN')}</b></span>
                   </div>
 
-                  {/* Row 3: Action Buttons (Nhập kho & Xuất kho) */}
-                  <div className="flex items-center gap-2 mt-2.5" onClick={(e) => e.stopPropagation()}>
+                  {/* Row 3: Action Buttons (Nhập kho, Xuất kho, Sửa & Xóa) */}
+                  <div className="flex flex-wrap items-center gap-2 mt-2.5" onClick={(e) => e.stopPropagation()}>
                     <button
                       type="button"
                       onClick={() => handleOpenTransactionForMaterial(mat, 'IMPORT')}
@@ -2770,6 +2801,45 @@ export const MaterialTrackingPage: React.FC = () => {
                       <span className="material-symbols-outlined text-sm">logout</span>
                       <span>Xuất kho</span>
                     </button>
+                    {canManageInventory && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => openEditMaterial(mat)}
+                          className="h-8 px-2.5 rounded-md bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer"
+                          title="Chỉnh sửa vật tư"
+                        >
+                          <span className="material-symbols-outlined text-sm">edit</span>
+                          <span>Sửa</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setConfirmConfig({
+                              isOpen: true,
+                              title: 'Xóa vật tư',
+                              message: `Bạn có chắc chắn muốn xóa vật tư "${mat.name}" (${mat.code})? Tất cả dữ liệu liên quan sẽ bị xóa!`,
+                              icon: 'danger',
+                              isDestructive: true,
+                              confirmText: 'Xóa ngay',
+                              onConfirm: async () => {
+                                try {
+                                  await deleteMaterial(mat.id);
+                                  triggerToast(`Đã xóa vật tư "${mat.name}"`, 'success');
+                                } catch (error: any) {
+                                  triggerToast(error.message || 'Lỗi khi xóa vật tư!', 'warning');
+                                }
+                              },
+                            });
+                          }}
+                          className="h-8 px-2.5 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer"
+                          title="Xóa vật tư"
+                        >
+                          <span className="material-symbols-outlined text-sm">delete</span>
+                          <span>Xóa</span>
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
               );
@@ -2821,6 +2891,20 @@ export const MaterialTrackingPage: React.FC = () => {
                 {tx.notes && (
                   <div className="text-[11px] text-slate-500 italic mt-1 truncate">
                     Ghi chú: {tx.notes}
+                  </div>
+                )}
+
+                {canManageInventory && (
+                  <div className="flex items-center justify-end mt-2 pt-1.5 border-t border-slate-100" onClick={(e) => e.stopPropagation()}>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteTransactionAndRevertStock(tx)}
+                      className="h-7 px-2.5 rounded bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                      title="Xóa phiếu & hoàn trả tồn kho"
+                    >
+                      <span className="material-symbols-outlined text-[13px]">delete</span>
+                      <span>Xóa & hoàn tồn</span>
+                    </button>
                   </div>
                 )}
               </div>
@@ -3139,12 +3223,15 @@ export const MaterialTrackingPage: React.FC = () => {
                     <th className="p-2.5 whitespace-nowrap">Dự án</th>
                     <th className="p-2.5 whitespace-nowrap">Người nhận</th>
                     <th className="p-2.5 whitespace-nowrap">Ghi chú</th>
+                    {canManageInventory && (
+                      <th className="p-2.5 text-center whitespace-nowrap">Thao tác</th>
+                    )}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-xs">
                   {withBalance.length === 0 ? (
                     <tr>
-                      <td colSpan={14} className="p-8 text-center text-slate-400">
+                      <td colSpan={canManageInventory ? 15 : 14} className="p-8 text-center text-slate-400">
                         Chưa có giao dịch nhập/xuất kho nào.
                       </td>
                     </tr>
@@ -3198,6 +3285,18 @@ export const MaterialTrackingPage: React.FC = () => {
                           <td className="p-2.5 text-slate-600">{tx.sourceOrProject || '-'}</td>
                           <td className="p-2.5 text-slate-600 whitespace-nowrap">{tx.receiverName || '-'}</td>
                           <td className="p-2.5 text-slate-500">{cleanTxNote || '-'}</td>
+                          {canManageInventory && (
+                            <td className="p-2.5 text-center whitespace-nowrap">
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteTransactionAndRevertStock(tx)}
+                                title="Xóa phiếu & hoàn trả tồn kho"
+                                className="p-1 rounded text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                              >
+                                <span className="material-symbols-outlined text-[15px]">delete</span>
+                              </button>
+                            </td>
+                          )}
                         </tr>
                       );
                     })

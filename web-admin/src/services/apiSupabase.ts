@@ -1513,8 +1513,42 @@ export const api = {
       return toCamelCase(result);
     },
     deleteTransaction: async (id: string) => {
+      const { data: txRow } = await supabase
+        .from('inventory_transactions')
+        .select('id, material_id, type, quantity')
+        .eq('id', id)
+        .maybeSingle();
+
       const { error } = await supabase.from('inventory_transactions').delete().eq('id', id);
       if (error) throw error;
+
+      if (txRow?.material_id && Number(txRow.quantity || 0) > 0) {
+        try {
+          const { data: matRow } = await supabase
+            .from('materials')
+            .select('id, initial_stock, total_import, total_export')
+            .eq('id', txRow.material_id)
+            .maybeSingle();
+          if (matRow) {
+            const qty = Number(txRow.quantity || 0);
+            const curImport = Number(matRow.total_import || 0);
+            const curExport = Number(matRow.total_export || 0);
+            const nextImport = txRow.type === 'IMPORT' ? Math.max(0, curImport - qty) : curImport;
+            const nextExport = txRow.type === 'EXPORT' ? Math.max(0, curExport - qty) : curExport;
+            const nextStock = Number(matRow.initial_stock || 0) + nextImport - nextExport;
+            await supabase
+              .from('materials')
+              .update({
+                total_import: nextImport,
+                total_export: nextExport,
+                current_stock: nextStock,
+              })
+              .eq('id', matRow.id);
+          }
+        } catch (revertErr) {
+          console.warn('[deleteTransaction] Lỗi hoàn trả tồn kho:', revertErr);
+        }
+      }
       return { success: true };
     },
     create: async (data: any) => {
