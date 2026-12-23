@@ -10,8 +10,15 @@ import { TaskPaceBadge, TaskProgressReportModal } from '../components/tasks/Task
 import { Toast } from '../components/common/Toast';
 import { appendTaskDiscussion, getLatestDiscussion } from '../utils/taskDiscussion';
 import { isUserTaskAssignee, isUserTaskAssigner, isUserTaskFollower, getTaskFollowerNames, isTaskReadyForAssignment, getTaskDiscussionSenderRole, canUserApproveTask, formatAssigneeDisplayName } from '../utils/taskPermission';
+import { TaskMobileSubNav } from '../components/tasks/TaskMobileSubNav';
 
 export const MyTasksPage: React.FC = () => {
+  const normalizeTaskProgress = (raw: any): number => {
+    const val = Number(raw || 0);
+    if (!Number.isFinite(val) || val <= 0) return 0;
+    const pct = val < 1 ? val * 100 : val;
+    return Math.round(Math.min(100, Math.max(0, pct)));
+  };
   const navigate = useNavigate();
   const tasks = useRealtimeStore(state => state.tasks);
   const projects = useRealtimeStore(state => state.projects);
@@ -531,25 +538,49 @@ export const MyTasksPage: React.FC = () => {
   return (
     <div className="flex flex-col h-full bg-slate-50 w-full overflow-hidden">
       {/* Top Header Bar */}
-      <div className="border-b border-slate-200 bg-white shadow-xs px-3 md:pr-20 py-2.5 md:py-0 md:h-12 flex flex-col md:flex-row justify-between items-start md:items-center gap-2.5 md:gap-2 relative z-50 shrink-0 no-drag-region electron-no-drag" style={{ WebkitAppRegion: 'no-drag' } as any}>
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2 md:gap-4 w-full md:w-auto min-w-0">
-          <div className="flex items-center gap-1.5 shrink-0 h-7 sm:h-8 md:h-auto pr-12 md:pr-0">
-            <MobileMenuTrigger />
-            <span className="page-title text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0">
-              Công việc
-            </span>
-            <span className="material-symbols-outlined text-slate-400 text-[13px] shrink-0 select-none">
-              arrow_forward_ios
-            </span>
-            <h1 className="text-sm md:text-base font-bold text-slate-700 shrink-0">
-              {assignmentScope === 'following' 
-                ? 'Công việc liên quan' 
-                : (category === 'direct' ? 'Phát sinh' : 'Việc của tôi')}
-            </h1>
-          </div>
+      <div className="border-b border-slate-200 bg-white shadow-xs px-3 md:pr-20 h-11 md:h-12 flex items-center justify-between gap-2 relative z-50 shrink-0 no-drag-region electron-no-drag" style={{ WebkitAppRegion: 'no-drag' } as any}>
+        <div className="flex items-center gap-1.5 shrink-0 min-w-0">
+          <MobileMenuTrigger />
+          <span className="page-title text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-[#002060] pl-2 shrink-0">
+            Công việc
+          </span>
+          <span className="material-symbols-outlined text-slate-400 text-[13px] shrink-0 select-none">
+            arrow_forward_ios
+          </span>
+          <h1 className="text-sm md:text-base font-bold text-slate-700 shrink-0 truncate">
+            {assignmentScope === 'following'
+              ? 'Việc liên quan'
+              : (category === 'direct' ? 'Phát sinh' : 'Việc của tôi')}
+          </h1>
         </div>
 
         <div className="hidden md:flex items-center gap-2 w-full md:w-auto shrink-0 flex-wrap sm:flex-nowrap">
+          {/* Desktop Category Switcher (Dự án / Phát sinh) */}
+          <div className="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200/80 shrink-0">
+            {[
+              { key: 'project' as const, label: 'Dự án', icon: 'folder' },
+              { key: 'direct' as const, label: 'Phát sinh', icon: 'flash_on' },
+            ].map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => {
+                  setCategory(tab.key);
+                  if (tab.key === 'direct') setFilterProjectCode('all');
+                  setStatusFilter('all');
+                }}
+                className={`px-2.5 py-1 rounded-md text-xs font-bold flex items-center gap-1 transition-all cursor-pointer ${
+                  category === tab.key
+                    ? 'bg-white text-[#002060] shadow-xs'
+                    : 'text-slate-500 hover:text-slate-700'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[14px]">{tab.icon}</span>
+                <span>{tab.label}</span>
+              </button>
+            ))}
+          </div>
+
           {/* Nút Lọc gộp Trạng thái + Dự án */}
           <div className="relative shrink-0">
             {(() => {
@@ -662,7 +693,7 @@ export const MyTasksPage: React.FC = () => {
       </div>
 
       {/* MOBILE CATEGORY SWITCHER (Dự án / Phát sinh) */}
-      <div className="md:hidden bg-white border-b border-slate-200 px-3 flex items-center gap-4 shrink-0">
+      <div className="md:hidden grid grid-cols-2 w-full bg-white border-b border-slate-200 shrink-0 select-none">
         {[
           { key: 'project' as const, label: 'Dự án', icon: 'folder' },
           { key: 'direct' as const, label: 'Phát sinh', icon: 'flash_on' },
@@ -671,9 +702,9 @@ export const MyTasksPage: React.FC = () => {
             key={tab.key}
             type="button"
             onClick={() => setCategory(tab.key)}
-            className={`flex items-center gap-1.5 py-2 -mb-px border-b-2 text-xs font-bold transition-colors cursor-pointer ${
+            className={`flex items-center justify-center gap-1.5 py-2 px-1 border-b-2 text-xs font-bold transition-colors cursor-pointer ${
               category === tab.key
-                ? 'border-[#002060] text-[#002060]'
+                ? 'border-[#002060] text-[#002060] bg-blue-50/30'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -683,18 +714,65 @@ export const MyTasksPage: React.FC = () => {
         ))}
       </div>
 
-      {/* MOBILE SUB-TOOLBAR FILTERS (Single Row - All Filters Grouped Into Bottom Sheet) */}
-      <div className="md:hidden bg-white border-b border-slate-200 p-2 flex items-center gap-2 shrink-0">
+      {/* MOBILE 4-COLUMN KPI SUMMARY STRIP */}
+      <div className="md:hidden grid grid-cols-4 w-full bg-white border-b border-slate-200 divide-x divide-slate-200 shrink-0 select-none">
+        <button
+          type="button"
+          onClick={() => setStatusFilter('all')}
+          className={`py-2 px-1 text-center cursor-pointer transition-colors ${
+            statusFilter === 'all' ? 'bg-blue-50/40 border-b-2 border-b-[#002060]' : 'hover:bg-slate-50'
+          }`}
+        >
+          <div className="text-base font-extrabold tabular-nums text-slate-900 leading-tight">{stats.all}</div>
+          <div className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">Tổng việc</div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setStatusFilter('in_progress')}
+          className={`py-2 px-1 text-center cursor-pointer transition-colors ${
+            statusFilter === 'in_progress' ? 'bg-blue-50/60 border-b-2 border-b-[#002060]' : 'hover:bg-slate-50'
+          }`}
+        >
+          <div className="text-base font-extrabold tabular-nums text-[#002060] leading-tight">{stats.inProgress}</div>
+          <div className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">Đang làm</div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setStatusFilter('completed')}
+          className={`py-2 px-1 text-center cursor-pointer transition-colors ${
+            statusFilter === 'completed' ? 'bg-emerald-50/60 border-b-2 border-b-emerald-600' : 'hover:bg-slate-50'
+          }`}
+        >
+          <div className="text-base font-extrabold tabular-nums text-emerald-600 leading-tight">{stats.completed}</div>
+          <div className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">Hoàn thành</div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setStatusFilter('overdue')}
+          className={`py-2 px-1 text-center cursor-pointer transition-colors ${
+            statusFilter === 'overdue' ? 'bg-rose-50/60 border-b-2 border-b-rose-600' : 'hover:bg-slate-50'
+          }`}
+        >
+          <div className="text-base font-extrabold tabular-nums text-rose-600 leading-tight">{stats.overdue}</div>
+          <div className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">Quá hạn</div>
+        </button>
+      </div>
+
+      {/* MOBILE SUB-TOOLBAR FILTERS */}
+      <div className="md:hidden w-full bg-white border-b border-slate-200 px-3 py-2 flex items-center gap-2 shrink-0">
         <div className="relative flex-1 min-w-0">
-          <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">
+          <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[16px]">
             search
           </span>
           <input
             type="text"
-            placeholder="Tìm công việc, người giao..."
+            placeholder="Tìm công việc..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-2 h-8 text-[11px] font-medium focus:outline-none focus:border-primary focus:bg-white transition-all"
+            className="w-full bg-slate-50 border border-slate-200 rounded-md pl-8 pr-2 h-9 text-xs font-medium focus:outline-none focus:border-[#002060] focus:bg-white transition-all"
           />
         </div>
 
@@ -702,18 +780,18 @@ export const MyTasksPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setIsMobileFilterSheetOpen(true)}
-          className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer transition-all shadow-2xs"
+          className="h-9 px-3 rounded-md border border-slate-200 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer active:opacity-90 transition-all shadow-2xs"
         >
           <span className="material-symbols-outlined text-sm">tune</span>
           <span>Lọc</span>
           {(filterProjectCode !== 'all' || statusFilter !== 'all') && (
-            <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#002060] shrink-0" />
           )}
         </button>
       </div>
 
       {/* Main Content Area */}
-      <div className="flex-1 overflow-hidden flex flex-col w-full">
+      <div className="flex-1 overflow-y-auto flex flex-col w-full custom-scrollbar">
         <div className="w-full h-full overflow-auto custom-scrollbar bg-white p-0 pb-[calc(15rem+env(safe-area-inset-bottom,0px))] space-y-2">
           {displayedTasks.length === 0 ? (
             <div className="py-16 text-center text-slate-500 font-medium bg-white rounded-2xl border border-dashed border-slate-300 flex flex-col items-center justify-center gap-2">
@@ -805,7 +883,9 @@ export const MyTasksPage: React.FC = () => {
                             const isCompleted = t.status === 'Hoàn thành';
                             const isAssignee = isUserTaskAssignee(user, t, engineers);
                             const assigneeLabel = formatAssigneeDisplayName(t.assignedEngineerName, 'Chưa nhận');
-                            const assignerLabel = t.assignerName ? String(t.assignerName).split('|')[0] : 'Quản lý';
+                            const rawAssignerFromNote = t.notes?.match(/\[ASSIGNER:([^:\]]*):::([^\]]*)\]/i)?.[2]?.trim();
+                            const assignerFromId = t.assignerId ? engineers.find(e => e.id === t.assignerId)?.name : undefined;
+                            const assignerLabel = (t.assignerName ? String(t.assignerName).split('|')[0].trim() : '') || rawAssignerFromNote || assignerFromId || 'Quản lý';
                             return (
                               <tr key={t.id} className="hover:bg-slate-50/80 transition-colors">
                                 <td className="py-2 px-3 text-center text-slate-400 font-mono">{idx + 1}</td>
@@ -866,281 +946,149 @@ export const MyTasksPage: React.FC = () => {
                     </div>
                   )}
 
-                  {/* Mobile Task Cards Grid for this project */}
+                  {/* Mobile Task Cards Grid for this project (Flush Zero-Margin List View) */}
                   {!isCollapsed && (
-                    <div className="md:hidden grid grid-cols-1 gap-3.5 w-full">
+                    <div className="md:hidden w-full bg-white divide-y divide-slate-200 pb-[calc(7rem+env(safe-area-inset-bottom,0px))]">
                       {group.tasks.map((t) => {
-                const p = projects.find(proj => proj.code === t.projectCode);
-                const isWaiting = t.status === 'Chờ nhận việc' || t.status === 'Chưa làm';
-                const hasQuestion = t.status === 'Có thắc mắc';
-                const isDoing = t.status === 'Đang làm';
-                const isWaitingApproval = t.status === 'Chờ nghiệm thu';
-                const isCompleted = t.status === 'Hoàn thành';
-                const isOverdue = t.status !== 'Hoàn thành' && t.dueDate && new Date(t.dueDate) < new Date();
-                const isMatch = Boolean(
-                  (highlightTaskId && t.id === highlightTaskId) ||
-                  (highlightKeyword && (t.name || '').toLowerCase().includes(highlightKeyword))
-                );
-                const latestDiscussion = getLatestDiscussion(t.notes, t.issue);
-                
-                const isAssignee = isUserTaskAssignee(user, t, engineers);
-                const isFollowerOnly = !isAssignee && isUserTaskFollower(user, t, engineers);
+                        const isWaiting = t.status === 'Chờ nhận việc' || t.status === 'Chưa làm';
+                        const isDoing = t.status === 'Đang làm';
+                        const isCompleted = t.status === 'Hoàn thành';
+                        const isOverdue = t.status !== 'Hoàn thành' && t.dueDate && new Date(t.dueDate) < new Date();
+                        const isMatch = Boolean(
+                          (highlightTaskId && t.id === highlightTaskId) ||
+                          (highlightKeyword && (t.name || '').toLowerCase().includes(highlightKeyword))
+                        );
 
-                return (
-                  <div 
-                    key={t.id} 
-                    onClick={() => setIsHighlightActive(false)}
-                    className={`flex flex-col bg-white border rounded-xl shadow-xs overflow-hidden transition-all hover:shadow-md ${
-                      isMatch
-                        ? 'highlighted-task-card ring-2 ring-primary ring-offset-2 border-primary/40'
-                        : 'border-slate-200 hover:border-slate-300'
-                    }`}
-                  >
-                    {/* Card Header */}
-                    <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-50/80 text-xs font-semibold text-slate-700 flex justify-between items-center">
-                      <div 
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (t.projectCode && t.projectCode !== 'COMPANY') {
-                            navigate(`/projects/${encodeURIComponent(t.projectCode)}/tasks?taskId=${encodeURIComponent(t.id)}&highlight=${encodeURIComponent(t.name)}`);
-                          }
-                        }}
-                        className={`flex items-center gap-1.5 truncate pr-2 ${t.projectCode && t.projectCode !== 'COMPANY' ? 'hover:underline cursor-pointer text-slate-900 hover:text-primary transition-colors font-bold' : 'font-bold'}`}
-                        title={t.projectCode && t.projectCode !== 'COMPANY' ? 'Bấm để xem công việc tại bảng Tiến độ công việc dự án' : undefined}
-                      >
-                        <span className="material-symbols-outlined text-[15px] text-slate-400">
-                          {category === 'direct' ? 'flash_on' : 'folder'}
-                        </span>
-                        <span className="truncate">
-                          {category === 'direct' ? (p?.name || t.projectCode || 'Nội bộ Công ty') : (p?.name || t.projectCode)}
-                        </span>
-                        {t.projectCode && t.projectCode !== 'COMPANY' && (
-                          <span className="material-symbols-outlined text-[13px] text-slate-400 opacity-70 hover:opacity-100 shrink-0">
-                            open_in_new
-                          </span>
-                        )}
-                      </div>
-                      
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        {isFollowerOnly && (
-                          <span className="px-2 py-0.5 rounded-md font-semibold text-[10px] bg-slate-100 text-slate-600 border border-slate-200 flex items-center gap-1">
-                            <span className="material-symbols-outlined text-[12px]">visibility</span>
-                            Theo dõi
-                          </span>
-                        )}
-                        <TaskPaceBadge task={t} />
-                        <span className="px-2.5 py-0.5 rounded-md font-semibold text-[11px] bg-slate-100 text-slate-700 border border-slate-200">
-                          {isOverdue && !isCompleted ? 'Trễ hạn' : (t.status === 'Chưa làm' ? 'Chờ nhận việc' : (t.status || 'Chờ nhận việc'))}
-                        </span>
-                      </div>
-                    </div>
+                        const isAssignee = isUserTaskAssignee(user, t, engineers);
+                        const isFollowerOnly = !isAssignee && isUserTaskFollower(user, t, engineers);
+                        const pct = normalizeTaskProgress(t.progress);
 
-                    {/* Card Body */}
-                    <div className="p-4 flex-1 flex flex-col">
-                      <div className="flex items-start justify-between gap-2 mb-1">
-                        <h3 
-                          onClick={(e) => {
-                            if (t.projectCode && t.projectCode !== 'COMPANY') {
-                              e.stopPropagation();
-                              navigate(`/projects/${encodeURIComponent(t.projectCode)}/tasks?taskId=${encodeURIComponent(t.id)}&highlight=${encodeURIComponent(t.name)}`);
-                            }
-                          }}
-                          className={`font-bold text-slate-800 text-sm leading-snug ${
-                            t.projectCode && t.projectCode !== 'COMPANY' 
-                              ? 'hover:text-primary hover:underline cursor-pointer transition-colors' 
-                              : ''
-                          }`}
-                          title={t.projectCode && t.projectCode !== 'COMPANY' ? 'Bấm để mở đúng vị trí công việc trong bảng Tiến độ dự án' : undefined}
-                        >
-                          {t.name}
-                        </h3>
-                      </div>
-                      {t.sectionName && t.sectionName !== t.name && t.sectionName !== 'Giao việc trực tiếp' && (
-                        <p className="text-xs text-slate-500 mb-2">{t.sectionName}</p>
-                      )}
-
-                      {/* Information block */}
-                      <div className="my-2 space-y-1.5 text-xs text-slate-600 bg-slate-50/90 p-2.5 rounded-lg border border-slate-100">
-                        <div className="flex items-center justify-between">
-                          <span className="text-slate-500 font-medium flex items-center gap-1.5">
-                            <span className="material-symbols-outlined text-[15px] text-amber-600">person_add</span>
-                            Người giao việc:
-                          </span>
-                          <span className="font-bold text-slate-800">{t.assignerName || 'Quản lý'}</span>
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-slate-500 font-medium flex items-center gap-1.5">
-                            <span className="material-symbols-outlined text-[15px] text-blue-600">engineering</span>
-                            Người nhận việc:
-                          </span>
-                          <span className="font-bold text-blue-700">{formatAssigneeDisplayName(t.assignedEngineerName, 'Chưa nhận')}</span>
-                        </div>
-                        {(() => {
-                          const followers = getTaskFollowerNames(t, engineers);
-                          return followers.length > 0 ? (
-                            <div className="flex items-center justify-between">
-                              <span className="text-slate-500 font-medium flex items-center gap-1.5">
-                                <span className="material-symbols-outlined text-[15px] text-teal-600">visibility</span>
-                                Người theo dõi:
-                              </span>
-                              <span className="font-bold text-teal-700 truncate max-w-[180px]" title={followers.join(', ')}>
-                                {followers.join(', ')}
-                              </span>
+                        return (
+                          <div
+                            key={t.id}
+                            onClick={() => {
+                              setIsHighlightActive(false);
+                              setDiscussionTask(t);
+                            }}
+                            className={`w-full px-3 py-3 bg-white border-b border-slate-200 active:bg-slate-50 transition-colors cursor-pointer relative ${
+                              isMatch ? 'bg-blue-50/40 ring-2 ring-inset ring-primary/40' : ''
+                            }`}
+                          >
+                            {/* Row 1: Title Full Width (100% width, no badges in Row 1) */}
+                            <div className="flex items-start justify-between gap-2 w-full">
+                              <h3
+                                onClick={(e) => {
+                                  if (t.projectCode && t.projectCode !== 'COMPANY') {
+                                    e.stopPropagation();
+                                    navigate(`/projects/${encodeURIComponent(t.projectCode)}/tasks?taskId=${encodeURIComponent(t.id)}&highlight=${encodeURIComponent(t.name)}`);
+                                  }
+                                }}
+                                className={`text-[13.5px] font-bold text-slate-900 leading-snug line-clamp-2 w-full ${
+                                  t.projectCode && t.projectCode !== 'COMPANY' ? 'hover:text-[#002060] hover:underline cursor-pointer' : ''
+                                }`}
+                              >
+                                {t.name}
+                              </h3>
                             </div>
-                          ) : null;
-                        })()}
-                        {t.dueDate && (
-                          <div className="flex items-center justify-between">
-                            <span className="text-slate-500 font-medium flex items-center gap-1.5">
-                              <span className="material-symbols-outlined text-[15px] text-rose-500">event</span>
-                              Hạn chót:
-                            </span>
-                            <span className={`font-bold ${isOverdue ? 'text-rose-600' : 'text-slate-700'}`}>
-                              {new Date(t.dueDate).toLocaleDateString('vi-VN')}
-                            </span>
-                          </div>
-                        )}
-                      </div>
 
-                      {/* Latest discussion snippet */}
-                      {latestDiscussion && (
-                        <div 
-                          onClick={() => setDiscussionTask(t)}
-                          className={`mb-2 p-2 rounded-lg cursor-pointer transition-colors border ${
-                            latestDiscussion.type === 'question'
-                              ? 'bg-orange-50 hover:bg-orange-100 border-orange-200 text-orange-950'
-                              : 'bg-blue-50/70 hover:bg-blue-100/70 border-blue-200/60 text-blue-900'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between text-[11px] font-bold mb-0.5">
-                            <span className="flex items-center gap-1">
-                              <span className={`material-symbols-outlined text-[13px] ${latestDiscussion.type === 'question' ? 'text-orange-600' : 'text-blue-600'}`}>
-                                {latestDiscussion.type === 'question' ? 'help_center' : latestDiscussion.type === 'assign_note' ? 'assignment' : (latestDiscussion.fileUrl ? 'attach_file' : 'chat')}
+                            {/* Row 2: Metadata Left-Aligned (Person, Due Date, Progress %) */}
+                            <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-1.5 text-[11px] text-slate-600">
+                              <span className="inline-flex items-center gap-1 shrink-0">
+                                <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">person</span>
+                                <span>{formatAssigneeDisplayName(t.assignedEngineerName, 'Chưa giao')}</span>
                               </span>
-                              {latestDiscussion.type === 'assign_note' ? 'Ghi chú giao việc' : latestDiscussion.type === 'question' ? 'Thắc mắc' : 'Phản hồi người giao'}
-                            </span>
-                            <span className="text-[10px] text-blue-600 font-semibold underline">Xem trao đổi</span>
-                          </div>
-                          <p className="text-xs font-medium line-clamp-2 italic">
-                            "{latestDiscussion.content || (latestDiscussion.fileType === 'image' ? 'Đã gửi 1 hình ảnh đính kèm' : (latestDiscussion.fileName ? `Tệp đính kèm: ${latestDiscussion.fileName}` : 'Đã đính kèm tệp tin'))}"
-                          </p>
-                        </div>
-                      )}
 
-                      {/* Card Footer Actions */}
-                      <div className="mt-auto pt-3 flex items-center justify-between text-xs font-medium text-slate-600 border-t border-slate-100 gap-2 flex-wrap">
-                        {t.volume ? (
-                          <span className="bg-slate-100 px-2 py-1 rounded-md font-semibold text-slate-700 border border-slate-200/60 shrink-0">
-                            KL: {t.volume} {t.unit}
-                          </span>
-                        ) : (
-                          <span className="text-slate-400 text-[11px] italic">Việc trực tiếp</span>
-                        )}
-                        
-                        <div className="flex items-center gap-2 shrink-0">
-                          {(isWaiting || hasQuestion) && isAssignee && (
-                            <>
-                              <button 
-                                onClick={() => setDiscussionTask(t)}
-                                className="flex items-center gap-1 px-2.5 py-1.5 bg-orange-50 hover:bg-orange-100 border border-orange-300 text-orange-700 font-bold rounded-lg shadow-2xs transition-all"
-                                title="Gửi thắc mắc hoặc yêu cầu làm rõ cho người giao việc"
-                              >
-                                <span className="material-symbols-outlined text-[14px]">help</span>
-                                Thắc mắc
-                              </button>
-                              <button 
-                                onClick={() => handleAcceptTask(t)} 
-                                className="flex items-center gap-1 px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-lg shadow-xs transition-all"
-                              >
-                                <span className="material-symbols-outlined text-[14px]">check</span>
-                                Nhận việc
-                              </button>
-                            </>
-                          )}
-                          {isDoing && isAssignee && (
-                            <>
-                              <button 
-                                onClick={() => setDiscussionTask(t)}
-                                className="flex items-center gap-1 px-2 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg shadow-2xs transition-all text-[11px]"
-                                title="Xem trao đổi / ghi chú"
-                              >
-                                <span className="material-symbols-outlined text-[14px]">chat</span>
-                                Trao đổi
-                              </button>
+                              {t.dueDate && (
+                                <span className="inline-flex items-center gap-1 shrink-0">
+                                  <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">calendar_today</span>
+                                  <span>Hạn: {new Date(t.dueDate).toLocaleDateString('vi-VN')}</span>
+                                </span>
+                              )}
+
+                              <div className="inline-flex items-center gap-1.5 shrink-0">
+                                <div className="w-20 h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/60">
+                                  <div className="h-full bg-[#002060] rounded-full transition-all" style={{ width: `${pct}%` }} />
+                                </div>
+                                <span className="text-[11px] font-bold tabular-nums text-slate-700">
+                                  {pct}%
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Row 3: Action Buttons & Badges Left-Aligned (Ordered Left to Right) */}
+                            <div className="flex items-center flex-wrap gap-2 mt-2.5">
+                              {isAssignee && isWaiting && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleAcceptTask(t);
+                                  }}
+                                  className="h-8 px-3 rounded-md bg-emerald-600 text-white text-xs font-bold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer"
+                                >
+                                  <span className="material-symbols-outlined text-sm">check_circle</span>
+                                  <span>Nhận việc</span>
+                                </button>
+                              )}
+
+                              {isAssignee && isDoing && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setProgressReportTask(t);
+                                  }}
+                                  className="h-8 px-3 rounded-md bg-[#002060] text-white text-xs font-bold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer"
+                                >
+                                  <span className="material-symbols-outlined text-sm">assignment</span>
+                                  <span>Báo cáo tiến độ</span>
+                                </button>
+                              )}
+
                               <button
                                 type="button"
-                                onClick={() => setProgressReportTask(t)}
-                                className="flex items-center gap-1 px-3 min-h-[44px] bg-[#002060] hover:bg-[#00184a] active:scale-95 text-white font-bold rounded-xl shadow-xs transition-all text-xs cursor-pointer"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setDiscussionTask(t);
+                                }}
+                                className="h-8 px-3 rounded-md border border-slate-200 bg-white text-slate-700 text-xs font-semibold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
                               >
-                                <span className="material-symbols-outlined text-[16px]">add_chart</span>
-                                Báo cáo sản lượng
+                                <span className="material-symbols-outlined text-sm">chat</span>
+                                <span>Trao đổi</span>
                               </button>
-                              <button 
-                                onClick={() => handleReportDone(t)} 
-                                className="flex items-center gap-1 px-3 min-h-[44px] bg-blue-500 hover:bg-blue-600 text-white font-bold rounded-xl shadow-xs transition-all"
-                              >
-                                <span className="material-symbols-outlined text-[14px]">done_all</span>
-                                Báo cáo hoàn thành
-                              </button>
-                            </>
-                          )}
-                          {isWaitingApproval && (
-                            canUserApproveTask(user, t, engineers) ? (
-                              <button 
-                                onClick={() => handleApproveTask(t)}
-                                className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-lg shadow-xs transition-all text-xs cursor-pointer"
-                                title="Nghiệm thu và xác nhận hoàn thành công việc này"
-                              >
-                                <span className="material-symbols-outlined text-[16px]">verified</span>
-                                Nghiệm thu hoàn thành
-                              </button>
-                            ) : (
-                              <span className="text-slate-700 font-semibold flex items-center gap-1 bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200 text-xs">
-                                <span className="material-symbols-outlined text-[16px] text-slate-500">hourglass_top</span>
-                                Chờ nghiệm thu
+
+                              {isFollowerOnly && (
+                                <span className="px-2 py-0.5 rounded-sm bg-slate-100 text-slate-600 border border-slate-200 text-[10.5px] font-semibold inline-flex items-center gap-1 shrink-0">
+                                  <span className="material-symbols-outlined text-[12px]">visibility</span>
+                                  <span>Theo dõi</span>
+                                </span>
+                              )}
+
+                              <TaskPaceBadge task={t} />
+
+                              <span className={`px-2 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${
+                                isCompleted
+                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                  : isDoing
+                                  ? 'bg-blue-50 text-[#002060] border-blue-200'
+                                  : isOverdue
+                                  ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                  : 'bg-amber-50 text-amber-700 border-amber-200'
+                              }`}>
+                                {isOverdue && !isCompleted ? 'Trễ hạn' : (t.status === 'Chưa làm' ? 'Chờ nhận' : (t.status || 'Chờ nhận'))}
                               </span>
-                            )
-                          )}
-                          {isCompleted && (
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-slate-700 font-semibold flex items-center gap-1 bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200 text-xs">
-                                <span className="material-symbols-outlined text-[16px] text-slate-500">verified</span>
-                                Đã nghiệm thu
-                              </span>
-                              <button 
-                                type="button"
-                                onClick={() => setDiscussionTask(t)}
-                                className="flex items-center gap-1 px-2.5 py-1 bg-orange-50 hover:bg-orange-100 border border-orange-300 text-orange-700 font-bold rounded-lg shadow-2xs transition-all text-xs cursor-pointer"
-                                title="Gửi thắc mắc hoặc phản hồi về công việc"
-                              >
-                                <span className="material-symbols-outlined text-[14px]">help</span>
-                                Thắc mắc
-                              </button>
                             </div>
-                          )}
-                          {isFollowerOnly && !isWaitingApproval && !isCompleted && (
-                            <button 
-                              onClick={() => setDiscussionTask(t)}
-                              className="flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 font-semibold rounded-lg shadow-2xs transition-all text-[11px]"
-                            >
-                              <span className="material-symbols-outlined text-[14px] text-slate-500">chat</span>
-                              Theo dõi & Trao đổi
-                            </button>
-                          )}
-                        </div>
-                      </div>
+                          </div>
+                        );
+                      })}
                     </div>
-                  </div>
-                );
-              })}
-            </div>
+                  )}
+                </div>
+              );
+            })
           )}
         </div>
-      );
-    })
-  )}
-</div>
-    </div>
+      </div>
 
       {/* Discussion Modal */}
       {discussionTask && (

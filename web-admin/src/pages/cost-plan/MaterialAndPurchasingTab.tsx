@@ -35,11 +35,8 @@ interface MaterialAndPurchasingTabProps {
   purchasingData: ProjectPurchasing[];
   onEditMaterial: (plan: ProjectMaterialPlan) => void;
   onEditPurchasing: (plan: ProjectPurchasing, subTab: 'FINANCE') => void;
-  onDelete: (id: string) => void;
   onUpdateMaterial: (id: string, plan: Partial<ProjectMaterialPlan>) => void | Promise<void>;
   onUpdatePurchasing: (id: string, plan: Partial<ProjectPurchasing>) => void | Promise<void>;
-  onAddSubtask?: (plan: ProjectMaterialPlan, suggestedStt?: string) => void;
-  onAddSection?: () => void;
   searchQuery: string;
   setSearchQuery: (q: string) => void;
   statusFilter: string;
@@ -356,11 +353,8 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
   purchasingData,
   onEditMaterial,
   onEditPurchasing,
-  onDelete,
   onUpdateMaterial,
   onUpdatePurchasing,
-  onAddSubtask,
-  onAddSection,
   searchQuery,
   setSearchQuery,
   statusFilter,
@@ -2428,20 +2422,6 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                               ) : null;
                             })()}
                           </button>
-                          {onAddSection && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setShowFunctionMenu(false);
-                                onAddSection();
-                              }}
-                              className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-indigo-700 hover:bg-indigo-50 cursor-pointer transition-colors border-t border-slate-100 mt-1 pt-1.5"
-                            >
-                              <span className="material-symbols-outlined text-[18px] text-indigo-600">create_new_folder</span>
-                              <span>Thêm đầu mục</span>
-                            </button>
-                          )}
                         </div>
                       )}
                     </div>
@@ -3042,7 +3022,6 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                 .map((plan, index) => {
                   const parent = plan.isSec || isParentRow(plan);
                   const depth = plan.depth || 0;
-                  const suggestedStt = '';
                   const pRecord = parent ? undefined : findPurchasingMatch(plan);
 
                   if (parent) {
@@ -3092,18 +3071,6 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                             <span className="flex-1 min-w-0 cursor-pointer hover:underline truncate md:whitespace-normal md:overflow-visible break-words leading-tight text-[11px] sm:text-xs" onClick={(e) => { e.stopPropagation(); onEditMaterial?.(plan); }} title={plan.jobContent || plan.name || plan.content}>
                               {stripSectionSttPrefix(plan.stt, plan.jobContent || plan.name || plan.content)}
                             </span>
-                            <div className="absolute right-1 top-1/2 -translate-y-1/2 flex md:hidden md:group-hover:flex items-center gap-0.5 bg-[#eff6ff]/95 backdrop-blur-xs pl-1.5 py-0.5 shadow-[-6px_0_10px_-2px_#eff6ff] z-20">
-                              {onAddSubtask && subTab !== 'FINANCE' && (
-                                <button onClick={(e) => { e.stopPropagation(); onAddSubtask(plan, suggestedStt); }} className="p-0.5 rounded text-blue-400 hover:text-blue-700 hover:bg-blue-100 transition-colors inline-flex items-center" title="Thêm hạng mục mới">
-                                  <span className="material-symbols-outlined text-[13px]">add_circle</span>
-                                </button>
-                              )}
-                              {onDelete && (
-                                <button onClick={(e) => { e.stopPropagation(); onDelete(plan.id); }} className="p-0.5 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-100 transition-colors inline-flex items-center" title="Xóa">
-                                  <span className="material-symbols-outlined text-[13px]">delete</span>
-                                </button>
-                              )}
-                            </div>
                           </div>
                         </td>
                         <td colSpan={colSpanCount} className="bg-blue-50/90 py-1 sm:py-2 px-1.5 sm:px-2 text-slate-500 truncate text-[10.5px] sm:text-[11px]" title={cleanNotes(plan.notes)}>
@@ -3203,19 +3170,6 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                 <span onClick={() => startEditing(plan.id, 'jobContent', plan.jobContent || plan.name || plan.content)} className="cursor-pointer hover:bg-slate-100 flex-1 py-0.5 w-full min-w-0 line-clamp-2 sm:line-clamp-none break-words leading-tight" title={plan.jobContent || plan.name || plan.content}>
                                   {plan.jobContent || plan.name || plan.content}
                                 </span>
-                                
-                                <div className="absolute right-1 top-1/2 -translate-y-1/2 flex md:hidden md:group-hover:flex items-center gap-0.5 bg-white/95 group-hover:bg-slate-100/95 backdrop-blur-xs pl-1.5 py-0.5 shadow-[-6px_0_10px_-2px_rgba(241,245,249,0.9)] z-20">
-                                {onAddSubtask && subTab !== 'FINANCE' && (
-                                  <button onClick={(e) => { e.stopPropagation(); onAddSubtask(plan, suggestedStt); }} className="p-0.5 rounded text-slate-400 hover:text-blue-600 hover:bg-slate-200 transition-colors inline-flex items-center flex-shrink-0" title="thêm hạng mục mới">
-                                    <span className="material-symbols-outlined text-[13px]">add_circle</span>
-                                  </button>
-                                )}
-                                  {onDelete && (
-                                    <button onClick={(e) => { e.stopPropagation(); onDelete(plan.id); }} className="p-0.5 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-100 transition-colors inline-flex items-center flex-shrink-0" title="Xóa">
-                                      <span className="material-symbols-outlined text-[13px]">delete</span>
-                                    </button>
-                                  )}
-                                </div>
                               </div>
                             )}
                           </td>

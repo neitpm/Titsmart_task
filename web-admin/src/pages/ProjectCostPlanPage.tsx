@@ -3125,30 +3125,11 @@ export const ProjectCostPlanPage: React.FC = () => {
             onUpdatePurchasing={handleUpdatePurchasingPlanSync}
             onEditMaterial={(plan) => setEditingPlan(plan ? { ...plan, notes: cleanNotes(plan.notes) } : null)}
             onEditPurchasing={setEditingPurchasing}
-            onDelete={(id) => {
-              const item = currentProjMaterialPlans.find(p => p.id === id);
-              setDeleteConfirm({ isOpen: true, id, type: "material", title: "Xóa kế hoạch vật tư", itemName: `hạng mục "${item?.jobContent}"` });
-            }}
-            onAddSubtask={(plan, suggestedStt) => {
-              setParentPlanIdForNew(plan.id);
-              const section = getSectionForMaterialPlan(plan, currentProjMaterialPlans);
-              if (section) setSectionPlanIdForNew(section.id);
-              setIsCreatingSectionHeader(false);
-              setIsNewPlanOpen(true);
-              setNewPlanData(prev => ({ ...prev, stt: suggestedStt || "", isContractor: isEffectiveContractorPlan(plan, currentProjMaterialPlans) }));
-            }}
             searchQuery={searchQuery}
             setSearchQuery={setSearchQuery}
             statusFilter={statusFilter}
             setStatusFilter={setStatusFilter}
             userRole={user?.role}
-            onAddSection={() => {
-              setIsCreatingSectionHeader(true);
-              setParentPlanIdForNew(null);
-              setSectionPlanIdForNew(null);
-              setIsNewPlanOpen(true);
-              setNewPlanData(prev => ({ ...prev, stt: '', jobContent: '' }));
-            }}
             onExportExcel={handleExportExcel}
           />
         )}

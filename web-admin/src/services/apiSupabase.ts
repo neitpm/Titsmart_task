@@ -1055,6 +1055,26 @@ export const api = {
       if (payload.assigner_id === '') payload.assigner_id = null;
       if (payload.reviewer_id === '') payload.reviewer_id = null;
 
+      const modifiesNoteTags =
+        data.assignedEngineerName !== undefined ||
+        data.assignedEngineerId !== undefined ||
+        (data.followerIds && Array.isArray(data.followerIds)) ||
+        data.assignerId !== undefined ||
+        data.assignerName !== undefined ||
+        data.startDate !== undefined ||
+        data.dueDate !== undefined;
+
+      if (data.notes === undefined && modifiesNoteTags) {
+        try {
+          const { data: existingRow } = await supabase.from('tasks').select('notes').eq('id', id).maybeSingle();
+          if (existingRow && typeof existingRow.notes === 'string') {
+            payload.notes = existingRow.notes;
+          }
+        } catch {
+          // Ignore and keep payload.notes as-is
+        }
+      }
+
       if (data.assignedEngineerName !== undefined || data.assignedEngineerId !== undefined) {
         let existingNotes = payload.notes || '';
         existingNotes = existingNotes.replace(/\[ASSIGNED_USERS:[^\]]*\]/g, '').trim();

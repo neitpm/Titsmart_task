@@ -8,6 +8,8 @@ import { useTableDisplay, TablePaginationFooter } from '../components/common/Tab
 import { isUserTaskAssignee, isUserTaskFollower, formatAssigneeDisplayName } from '../utils/taskPermission';
 import type { Task } from '../types';
 
+import { TaskMobileSubNav } from '../components/tasks/TaskMobileSubNav';
+
 type TimeRangePreset = 'today' | '7d' | '30d' | 'custom';
 
 function toDateStr(d: Date): string {
@@ -374,21 +376,22 @@ export const TaskOverviewPage: React.FC = () => {
   return (
     <div className="flex flex-col flex-1 h-full bg-slate-50 overflow-hidden">
       {/* A. Thanh đầu trang */}
-      <header className="border-b border-slate-200 bg-white shadow-sm px-3 md:pr-20 py-2.5 md:py-0 md:h-12 flex flex-col md:flex-row justify-between items-start md:items-center gap-2.5 md:gap-2 relative z-50 shrink-0 no-drag-region electron-no-drag" style={{ WebkitAppRegion: 'no-drag' } as any}>
-        <div className="flex items-center gap-1.5 shrink-0 h-7 sm:h-8 md:h-auto pr-12 md:pr-0">
+      <header className="border-b border-slate-200 bg-white shadow-xs px-3 md:pr-20 h-11 md:h-12 flex justify-between items-center gap-2 relative z-50 shrink-0 no-drag-region electron-no-drag" style={{ WebkitAppRegion: 'no-drag' } as any}>
+        <div className="flex items-center gap-1.5 shrink-0 min-w-0">
           <MobileMenuTrigger />
           <span className="page-title text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0">
             Công việc
           </span>
-          <span className="material-symbols-outlined text-slate-400 text-[13px] shrink-0 select-none">
+          <span className="hidden md:inline material-symbols-outlined text-slate-400 text-[13px] shrink-0 select-none">
             arrow_forward_ios
           </span>
-          <h1 className="text-sm md:text-base font-bold text-slate-700 shrink-0">
+          <h1 className="hidden md:inline text-sm md:text-base font-bold text-slate-700 shrink-0">
             Tổng quan
           </h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 ml-auto shrink-0">
+        {/* Desktop Filter Toolbar */}
+        <div className="hidden md:flex items-center gap-2 ml-auto shrink-0">
           {/* Bộ lọc thời gian */}
           <div className="inline-flex items-center border-b border-slate-200 text-xs">
             {([
@@ -480,6 +483,33 @@ export const TaskOverviewPage: React.FC = () => {
         </div>
       </header>
 
+      {/* Mobile Filter Toolbar (Zero-Margin Flat) */}
+      <div className="md:hidden w-full bg-white border-b border-slate-200 px-3 py-2 flex items-center gap-2 shrink-0 relative z-10">
+        <CustomSelect
+          value={timePreset}
+          onChange={(e) => setTimePreset(e.target.value as any)}
+          className="flex-1 h-9 px-2 bg-slate-50 border border-slate-200 rounded-md text-xs font-medium text-slate-700 outline-none focus:border-[#002060] focus:bg-white"
+        >
+          <option value="today">Hôm nay</option>
+          <option value="7d">7 ngày qua</option>
+          <option value="30d">30 ngày qua</option>
+        </CustomSelect>
+
+        <CustomSelect
+          value={filterProject}
+          onChange={(e) => setFilterProject(e.target.value)}
+          searchable
+          className="flex-1 h-9 px-2 bg-slate-50 border border-slate-200 rounded-md text-xs font-medium text-slate-700 outline-none focus:border-[#002060] focus:bg-white"
+        >
+          <option value="">Tất cả dự án</option>
+          {scopedProjects.map((p) => (
+            <option key={p.id} value={p.code}>
+              {p.name}
+            </option>
+          ))}
+        </CustomSelect>
+      </div>
+
       <div className="flex-1 overflow-y-auto p-0 space-y-0 divide-y divide-slate-200 bg-white custom-scrollbar">
         {isInitialLoading && scopedTasks.length === 0 ? (
           <div className="bg-white p-8 text-center space-y-2">
@@ -569,7 +599,42 @@ export const TaskOverviewPage: React.FC = () => {
                   <div className="p-6 text-center text-xs text-slate-400">Chưa có dữ liệu phù hợp</div>
                 ) : (
                   <>
-                  <div onScroll={myActionPagination.handleScroll} className="overflow-x-auto overflow-y-auto max-h-[380px]">
+                  {/* Mobile Flat List */}
+                  <div className="md:hidden divide-y divide-slate-200">
+                    {myActionTasks.map((t) => {
+                      const due = parseDay(t.dueDate);
+                      const overdue = isTaskOverdue(t, todayStr);
+                      const stCls = STATUS_BADGE_MAP[t.status] || 'bg-slate-50 text-slate-600 border-slate-200';
+                      const isDirect = t.sectionName === 'Giao việc trực tiếp' || t.projectCode === 'COMPANY' || t.code?.startsWith('TASK-DIRECT');
+                      return (
+                        <div
+                          key={t.id}
+                          onClick={() => navigate(`/my-tasks?scope=assigned&taskId=${encodeURIComponent(t.id)}&highlight=${encodeURIComponent(t.name)}&category=${isDirect ? 'direct' : 'project'}`)}
+                          className="px-3 py-2.5 flex items-center justify-between gap-3 active:bg-slate-50 transition-colors cursor-pointer"
+                        >
+                          <div className="min-w-0 flex-1 pr-2">
+                            <div className="flex items-center gap-1.5 text-[11px] text-slate-500 font-mono">
+                              <span className="font-bold text-[#002060]">{t.projectName || t.projectCode || 'PROJ'}</span>
+                              {due && (
+                                <>
+                                  <span>•</span>
+                                  <span className={overdue ? 'text-rose-600 font-bold' : ''}>Hạn: {new Date(due).toLocaleDateString('vi-VN')}</span>
+                                </>
+                              )}
+                            </div>
+                            <div className="text-xs font-bold text-slate-900 truncate leading-snug mt-0.5">{t.name}</div>
+                          </div>
+
+                          <span className={`px-2 py-0.5 rounded text-[10px] font-semibold border shrink-0 ${stCls}`}>
+                            {t.status}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Desktop Table */}
+                  <div onScroll={myActionPagination.handleScroll} className="hidden md:block overflow-x-auto overflow-y-auto max-h-[380px]">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead className="sticky top-0 z-10 bg-slate-50 text-slate-500 font-bold text-[11px] border-b border-slate-200">
                         <tr>
@@ -586,10 +651,11 @@ export const TaskOverviewPage: React.FC = () => {
                           const overdue = isTaskOverdue(t, todayStr);
                           const prio = PRIORITY_BADGE_MAP[t.priority || 'Medium'] || PRIORITY_BADGE_MAP.Medium;
                           const stCls = STATUS_BADGE_MAP[t.status] || 'bg-slate-50 text-slate-600 border-slate-200';
+                          const isDirect = t.sectionName === 'Giao việc trực tiếp' || t.projectCode === 'COMPANY' || t.code?.startsWith('TASK-DIRECT');
                           return (
                             <tr
                               key={t.id}
-                              onClick={() => navigate('/my-tasks?scope=assigned')}
+                              onClick={() => navigate(`/my-tasks?scope=assigned&taskId=${encodeURIComponent(t.id)}&highlight=${encodeURIComponent(t.name)}&category=${isDirect ? 'direct' : 'project'}`)}
                               className="hover:bg-slate-50 cursor-pointer"
                             >
                               <td className="py-2 px-3 font-semibold text-slate-800 max-w-[240px] truncate" title={t.name}>
@@ -617,7 +683,9 @@ export const TaskOverviewPage: React.FC = () => {
                       </tbody>
                     </table>
                   </div>
-                  <TablePaginationFooter pagination={myActionPagination} unitLabel="việc" />
+                  <div className="hidden md:block">
+                    <TablePaginationFooter pagination={myActionPagination} unitLabel="việc" />
+                  </div>
                   </>
                 )}
               </section>
@@ -685,7 +753,38 @@ export const TaskOverviewPage: React.FC = () => {
                 <div className="p-6 text-center text-xs text-slate-400">Chưa có dữ liệu phù hợp</div>
               ) : (
                 <>
-                <div onScroll={projectProgressPagination.handleScroll} className="overflow-x-auto overflow-y-auto max-h-[380px]">
+                {/* Mobile Flat List View */}
+                <div className="md:hidden divide-y divide-slate-200">
+                  {projectProgressRows.map((row) => (
+                    <div
+                      key={row.id || row.code}
+                      onClick={() => navigate(`/projects/${row.id}/tasks`)}
+                      className="px-3 py-2.5 flex items-center justify-between gap-3 active:bg-slate-50 transition-colors cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
+                        <span className={`w-2 h-2 rounded-full shrink-0 ${
+                          row.progress === 100 ? 'bg-[#059669]' : row.progress > 0 ? 'bg-[#002060]' : 'bg-[#DC2626]'
+                        }`} />
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs font-bold text-slate-900 truncate">{row.name}</div>
+                          <div className="text-[10.5px] text-slate-500 font-mono mt-0.5">
+                            <span className="font-bold text-slate-700">{row.total}</span> việc · <span className="text-[#002060] font-bold">{row.inProgress}</span> đang làm · <span className="text-emerald-700 font-bold">{row.done}</span> xong
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <div className="w-16 h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/60">
+                          <div className="h-full bg-[#002060] rounded-full transition-all" style={{ width: `${row.progress}%` }} />
+                        </div>
+                        <span className="text-xs font-bold tabular-nums text-slate-900 w-9 text-right">{row.progress}%</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop Table */}
+                <div onScroll={projectProgressPagination.handleScroll} className="hidden md:block overflow-x-auto overflow-y-auto max-h-[380px]">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead className="sticky top-0 z-10 bg-slate-50 text-slate-500 font-bold text-[11px] border-b border-slate-200">
                       <tr>
@@ -728,7 +827,9 @@ export const TaskOverviewPage: React.FC = () => {
                     </tbody>
                   </table>
                 </div>
-                <TablePaginationFooter pagination={projectProgressPagination} unitLabel="dự án" />
+                <div className="hidden md:block">
+                  <TablePaginationFooter pagination={projectProgressPagination} unitLabel="dự án" />
+                </div>
                 </>
               )}
             </section>

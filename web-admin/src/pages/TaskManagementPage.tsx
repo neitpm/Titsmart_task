@@ -93,7 +93,7 @@ const escapeHtml = (value: unknown) => String(value ?? '')
 
 
 const taskStatusFromProgress = (progress: number, currentStatus?: Task['status']): Task['status'] => {
-  if (currentStatus === 'Chờ nhận việc' && progress === 0) return 'Chờ nhận việc';
+  if ((currentStatus === 'Chờ nhận việc' || currentStatus === 'Có thắc mắc') && progress < 1) return currentStatus;
   if (currentStatus === 'Chờ nghiệm thu' && progress >= 1) return 'Chờ nghiệm thu';
   return (progress >= 1 ? 'Hoàn thành' : progress > 0 ? 'Đang làm' : 'Chưa làm') as Task['status'];
 };
@@ -1197,7 +1197,7 @@ const hasSyncedRef = useRef(false);
       }
     }
     let updatedStatus = taskStatusFromProgress(!editingTask.isSectionHeader ? nextProgress : 0, editingTask.status);
-    if (!editingTask.isSectionHeader && isNewlyAssigned && nextProgress === 0) {
+    if (!editingTask.isSectionHeader && isNewlyAssigned && nextProgress < 1) {
       updatedStatus = 'Chờ nhận việc';
     }
 
@@ -2757,20 +2757,21 @@ const hasSyncedRef = useRef(false);
             />
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0 self-start">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               onClick={openNewSectionModal}
               title="Thêm đầu mục"
-              className="flex items-center justify-center gap-1 bg-primary text-white h-8 w-8 rounded-lg hover:opacity-90 active:scale-95 shadow-xs shrink-0"
+              className="h-8 px-2.5 rounded-md bg-[#002060] text-white text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer active:opacity-90 transition-all shadow-2xs"
             >
-              <span className="material-symbols-outlined text-base">add</span>
+              <span className="material-symbols-outlined text-sm">add</span>
+              <span>Đầu mục</span>
             </button>
             <ImportExportDropdown
               onExportExcel={() => handleExportFile('xlsx')}
               onExportCsv={() => handleExportFile('csv')}
               onExportPdf={() => handleExportFile('pdf')}
               onExportWord={() => handleExportFile('docx')}
-              buttonClassName="!h-8 !px-2"
+              buttonClassName="!h-8 !px-2 rounded-md"
             />
           </div>
         </div>

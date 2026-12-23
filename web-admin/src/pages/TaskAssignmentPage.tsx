@@ -15,6 +15,7 @@ import { getEngineersForProject } from '../utils/projectMemberUtils';
 import { deleteStorageFiles, uploadAttachment } from '../utils/fileUploadHelper';
 import { Toast } from '../components/common/Toast';
 import { getMissingFields, isNonEmptyString } from '../utils/formValidation';
+import { TaskMobileSubNav } from '../components/tasks/TaskMobileSubNav';
 
 const formatDateVN = (val?: string): string => {
   if (!val) return '—';
@@ -1186,20 +1187,18 @@ export const TaskAssignmentPage: React.FC = () => {
 
   return (
     <div className="flex flex-col h-full bg-slate-50 w-full overflow-hidden">
-      <div className="border-b border-slate-200 bg-white shadow-sm px-3 md:pr-20 py-2.5 md:py-0 md:h-12 flex flex-col md:flex-row justify-between items-start md:items-center gap-2.5 md:gap-2 relative z-50 shrink-0 no-drag-region electron-no-drag" style={{ WebkitAppRegion: 'no-drag' } as any}>
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2 md:gap-4 w-full md:w-auto min-w-0">
-          <div className="flex items-center gap-1.5 shrink-0 h-7 sm:h-8 md:h-auto pr-12 md:pr-0">
-            <MobileMenuTrigger />
-            <span className="page-title text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0">
-              Công việc
-            </span>
-            <span className="material-symbols-outlined text-slate-400 text-[13px] shrink-0 select-none">
-              arrow_forward_ios
-            </span>
-            <h1 className="text-sm md:text-base font-bold text-slate-700 shrink-0">
-              {activeTab === 'direct' ? 'Phát sinh' : 'Dự án'}
-            </h1>
-          </div>
+      <div className="border-b border-slate-200 bg-white shadow-xs px-3 md:pr-20 h-11 md:h-12 flex items-center justify-between gap-2 relative z-50 shrink-0 no-drag-region electron-no-drag" style={{ WebkitAppRegion: 'no-drag' } as any}>
+        <div className="flex items-center gap-1.5 shrink-0 min-w-0">
+          <MobileMenuTrigger />
+          <span className="page-title text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0">
+            Công việc
+          </span>
+          <span className="hidden md:inline material-symbols-outlined text-slate-400 text-[13px] shrink-0 select-none">
+            arrow_forward_ios
+          </span>
+          <h1 className="hidden md:inline text-sm md:text-base font-bold text-slate-700 shrink-0">
+            {activeTab === 'direct' ? 'Phát sinh' : 'Dự án'}
+          </h1>
         </div>
 
         {activeTab !== 'direct' && (
@@ -1307,111 +1306,174 @@ export const TaskAssignmentPage: React.FC = () => {
         )}
       </div>
 
+
+
       {activeTab === 'direct' ? (
         /* GIAO DIỆN GIAO VIỆC TRỰC TIẾP / VIỆC PHÁT SINH (EDGE-TO-EDGE & TỐI ƯU MOBILE) */
-        <div className="flex-1 overflow-hidden flex flex-col bg-white">
-          <TabOverview
-            kpis={[
-              {
-                id: 'all',
-                label: 'Tổng việc',
-                value: directKpiStats.total,
-                active: directFilterStatus === 'all',
-                onClick: () => setDirectFilterStatus('all'),
-                tone: 'default',
-              },
-              {
-                id: 'pending',
-                label: 'Chờ nhận',
-                value: directKpiStats.pending,
-                active: directFilterStatus === 'pending',
-                onClick: () => setDirectFilterStatus('pending'),
-                tone: 'info',
-              },
-              {
-                id: 'in_progress',
-                label: 'Đang làm',
-                value: directKpiStats.inProgress,
-                active: directFilterStatus === 'in_progress',
-                onClick: () => setDirectFilterStatus('in_progress'),
-                tone: 'primary',
-              },
-              {
-                id: 'overdue',
-                label: 'Quá hạn',
-                value: directKpiStats.overdue,
-                active: directFilterStatus === 'overdue',
-                onClick: () => setDirectFilterStatus('overdue'),
-                tone: 'danger',
-              },
-              {
-                id: 'completed',
-                label: 'Hoàn thành',
-                value: directKpiStats.completed,
-                active: directFilterStatus === 'completed',
-                onClick: () => setDirectFilterStatus('completed'),
-                tone: 'success',
-              },
-            ]}
-            chartTitle="Phân bố công việc theo trạng thái (Bấm vào cột để lọc)"
-            hasChartData={directKpiStats.total > 0}
-            chartContent={
-              <div className="h-44 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={[
-                      { key: 'pending', name: 'Chờ nhận', count: directKpiStats.pending, fill: '#0284c7' },
-                      { key: 'in_progress', name: 'Đang làm', count: directKpiStats.inProgress, fill: '#1d4ed8' },
-                      { key: 'overdue', name: 'Quá hạn', count: directKpiStats.overdue, fill: '#e11d48' },
-                      { key: 'completed', name: 'Hoàn thành', count: directKpiStats.completed, fill: '#059669' },
-                    ]}
-                    margin={{ top: 8, right: 16, left: 0, bottom: 4 }}
-                  >
-                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#475569' }} axisLine={false} tickLine={false} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} width={32} />
-                    <Tooltip cursor={{ fill: '#f1f5f9' }} contentStyle={{ fontSize: '12px', borderRadius: '6px' }} />
-                    <Bar
-                      dataKey="count"
-                      name="Số việc"
-                      radius={[4, 4, 0, 0]}
-                      barSize={38}
-                      className="cursor-pointer"
-                      onClick={(entry: any) => {
-                        if (entry?.key) setDirectFilterStatus(entry.key);
-                      }}
+        <div className="flex-1 overflow-y-auto flex flex-col bg-white custom-scrollbar">
+          {/* Desktop Tab Overview */}
+          <div className="hidden md:block">
+            <TabOverview
+              kpis={[
+                {
+                  id: 'all',
+                  label: 'Tổng việc',
+                  value: directKpiStats.total,
+                  active: directFilterStatus === 'all',
+                  onClick: () => setDirectFilterStatus('all'),
+                  tone: 'default',
+                },
+                {
+                  id: 'pending',
+                  label: 'Chờ nhận',
+                  value: directKpiStats.pending,
+                  active: directFilterStatus === 'pending',
+                  onClick: () => setDirectFilterStatus('pending'),
+                  tone: 'info',
+                },
+                {
+                  id: 'in_progress',
+                  label: 'Đang làm',
+                  value: directKpiStats.inProgress,
+                  active: directFilterStatus === 'in_progress',
+                  onClick: () => setDirectFilterStatus('in_progress'),
+                  tone: 'primary',
+                },
+                {
+                  id: 'overdue',
+                  label: 'Quá hạn',
+                  value: directKpiStats.overdue,
+                  active: directFilterStatus === 'overdue',
+                  onClick: () => setDirectFilterStatus('overdue'),
+                  tone: 'danger',
+                },
+                {
+                  id: 'completed',
+                  label: 'Hoàn thành',
+                  value: directKpiStats.completed,
+                  active: directFilterStatus === 'completed',
+                  onClick: () => setDirectFilterStatus('completed'),
+                  tone: 'success',
+                },
+              ]}
+              chartTitle="Phân bố công việc theo trạng thái (Bấm vào cột để lọc)"
+              hasChartData={directKpiStats.total > 0}
+              chartContent={
+                <div className="h-44 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={[
+                        { key: 'pending', name: 'Chờ nhận', count: directKpiStats.pending, fill: '#0284c7' },
+                        { key: 'in_progress', name: 'Đang làm', count: directKpiStats.inProgress, fill: '#1d4ed8' },
+                        { key: 'overdue', name: 'Quá hạn', count: directKpiStats.overdue, fill: '#e11d48' },
+                        { key: 'completed', name: 'Hoàn thành', count: directKpiStats.completed, fill: '#059669' },
+                      ]}
+                      margin={{ top: 8, right: 16, left: 0, bottom: 4 }}
                     >
-                      {[
-                        { key: 'pending', fill: '#0284c7' },
-                        { key: 'in_progress', fill: '#1d4ed8' },
-                        { key: 'overdue', fill: '#e11d48' },
-                        { key: 'completed', fill: '#059669' },
-                      ].map((item) => (
-                        <Cell key={item.key} fill={item.fill} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            }
-            actionTitle="Việc phát sinh cần xử lý ngay"
-            actionItems={tasks
-              .filter((t) => !t.projectCode && !isTaskActuallyDone(t))
-              .slice(0, 6)
-              .map((t) => ({
-                id: String(t.id),
-                title: t.name || 'Công việc không tên',
-                subtitle: `Phụ trách: ${(t as any).assigneeName || (t as any).assignedTo || 'Chưa giao'}${t.dueDate ? ` • Hạn: ${t.dueDate}` : ''}`,
-                badge: String(t.status) === 'pending' ? 'Chờ nhận' : 'Đang làm',
-                badgeTone: String(t.status) === 'pending' ? 'info' : 'warning',
-                onClick: () => setActiveTab('direct'),
-              }))}
-            emptyActionText="Không có công việc phát sinh nào đang tồn đọng"
-          />
+                      <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#475569' }} axisLine={false} tickLine={false} />
+                      <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} width={32} />
+                      <Tooltip cursor={{ fill: '#f1f5f9' }} contentStyle={{ fontSize: '12px', borderRadius: '6px' }} />
+                      <Bar
+                        dataKey="count"
+                        name="Số việc"
+                        radius={[4, 4, 0, 0]}
+                        barSize={38}
+                        className="cursor-pointer"
+                        onClick={(entry: any) => {
+                          if (entry?.key) setDirectFilterStatus(entry.key);
+                        }}
+                      >
+                        {[
+                          { key: 'pending', fill: '#0284c7' },
+                          { key: 'in_progress', fill: '#1d4ed8' },
+                          { key: 'overdue', fill: '#e11d48' },
+                          { key: 'completed', fill: '#059669' },
+                        ].map((item) => (
+                          <Cell key={item.key} fill={item.fill} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              }
+              actionTitle="Việc phát sinh cần xử lý ngay"
+              actionItems={tasks
+                .filter((t) => !t.projectCode && !isTaskActuallyDone(t))
+                .slice(0, 6)
+                .map((t) => ({
+                  id: String(t.id),
+                  title: t.name || 'Công việc không tên',
+                  subtitle: `Phụ trách: ${(t as any).assigneeName || (t as any).assignedTo || 'Chưa giao'}${t.dueDate ? ` • Hạn: ${t.dueDate}` : ''}`,
+                  badge: String(t.status) === 'pending' ? 'Chờ nhận' : 'Đang làm',
+                  badgeTone: String(t.status) === 'pending' ? 'info' : 'warning',
+                  onClick: () => setActiveTab('direct'),
+                }))}
+              emptyActionText="Không có công việc phát sinh nào đang tồn đọng"
+            />
+          </div>
+
+          {/* Single 5-Column KPI Stat Strip for Mobile */}
+          <div className="md:hidden grid grid-cols-5 w-full bg-white border-b border-slate-200 divide-x divide-slate-200 shrink-0 select-none">
+            <button
+              type="button"
+              onClick={() => setDirectFilterStatus('all')}
+              className={`py-2 px-1 text-center cursor-pointer transition-colors ${
+                directFilterStatus === 'all' ? 'bg-blue-50/40 border-b-2 border-b-[#002060]' : 'hover:bg-slate-50'
+              }`}
+            >
+              <div className="text-base font-extrabold tabular-nums text-slate-900 leading-tight">{directKpiStats.total}</div>
+              <div className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">Tổng việc</div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setDirectFilterStatus('pending')}
+              className={`py-2 px-1 text-center cursor-pointer transition-colors ${
+                directFilterStatus === 'pending' ? 'bg-sky-50/60 border-b-2 border-b-sky-600' : 'hover:bg-slate-50'
+              }`}
+            >
+              <div className="text-base font-extrabold tabular-nums text-sky-600 leading-tight">{directKpiStats.pending}</div>
+              <div className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">Chờ nhận</div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setDirectFilterStatus('in_progress')}
+              className={`py-2 px-1 text-center cursor-pointer transition-colors ${
+                directFilterStatus === 'in_progress' ? 'bg-blue-50/60 border-b-2 border-b-[#002060]' : 'hover:bg-slate-50'
+              }`}
+            >
+              <div className="text-base font-extrabold tabular-nums text-[#002060] leading-tight">{directKpiStats.inProgress}</div>
+              <div className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">Đang làm</div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setDirectFilterStatus('overdue')}
+              className={`py-2 px-1 text-center cursor-pointer transition-colors ${
+                directFilterStatus === 'overdue' ? 'bg-rose-50/60 border-b-2 border-b-rose-600' : 'hover:bg-slate-50'
+              }`}
+            >
+              <div className="text-base font-extrabold tabular-nums text-rose-600 leading-tight">{directKpiStats.overdue}</div>
+              <div className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">Quá hạn</div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setDirectFilterStatus('completed')}
+              className={`py-2 px-1 text-center cursor-pointer transition-colors ${
+                directFilterStatus === 'completed' ? 'bg-emerald-50/60 border-b-2 border-b-emerald-600' : 'hover:bg-slate-50'
+              }`}
+            >
+              <div className="text-base font-extrabold tabular-nums text-emerald-600 leading-tight">{directKpiStats.completed}</div>
+              <div className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">Xong</div>
+            </button>
+          </div>
 
           {/* MOBILE DIRECT TASK SUB-TOOLBAR FILTERS */}
-          <div className="md:hidden bg-white border-b border-slate-200 p-2 flex items-center gap-2 shrink-0">
+          <div className="md:hidden w-full bg-white border-b border-slate-200 px-3 py-2 flex items-center gap-2 shrink-0">
             <div className="relative flex-1 min-w-0">
-              <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">
+              <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[16px]">
                 search
               </span>
               <input
@@ -1419,7 +1481,7 @@ export const TaskAssignmentPage: React.FC = () => {
                 value={directSearch}
                 onChange={(e) => setDirectSearch(e.target.value)}
                 placeholder="Tìm việc phát sinh..."
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-2 h-8 text-[11px] font-medium focus:outline-none focus:border-primary focus:bg-white transition-all"
+                className="w-full bg-slate-50 border border-slate-200 rounded-md pl-8 pr-2 h-9 text-xs font-medium focus:outline-none focus:border-[#002060] focus:bg-white transition-all"
               />
             </div>
 
@@ -1427,29 +1489,29 @@ export const TaskAssignmentPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsTaskFilterSheetOpen(true)}
-              className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer transition-all shadow-2xs"
+              className="h-9 px-3 rounded-md border border-slate-200 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer active:opacity-90 transition-all shadow-2xs"
             >
               <span className="material-symbols-outlined text-sm">tune</span>
               <span>Lọc</span>
               {(filterEmployeeId !== 'all' || directFilterStatus !== 'all') && (
-                <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#002060] shrink-0" />
               )}
             </button>
 
             <button
               type="button"
               onClick={() => setIsDirectModalOpen(true)}
-              className="h-8 px-2.5 rounded-lg bg-[#002060] text-white text-[11px] font-bold shadow-2xs flex items-center gap-1 shrink-0 transition-all cursor-pointer"
+              className="h-9 px-3 rounded-md bg-[#002060] text-white text-xs font-bold shadow-2xs flex items-center gap-1 shrink-0 active:opacity-90 transition-all cursor-pointer"
             >
               <span className="material-symbols-outlined text-sm">add</span>
               <span>Giao việc</span>
             </button>
           </div>
 
-          {/* MOBILE DIRECT TASK CARDS LIST VIEW (100% Width) */}
-          <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-2 space-y-2.5 custom-scrollbar pb-[calc(15rem+env(safe-area-inset-bottom,0px))]">
+          {/* MOBILE DIRECT TASK CARDS LIST VIEW (Flush Edge-to-Edge) */}
+          <div className="md:hidden w-full bg-white divide-y divide-slate-200 pb-[calc(7rem+env(safe-area-inset-bottom,0px))]">
             {directDisplayedTasks.length === 0 ? (
-              <div className="py-12 text-center text-slate-400 text-xs italic bg-white rounded-xl border border-slate-200">
+              <div className="py-12 px-4 text-center text-slate-400 text-xs font-medium">
                 Không có công việc phát sinh nào phù hợp.
               </div>
             ) : (
@@ -1461,38 +1523,57 @@ export const TaskAssignmentPage: React.FC = () => {
                   <div
                     key={t.id}
                     onClick={() => setDiscussionTask(t)}
-                    className="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs space-y-2 active:scale-98 transition-all cursor-pointer relative"
+                    className="w-full px-3 py-3 active:bg-slate-50 transition-colors cursor-pointer relative"
                   >
-                    {/* Row 1: Name + Status Badge */}
+                    {/* Row 1: Title + Status Badge */}
                     <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <h4 className="text-xs font-bold text-slate-900 leading-snug line-clamp-2">{t.name}</h4>
-                        <span className="text-[10.5px] text-slate-500 font-medium block truncate mt-0.5">
-                          📁 Dự án: <b>{proj?.name || t.projectName || t.projectCode || 'Chưa gán dự án'}</b>
-                        </span>
-                      </div>
+                      <h4 className="text-[13.5px] font-bold text-slate-900 leading-snug line-clamp-2 flex-1 min-w-0">{t.name}</h4>
 
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold border shrink-0 ${
+                      <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${
                         isDone
                           ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                           : t.status === 'Đang làm'
-                            ? 'bg-blue-50 text-blue-700 border-blue-200'
+                            ? 'bg-blue-50 text-[#002060] border-blue-200'
                             : 'bg-amber-50 text-amber-700 border-amber-200'
                       }`}>
-                        {t.status || 'Chờ nhận việc'}
+                        {t.status || (isDone ? 'Hoàn thành' : 'Chờ nhận việc')}
                       </span>
                     </div>
 
-                    {/* Row 2: Assignee + Due Date */}
-                    <div className="flex items-center justify-between text-[11px] text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-100 font-mono">
-                      <span>👤 Người nhận: <b>{formatAssigneeDisplayName(t.assignedEngineerName)}</b></span>
-                      <span>📅 Hạn: <b>{t.dueDate ? formatDateVN(t.dueDate) : '—'}</b></span>
+                    {/* Row 2: Metadata Left-Aligned (NO Emojis, NO gray boxes) */}
+                    <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-1.5 text-[11px] text-slate-600">
+                      <span className="inline-flex items-center gap-1 min-w-0">
+                        <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">folder</span>
+                        <span className="truncate">{proj?.name || t.projectName || t.projectCode || 'Nội bộ Công ty'}</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1 shrink-0">
+                        <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">person</span>
+                        <span>{formatAssigneeDisplayName(t.assignedEngineerName, 'Chưa giao')}</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1 shrink-0">
+                        <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">calendar_today</span>
+                        <span>Hạn: {t.dueDate ? formatDateVN(t.dueDate) : '—'}</span>
+                      </span>
                     </div>
 
-                    {/* Row 3: Action Buttons */}
-                    <div className="flex items-center justify-between pt-0.5 text-[10.5px]">
-                      <span className="text-slate-400">Ưu tiên: <b>{t.priority === 'High' ? 'Cao' : 'Chuẩn'}</b></span>
-                      <span className="font-bold text-primary">Bấm để trao đổi →</span>
+                    {/* Row 3: Priority & Action */}
+                    <div className="flex items-center justify-between gap-3 mt-2 pt-1.5 border-t border-slate-100 text-[11px]">
+                      <span className="inline-flex items-center gap-1 text-slate-500 font-medium">
+                        <span className="material-symbols-outlined text-[14px] text-amber-500">flag</span>
+                        <span>Ưu tiên: <b className="text-slate-700">{t.priority === 'High' ? 'Cao' : 'Chuẩn'}</b></span>
+                      </span>
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDiscussionTask(t);
+                        }}
+                        className="text-[#002060] font-bold inline-flex items-center gap-1 hover:underline cursor-pointer pr-1"
+                      >
+                        <span className="material-symbols-outlined text-sm">chat</span>
+                        <span>Trao đổi</span>
+                      </button>
                     </div>
                   </div>
                 );
@@ -1530,7 +1611,7 @@ export const TaskAssignmentPage: React.FC = () => {
                     return (
                       <tr key={t.id} className="hover:bg-blue-50/40 transition-colors">
                         <td className="py-2.5 px-3 border-r border-slate-200">
-                          {t.projectCode ? (
+                          {t.projectCode && t.projectCode !== 'COMPANY' ? (
                             <span 
                               onClick={() => navigate(`/projects/${encodeURIComponent(t.projectCode)}/tasks?taskId=${encodeURIComponent(t.id)}&highlight=${encodeURIComponent(t.name)}`)}
                               className="px-2 py-0.5 rounded bg-blue-50 text-blue-800 hover:bg-blue-100 hover:underline font-bold text-[10px] border border-blue-200 cursor-pointer inline-flex items-center gap-1 transition-colors"
@@ -1541,19 +1622,15 @@ export const TaskAssignmentPage: React.FC = () => {
                             </span>
                           ) : (
                             <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold text-[10px] border border-slate-200">
-                              Chưa gán dự án
+                              {t.projectCode === 'COMPANY' ? 'Phát sinh công ty' : 'Chưa gán dự án'}
                             </span>
                           )}
                         </td>
                         <td className="py-2.5 px-4 border-r border-slate-200">
                           <div 
-                            onClick={() => {
-                              if (t.projectCode) {
-                                navigate(`/projects/${encodeURIComponent(t.projectCode)}/tasks?taskId=${encodeURIComponent(t.id)}&highlight=${encodeURIComponent(t.name)}`);
-                              }
-                            }}
-                            className={`font-bold text-slate-900 text-xs ${t.projectCode ? 'hover:text-primary hover:underline cursor-pointer transition-colors' : ''}`}
-                            title={t.projectCode ? 'Bấm để mở công việc trong bảng Tiến độ dự án' : undefined}
+                            onClick={() => navigate(`/my-tasks?scope=assigned&taskId=${encodeURIComponent(t.id)}&highlight=${encodeURIComponent(t.name)}&category=direct`)}
+                            className="font-bold text-slate-900 text-xs hover:text-primary hover:underline cursor-pointer transition-colors"
+                            title="Bấm để mở công việc phát sinh trong Việc của tôi"
                           >
                             {t.name}
                           </div>
@@ -1749,12 +1826,12 @@ export const TaskAssignmentPage: React.FC = () => {
         </div>
       ) : (
         /* GIAO DIỆN BẢNG CÔNG VIỆC DỰ ÁN (SUB-TABS & EDGE-TO-EDGE) */
-        <div className="flex-1 overflow-hidden flex flex-col bg-white">
+        <div className="flex-1 overflow-y-auto flex flex-col bg-white custom-scrollbar">
 
-            {/* MOBILE SUB-TOOLBAR FILTERS (Single Row Only) */}
-            <div className="md:hidden bg-white border-b border-slate-200 p-2 flex items-center gap-2 shrink-0">
+            {/* MOBILE SUB-TOOLBAR FILTERS (Single Row) */}
+            <div className="md:hidden w-full bg-white border-b border-slate-200 px-3 py-2 flex items-center gap-2 shrink-0">
               <div className="relative flex-1 min-w-0">
-                <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">
+                <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[16px]">
                   search
                 </span>
                 <input
@@ -1762,7 +1839,7 @@ export const TaskAssignmentPage: React.FC = () => {
                   value={projectSearch}
                   onChange={(e) => setProjectSearch(e.target.value)}
                   placeholder="Tìm việc dự án..."
-                  className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-2 h-8 text-[11px] font-medium focus:outline-none focus:border-primary focus:bg-white transition-all"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-md pl-8 pr-2 h-9 text-xs font-medium focus:outline-none focus:border-[#002060] focus:bg-white transition-all"
                 />
               </div>
 
@@ -1770,12 +1847,12 @@ export const TaskAssignmentPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsTaskFilterSheetOpen(true)}
-                className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer transition-all shadow-2xs"
+                className="h-9 px-3 rounded-md border border-slate-200 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer active:opacity-90 transition-all shadow-2xs"
               >
                 <span className="material-symbols-outlined text-sm">tune</span>
                 <span>Lọc</span>
                 {(filterProjectCode !== 'all' || filterEmployeeId !== 'all' || projectFilterStatus !== 'all') && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#002060] shrink-0" />
                 )}
               </button>
 
@@ -1783,8 +1860,8 @@ export const TaskAssignmentPage: React.FC = () => {
                 <button
                   disabled={selectedTaskIds.length === 0}
                   onClick={() => setIsModalOpen(true)}
-                  className={`h-8 px-2.5 rounded-lg text-[11px] font-bold shadow-2xs flex items-center gap-1 shrink-0 transition-all ${
-                    selectedTaskIds.length > 0 ? 'bg-[#002060] text-white cursor-pointer' : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                  className={`h-9 px-3 rounded-md text-xs font-bold shadow-2xs flex items-center gap-1 shrink-0 transition-all ${
+                    selectedTaskIds.length > 0 ? 'bg-[#002060] text-white cursor-pointer active:opacity-90' : 'bg-slate-200 text-slate-400 cursor-not-allowed'
                   }`}
                 >
                   <span className="material-symbols-outlined text-sm">send</span>
@@ -1793,75 +1870,127 @@ export const TaskAssignmentPage: React.FC = () => {
               )}
             </div>
 
-            {/* MOBILE TASK LIST CARDS (100% Width - Master Spec Redesign) */}
-          <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-2 space-y-2.5 custom-scrollbar pb-[calc(15rem+env(safe-area-inset-bottom,0px))]">
-            {projectDisplayedTasks.length === 0 ? (
-              <div className="py-12 text-center text-slate-400 text-xs italic bg-white rounded-xl border border-slate-200">
-                Không có công việc dự án nào phù hợp.
+            {/* Quick KPI Summary Strip */}
+            <div className="md:hidden grid grid-cols-4 w-full bg-white border-b border-slate-200 divide-x divide-slate-200 shrink-0 select-none">
+              <div className="py-2 px-1 text-center">
+                <div className="text-base font-extrabold tabular-nums text-slate-900 leading-tight">{projectKpiStats.total}</div>
+                <div className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">Tổng việc</div>
               </div>
-            ) : (
-              projectDisplayedTasks.map((t) => {
-                const p = projects.find(proj => proj.code === t.projectCode);
-                const isChecked = selectedTaskIds.includes(t.id);
-                const isDone = isTaskActuallyDone(t);
+              <div className="py-2 px-1 text-center">
+                <div className="text-base font-extrabold tabular-nums text-[#002060] leading-tight">{projectKpiStats.inProgress}</div>
+                <div className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">Đang làm</div>
+              </div>
+              <div className="py-2 px-1 text-center">
+                <div className="text-base font-extrabold tabular-nums text-emerald-600 leading-tight">{projectKpiStats.completed}</div>
+                <div className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">Hoàn thành</div>
+              </div>
+              <div className="py-2 px-1 text-center">
+                <div className="text-base font-extrabold tabular-nums text-rose-600 leading-tight">{projectKpiStats.overdue}</div>
+                <div className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">Quá hạn</div>
+              </div>
+            </div>
 
-                return (
-                  <div
-                    key={t.id}
-                    onClick={() => handleRowClick(t, p?.code || t.projectCode)}
-                    className="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs space-y-2 active:scale-98 transition-all cursor-pointer relative"
-                  >
-                    {/* Row 1: Checkbox + Name + Status Badge */}
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-start gap-2 min-w-0 flex-1">
-                        {projectFilterStatus === 'unassigned' && (
-                          <input
-                            type="checkbox"
-                            className="w-4 h-4 accent-primary cursor-pointer mt-0.5 shrink-0"
-                            checked={isChecked}
-                            onChange={(e) => {
-                              e.stopPropagation();
-                              handleToggleTask(t.id);
-                            }}
-                          />
-                        )}
-                        <div className="min-w-0">
-                          <h4 className="text-xs font-bold text-slate-900 leading-snug line-clamp-2">{t.name}</h4>
-                          {t.sectionName && (
-                            <span className="text-[10.5px] text-slate-500 font-medium block truncate">
-                              ↳ {t.sectionName}
-                            </span>
+            {/* MOBILE TASK LIST CARDS (Flush Edge-to-Edge) */}
+            <div className="md:hidden w-full bg-white divide-y divide-slate-200 pb-[calc(7rem+env(safe-area-inset-bottom,0px))]">
+              {projectDisplayedTasks.length === 0 ? (
+                <div className="py-12 px-4 text-center text-slate-400 text-xs font-medium">
+                  Không có công việc dự án nào phù hợp.
+                </div>
+              ) : (
+                projectDisplayedTasks.map((t) => {
+                  const p = projects.find(proj => proj.code === t.projectCode);
+                  const isChecked = selectedTaskIds.includes(t.id);
+                  const isDone = isTaskActuallyDone(t);
+
+                  return (
+                    <div
+                      key={t.id}
+                      onClick={() => handleRowClick(t, p?.code || t.projectCode)}
+                      className="w-full px-3 py-3 active:bg-slate-50 transition-colors cursor-pointer relative"
+                    >
+                      {/* Row 1: Checkbox + Name + Status Badge */}
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-start gap-2 min-w-0 flex-1">
+                          {projectFilterStatus === 'unassigned' && (
+                            <input
+                              type="checkbox"
+                              className="w-4 h-4 accent-[#002060] cursor-pointer mt-0.5 shrink-0"
+                              checked={isChecked}
+                              onChange={(e) => {
+                                e.stopPropagation();
+                                handleToggleTask(t.id);
+                              }}
+                            />
                           )}
+                          <div className="min-w-0 flex-1">
+                            <h4 className="text-[13.5px] font-bold text-slate-900 leading-snug line-clamp-2">{t.name}</h4>
+                            {t.sectionName && (
+                              <div className="text-[11px] text-slate-500 font-medium flex items-center gap-1 mt-0.5 truncate">
+                                <span className="material-symbols-outlined text-[13px] text-slate-400 shrink-0">subdirectory_arrow_right</span>
+                                <span className="truncate">{t.sectionName}</span>
+                              </div>
+                            )}
+                          </div>
                         </div>
+
+                        <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${
+                          isDone
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : t.status === 'Đang làm'
+                              ? 'bg-blue-50 text-[#002060] border-blue-200'
+                              : 'bg-amber-50 text-amber-700 border-amber-200'
+                        }`}>
+                          {t.status || (isDone ? 'Hoàn thành' : 'Chờ làm')}
+                        </span>
                       </div>
 
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold border shrink-0 ${
-                        isDone
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                          : t.status === 'Đang làm'
-                            ? 'bg-blue-50 text-blue-700 border-blue-200'
-                            : 'bg-amber-50 text-amber-700 border-amber-200'
-                      }`}>
-                        {t.status || 'Chờ làm'}
-                      </span>
-                    </div>
+                      {/* Row 2: Metadata Left-Aligned (NO Emojis, NO gray boxes) */}
+                      <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-1.5 text-[11px] text-slate-600">
+                        <span className="inline-flex items-center gap-1 min-w-0">
+                          <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">folder</span>
+                          <span className="truncate">{p?.name || t.projectName || t.projectCode || 'Dự án'}</span>
+                        </span>
+                        <span className="inline-flex items-center gap-1 shrink-0">
+                          <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">person</span>
+                          <span>{formatAssigneeDisplayName(t.assignedEngineerName, 'Chưa giao')}</span>
+                        </span>
+                        <span className="inline-flex items-center gap-1 shrink-0">
+                          <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">calendar_today</span>
+                          <span>Hạn: {t.dueDate ? formatDateVN(t.dueDate) : '—'}</span>
+                        </span>
+                      </div>
 
-                    {/* Row 2: Project + Assignee */}
-                    <div className="flex items-center justify-between text-[11px] text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-100 font-mono">
-                      <span>📁 Dự án: <b>{p?.name || t.projectCode || 'VP'}</b></span>
-                      <span>👤 {(t as any).assigneeName || (t as any).assignedTo || 'Chưa giao'}</span>
-                    </div>
+                      {/* Row 3: Progress Bar & Action */}
+                      <div className="flex items-center justify-between gap-3 mt-2 pt-1.5 border-t border-slate-100 text-[11px]">
+                        <div className="flex items-center gap-2">
+                          <div className="w-24 h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/60">
+                            <div
+                              className="h-full bg-[#002060] rounded-full transition-all"
+                              style={{ width: `${t.progress || 0}%` }}
+                            />
+                          </div>
+                          <span className="text-[11px] font-bold tabular-nums text-slate-700 w-8">
+                            {t.progress || 0}%
+                          </span>
+                        </div>
 
-                    {/* Row 3: Due Date */}
-                    <div className="flex items-center justify-between text-[10.5px] text-slate-500 pt-0.5">
-                      <span className="font-mono">📅 Hạn: <b>{t.dueDate ? formatDateVN(t.dueDate) : '—'}</b></span>
-                      <span className="font-bold text-primary">Xem chi tiết →</span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleRowClick(t, p?.code || t.projectCode);
+                          }}
+                          className="text-[#002060] font-bold inline-flex items-center gap-1 hover:underline cursor-pointer pr-1"
+                        >
+                          <span>Xem chi tiết</span>
+                          <span className="material-symbols-outlined text-sm">chevron_right</span>
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
+                  );
+                })
+              )}
+            </div>
 
           {/* DESKTOP TABLE VIEW */}
           <div className="hidden md:block flex-1 overflow-x-hidden overflow-y-auto custom-scrollbar bg-white" onScroll={handleProjectTableScroll}>

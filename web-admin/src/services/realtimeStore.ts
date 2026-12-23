@@ -231,6 +231,7 @@ const taskStatusFromProgress = (t: Pick<Task, 'isSectionHeader' | 'issue' | 'iss
   const isComplete = progress >= 1;
   if (isComplete || t.status === 'Hoàn thành') return 'Hoàn thành';
   if (t.issueStatus === 'OPEN' || t.issueStatus === 'PROCESSING') return 'Chờ nghiệm thu';
+  if (t.status === 'Chờ nhận việc' || t.status === 'Có thắc mắc') return t.status;
   return t.progress > 0 ? 'Đang làm' : 'Chưa làm';
 };
 
@@ -1455,6 +1456,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
       const fieldsWithAudit = {
         updatedBy: audit.updatedBy,
         updatedAt: audit.updatedAt,
+        ...(existingTask?.notes !== undefined && updatedFields.notes === undefined ? { notes: existingTask.notes } : {}),
         followerIds: updatedFields.followerIds !== undefined ? updatedFields.followerIds : existingTask?.followerIds,
         followerNames: updatedFields.followerNames !== undefined ? updatedFields.followerNames : existingTask?.followerNames,
         ...updatedFields,
@@ -1471,6 +1473,8 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
         const updatedTask = await api.tasks.update(id, fieldsWithAudit);
         const mergedTask = {
           ...updatedTask,
+          assignerId: updatedTask.assignerId || existingTask?.assignerId,
+          assignerName: updatedTask.assignerName || existingTask?.assignerName,
           updatedBy: updatedTask.updatedBy || audit.updatedBy,
           updatedAt: updatedTask.updatedAt || audit.updatedAt,
         };
