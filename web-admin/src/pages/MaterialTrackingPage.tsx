@@ -1497,7 +1497,19 @@ export const MaterialTrackingPage: React.FC = () => {
     setLoadingMessage('Đang xử lý...');
     try {
       const created = await addMaterial(newMat);
-      if (created && volume > 0) {
+      if (created && isTransactionModalOpen) {
+        if (txFilterProject !== 'all') {
+          const createdProj = created.projectCode || 'COMPANY';
+          if (txFilterProject !== createdProj) {
+            setTxFilterProject(createdProj);
+          }
+        }
+        setTxMaterialId(created.id as string);
+        if (Number(created.unitPrice || 0) > 0) {
+          setTxUnitPrice(Number(created.unitPrice));
+        }
+      }
+      if (created && volume > 0 && !isTransactionModalOpen) {
         await addInventoryTransaction({
           materialId: created.id as string,
           materialCode: created.code,
@@ -3994,7 +4006,7 @@ export const MaterialTrackingPage: React.FC = () => {
       </Modal>
 
       {/* MODAL TẠO VẬT TƯ MỚI */}
-      <Modal isOpen={isPlaceOrderModalOpen} onClose={() => setIsPlaceOrderModalOpen(false)} title="Thêm Vật Tư Mới">
+      <Modal isOpen={isPlaceOrderModalOpen} onClose={() => setIsPlaceOrderModalOpen(false)} title="Thêm Vật Tư Mới" zIndexClass="z-[10050]">
         <form onSubmit={handleAddMaterial} className="space-y-3 text-xs">
           {!projectId && (
             <div>
@@ -4042,7 +4054,9 @@ export const MaterialTrackingPage: React.FC = () => {
                           setTransactionType('IMPORT');
                           setTxFilterProject(isCompany ? 'COMPANY' : (dup.projectCode || 'all'));
                           setTxMaterialId(dup.id);
-                          setTxQuantity(volume > 0 ? volume : 1);
+                          if (!isTransactionModalOpen) {
+                            setTxQuantity(volume > 0 ? volume : 1);
+                          }
                           setIsTransactionModalOpen(true);
                           triggerToast(`Đã chọn vật tư có sẵn: ${dup.name}`, 'info');
                         }}
@@ -4130,7 +4144,9 @@ export const MaterialTrackingPage: React.FC = () => {
                     type="button"
                     onClick={(e) => {
                       e.preventDefault();
-                      setIsTransactionModalOpen(false);
+                      if (!projectId && txFilterProject !== 'all') {
+                        setSelectedAddProject(txFilterProject === 'COMPANY' ? '' : txFilterProject);
+                      }
                       setIsPlaceOrderModalOpen(true);
                     }}
                     className="text-[11px] text-[#002060] font-semibold hover:underline flex items-center gap-0.5 cursor-pointer"
