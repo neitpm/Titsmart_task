@@ -206,6 +206,7 @@ export const AttendancePage: React.FC = () => {
   const [leaveSelectedUser, setLeaveSelectedUser] = useState<string>('me');
   const [leavesLoading, setLeavesLoading] = useState(!hasFetchedAttendanceData && cachedLeaves.length === 0);
   const [showLeaveModal, setShowLeaveModal] = useState(false);
+  const [editingLeave, setEditingLeave] = useState<LeaveRequest | null>(null);
   const [leaveType, setLeaveType] = useState<LeaveType>('Nghỉ phép năm');
   const [leaveDurationType, setLeaveDurationType] = useState<'FULL_DAY' | 'HALF_DAY'>('FULL_DAY');
   const [leaveStartDate, setLeaveStartDate] = useState(new Date().toISOString().split('T')[0]);
@@ -226,6 +227,7 @@ export const AttendancePage: React.FC = () => {
   const [adjFilterDateTo, setAdjFilterDateTo] = useState('');
   const [adjTypeFilter, setAdjTypeFilter] = useState<string>('');
   const [showAdjModal, setShowAdjModal] = useState(false);
+  const [editingAdj, setEditingAdj] = useState<AttendanceAdjustmentRequest | null>(null);
   const [adjType, setAdjType] = useState<AttendanceAdjustmentType>('Bù vào ca');
   const [adjDate, setAdjDate] = useState(new Date().toISOString().split('T')[0]);
   const [adjInTime, setAdjInTime] = useState('08:00');
@@ -1121,6 +1123,45 @@ export const AttendancePage: React.FC = () => {
     };
   }, [user?.id]);
 
+  const canEditPendingRequest = (item: { status?: string; userId?: string; userName?: string }) => {
+    const isPending = item.status === 'PENDING' || item.status === 'PENDING_STEP1' || item.status === 'Chờ duyệt';
+    if (!isPending || !user) return false;
+    if (isAdmin || isHighestLevelPerson(user)) return true;
+    return item.userId === user.id || Boolean(user.name && item.userName === user.name);
+  };
+
+  const openEditLeaveModal = (l: LeaveRequest) => {
+    setEditingLeave(l);
+    setLeaveType(l.leaveType || 'Nghỉ phép năm');
+    setLeaveDurationType(Number(l.totalDays) === 0.5 ? 'HALF_DAY' : 'FULL_DAY');
+    setLeaveSession((l.session as any) || 'ALL_DAY');
+    setLeaveStartDate(l.startDate ? String(l.startDate).slice(0, 10) : '');
+    setLeaveEndDate(l.endDate ? String(l.endDate).slice(0, 10) : (l.startDate ? String(l.startDate).slice(0, 10) : ''));
+    setLeaveReason(l.reason || '');
+    setStep1ReviewerId(l.step1ReviewerId || '');
+    setStep2ReviewerId(l.step2ReviewerId || '');
+    setFollowerIds(Array.isArray(l.followerIds) ? l.followerIds : []);
+    setModalError(null);
+    setShowLeaveModal(true);
+  };
+
+  const openEditAdjModal = (adj: AttendanceAdjustmentRequest) => {
+    setEditingAdj(adj);
+    setAdjDate(adj.adjustmentDate ? String(adj.adjustmentDate).slice(0, 10) : '');
+    setAdjType(adj.adjustmentType || 'Bù cả ngày');
+    const inTime = adj.checkInTime && String(adj.checkInTime).includes('T') ? String(adj.checkInTime).split('T')[1].slice(0, 5) : '08:00';
+    const outTime = adj.checkOutTime && String(adj.checkOutTime).includes('T') ? String(adj.checkOutTime).split('T')[1].slice(0, 5) : '17:30';
+    setAdjInTime(inTime);
+    setAdjOutTime(outTime);
+    setAdjProject(adj.projectId || '');
+    setAdjReason(adj.reason || '');
+    setAdjStep1ReviewerId(adj.step1ReviewerId || '');
+    setAdjStep2ReviewerId(adj.step2ReviewerId || '');
+    setAdjFollowerIds(Array.isArray(adj.followerIds) ? adj.followerIds : []);
+    setModalError(null);
+    setShowAdjModal(true);
+  };
+
   const handleCreateAdjustment = async () => {
     if (!user || isSubmitting) return;
 
@@ -1157,6 +1198,37 @@ export const AttendancePage: React.FC = () => {
         followerNames: followerEngs.length > 0 ? followerEngs.map(e => e.name) : undefined,
         createdAt: new Date().toISOString(),
       };
+
+      if (editingAdj) {
+        const updatedAdj = await api.adjustments.update(editingAdj.id, {
+          projectId: adjProject || undefined,
+          projectName: proj?.name || undefined,
+          adjustmentDate: adjDate,
+          adjustmentType: adjType,
+          checkInTime: adjType === 'Bù ra ca' ? undefined : `${adjDate}T${adjInTime}:00`,
+          checkOutTime: adjType === 'Bù vào ca' ? undefined : `${adjDate}T${adjOutTime}:00`,
+          reason: adjReason.trim(),
+          status: step1Eng ? 'PENDING_STEP1' : 'PENDING',
+          step1ReviewerId: step1Eng?.id || null,
+          step1ReviewerName: step1Eng?.name || null,
+          step2ReviewerId: step2Eng?.id || null,
+          step2ReviewerName: step2Eng?.name || null,
+          followerIds: adjFollowerIds.length > 0 ? adjFollowerIds : [],
+          followerNames: followerEngs.length > 0 ? followerEngs.map(e => e.name) : [],
+        });
+        const nextList = adjustments.map(a => (a.id === editingAdj.id ? { ...a, ...updatedAdj } : a));
+        saveAdjustments(nextList);
+        setEditingAdj(null);
+        setShowAdjModal(false);
+        setAdjReason('');
+        setAdjProject('');
+        setAdjStep1ReviewerId('');
+        setAdjStep2ReviewerId('');
+        setAdjFollowerIds([]);
+        showToast('Đã cập nhật yêu cầu bù công!', 'success');
+        setIsSubmitting(false);
+        return;
+      }
 
       // Đồng bộ trực tiếp lên Supabase
       const createdItem = await api.adjustments.create(adjPayload);
@@ -1427,6 +1499,38 @@ export const AttendancePage: React.FC = () => {
       const step2Eng = step2ReviewerId ? engineers.find(e => e.id === step2ReviewerId) : undefined;
       const followerEngs = engineers.filter(e => followerIds.includes(e.id));
       const followerNames = followerEngs.map(e => e.name);
+
+      if (editingLeave) {
+        const updatedLeave = await api.leaves.update(editingLeave.id, {
+          leaveType,
+          startDate: leaveStartDate,
+          endDate: leaveEndDate,
+          totalDays: diffDays,
+          session: actualSession,
+          reason: leaveReason.trim(),
+          status: step1ReviewerId ? 'PENDING_STEP1' : 'PENDING',
+          step1ReviewerId: step1ReviewerId || null,
+          step1ReviewerName: step1Eng?.name || null,
+          step2ReviewerId: step2ReviewerId || null,
+          step2ReviewerName: step2Eng?.name || null,
+          followerIds: followerIds.length > 0 ? followerIds : [],
+          followerNames: followerNames.length > 0 ? followerNames : [],
+        });
+        cachedLeaves = cachedLeaves.map(l => (l.id === editingLeave.id ? { ...l, ...updatedLeave } : l));
+        setLeaves(prev => prev.map(l => (l.id === editingLeave.id ? { ...l, ...updatedLeave } : l)));
+        setEditingLeave(null);
+        setShowLeaveModal(false);
+        setLeaveReason('');
+        setStep1ReviewerId('');
+        setStep2ReviewerId('');
+        setFollowerIds([]);
+        setLeaveDurationType('FULL_DAY');
+        setLeaveSession('ALL_DAY');
+        setModalError(null);
+        showToast('Đã cập nhật đơn xin nghỉ!', 'success');
+        setIsSubmitting(false);
+        return;
+      }
 
       const newLeave = await api.leaves.create({
         userId: user.id,
@@ -1798,72 +1902,74 @@ export const AttendancePage: React.FC = () => {
         </div>
       </header>
 
-      {/* MOBILE ATTENDANCE COMPACT ACTION BAR (Single Row) */}
-      <div className="md:hidden flex items-center justify-between px-2.5 py-1.5 bg-white border-b border-slate-200 shrink-0 gap-2">
-        <div className="relative flex-1 min-w-0">
-          <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">
-            search
-          </span>
-          <input
-            type="text"
-            placeholder="Tìm kiếm..."
-            value={mainTab === 'leave' ? leaveSearchQuery : (mainTab === 'adjustment' ? adjSearchQuery : searchQuery)}
-            onChange={(e) => {
-              const val = e.target.value;
-              if (mainTab === 'leave') setLeaveSearchQuery(val);
-              else if (mainTab === 'adjustment') setAdjSearchQuery(val);
-              else setSearchQuery(val);
-            }}
-            className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-2 h-8 text-[11px] font-medium focus:outline-none focus:border-primary focus:bg-white transition-all"
-          />
-        </div>
+      {/* MOBILE ATTENDANCE COMPACT ACTION BAR (Only when not on Overview) */}
+      {mainTab !== 'overview' && (
+        <div className="md:hidden flex items-center justify-between px-3 py-2 bg-white border-b border-slate-200 shrink-0 gap-2">
+          <div className="relative flex-1 min-w-0">
+            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">
+              search
+            </span>
+            <input
+              type="text"
+              placeholder="Tìm kiếm..."
+              value={mainTab === 'leave' ? leaveSearchQuery : (mainTab === 'adjustment' ? adjSearchQuery : searchQuery)}
+              onChange={(e) => {
+                const val = e.target.value;
+                if (mainTab === 'leave') setLeaveSearchQuery(val);
+                else if (mainTab === 'adjustment') setAdjSearchQuery(val);
+                else setSearchQuery(val);
+              }}
+              className="w-full bg-slate-50 border border-slate-200 rounded-md pl-8 pr-2 h-9 text-xs font-medium focus:outline-none focus:border-[#002060] focus:bg-white transition-all"
+            />
+          </div>
 
-        <button
-          type="button"
-          onClick={() => setIsAttendanceFilterSheetOpen(true)}
-          className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer active:scale-95 transition-all shadow-2xs relative"
-          title="Bộ lọc chấm công"
-        >
-          <span className="material-symbols-outlined text-sm">tune</span>
-          <span>Lọc</span>
-          {(filterUser || selectedProject || filterDateFrom || filterDateTo) && (
-            <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0 absolute top-1 right-1" />
+          <button
+            type="button"
+            onClick={() => setIsAttendanceFilterSheetOpen(true)}
+            className="h-9 px-3 rounded-md border border-slate-200 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer active:opacity-90 transition-all shadow-2xs relative"
+            title="Bộ lọc chấm công"
+          >
+            <span className="material-symbols-outlined text-sm">tune</span>
+            <span>Lọc</span>
+            {(filterUser || selectedProject || filterDateFrom || filterDateTo) && (
+              <span className="w-1.5 h-1.5 rounded-full bg-[#002060] shrink-0 absolute top-1 right-1" />
+            )}
+          </button>
+
+          {mainTab === 'attendance' && (
+            <button
+              type="button"
+              onClick={() => setShowCheckInModal(true)}
+              className="h-9 w-9 flex items-center justify-center bg-[#002060] text-white rounded-md shadow-2xs shrink-0 active:opacity-90 transition-all cursor-pointer"
+              title="Chấm công ngay"
+            >
+              <span className="material-symbols-outlined text-[18px]">fingerprint</span>
+            </button>
           )}
-        </button>
 
-        {mainTab === 'attendance' && (
-          <button
-            type="button"
-            onClick={() => setShowCheckInModal(true)}
-            className="w-8 h-8 flex items-center justify-center bg-[#002060] text-white rounded-lg shadow-2xs shrink-0 active:scale-95 transition-all cursor-pointer"
-            title="Chấm công ngay"
-          >
-            <span className="material-symbols-outlined text-[18px]">fingerprint</span>
-          </button>
-        )}
+          {mainTab === 'leave' && (
+            <button
+              type="button"
+              onClick={() => { setEditingLeave(null); setLeaveReason(''); setModalError(null); setShowLeaveModal(true); }}
+              className="h-9 w-9 flex items-center justify-center bg-[#002060] text-white font-bold rounded-md shadow-2xs shrink-0 active:opacity-90 transition-all cursor-pointer"
+              title="Tạo đơn xin nghỉ"
+            >
+              <span className="material-symbols-outlined text-[18px]">add</span>
+            </button>
+          )}
 
-        {mainTab === 'leave' && (
-          <button
-            type="button"
-            onClick={() => { setShowLeaveModal(true); setModalError(null); }}
-            className="w-8 h-8 flex items-center justify-center bg-[#002060] text-white font-bold rounded-lg shadow-2xs transition-all shrink-0 active:scale-95 cursor-pointer"
-            title="Tạo đơn xin nghỉ"
-          >
-            <span className="material-symbols-outlined text-base">add</span>
-          </button>
-        )}
-
-        {mainTab === 'adjustment' && (
-          <button
-            type="button"
-            onClick={() => { setShowAdjModal(true); setModalError(null); }}
-            className="w-8 h-8 flex items-center justify-center bg-[#002060] text-white font-bold rounded-lg shadow-2xs transition-all shrink-0 active:scale-95 cursor-pointer"
-            title="Gửi yêu cầu chấm công bù"
-          >
-            <span className="material-symbols-outlined text-base">add</span>
-          </button>
-        )}
-      </div>
+          {mainTab === 'adjustment' && (
+            <button
+              type="button"
+              onClick={() => { setEditingAdj(null); setAdjReason(''); setModalError(null); setShowAdjModal(true); }}
+              className="h-9 w-9 flex items-center justify-center bg-[#002060] text-white font-bold rounded-md shadow-2xs shrink-0 active:opacity-90 transition-all cursor-pointer"
+              title="Tạo đơn bù công"
+            >
+              <span className="material-symbols-outlined text-[18px]">add</span>
+            </button>
+          )}
+        </div>
+      )}
 
       {/* DESKTOP TOOLBAR (Chỉ hiển thị trên Desktop >= 768px) */}
       {mainTab !== 'overview' && (
@@ -2266,7 +2372,7 @@ export const AttendancePage: React.FC = () => {
                 />
               )}
               <button
-                onClick={() => { setShowLeaveModal(true); setModalError(null); }}
+                onClick={() => { setEditingLeave(null); setLeaveReason(''); setModalError(null); setShowLeaveModal(true); }}
                 className="flex items-center justify-center gap-1.5 px-3.5 py-1 bg-primary hover:bg-blue-800 text-white font-bold text-xs sm:text-sm rounded-lg shadow-sm transition-colors shrink-0 cursor-pointer active:scale-95 h-8"
                 title="Tạo đơn xin nghỉ"
               >
@@ -2432,7 +2538,7 @@ export const AttendancePage: React.FC = () => {
               )}
 
               <button
-                onClick={() => setShowAdjModal(true)}
+                onClick={() => { setEditingAdj(null); setAdjReason(''); setModalError(null); setShowAdjModal(true); }}
                 className="flex items-center justify-center gap-1.5 px-3 py-1 bg-primary hover:bg-blue-800 text-white font-bold text-xs rounded-lg shadow-sm transition-colors shrink-0 cursor-pointer active:scale-95 h-8 whitespace-nowrap"
                 title="Tạo yêu cầu chấm công bù"
               >
@@ -2514,7 +2620,117 @@ export const AttendancePage: React.FC = () => {
                 <div className="p-8 text-center text-slate-400 text-sm">Chưa có bản ghi chấm công nào.</div>
               ) : (
                 <>
-                <div onScroll={logsPagination.handleScroll} className="w-full overflow-x-auto overflow-y-auto table-scrollbar custom-scrollbar flex-1">
+                {/* Mobile Check-in Logs List (Flush Zero-Margin) */}
+                <div className="md:hidden w-full bg-white divide-y divide-slate-200 pb-[calc(80px+env(safe-area-inset-bottom,0px))]">
+                  {logsPagination.displayedItems.map((log) => (
+                    <div key={log.id} className="w-full px-3 py-3 bg-white">
+                      {/* Row 1: Employee + Shift + Time */}
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1 flex items-center flex-wrap gap-1.5">
+                          <span className="text-[13.5px] font-bold text-slate-900">{log.userName}</span>
+                          {log.shiftName ? (
+                            <>
+                              <span className="text-[10.5px] font-bold px-1.5 py-0.5 rounded-sm bg-slate-100 text-slate-700 border border-slate-200">
+                                {log.shiftName}
+                              </span>
+                              {log.shiftStatus === 'late' && (
+                                <span className="px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                  Trễ {log.shiftLateMinutes || ''}p
+                                </span>
+                              )}
+                              {log.shiftStatus === 'on_time' && (
+                                <span className="px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                  Đúng giờ
+                                </span>
+                              )}
+                            </>
+                          ) : (
+                            <span className="text-[10.5px] font-medium px-1.5 py-0.5 rounded-sm bg-slate-100 text-slate-600 border border-slate-200">
+                              Theo giờ
+                            </span>
+                          )}
+                        </div>
+
+                        <span className="shrink-0 text-right text-[11.5px] font-semibold tabular-nums text-slate-700 whitespace-nowrap">
+                          {formatDateTime(log.checkInTime)}
+                        </span>
+                      </div>
+
+                      {/* Row 2: Project, GPS Location Link & Notes */}
+                      <div className="flex flex-col gap-1.5 mt-2 text-[11px]">
+                        {log.projectName && (
+                          <div className="inline-flex items-center gap-1 text-slate-700 font-medium min-w-0">
+                            <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">folder</span>
+                            <span className="truncate">{log.projectName}</span>
+                          </div>
+                        )}
+
+                        {log.checkInLat && log.checkInLng && (
+                          <a
+                            href={getGoogleMapsLink(log.checkInLat, log.checkInLng)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className={`inline-flex w-fit items-center gap-1 px-2 py-0.5 rounded-sm text-[10.5px] font-bold border transition-colors ${
+                              log.workLocationType === 'field'
+                                ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                : log.workLocationType === 'remote'
+                                ? 'bg-purple-50 text-purple-800 border-purple-200'
+                                : log.checkInWithinRadius === false
+                                ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            }`}
+                          >
+                            <span className="material-symbols-outlined text-[13px]">
+                              {log.workLocationType === 'field' ? 'foundation' : log.workLocationType === 'remote' ? 'commute' : 'location_on'}
+                            </span>
+                            <span>
+                              {`${log.checkInLat!.toFixed(4)}, ${log.checkInLng!.toFixed(4)}`}
+                              {log.checkInDistanceMeters !== undefined && log.checkInDistanceMeters !== null
+                                ? ` • ${formatDistance(log.checkInDistanceMeters)}${log.checkInWithinRadius === false ? ' (Ngoài BK)' : ''}`
+                                : ''}
+                            </span>
+                          </a>
+                        )}
+
+                        {log.notes && (
+                          <div className="text-slate-500 italic line-clamp-2">
+                            Ghi chú: {log.notes}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Row 3: Image & Delete Action */}
+                      {(log.checkInImage || log.checkOutImage || isAdmin) && (
+                        <div className="flex items-center gap-2 mt-2 pt-1.5 border-t border-slate-100">
+                          {(log.checkInImage || log.checkOutImage) && (
+                            <button
+                              type="button"
+                              onClick={() => setViewImage(log.checkInImage || log.checkOutImage || null)}
+                              className="h-7 px-2.5 rounded-md bg-blue-50 border border-blue-200 text-[#002060] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer active:opacity-90 transition-all shadow-2xs"
+                            >
+                              <span className="material-symbols-outlined text-sm">image</span>
+                              <span>Xem ảnh</span>
+                            </button>
+                          )}
+
+                          {isAdmin && (
+                            <button
+                              type="button"
+                              onClick={() => setDeleteId(log.id)}
+                              className="h-7 px-2.5 rounded-md bg-rose-50 border border-rose-200 text-rose-600 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer active:opacity-90 transition-all shadow-2xs"
+                            >
+                              <span className="material-symbols-outlined text-sm">delete</span>
+                              <span>Xóa</span>
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop Table View */}
+                <div onScroll={logsPagination.handleScroll} className="hidden md:block w-full overflow-x-auto overflow-y-auto table-scrollbar custom-scrollbar flex-1">
                   <table className="w-full text-left border-collapse text-xs table-fixed min-w-[900px]">
                   <colgroup>
                     <col style={{ width: colWidths.col_user }} />
@@ -2664,54 +2880,83 @@ export const AttendancePage: React.FC = () => {
             }}
             className="flex-1 bg-slate-50 md:bg-white flex flex-col"
           >
-            {/* Widget Thống kê Quỹ Phép Năm & Tình hình Bù trừ Lũy kế - Dạng Toolbar phẳng đồng bộ TITSmart */}
+            {/* Widget Thống kê Quỹ Phép Năm & Tình hình Bù trừ Lũy kế */}
             {myLeaveBalance && (
-              <div className="mx-3 sm:mx-6 py-2 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2 flex-wrap">
-                  {/* Chọn Nhân viên nếu ở tab Tất cả */}
-                  {canViewAll && tab === 'all' && (
-                    <div className="w-36">
-                      <CustomSelect
-                        value={leaveSelectedUser}
-                        onChange={e => setLeaveSelectedUser(e.target.value)}
-                        className="px-2 py-0.5 border border-slate-200 rounded-lg text-xs font-bold bg-slate-50 outline-none h-7"
-                      >
-                        <option value="me">{user?.name} (Cá nhân)</option>
-                        {engineers.map(e => (
-                          <option key={e.id} value={e.id}>{e.name}</option>
-                        ))}
-                      </CustomSelect>
+              <>
+                {/* Mobile View: Single 4-Column Row */}
+                <div className="md:hidden grid grid-cols-4 w-full bg-white border-b border-slate-200 divide-x divide-slate-200 select-none text-center py-2 px-1">
+                  <div className="px-1 text-center">
+                    <div className="text-sm font-extrabold tabular-nums text-slate-900 leading-tight">
+                      {myLeaveBalance.totalAccruedToDate} / 12
                     </div>
-                  )}
-                </div>
-
-                {/* Dải Badges số liệu nằm ngang cực kỳ gọn gàng */}
-                <div className="flex items-center gap-2 flex-wrap">
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200/80">
-                    <span className="text-[10px] text-slate-500 font-semibold uppercase">Lũy kế:</span>
-                    <span>{myLeaveBalance.totalAccruedToDate} / 12</span>
+                    <div className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">Lũy kế</div>
                   </div>
-
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200">
-                    <span className="text-[10px] text-emerald-600 font-semibold uppercase">Đã dùng:</span>
-                    <span>{myLeaveBalance.totalPaidLeaveUsed} ngày</span>
+                  <div className="px-1 text-center">
+                    <div className="text-sm font-extrabold tabular-nums text-emerald-700 leading-tight">
+                      {myLeaveBalance.totalPaidLeaveUsed}
+                    </div>
+                    <div className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">Đã dùng</div>
                   </div>
-
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800 text-xs font-bold border border-blue-200">
-                    <span className="text-[10px] text-blue-600 font-semibold uppercase">Khả dụng:</span>
-                    <span>{myLeaveBalance.currentRemainingLeave} ngày</span>
+                  <div className="px-1 text-center">
+                    <div className="text-sm font-extrabold tabular-nums text-[#002060] leading-tight">
+                      {myLeaveBalance.currentRemainingLeave}
+                    </div>
+                    <div className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">Khả dụng</div>
                   </div>
-
-                  <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold border ${
-                    myLeaveBalance.totalUnpaidLeave > 0
-                      ? 'bg-rose-50 text-rose-800 border-rose-300'
-                      : 'bg-slate-50 text-slate-500 border-slate-200'
-                  }`}>
-                    <span className="text-[10px] opacity-75 font-semibold uppercase">Vắng (V):</span>
-                    <span>{myLeaveBalance.totalUnpaidLeave} ngày</span>
+                  <div className="px-1 text-center">
+                    <div className={`text-sm font-extrabold tabular-nums leading-tight ${myLeaveBalance.totalUnpaidLeave > 0 ? 'text-rose-600' : 'text-slate-700'}`}>
+                      {myLeaveBalance.totalUnpaidLeave}
+                    </div>
+                    <div className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">Vắng (V)</div>
                   </div>
                 </div>
-              </div>
+
+                {/* Desktop View */}
+                <div className="hidden md:flex mx-6 py-2 border-b border-slate-200/80 items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {canViewAll && tab === 'all' && (
+                      <div className="w-36">
+                        <CustomSelect
+                          value={leaveSelectedUser}
+                          onChange={e => setLeaveSelectedUser(e.target.value)}
+                          className="px-2 py-0.5 border border-slate-200 rounded-lg text-xs font-bold bg-slate-50 outline-none h-7"
+                        >
+                          <option value="me">{user?.name} (Cá nhân)</option>
+                          {engineers.map(e => (
+                            <option key={e.id} value={e.id}>{e.name}</option>
+                          ))}
+                        </CustomSelect>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200/80">
+                      <span className="text-[10px] text-slate-500 font-semibold uppercase">Lũy kế:</span>
+                      <span>{myLeaveBalance.totalAccruedToDate} / 12</span>
+                    </div>
+
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200">
+                      <span className="text-[10px] text-emerald-600 font-semibold uppercase">Đã dùng:</span>
+                      <span>{myLeaveBalance.totalPaidLeaveUsed} ngày</span>
+                    </div>
+
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800 text-xs font-bold border border-blue-200">
+                      <span className="text-[10px] text-blue-600 font-semibold uppercase">Khả dụng:</span>
+                      <span>{myLeaveBalance.currentRemainingLeave} ngày</span>
+                    </div>
+
+                    <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold border ${
+                      myLeaveBalance.totalUnpaidLeave > 0
+                        ? 'bg-rose-50 text-rose-800 border-rose-300'
+                        : 'bg-slate-50 text-slate-500 border-slate-200'
+                    }`}>
+                      <span className="text-[10px] opacity-75 font-semibold uppercase">Vắng (V):</span>
+                      <span>{myLeaveBalance.totalUnpaidLeave} ngày</span>
+                    </div>
+                  </div>
+                </div>
+              </>
             )}
             {leavesLoading ? (
               <div className="p-12 flex flex-col items-center justify-center gap-3 text-slate-400">
@@ -2725,8 +2970,8 @@ export const AttendancePage: React.FC = () => {
               </div>
             ) : (
               <>
-                {/* Mobile View: Cards */}
-                <div className="block md:hidden p-3 space-y-2.5">
+                {/* Mobile Leave Cards List (Flush Zero-Margin) */}
+                <div className="md:hidden w-full bg-white divide-y divide-slate-200 pb-[calc(80px+env(safe-area-inset-bottom,0px))]">
                   {displayedLeaves.map((l, idx) => {
                     const isMatch = Boolean(highlightLeaveId && l.id === highlightLeaveId);
                     const reviewPerm = checkCanReviewLeave(l);
@@ -2737,10 +2982,8 @@ export const AttendancePage: React.FC = () => {
                       <div
                         key={l.id}
                         onClick={() => setIsHighlightActive(false)}
-                        className={`p-3.5 bg-white rounded-xl border transition-all shadow-2xs space-y-2.5 ${
-                          isMatch
-                            ? 'bg-amber-100/60 border-amber-400 font-medium'
-                            : 'border-slate-200 hover:border-slate-300'
+                        className={`w-full px-3 py-3 active:bg-slate-50 transition-colors cursor-pointer relative ${
+                          isMatch ? 'bg-amber-50/70 border-l-4 border-l-amber-500' : ''
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
@@ -2884,6 +3127,15 @@ export const AttendancePage: React.FC = () => {
                                 Không duyệt
                               </button>
                             </>
+                          )}
+                          {canEditPendingRequest(l) && (
+                            <button
+                              onClick={() => openEditLeaveModal(l)}
+                              className="w-7 h-7 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-primary hover:bg-blue-50 transition-colors cursor-pointer"
+                              title="Sửa đơn"
+                            >
+                              <span className="material-symbols-outlined text-[16px]">edit</span>
+                            </button>
                           )}
                           {(isAdmin || l.userId === user?.id || (user?.username && l.userName === user.name)) && (
                             <button
@@ -3091,6 +3343,15 @@ export const AttendancePage: React.FC = () => {
                                   </button>
                                 </>
                               )}
+                              {canEditPendingRequest(l) && (
+                                <button
+                                  onClick={() => openEditLeaveModal(l)}
+                                  className="w-7 h-7 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-primary hover:bg-blue-50 transition-colors cursor-pointer"
+                                  title="Sửa đơn"
+                                >
+                                  <span className="material-symbols-outlined text-[16px]">edit</span>
+                                </button>
+                              )}
                               {(isAdmin || l.userId === user?.id || (user?.username && l.userName === user.name)) && (
                                 <button
                                   onClick={() => handleDeleteLeave(l.id)}
@@ -3132,13 +3393,13 @@ export const AttendancePage: React.FC = () => {
               </div>
             ) : (
               <>
-                {/* Mobile View Cards */}
-                <div className="block md:hidden p-3 space-y-2.5">
+                {/* Mobile View Cards (Flush Zero-Margin) */}
+                <div className="md:hidden w-full bg-white divide-y divide-slate-200 pb-[calc(80px+env(safe-area-inset-bottom,0px))]">
                   {displayedAdjustments.map(adj => {
                     const { canReview1, canReview2 } = checkCanReviewAdj(adj);
 
                     return (
-                      <div key={adj.id} className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs space-y-2">
+                      <div key={adj.id} className="w-full px-3 py-3 bg-white">
                         <div className="flex items-start justify-between gap-2">
                           <div>
                             <span className="font-bold text-slate-900 text-xs">{adj.userName}</span>
@@ -3177,6 +3438,11 @@ export const AttendancePage: React.FC = () => {
                                 className="px-2.5 py-1 bg-primary text-white font-bold rounded text-xs"
                               >
                                 Duyệt
+                              </button>
+                            )}
+                            {canEditPendingRequest(adj) && (
+                              <button onClick={() => openEditAdjModal(adj)} className="p-1 text-slate-500 hover:text-primary cursor-pointer" title="Sửa yêu cầu">
+                                <span className="material-symbols-outlined text-[16px]">edit</span>
                               </button>
                             )}
                             {(isAdmin || adj.userId === user?.id) && (
@@ -3271,6 +3537,11 @@ export const AttendancePage: React.FC = () => {
                                     className="px-2 py-1 bg-primary text-white hover:bg-blue-800 rounded text-[11px] font-bold cursor-pointer"
                                   >Duyệt</button>
                                 )}
+                                {canEditPendingRequest(adj) && (
+                                  <button onClick={() => openEditAdjModal(adj)} className="w-7 h-7 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-primary hover:bg-blue-50 transition-colors cursor-pointer" title="Sửa yêu cầu">
+                                    <span className="material-symbols-outlined text-[16px]">edit</span>
+                                  </button>
+                                )}
                                 {(isAdmin || adj.userId === user?.id) && (
                                   <button onClick={() => setDeleteAdjId(adj.id)} className="w-7 h-7 rounded-full inline-flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors">
                                     <span className="material-symbols-outlined text-[16px]">delete</span>
@@ -3290,8 +3561,8 @@ export const AttendancePage: React.FC = () => {
         </div>
       ) : null}
 
-      {/* Modal Tạo yêu cầu chấm công bù */}
-      <Modal isOpen={showAdjModal} onClose={() => setShowAdjModal(false)} title="Tạo yêu cầu chấm công bù" icon="edit_calendar" size="lg">
+      {/* Modal Tạo / Sửa yêu cầu chấm công bù */}
+      <Modal isOpen={showAdjModal} onClose={() => { setShowAdjModal(false); setEditingAdj(null); }} title={editingAdj ? 'Chỉnh sửa yêu cầu bù công' : 'Tạo yêu cầu chấm công bù'} icon={editingAdj ? 'edit_note' : 'edit_calendar'} size="lg">
         <div className="space-y-4 py-2">
           {modalError && (
             <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center gap-2">
@@ -3438,8 +3709,8 @@ export const AttendancePage: React.FC = () => {
           </div>
 
           <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
-            <button onClick={() => setShowAdjModal(false)} className="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-lg hover:bg-slate-200 text-sm">Hủy</button>
-            <button onClick={handleCreateAdjustment} disabled={isSubmitting || !adjReason.trim()} className="px-5 py-2 bg-primary text-white font-bold rounded-lg text-sm hover:bg-blue-800 disabled:opacity-50 shadow-xs">Gửi yêu cầu bù công</button>
+            <button onClick={() => { setShowAdjModal(false); setEditingAdj(null); }} className="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-lg hover:bg-slate-200 text-sm">Hủy</button>
+            <button onClick={handleCreateAdjustment} disabled={isSubmitting || !adjReason.trim()} className="px-5 py-2 bg-primary text-white font-bold rounded-lg text-sm hover:bg-blue-800 disabled:opacity-50 shadow-xs">{editingAdj ? 'Lưu thay đổi' : 'Gửi yêu cầu bù công'}</button>
           </div>
         </div>
       </Modal>
@@ -3500,7 +3771,7 @@ export const AttendancePage: React.FC = () => {
       />
 
       {/* Modal tạo đơn xin nghỉ phép */}
-      <Modal isOpen={showLeaveModal} onClose={() => setShowLeaveModal(false)} title="Tạo đơn xin nghỉ phép" icon="event_busy" size="lg">
+      <Modal isOpen={showLeaveModal} onClose={() => { setShowLeaveModal(false); setEditingLeave(null); }} title={editingLeave ? 'Chỉnh sửa đơn xin nghỉ' : 'Tạo đơn xin nghỉ phép'} icon={editingLeave ? 'edit_note' : 'event_busy'} size="lg">
         <div className="space-y-4 py-2">
           {modalError && (
             <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center gap-2 animate-in fade-in">
@@ -3742,7 +4013,7 @@ export const AttendancePage: React.FC = () => {
           </div>
           <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
             <button
-              onClick={() => setShowLeaveModal(false)}
+              onClick={() => { setShowLeaveModal(false); setEditingLeave(null); }}
               className="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-lg text-sm hover:bg-slate-200"
             >
               Hủy
@@ -3752,7 +4023,7 @@ export const AttendancePage: React.FC = () => {
               disabled={isSubmitting || !leaveReason.trim()}
               className="px-5 py-2 bg-primary text-white font-bold rounded-lg text-sm hover:bg-blue-800 disabled:opacity-50"
             >
-              Gửi đơn xin nghỉ
+              {editingLeave ? 'Lưu thay đổi' : 'Gửi đơn xin nghỉ'}
             </button>
           </div>
         </div>

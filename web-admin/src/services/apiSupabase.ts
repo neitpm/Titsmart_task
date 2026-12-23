@@ -3590,6 +3590,31 @@ export const api = {
       }
       return { id: data?.id || `leave-${Date.now()}`, ...payloadData } as any;
     },
+    update: async (id: string, updates: Record<string, any>) => {
+      const { data: row, error: fetchErr } = await supabase.from('activity_logs').select('action').eq('id', id).maybeSingle();
+      if (fetchErr) throw fetchErr;
+      if (!row) throw new Error('Không tìm thấy đơn xin nghỉ.');
+      const payloadData = typeof row.action === 'string' ? JSON.parse(row.action) : row.action;
+      const nextPayload = {
+        ...payloadData,
+        ...updates,
+        updatedAt: new Date().toISOString(),
+      };
+      const { data, error } = await supabase
+        .from('activity_logs')
+        .update({ action: JSON.stringify(nextPayload) })
+        .eq('id', id)
+        .select()
+        .single();
+      if (error) throw error;
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('titsmart_attendance_updated'));
+      }
+      import('./realtimeStore').then(({ broadcastRealtimeSync }) => {
+        broadcastRealtimeSync('activity_logs');
+      }).catch(() => {});
+      return { id: data.id, ...nextPayload } as any;
+    },
     review: async (id: string, reviewData: {
       status: 'APPROVED_STEP1' | 'APPROVED' | 'REJECTED';
       reviewerId: string;
@@ -3754,6 +3779,31 @@ export const api = {
         }
       }
       return { id: data?.id || `adj-${Date.now()}`, ...payloadData } as any;
+    },
+    update: async (id: string, updates: Record<string, any>) => {
+      const { data: row, error: fetchErr } = await supabase.from('activity_logs').select('action').eq('id', id).maybeSingle();
+      if (fetchErr) throw fetchErr;
+      if (!row) throw new Error('Không tìm thấy yêu cầu bù công.');
+      const payloadData = typeof row.action === 'string' ? JSON.parse(row.action) : row.action;
+      const nextPayload = {
+        ...payloadData,
+        ...updates,
+        updatedAt: new Date().toISOString(),
+      };
+      const { data, error } = await supabase
+        .from('activity_logs')
+        .update({ action: JSON.stringify(nextPayload) })
+        .eq('id', id)
+        .select()
+        .single();
+      if (error) throw error;
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('titsmart_attendance_updated'));
+      }
+      import('./realtimeStore').then(({ broadcastRealtimeSync }) => {
+        broadcastRealtimeSync('activity_logs');
+      }).catch(() => {});
+      return { id: data.id, ...nextPayload } as any;
     },
     review: async (id: string, reviewData: {
       status: 'APPROVED_STEP1' | 'APPROVED' | 'REJECTED';
