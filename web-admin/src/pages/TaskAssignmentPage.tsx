@@ -15,7 +15,6 @@ import { getEngineersForProject } from '../utils/projectMemberUtils';
 import { deleteStorageFiles, uploadAttachment } from '../utils/fileUploadHelper';
 import { Toast } from '../components/common/Toast';
 import { getMissingFields, isNonEmptyString } from '../utils/formValidation';
-import { TaskMobileSubNav } from '../components/tasks/TaskMobileSubNav';
 
 const formatDateVN = (val?: string): string => {
   if (!val) return '—';
@@ -23,7 +22,7 @@ const formatDateVN = (val?: string): string => {
   if (Number.isNaN(d.getTime())) return val;
   return d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
 };
-import { isUserTaskAssignee, isUserTaskAssigner, isUserTaskFollower, getTaskFollowerNames, isTaskReadyForAssignment, getTaskDiscussionSenderRole, canUserApproveTask, formatAssigneeDisplayName } from '../utils/taskPermission';
+import { isUserTaskAssignee, isUserTaskAssigner, isUserTaskFollower, getTaskFollowerNames, isTaskReadyForAssignment, getTaskDiscussionSenderRole, canUserApproveTask, formatAssigneeDisplayName, isHighestLevelPerson } from '../utils/taskPermission';
 import { EmployeePeriodToolbar } from '../components/tasks/EmployeePeriodToolbar';
 import { TimePeriodType, getDateRangeForPeriod, isTaskInPeriod, isTaskAssignedToPerson, getTaskTimeBounds } from '../utils/taskPeriodFilter';
 import { useUIStore } from '../services/uiStore';
@@ -359,6 +358,7 @@ export const TaskAssignmentPage: React.FC = () => {
   const [isDirectUploading, setIsDirectUploading] = useState(false);
   const [savingDirectTask, setSavingDirectTask] = useState(false);
   const [isDirectModalOpen, setIsDirectModalOpen] = useState(false);
+  const [editingDirectTask, setEditingDirectTask] = useState<Task | null>(null);
   const [directFilterStatus, setDirectFilterStatus] = useState<'all' | 'pending' | 'in_progress' | 'review' | 'completed' | 'overdue'>('all');
   const [directSearch, setDirectSearch] = useState('');
   const [directPersonFilter, setDirectPersonFilter] = useState('all');
@@ -434,6 +434,53 @@ export const TaskAssignmentPage: React.FC = () => {
 
       const followerEngs = engineers.filter(e => directFollowerIds.includes(e.id));
       const followerNames = followerEngs.map(e => e.name);
+
+      if (editingDirectTask) {
+        let nextNotes = editingDirectTask.notes || '';
+        if (directNotes.trim() || directFile) {
+          nextNotes = appendTaskDiscussion(nextNotes, {
+            senderId: assignerId,
+            senderName: assignerName,
+            senderRole: 'Người giao việc',
+            type: 'assign_note',
+            content: directNotes.trim() || 'Cập nhật nội dung công việc',
+            fileUrl: directFile?.url,
+            fileType: directFile?.type,
+            fileName: directFile?.name
+          });
+        }
+
+        await updateTask(editingDirectTask.id, {
+          name: directTaskName.trim(),
+          projectCode: finalProjectCode,
+          projectName: finalProjectName,
+          assignedEngineerId: assignedEng.id,
+          assignedEngineerName: assignedEng.name,
+          followerIds: directFollowerIds.length > 0 ? directFollowerIds : [],
+          followerNames: followerNames.length > 0 ? followerNames : [],
+          dueDate: directDueDate || undefined,
+          priority: directPriority,
+          notes: nextNotes,
+          updatedAt: new Date().toISOString(),
+          updatedBy: assignerName
+        });
+
+        store.logActivity(
+          `${assignerName} đã CẬP NHẬT công việc phát sinh "${directTaskName.trim()}"`,
+          finalProjectCode
+        );
+
+        triggerToast('Đã cập nhật công việc phát sinh thành công!', 'success');
+        setEditingDirectTask(null);
+        setDirectTaskName('');
+        setDirectNotes('');
+        setDirectDueDate('');
+        setDirectFile(null);
+        setDirectFollowerIds([]);
+        setDirectShowAttachMenu(false);
+        setIsDirectModalOpen(false);
+        return;
+      }
 
       let initialNotes = '';
       if (directNotes.trim() || directFile) {
@@ -524,6 +571,57 @@ export const TaskAssignmentPage: React.FC = () => {
     } finally {
       setSavingDirectTask(false);
     }
+  };
+
+  const canEditDirectOrProjectTask = (task?: Task) => {
+    if (!user) return false;
+    if (isHighestLevelPerson(user) || isDirector(user) || isSystemAdmin(user)) return true;
+    if (hasPermission(user, 'EDIT_TASKS') || hasPermission(user, 'ASSIGN_TASKS')) return true;
+    return Boolean(task && task.assignerId && task.assignerId === user.id);
+  };
+
+  const openCreateDirectModal = () => {
+    setEditingDirectTask(null);
+    setDirectTaskName('');
+    setDirectProjectCode('COMPANY');
+    setDirectEngineerId('');
+    setDirectFollowerIds([]);
+    setDirectDueDate('');
+    setDirectPriority('Medium');
+    setDirectNotes('');
+    setDirectFile(null);
+    setIsDirectModalOpen(true);
+  };
+
+  const openEditDirectModal = (t: Task) => {
+    const rawEngIds = String(t.assignedEngineerName || '').includes('|')
+      ? String(t.assignedEngineerName).split('|')[1]
+      : (t.assignedEngineerId || '');
+    const firstEngId = rawEngIds.split(',').map(s => s.trim()).filter(Boolean)[0] || '';
+    setEditingDirectTask(t);
+    setDirectTaskName(t.name || '');
+    setDirectProjectCode(t.projectCode || 'COMPANY');
+    setDirectEngineerId(firstEngId);
+    setDirectFollowerIds(Array.isArray(t.followerIds) ? t.followerIds : []);
+    setDirectDueDate(t.dueDate ? String(t.dueDate).slice(0, 10) : '');
+    setDirectPriority(t.priority || 'Medium');
+    setDirectNotes('');
+    setDirectFile(null);
+    setIsDirectModalOpen(true);
+  };
+
+  const openEditProjectTaskAssignModal = (t: Task) => {
+    const rawEngIds = String(t.assignedEngineerName || '').includes('|')
+      ? String(t.assignedEngineerName).split('|')[1]
+      : (t.assignedEngineerId || '');
+    const engIds = rawEngIds.split(',').map(s => s.trim()).filter(Boolean);
+    setSelectedTaskIds([t.id]);
+    setSelectedEngineerIds(engIds);
+    setBatchFollowerIds(Array.isArray(t.followerIds) ? t.followerIds : []);
+    setBatchDueDate(t.dueDate ? String(t.dueDate).slice(0, 10) : '');
+    setAssignNote('');
+    setSelectedFile(null);
+    setIsModalOpen(true);
   };
 
   const [isTaskFilterSheetOpen, setIsTaskFilterSheetOpen] = useState(false);
@@ -1085,9 +1183,17 @@ export const TaskAssignmentPage: React.FC = () => {
         });
       }
       const isTaskDoneOrCompleted = existingTask && (existingTask.status === 'Hoàn thành' || existingTask.status === 'Chờ nghiệm thu' || existingTask.isDone || (existingTask.progress ?? 0) >= 1 || existingTask.constrStatus === 'Đã hoàn thành');
+      const prevEngIds = (existingTask?.assignedEngineerName?.includes('|')
+        ? existingTask.assignedEngineerName.split('|')[1]
+        : existingTask?.assignedEngineerId || ''
+      ).split(',').map((s: string) => s.trim()).filter(Boolean).sort().join(',');
+      const nextEngIds = [...selectedEngs.map(e => e.id)].sort().join(',');
+      const keepActiveStatus = prevEngIds === nextEngIds && (existingTask?.status === 'Đang làm' || existingTask?.status === 'Có thắc mắc');
       const nextStatus = isTaskDoneOrCompleted
         ? (existingTask.status === 'Chờ nghiệm thu' ? 'Chờ nghiệm thu' : 'Hoàn thành')
-        : 'Chờ nhận việc';
+        : keepActiveStatus
+          ? existingTask.status
+          : 'Chờ nhận việc';
 
       updateTask(id, {
         assignedEngineerId: firstEngId,
@@ -1296,7 +1402,7 @@ export const TaskAssignmentPage: React.FC = () => {
 
             <button
               type="button"
-              onClick={() => setIsDirectModalOpen(true)}
+              onClick={openCreateDirectModal}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-xs transition-all whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span className="material-symbols-outlined text-[15px]">add</span>
@@ -1500,7 +1606,7 @@ export const TaskAssignmentPage: React.FC = () => {
 
             <button
               type="button"
-              onClick={() => setIsDirectModalOpen(true)}
+              onClick={openCreateDirectModal}
               className="h-9 px-3 rounded-md bg-[#002060] text-white text-xs font-bold shadow-2xs flex items-center gap-1 shrink-0 active:opacity-90 transition-all cursor-pointer"
             >
               <span className="material-symbols-outlined text-sm">add</span>
@@ -1563,17 +1669,32 @@ export const TaskAssignmentPage: React.FC = () => {
                         <span>Ưu tiên: <b className="text-slate-700">{t.priority === 'High' ? 'Cao' : 'Chuẩn'}</b></span>
                       </span>
 
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setDiscussionTask(t);
-                        }}
-                        className="text-[#002060] font-bold inline-flex items-center gap-1 hover:underline cursor-pointer pr-1"
-                      >
-                        <span className="material-symbols-outlined text-sm">chat</span>
-                        <span>Trao đổi</span>
-                      </button>
+                      <div className="flex items-center gap-3">
+                        {canEditDirectOrProjectTask(t) && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openEditDirectModal(t);
+                            }}
+                            className="text-slate-600 font-bold inline-flex items-center gap-1 hover:text-primary cursor-pointer"
+                          >
+                            <span className="material-symbols-outlined text-sm">edit</span>
+                            <span>Sửa</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setDiscussionTask(t);
+                          }}
+                          className="text-[#002060] font-bold inline-flex items-center gap-1 hover:underline cursor-pointer pr-1"
+                        >
+                          <span className="material-symbols-outlined text-sm">chat</span>
+                          <span>Trao đổi</span>
+                        </button>
+                      </div>
                     </div>
                   </div>
                 );
@@ -1750,6 +1871,16 @@ export const TaskAssignmentPage: React.FC = () => {
                             >
                               <span className="material-symbols-outlined text-[15px]">chat</span>
                             </button>
+                            {canEditDirectOrProjectTask(t) && (
+                              <button
+                                type="button"
+                                onClick={() => openEditDirectModal(t)}
+                                className="p-1 bg-slate-100 hover:bg-amber-50 text-slate-600 hover:text-amber-700 rounded transition-colors"
+                                title="Sửa công việc phát sinh"
+                              >
+                                <span className="material-symbols-outlined text-[15px]">edit</span>
+                              </button>
+                            )}
                             {canDeleteTask(user, t) && (
                               <button
                                 type="button"
@@ -1974,17 +2105,32 @@ export const TaskAssignmentPage: React.FC = () => {
                           </span>
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleRowClick(t, p?.code || t.projectCode);
-                          }}
-                          className="text-[#002060] font-bold inline-flex items-center gap-1 hover:underline cursor-pointer pr-1"
-                        >
-                          <span>Xem chi tiết</span>
-                          <span className="material-symbols-outlined text-sm">chevron_right</span>
-                        </button>
+                        <div className="flex items-center gap-3">
+                          {canEditDirectOrProjectTask(t) && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openEditProjectTaskAssignModal(t);
+                              }}
+                              className="text-amber-700 font-bold inline-flex items-center gap-1 hover:underline cursor-pointer"
+                            >
+                              <span className="material-symbols-outlined text-sm">edit</span>
+                              <span>Sửa giao việc</span>
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleRowClick(t, p?.code || t.projectCode);
+                            }}
+                            className="text-[#002060] font-bold inline-flex items-center gap-1 hover:underline cursor-pointer pr-1"
+                          >
+                            <span>Xem chi tiết</span>
+                            <span className="material-symbols-outlined text-sm">chevron_right</span>
+                          </button>
+                        </div>
                       </div>
                     </div>
                   );
@@ -2413,6 +2559,16 @@ export const TaskAssignmentPage: React.FC = () => {
                                   >
                                     <span className="material-symbols-outlined text-[15px]">chat</span>
                                   </button>
+                                  {canEditDirectOrProjectTask(t) && (
+                                    <button
+                                      type="button"
+                                      onClick={() => openEditProjectTaskAssignModal(t)}
+                                      className="p-1 bg-slate-100 hover:bg-amber-50 text-slate-600 hover:text-amber-700 rounded transition-colors"
+                                      title="Sửa giao việc (người thực hiện / theo dõi / hạn)"
+                                    >
+                                      <span className="material-symbols-outlined text-[15px]">edit</span>
+                                    </button>
+                                  )}
                                 </div>
                               </td>
                             </tr>
@@ -2493,12 +2649,15 @@ export const TaskAssignmentPage: React.FC = () => {
             {/* Modal Header */}
             <div className="px-5 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
               <h2 className="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
-                <span className="material-symbols-outlined text-primary text-[22px]">add_task</span>
-                Giao việc phát sinh
+                <span className="material-symbols-outlined text-primary text-[22px]">{editingDirectTask ? 'edit_note' : 'add_task'}</span>
+                {editingDirectTask ? 'Chỉnh sửa công việc phát sinh' : 'Giao việc phát sinh'}
               </h2>
               <button 
                 type="button"
-                onClick={() => setIsDirectModalOpen(false)} 
+                onClick={() => {
+                  setIsDirectModalOpen(false);
+                  setEditingDirectTask(null);
+                }} 
                 className="text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
               >
                 <span className="material-symbols-outlined">close</span>
@@ -2741,7 +2900,10 @@ export const TaskAssignmentPage: React.FC = () => {
                     )}
                     <button 
                       type="button"
-                      onClick={() => setIsDirectModalOpen(false)} 
+                      onClick={() => {
+                        setIsDirectModalOpen(false);
+                        setEditingDirectTask(null);
+                      }} 
                       className="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-200 transition-colors bg-white border border-slate-300 cursor-pointer"
                     >
                       Hủy
@@ -2751,8 +2913,8 @@ export const TaskAssignmentPage: React.FC = () => {
                       disabled={savingDirectTask || isDirectUploading || !directVal.canSubmit}
                       className="px-5 py-2 bg-primary hover:bg-primary/90 text-white font-bold text-xs sm:text-sm rounded-lg shadow-xs transition-all flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                     >
-                      <span className="material-symbols-outlined text-[16px]">send</span>
-                      <span>{savingDirectTask ? 'Đang gửi...' : 'Giao việc'}</span>
+                      <span className="material-symbols-outlined text-[16px]">{editingDirectTask ? 'save' : 'send'}</span>
+                      <span>{savingDirectTask ? 'Đang lưu...' : (editingDirectTask ? 'Lưu thay đổi' : 'Giao việc')}</span>
                     </button>
                   </div>
                 );
