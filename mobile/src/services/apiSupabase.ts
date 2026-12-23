@@ -797,6 +797,41 @@ export const api = {
     }
   },
 
+  adjustments: {
+    getAll: async () => {
+      try {
+        const { data, error } = await supabase
+          .from('activity_logs')
+          .select('*')
+          .eq('icon', 'ADJUSTMENT_REQUEST')
+          .order('timestamp', { ascending: false })
+          .limit(300);
+        if (error) throw error;
+        return (data || []).map(row => {
+          try {
+            const payload = JSON.parse(row.action);
+            return { id: row.id, ...payload };
+          } catch { return null; }
+        }).filter(Boolean);
+      } catch (err) {
+        console.warn('[Adjustments] Failed to fetch adjustments:', err);
+        return [];
+      }
+    },
+  },
+
+  departments: {
+    getAll: async () => {
+      try {
+        const { data, error } = await supabase.from('departments').select('id,code,name');
+        if (error) return [];
+        return mapArray(data || []);
+      } catch {
+        return [];
+      }
+    },
+  },
+
   directMessages: {
     getAll: async () => {
       const { data, error } = await supabase

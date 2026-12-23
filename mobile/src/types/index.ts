@@ -46,9 +46,10 @@ export interface Material {
   id: string; stt?: number; code: string; name: string; englishName?: string;
   projectCode: string; projectName: string;
   volume: number; unit: string; unitPrice?: number; status: string; constrStatus?: string;
-  supplier?: string; initialStock?: number; currentStock?: number;
+  supplier?: string; initialStock?: number; currentStock?: number; minStock?: number;
   totalImport?: number; totalExport?: number; totalExpected?: number;
   category?: string; specs?: string; notes?: string; systemGroup?: string;
+  lastTransactionDate?: string; updatedAt?: string;
 }
 
 export interface InventoryTransaction {
@@ -56,6 +57,7 @@ export interface InventoryTransaction {
   materialId: string; materialCode: string; materialName: string;
   specs?: string; category?: string; unit: string; quantity: number;
   sourceOrProject: string; receiverName?: string; notes?: string; createdAt: string;
+  isAsset?: boolean; custodyStatus?: 'IN_USE' | 'RETURNED' | string; returnDate?: string;
 }
 
 export type IssueStatus = 'OPEN' | 'PROCESSING' | 'RESOLVED';
@@ -73,10 +75,17 @@ export interface Issue {
 export interface Engineer {
   id: string; code?: string; name: string; title: string;
   role?: string; username?: string; password?: string; isLocked?: boolean;
+  isActive?: boolean; departmentId?: string;
   avatar: string; phone: string; email: string;
   managedProjects?: { code: string; name: string }[];
   memberProjects?: { code: string; name: string }[];
   projectCodes?: string[]; permissions?: Permission[];
+}
+
+export interface Department {
+  id: string;
+  code?: string;
+  name: string;
 }
 
 export interface NotificationItem {
@@ -145,18 +154,36 @@ export interface FieldLog {
 }
 
 export type LeaveType = 'Nghỉ phép năm' | 'Nghỉ bệnh' | 'Nghỉ việc riêng' | 'Nghỉ không lương' | 'Khác';
-export type LeaveStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+export type LeaveStatus = 'PENDING' | 'PENDING_STEP1' | 'APPROVED_STEP1' | 'APPROVED' | 'REJECTED';
 
 export interface LeaveRequest {
   id: string;
   userId: string;
   userName: string;
-  leaveType: LeaveType;
+  leaveType: LeaveType | string;
   startDate: string;
   endDate: string;
   totalDays: number;
   reason: string;
-  status: LeaveStatus;
+  status: LeaveStatus | string;
+  reviewerId?: string;
+  reviewerName?: string;
+  reviewNote?: string;
+  createdAt: string;
+}
+
+export interface AttendanceAdjustmentRequest {
+  id: string;
+  userId: string;
+  userName: string;
+  projectId?: string;
+  projectName?: string;
+  adjustmentDate: string;
+  adjustmentType: string;
+  checkInTime?: string | null;
+  checkOutTime?: string | null;
+  reason: string;
+  status: LeaveStatus | string;
   reviewerId?: string;
   reviewerName?: string;
   reviewNote?: string;

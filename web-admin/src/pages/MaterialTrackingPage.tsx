@@ -2196,6 +2196,7 @@ export const MaterialTrackingPage: React.FC = () => {
           </header>
 
           {/* Mobile Search & Single Row Action Bar */}
+          {activeTab !== 'OVERVIEW' && (
           <section className="md:hidden border-b border-slate-200 bg-white px-2.5 py-1.5 relative z-20 shrink-0">
             {/* Single Row: Search + Filter + Actions */}
             <div className="flex items-center gap-1.5 justify-between w-full">
@@ -2255,6 +2256,7 @@ export const MaterialTrackingPage: React.FC = () => {
               </div>
             </div>
           </section>
+          )}
         </>
       )}
 
@@ -2598,10 +2600,24 @@ export const MaterialTrackingPage: React.FC = () => {
           })()}
         </div>
 
-      {/* MOBILE INVENTORY CARDS VIEW (Master Spec Redesign) */}
+      {/* MOBILE INVENTORY VIEW */}
+      {activeTab === 'OVERVIEW' ? (
+        <div className="md:hidden flex-1 flex flex-col min-h-0 overflow-hidden bg-white pb-16">
+          <MaterialOverviewTab
+            materials={materials}
+            transactions={inventoryTransactions}
+            projects={projects}
+            onSelectTab={(tab, stockFilter) => {
+              if (stockFilter) setFilterStockStatus(stockFilter);
+              setActiveTab(tab);
+            }}
+            onOpenDetail={(mat) => setHistoryMaterial(mat)}
+          />
+        </div>
+      ) : (
       <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-2 space-y-2.5 pb-20 custom-scrollbar">
 
-        {activeTab === 'OVERVIEW' ? (
+        {activeTab === 'STOCK' ? (
           filteredMaterials.length === 0 ? (
             <div className="py-12 text-center text-slate-400 bg-white rounded-xl border border-slate-200 shadow-2xs">
               <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
@@ -2671,51 +2687,311 @@ export const MaterialTrackingPage: React.FC = () => {
               );
             })
           )
-        ) : (
-          /* TAB NHẬP / XUẤT KHO TRANSACTIONS */
-          filteredTransactions.length === 0 ? (
-            <div className="py-12 text-center text-slate-400 bg-white rounded-xl border border-slate-200 shadow-2xs">
-              <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
-                history
-              </span>
-              <span className="text-xs font-medium">Chưa có giao dịch phiếu kho nào.</span>
-            </div>
-          ) : (
-            filteredTransactions.map((tx) => (
-              <div
-                key={tx.id}
-                className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs space-y-2 relative"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-start gap-2 min-w-0 flex-1">
-                    <span className={`material-symbols-outlined text-lg ${tx.type === 'IMPORT' ? 'text-blue-600' : 'text-amber-600'}`}>
-                      {tx.type === 'IMPORT' ? 'login' : 'logout'}
-                    </span>
-                    <h4 className="text-xs font-bold text-slate-900 leading-snug line-clamp-2">
-                      {tx.materialName || tx.materialCode}
-                    </h4>
-                  </div>
-                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
-                    tx.type === 'IMPORT' ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-amber-50 text-amber-800 border-amber-200'
-                  }`}>
-                    {tx.type === 'IMPORT' ? 'Phiếu Nhập' : 'Phiếu Xuất'}
+        ) : activeTab === 'ASSETS' ? (() => {
+          /* TAB CẤP PHÁT TÀI SẢN (MOBILE) */
+          const assetTxs = inventoryTransactions.filter(tx => {
+            if (tx.type !== 'EXPORT' || !(tx.isAsset || tx.custodyStatus === 'IN_USE' || tx.custodyStatus === 'RETURNED')) return false;
+            const mat = materials.find(m => m.id === tx.materialId || (tx.materialCode && m.code === tx.materialCode));
+            if (projectId) {
+              const curProj = projects.find(p => p.id === projectId || p.code === projectId);
+              const pCode = curProj?.code || projectId;
+              const pName = curProj?.name || '';
+              const matchMat = mat?.projectCode === pCode || mat?.projectCode === projectId;
+              const matchSource = tx.sourceOrProject === pCode || (pName && tx.sourceOrProject === pName);
+              if (!matchSource && !(!tx.sourceOrProject && matchMat)) return false;
+            }
+            if (filterProject && tx.sourceOrProject !== filterProject && mat?.projectCode !== filterProject) return false;
+            if (filterCategory && mat?.category !== filterCategory) return false;
+            if (filterName && tx.materialName !== filterName) return false;
+            if (filterUnit && (tx.unit || mat?.unit) !== filterUnit) return false;
+            if (filterCreator) {
+              const creator = ((tx as any).performedByName || (tx as any).performedBy || (tx as any).createdByName || (tx as any).creatorName || '').toLowerCase();
+              if (!creator.includes(filterCreator.toLowerCase())) return false;
+            }
+            if (filterDateFrom && tx.date && tx.date < filterDateFrom) return false;
+            if (filterDateTo && tx.date && tx.date > filterDateTo) return false;
+            if (searchQuery) {
+              const q = searchQuery.toLowerCase();
+              const hay = `${tx.materialName || ''} ${tx.materialCode || ''} ${tx.sourceOrProject || ''} ${tx.receiverName || ''}`.toLowerCase();
+              if (!hay.includes(q)) return false;
+            }
+            return true;
+          });
+          const inUseCount = assetTxs.filter(t => t.custodyStatus !== 'RETURNED').length;
+          const returnedCount = assetTxs.filter(t => t.custodyStatus === 'RETURNED').length;
+
+          return (
+            <div className="space-y-2.5">
+              {/* Summary strip */}
+              <div className="flex items-center gap-2 text-[11px]">
+                <span className="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold">
+                  Đang nắm giữ: {inUseCount}
+                </span>
+                <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
+                  Đã trả kho: {returnedCount}
+                </span>
+              </div>
+
+              {assetTxs.length === 0 ? (
+                <div className="py-12 text-center text-slate-400 bg-white rounded-xl border border-slate-200 px-4">
+                  <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">devices</span>
+                  <span className="text-xs font-medium">
+                    Chưa có tài sản hoặc thiết bị nào được cấp phát.
                   </span>
                 </div>
+              ) : (
+                assetTxs.map((tx) => {
+                  const isReturned = tx.custodyStatus === 'RETURNED';
+                  const cleanNote = (tx.notes || '').replace(/\[ASSET_INFO:[\s\S]*?\]/g, '').trim();
+                  let resolvedReceiver = tx.receiverName;
+                  if (!resolvedReceiver && tx.notes) {
+                    const m = tx.notes.match(/\[ASSET_INFO:(\{[\s\S]*?\})\]/);
+                    if (m) {
+                      try {
+                        const info = JSON.parse(m[1]);
+                        if (info.receiverId) {
+                          const eng = (engineers || []).find((e: any) => e.id === info.receiverId);
+                          if (eng) resolvedReceiver = eng.name || (eng as any).fullName;
+                        }
+                      } catch {}
+                    }
+                  }
+                  const creatorName = (tx as any).performedByName || (tx as any).performedBy || (tx as any).createdByName || (tx as any).creatorName || '-';
 
-                <div className="flex items-center justify-between text-xs bg-slate-50 p-2 rounded-lg border border-slate-100 font-mono">
-                  <span>Số lượng: <b className="text-slate-900 font-black">{tx.quantity?.toLocaleString('vi-VN')} {tx.unit}</b></span>
-                  <span className="text-[10.5px] text-slate-500 font-sans">👤 {tx.performedByName || 'Kỹ sư'}</span>
-                </div>
+                  return (
+                    <div
+                      key={tx.id}
+                      className={`bg-white border border-slate-200 rounded-xl p-3 space-y-2 ${isReturned ? 'opacity-75 bg-slate-50/70' : ''}`}
+                    >
+                      {/* Header: Code + Status */}
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="font-mono text-[11px] font-bold text-indigo-700">
+                            {cleanCodeString(tx.materialCode, tx.materialName)}
+                          </div>
+                          <h4 className="text-xs font-bold text-slate-900 leading-snug mt-0.5">
+                            {tx.materialName}
+                          </h4>
+                        </div>
+                        {isReturned ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                            <span className="material-symbols-outlined text-[12px]">check_circle</span>
+                            Đã trả kho
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
+                            <span className="material-symbols-outlined text-[12px]">schedule</span>
+                            Đang nắm giữ
+                          </span>
+                        )}
+                      </div>
 
-                <div className="flex items-center justify-between text-[10.5px] text-slate-500 pt-0.5 font-mono">
-                  <span>📅 {tx.createdAt ? tx.createdAt.substring(0, 10).split('-').reverse().join('/') : '—'}</span>
-                  {tx.note && <span className="truncate max-w-[150px] italic">Ghi chú: {tx.note}</span>}
-                </div>
+                      {tx.specs && <div className="text-[11px] text-slate-500">{tx.specs}</div>}
+                      {cleanNote && <div className="text-[11px] text-slate-400 italic line-clamp-2">{cleanNote}</div>}
+
+                      {/* Meta grid */}
+                      <div className="grid grid-cols-2 gap-x-3 gap-y-1 bg-slate-50 rounded-lg p-2 border border-slate-100 text-[11px]">
+                        <div>
+                          <span className="text-slate-400">SL: </span>
+                          <b className="text-indigo-700 tabular-nums">{tx.quantity.toLocaleString('vi-VN')} {tx.unit || ''}</b>
+                        </div>
+                        <div className="text-right">
+                          <span className="text-slate-400">Ngày giao: </span>
+                          <b className="text-slate-700 tabular-nums">
+                            {tx.date ? new Date(tx.date).toLocaleDateString('vi-VN') : '-'}
+                          </b>
+                        </div>
+                        <div className="col-span-2 truncate">
+                          <span className="text-slate-400">Dự án / Nơi SD: </span>
+                          <b className="text-slate-800">{tx.sourceOrProject || 'Tại công trình'}</b>
+                        </div>
+                        <div className="flex items-center gap-1 truncate">
+                          <span className="material-symbols-outlined text-[13px] text-slate-400">person</span>
+                          <span className="font-semibold text-slate-800 truncate">{resolvedReceiver || 'Chưa chỉ định'}</span>
+                        </div>
+                        <div className="text-right truncate text-slate-500">
+                          Lập: {creatorName}
+                        </div>
+                      </div>
+
+                      {/* Action button */}
+                      {!isReturned ? (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenAssetAction(tx)}
+                          className="w-full py-1.5 px-3 text-[11px] font-semibold text-indigo-700 bg-indigo-50 active:bg-indigo-100 rounded-lg border border-indigo-200 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <span className="material-symbols-outlined text-[14px]">swap_horiz</span>
+                          <span>Hoàn trả / Chuyển giao</span>
+                        </button>
+                      ) : (
+                        <div className="text-center text-[11px] text-slate-400 italic pt-0.5">
+                          Đã hoàn trả {tx.returnDate ? `ngày ${new Date(tx.returnDate).toLocaleDateString('vi-VN')}` : ''}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          );
+        })() : (() => {
+          /* TAB NHẬP / XUẤT KHO TRANSACTIONS (MOBILE) */
+          const allTxs = [...(inventoryTransactions || [])]
+            .filter((tx: any) => {
+              if (projectId) {
+                const mat = (materials || []).find((m: any) => m.id === tx.materialId || m.code === tx.materialCode);
+                if (mat && mat.projectCode && mat.projectCode !== projectId && tx.sourceOrProject !== projectId) return false;
+              }
+              if (searchQuery.trim()) {
+                const q = searchQuery.toLowerCase();
+                const hit = String(tx.materialName || '').toLowerCase().includes(q) ||
+                  String(tx.materialCode || '').toLowerCase().includes(q) ||
+                  String(tx.notes || '').toLowerCase().includes(q) ||
+                  String(tx.receiverName || '').toLowerCase().includes(q);
+                if (!hit) return false;
+              }
+              if (filterDateFrom || filterDateTo) {
+                const txDate = String(tx.date || tx.createdAt || '').slice(0, 10);
+                if (filterDateFrom && txDate < filterDateFrom) return false;
+                if (filterDateTo && txDate > filterDateTo) return false;
+              }
+              return true;
+            })
+            .sort((a: any, b: any) => String(a.date || a.createdAt || '').localeCompare(String(b.date || b.createdAt || '')));
+
+          const runningMap: Record<string, number> = {};
+          const withBalance = allTxs.map((tx: any) => {
+            const key = tx.materialId || tx.materialCode || tx.materialName || 'unknown';
+            const prev = runningMap[key] || 0;
+            const qty = Number(tx.quantity || 0);
+            const next = tx.type === 'IMPORT' ? prev + qty : prev - qty;
+            runningMap[key] = next;
+            return { ...tx, _balanceAfter: next };
+          }).reverse();
+
+          const visibleTxs = withBalance.filter((tx: any) => {
+            if (txKindFilter === 'ALL') return true;
+            const isCcdc = tx.isAsset || tx.custodyStatus === 'IN_USE' || tx.custodyStatus === 'RETURNED' || (tx.notes || '').includes('[ASSET_INFO:') || (tx.notes || '').includes('[CCDC]');
+            if (txKindFilter === 'CCDC') return tx.type === 'IMPORT' && isCcdc;
+            return !isCcdc;
+          });
+
+          return (
+            <div className="space-y-2.5">
+              {/* Filter pills: Tất cả / Vật tư / CCDC */}
+              <div className="flex items-center gap-2 border-b border-slate-200 pb-1.5 overflow-x-auto">
+                {([
+                  { id: 'ALL', label: 'Tất cả' },
+                  { id: 'MATERIAL', label: 'Vật tư' },
+                  { id: 'CCDC', label: 'Công cụ dụng cụ' },
+                ] as const).map((pill) => (
+                  <button
+                    key={pill.id}
+                    type="button"
+                    onClick={() => setTxKindFilter(pill.id)}
+                    className={`px-3 py-1 rounded-full text-xs whitespace-nowrap transition-colors cursor-pointer ${
+                      txKindFilter === pill.id
+                        ? 'bg-[#002060] text-white font-bold'
+                        : 'bg-white text-slate-600 border border-slate-200 font-medium'
+                    }`}
+                  >
+                    {pill.label}
+                  </button>
+                ))}
               </div>
-            ))
-          )
-        )}
+
+              {visibleTxs.length === 0 ? (
+                <div className="py-12 text-center text-slate-400 bg-white rounded-xl border border-slate-200">
+                  <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">history</span>
+                  <span className="text-xs font-medium">Chưa có giao dịch nhập/xuất kho nào.</span>
+                </div>
+              ) : (
+                visibleTxs.map((tx: any, idx: number) => {
+                  const isImp = tx.type === 'IMPORT';
+                  const isAssetTx = !isImp && (tx.isAsset || tx.custodyStatus === 'IN_USE' || tx.custodyStatus === 'RETURNED' || (tx.notes || '').includes('[ASSET_INFO:'));
+                  const cleanTxNote = (tx.notes || '').replace(/\[ASSET_INFO:[\s\S]*?\]/g, '').trim();
+                  const unitPrice = Number(tx.unitPrice || 0);
+                  const totalAmt = Number(tx.totalAmount || (unitPrice * Number(tx.quantity || 0)) || 0);
+                  const creatorName = tx.performedByName || tx.performedBy || tx.createdByName || tx.creatorName || '-';
+
+                  return (
+                    <div
+                      key={tx.id || idx}
+                      className="bg-white border border-slate-200 rounded-xl p-3 space-y-2"
+                    >
+                      {/* Header: Name + Type Badge */}
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <div className="font-mono text-[10.5px] text-slate-500">{tx.materialCode || '-'}</div>
+                          <h4 className="text-xs font-bold text-slate-900 leading-snug mt-0.5">
+                            {tx.materialName || '-'}
+                          </h4>
+                        </div>
+                        {isImp ? (
+                          <span className="px-2 py-0.5 rounded border text-[10px] font-bold bg-emerald-50 text-emerald-700 border-emerald-200 shrink-0">
+                            Nhập kho
+                          </span>
+                        ) : isAssetTx ? (
+                          <span className="px-2 py-0.5 rounded border text-[10px] font-bold bg-indigo-50 text-indigo-700 border-indigo-200 shrink-0">
+                            Xuất CCDC
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded border text-[10px] font-bold bg-amber-50 text-amber-700 border-amber-200 shrink-0">
+                            Xuất vật tư (Tiêu hao)
+                          </span>
+                        )}
+                      </div>
+
+                      {tx.specs && (
+                        <div className="text-[11px] text-slate-500 bg-slate-50 px-2 py-1 rounded border border-slate-100">
+                          Seri / Thông số: <span className="text-slate-700 font-medium">{tx.specs}</span>
+                        </div>
+                      )}
+
+                      {/* Numbers grid */}
+                      <div className="grid grid-cols-3 gap-2 bg-slate-50 rounded-lg p-2 border border-slate-100 text-[11px]">
+                        <div>
+                          <div className="text-[10px] text-slate-400">Số lượng</div>
+                          <div className={`font-bold tabular-nums ${isImp ? 'text-emerald-600' : 'text-amber-600'}`}>
+                            {isImp ? `+${tx.quantity}` : `-${tx.quantity}`} {tx.unit || ''}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-[10px] text-slate-400">Còn lại</div>
+                          <div className={`font-bold tabular-nums ${tx._balanceAfter < 0 ? 'text-rose-600' : 'text-slate-900'}`}>
+                            {tx._balanceAfter}
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-[10px] text-slate-400">Thành tiền</div>
+                          <div className={`font-bold tabular-nums ${isImp ? 'text-emerald-700' : 'text-amber-700'}`}>
+                            {totalAmt > 0 ? totalAmt.toLocaleString('vi-VN') : '0'}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Footer metadata */}
+                      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[10.5px] text-slate-500 pt-0.5">
+                        <span>{creatorName} · {tx.date ? (Number.isNaN(new Date(tx.date).getTime()) ? tx.date : new Date(tx.date).toLocaleDateString('vi-VN')) : '-'}</span>
+                        <span className="font-medium text-slate-700 truncate max-w-[160px]">{tx.sourceOrProject || '-'}</span>
+                      </div>
+                      {(unitPrice > 0 || tx.receiverName || cleanTxNote) && (
+                        <div className="text-[10.5px] text-slate-400 space-y-0.5 border-t border-slate-100 pt-1">
+                          {unitPrice > 0 && <div>Đơn giá: <span className="text-slate-600 tabular-nums">{unitPrice.toLocaleString('vi-VN')} đ</span></div>}
+                          {tx.receiverName && <div>Người nhận: <span className="text-slate-600">{tx.receiverName}</span></div>}
+                          {cleanTxNote && <div className="italic line-clamp-2">{cleanTxNote}</div>}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          );
+        })()}
       </div>
+      )}
 
       {/* FAB FOR MOBILE (Nhập / Xuất kho) */}
       <div className="md:hidden fixed bottom-4 right-4 z-40">

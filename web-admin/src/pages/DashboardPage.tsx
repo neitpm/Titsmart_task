@@ -1,14 +1,25 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useRealtimeStore } from '../services/realtimeStore';
-import { supabase } from '../lib/supabase';
+import { supabase, isCloudSupabase } from '../lib/supabase';
 import { useAuthStore, isDirector } from '../services/authStore';
 import { api } from '../services/apiSupabase';
 import { isUserMemberOfProject } from '../utils/projectMemberUtils';
 import { isTaskSectionHeaderItem, isTaskActuallyDone, getTaskEffectiveProgress } from '../types';
 import { PersonnelCostSummaryCard } from '../components/dashboard/PersonnelCostSummaryCard';
+import { ExecutiveChartsSection } from '../components/dashboard/ExecutiveChartsSection';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { CustomSelect } from '../components/common/CustomSelect';
+import {
+  buildDashboardCacheKey,
+  dashboardPerf,
+  fetchDashboardChartsRpc,
+  fetchDashboardOverview,
+  getCachedDashboardOverview,
+  invalidateDashboardCache,
+  type DashboardOverviewData,
+} from '../services/dashboardService';
+import { useTableDisplay, TablePaginationFooter } from '../components/common/TablePagination';
 import { calculateProjectFinancialPerformance } from '../utils/financialPerformanceUtils';
 import { 
   ResponsiveContainer, 
@@ -51,6 +62,7 @@ const ChartBox: React.FC<ChartBoxProps> = React.memo(({ title, badge, children }
 ));
 
 let dashboardInitialLoaded = false;
+let dashboardSummaryRpcMissing = false;
 
 export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
@@ -81,42 +93,218 @@ export const DashboardPage: React.FC = () => {
   const [projectSearchQuery, setProjectSearchQuery] = useState('');
   const [mobileKpiTab, setMobileKpiTab] = useState<'overview' | 'tasks' | 'finance' | 'attendance' | 'documents'>('overview');
   const [attendanceTodayLogs, setAttendanceTodayLogs] = useState<any[]>([]);
+  const [overviewData, setOverviewData] = useState<DashboardOverviewData | null>(null);
+  const [overviewLoading, setOverviewLoading] = useState(false);
+  const [overviewError, setOverviewError] = useState<string | null>(null);
+  const [chartsLoading, setChartsLoading] = useState(false);
+  const [chartsError, setChartsError] = useState<string | null>(null);
+  const [tablesLoading, setTablesLoading] = useState(false);
+  const [chartsInView, setChartsInView] = useState(false);
+  const [tablesInView, setTablesInView] = useState(false);
+  const [perfTick, setPerfTick] = useState(0);
+
   const filterRef = React.useRef<HTMLDivElement>(null);
+  const chartsSectionRef = React.useRef<HTMLDivElement>(null);
+  const tablesSectionRef = React.useRef<HTMLDivElement>(null);
+  const chartsLoadedKeyRef = React.useRef<string>('');
+  const tablesLoadedRef = React.useRef<boolean>(false);
 
-  // Chỉ tải dữ liệu 1 lần khi vào tab Tổng quan chung, các lần sau dùng cache từ Store + Realtime tự cập nhật
+  const dashboardFilterParams = useMemo(
+    () => ({
+      companyId: (user as any)?.companyId || 'default',
+      userId: user?.id,
+      role: user?.role,
+      projectCodes: selectedProjects,
+    }),
+    [user, selectedProjects]
+  );
+  const filterCacheKey = useMemo(() => buildDashboardCacheKey(dashboardFilterParams), [dashboardFilterParams]);
+
+  // ƯU TIÊN 1: Chỉ tải danh sách dự án tối giản + KPI/Cảnh báo tổng hợp (dùng Cache + AbortController)
   useEffect(() => {
-    if (dashboardInitialLoaded) return;
-    dashboardInitialLoaded = true;
-    void fetchProjects();
-    void fetchEngineers();
-    const timer = setTimeout(() => {
-      void Promise.all([
-        fetchTasks(),
-        fetchIssues(),
-        fetchFieldLogs(),
-        fetchAccounting(),
-        fetchMaterials(),
-      ]);
-    }, 150);
-    return () => clearTimeout(timer);
-  }, [fetchProjects, fetchTasks, fetchEngineers, fetchIssues, fetchFieldLogs, fetchAccounting, fetchMaterials]);
+    if (projects.length === 0) {
+      void fetchProjects();
+    }
+    if (engineers.length === 0) {
+      void fetchEngineers();
+    }
 
+    const controller = new AbortController();
+    const cached = getCachedDashboardOverview(dashboardFilterParams);
+    if (cached.data) {
+      setOverviewData(cached.data);
+      dashboardPerf.cacheHit = true;
+      setPerfTick((v) => v + 1);
+      if (cached.isFresh) {
+        setOverviewLoading(false);
+        return () => controller.abort();
+      }
+    } else {
+      dashboardPerf.cacheHit = false;
+      setOverviewLoading(true);
+    }
+
+    setOverviewError(null);
+    fetchDashboardOverview(dashboardFilterParams, controller.signal)
+      .then(({ data, staleRequest }) => {
+        if (staleRequest || controller.signal.aborted) return;
+        if (data) setOverviewData(data);
+        setPerfTick((v) => v + 1);
+      })
+      .catch((err: any) => {
+        if (controller.signal.aborted) return;
+        setOverviewError(err?.message || 'Không thể tải dữ liệu tổng quan');
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setOverviewLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [filterCacheKey]);
+
+  // Chỉ tải chấm công hôm nay (không tải toàn bộ lịch sử attendance)
   useEffect(() => {
     let isMounted = true;
-    const refreshAttendance = () => api.attendance.getAll().then(logs => {
-      if (isMounted && Array.isArray(logs)) {
-        setAttendanceTodayLogs(logs);
+    const todayStr = new Date().toISOString().split('T')[0];
+    const refreshAttendanceToday = async () => {
+      try {
+        if (isCloudSupabase) {
+          const { data } = await supabase
+            .from('attendance_logs')
+            .select('id, user_id, user_name, project_code, project_name, check_in_time')
+            .gte('check_in_time', `${todayStr}T00:00:00`)
+            .lte('check_in_time', `${todayStr}T23:59:59`)
+            .limit(300);
+          if (isMounted && Array.isArray(data)) {
+            setAttendanceTodayLogs(
+              data.map((r: any) => ({
+                id: r.id,
+                userId: r.user_id,
+                userName: r.user_name,
+                projectCode: r.project_code,
+                projectName: r.project_name,
+                checkInTime: r.check_in_time,
+              }))
+            );
+          }
+        }
+      } catch (err) {
+        console.warn('Dashboard fetch today attendance err:', err);
       }
-    }).catch(err => {
-      console.warn('Dashboard fetch attendance logs err:', err);
-    });
-    refreshAttendance();
-    window.addEventListener('titsmart_attendance_updated', refreshAttendance);
+    };
+
+    refreshAttendanceToday();
+    let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+    const onAttendanceChanged = () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        invalidateDashboardCache('attendance');
+        void refreshAttendanceToday();
+        void fetchDashboardOverview(dashboardFilterParams).then(({ data }) => {
+          if (isMounted && data) setOverviewData(data);
+        });
+      }, 800);
+    };
+    window.addEventListener('titsmart_attendance_updated', onAttendanceChanged);
     return () => {
       isMounted = false;
-      window.removeEventListener('titsmart_attendance_updated', refreshAttendance);
+      if (debounceTimer) clearTimeout(debounceTimer);
+      window.removeEventListener('titsmart_attendance_updated', onAttendanceChanged);
     };
-  }, []);
+  }, [filterCacheKey]);
+
+  // ƯU TIÊN 2: Chỉ tải khu Biểu đồ khi xuất hiện trong viewport
+  useEffect(() => {
+    const node = chartsSectionRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      setChartsInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setChartsInView(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '120px' }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [projects.length]);
+
+  useEffect(() => {
+    if (!chartsInView) return;
+    if (chartsLoadedKeyRef.current === filterCacheKey) return;
+    chartsLoadedKeyRef.current = filterCacheKey;
+
+    const controller = new AbortController();
+    setChartsLoading(true);
+    setChartsError(null);
+
+    void Promise.all([
+      fetchDashboardChartsRpc(dashboardFilterParams, controller.signal),
+      tasks.length === 0 ? fetchTasks() : Promise.resolve(),
+      issues.length === 0 ? fetchIssues() : Promise.resolve(),
+      expenses.length === 0 ? fetchAccounting() : Promise.resolve(),
+    ])
+      .then(() => {
+        if (!controller.signal.aborted) setPerfTick((v) => v + 1);
+      })
+      .catch((err: any) => {
+        if (!controller.signal.aborted) {
+          setChartsError(err?.message || 'Không thể tải dữ liệu biểu đồ');
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setChartsLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [chartsInView, filterCacheKey]);
+
+  // ƯU TIÊN 3: Chỉ tải dữ liệu bảng chi tiết khi người dùng cuộn tới khu bảng
+  useEffect(() => {
+    const node = tablesSectionRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      setTablesInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setTablesInView(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '120px' }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [projects.length]);
+
+  useEffect(() => {
+    if (!tablesInView || tablesLoadedRef.current) return;
+    tablesLoadedRef.current = true;
+    if (expenses.length > 0) return;
+
+    const t0 = performance.now();
+    setTablesLoading(true);
+    void fetchAccounting()
+      .finally(() => {
+        dashboardPerf.tablesMs = Math.round(performance.now() - t0);
+        setTablesLoading(false);
+        setPerfTick((v) => v + 1);
+      });
+  }, [tablesInView, expenses.length, fetchAccounting]);
+
+  // Debounce realtime invalidation khi có thay đổi cục bộ trong store
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      invalidateDashboardCache('all');
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [tasks.length, expenses.length, materials.length, documentTracks.length]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -213,19 +401,18 @@ export const DashboardPage: React.FC = () => {
 
   const targetCodes = useMemo(() => displayEnhancedProjects.map(p => p.code), [displayEnhancedProjects]);
 
-  // TOP SUMMARY METRICS
-  const [rpcSummary, setRpcSummary] = useState<any>(null);
-  useEffect(() => {
-    supabase.rpc('get_dashboard_summary').then(({ data }) => {
-      if (data) setRpcSummary(data);
-    });
-  }, []);
-
+  // TOP SUMMARY METRICS (Ưu tiên lấy từ overviewData đã aggregate để hiển thị tức thì)
   const topMetrics = useMemo(() => {
-    const totalProjects = displayEnhancedProjects.length;
-    const activeProjects = displayEnhancedProjects.filter(p => p.status !== 'completed' && p.status !== 'on_hold').length;
-    const completedProjects = displayEnhancedProjects.filter(p => p.status === 'completed').length;
-    const totalContractValue = displayEnhancedProjects.reduce((sum, p) => sum + (p.contractValue || 0), 0);
+    const totalProjects = displayEnhancedProjects.length || overviewData?.projects.total || 0;
+    const activeProjects = displayEnhancedProjects.length > 0
+      ? displayEnhancedProjects.filter(p => p.status !== 'completed' && p.status !== 'on_hold').length
+      : (overviewData?.projects.active || 0);
+    const completedProjects = displayEnhancedProjects.length > 0
+      ? displayEnhancedProjects.filter(p => p.status === 'completed').length
+      : (overviewData?.projects.completed || 0);
+    const totalContractValue = displayEnhancedProjects.length > 0
+      ? displayEnhancedProjects.reduce((sum, p) => sum + (p.contractValue || 0), 0)
+      : (overviewData?.projects.contractValue || 0);
     const totalActualCost = displayEnhancedProjects.reduce((sum, p) => sum + (p.totalCost || 0), 0);
     const costPercent = totalContractValue > 0 ? Math.round((totalActualCost / totalContractValue) * 100) : 0;
 
@@ -236,9 +423,9 @@ export const DashboardPage: React.FC = () => {
     });
     let totalExpenseFund = 0;
     let totalExpenseSpent = 0;
-    if (targetExpenses.length === 0 && rpcSummary) {
-      totalExpenseFund = Number(rpcSummary.totalIncome || 0);
-      totalExpenseSpent = Number(rpcSummary.totalExpense || 0);
+    if (targetExpenses.length === 0 && overviewData) {
+      totalExpenseFund = Number(overviewData.finance.totalIncome || 0);
+      totalExpenseSpent = Number(overviewData.finance.totalExpense || 0);
     } else {
       targetExpenses.forEach(exp => {
         const isFundRow = (exp.content || '').trim().toLowerCase() === 'quỹ';
@@ -251,12 +438,14 @@ export const DashboardPage: React.FC = () => {
     const totalExpenseBalance = totalExpenseFund - totalExpenseSpent;
 
     const allTasks = tasks.filter(t => !isTaskSectionHeaderItem(t) && targetCodes.includes(t.projectCode));
-    const totalTasksCount = allTasks.length;
-    const completedTasksCount = allTasks.filter(t => isTaskActuallyDone(t)).length;
+    const totalTasksCount = allTasks.length > 0 ? allTasks.length : (overviewData?.tasks.total || 0);
+    const completedTasksCount = allTasks.length > 0
+      ? allTasks.filter(t => isTaskActuallyDone(t)).length
+      : (overviewData?.tasks.completed || 0);
     const taskPercent = totalTasksCount > 0 ? Math.round((completedTasksCount / totalTasksCount) * 100) : 0;
 
     const allDocs = documentTracks ? documentTracks.filter(d => targetCodes.includes(d.projectCode || (d as any).projectId)) : [];
-    const totalDocs = allDocs.length;
+    const totalDocs = allDocs.length > 0 ? allDocs.length : (overviewData?.documents.total || 0);
     const completedDocs = allDocs.filter(d => {
       const s = (d.docStatus || '').toLowerCase();
       return s.includes('gửi') || s.includes('nộp') || s.includes('ký') || d.isCompleted;
@@ -282,7 +471,9 @@ export const DashboardPage: React.FC = () => {
       return true;
     });
     const uniqueCheckedInUsers = new Set(todayLogs.map(l => l.userId || l.userName).filter(Boolean));
-    const attendanceTodayCount = uniqueCheckedInUsers.size;
+    const attendanceTodayCount = uniqueCheckedInUsers.size > 0
+      ? uniqueCheckedInUsers.size
+      : (overviewData?.attendance.todayCount || 0);
 
     return {
       totalProjects,
@@ -302,7 +493,7 @@ export const DashboardPage: React.FC = () => {
       totalExpenseSpent,
       totalExpenseBalance
     };
-  }, [displayEnhancedProjects, targetCodes, tasks, documentTracks, engineers, attendanceTodayLogs, expenses]);
+  }, [displayEnhancedProjects, targetCodes, tasks, documentTracks, engineers, attendanceTodayLogs, expenses, overviewData]);
 
   // Thống kê công việc của tôi trên Mobile
   const myTaskStats = useMemo(() => {
@@ -667,6 +858,8 @@ export const DashboardPage: React.FC = () => {
       }));
   }, [materials, targetCodes]);
 
+  const pnlPagination = useTableDisplay(projectPnLData, selectedProjects.join(','), 'dashboard-pnl');
+
   // 14. BIỂU ĐỒ XU HƯỚNG DÒNG TIỀN VÀ CHI PHÍ TOÀN HỆ THỐNG (AREA / TREND CHART)
   const monthlySystemExpenseTrend = useMemo(() => {
     const map = new Map<string, number>();
@@ -840,13 +1033,12 @@ export const DashboardPage: React.FC = () => {
       
       {/* HEADER BAR */}
       <section className="sticky top-0 z-40 border-b border-slate-200 bg-white shadow-sm px-3 md:pr-20 py-2 md:py-0 md:h-12 flex flex-col md:flex-row justify-between items-start md:items-center gap-2 md:gap-4 shrink-0 relative no-drag-region electron-no-drag" style={{ WebkitAppRegion: 'no-drag' } as any}>
-        <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-4 w-full md:w-auto">
-          <div className="flex items-center gap-1.5 shrink-0">
-            <MobileMenuTrigger />
-            <h1 className="page-title text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 font-['Inter'] whitespace-nowrap shrink-0">Tổng quan chung</h1>
-          </div>
-          
-          <div className="relative z-50 no-drag-region electron-no-drag w-full md:w-auto" ref={filterRef} style={{ WebkitAppRegion: 'no-drag' } as any}>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <MobileMenuTrigger />
+          <h1 className="page-title text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 font-['Inter'] whitespace-nowrap shrink-0">Tổng quan chung</h1>
+        </div>
+        
+        <div className="relative z-50 no-drag-region electron-no-drag w-full md:w-auto md:ml-auto" ref={filterRef} style={{ WebkitAppRegion: 'no-drag' } as any}>
             <button 
               onClick={() => setIsFilterOpen(!isFilterOpen)} 
               style={{ WebkitAppRegion: 'no-drag' } as any}
@@ -860,7 +1052,7 @@ export const DashboardPage: React.FC = () => {
             </button>
             
             {isFilterOpen && (
-              <div className="absolute top-full left-0 mt-1.5 w-full sm:w-80 max-w-[calc(100vw-24px)] bg-white border border-slate-200 shadow-xl rounded-lg z-50 overflow-hidden flex flex-col">
+              <div className="absolute top-full left-0 md:left-auto md:right-0 mt-1.5 w-full sm:w-80 max-w-[calc(100vw-24px)] bg-white border border-slate-200 shadow-xl rounded-lg z-50 overflow-hidden flex flex-col">
                 <div className="p-3 border-b border-slate-100 flex justify-between items-center bg-slate-50">
                   <span className="font-bold text-sm text-slate-700">Chọn dự án so sánh</span>
                   <button 
@@ -914,344 +1106,13 @@ export const DashboardPage: React.FC = () => {
               </div>
             )}
           </div>
-        </div>
       </section>
 
       {/* MAIN CONTENT AREA */}
       <div className="flex-1 overflow-y-auto overflow-x-hidden p-0 space-y-0 w-full min-w-0 max-w-full">
 
-        {/* MOBILE DASHBOARD SCREEN (Enterprise Jira / Linear Data Style) */}
-        <div className="md:hidden w-full bg-white text-[#1E293B] font-sans pb-12">
-
-          {/* BLOCK 1: PROJECT FILTER SELECT (100% Width - No Horizontal Overflow) */}
-          <div className="pt-3 px-4 space-y-2">
-            <CustomSelect
-              value={selectedProjects.length === 1 ? selectedProjects[0] : 'all'}
-              onChange={(e) => {
-                const val = e.target.value;
-                if (val === 'all') setSelectedProjects([]);
-                else setSelectedProjects([val]);
-              }}
-              searchable={true}
-              placeholder="Tất cả dự án"
-              className="w-full h-[38px] text-xs font-bold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-3 cursor-pointer"
-            >
-              <option value="all">Toàn bộ dự án ({enhancedProjects.length})</option>
-              {enhancedProjects.map((p) => (
-                <option key={p.code} value={p.code}>
-                  [{p.code}] {p.name}
-                </option>
-              ))}
-            </CustomSelect>
-
-            <div className="text-[12px] font-medium text-[#64748B] border-b border-[#E2E8F0] pb-2">
-              {topMetrics.activeProjects} dự án đang triển khai
-            </div>
-          </div>
-
-          {/* BLOCK 2: SYSTEM MODULE KPI CARDS (Dự án, Chi phí, Công lương, Hồ sơ) */}
-          <div className="bg-white border-b border-[#E2E8F0]">
-            {/* Category Switcher Tabs */}
-            <div className="flex items-center gap-1 overflow-x-auto custom-scrollbar px-3 py-1.5 bg-slate-100/80 border-b border-[#E2E8F0]">
-              {[
-                { key: 'overview', label: 'Tổng quan', icon: 'analytics' },
-                { key: 'tasks', label: 'Công việc', icon: 'fact_check' },
-                { key: 'finance', label: 'Chi phí & Quỹ', icon: 'account_balance_wallet' },
-                { key: 'attendance', label: 'Công & Lương', icon: 'fingerprint' },
-                { key: 'documents', label: 'Hồ sơ & Thư viện', icon: 'file_present' },
-              ].map((mTab) => (
-                <button
-                  key={mTab.key}
-                  type="button"
-                  onClick={() => setMobileKpiTab(mTab.key as any)}
-                  className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-                    mobileKpiTab === mTab.key
-                      ? 'bg-[#002060] text-white shadow-2xs'
-                      : 'text-slate-600 hover:text-slate-900 bg-white border border-slate-200/80'
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-[14px]">{mTab.icon}</span>
-                  <span>{mTab.label}</span>
-                </button>
-              ))}
-            </div>
-
-            {/* 2x2 Dynamic Grid Card */}
-            <div className="grid grid-cols-2">
-              {mobileKpiTab === 'overview' && (
-                <>
-                  <div onClick={() => navigate('/projects')} className="min-h-[84px] p-3 border-r border-b border-[#E2E8F0] border-l-2 border-l-[#2563EB] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
-                    <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider truncate">Tổng dự án</div>
-                    <div className="text-2xl font-bold font-mono text-[#1E293B] leading-none">{topMetrics.totalProjects}</div>
-                    <div className="text-[10px] font-semibold text-slate-500 truncate">
-                      {topMetrics.totalProjects === 0 ? 'Chưa có dự án nào' : (<><span className="text-slate-800 font-bold">{topMetrics.activeProjects}</span> đang làm • <span className="text-emerald-700 font-bold">{topMetrics.completedProjects}</span> hoàn thành</>)}
-                    </div>
-                  </div>
-                  <div onClick={() => navigate('/projects')} className="min-h-[84px] p-3 border-b border-[#E2E8F0] border-l-2 border-l-[#6366F1] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
-                    <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider truncate">Tổng doanh thu</div>
-                    <div className="text-base font-bold font-mono text-[#1E293B] leading-none truncate">{formatMoneyMobile(financialOverview.totalApprovedRev)}</div>
-                    <div className="text-[10px] font-semibold text-slate-500 truncate">
-                      {financialOverview.totalApprovedRev === 0 ? 'Chưa có doanh thu ghi nhận' : (<>Nghiệm thu: <span className="text-blue-700 font-bold">{formatMoneyMobile(financialOverview.totalAcceptedRev)}</span></>)}
-                    </div>
-                  </div>
-                  <div onClick={() => navigate('/projects')} className="min-h-[84px] p-3 border-r border-[#E2E8F0] border-l-2 border-l-[#10B981] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
-                    <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider truncate">Lợi nhuận tạm tính</div>
-                    <div className={`text-base font-bold font-mono leading-none truncate ${financialOverview.totalEstimatedProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>{formatMoneyMobile(financialOverview.totalEstimatedProfit)}</div>
-                    <div className="text-[10px] font-semibold text-slate-500 truncate">
-                      {financialOverview.totalApprovedRev === 0 && financialOverview.totalEstimatedProfit === 0 ? 'Chưa có dữ liệu tài chính' : (<>Biên lãi: <span className="font-bold text-slate-800">{financialOverview.profitMargin}%</span> | Phải thu: {formatMoneyMobile(financialOverview.totalReceivables)}</>)}
-                    </div>
-                  </div>
-                  <div onClick={() => navigate('/cost-plan?tab=EXPENSE')} className="min-h-[84px] p-3 border-b border-[#E2E8F0] border-l-2 border-l-[#F59E0B] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
-                    <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider truncate">Đã chi / Tồn quỹ</div>
-                    <div className="text-base font-bold font-mono text-[#1E293B] leading-none truncate">{formatMoneyMobile(topMetrics.totalExpenseSpent)}</div>
-                    <div className="text-[10px] font-semibold text-slate-500 truncate">
-                      {topMetrics.totalExpenseSpent === 0 && topMetrics.totalExpenseBalance === 0 ? 'Chưa có chi phí ghi nhận' : (<>Tồn: <span className={`font-bold ${topMetrics.totalExpenseBalance >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>{formatMoneyMobile(topMetrics.totalExpenseBalance)}</span></>)}
-                    </div>
-                  </div>
-                  <div onClick={() => navigate('/attendance')} className="min-h-[84px] p-3 border-r border-b border-[#E2E8F0] border-l-2 border-l-[#0EA5E9] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
-                    <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider truncate">Chấm công hôm nay</div>
-                    <div className="text-2xl font-bold font-mono text-[#1E293B] leading-none">{topMetrics.attendanceTodayCount} <span className="text-xs font-semibold text-slate-500">/ {topMetrics.activeEngineers}</span></div>
-                    <div className="text-[10px] font-semibold text-slate-500 truncate">
-                      {topMetrics.activeEngineers === 0 ? 'Chưa có nhân sự hoạt động' : (<><span className="text-slate-800 font-bold">{Math.round((topMetrics.attendanceTodayCount / topMetrics.activeEngineers) * 100)}%</span> nhân sự đã điểm danh</>)}
-                    </div>
-                  </div>
-                  <div onClick={() => navigate('/document-tracking')} className="min-h-[84px] p-3 border-b border-[#E2E8F0] border-l-2 border-l-[#F43F5E] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
-                    <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider truncate">Hồ sơ pháp lý</div>
-                    <div className="text-2xl font-bold font-mono text-[#1E293B] leading-none">{topMetrics.totalDocs}</div>
-                    <div className="text-[10px] font-semibold text-slate-500 truncate">
-                      {topMetrics.totalDocs === 0 ? 'Chưa có hồ sơ pháp lý' : (<><span className="text-emerald-700 font-bold">{topMetrics.completedDocs}</span> đã hoàn thành/gửi</>)}
-                    </div>
-                  </div>
-                  <div onClick={() => navigate('/materials')} className="min-h-[84px] p-3 border-r border-[#E2E8F0] border-l-2 border-l-[#8B5CF6] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
-                    <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider truncate">Kho & Vật tư</div>
-                    <div className="text-2xl font-bold font-mono text-[#1E293B] leading-none">{materials.length}</div>
-                    <div className="text-[10px] font-semibold text-slate-500 truncate">
-                      {materials.length === 0 ? 'Chưa có vật tư trong kho' : (<><span className="text-slate-800 font-bold">{purchasingPlans.length}</span> đơn thu mua</>)}
-                    </div>
-                  </div>
-                  <div onClick={() => navigate('/personnel')} className="min-h-[84px] p-3 border-l-2 border-l-[#14B8A6] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
-                    <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider truncate">Nhân sự</div>
-                    <div className="text-2xl font-bold font-mono text-[#1E293B] leading-none">{engineers.length}</div>
-                    <div className="text-[10px] font-semibold text-slate-500 truncate">
-                      {engineers.length === 0 ? 'Chưa có nhân sự' : (<><span className="text-slate-800 font-bold">{topMetrics.activeEngineers}</span> đang hoạt động</>)}
-                    </div>
-                  </div>
-                </>
-              )}
-              {mobileKpiTab === 'tasks' && (
-                <>
-                  <div onClick={() => navigate('/my-tasks')} className="h-[74px] p-3 border-r border-b border-[#E2E8F0] border-l-2 border-l-[#2563EB] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
-                    <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider">TỔNG VIỆC</div>
-                    <div className="text-2xl font-bold font-mono text-[#1E293B] leading-none">{myTaskStats.total}</div>
-                  </div>
-                  <div onClick={() => navigate('/my-tasks?tab=in_progress')} className="h-[74px] p-3 border-b border-[#E2E8F0] border-l-2 border-l-[#F59E0B] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
-                    <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider">ĐANG LÀM</div>
-                    <div className="text-2xl font-bold font-mono text-[#1E293B] leading-none">{myTaskStats.inProgress}</div>
-                  </div>
-                  <div onClick={() => navigate('/my-tasks?tab=completed')} className="h-[74px] p-3 border-r border-[#E2E8F0] border-l-2 border-l-[#10B981] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
-                    <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider">HOÀN THÀNH</div>
-                    <div className="text-2xl font-bold font-mono text-[#10B981] leading-none">{myTaskStats.completed}</div>
-                  </div>
-                  <div onClick={() => navigate('/my-tasks?tab=overdue')} className="h-[74px] p-3 border-l-2 border-l-[#EF4444] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
-                    <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider">TRỄ HẠN</div>
-                    <div className="text-2xl font-bold font-mono text-[#EF4444] leading-none">{myTaskStats.overdue}</div>
-                  </div>
-                </>
-              )}
-
-              {mobileKpiTab === 'finance' && (
-                <>
-                  <div onClick={() => navigate('/cost-plan?tab=EXPENSE')} className="h-[74px] p-3 border-r border-b border-[#E2E8F0] border-l-2 border-l-[#10B981] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
-                    <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider">ĐÃ CHI TIÊU</div>
-                    <div className="text-base font-bold font-mono text-[#10B981] leading-none truncate">{formatMoneyMobile(financialOverview.totalActualCosts || topMetrics.totalExpenseSpent)}</div>
-                  </div>
-                  <div onClick={() => navigate('/cost-plan?tab=FINANCE')} className="h-[74px] p-3 border-b border-[#E2E8F0] border-l-2 border-l-[#2563EB] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
-                    <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider">QUỸ DỰ KIẾN</div>
-                    <div className="text-base font-bold font-mono text-[#2563EB] leading-none truncate">{formatMoneyMobile(financialOverview.totalApprovedRev || topMetrics.totalExpenseFund)}</div>
-                  </div>
-                  <div onClick={() => navigate('/cost-plan?tab=PROFIT')} className="h-[74px] p-3 border-r border-[#E2E8F0] border-l-2 border-l-[#8B5CF6] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
-                    <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider">LN DỰ KIẾN</div>
-                    <div className="text-base font-bold font-mono text-[#8B5CF6] leading-none truncate">{formatMoneyMobile(financialOverview.totalEstimatedProfit)}</div>
-                  </div>
-                  <div onClick={() => navigate('/cost-plan?tab=PAYMENT_REQUEST')} className="h-[74px] p-3 border-l-2 border-l-[#F59E0B] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
-                    <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider">THỰC THU QUỸ</div>
-                    <div className="text-base font-bold font-mono text-[#F59E0B] leading-none truncate">{formatMoneyMobile(financialOverview.totalCashInflow)}</div>
-                  </div>
-                </>
-              )}
-
-              {mobileKpiTab === 'attendance' && (
-                <>
-                  <div onClick={() => navigate('/attendance?tab=attendance')} className="h-[74px] p-3 border-r border-b border-[#E2E8F0] border-l-2 border-l-[#0284C7] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
-                    <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider">ĐÃ ĐIỂM DANH</div>
-                    <div className="text-2xl font-bold font-mono text-[#0284C7] leading-none">{topMetrics.attendanceTodayCount} <span className="text-xs font-semibold text-slate-400">/{topMetrics.activeEngineers}</span></div>
-                  </div>
-                  <div onClick={() => navigate('/attendance?tab=attendance')} className="h-[74px] p-3 border-b border-[#E2E8F0] border-l-2 border-l-[#10B981] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
-                    <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider">TỶ LỆ CÓ MẶT</div>
-                    <div className="text-2xl font-bold font-mono text-[#10B981] leading-none">{topMetrics.activeEngineers > 0 ? Math.round((topMetrics.attendanceTodayCount / topMetrics.activeEngineers) * 100) : 0}%</div>
-                  </div>
-                  <div onClick={() => navigate('/attendance?tab=leave')} className="h-[74px] p-3 border-r border-[#E2E8F0] border-l-2 border-l-[#F59E0B] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
-                    <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider">DỰ ÁN ĐANG LÀM</div>
-                    <div className="text-2xl font-bold font-mono text-[#F59E0B] leading-none">{topMetrics.activeProjects}</div>
-                  </div>
-                  <div onClick={() => navigate('/attendance?tab=adjustment')} className="h-[74px] p-3 border-l-2 border-l-[#8B5CF6] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
-                    <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider">NHÂN SỰ TỔNG</div>
-                    <div className="text-2xl font-bold font-mono text-[#8B5CF6] leading-none">{topMetrics.activeEngineers}</div>
-                  </div>
-                </>
-              )}
-
-              {mobileKpiTab === 'documents' && (
-                <>
-                  <div onClick={() => navigate('/document-tracking')} className="h-[74px] p-3 border-r border-b border-[#E2E8F0] border-l-2 border-l-[#9333EA] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
-                    <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider">HỒ SƠ DỰ ÁN</div>
-                    <div className="text-2xl font-bold font-mono text-[#9333EA] leading-none">{topMetrics.totalDocuments}</div>
-                  </div>
-                  <div onClick={() => navigate('/activity-log')} className="h-[74px] p-3 border-b border-[#E2E8F0] border-l-2 border-l-[#059669] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
-                    <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider">NHẬT KÝ HIỆN TRƯỜNG</div>
-                    <div className="text-2xl font-bold font-mono text-[#059669] leading-none">{fieldLogs?.length || 0}</div>
-                  </div>
-                  <div onClick={() => navigate('/material-tracking')} className="h-[74px] p-3 border-r border-[#E2E8F0] border-l-2 border-l-[#0D9488] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
-                    <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider">MÃ KHO VẬT TƯ</div>
-                    <div className="text-2xl font-bold font-mono text-[#0D9488] leading-none">{materials?.length || 0}</div>
-                  </div>
-                  <div onClick={() => navigate('/projects')} className="h-[74px] p-3 border-l-2 border-l-[#2563EB] bg-white flex flex-col justify-between cursor-pointer active:bg-slate-50 transition-colors">
-                    <div className="text-[10.5px] font-bold text-[#64748B] uppercase tracking-wider">DỰ ÁN ĐANG THI CÔNG</div>
-                    <div className="text-2xl font-bold font-mono text-[#2563EB] leading-none">{topMetrics.activeProjects}</div>
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-
-          {/* SECTION SEPARATOR */}
-          <div className="h-2 bg-[#F1F5F9] w-full" />
-
-          {/* BLOCK 3: "VIỆC CỦA TÔI HÔM NAY" */}
-          <div>
-            <div className="h-8 px-4 flex items-center justify-between border-b border-[#E2E8F0]">
-              <span className="text-[11px] font-extrabold text-[#64748B] uppercase tracking-wider">VIỆC CỦA TÔI HÔM NAY</span>
-              <span className="w-4 h-4 rounded-full bg-[#EF4444] text-white text-[10px] font-bold flex items-center justify-center">
-                {myTasksToday.length}
-              </span>
-            </div>
-
-            {myTasksToday.length === 0 ? (
-              <div className="py-6 px-4 text-center text-[12px] text-[#64748B] font-medium border-b border-[#E2E8F0]">
-                Không có công việc tồn đọng hôm nay.
-              </div>
-            ) : (
-              <div className="divide-y divide-[#E2E8F0] border-b border-[#E2E8F0]">
-                {myTasksToday.slice(0, 5).map((t) => (
-                  <div
-                    key={t.id}
-                    onClick={() => navigate(`/my-tasks?taskId=${encodeURIComponent(t.id)}`)}
-                    className="h-[56px] px-4 flex items-center justify-between gap-3 active:bg-slate-50 transition-colors cursor-pointer"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5 text-[11px] text-[#64748B] font-mono">
-                        <span className="font-bold text-[#2563EB]">{t.projectCode || 'PROJ'}</span>
-                        <span>•</span>
-                        <span className="truncate">{t.assignedEngineerName || 'Chưa giao'}</span>
-                      </div>
-                      <div className="text-[13px] font-bold text-[#1E293B] truncate leading-tight mt-0.5">{t.name}</div>
-                    </div>
-                    <span className={`px-2 py-0.5 rounded-[4px] text-[10.5px] font-bold border shrink-0 ${
-                      t.status === 'Hoàn thành'
-                        ? 'bg-[#ECFDF5] text-[#10B981] border-[#A7F3D0]'
-                        : 'bg-[#EFF6FF] text-[#2563EB] border-[#BFDBFE]'
-                    }`}>
-                      {t.status || 'Đang làm'}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <div className="p-3 px-4 border-b border-[#E2E8F0]">
-              <button
-                onClick={() => navigate('/my-tasks')}
-                className="text-[13px] font-bold text-[#2563EB] hover:underline cursor-pointer"
-              >
-                Xem thêm {myTasksToday.length} việc →
-              </button>
-            </div>
-          </div>
-
-          {/* SECTION SEPARATOR */}
-          <div className="h-2 bg-[#F1F5F9] w-full" />
-
-          {/* BLOCK 4: "TIẾN ĐỘ DỰ ÁN" */}
-          <div>
-            <div className="h-8 px-4 flex items-center border-b border-[#E2E8F0]">
-              <span className="text-[11px] font-extrabold text-[#64748B] uppercase tracking-wider">TIẾN ĐỘ DỰ ÁN</span>
-            </div>
-
-            <div className="divide-y divide-[#E2E8F0] border-b border-[#E2E8F0]">
-              {displayEnhancedProjects.slice(0, 5).map((p) => (
-                <div
-                  key={p.id}
-                  onClick={() => navigate(`/projects/${encodeURIComponent(p.code || p.id)}`)}
-                  className="h-[56px] px-4 flex items-center justify-between gap-3 active:bg-slate-50 transition-colors cursor-pointer"
-                >
-                  <div className="flex items-center gap-2 min-w-0 flex-1">
-                    <span className={`w-2 h-2 rounded-full shrink-0 ${
-                      p.progress === 100 ? 'bg-[#10B981]' : p.progress > 0 ? 'bg-[#2563EB]' : 'bg-[#EF4444]'
-                    }`} />
-                    <span className="text-[13px] font-bold text-[#1E293B] truncate">{p.name}</span>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    <div className="w-[60px] h-[4px] bg-[#E2E8F0] rounded-full overflow-hidden">
-                      <div className="h-full bg-[#2563EB] rounded-full" style={{ width: `${p.progress}%` }} />
-                    </div>
-                    <span className="text-[12px] font-bold font-mono text-[#1E293B] w-9 text-right">{p.progress}%</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* SECTION SEPARATOR */}
-          <div className="h-2 bg-[#F1F5F9] w-full" />
-
-          {/* BLOCK 5: "HOẠT ĐỘNG GẦN ĐÂY" */}
-          <div>
-            <div className="h-8 px-4 flex items-center justify-between border-b border-[#E2E8F0]">
-              <span className="text-[11px] font-extrabold text-[#64748B] uppercase tracking-wider">HOẠT ĐỘNG GẦN ĐÂY</span>
-            </div>
-
-            <div className="divide-y divide-[#E2E8F0] border-b border-[#E2E8F0]">
-              {fieldLogs.slice(0, 5).map((log, lIdx) => (
-                <div key={log.id || lIdx} className="h-[48px] px-4 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                    <div className="w-7 h-7 rounded-[4px] bg-[#F1F5F9] text-[#1E293B] font-bold text-[11px] flex items-center justify-center shrink-0 uppercase border border-[#CBD5E1]">
-                      {log.authorName ? log.authorName.charAt(0) : 'K'}
-                    </div>
-                    <div className="text-[12.5px] font-medium text-[#1E293B] truncate">
-                      <b className="font-bold">{log.authorName || 'Kỹ sư'}</b>: {log.workDone || log.note || 'Cập nhật nhật ký công trình'}
-                    </div>
-                  </div>
-                  <span className="text-[11px] font-mono text-[#64748B] shrink-0">{log.date || 'Gần đây'}</span>
-                </div>
-              ))}
-            </div>
-
-            <div className="p-3 px-4">
-              <button
-                onClick={() => navigate('/activity-log')}
-                className="text-[13px] font-bold text-[#2563EB] hover:underline cursor-pointer"
-              >
-                Xem nhật ký →
-              </button>
-            </div>
-          </div>
-
-        </div>
-
-        {/* TOP SUMMARY KPI CARDS (Desktop Only) */}
-        <div className="hidden md:grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-0 w-full min-w-0">
-          
+        {/* TOP SUMMARY KPI CARDS */}
+        <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-0 w-full min-w-0">
           {/* Card 1: Tổng dự án */}
           <div onClick={() => navigate('/projects')} className="bg-white rounded-lg p-3 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition-colors duration-150 cursor-pointer flex flex-col justify-between min-w-0 group">
             <div className="flex items-center gap-1.5 mb-1.5">
@@ -1265,7 +1126,15 @@ export const DashboardPage: React.FC = () => {
           </div>
 
           {/* Card 2: Doanh thu & Hợp đồng */}
-          <div onClick={() => navigate('/projects')} className="bg-white rounded-lg p-3 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition-colors duration-150 cursor-pointer flex flex-col justify-between min-w-0 group">
+          <div
+            onClick={() => {
+              setShowProfitTable(true);
+              setTimeout(() => {
+                document.getElementById('profit-summary-table')?.scrollIntoView({ behavior: 'smooth' });
+              }, 30);
+            }}
+            className="bg-white rounded-lg p-3 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition-colors duration-150 cursor-pointer flex flex-col justify-between min-w-0 group"
+          >
             <div className="flex items-center gap-1.5 mb-1.5">
               <span className="material-symbols-outlined text-base text-slate-400 group-hover:text-slate-700 shrink-0">contract</span>
               <h3 className="text-xs font-semibold text-slate-600 truncate">Tổng doanh thu</h3>
@@ -1279,7 +1148,15 @@ export const DashboardPage: React.FC = () => {
           </div>
 
           {/* Card 3: Lợi nhuận P&L tạm tính */}
-          <div onClick={() => navigate('/projects')} className="bg-white rounded-lg p-3 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition-colors duration-150 cursor-pointer flex flex-col justify-between min-w-0 group">
+          <div
+            onClick={() => {
+              setShowProfitTable(true);
+              setTimeout(() => {
+                document.getElementById('profit-summary-table')?.scrollIntoView({ behavior: 'smooth' });
+              }, 30);
+            }}
+            className="bg-white rounded-lg p-3 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition-colors duration-150 cursor-pointer flex flex-col justify-between min-w-0 group"
+          >
             <div className="flex items-center gap-1.5 mb-1.5">
               <span className="material-symbols-outlined text-base text-slate-400 group-hover:text-slate-700 shrink-0">trending_up</span>
               <h3 className="text-xs font-semibold text-slate-600 leading-tight truncate">Lợi nhuận tạm tính</h3>
@@ -1378,165 +1255,84 @@ export const DashboardPage: React.FC = () => {
         ) : (
           <div className="space-y-0 pb-6 w-full min-w-0">
 
-            {/* ======================================================== */}
-            {/* MODULE 1: DỰ ÁN & TIẾN ĐỘ THI CÔNG (Tab: Tất cả dự án) */}
-            {/* ======================================================== */}
-            <div className="bg-white border-b border-slate-200 rounded-none p-0 space-y-0">
-              <div
-                onClick={() => setShowModule1(v => !v)}
-                className="flex items-center justify-between border-b border-slate-100 px-3 py-2 cursor-pointer select-none"
-              >
-                <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-slate-500 text-lg">
-                    {showModule1 ? 'keyboard_arrow_down' : 'keyboard_arrow_right'}
-                  </span>
-                  <span className="material-symbols-outlined text-base text-slate-500">cell_tower</span>
-                  <h2 className="text-xs font-bold text-slate-900">
-                    1. Khối Dự Án & Tiến Độ Thi Công (Tất cả dự án)
+            {/* CẢNH BÁO RỦI RO CẦN XỬ LÝ (Tối đa 10 dòng, tải ngay ở Ưu tiên 1) */}
+            {(overviewLoading || overviewError || (overviewData?.riskAlerts && overviewData.riskAlerts.length > 0)) && (
+              <div className="bg-white border-b border-slate-200">
+                <div className="px-3 py-2 border-b border-slate-100 flex items-center justify-between">
+                  <h2 className="text-xs font-bold text-[#002060] uppercase tracking-wider">
+                    Cảnh báo rủi ro cần xử lý ({overviewData?.riskAlerts?.length || 0}/10)
                   </h2>
+                  {overviewLoading && (
+                    <span className="text-[11px] text-slate-400">Đang cập nhật...</span>
+                  )}
                 </div>
-                <div className="flex items-center gap-3">
-                  <button onClick={() => navigate('/projects?status=active')} className="text-xs font-semibold text-blue-600 hover:underline">
-                    Đang triển khai ({displayEnhancedProjects.filter(p => p.status === 'active').length})
-                  </button>
-                  <button onClick={() => navigate('/projects?status=completed')} className="text-xs font-semibold text-slate-500 hover:underline">
-                    Hoàn thành ({displayEnhancedProjects.filter(p => p.status === 'completed').length})
-                  </button>
-                  <button onClick={() => navigate('/projects?status=all')} className="text-xs font-bold text-primary hover:underline">
-                    Xem tất cả →
-                  </button>
-                </div>
-              </div>
-
-              {showModule1 && (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-0 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
-                {/* 1.1 Đường cong S-Curve */}
-                <ChartBox title="Đường cong tiến độ S-Curve (Kế hoạch vs Thực tế luỹ kế %)">
-                  <ResponsiveContainer width="100%" height="100%" debounce={100}>
-                    <LineChart data={sCurveData} margin={{ top: 12, right: 20, left: -10, bottom: 5 }}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                      <XAxis dataKey="month" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                      <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: '#64748b' }} unit="%" axisLine={false} tickLine={false} />
-                      <Tooltip formatter={(val: number) => [`${val}%`]} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '11px' }} />
-                      <Legend verticalAlign="top" align="right" height={24} iconSize={10} wrapperStyle={{ fontSize: '10px' }} />
-                      <Line isAnimationActive={false} type="monotone" dataKey="Kế hoạch chuẩn (%)" stroke="#94a3b8" strokeDasharray="5 5" strokeWidth={2} dot={{ r: 3 }} />
-                      <Line isAnimationActive={false} type="monotone" dataKey="Thực tế luỹ kế (%)" stroke="#10b981" strokeWidth={3} dot={{ r: 4, fill: '#10b981' }} />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </ChartBox>
-
-                {/* 1.2 Xếp hạng tiến độ thi công */}
-                <ChartBox title="Xếp hạng tiến độ thi công thực tế (%)">
-                  <ResponsiveContainer width="100%" height="100%" debounce={100}>
-                    <BarChart data={progressData} margin={{ top: 10, right: 35, left: 0, bottom: 0 }} layout="vertical">
-                      <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
-                      <XAxis type="number" domain={[0, 100]} hide />
-                      <YAxis dataKey="name" type="category" tick={{ fontSize: isMobile ? 10 : 11, fill: '#475569' }} tickLine={false} axisLine={false} width={yAxisWidth} />
-                      <Tooltip cursor={{ fill: '#f8fafc' }} formatter={(val: number) => [`${val}%`, 'Tiến độ']} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
-                      <Bar dataKey="Tiến độ (%)" radius={[0, 4, 4, 0]} maxBarSize={18}>
-                        <LabelList dataKey="Tiến độ (%)" position="right" formatter={(val: number) => `${val}%`} style={{ fontSize: isMobile ? 10 : 11, fill: '#475569', fontWeight: 600 }} />
-                        {progressData.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={entry["Tiến độ (%)"] >= 100 ? '#10b981' : entry["Tiến độ (%)"] >= 60 ? '#3b82f6' : entry["Tiến độ (%)"] >= 30 ? '#f59e0b' : '#94a3b8'} />
+                {overviewError ? (
+                  <div className="px-3 py-3 text-xs text-rose-600">{overviewError}</div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs text-left border-collapse">
+                      <thead className="bg-slate-50 text-slate-500 font-bold text-[11px] border-b border-slate-200">
+                        <tr>
+                          <th className="py-1.5 px-3">Loại</th>
+                          <th className="py-1.5 px-3">Nội dung / Đối tượng</th>
+                          <th className="py-1.5 px-3">Dự án</th>
+                          <th className="py-1.5 px-3">Ngày hạn</th>
+                          <th className="py-1.5 px-3">Cảnh báo</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {(overviewData?.riskAlerts || []).slice(0, 10).map((alert) => (
+                          <tr
+                            key={`${alert.kind}-${alert.id}`}
+                            onClick={() => {
+                              if (alert.kind === 'TASK') navigate('/tasks-overview');
+                              else if (alert.kind === 'DOC') navigate('/document-tracking');
+                              else navigate('/materials?tab=overview');
+                            }}
+                            className="hover:bg-slate-50 cursor-pointer"
+                          >
+                            <td className="py-1.5 px-3 font-semibold text-[#002060] whitespace-nowrap">
+                              {alert.kind === 'TASK' ? 'Công việc' : alert.kind === 'DOC' ? 'Hồ sơ' : 'Kho vật tư'}
+                            </td>
+                            <td className="py-1.5 px-3 font-medium text-slate-800 max-w-[260px] truncate">{alert.title}</td>
+                            <td className="py-1.5 px-3 text-slate-600 max-w-[180px] truncate">{alert.project || '-'}</td>
+                            <td className="py-1.5 px-3 tabular-nums text-rose-600 whitespace-nowrap">{alert.ref_date || '-'}</td>
+                            <td className="py-1.5 px-3 text-rose-700 font-medium whitespace-nowrap">{alert.reason}</td>
+                          </tr>
                         ))}
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
-                </ChartBox>
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
-              )}
-            </div>
+            )}
 
             {/* ======================================================== */}
-            {/* MODULE 2: TÀI CHÍNH & DÒNG TIỀN DOANH NGHIỆP */}
+            {/* KHU BIỂU ĐỒ ĐIỀU HÀNH (Lazy load khi vào viewport) */}
             {/* ======================================================== */}
-            <div className="bg-white border-b border-slate-200 rounded-none p-0 space-y-0">
-              <div
-                onClick={() => setShowModule2(v => !v)}
-                className="flex items-center justify-between border-b border-slate-100 px-3 py-2 cursor-pointer select-none"
-              >
-                <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-slate-500 text-lg">
-                    {showModule2 ? 'keyboard_arrow_down' : 'keyboard_arrow_right'}
-                  </span>
-                  <span className="flex h-6 w-6 items-center justify-center rounded-md bg-emerald-50 text-emerald-600">
-                    <span className="material-symbols-outlined text-base">payments</span>
-                  </span>
-                  <h2 className="text-xs font-bold text-slate-900 uppercase tracking-tight">
-                    2. Hiệu Quả Tài Chính, Lợi Nhuận & Dòng Tiền (P&L - Cash Flow)
-                  </h2>
-                </div>
-                <div className="text-xs text-slate-500 font-semibold">
-                  Tồn quỹ hiện tại: <strong className={topMetrics.totalExpenseBalance >= 0 ? 'text-emerald-600' : 'text-rose-600'}>{formatCurrency(topMetrics.totalExpenseBalance)}</strong>
-                </div>
-              </div>
-
-              {showModule2 && (
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-0 divide-y md:divide-y-0 md:divide-x divide-slate-200">
-                {/* 2.1 P&L So sánh */}
-                <ChartBox title="Doanh thu vs Giá vốn P&L Dự án">
-                  <ResponsiveContainer width="100%" height="100%" debounce={100}>
-                    {projectPnLData.length === 0 ? (
-                      <div className="h-full flex items-center justify-center text-xs text-slate-400">Chưa có dữ liệu doanh thu / giá vốn</div>
-                    ) : (
-                      <BarChart data={projectPnLData} margin={{ top: 10, right: 15, left: 0, bottom: 20 }}>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                        <XAxis dataKey="name" tick={{ fontSize: 9, fill: '#64748b' }} axisLine={false} tickLine={false} interval={0} angle={-15} textAnchor="end" height={35} />
-                        <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 9, fill: '#64748b' }} tickFormatter={(v) => `${(v / 1000000).toFixed(0)}M`} />
-                        <Tooltip cursor={{ fill: '#f8fafc' }} formatter={(val: number) => formatCurrency(val)} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '11px' }} />
-                        <Legend verticalAlign="top" align="right" height={24} iconSize={10} wrapperStyle={{ fontSize: '10px' }} />
-                        <Bar isAnimationActive={false} dataKey="Doanh thu" fill="#0ea5e9" radius={[3, 3, 0, 0]} maxBarSize={16} />
-                        <Bar isAnimationActive={false} dataKey="Giá vốn thực tế" fill="#f43f5e" radius={[3, 3, 0, 0]} maxBarSize={16} />
-                      </BarChart>
-                    )}
-                  </ResponsiveContainer>
-                </ChartBox>
-
-                {/* 2.2 Dòng tiền Vào - Ra */}
-                <ChartBox title="Dòng tiền Vào - Ra & Tiền ròng (Cash Flow)">
-                  <ResponsiveContainer width="100%" height="100%" debounce={100}>
-                    <ComposedChart data={cashFlowComparisonData} margin={{ top: 12, right: 15, left: 0, bottom: 15 }}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                      <XAxis dataKey="month" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                      <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 9, fill: '#64748b' }} tickFormatter={(v) => `${(v / 1000000).toFixed(0)}M`} />
-                      <Tooltip formatter={(val: number) => formatCurrency(val)} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '11px' }} />
-                      <Legend verticalAlign="top" align="right" height={24} iconSize={10} wrapperStyle={{ fontSize: '10px' }} />
-                      <Bar isAnimationActive={false} dataKey="Tiền thu về (Inflow)" fill="#0ea5e9" radius={[3, 3, 0, 0]} maxBarSize={16} />
-                      <Bar isAnimationActive={false} dataKey="Tiền chi ra (Outflow)" fill="#f43f5e" radius={[3, 3, 0, 0]} maxBarSize={16} />
-                      <Line isAnimationActive={false} type="monotone" dataKey="Dòng tiền ròng (Net)" stroke="#10b981" strokeWidth={2.5} dot={{ r: 3 }} />
-                    </ComposedChart>
-                  </ResponsiveContainer>
-                </ChartBox>
-
-                {/* 2.3 Cơ cấu chi phí */}
-                <ChartBox title="Cơ cấu chi phí (Vật tư - Nhân công - Quản lý)">
-                  <ResponsiveContainer width="100%" height="100%" debounce={100}>
-                    {costStructureData.length === 0 ? (
-                      <div className="h-full flex items-center justify-center text-xs text-slate-400">Chưa có dữ liệu chi phí</div>
-                    ) : (
-                      <PieChart>
-                        <Pie 
-                          data={costStructureData} 
-                          cx="50%" 
-                          cy="48%" 
-                          innerRadius="45%" 
-                          outerRadius="75%" 
-                          dataKey="value" 
-                          stroke="none"
-                        >
-                          {costStructureData.map((e, i) => <Cell key={i} fill={e.color} />)}
-                        </Pie>
-                        <Tooltip formatter={(val: number) => formatCurrency(val)} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '11px' }} />
-                        <Legend verticalAlign="bottom" height={32} iconSize={9} wrapperStyle={{ fontSize: '10px' }} />
-                      </PieChart>
-                    )}
-                  </ResponsiveContainer>
-                </ChartBox>
-              </div>
-              )}
+            <div ref={chartsSectionRef}>
+              <ExecutiveChartsSection
+                projects={displayEnhancedProjects}
+                tasks={tasks}
+                issues={issues}
+                expenses={expenses}
+                laborPayrolls={laborPayrolls}
+                purchasingPlans={purchasingPlans}
+                targetCodes={targetCodes}
+                isLoading={chartsLoading}
+                loadError={chartsError}
+                formatCurrency={formatCurrency}
+              />
             </div>
 
-            {/* BẢNG TỔNG HỢP DOANH THU & LỢI NHUẬN THEO DỰ ÁN */}
-            <div className="bg-white border-b border-slate-200 rounded-none p-0 space-y-0">
+            {/* BẢNG TỔNG HỢP DOANH THU & LỢI NHUẬN THEO DỰ ÁN (Lazy load khi vào viewport) */}
+            <div ref={tablesSectionRef} id="profit-summary-table" className="bg-white border-b border-slate-200 rounded-none p-0 space-y-0">
+              {tablesLoading && (
+                <div className="px-3 py-2 flex items-center gap-2 text-xs text-slate-500 border-b border-slate-100">
+                  <span className="w-3.5 h-3.5 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
+                  <span>Đang tải dữ liệu bảng tổng hợp...</span>
+                </div>
+              )}
               <div
                 onClick={() => setShowProfitTable(v => !v)}
                 className="flex items-center justify-between border-b border-slate-100 px-3 py-2 cursor-pointer select-none"
@@ -1557,6 +1353,7 @@ export const DashboardPage: React.FC = () => {
                 </span>
               </div>
               {showProfitTable && (
+                <>
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs text-left border-collapse">
                     <thead className="bg-slate-50 text-slate-600 font-bold uppercase text-[10px] border-b border-slate-200">
@@ -1575,21 +1372,24 @@ export const DashboardPage: React.FC = () => {
                           <td colSpan={6} className="py-6 text-center text-slate-400">Chưa có dữ liệu doanh thu / chi phí</td>
                         </tr>
                       ) : (
-                        projectPnLData.map((row: any, idx: number) => {
+                        pnlPagination.displayedItems.map((row: any, idx: number) => {
+                          const rowNumber = pnlPagination.mode === 'pagination'
+                            ? (pnlPagination.page - 1) * pnlPagination.pageSize + idx + 1
+                            : idx + 1;
                           const rev = Number(row['Doanh thu'] || 0);
                           const cost = Number(row['Giá vốn thực tế'] || 0);
                           const profit = rev - cost;
                           const margin = rev > 0 ? Math.round((profit / rev) * 100) : 0;
                           return (
                             <tr key={row.name || idx} className="hover:bg-slate-50/80">
-                              <td className="py-2 px-3 text-center text-slate-400 font-mono">{idx + 1}</td>
+                              <td className="py-2 px-3 text-center text-slate-400 tabular-nums">{rowNumber}</td>
                               <td className="py-2 px-3 font-bold text-slate-800">{row.fullName || row.name}</td>
-                              <td className="py-2 px-3 text-right font-mono text-blue-700 font-semibold">{formatCurrency(rev)}</td>
-                              <td className="py-2 px-3 text-right font-mono text-rose-600 font-semibold">{formatCurrency(cost)}</td>
-                              <td className={`py-2 px-3 text-right font-mono font-bold ${profit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                              <td className="py-2 px-3 text-right tabular-nums text-blue-700 font-semibold">{formatCurrency(rev)}</td>
+                              <td className="py-2 px-3 text-right tabular-nums text-rose-600 font-semibold">{formatCurrency(cost)}</td>
+                              <td className={`py-2 px-3 text-right tabular-nums font-bold ${profit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
                                 {formatCurrency(profit)}
                               </td>
-                              <td className={`py-2 px-3 text-right font-mono font-bold ${margin >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                              <td className={`py-2 px-3 text-right tabular-nums font-bold ${margin >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
                                 {margin}%
                               </td>
                             </tr>
@@ -1599,6 +1399,8 @@ export const DashboardPage: React.FC = () => {
                     </tbody>
                   </table>
                 </div>
+                <TablePaginationFooter pagination={pnlPagination} unitLabel="dự án" />
+                </>
               )}
             </div>
 
@@ -1611,260 +1413,15 @@ export const DashboardPage: React.FC = () => {
               />
             </div>
 
-            {/* ======================================================== */}
-            {/* MODULE 3: CÔNG VIỆC (Dự án, Phát sinh, Việc của tôi, Kế hoạch) */}
-            {/* ======================================================== */}
-            <div className="bg-white border-b border-slate-200 rounded-none p-0 space-y-0">
-              <div
-                onClick={() => setShowModule3(v => !v)}
-                className="flex items-center justify-between border-b border-slate-100 px-3 py-2 cursor-pointer select-none"
-              >
-                <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-slate-500 text-lg">
-                    {showModule3 ? 'keyboard_arrow_down' : 'keyboard_arrow_right'}
-                  </span>
-                  <span className="flex h-6 w-6 items-center justify-center rounded-md bg-indigo-50 text-indigo-600">
-                    <span className="material-symbols-outlined text-base">checklist</span>
-                  </span>
-                  <h2 className="text-xs font-bold text-slate-900 uppercase tracking-tight">
-                    3. Khối Công Việc (Dự án, Phát sinh, Kế hoạch)
-                  </h2>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button onClick={() => navigate('/task-assignment?tab=project_tasks')} className="text-xs font-semibold text-primary hover:underline">
-                    Việc dự án
-                  </button>
-                  <span className="text-slate-300">•</span>
-                  <button onClick={() => navigate('/task-assignment?tab=direct')} className="text-xs font-semibold text-slate-600 hover:underline">
-                    Việc phát sinh
-                  </button>
-                  <span className="text-slate-300">•</span>
-                  <button onClick={() => navigate('/work-plan')} className="text-xs font-semibold text-slate-600 hover:underline">
-                    Kế hoạch tuần/tháng →
-                  </button>
-                </div>
-              </div>
-
-              <div className={showModule3 ? 'grid grid-cols-1 md:grid-cols-2 gap-0 divide-y md:divide-y-0 md:divide-x divide-slate-200' : 'hidden'}>
-                {/* 3.1 Phân bổ trạng thái việc */}
-                <ChartBox title="Phân bổ trạng thái công việc toàn hệ thống">
-                  <ResponsiveContainer width="100%" height="100%" debounce={100}>
-                    {globalTaskStatusData.length === 0 ? (
-                      <div className="h-full flex items-center justify-center text-sm text-slate-400">Chưa có dữ liệu công việc</div>
-                    ) : (
-                      <PieChart>
-                        <Pie 
-                          data={globalTaskStatusData} 
-                          cx="50%" 
-                          cy="48%" 
-                          innerRadius="48%" 
-                          outerRadius="78%" 
-                          dataKey="value" 
-                          stroke="none"
-                        >
-                          {globalTaskStatusData.map((e, i) => <Cell key={i} fill={e.color} />)}
-                        </Pie>
-                        <Tooltip formatter={(val: number) => [`${val} công việc`, 'Số lượng']} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '11px' }} />
-                        <Legend verticalAlign="bottom" height={32} iconSize={9} wrapperStyle={{ fontSize: '10px' }} />
-                      </PieChart>
-                    )}
-                  </ResponsiveContainer>
-                </ChartBox>
-
-                {/* 3.2 Tải công việc theo kỹ sư */}
-                <ChartBox title="KPI & Khối lượng công việc nhân viên (Xong - Đang làm - Quá hạn)">
-                  <ResponsiveContainer width="100%" height="100%" debounce={100}>
-                    {kpiData.length === 0 ? (
-                      <div className="flex flex-col items-center justify-center h-full text-slate-400 gap-1.5">
-                        <span className="material-symbols-outlined text-3xl text-slate-300">assignment_turned_in</span>
-                        <span className="text-xs font-medium">Chưa có dữ liệu công việc nhân viên</span>
-                      </div>
-                    ) : (
-                      <BarChart data={kpiData} margin={{ top: 10, right: isMobile ? 35 : 45, left: 0, bottom: 0 }} layout="vertical">
-                        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
-                        <XAxis type="number" hide />
-                        <YAxis dataKey="name" type="category" tick={{ fontSize: isMobile ? 10 : 11, fill: '#475569' }} tickLine={false} axisLine={false} width={isMobile ? 100 : 140} />
-                        <Tooltip cursor={{ fill: '#f8fafc' }} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '12px' }} />
-                        <Legend layout="horizontal" verticalAlign="bottom" align="center" iconSize={10} wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
-                        <Bar isAnimationActive={false} dataKey="Hoàn thành" stackId="a" fill="#10b981" barSize={18} />
-                        <Bar isAnimationActive={false} dataKey="Đang làm" stackId="a" fill="#3b82f6" barSize={18} />
-                        <Bar isAnimationActive={false} dataKey="Quá hạn" stackId="a" fill="#ef4444" barSize={18} radius={[0, 4, 4, 0]}>
-                          <LabelList dataKey="Tỷ lệ (%)" position="right" formatter={(val: number) => `${val}%`} style={{ fontSize: isMobile ? 9 : 11, fill: '#10b981', fontWeight: 700 }} />
-                        </Bar>
-                      </BarChart>
-                    )}
-                  </ResponsiveContainer>
-                </ChartBox>
-              </div>
-            </div>
-
-            {/* ======================================================== */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-0 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
-              
-              {/* QUẢN LÝ HỒ SƠ (Chưa phân loại, Đầu vào, Đầu ra) */}
-              <div className="bg-white border-b border-slate-200 rounded-none p-0 space-y-0">
-                <div
-                  onClick={() => setShowModule4(v => !v)}
-                  className="flex items-center justify-between border-b border-slate-200 px-3 h-[42px] cursor-pointer select-none"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="material-symbols-outlined text-slate-500 text-lg">
-                      {showModule4 ? 'keyboard_arrow_down' : 'keyboard_arrow_right'}
-                    </span>
-                    <span className="flex h-6 w-6 items-center justify-center rounded-md bg-rose-50 text-rose-600">
-                      <span className="material-symbols-outlined text-base">folder_managed</span>
-                    </span>
-                    <h2 className="text-xs font-bold text-slate-900 uppercase tracking-tight">
-                      4. Quản Lý Hồ Sơ (Đầu vào - Đầu ra - Nghiệm thu)
-                    </h2>
-                  </div>
-                  <button onClick={() => navigate('/document-tracking')} className="text-xs font-semibold text-rose-600 hover:underline">
-                    Quản lý hồ sơ →
-                  </button>
-                </div>
-
-                <div className={showModule4 ? 'h-[270px] w-full' : 'hidden'}>
-                  <ResponsiveContainer width="100%" height="100%" debounce={100}>
-                    <BarChart data={documentPipelineData} layout="vertical" margin={{ top: 10, right: 40, left: 10, bottom: 5 }}>
-                      <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
-                      <XAxis type="number" domain={[0, 100]} hide />
-                      <YAxis dataKey="step" type="category" tick={{ fontSize: 10, fill: '#475569' }} tickLine={false} axisLine={false} width={135} />
-                      <Tooltip formatter={(val: number) => [`${val}%`, 'Tỷ lệ hoàn tất']} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '11px' }} />
-                      <Bar dataKey="percent" radius={[0, 4, 4, 0]} maxBarSize={18}>
-                        <LabelList dataKey="percent" position="right" formatter={(v: number) => `${v}%`} style={{ fontSize: 10, fill: '#0f172a', fontWeight: 700 }} />
-                        {documentPipelineData.map((entry, index) => (
-                          <Cell key={`funnel-cell-${index}`} fill={entry.fill} />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
-
-              {/* TỔNG KHO VẬT TƯ (Tồn kho, Nhập kho, Xuất kho, Cấp phát tài sản) */}
-              <div className="bg-white border-b border-slate-200 rounded-none p-0 space-y-0">
-                <div className="flex items-center justify-between border-b border-slate-200 px-3 h-[42px]">
-                  <div className="flex items-center gap-2">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-md bg-amber-50 text-amber-600">
-                      <span className="material-symbols-outlined text-base">warehouse</span>
-                    </span>
-                    <h2 className="text-xs font-bold text-slate-900 uppercase tracking-tight">
-                      5. Tổng Kho & Tài Sản (Nhập - Xuất - Tồn kho)
-                    </h2>
-                  </div>
-                  <button onClick={() => navigate('/materials')} className="text-xs font-semibold text-amber-600 hover:underline">
-                    Xem tổng kho ({materials.length} mã) →
-                  </button>
-                </div>
-
-                <div className={showModule4 ? 'h-[270px] w-full' : 'hidden'}>
-                  <ResponsiveContainer width="100%" height="100%" debounce={100}>
-                    {inventoryCategoryData.length === 0 ? (
-                      <div className="h-full flex items-center justify-center text-xs text-slate-400">Chưa có danh mục kho</div>
-                    ) : (
-                      <PieChart>
-                        <Pie 
-                          data={inventoryCategoryData} 
-                          cx="50%" 
-                          cy="48%" 
-                          innerRadius="45%" 
-                          outerRadius="75%" 
-                          dataKey="value" 
-                          stroke="none"
-                        >
-                          {inventoryCategoryData.map((e, i) => <Cell key={i} fill={e.color} />)}
-                        </Pie>
-                        <Tooltip formatter={(val: number) => [`${val} đơn vị`, 'Số lượng tồn']} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '11px' }} />
-                        <Legend verticalAlign="bottom" height={32} iconSize={9} wrapperStyle={{ fontSize: '10px' }} />
-                      </PieChart>
-                    )}
-                  </ResponsiveContainer>
-                </div>
-              </div>
-
-            </div>
-
-            {/* ======================================================== */}
-            {/* MODULE 6: CÔNG & LƯƠNG, NHÂN SỰ VÀ SỰ CỐ HIỆN TRƯỜNG */}
-            {/* ======================================================== */}
-            <div className="bg-white border-b border-slate-200 rounded-none p-0 space-y-0">
-              <div
-                onClick={() => setShowModule6(v => !v)}
-                className="flex items-center justify-between border-b border-slate-100 px-3 py-2 cursor-pointer select-none"
-              >
-                <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-slate-500 text-lg">
-                    {showModule6 ? 'keyboard_arrow_down' : 'keyboard_arrow_right'}
-                  </span>
-                  <span className="flex h-6 w-6 items-center justify-center rounded-md bg-teal-50 text-teal-600">
-                    <span className="material-symbols-outlined text-base">groups</span>
-                  </span>
-                  <h2 className="text-xs font-bold text-slate-900 uppercase tracking-tight">
-                    6. Công & Lương, Nhân Sự và Phản Hồi Hiện Trường
-                  </h2>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button onClick={() => navigate('/attendance')} className="text-xs font-semibold text-teal-600 hover:underline">
-                    Chấm công hôm nay ({topMetrics.attendanceTodayCount}/{topMetrics.activeEngineers})
-                  </button>
-                  <span className="text-slate-300">•</span>
-                  <button onClick={() => navigate('/personnel')} className="text-xs font-semibold text-slate-600 hover:underline">
-                    Phòng ban ({engineers.length} nhân sự) →
-                  </button>
-                </div>
-              </div>
-
-              <div className={showModule6 ? 'grid grid-cols-1 md:grid-cols-2 gap-0 divide-y md:divide-y-0 md:divide-x divide-slate-200' : 'hidden'}>
-                {/* 6.1 Sự cố công trường */}
-                <ChartBox title="Sự cố & Vấn đề hiện trường (Đã giải quyết vs Chờ xử lý)">
-                  <ResponsiveContainer width="100%" height="100%" debounce={100}>
-                    {issueData.length === 0 ? (
-                      <div className="h-full flex flex-col items-center justify-center text-slate-400 gap-1.5">
-                        <span className="material-symbols-outlined text-3xl text-slate-300">verified</span>
-                        <span className="text-xs font-medium">Không có sự cố nào ghi nhận</span>
-                      </div>
-                    ) : (
-                      <PieChart>
-                        <Pie 
-                          data={issueData} 
-                          cx="50%" 
-                          cy="50%" 
-                          innerRadius="50%" 
-                          outerRadius="80%" 
-                          dataKey="value" 
-                          stroke="none"
-                        >
-                          {issueData.map((e, i) => <Cell key={i} fill={e.color} />)}
-                        </Pie>
-                        <Tooltip formatter={(val: number) => [`${val} sự cố`, 'Số lượng']} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '11px' }} />
-                        <Legend verticalAlign="bottom" height={36} iconSize={10} wrapperStyle={{ fontSize: '11px' }} />
-                      </PieChart>
-                    )}
-                  </ResponsiveContainer>
-                </ChartBox>
-
-                {/* 6.2 Báo cáo nhật ký công trường */}
-                <ChartBox title="Tần suất báo cáo nhật ký hiện trường theo dự án">
-                  <ResponsiveContainer width="100%" height="100%" debounce={100}>
-                    {fieldLogsData.length === 0 ? (
-                      <div className="h-full flex flex-col items-center justify-center text-slate-400 gap-1.5">
-                        <span className="material-symbols-outlined text-3xl text-slate-300">add_a_photo</span>
-                        <span className="text-xs font-medium">Chưa có nhật ký hiện trường</span>
-                      </div>
-                    ) : (
-                      <BarChart data={fieldLogsData} margin={{ top: 10, right: 35, left: 0, bottom: 0 }} layout="vertical">
-                        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
-                        <XAxis type="number" hide />
-                        <YAxis dataKey="name" type="category" tick={{ fontSize: isMobile ? 10 : 11, fill: '#475569' }} tickLine={false} axisLine={false} width={yAxisWidth} />
-                        <Tooltip cursor={{ fill: '#f8fafc' }} formatter={(val: number) => [`${val} nhật ký`, 'Số lượng']} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
-                        <Bar dataKey="Số nhật ký" fill="#8b5cf6" radius={[0, 4, 4, 0]} maxBarSize={18}>
-                          <LabelList dataKey="Số nhật ký" position="right" formatter={(val: number) => `${val} bài`} style={{ fontSize: isMobile ? 10 : 11, fill: '#8b5cf6', fontWeight: 600 }} />
-                        </Bar>
-                      </BarChart>
-                    )}
-                  </ResponsiveContainer>
-                </ChartBox>
-              </div>
+            {/* Thanh đo hiệu năng tải trang gọn */}
+            <div className="px-3 py-1.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400">
+              <span>
+                Hiệu năng Tổng quan: KPI {dashboardPerf.overviewMs ?? '-'}ms · Biểu đồ {dashboardPerf.chartsMs ?? '-'}ms · Bảng {dashboardPerf.tablesMs ?? '-'}ms
+              </span>
+              <span data-perf-tick={perfTick}>
+                Request: {dashboardPerf.requestCount} · Nguồn: {dashboardPerf.cacheHit ? 'Cache + Nền' : 'Server'}
+                {dashboardPerf.lastUpdatedAt ? ` · Cập nhật ${dashboardPerf.lastUpdatedAt}` : ''}
+              </span>
             </div>
 
           </div>

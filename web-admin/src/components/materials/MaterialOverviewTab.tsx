@@ -425,7 +425,7 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
     <div className="flex-1 overflow-y-auto bg-white text-slate-800 divide-y divide-slate-200 custom-scrollbar">
       {/* 1. Header & Bộ lọc dùng chung */}
       <section className="px-3 py-2 bg-white flex flex-wrap items-center gap-2">
-        <div className="w-52">
+        <div className="w-[calc(50%-4px)] sm:w-52">
           <CustomSelect
             value={selectedScope}
             onChange={(e) => setSelectedScope(e.target.value)}
@@ -443,7 +443,7 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
           </CustomSelect>
         </div>
 
-        <div className="w-40">
+        <div className="w-[calc(50%-4px)] sm:w-40">
           <CustomSelect
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
@@ -459,7 +459,8 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
           </CustomSelect>
         </div>
 
-        <div className="inline-flex items-center border-b border-slate-200 text-xs">
+        <div className="w-full sm:w-auto overflow-x-auto">
+        <div className="inline-flex items-center border-b border-slate-200 text-xs whitespace-nowrap">
           {([
             { id: '7d', label: '7 ngày' },
             { id: '30d', label: '30 ngày' },
@@ -480,6 +481,7 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
             </button>
           ))}
         </div>
+        </div>
 
         {timePreset === 'custom' && (
           <div className="inline-flex items-center gap-1 text-xs">
@@ -499,7 +501,7 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
           </div>
         )}
 
-        <div className="relative flex-1 min-w-[180px] max-w-xs ml-auto">
+        <div className="relative w-full sm:flex-1 sm:min-w-[180px] sm:max-w-xs sm:ml-auto">
           <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[16px]">
             search
           </span>
@@ -559,7 +561,7 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
 
           {/* 3. Khu “Cần xử lý” */}
           <section className="bg-white">
-            <div className="px-3 py-2 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
+            <div className="px-3 py-2 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-1">
               <h2 className="text-xs font-bold text-[#002060] uppercase tracking-wider">
                 Cần xử lý ({actionQueue.length})
               </h2>
@@ -569,7 +571,29 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
               <div className="p-5 text-center text-xs text-slate-400">Không có vật tư hoặc tài sản cần xử lý trong phạm vi lọc</div>
             ) : (
               <>
-              <div onScroll={actionPagination.handleScroll} className="overflow-x-auto overflow-y-auto max-h-[380px]">
+              {/* Mobile cards */}
+              <div className="md:hidden divide-y divide-slate-100">
+                {actionPagination.displayedItems.map((r) => (
+                  <button
+                    key={r.key}
+                    type="button"
+                    onClick={() => (r.mat ? onOpenDetail(r.mat) : onSelectTab('TRANSACTIONS'))}
+                    className="w-full text-left px-3 py-2.5 hover:bg-slate-50 active:bg-slate-100 cursor-pointer space-y-1"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="text-xs font-bold text-[#002060] break-all">{r.code}</span>
+                      <span className="text-[11px] font-semibold text-rose-700 shrink-0">{r.status}</span>
+                    </div>
+                    <div className="text-xs font-medium text-slate-800">{r.name}</div>
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                      <span className="truncate">{r.warehouseOrProject}</span>
+                      <span className="font-bold text-slate-900 tabular-nums shrink-0">Tồn: {r.stockText}</span>
+                    </div>
+                    <div className="text-[11px] text-slate-500">{r.reason}</div>
+                  </button>
+                ))}
+              </div>
+              <div onScroll={actionPagination.handleScroll} className="hidden md:block overflow-x-auto overflow-y-auto max-h-[380px]">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead className="sticky top-0 z-10 bg-slate-50 text-slate-500 font-bold text-[11px] border-b border-slate-200">
                     <tr>
@@ -723,7 +747,7 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
 
           {/* 5. Bảng “Vật tư và tài sản cần chú ý” */}
           <section className="bg-white">
-            <div className="px-3 py-2 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
+            <div className="px-3 py-2 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-1">
               <h2 className="text-xs font-bold text-[#002060] uppercase tracking-wider">
                 Vật tư và tài sản cần chú ý ({attentionRows.length})
               </h2>
@@ -733,7 +757,45 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
               <div className="p-6 text-center text-xs text-slate-400">Không có vật tư phù hợp</div>
             ) : (
               <>
-              <div onScroll={attentionPagination.handleScroll} className="overflow-x-auto overflow-y-auto max-h-[420px]">
+              {/* Mobile cards */}
+              <div className="md:hidden divide-y divide-slate-100">
+                {attentionPagination.displayedItems.map((m) => {
+                  const stock = getStock(m);
+                  const min = getMinStock(m);
+                  const holders = assetHolderByMaterial.get(String(m.code || m.id)) || [];
+                  const loc = isMainWarehouseCode(m.projectCode)
+                    ? 'Kho tổng'
+                    : projectNameMap.get(String(m.projectCode)) || m.projectName || m.projectCode;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => onOpenDetail(m)}
+                      className="w-full text-left px-3 py-2.5 hover:bg-slate-50 active:bg-slate-100 cursor-pointer space-y-1"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="text-xs font-bold text-[#002060] break-all">{m.code}</span>
+                        <span className={`text-[11px] font-semibold shrink-0 ${
+                          stock < 0 ? 'text-rose-700' : stock === 0 ? 'text-rose-600' : min !== null && stock <= min ? 'text-amber-700' : 'text-emerald-700'
+                        }`}>
+                          {stock < 0 ? 'Tồn âm' : stock === 0 ? 'Hết tồn' : min !== null && stock <= min ? 'Dưới ngưỡng' : 'Còn tồn'}
+                        </span>
+                      </div>
+                      <div className="text-xs font-medium text-slate-800">{m.name}</div>
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                        <span className="truncate">{m.category ? `${m.category} · ` : ''}{loc}</span>
+                        <span className={`font-bold tabular-nums shrink-0 ${stock <= 0 ? 'text-rose-600' : 'text-slate-900'}`}>
+                          {stock.toLocaleString('vi-VN')} {m.unit || ''}
+                        </span>
+                      </div>
+                      {holders.length > 0 && (
+                        <div className="text-[11px] text-slate-500 truncate">Người giữ: {holders.join(', ')}</div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+              <div onScroll={attentionPagination.handleScroll} className="hidden md:block overflow-x-auto overflow-y-auto max-h-[420px]">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead className="sticky top-0 z-10 bg-slate-50 text-slate-600 font-bold text-[11px] border-b border-slate-200">
                     <tr>

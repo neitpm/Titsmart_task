@@ -695,7 +695,7 @@ export const ProjectOverviewTab: React.FC = () => {
             <h3 className="text-xs font-bold text-slate-900">Nhân sự phụ trách ({projectEngineers.length})</h3>
           </div>
 
-          <div className="flex items-center gap-2.5 overflow-x-auto pb-1 custom-scrollbar">
+          <div className="flex items-center gap-2.5 overflow-x-auto pb-1 no-scrollbar scrollbar-hide">
             {projectEngineers.map((eng) => (
               <button
                 key={eng.id}

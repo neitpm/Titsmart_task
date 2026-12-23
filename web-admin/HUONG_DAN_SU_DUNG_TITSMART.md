@@ -290,7 +290,7 @@ Hồ sơ có thể nhập bằng Excel nếu dữ liệu có cấu trúc phù h�
 2. Chọn công việc liên quan.
 3. Nhấn thêm nhật ký.
 4. Chọn ngày thi công thực tế.
-5. Ghi nội dung nhật ký.
+_5. Ghi nội dung nhật ký.
 6. Tải hình ảnh từ máy ảnh hoặc thư viện.
 7. Lưu nhật ký.
 
@@ -298,7 +298,7 @@ Chỉ người tạo hoặc người có quyền quản lý mới nên sửa/xó
 
 ## 15. Chấm công
 
-Mở **Chấm công**.
+Mở **Chấm công**._
 
 ### Chấm công vào ca
 

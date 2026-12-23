@@ -821,8 +821,9 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
     <div className="flex-1 overflow-y-auto bg-white text-slate-800 divide-y divide-slate-200 custom-scrollbar">
       {/* 1. Header & Bộ lọc dùng chung */}
       <section className="px-3 py-2 bg-white flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center border-b border-slate-200 text-xs">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <div className="w-full sm:w-auto overflow-x-auto">
+          <div className="inline-flex items-center border-b border-slate-200 text-xs whitespace-nowrap">
             {(
               [
                 { id: 'today', label: 'Hôm nay' },
@@ -845,6 +846,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
               </button>
             ))}
           </div>
+          </div>
 
           {periodPreset === 'custom' && (
             <div className="flex items-center gap-1.5 text-xs">
@@ -865,7 +867,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
           )}
 
           {canFilterByScope && (
-            <div className="w-40">
+            <div className="w-[calc(50%-4px)] sm:w-40">
               <CustomSelect
                 value={filterDepartment}
                 onChange={(e) => setFilterDepartment(e.target.value)}
@@ -882,7 +884,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
             </div>
           )}
 
-          <div className="w-44">
+          <div className={canFilterByScope ? 'w-[calc(50%-4px)] sm:w-44' : 'w-full sm:w-44'}>
             <CustomSelect
               value={filterProject}
               onChange={(e) => setFilterProject(e.target.value)}
@@ -899,7 +901,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
           </div>
 
           {scopedEngineers.length > 1 && (
-            <div className="w-44">
+            <div className="w-full sm:w-44">
               <CustomSelect
                 value={filterEmployee}
                 onChange={(e) => setFilterEmployee(e.target.value)}
@@ -1067,7 +1069,8 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
                   </button>
                 )}
               </div>
-              <div className="inline-flex items-center border-b border-slate-200 flex-wrap text-xs">
+              <div className="w-full sm:w-auto overflow-x-auto">
+              <div className="inline-flex items-center border-b border-slate-200 flex-nowrap sm:flex-wrap text-xs">
                 {(
                   [
                     { id: 'ALL', label: 'Tất cả' },
@@ -1093,6 +1096,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
                   </button>
                 ))}
               </div>
+              </div>
             </div>
 
             {filteredActionQueue.length === 0 ? (
@@ -1101,9 +1105,42 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
               </div>
             ) : (
               <>
+                {/* Mobile cards */}
+                <div className="md:hidden divide-y divide-slate-100">
+                  {actionPagination.displayedItems.map((row) => (
+                    <button
+                      key={row.key}
+                      type="button"
+                      onClick={row.onOpen}
+                      className="w-full text-left px-3 py-2.5 hover:bg-slate-50 active:bg-slate-100 cursor-pointer space-y-1"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="text-xs font-semibold text-slate-800">{row.employeeName}</span>
+                        <span
+                          className={`text-[11px] font-semibold shrink-0 ${
+                            row.statusTone === 'rose'
+                              ? 'text-rose-600'
+                              : row.statusTone === 'amber'
+                              ? 'text-amber-700'
+                              : row.statusTone === 'blue'
+                              ? 'text-[#002060]'
+                              : 'text-slate-500'
+                          }`}
+                        >
+                          {row.statusLabel}
+                        </span>
+                      </div>
+                      <div className="text-xs text-slate-700">{row.issueType}</div>
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                        <span className="truncate">{row.department} · {formatDateVN(row.date)}</span>
+                        <span className="text-[#002060] font-semibold shrink-0">Chi tiết →</span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
                 <div
                   onScroll={actionPagination.handleScroll}
-                  className="overflow-x-auto overflow-y-auto max-h-[380px]"
+                  className="hidden md:block overflow-x-auto overflow-y-auto max-h-[380px]"
                 >
                   <table className="w-full text-left border-collapse text-xs">
                     <thead className="sticky top-0 z-10 bg-slate-50 text-slate-500 font-bold text-[11px] border-b border-slate-200">

@@ -265,12 +265,27 @@ html[data-horizontal-scrollbar="auto"] .overflow-x-auto:hover::-webkit-scrollbar
   background: #94a3b8 !important;
 }
 
+html[data-horizontal-scrollbar] .scrollbar-hide::-webkit-scrollbar,
+html[data-horizontal-scrollbar] .scrollbar-hide::-webkit-scrollbar:horizontal,
+html[data-horizontal-scrollbar] .no-scrollbar::-webkit-scrollbar,
+html[data-horizontal-scrollbar] .no-scrollbar::-webkit-scrollbar:horizontal,
+html body .scrollbar-hide::-webkit-scrollbar,
+html body .scrollbar-hide::-webkit-scrollbar:horizontal,
+html body .no-scrollbar::-webkit-scrollbar,
+html body .no-scrollbar::-webkit-scrollbar:horizontal,
 .scrollbar-hide::-webkit-scrollbar,
-.no-scrollbar::-webkit-scrollbar {
+.scrollbar-hide::-webkit-scrollbar:horizontal,
+.no-scrollbar::-webkit-scrollbar,
+.no-scrollbar::-webkit-scrollbar:horizontal {
   display: none !important;
   width: 0px !important;
   height: 0px !important;
 }
+
+html[data-horizontal-scrollbar] .scrollbar-hide,
+html[data-horizontal-scrollbar] .no-scrollbar,
+html body .scrollbar-hide,
+html body .no-scrollbar,
 .scrollbar-hide,
 .no-scrollbar {
   -ms-overflow-style: none !important;

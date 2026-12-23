@@ -10,26 +10,22 @@ const LOCAL_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmF
 let supabaseUrl = CLOUD_SUPABASE_URL;
 let supabaseAnonKey = CLOUD_SUPABASE_ANON_KEY;
 
-// Khi lập trình ở môi trường dev (development mode / dev:local) -> Kết nối DB Local
+// Khi lập trình ở môi trường dev (development mode / dev:local) -> Kết nối DB Local nếu có cấu hình, ngược lại dùng Cloud
 if (import.meta.env.DEV || import.meta.env.MODE === 'development') {
   const envUrl = import.meta.env.VITE_SUPABASE_URL;
   const envKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-  if (Capacitor.isNativePlatform()) {
-    // Trên máy ảo Android Emulator, 127.0.0.1 trỏ về chính cái điện thoại ảo nên bị 'Failed to fetch'.
-    // Tự động thay 127.0.0.1 / localhost thành 10.0.2.2 để kết nối về Supabase trên PC.
-    if (envUrl && !envUrl.includes('supabase.co')) {
+  if (envUrl && !envUrl.includes('supabase.co')) {
+    if (Capacitor.isNativePlatform()) {
       supabaseUrl = envUrl.replace('127.0.0.1', '10.0.2.2').replace('localhost', '10.0.2.2');
     } else {
-      supabaseUrl = `http://${LOCAL_LAN_IP}:54321`;
+      supabaseUrl = envUrl;
     }
     supabaseAnonKey = envKey || LOCAL_ANON_KEY;
-  } else if (envUrl && !envUrl.includes('supabase.co')) {
-    supabaseUrl = envUrl;
-    supabaseAnonKey = envKey || LOCAL_ANON_KEY;
   } else {
-    supabaseUrl = 'http://127.0.0.1:54321';
-    supabaseAnonKey = LOCAL_ANON_KEY;
+    // Mặc định kết nối tới Cloud Supabase Online nếu không bật server Supabase Local
+    supabaseUrl = envUrl || CLOUD_SUPABASE_URL;
+    supabaseAnonKey = envKey || CLOUD_SUPABASE_ANON_KEY;
   }
 } else {
   // Khi phát hành bản chính thức (Production / Build release) -> Tự động kết nối Cloud Supabase

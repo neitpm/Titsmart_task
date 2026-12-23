@@ -32,6 +32,7 @@ const ALL_TABS: MenuItem[] = [
   { name: 'Tasks', label: 'Công việc', icon: 'checklist', isPrimary: true },
   { name: 'OfficeCosts', label: 'Quỹ VP', icon: 'schedule' },
   { name: 'Materials', label: 'Tổng kho', icon: 'warehouse' },
+  { name: 'AttendanceOverview', label: 'Công và lương', icon: 'schedule' },
   { name: 'Field', label: 'Hiện trường', icon: 'add_a_photo', isPrimary: true },
   { name: 'Personnel', label: 'Nhân sự', icon: 'groups' },
   { name: 'ActivityLog', label: 'Nhật ký', icon: 'history' },

@@ -12,6 +12,7 @@ import { ProjectsScreen } from '../screens/ProjectsScreen';
 import { TasksScreen } from '../screens/TasksScreen';
 import { FieldScreen } from '../screens/FieldScreen';
 import { MaterialsScreen } from '../screens/MaterialsScreen';
+import { AttendanceOverviewScreen } from '../screens/AttendanceOverviewScreen';
 import { PersonnelScreen } from '../screens/PersonnelScreen';
 import { OfficeCostsScreen } from '../screens/OfficeCostsScreen';
 import { ActivityLogScreen } from '../screens/ActivityLogScreen';
@@ -21,7 +22,7 @@ import { DrawerMenu } from '../components/DrawerMenu';
 
 const Stack = createNativeStackNavigator();
 
-type ScreenName = 'Dashboard' | 'Projects' | 'Tasks' | 'OfficeCosts' | 'Materials' | 'Field' | 'Personnel' | 'ActivityLog' | 'Account';
+type ScreenName = 'Dashboard' | 'Projects' | 'Tasks' | 'OfficeCosts' | 'Materials' | 'AttendanceOverview' | 'Field' | 'Personnel' | 'ActivityLog' | 'Account';
 
 const SCREEN_MAP: Record<ScreenName, React.ComponentType<any>> = {
   Dashboard: DashboardScreen,
@@ -29,6 +30,7 @@ const SCREEN_MAP: Record<ScreenName, React.ComponentType<any>> = {
   Tasks: TasksScreen,
   OfficeCosts: OfficeCostsScreen,
   Materials: MaterialsScreen,
+  AttendanceOverview: AttendanceOverviewScreen,
   Field: FieldScreen,
   Personnel: PersonnelScreen,
   ActivityLog: ActivityLogScreen,
@@ -36,7 +38,7 @@ const SCREEN_MAP: Record<ScreenName, React.ComponentType<any>> = {
 };
 
 const PRIMARY_TABS: ScreenName[] = ['Dashboard', 'Tasks', 'Field', 'Projects', 'Account'];
-const SECONDARY_TABS: ScreenName[] = ['OfficeCosts', 'Materials', 'Personnel', 'ActivityLog'];
+const SECONDARY_TABS: ScreenName[] = ['OfficeCosts', 'Materials', 'AttendanceOverview', 'Personnel', 'ActivityLog'];
 
 const MainTabsWithDrawer = () => {
   const [activeTab, setActiveTab] = useState<ScreenName>('Dashboard');
