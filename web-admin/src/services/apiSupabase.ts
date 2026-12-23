@@ -1748,7 +1748,7 @@ export const api = {
         }
         return mapArray((data || []).map((d: any) => ({
           ...d,
-          isLocked: d.is_locked !== undefined ? d.is_locked : (d.is_active !== undefined ? !d.is_active : false),
+          isLocked: Boolean(d.is_locked) || d.is_active === false,
         })));
       } catch (err) {
         console.warn('[Engineers] Error fetching engineers:', err);
@@ -1768,7 +1768,6 @@ export const api = {
       }
       if (payload.is_locked !== undefined) {
         payload.is_active = !payload.is_locked;
-        delete payload.is_locked;
       }
       if (data.projectCodes !== undefined || data.project_codes !== undefined) {
         payload.project_codes = Array.isArray(data.projectCodes) ? data.projectCodes : (Array.isArray(data.project_codes) ? data.project_codes : []);
@@ -1834,7 +1833,6 @@ export const api = {
       }
       if (payload.is_locked !== undefined) {
         payload.is_active = !payload.is_locked;
-        delete payload.is_locked;
       }
       
       const projCodes = Array.isArray(data.projectCodes) ? data.projectCodes : (Array.isArray(data.project_codes) ? data.project_codes : undefined);
@@ -1885,6 +1883,7 @@ export const api = {
         if (!error) {
           if (Array.isArray(result) && result.length > 0) {
             const row = toCamelCase(result[0]);
+            row.isLocked = Boolean(result[0].is_locked) || result[0].is_active === false;
             if (projCodes !== undefined) row.projectCodes = projCodes;
             if (data.password) row.password = data.password;
             return row;

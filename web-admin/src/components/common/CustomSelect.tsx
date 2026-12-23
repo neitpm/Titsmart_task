@@ -31,18 +31,23 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
 
   const options: { value: string | number; label: React.ReactNode; className?: string; disabled?: boolean }[] = [];
 
-  const childrenArray = React.Children.toArray(children);
-  childrenArray.forEach((child: any) => {
-    if (React.isValidElement(child) && child.type === 'option') {
-      const childElement = child as React.ReactElement;
-      options.push({
-        value: childElement.props.value !== undefined ? childElement.props.value : childElement.props.children,
-        label: childElement.props.children,
-        className: childElement.props.className,
-        disabled: Boolean(childElement.props.disabled)
-      });
-    }
-  });
+  const collectOptions = (nodes: React.ReactNode) => {
+    React.Children.toArray(nodes).forEach((child: any) => {
+      if (!React.isValidElement(child)) return;
+      if (child.type === React.Fragment) {
+        collectOptions((child as React.ReactElement).props.children);
+      } else if (child.type === 'option') {
+        const childElement = child as React.ReactElement;
+        options.push({
+          value: childElement.props.value !== undefined ? childElement.props.value : childElement.props.children,
+          label: childElement.props.children,
+          className: childElement.props.className,
+          disabled: Boolean(childElement.props.disabled)
+        });
+      }
+    });
+  };
+  collectOptions(children);
 
   const selectedOption = options.find((opt) => String(opt.value) === String(value));
   const isUuid = typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
@@ -150,13 +155,13 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
   ).join(' ') || 'inline-block w-full';
 
   const fontSizeToken = tokens.find(t => 
-    t.startsWith('text-xs') || 
-    t.startsWith('text-sm') || 
-    t.startsWith('text-base') || 
-    t.startsWith('text-lg') || 
-    t.startsWith('text-xl') || 
-    t.startsWith('text-2xl') || 
-    t.startsWith('text-[')
+    t === 'text-xs' ||
+    t === 'text-sm' ||
+    t === 'text-base' ||
+    t === 'text-lg' ||
+    t === 'text-xl' ||
+    t === 'text-2xl' ||
+    /^text-\[\d+px\]$/.test(t)
   );
   const fontSizeClass = fontSizeToken || 'text-xs';
 
@@ -213,13 +218,13 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
     >
       
       {filteredOptions.length === 0 ? (
-        <div className={`px-3 py-2 text-slate-500 italic text-center ${fontSizeClass}`}>Trống</div>
+        <div className={`px-2.5 py-1.5 text-slate-500 italic text-center ${fontSizeClass}`}>Trống</div>
       ) : (
         filteredOptions.map((option, idx) => (
           <div
             key={String(option.value) + idx}
             aria-disabled={option.disabled || undefined}
-            className={`px-3 py-2 transition-colors ${fontSizeClass} ${option.className || ''} ${
+            className={`px-2.5 py-1.5 transition-colors ${fontSizeClass} ${option.className || ''} ${
               option.disabled
                 ? 'opacity-50 cursor-not-allowed bg-slate-50/70 text-rose-500'
                 : String(value) === String(option.value)
@@ -256,8 +261,8 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
         >
           <input
             type="text"
-            className="w-full h-full bg-transparent border-none outline-none pr-7 truncate cursor-pointer"
-            style={{ color: "inherit", fontWeight: "inherit", fontSize: "inherit", margin: 0, paddingLeft: 0, paddingTop: 0, paddingBottom: 0, paddingRight: '1.75rem' }}
+            className={`w-full h-full bg-transparent border-none outline-none pr-7 truncate cursor-pointer ${fontSizeClass}`}
+            style={{ color: "inherit", fontWeight: "inherit", margin: 0, paddingLeft: 0, paddingTop: 0, paddingBottom: 0, paddingRight: '1.75rem' }}
             placeholder={isOpen ? "Nhập để tìm kiếm..." : "-- Chọn --"}
             disabled={disabled}
             value={isOpen ? searchTerm : (allowCustomInput ? String(value || "") : ((typeof displayLabel === "string" ? displayLabel : extractText(displayLabel)) || ""))}

@@ -25,6 +25,7 @@ import { PersonnelOverviewTab } from '../components/personnel/PersonnelOverviewT
 import { api } from '../services/apiSupabase';
 import { mergeFundRequestIfNewer, subscribeFundRequestUpdated } from '../services/fundRequestService';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from 'recharts';
+import { isHighestLevelPerson, getUserRankLevel } from '../utils/taskPermission';
 import { ViewModeToolbar, resolveViewMode, AppViewMode } from '../components/common/ViewModeToolbar';
 import { StatusKanbanBoard } from '../components/common/StatusKanbanBoard';
 import { PersonnelOverviewModal } from '../components/personnel/PersonnelOverviewModal';
@@ -446,9 +447,30 @@ export const PersonnelPage: React.FC = () => {
     });
   };
 
+  const hasUserManagePerm = Boolean(
+    user && (isHighestLevelPerson(user) || hasPermission(user, 'MANAGE_USERS') || hasPermission(user, 'EDIT_USERS'))
+  );
+
+  const canManageTargetPerson = (target: any) => {
+    if (!hasUserManagePerm) return false;
+    if (!isHighestLevelPerson(user) && getUserRankLevel(target) === 1) return false;
+    return true;
+  };
+
+  const canLockOrDeleteTargetPerson = (target: any) => {
+    if (!canManageTargetPerson(target)) return false;
+    if (user?.id && target?.id === user.id) return false;
+    return true;
+  };
+
   const toggleLock = async (person: any) => {
+    if (!canLockOrDeleteTargetPerson(person)) {
+      triggerToast('Không thể khóa/mở khóa tài khoản này!', 'warning');
+      return;
+    }
     try {
-      const newStatus = !person.locked;
+      const currentLocked = Boolean(person.isLocked ?? person.locked);
+      const newStatus = !currentLocked;
       await updateEngineer(person.id, { isLocked: newStatus } as any);
       triggerToast(`Đã ${newStatus ? 'khóa' : 'mở khóa'} tài khoản ${person.name}`, 'success');
     } catch (e: any) {
@@ -925,9 +947,26 @@ export const PersonnelPage: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col flex-1 min-h-full bg-slate-50 relative overflow-hidden">
-      <section className="border-b border-slate-200 bg-white pl-3 pr-16 md:pr-20 py-2.5 md:py-0 md:h-12 shadow-sm">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between h-full">
+    <div className="flex flex-col flex-1 min-h-full bg-slate-50 relative overflow-hidden select-none">
+      {/* MOBILE HEADER */}
+      <section className="md:hidden border-b border-slate-200 bg-white pl-3 pr-14 py-2 flex items-center justify-between h-11 shrink-0 z-30 select-none">
+        <div className="flex items-center gap-1.5 shrink-0 min-w-0">
+          <MobileMenuTrigger />
+          <span className="page-title text-xs font-extrabold text-slate-900 border-l-4 border-[#002060] pl-2 uppercase tracking-wide shrink-0">
+            Tổ chức
+          </span>
+          <span className="material-symbols-outlined text-slate-400 text-[11px] shrink-0 select-none">
+            arrow_forward_ios
+          </span>
+          <span className="text-xs font-bold text-slate-700 shrink-0 truncate">
+            {activeTab === 'department' ? 'Phòng ban' : activeTab === 'list' ? 'Nhân sự' : 'Tổng quan'}
+          </span>
+        </div>
+      </section>
+
+      {/* DESKTOP HEADER */}
+      <section className="hidden md:block border-b border-slate-200 bg-white px-3 md:pr-20 md:h-12 shadow-sm">
+        <div className="flex flex-row items-center justify-between h-full">
           <div className="flex items-center gap-2">
             <MobileMenuTrigger />
             <h2 className="page-title text-base md:text-lg font-extrabold text-slate-900 border-l-4 border-primary pl-2 uppercase tracking-wide">
@@ -941,7 +980,7 @@ export const PersonnelPage: React.FC = () => {
             </span>
           </div>
 
-          <div className="hidden md:flex items-center gap-2 justify-between md:justify-end w-full md:w-auto pt-0.5 md:pt-0 flex-wrap">
+          <div className="flex items-center gap-2 justify-end w-auto flex-wrap">
             {activeTab === 'list' && (
               <div className="relative shrink-0">
                 {(() => {
@@ -1199,52 +1238,50 @@ export const PersonnelPage: React.FC = () => {
         <section className="flex-1 grid grid-cols-1 gap-0 overflow-hidden">
           <div className="bg-white border-b border-r border-slate-200 shadow-xs overflow-hidden flex flex-col">
 
-            {/* MOBILE STAFF CARD LIST (Master Spec Redesign) */}
-            <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-2 space-y-2.5 pb-20 custom-scrollbar">
-              {/* Top Filter Chips */}
-              <div className="bg-white border border-slate-200 rounded-xl p-2.5 shadow-2xs space-y-2">
-                <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar">
-                  <button
-                    type="button"
-                    onClick={() => setFilter('all')}
-                    className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
-                      filter === 'all' ? 'bg-primary text-white shadow-2xs' : 'bg-slate-100 text-slate-600'
-                    }`}
-                  >
-                    Tất cả ({people.length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFilter('manager')}
-                    className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
-                      filter === 'manager' ? 'bg-primary text-white shadow-2xs' : 'bg-slate-100 text-slate-600'
-                    }`}
-                  >
-                    Quản lý
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFilter('worker')}
-                    className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
-                      filter === 'worker' ? 'bg-primary text-white shadow-2xs' : 'bg-slate-100 text-slate-600'
-                    }`}
-                  >
-                    Nhân viên
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFilter('active')}
-                    className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
-                      filter === 'active' ? 'bg-primary text-white shadow-2xs' : 'bg-slate-100 text-slate-600'
-                    }`}
-                  >
-                    Hoạt động
-                  </button>
-                </div>
-              </div>
+            {/* MOBILE STAFF FILTER TABS (Grid 4 Columns Equal, Underline) */}
+            <div className="md:hidden grid grid-cols-4 w-full bg-white border-b border-slate-200 select-none text-center">
+              <button
+                type="button"
+                onClick={() => setFilter('all')}
+                className={`py-2 px-1 text-[11px] font-bold border-b-2 transition-colors cursor-pointer ${
+                  filter === 'all' ? 'border-[#002060] text-[#002060] bg-blue-50/30' : 'border-transparent text-slate-500'
+                }`}
+              >
+                Tất cả ({people.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilter('manager')}
+                className={`py-2 px-1 text-[11px] font-bold border-b-2 transition-colors cursor-pointer ${
+                  filter === 'manager' ? 'border-[#002060] text-[#002060] bg-blue-50/30' : 'border-transparent text-slate-500'
+                }`}
+              >
+                Quản lý
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilter('worker')}
+                className={`py-2 px-1 text-[11px] font-bold border-b-2 transition-colors cursor-pointer ${
+                  filter === 'worker' ? 'border-[#002060] text-[#002060] bg-blue-50/30' : 'border-transparent text-slate-500'
+                }`}
+              >
+                Nhân viên
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilter('active')}
+                className={`py-2 px-1 text-[11px] font-bold border-b-2 transition-colors cursor-pointer ${
+                  filter === 'active' ? 'border-[#002060] text-[#002060] bg-blue-50/30' : 'border-transparent text-slate-500'
+                }`}
+              >
+                Hoạt động
+              </button>
+            </div>
 
+            {/* MOBILE STAFF CARD LIST (Flush Zero-Margin, NO EMOJIS) */}
+            <div className="md:hidden flex-1 overflow-y-auto bg-white divide-y divide-slate-200 pb-[calc(80px+env(safe-area-inset-bottom,0px))] custom-scrollbar">
               {people.length === 0 ? (
-                <div className="py-12 text-center text-slate-400 bg-white rounded-xl border border-slate-200 shadow-2xs">
+                <div className="py-12 px-4 text-center text-slate-400 bg-white border-b border-slate-200">
                   <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
                     badge
                   </span>
@@ -1258,12 +1295,12 @@ export const PersonnelPage: React.FC = () => {
                     <div
                       key={person.id}
                       onClick={() => setViewingOverviewPerson(person)}
-                      className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs space-y-2 active:scale-98 transition-all cursor-pointer relative"
+                      className="w-full px-3 py-3 active:bg-slate-50 transition-colors cursor-pointer relative"
                     >
-                      {/* Row 1: Avatar + Tên + Chức danh */}
+                      {/* Row 1: Avatar + Name + Role/Department + Status */}
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                          <div className="w-10 h-10 rounded-full bg-primary text-white font-bold text-sm flex items-center justify-center uppercase shrink-0 border border-slate-200 shadow-2xs">
+                          <div className="w-9 h-9 rounded-full bg-[#002060] text-white font-bold text-xs flex items-center justify-center uppercase shrink-0 border border-slate-200 shadow-2xs">
                             {(person as any).avatar ? (
                               <img src={(person as any).avatar} alt="" className="w-full h-full object-cover rounded-full" />
                             ) : (
@@ -1271,14 +1308,14 @@ export const PersonnelPage: React.FC = () => {
                             )}
                           </div>
                           <div className="min-w-0 flex-1">
-                            <h4 className="text-xs font-bold text-slate-900 truncate leading-snug">{person.name}</h4>
+                            <h4 className="text-[13.5px] font-bold text-slate-900 truncate leading-snug">{person.name}</h4>
                             <span className="text-[11px] text-slate-500 font-medium block truncate">
-                              👷 {person.title || person.role || 'Kỹ sư'}
+                              {person.title || person.role || 'Kỹ sư'} {person.departmentName ? `• ${person.departmentName}` : ''}
                             </span>
                           </div>
                         </div>
 
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold border shrink-0 ${
+                        <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${
                           person.isLocked
                             ? 'bg-rose-50 text-rose-700 border-rose-200'
                             : 'bg-emerald-50 text-emerald-700 border-emerald-200'
@@ -1287,55 +1324,85 @@ export const PersonnelPage: React.FC = () => {
                         </span>
                       </div>
 
-                      {/* Row 2: Email & Phone */}
-                      <div className="flex items-center justify-between text-[11px] text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-100 font-mono">
-                        <span className="truncate max-w-[150px]">📧 {person.email || '—'}</span>
-                        <span>📱 {formatPhoneNumber(person.phone)}</span>
+                      {/* Row 2: Metadata (Mail, Phone, Code, Projects — NO EMOJIS) */}
+                      <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-1.5 text-[11px] text-slate-600">
+                        {person.email && (
+                          <span className="inline-flex items-center gap-1 shrink-0">
+                            <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">mail</span>
+                            <span className="truncate max-w-[150px]">{person.email}</span>
+                          </span>
+                        )}
+                        {person.phone && (
+                          <span className="inline-flex items-center gap-1 shrink-0">
+                            <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">call</span>
+                            <span>{formatPhoneNumber(person.phone)}</span>
+                          </span>
+                        )}
+                        <span className="inline-flex items-center gap-1 shrink-0">
+                          <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">badge</span>
+                          <span>Mã: <b className="font-mono text-[#002060]">{person.code || person.username}</b></span>
+                        </span>
+                        <span className="inline-flex items-center gap-1 shrink-0">
+                          <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">folder</span>
+                          <span>{projectCount} dự án</span>
+                        </span>
                       </div>
 
-                      {/* Row 3: Dự án tham gia */}
-                      <div className="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
-                        <span className="font-semibold text-slate-700">🏗️ {projectCount} dự án đang tham gia</span>
-                        <span className="font-mono text-[10.5px]">Mã NV: <b>{person.code || person.username}</b></span>
-                      </div>
-
-                      {/* Row 4: Action Buttons (Xem chi tiết & Phân quyền) */}
-                      <div className="flex items-center gap-2 pt-1 border-t border-slate-100" onClick={(e) => e.stopPropagation()}>
+                      {/* Row 3: Action Buttons (Chi tiết, Sửa / Phân quyền, Khóa/Mở, Xóa) */}
+                      <div className="flex flex-wrap items-center gap-1.5 mt-2.5" onClick={(e) => e.stopPropagation()}>
                         <button
                           type="button"
                           onClick={() => setViewingOverviewPerson(person)}
-                          className="flex-1 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 font-bold text-[11px] hover:bg-slate-200 transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                          className="h-8 px-2.5 rounded-md border border-slate-200 bg-white text-slate-700 text-xs font-semibold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
                         >
                           <span className="material-symbols-outlined text-sm">visibility</span>
-                          <span>Xem chi tiết</span>
+                          <span>Chi tiết</span>
                         </button>
-                        {(hasPermission(user, 'MANAGE_USERS') || hasPermission(user, 'EDIT_USERS')) && (
+
+                        {canManageTargetPerson(person) && (
                           <button
                             type="button"
                             onClick={() => openEditModal(person)}
-                            className="flex-1 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-primary font-bold text-[11px] hover:bg-blue-100 transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                            className="h-8 px-2.5 rounded-md border border-slate-200 bg-white text-slate-700 text-xs font-semibold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
                           >
-                            <span className="material-symbols-outlined text-sm">admin_panel_settings</span>
-                            <span>Phân quyền</span>
+                            <span className="material-symbols-outlined text-sm">edit</span>
+                            <span>Sửa</span>
                           </button>
+                        )}
+
+                        {canLockOrDeleteTargetPerson(person) && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => toggleLock(person)}
+                              className={`h-8 px-2.5 rounded-md border text-xs font-semibold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs ${
+                                (person.isLocked ?? person.locked)
+                                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                                  : 'border-slate-200 bg-slate-50 text-slate-700'
+                              }`}
+                            >
+                              <span className="material-symbols-outlined text-sm">
+                                {(person.isLocked ?? person.locked) ? 'lock_open' : 'lock'}
+                              </span>
+                              <span>{(person.isLocked ?? person.locked) ? 'Mở khóa' : 'Khóa'}</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => setDeletingPerson({ id: person.id, name: person.name })}
+                              className="h-8 px-2.5 rounded-md border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
+                              title="Xóa nhân sự"
+                            >
+                              <span className="material-symbols-outlined text-sm">delete</span>
+                              <span>Xóa</span>
+                            </button>
+                          </>
                         )}
                       </div>
                     </div>
                   );
                 })
               )}
-            </div>
-
-            {/* FAB FOR MOBILE (Thêm NV) */}
-            <div className="md:hidden fixed bottom-[calc(env(safe-area-inset-bottom,0px)+64px)] right-4 z-40">
-              <button
-                type="button"
-                onClick={openCreateModal}
-                className="w-12 h-12 rounded-2xl bg-primary text-white shadow-xl flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
-                title="Thêm nhân sự mới"
-              >
-                <span className="material-symbols-outlined text-2xl">person_add</span>
-              </button>
             </div>
 
             {/* DESKTOP PERSONNEL VIEW */}
@@ -1346,7 +1413,7 @@ export const PersonnelPage: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
                 {people.map((person) => {
                   const kpi = computePersonKpi(person, tasks);
-                  const canEditPerson = hasPermission(user, 'MANAGE_USERS') || hasPermission(user, 'EDIT_USERS');
+                  const canEditPerson = canManageTargetPerson(person);
                   return (
                     <div
                       key={person.id}
@@ -1408,14 +1475,16 @@ export const PersonnelPage: React.FC = () => {
                         <div className="flex items-center gap-1.5">
                           {canEditPerson && (
                             <>
-                              <button
-                                onClick={() => toggleLock(person)}
-                                className={`px-2 py-1 rounded text-[10px] font-bold border transition-all ${
-                                  person.locked ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-50 text-slate-700 border-slate-200'
-                                }`}
-                              >
-                                {person.locked ? 'Mở khóa' : 'Khóa'}
-                              </button>
+                              {canLockOrDeleteTargetPerson(person) && (
+                                <button
+                                  onClick={() => toggleLock(person)}
+                                  className={`px-2 py-1 rounded text-[10px] font-bold border transition-all ${
+                                    (person.isLocked ?? person.locked) ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-50 text-slate-700 border-slate-200'
+                                  }`}
+                                >
+                                  {(person.isLocked ?? person.locked) ? 'Mở khóa' : 'Khóa'}
+                                </button>
+                              )}
                               <button
                                 onClick={() => openEditModal(person)}
                                 className="px-2 py-1 rounded text-[10px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200"
@@ -1443,7 +1512,7 @@ export const PersonnelPage: React.FC = () => {
             {viewMode === 'compact_grid' && (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2.5">
                 {people.map((person) => {
-                  const canEditPerson = hasPermission(user, 'MANAGE_USERS') || hasPermission(user, 'EDIT_USERS');
+                  const canEditPerson = canManageTargetPerson(person);
                   return (
                     <div
                       key={person.id}
@@ -1487,7 +1556,7 @@ export const PersonnelPage: React.FC = () => {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {people.map((person) => {
-                    const canEditPerson = hasPermission(user, 'MANAGE_USERS') || hasPermission(user, 'EDIT_USERS');
+                    const canEditPerson = canManageTargetPerson(person);
                     return (
                       <tr
                         key={person.id}
@@ -1562,7 +1631,7 @@ export const PersonnelPage: React.FC = () => {
                 <tbody className="divide-y divide-slate-100">
                   {people.map((person) => {
                     const kpi = computePersonKpi(person, tasks);
-                    const canEditPerson = hasPermission(user, 'MANAGE_USERS') || hasPermission(user, 'EDIT_USERS');
+                    const canEditPerson = canManageTargetPerson(person);
                     return (
                       <tr
                         key={person.id}
@@ -1673,7 +1742,7 @@ export const PersonnelPage: React.FC = () => {
                             {person.role}
                           </span>
                         </td>
-                      <td className="p-2 sm:p-3 whitespace-nowrap"><span className={`text-[10px] sm:text-[11px] font-bold ${person.locked ? 'text-red-700' : 'text-emerald-700'}`}>{person.locked ? 'Bị khóa' : 'Đang hoạt động'}</span></td>
+                      <td className="p-2 sm:p-3 whitespace-nowrap"><span className={`text-[10px] sm:text-[11px] font-bold ${(person.isLocked ?? person.locked) ? 'text-red-700' : 'text-emerald-700'}`}>{(person.isLocked ?? person.locked) ? 'Bị khóa' : 'Đang hoạt động'}</span></td>
                       {(hasPermission(user, 'MANAGE_USERS') || hasPermission(user, 'EDIT_USERS')) && (
                         <td className="p-2 sm:p-3 whitespace-nowrap w-28" onClick={(e) => e.stopPropagation()}>
                           <div className="w-full min-w-[96px]">
@@ -1691,8 +1760,12 @@ export const PersonnelPage: React.FC = () => {
                               <option value="" disabled hidden>Thao tác</option>
                               <option value="edit">Chỉnh sửa hồ sơ</option>
                               <option value="transfer">Chuyển phòng</option>
-                              <option value="lock">{person.locked ? 'Mở khóa' : 'Khóa'}</option>
-                              <option value="delete">Xóa</option>
+                              {canLockOrDeleteTargetPerson(person) && (
+                                <option value="lock">{(person.isLocked ?? person.locked) ? 'Mở khóa' : 'Khóa'}</option>
+                              )}
+                              {canLockOrDeleteTargetPerson(person) && (
+                                <option value="delete">Xóa</option>
+                              )}
                             </CustomSelect>
                           </div>
                         </td>
@@ -1719,7 +1792,7 @@ export const PersonnelPage: React.FC = () => {
                   columns={kanbanCols}
                   keyExtractor={(person) => person.id}
                   renderCard={(person) => {
-                    const canEditPerson = hasPermission(user, 'MANAGE_USERS') || hasPermission(user, 'EDIT_USERS');
+                    const canEditPerson = canManageTargetPerson(person);
                     return (
                       <div
                         onClick={() => setViewingOverviewPerson(person)}
@@ -2099,7 +2172,12 @@ export const PersonnelPage: React.FC = () => {
       {deletingPerson && (
         <Modal isOpen={!!deletingPerson} onClose={() => setDeletingPerson(null)} title="Xác nhận xóa">
           <div className="py-4">
-            <p className="mb-8 text-sm font-medium text-slate-700">Bạn chắc chắn muốn xóa nhân sự "{deletingPerson.name}"?</p>
+            <p className="mb-3 text-sm font-medium text-slate-700">
+              Bạn chắc chắn muốn xóa nhân sự <strong>"{deletingPerson.name}"</strong>?
+            </p>
+            <p className="mb-6 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2.5">
+              Lưu ý: Nếu nhân sự đã tham gia dự án hoặc công việc, bạn nên ưu tiên <strong>Khóa tài khoản</strong> thay vì Xóa để giữ nguyên lịch sử dữ liệu.
+            </p>
             <div className="flex justify-end gap-3 border-t pt-4">
               <button onClick={() => setDeletingPerson(null)} className="h-[40px] px-5 border border-slate-300 text-slate-700 bg-white rounded hover:bg-slate-50 transition-colors font-medium">Hủy</button>
               <button onClick={() => { const { id, name } = deletingPerson; setDeletingPerson(null); handleDeletePerson(id, name); }} className="h-[40px] px-5 bg-[#e53935] text-white rounded hover:bg-red-700 transition-colors font-bold shadow-md">Xóa</button>
