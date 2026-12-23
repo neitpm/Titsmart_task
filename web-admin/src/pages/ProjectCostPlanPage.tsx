@@ -716,6 +716,29 @@ export const ProjectCostPlanPage: React.FC = () => {
     }
   };
 
+  const isAutoFundExpense = (exp: any) =>
+    Boolean(
+      exp?.fundRequestId ||
+      String(exp?.notes || '').includes('[FUND_ID:') ||
+      String(exp?.content || '').toLowerCase().includes('cấp quỹ hoàn tất')
+    );
+
+  const canManageExpensePerm = Boolean(
+    user && (isHighestLevelPerson(user) || hasPermission(user, 'EDIT_EXPENSES' as any) || hasPermission(user, 'MANAGE_FINANCE' as any))
+  );
+
+  const canEditExpenseRow = (exp: any) => {
+    if (!user) return false;
+    if (isAutoFundExpense(exp)) return isHighestLevelPerson(user);
+    return canManageExpensePerm || exp?.createdById === user.id;
+  };
+
+  const canDeleteExpenseRow = (exp: any) => {
+    if (!user) return false;
+    if (isAutoFundExpense(exp)) return isHighestLevelPerson(user);
+    return canManageExpensePerm || exp?.createdById === user.id;
+  };
+
   const openExpenseDeleteConfirm = (exp: any) => {
     const contentLower = String(exp.content || '').trim().toLowerCase();
     const descLower = String(exp.description || '').trim().toLowerCase();
@@ -3537,12 +3560,20 @@ export const ProjectCostPlanPage: React.FC = () => {
                   const exp = record as any;
                   const isLabor = record.isLabor;
                   const amount = isLabor ? Number((exp as any).net_pay || exp.totalNetPay || 0) : Number(exp.totalAmount || 0);
+                  const allowEdit = isLabor ? canManageExpensePerm : canEditExpenseRow(exp);
+                  const allowDelete = isLabor ? canManageExpensePerm : canDeleteExpenseRow(exp);
 
                   return (
                     <div
                       key={(isLabor ? 'lab_' : 'exp_') + exp.id}
-                      onClick={() => !isLabor && setEditingExpense(exp)}
-                      className="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs space-y-2 active:scale-98 transition-all cursor-pointer relative"
+                      onClick={() => {
+                        if (!allowEdit) return;
+                        if (isLabor) setEditingLabor({ ...exp, date: exp.date || new Date().toISOString().split('T')[0] });
+                        else setEditingExpense(exp);
+                      }}
+                      className={`bg-white border border-slate-200 rounded-xl p-3 shadow-2xs space-y-2 transition-all relative ${
+                        allowEdit ? 'active:scale-98 cursor-pointer' : ''
+                      }`}
                     >
                       {/* Row 1: Tên mục chi & Icon */}
                       <div className="flex items-start justify-between gap-2">
@@ -3577,6 +3608,41 @@ export const ProjectCostPlanPage: React.FC = () => {
                           <a href={exp.invoiceUrl} target="_blank" rel="noopener noreferrer" className="hover:underline truncate max-w-[200px]">
                             Xem hóa đơn đính kèm
                           </a>
+                        </div>
+                      )}
+
+                      {/* Row 5: Action buttons (Sửa / Xóa) */}
+                      {(allowEdit || allowDelete) && (
+                        <div className="flex items-center justify-end gap-2 pt-1.5 border-t border-slate-100" onClick={(e) => e.stopPropagation()}>
+                          {allowEdit && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (isLabor) setEditingLabor({ ...exp, date: exp.date || new Date().toISOString().split('T')[0] });
+                                else setEditingExpense(exp);
+                              }}
+                              className="h-7 px-2.5 rounded bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                            >
+                              <span className="material-symbols-outlined text-[13px]">edit</span>
+                              <span>Sửa</span>
+                            </button>
+                          )}
+                          {allowDelete && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (isLabor) {
+                                  setDeleteConfirm({ isOpen: true, id: exp.id, type: 'labor', title: 'Xóa nhân công', itemName: `nhân công "${exp.workerName}"` });
+                                } else {
+                                  openExpenseDeleteConfirm(exp);
+                                }
+                              }}
+                              className="h-7 px-2.5 rounded bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                            >
+                              <span className="material-symbols-outlined text-[13px]">delete</span>
+                              <span>Xóa</span>
+                            </button>
+                          )}
                         </div>
                       )}
                     </div>
@@ -3647,8 +3713,10 @@ export const ProjectCostPlanPage: React.FC = () => {
                     {paginatedCashFlow.map((record) => {
                       if (!record.isLabor) {
                         const exp = record as any;
+                        const allowEdit = canEditExpenseRow(exp);
+                        const allowDelete = canDeleteExpenseRow(exp);
                         return (
-                          <tr key={'exp_'+exp.id} className="hover:bg-slate-50/50 transition-colors align-middle cursor-pointer" onClick={() => setEditingExpense(exp)}>
+                          <tr key={'exp_'+exp.id} className={`hover:bg-slate-50/50 transition-colors align-middle ${allowEdit ? 'cursor-pointer' : ''}`} onClick={() => allowEdit && setEditingExpense(exp)}>
 
                             <td className="px-2 py-1.5 font-semibold text-slate-900 whitespace-nowrap">{exp.date ? exp.date.substring(2) : '-'}</td>
                             <td className="px-2 py-1.5 font-semibold text-slate-800" title={exp.spenderName}>
@@ -3711,14 +3779,26 @@ export const ProjectCostPlanPage: React.FC = () => {
                                 >
                                   <span className="material-symbols-outlined text-[14px]">history</span>
                                 </button>
-                                <button
-                                  type="button"
-                                  onClick={() => openExpenseDeleteConfirm(exp)}
-                                  className="text-slate-300 hover:text-rose-500 transition-colors p-1 rounded-md hover:bg-rose-50 flex items-center justify-center"
-                                  title="Xóa khoản chi này"
-                                >
-                                  <span className="material-symbols-outlined text-[14px]">delete</span>
-                                </button>
+                                {allowEdit && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingExpense(exp)}
+                                    className="inline-flex items-center justify-center w-6 h-6 rounded-md border border-slate-200 bg-slate-50 text-slate-600 hover:bg-blue-50 hover:text-primary transition-colors cursor-pointer"
+                                    title="Chỉnh sửa khoản chi"
+                                  >
+                                    <span className="material-symbols-outlined text-[14px]">edit</span>
+                                  </button>
+                                )}
+                                {allowDelete && (
+                                  <button
+                                    type="button"
+                                    onClick={() => openExpenseDeleteConfirm(exp)}
+                                    className="text-slate-400 hover:text-rose-500 transition-colors p-1 rounded-md hover:bg-rose-50 flex items-center justify-center cursor-pointer"
+                                    title="Xóa khoản chi này"
+                                  >
+                                    <span className="material-symbols-outlined text-[14px]">delete</span>
+                                  </button>
+                                )}
                               </div>
                             </td>
                           </tr>
@@ -3781,14 +3861,26 @@ export const ProjectCostPlanPage: React.FC = () => {
                                 >
                                   <span className="material-symbols-outlined text-[14px]">history</span>
                                 </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setDeleteConfirm({ isOpen: true, id: lab.id, type: 'labor', title: 'Xóa nhân công', itemName: `nhân công "${lab.workerName}"` })}
-                                  className="text-slate-300 hover:text-rose-500 transition-colors p-1 rounded-md hover:bg-rose-50 flex items-center justify-center"
-                                  title="Xóa khoản này"
-                                >
-                                  <span className="material-symbols-outlined text-[14px]">delete</span>
-                                </button>
+                                {canManageExpensePerm && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => setEditingLabor({ ...lab, date: lab.date || new Date().toISOString().split('T')[0] })}
+                                      className="inline-flex items-center justify-center w-6 h-6 rounded-md border border-slate-200 bg-slate-50 text-slate-600 hover:bg-blue-50 hover:text-primary transition-colors cursor-pointer"
+                                      title="Chỉnh sửa nhân công"
+                                    >
+                                      <span className="material-symbols-outlined text-[14px]">edit</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setDeleteConfirm({ isOpen: true, id: lab.id, type: 'labor', title: 'Xóa nhân công', itemName: `nhân công "${lab.workerName}"` })}
+                                      className="text-slate-400 hover:text-rose-500 transition-colors p-1 rounded-md hover:bg-rose-50 flex items-center justify-center cursor-pointer"
+                                      title="Xóa khoản này"
+                                    >
+                                      <span className="material-symbols-outlined text-[14px]">delete</span>
+                                    </button>
+                                  </>
+                                )}
                               </div>
                             </td>
                           </tr>
