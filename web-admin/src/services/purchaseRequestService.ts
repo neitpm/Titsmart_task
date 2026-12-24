@@ -9,6 +9,42 @@ import { isHighestLevelPerson } from '../utils/taskPermission';
 import { hasPermission } from './authStore';
 
 export const PURCHASE_REQUEST_UPDATED_EVENT = 'purchase-request-updated';
+export const PAYMENT_SELF_APPROVAL_THRESHOLD = 5_000_000;
+
+export const getPurchasePaymentStatusMeta = (paymentStatus?: string, flowType?: string) => {
+  switch (String(paymentStatus || 'UNPAID')) {
+    case 'PENDING_ACCOUNTANT':
+      return {
+        label: 'Chờ kế toán TT (≥ 5tr)',
+        badge: 'bg-amber-50 text-amber-800 border-amber-300',
+        icon: 'account_balance',
+      };
+    case 'SELF_PAID_UNDER_5M':
+      return {
+        label: 'Đã tự TT (< 5tr)',
+        badge: 'bg-emerald-50 text-emerald-700 border-emerald-300',
+        icon: 'check_circle',
+      };
+    case 'PAID_BY_ACCOUNTANT':
+      return {
+        label: 'Đã TT (Kế toán)',
+        badge: 'bg-emerald-50 text-emerald-800 border-emerald-300',
+        icon: 'verified',
+      };
+    case 'PARTIAL_PAID':
+      return {
+        label: flowType === 'ACCOUNTANT_OVER_5M' ? 'TT một phần (≥ 5tr)' : 'Thanh toán một phần',
+        badge: 'bg-blue-50 text-blue-700 border-blue-200',
+        icon: 'pie_chart',
+      };
+    default:
+      return {
+        label: 'Chưa thanh toán',
+        badge: 'bg-slate-100 text-slate-600 border-slate-200',
+        icon: 'payments',
+      };
+  }
+};
 
 export interface PurchaseRequestUpdatedDetail {
   requestId: string;
@@ -487,10 +523,324 @@ export const mapDbRowToPurchaseRequest = (row: any): PurchaseRequest => {
     version: Number(row.version ?? 1),
     inputDocumentId: row.input_document_id,
     paymentRequestId: row.payment_request_id,
+    paymentStatus: row.payment_status || row.paymentStatus || 'UNPAID',
+    paidAmount: Number(row.paid_amount ?? row.paidAmount ?? 0),
+    paymentFlowType: row.payment_flow_type || row.paymentFlowType || undefined,
+    lastPaymentAt: row.last_payment_at || row.lastPaymentAt || undefined,
+    lastPaymentBy: row.last_payment_by || row.lastPaymentBy || undefined,
     createdAt: row.created_at || row.createdAt || new Date().toISOString(),
     updatedAt: row.updated_at || row.updatedAt,
     updatedBy: row.updated_by || row.updatedBy,
     items,
     history,
   };
+};
+
+export const syncPurchasePaymentStatusRpc = async (params: {
+  purchaseRequestId: string;
+  paidDelta: number;
+  paymentStatus: string;
+  paymentFlowType?: 'SELF_UNDER_5M' | 'ACCOUNTANT_OVER_5M' | string;
+  actorName: string;
+  note?: string;
+}): Promise<PurchaseRequest | null> => {
+  if (!params.purchaseRequestId) return null;
+  if (params.paymentFlowType === 'SELF_UNDER_5M' && Number(params.paidDelta || 0) >= PAYMENT_SELF_APPROVAL_THRESHOLD) {
+    throw new Error('Khoản thanh toán từ 5.000.000 đ trở lên bắt buộc phải qua Kế toán xử lý.');
+  }
+
+  try {
+    await ensureValidAuthSession();
+    const { data, error } = await supabase.rpc('sync_purchase_payment_status', {
+      p_purchase_request_id: params.purchaseRequestId,
+      p_paid_delta: Number(params.paidDelta || 0),
+      p_payment_status: params.paymentStatus,
+      p_payment_flow_type: params.paymentFlowType ?? null,
+      p_actor_name: params.actorName || 'Hệ thống',
+      p_note: params.note ?? null,
+    });
+    if (!error && data) {
+      const mapped = mapDbRowToPurchaseRequest(data);
+      emitPurchaseRequestUpdated({
+        requestId: mapped.id,
+        projectCode: mapped.projectCode,
+        status: mapped.status,
+        version: mapped.version,
+        updatedAt: mapped.updatedAt,
+      });
+      return mapped;
+    }
+    if (error && !String(error.message || '').includes('sync_purchase_payment_status')) {
+      throw new Error(error.message);
+    }
+  } catch (err: any) {
+    if (String(err?.message || '').includes('5.000.000')) {
+      throw err;
+    }
+    console.warn('[syncPurchasePaymentStatusRpc] Fallback direct update:', err);
+  }
+
+  // Fallback nếu DB chưa chạy migration RPC sync_purchase_payment_status
+  const { data: cur } = await supabase
+    .from('purchase_requests')
+    .select('paid_amount, version')
+    .eq('id', params.purchaseRequestId)
+    .maybeSingle();
+  const nextPaid = Number(cur?.paid_amount || 0) + Math.max(0, Number(params.paidDelta || 0));
+  const nowIso = new Date().toISOString();
+  await supabase
+    .from('purchase_requests')
+    .update({
+      paid_amount: nextPaid,
+      payment_status: params.paymentStatus,
+      payment_flow_type: params.paymentFlowType || null,
+      ...(params.paidDelta > 0 ? { last_payment_at: nowIso, last_payment_by: params.actorName } : {}),
+      version: Number(cur?.version || 1) + 1,
+      updated_by: params.actorName,
+      updated_at: nowIso,
+    })
+    .eq('id', params.purchaseRequestId);
+
+  emitPurchaseRequestUpdated({
+    requestId: params.purchaseRequestId,
+    updatedAt: nowIso,
+  });
+  return null;
+};
+
+const syncPaidToDocumentAndPurchasing = async (params: {
+  projectCode?: string;
+  purchaseRequestCode?: string;
+  documentId?: string;
+  paidDelta: number;
+  paymentDate: string;
+  paymentMethodLabel: string;
+  payerName: string;
+  items?: any[];
+}) => {
+  if (params.paidDelta <= 0) return;
+  try {
+    const { useRealtimeStore } = await import('./realtimeStore');
+    const store = useRealtimeStore.getState();
+
+    // 1. Cập nhật Hồ sơ đầu vào (documentTracks)
+    const doc =
+      (params.documentId && (store.documentTracks || []).find((d) => d.id === params.documentId)) ||
+      (params.purchaseRequestCode &&
+        (store.documentTracks || []).find((d) => d.flowType === 'input' && d.contractNo === params.purchaseRequestCode));
+    if (doc) {
+      const nextDocPaid = Number(doc.paidAmount || 0) + Number(params.paidDelta || 0);
+      await store.updateDocumentTrack(doc.id, { paidAmount: nextDocPaid } as any);
+    }
+
+    // 2. Cập nhật bảng Thanh toán (purchasingPlans) nếu có liên kết
+    if (Array.isArray(params.items) && params.items.length > 0) {
+      const plans = store.purchasingPlans || [];
+      for (const it of params.items) {
+        const matchedPlan = plans.find(
+          (p: any) =>
+            (!params.projectCode || p.projectCode === params.projectCode) &&
+            ((it.materialPlanId && p.materialPlanId === it.materialPlanId) || (it.stt && p.stt === it.stt))
+        );
+        if (matchedPlan) {
+          const itemPaid = Number(it.payAmount ?? it.amount ?? 0);
+          const nextPlanPaid = Number((matchedPlan as any).costPaidAmount || 0) + (itemPaid > 0 ? itemPaid : 0);
+          await store.updatePurchasingPlan(matchedPlan.id, {
+            ...(itemPaid > 0 ? { costPaidAmount: nextPlanPaid } : {}),
+            costPaymentDate: params.paymentDate,
+            costPaymentMethod: params.paymentMethodLabel,
+            costPayer: params.payerName,
+            costPayerName: params.payerName,
+          } as any);
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('[syncPaidToDocumentAndPurchasing] Lỗi đồng bộ phụ:', err);
+  }
+};
+
+export interface SubmitPurchasePaymentInput {
+  purchaseRequest: PurchaseRequest;
+  amount: number;
+  paymentMethod?: 'bank_transfer' | 'cash';
+  paymentDate?: string;
+  recipientName?: string;
+  content?: string;
+  note?: string;
+  proofUrl?: string;
+  proofName?: string;
+  documentId?: string;
+  actor: { id?: string; name?: string; username?: string; title?: string; role?: string };
+  items?: any[];
+  recordExpense?: boolean;
+}
+
+export const submitPurchasePaymentRequest = async (input: SubmitPurchasePaymentInput) => {
+  const { api } = await import('./apiSupabase');
+  const { useRealtimeStore } = await import('./realtimeStore');
+  const req = input.purchaseRequest;
+  const amount = Math.max(0, Number(input.amount || 0));
+  if (amount <= 0) {
+    throw new Error('Số tiền đề nghị thanh toán phải lớn hơn 0 đ.');
+  }
+
+  const isUnderThreshold = amount < PAYMENT_SELF_APPROVAL_THRESHOLD;
+  const flowType: 'SELF_UNDER_5M' | 'ACCOUNTANT_OVER_5M' = isUnderThreshold ? 'SELF_UNDER_5M' : 'ACCOUNTANT_OVER_5M';
+  const actorName = input.actor?.name || input.actor?.username || 'Mua hàng';
+  const nowIso = new Date().toISOString();
+  const payDate = input.paymentDate || nowIso.split('T')[0];
+  const methodLabel = input.paymentMethod === 'cash' ? 'Tiền mặt' : 'Chuyển khoản';
+
+  const totalOrderAmt = (req.items || []).reduce(
+    (s, it: any) => s + Number(it.totalAmount ?? Number(it.unitPrice || 0) * Number(it.orderedQuantity || it.quantity || 0)),
+    0
+  );
+  const prevPaid = Number(req.paidAmount || 0);
+  const remainingAfter = Math.max(0, totalOrderAmt - (prevPaid + amount));
+
+  const createdPayment = await (api as any).paymentRequests.create({
+    projectCode: req.projectCode || 'COMPANY',
+    projectName: req.projectName || req.projectCode || 'Dự án',
+    paymentType: 'supplier',
+    recipientName: input.recipientName || req.items?.[0]?.supplierName || 'Nhà cung cấp',
+    content: input.content || `Thanh toán đơn mua hàng [${req.code}]`,
+    amount,
+    vatAmount: 0,
+    paymentMethod: input.paymentMethod || 'bank_transfer',
+    dueDate: payDate,
+    note: input.note || '',
+    status: isUnderThreshold ? 'PAID' : 'PENDING_ACCOUNTANT_APPROVAL',
+    creatorId: input.actor?.id || '',
+    creatorName: actorName,
+    creatorTitle: input.actor?.title || input.actor?.role || 'Mua hàng',
+    purchaseRequestId: req.id,
+    purchaseRequestCode: req.code,
+    documentId: input.documentId || req.inputDocumentId,
+    flowType,
+    paidAt: isUnderThreshold ? nowIso : undefined,
+    proofUrl: input.proofUrl,
+    paymentDocName: input.proofName,
+    items: input.items || req.items,
+  });
+
+  if (isUnderThreshold) {
+    const nextPayStatus = remainingAfter > 0 && totalOrderAmt > 0 ? 'PARTIAL_PAID' : 'SELF_PAID_UNDER_5M';
+    const updatedReq = await syncPurchasePaymentStatusRpc({
+      purchaseRequestId: req.id,
+      paidDelta: amount,
+      paymentStatus: nextPayStatus,
+      paymentFlowType: 'SELF_UNDER_5M',
+      actorName,
+      note: `Tự thanh toán (< 5 triệu): ${amount.toLocaleString('vi-VN')} đ (${methodLabel})`,
+    });
+
+    await syncPaidToDocumentAndPurchasing({
+      projectCode: req.projectCode,
+      purchaseRequestCode: req.code,
+      documentId: input.documentId || req.inputDocumentId,
+      paidDelta: amount,
+      paymentDate: payDate,
+      paymentMethodLabel: methodLabel,
+      payerName: actorName,
+      items: input.items || req.items,
+    });
+
+    if (input.recordExpense !== false) {
+      try {
+        const store = useRealtimeStore.getState();
+        await store.addExpense({
+          projectCode: req.projectCode || 'COMPANY',
+          date: payDate,
+          content: `Thanh toán tự chi [< 5tr] - ${req.code}`,
+          description: input.content || `Tự thanh toán đơn mua hàng [${req.code}]`,
+          unit: 'Đơn',
+          quantity: 1,
+          unitPrice: amount,
+          amount,
+          taxAmount: 0,
+          totalAmount: amount,
+          incomeAmount: 0,
+          spenderName: actorName,
+          notes: `[YCTT:${createdPayment.code}] [YCMH:${req.code}] Tự thanh toán dưới 5 triệu`,
+          invoiceUrl: input.proofUrl || '',
+          updatedBy: actorName,
+        } as any);
+      } catch (expErr) {
+        console.warn('[submitPurchasePaymentRequest] Lỗi ghi nhận chi phí tự động:', expErr);
+      }
+    }
+
+    return { paymentRequest: createdPayment, purchaseRequest: updatedReq, flowType };
+  } else {
+    const updatedReq = await syncPurchasePaymentStatusRpc({
+      purchaseRequestId: req.id,
+      paidDelta: 0,
+      paymentStatus: 'PENDING_ACCOUNTANT',
+      paymentFlowType: 'ACCOUNTANT_OVER_5M',
+      actorName,
+      note: `Gửi Kế toán duyệt & chi (≥ 5 triệu): ${amount.toLocaleString('vi-VN')} đ`,
+    });
+
+    try {
+      const store = useRealtimeStore.getState();
+      const accountants = (store.engineers || []).filter(
+        (e) =>
+          isHighestLevelPerson(e) ||
+          (Array.isArray(e.permissions) && (e.permissions.includes('APPROVE_PAYMENT_REQUEST' as any) || e.permissions.includes('PROCESS_FUND_TRANSFER' as any))) ||
+          String(e.departmentName || e.role || e.title || '').toLowerCase().includes('kế toán')
+      );
+      const targetIds = accountants.map((e) => e.id).filter(Boolean);
+      const targetNames = accountants.map((e) => e.name).filter(Boolean);
+      await store.addNotification({
+        title: `Yêu cầu thanh toán ≥ 5 triệu [${req.code}]`,
+        message: `${actorName} gửi yêu cầu thanh toán ${amount.toLocaleString('vi-VN')} đ cho đơn [${req.code}]. Vui lòng xử lý tại Trung tâm Phê duyệt.`,
+        type: targetIds.length > 0 ? `payment_pending:::${targetIds.join(',')}:::${targetNames.join(',')}` : 'payment_pending:::admin:::Kế toán',
+        icon: 'payments',
+        senderId: input.actor?.id || '',
+        senderName: actorName,
+        link: `/projects/${req.projectCode || ''}/cost-plan?tab=TECH`,
+      });
+    } catch {}
+
+    return { paymentRequest: createdPayment, purchaseRequest: updatedReq, flowType };
+  }
+};
+
+export const completeAccountantPaymentForPurchase = async (params: {
+  paymentRequest: any;
+  actor: { id?: string; name?: string; username?: string; title?: string; role?: string };
+  note?: string;
+}) => {
+  const py = params.paymentRequest;
+  const actorName = params.actor?.name || params.actor?.username || 'Kế toán';
+  const nowIso = new Date().toISOString();
+  const payDate = nowIso.split('T')[0];
+  const totalAmt = Number(py.totalAmount || py.amount || 0);
+  const methodLabel = py.paymentMethod === 'cash' ? 'Tiền mặt' : 'Chuyển khoản';
+
+  if (py.purchaseRequestId) {
+    const updatedReq = await syncPurchasePaymentStatusRpc({
+      purchaseRequestId: py.purchaseRequestId,
+      paidDelta: totalAmt,
+      paymentStatus: 'PAID_BY_ACCOUNTANT',
+      paymentFlowType: 'ACCOUNTANT_OVER_5M',
+      actorName,
+      note: params.note || `Kế toán xác nhận chi (${py.code || 'YCTT'}): ${totalAmt.toLocaleString('vi-VN')} đ`,
+    });
+
+    await syncPaidToDocumentAndPurchasing({
+      projectCode: py.projectCode,
+      purchaseRequestCode: py.purchaseRequestCode,
+      documentId: py.documentId,
+      paidDelta: totalAmt,
+      paymentDate: payDate,
+      paymentMethodLabel: methodLabel,
+      payerName: actorName,
+      items: py.items,
+    });
+
+    return updatedReq;
+  }
+  return null;
 };

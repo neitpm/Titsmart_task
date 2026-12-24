@@ -4492,6 +4492,15 @@ export const api = {
         creatorTitle: input.creatorTitle || '',
         createdAt: nowIso,
         attachments: input.attachments || [],
+        ...(input.purchaseRequestId ? { purchaseRequestId: input.purchaseRequestId } : {}),
+        ...(input.purchaseRequestCode ? { purchaseRequestCode: input.purchaseRequestCode } : {}),
+        ...(input.documentId ? { documentId: input.documentId } : {}),
+        ...(input.flowType ? { flowType: input.flowType } : {}),
+        ...(input.paidAt ? { paidAt: input.paidAt } : {}),
+        ...(input.proofUrl ? { proofUrl: input.proofUrl, paymentDocUrl: input.proofUrl } : {}),
+        ...(input.items ? { items: input.items } : {}),
+        ...(input.accountantName ? { accountantName: input.accountantName } : {}),
+        ...(input.paymentNote ? { paymentNote: input.paymentNote } : {}),
         history: [
           {
             action: input.status === 'DRAFT' ? 'Tạo bản nháp yêu cầu thanh toán' : 'Gửi yêu cầu thanh toán',

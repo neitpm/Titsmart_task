@@ -1,0 +1,286 @@
+import React, { useState, useEffect } from 'react';
+import { Modal } from '../common/Modal';
+import { PurchaseRequest } from '../../types';
+import {
+  PAYMENT_SELF_APPROVAL_THRESHOLD,
+  submitPurchasePaymentRequest,
+} from '../../services/purchaseRequestService';
+import { uploadAttachment } from '../../utils/fileUploadHelper';
+
+interface PurchasePaymentModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  purchaseRequest: PurchaseRequest;
+  defaultAmount?: number;
+  documentId?: string;
+  currentUser: any;
+  zIndexClass?: string;
+  onCompleted?: (updatedReq: PurchaseRequest | null, flowType: 'SELF_UNDER_5M' | 'ACCOUNTANT_OVER_5M') => void;
+}
+
+export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
+  isOpen,
+  onClose,
+  purchaseRequest,
+  defaultAmount,
+  documentId,
+  currentUser,
+  zIndexClass = 'z-[10050]',
+  onCompleted,
+}) => {
+  const totalOrderAmt = (purchaseRequest.items || []).reduce(
+    (s, it: any) =>
+      s + Number(it.totalAmount ?? Number(it.unitPrice || 0) * Number(it.orderedQuantity || it.quantity || 0)),
+    0
+  );
+  const alreadyPaid = Number(purchaseRequest.paidAmount || 0);
+  const computedRemaining = Math.max(0, totalOrderAmt - alreadyPaid);
+
+  const [amountInput, setAmountInput] = useState<string>(() => {
+    const init = defaultAmount !== undefined ? defaultAmount : computedRemaining;
+    return init > 0 ? String(Math.round(init)) : '';
+  });
+  const [paymentMethod, setPaymentMethod] = useState<'bank_transfer' | 'cash'>('bank_transfer');
+  const [paymentDate, setPaymentDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
+  const [recipientName, setRecipientName] = useState<string>(
+    () => purchaseRequest.items?.[0]?.supplierName || 'Nhà cung cấp'
+  );
+  const [note, setNote] = useState<string>('');
+  const [proofUrl, setProofUrl] = useState<string>('');
+  const [proofName, setProofName] = useState<string>('');
+  const [uploading, setUploading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const init = defaultAmount !== undefined ? defaultAmount : computedRemaining;
+    setAmountInput(init > 0 ? String(Math.round(init)) : '');
+    setRecipientName(purchaseRequest.items?.[0]?.supplierName || 'Nhà cung cấp');
+    setErrorMsg(null);
+  }, [isOpen, defaultAmount, computedRemaining, purchaseRequest.id]);
+
+  const parsedAmount = Number(String(amountInput || '').replace(/[^\d]/g, '')) || 0;
+  const isUnderThreshold = parsedAmount > 0 && parsedAmount < PAYMENT_SELF_APPROVAL_THRESHOLD;
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (submitting) return;
+    if (parsedAmount <= 0) {
+      setErrorMsg('Vui lòng nhập số tiền đề nghị thanh toán hợp lệ (> 0 đ).');
+      return;
+    }
+
+    setSubmitting(true);
+    setErrorMsg(null);
+    try {
+      const res = await submitPurchasePaymentRequest({
+        purchaseRequest,
+        amount: parsedAmount,
+        paymentMethod,
+        paymentDate,
+        recipientName: recipientName.trim() || 'Nhà cung cấp',
+        note: note.trim(),
+        proofUrl: proofUrl || undefined,
+        proofName: proofName || undefined,
+        documentId: documentId || purchaseRequest.inputDocumentId,
+        actor: currentUser || {},
+        items: purchaseRequest.items,
+      });
+      onCompleted?.(res.purchaseRequest, res.flowType);
+      onClose();
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Lỗi khi tạo yêu cầu thanh toán!');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={`Yêu cầu thanh toán [${purchaseRequest.code}]`}
+      icon="payments"
+      size="md"
+      zIndexClass={zIndexClass}
+    >
+      <form onSubmit={handleSubmit} className="p-4 space-y-3 text-xs">
+        {/* Tóm tắt giá trị đơn hàng */}
+        <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 grid grid-cols-3 gap-2 tabular-nums">
+          <div>
+            <span className="text-[10px] text-slate-500 block">Tổng giá trị đơn</span>
+            <span className="font-bold text-slate-800">{totalOrderAmt.toLocaleString('vi-VN')} đ</span>
+          </div>
+          <div>
+            <span className="text-[10px] text-slate-500 block">Đã thanh toán</span>
+            <span className="font-bold text-emerald-700">{alreadyPaid.toLocaleString('vi-VN')} đ</span>
+          </div>
+          <div>
+            <span className="text-[10px] text-slate-500 block">Còn phải trả</span>
+            <span className="font-extrabold text-[#002060]">{computedRemaining.toLocaleString('vi-VN')} đ</span>
+          </div>
+        </div>
+
+        {/* Số tiền thanh toán + Badge phân luồng ngưỡng 5 triệu */}
+        <div>
+          <label className="block font-bold text-slate-700 mb-1">Số tiền đề nghị thanh toán (đ) *</label>
+          <input
+            type="text"
+            inputMode="numeric"
+            value={parsedAmount > 0 ? parsedAmount.toLocaleString('vi-VN') : ''}
+            onChange={(e) => setAmountInput(e.target.value.replace(/[^\d]/g, ''))}
+            placeholder="Nhập số tiền..."
+            className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-bold text-right tabular-nums focus:ring-1 focus:ring-primary outline-none"
+          />
+          {parsedAmount > 0 && (
+            <div
+              className={`mt-2 px-3 py-2 rounded-lg border flex items-center gap-2 font-bold ${
+                isUnderThreshold
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                  : 'bg-amber-50 border-amber-300 text-amber-900'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[18px] shrink-0">
+                {isUnderThreshold ? 'check_circle' : 'account_balance'}
+              </span>
+              <span>
+                {isUnderThreshold
+                  ? 'Dưới 5 triệu — Cho phép tự thanh toán (Không cần Kế toán)'
+                  : 'Từ 5 triệu trở lên — Bắt buộc gửi Kế toán duyệt & chi'}
+              </span>
+            </div>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="block font-bold text-slate-700 mb-1">Hình thức thanh toán</label>
+            <select
+              value={paymentMethod}
+              onChange={(e) => setPaymentMethod(e.target.value as 'bank_transfer' | 'cash')}
+              className="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white font-semibold outline-none focus:ring-1 focus:ring-primary"
+            >
+              <option value="bank_transfer">Chuyển khoản</option>
+              <option value="cash">Tiền mặt</option>
+            </select>
+          </div>
+          <div>
+            <label className="block font-bold text-slate-700 mb-1">Ngày thanh toán</label>
+            <input
+              type="date"
+              value={paymentDate}
+              onChange={(e) => setPaymentDate(e.target.value)}
+              className="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white font-semibold outline-none focus:ring-1 focus:ring-primary"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="block font-bold text-slate-700 mb-1">Nhà cung cấp / Người nhận tiền</label>
+          <input
+            type="text"
+            value={recipientName}
+            onChange={(e) => setRecipientName(e.target.value)}
+            placeholder="Tên NCC hoặc người nhận..."
+            className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white outline-none focus:ring-1 focus:ring-primary"
+          />
+        </div>
+
+        <div>
+          <label className="block font-bold text-slate-700 mb-1">Ghi chú / Nội dung chi</label>
+          <input
+            type="text"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="VD: Thanh toán đợt 1 theo PO..."
+            className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white outline-none focus:ring-1 focus:ring-primary"
+          />
+        </div>
+
+        {/* Đính kèm chứng từ / UNC */}
+        <div>
+          <label className="block font-bold text-slate-700 mb-1">Chứng từ / UNC (tùy chọn)</label>
+          <div className="flex items-center gap-2">
+            <label className="flex-1 flex items-center gap-2 px-3 py-2 border border-dashed border-slate-300 rounded-lg bg-white hover:bg-blue-50/40 cursor-pointer">
+              <span className="material-symbols-outlined text-[16px] text-primary">upload_file</span>
+              <span className="truncate text-slate-700 font-medium">
+                {uploading ? 'Đang tải lên...' : proofName || 'Chọn ảnh UNC / hóa đơn...'}
+              </span>
+              <input
+                type="file"
+                className="hidden"
+                disabled={uploading}
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  setUploading(true);
+                  try {
+                    const res = await uploadAttachment(file, 'payment-proofs');
+                    setProofUrl(res.url);
+                    setProofName(file.name);
+                  } catch (err: any) {
+                    setErrorMsg(err?.message || 'Lỗi tải file chứng từ');
+                  } finally {
+                    setUploading(false);
+                    e.target.value = '';
+                  }
+                }}
+              />
+            </label>
+            {proofUrl && (
+              <button
+                type="button"
+                onClick={() => {
+                  setProofUrl('');
+                  setProofName('');
+                }}
+                className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
+                title="Xóa file"
+              >
+                <span className="material-symbols-outlined text-[16px]">close</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {errorMsg && (
+          <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-semibold">
+            {errorMsg}
+          </div>
+        )}
+
+        <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={submitting}
+            className="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 cursor-pointer"
+          >
+            Để sau
+          </button>
+          <button
+            type="submit"
+            disabled={submitting || uploading || parsedAmount <= 0}
+            className={`px-4 py-2 rounded-lg text-white font-bold flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50 ${
+              isUnderThreshold
+                ? 'bg-emerald-600 hover:bg-emerald-700'
+                : 'bg-indigo-600 hover:bg-indigo-700'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[16px]">
+              {isUnderThreshold ? 'check_circle' : 'send'}
+            </span>
+            <span>
+              {submitting
+                ? 'Đang xử lý...'
+                : isUnderThreshold
+                ? 'Xác nhận Tự thanh toán'
+                : 'Gửi Yêu cầu thanh toán cho Kế toán'}
+            </span>
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+};

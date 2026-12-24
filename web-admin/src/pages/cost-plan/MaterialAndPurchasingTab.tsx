@@ -18,6 +18,7 @@ import { useUIStore } from '../../services/uiStore';
 import { ImportExportDropdown } from '../../components/common/ImportExportDropdown';
 import { PurchaseRequestModal } from '../../components/purchasing/PurchaseRequestModal';
 import { PurchaseRequestListModal } from '../../components/purchasing/PurchaseRequestListModal';
+import { PurchasePaymentModal } from '../../components/purchasing/PurchasePaymentModal';
 import { confirmPurchaseGoodsReceiptRpc, emitPurchaseRequestUpdated, mergePurchaseRequestIfNewer, subscribePurchaseRequestUpdated } from '../../services/purchaseRequestService';
 import { PurchaseOrderConfirmationData } from '../../components/purchasing/ConfirmPurchaseOrderModal';
 import { GoodsReceiptConfirmationData } from '../../components/purchasing/ConfirmGoodsReceiptModal';
@@ -378,6 +379,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
   const [isPurchaseRequestModalOpen, setIsPurchaseRequestModalOpen] = useState(false);
   const [isPurchaseRequestListModalOpen, setIsPurchaseRequestListModalOpen] = useState(false);
   const [loadingPurchaseRequests, setLoadingPurchaseRequests] = useState(false);
+  const [financePaymentTarget, setFinancePaymentTarget] = useState<{ req: PurchaseRequest; defaultAmount?: number } | null>(null);
 
   const fetchPurchaseRequests = async () => {
     try {
@@ -3493,7 +3495,34 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                     className="w-full text-right bg-white text-slate-900 font-semibold focus:outline-primary text-xs px-1.5 py-1.5 h-[28px] box-border outline-none border-none rounded"
                                   />
                                 ) : (
-                                  <span onClick={() => pRecord && startEditing(plan.id, 'costPaidAmount', pRecord.costPaidAmount, true)} className="cursor-pointer hover:bg-slate-100 flex items-center min-h-[32px] w-full justify-end px-1.5 py-1.5 text-blue-700 font-semibold" title={showNumber(pRecord?.costPaidAmount)}>{showNumber(pRecord?.costPaidAmount) || '-'}</span>
+                                  <div className="flex items-center justify-end gap-1 px-1 min-h-[32px]">
+                                    <span onClick={() => pRecord && startEditing(plan.id, 'costPaidAmount', pRecord.costPaidAmount, true)} className="cursor-pointer hover:bg-slate-100 flex-1 text-right px-1 py-1 text-blue-700 font-semibold rounded" title={showNumber(pRecord?.costPaidAmount)}>{showNumber(pRecord?.costPaidAmount) || '-'}</span>
+                                    {(() => {
+                                      const matchedPR = purchaseRequests.find((pr) =>
+                                        ['ORDERED', 'PARTIAL_RECEIVED', 'RECEIVED', 'DOCUMENT_RECONCILIATION', 'COMPLETED'].includes(pr.status) &&
+                                        pr.paymentStatus !== 'PENDING_ACCOUNTANT' &&
+                                        (pr.items || []).some((it: any) => it.materialPlanId === plan.id || it.id === plan.id || (it.stt && it.stt === plan.stt))
+                                      );
+                                      if (!matchedPR) return null;
+                                      const prTotal = (matchedPR.items || []).reduce((s, it: any) => s + Number(it.totalAmount ?? Number(it.unitPrice || 0) * Number(it.orderedQuantity || it.quantity || 0)), 0);
+                                      const prPaid = Number(matchedPR.paidAmount || 0);
+                                      const rem = prTotal > 0 ? Math.max(0, prTotal - prPaid) : 0;
+                                      if (prTotal > 0 && rem <= 0) return null;
+                                      return (
+                                        <button
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            setFinancePaymentTarget({ req: matchedPR, defaultAmount: rem > 0 ? rem : undefined });
+                                          }}
+                                          title={`Tạo Yêu cầu thanh toán cho [${matchedPR.code}]`}
+                                          className="px-1.5 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[9.5px] font-bold shrink-0 cursor-pointer"
+                                        >
+                                          YCTT
+                                        </button>
+                                      );
+                                    })()}
+                                  </div>
                                 )}
                               </td>
 
@@ -3851,6 +3880,25 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
           onApproveByReviewer={handleApprovePurchaseByReviewer}
           onReject={handleRejectPurchase}
           onMarkOrdered={handleMarkPurchaseOrdered}
+        />
+      )}
+
+      {financePaymentTarget && (
+        <PurchasePaymentModal
+          isOpen={!!financePaymentTarget}
+          onClose={() => setFinancePaymentTarget(null)}
+          purchaseRequest={financePaymentTarget.req}
+          defaultAmount={financePaymentTarget.defaultAmount}
+          currentUser={user}
+          onCompleted={async (_updatedReq, flowType) => {
+            await fetchPurchaseRequests();
+            showToast(
+              flowType === 'SELF_UNDER_5M'
+                ? 'Đã tự thanh toán (< 5 triệu) và đồng bộ về tab Mua hàng!'
+                : 'Đã gửi Yêu cầu thanh toán (≥ 5 triệu) lên Trung tâm Phê duyệt cho Kế toán!',
+              'success'
+            );
+          }}
         />
       )}
     </div>

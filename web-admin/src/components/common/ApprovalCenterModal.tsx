@@ -505,16 +505,19 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       const projObj = projects.find((p) => p.code === py.projectCode);
       const projDisplayName = projObj?.name || py.projectName || py.projectCode || '-';
       const totalAmt = Number(py.totalAmount || py.amount || 0);
+      const isOver5MFlow = py.flowType === 'ACCOUNTANT_OVER_5M' || totalAmt >= 5_000_000;
+      const prCodeTag = py.purchaseRequestCode ? `[${py.purchaseRequestCode}] ` : '';
+      const flowHint = isOver5MFlow ? ' (≥ 5 triệu • Kế toán duyệt chi)' : '';
       list.push({
         id: `payment-${py.id}`,
         category: 'PAYMENT',
         categoryLabel: 'Thanh toán',
         code: py.code || 'YCTT',
-        title: `${totalAmt.toLocaleString('vi-VN')} đ — ${py.recipientName || py.title || py.description || 'Yêu cầu thanh toán'}`,
+        title: `${totalAmt.toLocaleString('vi-VN')} đ — ${prCodeTag}${py.recipientName || py.title || py.description || 'Yêu cầu thanh toán'}${flowHint}`,
         project: projDisplayName,
         requester: py.creatorName || py.requesterName || '-',
         createdAt: py.createdAt || '',
-        statusLabel: st === 'PENDING_DELEGATE_APPROVAL' ? 'Chờ duyệt thay' : isPending ? 'Chờ duyệt' : st === 'REJECTED' ? 'Từ chối' : st === 'PAID' || st === 'COMPLETED' ? 'Đã chi' : 'Đã duyệt',
+        statusLabel: st === 'PENDING_DELEGATE_APPROVAL' ? 'Chờ duyệt thay' : isPending ? (isOver5MFlow ? 'Chờ kế toán TT (≥ 5tr)' : 'Chờ duyệt') : st === 'REJECTED' ? 'Từ chối' : st === 'PAID' || st === 'COMPLETED' ? 'Đã chi' : 'Đã duyệt',
         isPending,
         raw: py,
       });
@@ -830,15 +833,17 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       } else if (item.category === 'PAYMENT') {
         const py = item.raw;
         const isDelegate = String(py.status || '') === 'PENDING_DELEGATE_APPROVAL';
+        const isPurchaseLinked = Boolean(py.purchaseRequestId || py.flowType === 'ACCOUNTANT_OVER_5M');
         await (api as any).paymentRequests?.update?.(
           py.id,
           approve
             ? {
-                status: 'APPROVED',
+                status: isPurchaseLinked ? 'PAID' : 'APPROVED',
                 approverId: user.id,
                 approverName: actorName,
                 approverTitle: (user as any).title || user.role,
                 approvedAt: nowIso,
+                ...(isPurchaseLinked ? { accountantId: user.id, accountantName: actorName, paidAt: nowIso } : {}),
                 ...(isDelegate ? { delegateApproverId: user.id, delegateApproverName: actorName, delegateApprovedAt: nowIso } : {}),
               }
             : {
@@ -848,13 +853,26 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                 rejectedAt: nowIso,
               },
           {
-            action: approve ? (isDelegate ? 'Cấp trên duyệt thay' : 'Duyệt yêu cầu thanh toán') : 'Từ chối yêu cầu thanh toán',
+            action: approve
+              ? isPurchaseLinked
+                ? 'Kế toán xác nhận đã thanh toán (≥ 5 triệu)'
+                : isDelegate
+                ? 'Cấp trên duyệt thay'
+                : 'Duyệt yêu cầu thanh toán'
+              : 'Từ chối yêu cầu thanh toán',
             actorId: user.id,
             actorName,
-            actorRole: (user as any).title || user.role || 'Người duyệt',
+            actorRole: (user as any).title || user.role || 'Kế toán',
             timestamp: nowIso,
           }
         );
+        if (approve && py.purchaseRequestId) {
+          const { completeAccountantPaymentForPurchase } = await import('../../services/purchaseRequestService');
+          await completeAccountantPaymentForPurchase({
+            paymentRequest: py,
+            actor: user,
+          });
+        }
       }
       if (sigOverride?.dataUrl) {
         const targetId = item?.raw?.id || item?.id;

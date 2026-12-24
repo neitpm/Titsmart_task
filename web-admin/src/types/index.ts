@@ -688,6 +688,13 @@ export interface PaymentRequest {
 
   // Luồng nghiệp vụ mới: Người cầm quỹ
   fundHolderId?: string;
+  // Liên kết Mua hàng & Phân luồng ngưỡng 5 triệu
+  purchaseRequestId?: string;
+  purchaseRequestCode?: string;
+  documentId?: string;
+  flowType?: 'SELF_UNDER_5M' | 'ACCOUNTANT_OVER_5M' | string;
+  proofUrl?: string;
+  items?: any[];
   fundHolderName?: string;
   fundConfirmedAt?: string;        // Thời điểm người cầm quỹ xác nhận đã chi
   fundConfirmedNote?: string;      // Ghi chú khi chi quỹ
@@ -1455,6 +1462,11 @@ export interface PurchaseRequest {
   goodsReceiptId?: string;
   inputDocumentId?: string;
   paymentRequestId?: string;
+  paymentStatus?: 'UNPAID' | 'PENDING_ACCOUNTANT' | 'PARTIAL_PAID' | 'SELF_PAID_UNDER_5M' | 'PAID_BY_ACCOUNTANT' | string;
+  paidAmount?: number;
+  paymentFlowType?: 'SELF_UNDER_5M' | 'ACCOUNTANT_OVER_5M' | string;
+  lastPaymentAt?: string;
+  lastPaymentBy?: string;
   createdAt: string;
   updatedAt?: string;
   updatedBy?: string;

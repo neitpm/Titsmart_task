@@ -9,6 +9,7 @@ import { useRealtimeStore } from '../../services/realtimeStore';
 import { pushToUsers } from '../../services/notificationDispatchService';
 import { ConfirmPurchaseOrderModal, PurchaseOrderConfirmationData } from './ConfirmPurchaseOrderModal';
 import { ConfirmGoodsReceiptModal, GoodsReceiptConfirmationData } from './ConfirmGoodsReceiptModal';
+import { PurchasePaymentModal } from './PurchasePaymentModal';
 import {
   PURCHASE_STATUS_META,
   canApprovePurchase,
@@ -18,6 +19,7 @@ import {
   canReceivePurchase,
   canRejectOrPausePurchase,
   emitPurchaseRequestUpdated,
+  getPurchasePaymentStatusMeta,
   getPurchaseStatusMeta,
   transitionPurchaseRequestRpc,
   confirmPurchaseGoodsReceiptRpc,
@@ -101,6 +103,11 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
   const [previewDoc, setPreviewDoc] = useState<{ url: string; title: string } | null>(null);
   const [orderConfirmingReq, setOrderConfirmingReq] = useState<PurchaseRequest | null>(null);
   const [receiptConfirmingReq, setReceiptConfirmingReq] = useState<PurchaseRequest | null>(null);
+  const [paymentModalReq, setPaymentModalReq] = useState<{
+    req: PurchaseRequest;
+    defaultAmount?: number;
+    documentId?: string;
+  } | null>(null);
   const [actionNote, setActionNote] = useState('');
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [isActionLoading, setIsActionLoading] = useState(false);
@@ -408,6 +415,8 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
         await onRefresh?.();
       }
       const orderedItems = confirmData.items.filter((i) => i.selected !== false);
+      let remainingToPayAfterOrder = 0;
+      let syncedDocumentId: string | undefined = orderConfirmingReq.inputDocumentId;
       if (orderedItems.length > 0) {
         try {
           const storeState = useRealtimeStore.getState();
@@ -443,6 +452,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
           const sumVat = checklistItems.reduce((s, c) => s + c._vatAmt, 0);
           const sumTotal = checklistItems.reduce((s, c) => s + c._total, 0);
           const sumPaid = checklistItems.reduce((s, c) => s + c._paid, 0);
+          remainingToPayAfterOrder = Math.max(0, sumTotal - sumPaid);
           const allFileUrls = Array.from(new Set(checklistItems.flatMap((c) => c.fileUrls || [])));
           const cleanChecklist = checklistItems.map(({ _preVat, _vatAmt, _total, _paid, ...rest }) => rest);
 
@@ -483,8 +493,10 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
               checklist: cleanChecklist,
               notes: confirmData.supplierNote || `Tự động đồng bộ từ đặt hàng ${orderConfirmingReq.code}`,
             };
-            await storeState.addDocumentTrack(docPayload as any);
+            const createdDoc = await storeState.addDocumentTrack(docPayload as any);
+            if ((createdDoc as any)?.id) syncedDocumentId = (createdDoc as any).id;
           } else {
+            syncedDocumentId = existingDoc.id;
             const existingChecklist = Array.isArray(existingDoc.checklist) ? [...existingDoc.checklist] : [];
             const existingIds = new Set(existingChecklist.map((c) => c.id));
             let addedBeforeTax = 0;
@@ -559,9 +571,10 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
         } as any);
         pushToUsers(targets, 'Đặt hàng vật tư', msg, { projectCode: orderConfirmingReq.projectCode, requestId: orderConfirmingReq.id });
       }
+      let nextDetailSnapshot: PurchaseRequest | null = null;
       if (detailReq && detailReq.id === orderConfirmingReq.id) {
         const ciMap = new Map(confirmData.items.map(ci => [ci.id, ci]));
-        setDetailReq({
+        nextDetailSnapshot = {
           ...detailReq,
           items: (detailReq.items || []).map(it => {
             const ci = ciMap.get(it.id);
@@ -577,9 +590,18 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
               attachmentName: ci.attachmentName,
             };
           }),
+        };
+        setDetailReq(nextDetailSnapshot);
+      }
+      const orderReqForPayment = nextDetailSnapshot || orderConfirmingReq;
+      setOrderConfirmingReq(null);
+      if (remainingToPayAfterOrder > 0) {
+        setPaymentModalReq({
+          req: orderReqForPayment,
+          defaultAmount: remainingToPayAfterOrder,
+          documentId: syncedDocumentId,
         });
       }
-      setOrderConfirmingReq(null);
     } catch (err: any) {
       const msg = String(err?.message || 'Lỗi khi xác nhận đặt hàng!');
       if (orderConfirmingReq) {
@@ -674,6 +696,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                 <th className="py-2 px-2.5 w-28">Cấp duyệt</th>
                 <th className="py-2 px-2.5 w-24 text-center">Hạn cần</th>
                 <th className="py-2 px-2.5 w-28 text-center">Trạng thái</th>
+                <th className="py-2 px-2.5 w-32 text-center">Thanh toán</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -764,6 +787,25 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                           <span className="material-symbols-outlined text-[13px]">{cfg.icon}</span>
                           <span>{statusLabel}</span>
                         </span>
+                      </td>
+                      <td className="py-2 px-2.5 text-center" onClick={(e) => e.stopPropagation()}>
+                        {(() => {
+                          const payMeta = getPurchasePaymentStatusMeta(req.paymentStatus, req.paymentFlowType);
+                          const paidAmt = Number(req.paidAmount || 0);
+                          return (
+                            <div className="inline-flex flex-col items-center gap-0.5">
+                              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border whitespace-nowrap ${payMeta.badge}`}>
+                                <span className="material-symbols-outlined text-[12px]">{payMeta.icon}</span>
+                                <span>{payMeta.label}</span>
+                              </span>
+                              {paidAmt > 0 && (
+                                <span className="text-[10px] font-bold text-emerald-700 tabular-nums">
+                                  {paidAmt.toLocaleString('vi-VN')} đ
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </td>
                     </tr>
                   );
@@ -904,9 +946,32 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                   );
                 })}
               </div>
-              <span className={`px-2 py-0.5 rounded border font-bold ${getPurchaseStatusMeta(detailReq.status).badge}`}>
-                {getPurchaseStatusMeta(detailReq.status).label}
-              </span>
+              <div className="flex items-center gap-2 flex-wrap">
+                {(() => {
+                  const payMeta = getPurchasePaymentStatusMeta(detailReq.paymentStatus, detailReq.paymentFlowType);
+                  const totalOrder = (detailReq.items || []).reduce(
+                    (s, it: any) => s + Number(it.totalAmount ?? Number(it.unitPrice || 0) * Number(it.orderedQuantity || it.quantity || 0)),
+                    0
+                  );
+                  const paidAmt = Number(detailReq.paidAmount || 0);
+                  return (
+                    <>
+                      <span className={`px-2 py-0.5 rounded border font-bold inline-flex items-center gap-1 ${payMeta.badge}`}>
+                        <span className="material-symbols-outlined text-[13px]">{payMeta.icon}</span>
+                        <span>{payMeta.label}</span>
+                        {totalOrder > 0 && (
+                          <span className="ml-1 font-mono text-[10.5px]">
+                            ({paidAmt.toLocaleString('vi-VN')} / {totalOrder.toLocaleString('vi-VN')} đ)
+                          </span>
+                        )}
+                      </span>
+                      <span className={`px-2 py-0.5 rounded border font-bold ${getPurchaseStatusMeta(detailReq.status).badge}`}>
+                        {getPurchaseStatusMeta(detailReq.status).label}
+                      </span>
+                    </>
+                  );
+                })()}
+              </div>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs">
@@ -1441,6 +1506,33 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                     Xác nhận nhận hàng
                   </button>
                 )}
+                {['ORDERED', 'PARTIAL_RECEIVED', 'RECEIVED', 'DOCUMENT_RECONCILIATION', 'COMPLETED'].includes(detailReq.status) && (() => {
+                  const totalOrder = (detailReq.items || []).reduce(
+                    (s, it: any) => s + Number(it.totalAmount ?? Number(it.unitPrice || 0) * Number(it.orderedQuantity || it.quantity || 0)),
+                    0
+                  );
+                  const paidAmt = Number(detailReq.paidAmount || 0);
+                  const remaining = totalOrder > 0 ? Math.max(0, totalOrder - paidAmt) : 0;
+                  const isPendingAcc = detailReq.paymentStatus === 'PENDING_ACCOUNTANT';
+                  if (isPendingAcc || (totalOrder > 0 && remaining <= 0)) return null;
+                  return (
+                    <button
+                      type="button"
+                      disabled={isActionLoading}
+                      onClick={() =>
+                        setPaymentModalReq({
+                          req: detailReq,
+                          defaultAmount: remaining > 0 ? remaining : undefined,
+                          documentId: detailReq.inputDocumentId,
+                        })
+                      }
+                      className="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50 inline-flex items-center gap-1"
+                    >
+                      <span className="material-symbols-outlined text-[15px]">payments</span>
+                      <span>Yêu cầu thanh toán</span>
+                    </button>
+                  );
+                })()}
                 {canReconcilePurchase(detailReq, currentUser) && (
                   <button
                     type="button"
@@ -1628,6 +1720,26 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
           </div>
         </div>
       )}
+    {paymentModalReq && (
+      <PurchasePaymentModal
+        isOpen={!!paymentModalReq}
+        onClose={() => setPaymentModalReq(null)}
+        purchaseRequest={paymentModalReq.req}
+        defaultAmount={paymentModalReq.defaultAmount}
+        documentId={paymentModalReq.documentId}
+        currentUser={currentUser}
+        zIndexClass="z-[10055]"
+        onCompleted={async (updatedReq) => {
+          if (updatedReq && detailReq?.id === updatedReq.id) {
+            setDetailReq(updatedReq);
+          } else if (paymentModalReq?.req?.id) {
+            const fresh = await api.purchaseRequests.getById(paymentModalReq.req.id).catch(() => null);
+            if (fresh && detailReq?.id === fresh.id) setDetailReq(fresh);
+          }
+          await onRefresh?.();
+        }}
+      />
+    )}
     </>
   );
 };
