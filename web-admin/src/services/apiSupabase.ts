@@ -4495,6 +4495,8 @@ export const api = {
         ...(input.purchaseRequestId ? { purchaseRequestId: input.purchaseRequestId } : {}),
         ...(input.purchaseRequestCode ? { purchaseRequestCode: input.purchaseRequestCode } : {}),
         ...(input.documentId ? { documentId: input.documentId } : {}),
+        ...(input.itemId ? { itemId: input.itemId } : {}),
+        ...(input.itemName ? { itemName: input.itemName } : {}),
         ...(input.flowType ? { flowType: input.flowType } : {}),
         ...(input.paidAt ? { paidAt: input.paidAt } : {}),
         ...(input.proofUrl ? { proofUrl: input.proofUrl, paymentDocUrl: input.proofUrl } : {}),

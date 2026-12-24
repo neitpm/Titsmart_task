@@ -392,11 +392,48 @@ export const canOrderPurchase = (req: PurchaseRequest, user: any): boolean => {
   return hasPermission(user, 'CREATE_PURCHASE_REQUEST') || hasPermission(user, 'APPROVE_PURCHASE_ORDER') || hasPermission(user, 'MANAGE_INVENTORY');
 };
 
+export const isItemPaidOrDeposited = (item: any, req?: PurchaseRequest): boolean => {
+  if (!item) return false;
+  const itemPaid = Number(item.paidAmount || 0);
+  const itemPayStatus = String(item.paymentStatus || '').toUpperCase();
+  if (itemPaid > 0 || ['SELF_PAID_UNDER_5M', 'PAID_BY_ACCOUNTANT', 'PARTIAL_PAID'].includes(itemPayStatus)) {
+    return true;
+  }
+  if (req) {
+    const reqPaid = Number(req.paidAmount || 0);
+    const reqPayStatus = String(req.paymentStatus || '').toUpperCase();
+    const itemTotal = Number(item.totalAmount || 0);
+    if (['SELF_PAID_UNDER_5M', 'PAID_BY_ACCOUNTANT'].includes(reqPayStatus) && reqPayStatus !== 'PENDING_ACCOUNTANT') {
+      return true;
+    }
+    if (itemTotal <= 0 && (reqPaid > 0 || reqPayStatus === 'PARTIAL_PAID')) {
+      return true;
+    }
+  }
+  return false;
+};
+
+export const canReceivePurchaseItem = (item: any, req: PurchaseRequest): boolean => {
+  if (!item || !req) return false;
+  const st = String(item.currentStatus || '');
+  const effectiveStatus = st || (req.status === 'ORDERED' ? 'Đang giao hàng' : '');
+  if (!['Đang giao', 'Đang giao hàng', 'Nhận một phần', 'Giao thiếu'].includes(effectiveStatus)) {
+    return false;
+  }
+  if (item.paymentTerms === 'CREDIT') return true;
+  return isItemPaidOrDeposited(item, req);
+};
+
 export const canReceivePurchase = (req: PurchaseRequest, user: any): boolean => {
   if (!user || !req) return false;
   if (!['ORDERED', 'PARTIAL_RECEIVED', 'SHORT_DELIVERY', 'WAREHOUSE_SYNC_ERROR'].includes(req.status)) return false;
-  if (isHighestLevelPerson(user)) return true;
-  return hasPermission(user, 'MANAGE_INVENTORY') || hasPermission(user, 'CREATE_PURCHASE_REQUEST') || String(req.creatorId || '') === String(user.id);
+  const hasPerm =
+    isHighestLevelPerson(user) ||
+    hasPermission(user, 'MANAGE_INVENTORY') ||
+    hasPermission(user, 'CREATE_PURCHASE_REQUEST') ||
+    String(req.creatorId || '') === String(user.id);
+  if (!hasPerm) return false;
+  return (req.items || []).some((it) => canReceivePurchaseItem(it, req));
 };
 
 export const canReconcilePurchase = (req: PurchaseRequest, user: any): boolean => {
@@ -461,6 +498,8 @@ export const mapDbRowToPurchaseRequest = (row: any): PurchaseRequest => {
           vatPercent: it.vat_percent,
           totalAmount: it.total_amount,
           paidAmount: it.paid_amount,
+          paymentTerms: it.payment_terms || it.paymentTerms || 'PREPAID',
+          paymentStatus: it.payment_status || it.paymentStatus || 'UNPAID',
           expectedDate: it.expected_date,
           actualReceivedDate: it.actual_received_date,
           serialSpecs: it.serial_specs,
@@ -660,6 +699,28 @@ const syncPaidToDocumentAndPurchasing = async (params: {
   }
 };
 
+const incrementPurchaseItemPaidAmount = async (itemId?: string, paidDelta?: number, paymentStatus?: string) => {
+  if (!itemId || !paidDelta || paidDelta <= 0) return;
+  try {
+    const { data: curItem } = await supabase
+      .from('purchase_request_items')
+      .select('paid_amount, total_amount')
+      .eq('id', itemId)
+      .maybeSingle();
+    const nextItemPaid = Number(curItem?.paid_amount || 0) + Math.max(0, Number(paidDelta || 0));
+    const itemTotal = Number(curItem?.total_amount || 0);
+    const nextStatus =
+      paymentStatus ||
+      (itemTotal > 0 && nextItemPaid < itemTotal ? 'PARTIAL_PAID' : 'SELF_PAID_UNDER_5M');
+    await supabase
+      .from('purchase_request_items')
+      .update({ paid_amount: nextItemPaid, payment_status: nextStatus })
+      .eq('id', itemId);
+  } catch (err) {
+    console.warn('[incrementPurchaseItemPaidAmount] Lỗi cập nhật paid_amount dòng vật tư:', err);
+  }
+};
+
 export interface SubmitPurchasePaymentInput {
   purchaseRequest: PurchaseRequest;
   amount: number;
@@ -671,6 +732,8 @@ export interface SubmitPurchasePaymentInput {
   proofUrl?: string;
   proofName?: string;
   documentId?: string;
+  itemId?: string;
+  itemName?: string;
   actor: { id?: string; name?: string; username?: string; title?: string; role?: string };
   items?: any[];
   recordExpense?: boolean;
@@ -704,7 +767,7 @@ export const submitPurchasePaymentRequest = async (input: SubmitPurchasePaymentI
     projectName: req.projectName || req.projectCode || 'Dự án',
     paymentType: 'supplier',
     recipientName: input.recipientName || req.items?.[0]?.supplierName || 'Nhà cung cấp',
-    content: input.content || `Thanh toán đơn mua hàng [${req.code}]`,
+    content: input.content || (input.itemName ? `Thanh toán [${req.code}] - ${input.itemName}` : `Thanh toán đơn mua hàng [${req.code}]`),
     amount,
     vatAmount: 0,
     paymentMethod: input.paymentMethod || 'bank_transfer',
@@ -717,6 +780,8 @@ export const submitPurchasePaymentRequest = async (input: SubmitPurchasePaymentI
     purchaseRequestId: req.id,
     purchaseRequestCode: req.code,
     documentId: input.documentId || req.inputDocumentId,
+    itemId: input.itemId,
+    itemName: input.itemName,
     flowType,
     paidAt: isUnderThreshold ? nowIso : undefined,
     proofUrl: input.proofUrl,
@@ -726,13 +791,16 @@ export const submitPurchasePaymentRequest = async (input: SubmitPurchasePaymentI
 
   if (isUnderThreshold) {
     const nextPayStatus = remainingAfter > 0 && totalOrderAmt > 0 ? 'PARTIAL_PAID' : 'SELF_PAID_UNDER_5M';
+    if (input.itemId) {
+      await incrementPurchaseItemPaidAmount(input.itemId, amount, 'SELF_PAID_UNDER_5M');
+    }
     const updatedReq = await syncPurchasePaymentStatusRpc({
       purchaseRequestId: req.id,
       paidDelta: amount,
       paymentStatus: nextPayStatus,
       paymentFlowType: 'SELF_UNDER_5M',
       actorName,
-      note: `Tự thanh toán (< 5 triệu): ${amount.toLocaleString('vi-VN')} đ (${methodLabel})`,
+      note: `Tự thanh toán (< 5 triệu): ${amount.toLocaleString('vi-VN')} đ (${methodLabel})${input.itemName ? ` - ${input.itemName}` : ''}`,
     });
 
     await syncPaidToDocumentAndPurchasing({
@@ -771,6 +839,10 @@ export const submitPurchasePaymentRequest = async (input: SubmitPurchasePaymentI
       }
     }
 
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('titsmart-purchasing-updated'));
+    }
+
     return { paymentRequest: createdPayment, purchaseRequest: updatedReq, flowType };
   } else {
     const updatedReq = await syncPurchasePaymentStatusRpc({
@@ -779,7 +851,7 @@ export const submitPurchasePaymentRequest = async (input: SubmitPurchasePaymentI
       paymentStatus: 'PENDING_ACCOUNTANT',
       paymentFlowType: 'ACCOUNTANT_OVER_5M',
       actorName,
-      note: `Gửi Kế toán duyệt & chi (≥ 5 triệu): ${amount.toLocaleString('vi-VN')} đ`,
+      note: `Gửi Kế toán duyệt & chi (≥ 5 triệu): ${amount.toLocaleString('vi-VN')} đ${input.itemName ? ` - ${input.itemName}` : ''}`,
     });
 
     try {
@@ -820,13 +892,16 @@ export const completeAccountantPaymentForPurchase = async (params: {
   const methodLabel = py.paymentMethod === 'cash' ? 'Tiền mặt' : 'Chuyển khoản';
 
   if (py.purchaseRequestId) {
+    if (py.itemId && totalAmt > 0) {
+      await incrementPurchaseItemPaidAmount(py.itemId, totalAmt, 'PAID_BY_ACCOUNTANT');
+    }
     const updatedReq = await syncPurchasePaymentStatusRpc({
       purchaseRequestId: py.purchaseRequestId,
       paidDelta: totalAmt,
       paymentStatus: 'PAID_BY_ACCOUNTANT',
       paymentFlowType: 'ACCOUNTANT_OVER_5M',
       actorName,
-      note: params.note || `Kế toán xác nhận chi (${py.code || 'YCTT'}): ${totalAmt.toLocaleString('vi-VN')} đ`,
+      note: params.note || `Kế toán xác nhận chi (${py.code || 'YCTT'}): ${totalAmt.toLocaleString('vi-VN')} đ${py.itemName ? ` - ${py.itemName}` : ''}`,
     });
 
     await syncPaidToDocumentAndPurchasing({
@@ -839,6 +914,10 @@ export const completeAccountantPaymentForPurchase = async (params: {
       payerName: actorName,
       items: py.items,
     });
+
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('titsmart-purchasing-updated'));
+    }
 
     return updatedReq;
   }

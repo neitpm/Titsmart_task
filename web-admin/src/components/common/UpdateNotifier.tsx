@@ -33,6 +33,8 @@ function compareVersions(a: string, b: string): number {
 export const UpdateNotifier: React.FC = () => {
   const [state, setState] = useState<UiState>(initialState);
   const [isRestarting, setIsRestarting] = useState(false);
+  const [downloadProgress, setDownloadProgress] = useState<number | null>(null);
+  const [androidPromptMsg, setAndroidPromptMsg] = useState<string | null>(null);
   const { setAvailableUpdateVersion, availableUpdateVersion, isUpdatingApp, setIsUpdatingApp } = useUIStore();
 
   const isUpdating = isRestarting || isUpdatingApp;
@@ -208,9 +210,50 @@ export const UpdateNotifier: React.FC = () => {
     // 2. Mobile App (Capacitor Native APK)
     const isCapacitorNative = !!(window as any).Capacitor?.isNativePlatform?.();
     if (isCapacitorNative) {
-      const downloadUrl = (state.message && state.message.startsWith('http')) 
-        ? state.message 
-        : `https://github.com/neitpm/Titsmart_task/releases/download/v${state.version || availableUpdateVersion}/TITSMART-v${state.version || availableUpdateVersion}.apk`;
+      const targetVer = state.version || availableUpdateVersion || '';
+      const downloadUrl = (state.message && state.message.startsWith('http'))
+        ? state.message
+        : `https://github.com/neitpm/Titsmart_task/releases/download/v${targetVer}/TITSMART-v${targetVer}.apk`;
+      const appUpdater = (window as any).Capacitor?.Plugins?.AppUpdater;
+
+      if (typeof appUpdater?.downloadAndInstallApk === 'function') {
+        setAndroidPromptMsg(null);
+        setDownloadProgress(0);
+        let progressListener: { remove?: () => Promise<void> } | null = null;
+        try {
+          if (typeof appUpdater.addListener === 'function') {
+            progressListener = await appUpdater.addListener('downloadProgress', (data: { percent?: number }) => {
+              if (typeof data?.percent === 'number') {
+                setDownloadProgress(data.percent);
+              }
+            });
+          }
+
+          const res = await appUpdater.downloadAndInstallApk({
+            url: downloadUrl,
+            fileName: targetVer ? `TITSMART-v${targetVer}.apk` : 'TITSMART-update.apk',
+          });
+
+          if (res?.status === 'PERMISSION_REQUIRED') {
+            setAndroidPromptMsg("Vui lòng bật 'Cho phép cài ứng dụng từ nguồn này' cho TITSMART rồi bấm Cập nhật lại.");
+          }
+        } catch (err: any) {
+          const msg = String(err?.message || '');
+          if (msg.toLowerCase().includes('not implemented') || msg.toLowerCase().includes('unimplemented')) {
+            openExternalUrl(downloadUrl).catch(() => { window.location.href = downloadUrl; });
+          } else {
+            setAndroidPromptMsg(msg || 'Không thể tải bản cập nhật. Vui lòng thử lại.');
+          }
+        } finally {
+          await progressListener?.remove?.().catch(() => {});
+          setDownloadProgress(null);
+          setIsRestarting(false);
+          setIsUpdatingApp(false);
+        }
+        return;
+      }
+
+      // Fallback cho APK bản cũ chưa có AppUpdaterPlugin
       openExternalUrl(downloadUrl).catch(() => { window.location.href = downloadUrl; });
       setTimeout(() => {
         setIsRestarting(false);
@@ -247,15 +290,24 @@ export const UpdateNotifier: React.FC = () => {
     <>
       {/* ─── KHÓA MÀN HÌNH & CHỈ HIỆN NÚT CẬP NHẬT ─── */}
       {state.visible && (
-        <div className="fixed inset-0 z-[99999] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center">
+        <div className="fixed inset-0 z-[99999] bg-slate-900/50 backdrop-blur-xs flex flex-col items-center justify-center gap-3 px-6">
           <button
             type="button"
             onClick={handleRestart}
             disabled={isUpdating}
             className="px-5 py-2.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-lg disabled:opacity-60 cursor-pointer"
           >
-            {isUpdating ? 'Đang cập nhật...' : 'Cập nhật'}
+            {downloadProgress !== null
+              ? `Đang tải bản cập nhật... ${downloadProgress}%`
+              : isUpdating
+              ? 'Đang cập nhật...'
+              : 'Cập nhật'}
           </button>
+          {androidPromptMsg && (
+            <p className="max-w-xs text-center text-xs font-semibold text-white bg-slate-900/85 px-3.5 py-2 rounded-lg shadow">
+              {androidPromptMsg}
+            </p>
+          )}
         </div>
       )}
     </>

@@ -728,7 +728,13 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
               <label className="block font-semibold text-slate-700 mb-1">Thuế suất VAT (%)</label>
               <CustomSelect
                 value={vatRate}
-                onChange={e => handleVatRateChange(Number(e.target.value))}
+                searchable
+                allowCustomInput
+                placeholder="Nhập % VAT..."
+                onChange={e => {
+                  const parsed = parseFloat(String(e.target.value).replace(/[^\d.]/g, ''));
+                  handleVatRateChange(Number.isFinite(parsed) ? parsed : 0);
+                }}
                 className="w-full px-3 py-2 border border-slate-200 bg-white rounded focus:ring-1 focus:ring-primary"
               >
                 <option value={0}>0%</option>

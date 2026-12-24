@@ -24,6 +24,7 @@ import { getUserRankLevel, isTechnicalAdminUser } from '../../utils/taskPermissi
 import { uploadAttachment } from '../../utils/fileUploadHelper';
 import { numberToVietnameseWords } from '../../utils/currencyToWords';
 import {
+  canReceivePurchase,
   emitPurchaseRequestUpdated,
   getPurchaseActionQueueType,
   getPurchaseStatusMeta,
@@ -408,6 +409,13 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       const projObj = projects.find((p) => p.code === pr.projectCode);
       const projDisplayName = projObj?.name || (pr.projectName && pr.projectName !== pr.projectCode ? pr.projectName : pr.projectCode) || '-';
       const statusMeta = getPurchaseStatusMeta(pr.status);
+      const isAwaitingPaymentBeforeReceive =
+        ['ORDERED', 'PARTIAL_RECEIVED'].includes(pr.status) && !canReceivePurchase(pr, user);
+      const effectiveStatusLabel = isAwaitingPaymentBeforeReceive
+        ? pr.paymentStatus === 'PENDING_ACCOUNTANT'
+          ? 'Chờ KT chi tiền'
+          : 'Chờ thanh toán'
+        : statusMeta.label;
       const todayStart = new Date().setHours(0, 0, 0, 0);
       const isOverdueOrError =
         pr.status === 'WAREHOUSE_SYNC_ERROR' ||
@@ -422,9 +430,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
         requester: pr.creatorName || '-',
         createdAt: pr.createdAt || '',
         neededDate: pr.neededDate || '',
-        statusLabel: statusMeta.label,
+        statusLabel: effectiveStatusLabel,
         isPending,
-        queueGroup: queueType || 'tracking',
+        queueGroup: isAwaitingPaymentBeforeReceive ? 'tracking' : queueType || 'tracking',
         isOverdueOrError,
         isUrgent: pr.priority === 'urgent',
         raw: pr,
@@ -492,8 +500,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
     // 5. Yêu cầu thanh toán
     paymentRequests.forEach((py) => {
       const st = String(py.status || '');
-      const isAccPending = st === 'PENDING_ACCOUNTANT_APPROVAL' && (isHighest || perms.includes('APPROVE_PAYMENT_REQUEST' as any) || String((user as any).department || '').toLowerCase().includes('kế toán'));
-      const isDelPending = st === 'PENDING_DELEGATE_APPROVAL' && (isHighest || perms.includes('APPROVE_PAYMENT_REQUEST' as any));
+      const isSelfUnder5M = py.flowType === 'SELF_UNDER_5M' && (st === 'PAID' || st === 'COMPLETED');
+      const isAccPending = !isSelfUnder5M && st === 'PENDING_ACCOUNTANT_APPROVAL' && (isHighest || perms.includes('APPROVE_PAYMENT_REQUEST' as any) || String((user as any).department || '').toLowerCase().includes('kế toán'));
+      const isDelPending = !isSelfUnder5M && st === 'PENDING_DELEGATE_APPROVAL' && (isHighest || perms.includes('APPROVE_PAYMENT_REQUEST' as any));
       const isPending = (isAccPending || isDelPending) && py.creatorId !== user.id;
       const isPaymentAuthorized =
         isHighest ||
@@ -507,17 +516,32 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       const totalAmt = Number(py.totalAmount || py.amount || 0);
       const isOver5MFlow = py.flowType === 'ACCOUNTANT_OVER_5M' || totalAmt >= 5_000_000;
       const prCodeTag = py.purchaseRequestCode ? `[${py.purchaseRequestCode}] ` : '';
+      const itemNameTag = py.itemName ? ` (${py.itemName})` : '';
       const flowHint = isOver5MFlow ? ' (≥ 5 triệu • Kế toán duyệt chi)' : '';
       list.push({
         id: `payment-${py.id}`,
         category: 'PAYMENT',
         categoryLabel: 'Thanh toán',
         code: py.code || 'YCTT',
-        title: `${totalAmt.toLocaleString('vi-VN')} đ — ${prCodeTag}${py.recipientName || py.title || py.description || 'Yêu cầu thanh toán'}${flowHint}`,
+        title: `${totalAmt.toLocaleString('vi-VN')} đ — ${prCodeTag}${py.recipientName || py.title || py.description || 'Yêu cầu thanh toán'}${itemNameTag}${flowHint}`,
         project: projDisplayName,
         requester: py.creatorName || py.requesterName || '-',
         createdAt: py.createdAt || '',
-        statusLabel: st === 'PENDING_DELEGATE_APPROVAL' ? 'Chờ duyệt thay' : isPending ? (isOver5MFlow ? 'Chờ kế toán TT (≥ 5tr)' : 'Chờ duyệt') : st === 'REJECTED' ? 'Từ chối' : st === 'PAID' || st === 'COMPLETED' ? 'Đã chi' : 'Đã duyệt',
+        statusLabel: st === 'PENDING_DELEGATE_APPROVAL'
+          ? 'Chờ duyệt thay'
+          : isPending
+          ? isOver5MFlow
+            ? 'Chờ KT thanh toán (≥ 5tr)'
+            : 'Chờ duyệt'
+          : st === 'REJECTED'
+          ? 'Từ chối'
+          : isSelfUnder5M
+          ? 'Đã tự TT (< 5tr)'
+          : st === 'PAID' || st === 'COMPLETED'
+          ? isOver5MFlow
+            ? 'Đã chi (Kế toán)'
+            : 'Đã chi'
+          : 'Đã duyệt',
         isPending,
         raw: py,
       });
@@ -2221,47 +2245,111 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
 
                   {/* Actions for Pending items */}
                   {activeTab === 'pending' && item.category !== 'ADJUSTMENT' && item.category !== 'LEAVE' && item.category !== 'ASSET' && (
-                    <>
-                      <button
-                        type="button"
-                        disabled={processingId === item.id}
-                        onClick={() => handleAction(item, true)}
-                        className="h-8 px-3 rounded-md bg-[#002060] text-white text-xs font-bold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs disabled:opacity-50"
-                      >
-                        <span className="material-symbols-outlined text-sm">check</span>
-                        <span>
-                          {item.statusLabel === 'Chờ kiểm tra'
-                            ? 'Xác nhận KT'
-                            : item.statusLabel === 'Chờ chuyển khoản'
-                            ? 'Xác nhận CK'
-                            : 'Duyệt'}
-                        </span>
-                      </button>
+                    (() => {
+                      if (item.category === 'PURCHASE') {
+                        const pr = item.raw;
+                        const st = String(pr?.status || '');
+                        if (st === 'APPROVED') {
+                          return (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDetailPurchaseReq(pr);
+                              }}
+                              className="h-8 px-3 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
+                            >
+                              <span className="material-symbols-outlined text-sm">shopping_cart</span>
+                              <span>Đặt hàng</span>
+                            </button>
+                          );
+                        }
+                        if (st === 'ORDERED' || st === 'PARTIAL_RECEIVED') {
+                          const readyToReceive = canReceivePurchase(pr, user);
+                          return (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDetailPurchaseReq(pr);
+                              }}
+                              className={`h-8 px-3 rounded-md text-white text-xs font-bold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs ${
+                                readyToReceive
+                                  ? 'bg-teal-600 hover:bg-teal-700'
+                                  : 'bg-emerald-600 hover:bg-emerald-700'
+                              }`}
+                            >
+                              <span className="material-symbols-outlined text-sm">
+                                {readyToReceive ? 'inventory' : 'payments'}
+                              </span>
+                              <span>
+                                {readyToReceive
+                                  ? 'Nhận hàng'
+                                  : pr.paymentStatus === 'PENDING_ACCOUNTANT'
+                                  ? 'Chờ KT chi tiền'
+                                  : 'Thanh toán'}
+                              </span>
+                            </button>
+                          );
+                        }
+                        if (st === 'PENDING_CHECK' || st === 'PENDING' || !st) {
+                          return (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDetailPurchaseReq(pr);
+                              }}
+                              className="h-8 px-3 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
+                            >
+                              <span className="material-symbols-outlined text-sm">fact_check</span>
+                              <span>Kiểm tra</span>
+                            </button>
+                          );
+                        }
+                      }
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setQuestionModalItem(item);
-                          setQuestionNote('');
-                        }}
-                        className="h-8 px-2.5 rounded-md border border-amber-200 bg-amber-50 text-amber-800 text-xs font-semibold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
-                      >
-                        <span className="material-symbols-outlined text-sm">help_outline</span>
-                        <span>Thắc mắc</span>
-                      </button>
+                      return (
+                        <>
+                          <button
+                            type="button"
+                            disabled={processingId === item.id}
+                            onClick={() => handleAction(item, true)}
+                            className="h-8 px-3 rounded-md bg-[#002060] text-white text-xs font-bold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs disabled:opacity-50"
+                          >
+                            <span className="material-symbols-outlined text-sm">check</span>
+                            <span>
+                              {item.statusLabel === 'Chờ kiểm tra'
+                                ? 'Xác nhận KT'
+                                : item.statusLabel === 'Chờ chuyển khoản'
+                                ? 'Xác nhận CK'
+                                : 'Duyệt'}
+                            </span>
+                          </button>
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setRejectModalItem(item);
-                          setRejectReason('');
-                        }}
-                        className="h-8 px-2.5 rounded-md border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
-                      >
-                        <span className="material-symbols-outlined text-sm">close</span>
-                        <span>Từ chối</span>
-                      </button>
-                    </>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setQuestionModalItem(item);
+                              setQuestionNote('');
+                            }}
+                            className="h-8 px-2.5 rounded-md border border-amber-200 bg-amber-50 text-amber-800 text-xs font-semibold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
+                          >
+                            <span className="material-symbols-outlined text-sm">help_outline</span>
+                            <span>Thắc mắc</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRejectModalItem(item);
+                              setRejectReason('');
+                            }}
+                            className="h-8 px-2.5 rounded-md border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
+                          >
+                            <span className="material-symbols-outlined text-sm">close</span>
+                            <span>Từ chối</span>
+                          </button>
+                        </>
+                      );
+                    })()
                   )}
                 </div>
               </div>

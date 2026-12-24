@@ -26,6 +26,7 @@ export interface PurchaseOrderConfirmationData {
     vatAmount?: number;
     totalAmount?: number;
     paidAmount?: number;
+    paymentTerms?: 'PREPAID' | 'CREDIT';
   }[];
 }
 
@@ -73,8 +74,17 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
     });
     return init;
   });
+  const [itemPaymentTerms, setItemPaymentTerms] = useState<Record<string, 'PREPAID' | 'CREDIT'>>(() => {
+    const init: Record<string, 'PREPAID' | 'CREDIT'> = {};
+    (request.items || []).forEach((it: any) => {
+      init[it.id] = it.paymentTerms === 'CREDIT' ? 'CREDIT' : 'PREPAID';
+    });
+    return init;
+  });
   const [openDocTypeRowId, setOpenDocTypeRowId] = useState<string | null>(null);
   const [docTypeMenuPos, setDocTypeMenuPos] = useState<{ top: number; left: number } | null>(null);
+  const [openVatRowId, setOpenVatRowId] = useState<string | null>(null);
+  const [vatMenuPos, setVatMenuPos] = useState<{ top: number; left: number } | null>(null);
   const [itemDocs, setItemDocs] = useState<Record<string, { docType: string; attachmentUrl: string; attachmentName: string }>>(() => {
     const init: Record<string, { docType: string; attachmentUrl: string; attachmentName: string }> = {};
     (request.items || []).forEach((it: any) => {
@@ -199,6 +209,7 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
           vatAmount,
           totalAmount,
           paidAmount,
+          paymentTerms: itemPaymentTerms[item.id] || 'PREPAID',
         };
       });
 
@@ -387,23 +398,84 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
                     </div>
 
                     {/* VAT (%) */}
-                    <div className="w-[82px] shrink-0">
+                    <div className="w-[92px] shrink-0">
                       <label className="block text-[10px] font-bold text-slate-500 mb-1 text-center">VAT (%)</label>
-                      <select
-                        disabled={!canOrder || !isSelected}
-                        value={vRate}
-                        onChange={(e) => {
-                          const nextVat = Number(e.target.value);
-                          setItemVatRates(prev => ({ ...prev, [item.id]: nextVat }));
-                          recalcForward(item.id, actualQty, uPrice, nextVat);
-                        }}
-                        className="w-full border border-slate-300 rounded px-2 py-1.5 pr-6 text-xs font-semibold bg-white focus:ring-1 focus:ring-primary outline-none disabled:bg-slate-100"
-                      >
-                        <option value={0}>0%</option>
-                        <option value={5}>5%</option>
-                        <option value={8}>8%</option>
-                        <option value={10}>10%</option>
-                      </select>
+                      <div className="relative">
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          disabled={!canOrder || !isSelected}
+                          value={itemVatRates[item.id] ?? 0}
+                          onChange={(e) => {
+                            const cleaned = e.target.value.replace(/[^\d.]/g, '');
+                            const parsed = cleaned === '' ? 0 : Math.min(100, Number(cleaned) || 0);
+                            setItemVatRates(prev => ({ ...prev, [item.id]: parsed }));
+                            recalcForward(item.id, actualQty, uPrice, parsed);
+                          }}
+                          onFocus={(e) => {
+                            e.currentTarget.select();
+                            const rect = e.currentTarget.parentElement?.getBoundingClientRect();
+                            if (rect) {
+                              const menuH = 140;
+                              const openUp = rect.bottom + 4 + menuH > window.innerHeight - 8;
+                              setVatMenuPos({
+                                top: openUp ? Math.max(8, rect.top - menuH - 4) : rect.bottom + 4,
+                                left: Math.max(8, Math.min(rect.left, window.innerWidth - 104)),
+                              });
+                            }
+                            setOpenVatRowId(item.id);
+                          }}
+                          className="w-full border border-slate-300 rounded px-2 py-1.5 pr-9 text-right text-xs font-semibold tabular-nums bg-white focus:ring-1 focus:ring-primary outline-none disabled:bg-slate-100"
+                        />
+                        <span className="absolute right-5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400 pointer-events-none">%</span>
+                        <button
+                          type="button"
+                          disabled={!canOrder || !isSelected}
+                          onClick={(e) => {
+                            const rect = e.currentTarget.parentElement?.getBoundingClientRect();
+                            if (rect) {
+                              const menuH = 140;
+                              const openUp = rect.bottom + 4 + menuH > window.innerHeight - 8;
+                              setVatMenuPos({
+                                top: openUp ? Math.max(8, rect.top - menuH - 4) : rect.bottom + 4,
+                                left: Math.max(8, Math.min(rect.left, window.innerWidth - 104)),
+                              });
+                            }
+                            setOpenVatRowId((prev) => (prev === item.id ? null : item.id));
+                          }}
+                          className="absolute right-0.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer disabled:cursor-not-allowed"
+                          tabIndex={-1}
+                        >
+                          <span className="material-symbols-outlined text-[15px]">expand_more</span>
+                        </button>
+                      </div>
+                      {openVatRowId === item.id && vatMenuPos && createPortal(
+                        <>
+                          <div className="fixed inset-0 z-[10060]" onClick={() => setOpenVatRowId(null)} />
+                          <div
+                            style={{ position: 'fixed', top: vatMenuPos.top, left: vatMenuPos.left }}
+                            className="w-[92px] bg-white border border-slate-200 rounded-lg shadow-xl py-1 z-[10070]"
+                          >
+                            {[0, 5, 8, 10].map((rate) => (
+                              <button
+                                key={rate}
+                                type="button"
+                                onClick={() => {
+                                  setItemVatRates(prev => ({ ...prev, [item.id]: rate }));
+                                  recalcForward(item.id, actualQty, uPrice, rate);
+                                  setOpenVatRowId(null);
+                                }}
+                                className={`w-full text-right px-3 py-1.5 text-xs hover:bg-blue-50 cursor-pointer tabular-nums ${
+                                  vRate === rate ? 'font-bold text-primary bg-blue-50/60' : 'text-slate-700'
+                                }`}
+                              >
+                                {rate}%
+                              </button>
+                            ))}
+                          </div>
+                        </>,
+                        document.body
+                      )}
                       <div className="text-[10px] text-slate-500 tabular-nums text-right mt-1 truncate">
                         +{vatAmt.toLocaleString('vi-VN')} đ
                       </div>
@@ -460,6 +532,19 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
                         onChange={(e) => setItemExpectedDates(prev => ({ ...prev, [item.id]: e.target.value }))}
                         className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs bg-white focus:ring-1 focus:ring-primary outline-none disabled:bg-slate-100"
                       />
+                    </div>
+
+                    <div className="w-[170px] shrink-0">
+                      <label className="block text-[10px] font-bold text-slate-500 mb-1">Điều khoản TT</label>
+                      <CustomSelect
+                        disabled={!canOrder || !isSelected}
+                        value={itemPaymentTerms[item.id] || 'PREPAID'}
+                        onChange={(e) => setItemPaymentTerms(prev => ({ ...prev, [item.id]: e.target.value as 'PREPAID' | 'CREDIT' }))}
+                        className="w-full border border-slate-300 rounded px-2 py-1.5 text-xs font-semibold bg-white focus:ring-1 focus:ring-primary outline-none disabled:bg-slate-100"
+                      >
+                        <option value="PREPAID">TT trước / Ngay</option>
+                        <option value="CREDIT">Mua công nợ (TT sau)</option>
+                      </CustomSelect>
                     </div>
 
                     <div className="flex-1 min-w-[200px]">

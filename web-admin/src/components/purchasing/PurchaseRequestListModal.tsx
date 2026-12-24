@@ -17,6 +17,7 @@ import {
   canOrderPurchase,
   canReconcilePurchase,
   canReceivePurchase,
+  canReceivePurchaseItem,
   canRejectOrPausePurchase,
   emitPurchaseRequestUpdated,
   getPurchasePaymentStatusMeta,
@@ -107,6 +108,8 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
     req: PurchaseRequest;
     defaultAmount?: number;
     documentId?: string;
+    itemId?: string;
+    itemName?: string;
   } | null>(null);
   const [actionNote, setActionNote] = useState('');
   const [processingId, setProcessingId] = useState<string | null>(null);
@@ -358,6 +361,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
             vatAmount: Number(ci.vatAmount || 0),
             totalAmount: Number(ci.totalAmount || 0),
             paidAmount: Number(ci.paidAmount || 0),
+            paymentTerms: ci.paymentTerms || 'PREPAID',
             expectedDate: ci.expectedDate || confirmData.expectedDate || null,
             docType: ci.docType || 'Đơn đặt hàng (PO)',
             attachmentUrl: ci.attachmentUrl || null,
@@ -926,8 +930,8 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                     PENDING_CHECK: '1. Kiểm tra KT',
                     CHECKED_WAITING_APPROVAL: '2. Phê duyệt',
                     APPROVED: '3. Đặt hàng',
-                    ORDERED: '4. Giao hàng',
-                    RECEIVED: '5. Nhập kho',
+                    ORDERED: '4. Thanh toán',
+                    RECEIVED: '5. Nhận hàng & Nhập kho',
                     COMPLETED: '6. Hoàn tất',
                   };
                   return (
@@ -1052,7 +1056,282 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                   </div>
 
                   <div className="border border-slate-200 rounded-lg overflow-hidden">
-                    <table className="w-full text-left border-collapse text-xs">
+                    {/* Mobile Items List View (Master Spec Redesign) */}
+                    <div className="md:hidden w-full bg-white divide-y divide-slate-200">
+                      {(detailReq.items || []).map((it, i) => {
+                        const st = (it as any).currentStatus || (STATUS_CONFIG[detailReq.status]?.label || detailReq.status);
+                        const rowKey = String(it.id || i);
+                        const isFinalRow = FINAL_ITEM_STATUSES.includes((it as any).currentStatus || '');
+                        const isCheckedRow = selectedItemKeys.includes(rowKey);
+                        const itemTotal = Number((it as any).totalAmount ?? (Number((it as any).unitPrice || 0) * Number((it as any).orderedQuantity || (it as any).quantity || 0))) || 0;
+                        const itemPaid = Number((it as any).paidAmount || 0);
+
+                        let payLabel = '';
+                        let payClass = 'bg-slate-100 text-slate-600 border-slate-200';
+                        if (detailReq.paymentStatus === 'PENDING_ACCOUNTANT' && (itemTotal <= 0 || itemPaid < itemTotal)) {
+                          payLabel = 'Chờ KT TT (≥5tr)';
+                          payClass = 'bg-amber-50 text-amber-700 border-amber-200';
+                        } else if (itemPaid > 0 && itemTotal > 0 && itemPaid < itemTotal) {
+                          payLabel = 'TT một phần';
+                          payClass = 'bg-blue-50 text-[#002060] border-blue-200';
+                        } else if (itemPaid > 0 && (itemTotal <= 0 || itemPaid >= itemTotal)) {
+                          payLabel = detailReq.paymentFlowType === 'ACCOUNTANT_OVER_5M' ? 'Đã TT (Kế toán)' : 'Đã tự TT (<5tr)';
+                          payClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                        } else if (detailReq.paymentStatus === 'SELF_PAID_UNDER_5M' && itemTotal === 0) {
+                          payLabel = 'Đã tự TT (<5tr)';
+                          payClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                        } else if (detailReq.paymentStatus === 'PAID_BY_ACCOUNTANT' && itemTotal === 0) {
+                          payLabel = 'Đã TT (Kế toán)';
+                          payClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                        } else if (['Đang giao', 'Đang giao hàng', 'Nhận một phần', 'Đã có hàng', 'Đã nhận đủ'].includes(st)) {
+                          payLabel = 'Chưa thanh toán';
+                        }
+
+                        return (
+                          <div key={it.id || i} className={`p-3 space-y-2 relative ${isCheckedRow ? 'bg-blue-50/30' : ''}`}>
+                            {/* Row 1: Checkbox + STT + Name + Badges */}
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex items-start gap-1.5 min-w-0 flex-1">
+                                {(showBulkApprove || showBulkReject) && !isFinalRow && (
+                                  <input
+                                    type="checkbox"
+                                    disabled={isFinalRow || isActionLoading}
+                                    checked={isCheckedRow}
+                                    onChange={(e) => {
+                                      if (e.target.checked) {
+                                        setSelectedItemKeys((prev) => Array.from(new Set([...prev, rowKey])));
+                                      } else {
+                                        setSelectedItemKeys((prev) => prev.filter((k) => k !== rowKey));
+                                      }
+                                    }}
+                                    className="mt-0.5 rounded border-slate-300 text-[#002060] focus:ring-[#002060] cursor-pointer"
+                                  />
+                                )}
+                                <span className="font-mono text-xs font-bold text-slate-400 shrink-0">#{(it as any).stt || i + 1}</span>
+                                <h4 className="text-[13.5px] font-bold text-slate-900 leading-snug">
+                                  {it.name}
+                                </h4>
+                              </div>
+
+                              <div className="flex flex-col items-end gap-1 shrink-0">
+                                <span className={`px-1.5 py-0.5 rounded text-[10.5px] font-bold border ${
+                                  st === 'Đã có hàng'
+                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                    : st === 'Đang giao hàng'
+                                    ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                    : st === 'Từ chối'
+                                    ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                    : 'bg-amber-50 text-amber-700 border-amber-200'
+                                }`}>
+                                  {String(detailReq.status || '').startsWith('REJECTED') ? 'Từ chối' : st === 'Chưa đặt hàng' ? (detailReq.status === 'APPROVED' ? 'Đã duyệt mua' : detailReq.status === 'ORDERED' ? 'Đang giao hàng' : detailReq.status === 'RECEIVED' ? 'Đã có hàng' : detailReq.status === 'CHECKED_WAITING_APPROVAL' ? 'Chờ duyệt' : 'Chờ kiểm tra') : st}
+                                </span>
+                                {payLabel && (
+                                  <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border ${payClass}`}>
+                                    {payLabel}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Row 2: Quantities, Unit, Expected Date */}
+                            <div className="flex items-center flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-600 font-medium tabular-nums">
+                              <span>ĐVT: <b className="text-slate-800">{it.unit || '-'}</b></span>
+                              <span>KL HĐ: <b className="text-slate-800">{(it as any).contractVolume ?? (it as any).planQuantity ?? '-'}</b></span>
+                              <span>SL ĐX: <b className="text-slate-800">{Number(it.quantity || 0).toLocaleString('vi-VN')}</b></span>
+                              <span>KL Mua: <b className="text-[#002060] font-bold">{Number((it as any).actualVolume ?? it.quantity ?? 0).toLocaleString('vi-VN')}</b></span>
+                              {(it as any).expectedDate && (
+                                <span className="inline-flex items-center gap-0.5 text-slate-500">
+                                  <span className="material-symbols-outlined text-[13px] text-slate-400">calendar_today</span>
+                                  <span>{formatDate((it as any).expectedDate)}</span>
+                                </span>
+                              )}
+                            </div>
+
+                            {/* Row 3: Model, Origin, Note, Attachments */}
+                            {((it as any).model || (it as any).origin || (it as any).supplierNote || (it as any).attachmentUrl) && (
+                              <div className="text-[11px] text-slate-500 space-y-0.5">
+                                {((it as any).model || (it as any).origin) && (
+                                  <div>
+                                    {(it as any).model && <span>Mã hiệu: <strong className="text-slate-700">{(it as any).model}</strong></span>}
+                                    {(it as any).model && (it as any).origin && <span> • </span>}
+                                    {(it as any).origin && <span>Xuất xứ: <strong className="text-slate-700">{(it as any).origin}</strong></span>}
+                                  </div>
+                                )}
+                                {(it as any).supplierNote && (
+                                  <div className="italic truncate">
+                                    NCC / Ghi chú: {(it as any).supplierNote}
+                                  </div>
+                                )}
+                                {(it as any).attachmentUrl && (
+                                  <div className="flex items-center gap-1 text-primary">
+                                    <span className="material-symbols-outlined text-xs">attach_file</span>
+                                    <a href={(it as any).attachmentUrl} target="_blank" rel="noreferrer" className="underline font-semibold">
+                                      {(it as any).attachmentName || 'Xem hồ sơ đính kèm'}
+                                    </a>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+
+                            {/* Row 4: Action Buttons (Left-Aligned, Full Item Actions) */}
+                            <div className="flex items-center flex-wrap gap-1.5 pt-1.5 border-t border-slate-100">
+                              {(isHighestLevelPerson(currentUser) || !isSelfCreatorReq(detailReq)) && (canCheck(detailReq) || ((isHighestLevelPerson(currentUser) || detailReq.checkerId === currentUser?.id) && st === 'Chưa đặt hàng')) && st === 'Chưa đặt hàng' && detailReq.status === 'PENDING_CHECK' && (
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    if (isSubmittingRef.current) return;
+                                    isSubmittingRef.current = true;
+                                    setIsActionLoading(true);
+                                    setActionError(null);
+                                    try {
+                                      const actor = currentUser?.name || currentUser?.username || 'KT';
+                                      const nextItems = (detailReq.items || []).map((x, xi) =>
+                                        (x.id ? x.id === it.id : xi === i)
+                                          ? { ...x, currentStatus: 'Chờ duyệt' }
+                                          : x
+                                      );
+                                      const allChecked = nextItems.every((x: any) => !['', 'Chưa đặt', 'Chưa đặt hàng', 'Chờ kiểm tra'].includes(x.currentStatus || ''));
+                                      const itemId = String(it.id || (it as any).materialPlanId || '');
+                                      const updated = await transitionPurchaseRequestRpc({
+                                        requestId: detailReq.id,
+                                        action: allChecked ? 'CHECK' : 'UPDATE_ITEMS',
+                                        expectedVersion: detailReq.version,
+                                        itemsPatch: itemId ? [{ id: itemId, itemStatus: 'Chờ duyệt' }] : [],
+                                      });
+                                      setDetailReq(updated);
+                                      await onRefresh?.();
+                                    } catch (err: any) {
+                                      setActionError(err?.message || 'Lỗi xác nhận kiểm tra');
+                                    } finally {
+                                      isSubmittingRef.current = false;
+                                      setIsActionLoading(false);
+                                    }
+                                  }}
+                                  className="h-8 px-2.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+                                >
+                                  Xác nhận KT
+                                </button>
+                              )}
+
+                              {canUserApproveItems(detailReq) && !FINAL_ITEM_STATUSES.includes(st) && (
+                                <button
+                                  type="button"
+                                  disabled={isActionLoading}
+                                  onClick={() => handleItemDecision('approve', [String(it.id || i)])}
+                                  className="h-8 px-3 rounded bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                                >
+                                  Duyệt
+                                </button>
+                              )}
+
+                              {!isSelfCreatorReq(detailReq) && (canUserApproveItems(detailReq) || canCheck(detailReq) || detailReq.checkerId === currentUser?.id) && !FINAL_ITEM_STATUSES.includes(st) && (
+                                <button
+                                  type="button"
+                                  disabled={isActionLoading}
+                                  onClick={() => {
+                                    setRejectItemTarget({ item: it, index: i });
+                                    setRejectReason('');
+                                  }}
+                                  className="h-8 px-2.5 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer disabled:opacity-50"
+                                >
+                                  Từ chối
+                                </button>
+                              )}
+
+                              {st === 'Đang đặt hàng' && ['APPROVED', 'ORDERED', 'PARTIAL_RECEIVED'].includes(detailReq.status) && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOrderConfirmingReq(detailReq);
+                                  }}
+                                  className="h-8 px-3 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer"
+                                >
+                                  Đặt hàng
+                                </button>
+                              )}
+
+                              {(() => {
+                                const isDeliveryStage = ['Đang giao', 'Đang giao hàng', 'Nhận một phần', 'Giao thiếu'].includes(st);
+                                const isPostOrder = isDeliveryStage || ['Đã có hàng', 'Đã nhận đủ'].includes(st);
+                                if (!isPostOrder) return null;
+                                const canRecvItem = canReceivePurchaseItem(it, detailReq);
+                                const isWaitingAccountant = detailReq.paymentStatus === 'PENDING_ACCOUNTANT' && (itemTotal <= 0 || itemPaid < itemTotal);
+                                const itemRemaining = Math.max(0, itemTotal - itemPaid);
+
+                                if (isDeliveryStage && !canRecvItem) {
+                                  if (isWaitingAccountant) {
+                                    return (
+                                      <span className="h-8 px-2.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold inline-flex items-center">
+                                        Chờ KT chi tiền
+                                      </span>
+                                    );
+                                  }
+                                  return (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setPaymentModalReq({
+                                          req: detailReq,
+                                          defaultAmount: itemRemaining > 0 ? itemRemaining : undefined,
+                                          documentId: detailReq.inputDocumentId,
+                                          itemId: it.id,
+                                          itemName: it.name,
+                                        })
+                                      }
+                                      className="h-8 px-3 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1"
+                                    >
+                                      <span className="material-symbols-outlined text-[13px]">payments</span>
+                                      Yêu cầu thanh toán
+                                    </button>
+                                  );
+                                }
+
+                                const showPayMore = !isWaitingAccountant && (itemTotal > 0 ? itemRemaining > 0 : (it.paymentTerms === 'CREDIT' && itemPaid <= 0));
+                                return (
+                                  <>
+                                    {isDeliveryStage && canRecvItem && (
+                                      <button
+                                        type="button"
+                                        onClick={async () => {
+                                          const latest = await api.purchaseRequests.getById(detailReq.id).catch(() => null);
+                                          if (latest) setDetailReq(latest);
+                                          setReceiptConfirmingReq(latest || detailReq);
+                                        }}
+                                        className="h-8 px-3 rounded bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold cursor-pointer"
+                                      >
+                                        Nhận hàng
+                                      </button>
+                                    )}
+                                    {showPayMore && (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setPaymentModalReq({
+                                            req: detailReq,
+                                            defaultAmount: itemRemaining > 0 ? itemRemaining : undefined,
+                                            documentId: detailReq.inputDocumentId,
+                                            itemId: it.id,
+                                            itemName: it.name,
+                                          })
+                                        }
+                                        className="h-8 px-3 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1"
+                                      >
+                                        <span className="material-symbols-outlined text-[13px]">payments</span>
+                                        {isDeliveryStage ? 'Thanh toán' : 'Yêu cầu thanh toán'}
+                                      </button>
+                                    )}
+                                  </>
+                                );
+                              })()}
+                            </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                    {/* Desktop Table View */}
+                    <div className="hidden md:block overflow-x-auto">
+                      <table className="w-full text-left border-collapse text-xs">
                       <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
                         <tr>
                           <th className="py-2 px-2 text-center w-8">
@@ -1194,17 +1473,60 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                           )}
                         </td>
                         <td className="py-2 px-2.5 text-center" onClick={(e) => e.stopPropagation()}>
-                          <span className={`inline-block whitespace-nowrap px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${
-                            st === 'Đã có hàng'
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                              : st === 'Đang giao hàng'
-                              ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                              : st === 'Từ chối'
-                              ? 'bg-rose-50 text-rose-700 border-rose-200'
-                              : 'bg-amber-50 text-amber-700 border-amber-200'
-                          }`}>
-                            {String(detailReq.status || '').startsWith('REJECTED') ? 'Từ chối' : st === 'Chưa đặt hàng' ? (detailReq.status === 'APPROVED' ? 'Đã duyệt mua' : detailReq.status === 'ORDERED' ? 'Đang giao hàng' : detailReq.status === 'RECEIVED' ? 'Đã có hàng' : detailReq.status === 'CHECKED_WAITING_APPROVAL' ? 'Chờ duyệt' : 'Chờ kiểm tra') : st}
-                          </span>
+                          <div className="flex flex-col items-center gap-1">
+                            <span className={`inline-block whitespace-nowrap px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${
+                              st === 'Đã có hàng'
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : st === 'Đang giao hàng'
+                                ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                : st === 'Từ chối'
+                                ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                : 'bg-amber-50 text-amber-700 border-amber-200'
+                            }`}>
+                              {String(detailReq.status || '').startsWith('REJECTED') ? 'Từ chối' : st === 'Chưa đặt hàng' ? (detailReq.status === 'APPROVED' ? 'Đã duyệt mua' : detailReq.status === 'ORDERED' ? 'Đang giao hàng' : detailReq.status === 'RECEIVED' ? 'Đã có hàng' : detailReq.status === 'CHECKED_WAITING_APPROVAL' ? 'Chờ duyệt' : 'Chờ kiểm tra') : st}
+                            </span>
+                            {(() => {
+                              const itemTotal = Number((it as any).totalAmount ?? (Number((it as any).unitPrice || 0) * Number((it as any).orderedQuantity || (it as any).quantity || 0))) || 0;
+                              const itemPaid = Number((it as any).paidAmount || 0);
+                              const isPostOrder = ['Đang giao', 'Đang giao hàng', 'Nhận một phần', 'Đã có hàng', 'Đã nhận đủ'].includes(st);
+                              if (!isPostOrder && itemPaid <= 0 && !detailReq.paymentStatus) return null;
+
+                              let payLabel = '';
+                              let payClass = 'bg-slate-100 text-slate-600 border-slate-200';
+                              if (detailReq.paymentStatus === 'PENDING_ACCOUNTANT' && (itemTotal <= 0 || itemPaid < itemTotal)) {
+                                payLabel = 'Chờ KT TT (≥5tr)';
+                                payClass = 'bg-amber-50 text-amber-700 border-amber-200';
+                              } else if (itemPaid > 0 && itemTotal > 0 && itemPaid < itemTotal) {
+                                payLabel = 'TT một phần';
+                                payClass = 'bg-blue-50 text-[#002060] border-blue-200';
+                              } else if (itemPaid > 0 && (itemTotal <= 0 || itemPaid >= itemTotal)) {
+                                payLabel = detailReq.paymentFlowType === 'ACCOUNTANT_OVER_5M' ? 'Đã TT (Kế toán)' : 'Đã tự TT (<5tr)';
+                                payClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                              } else if (detailReq.paymentStatus === 'SELF_PAID_UNDER_5M' && itemTotal === 0) {
+                                payLabel = 'Đã tự TT (<5tr)';
+                                payClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                              } else if (detailReq.paymentStatus === 'PAID_BY_ACCOUNTANT' && itemTotal === 0) {
+                                payLabel = 'Đã TT (Kế toán)';
+                                payClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                              } else if (isPostOrder) {
+                                payLabel = 'Chưa thanh toán';
+                              }
+
+                              if (!payLabel) return null;
+                              return (
+                                <>
+                                  <span className={`inline-block whitespace-nowrap px-2 py-0.5 rounded-full text-[10px] font-semibold border ${payClass}`}>
+                                    {payLabel}
+                                  </span>
+                                  {itemPaid > 0 && (
+                                    <span className="text-[10px] text-slate-500 tabular-nums whitespace-nowrap">
+                                      Đã TT: {itemPaid.toLocaleString('vi-VN')}{itemTotal > 0 ? ` / ${itemTotal.toLocaleString('vi-VN')}` : ''} đ
+                                    </span>
+                                  )}
+                                </>
+                              );
+                            })()}
+                          </div>
                         </td>
                         <td className="py-2 px-2.5 text-[11px] text-slate-600" onClick={(e) => e.stopPropagation()}>
                           <AuditInfoCell
@@ -1222,7 +1544,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                           />
                         </td>
                         <td className="py-2 px-2.5 text-center" onClick={(e) => e.stopPropagation()}>
-                          <div className="flex items-center justify-center gap-1">
+                          <div className="flex flex-wrap items-center justify-center gap-1">
                             {(isHighestLevelPerson(currentUser) || !isSelfCreatorReq(detailReq)) && (canCheck(detailReq) || ((isHighestLevelPerson(currentUser) || detailReq.checkerId === currentUser?.id) && st === 'Chưa đặt hàng')) && st === 'Chưa đặt hàng' && detailReq.status === 'PENDING_CHECK' && (
                               <button
                                 type="button"
@@ -1308,19 +1630,83 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                 Đặt hàng
                               </button>
                             )}
-                            {(st === 'Đang giao' || st === 'Đang giao hàng') && (
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  const latest = await api.purchaseRequests.getById(detailReq.id).catch(() => null);
-                                  if (latest) setDetailReq(latest);
-                                  setReceiptConfirmingReq(latest || detailReq);
-                                }}
-                                className="px-2 py-0.5 rounded bg-teal-600 hover:bg-teal-700 text-white text-[10.5px] font-bold cursor-pointer whitespace-nowrap"
-                              >
-                                Nhận hàng
-                              </button>
-                            )}
+                            {(() => {
+                              const isDeliveryStage = ['Đang giao', 'Đang giao hàng', 'Nhận một phần', 'Giao thiếu'].includes(st);
+                              const isPostOrder = isDeliveryStage || ['Đã có hàng', 'Đã nhận đủ'].includes(st);
+                              if (!isPostOrder) return null;
+                              const canRecvItem = canReceivePurchaseItem(it, detailReq);
+                              const itemTotal = Number((it as any).totalAmount ?? (Number((it as any).unitPrice || 0) * Number((it as any).orderedQuantity || (it as any).quantity || 0))) || 0;
+                              const itemPaid = Number((it as any).paidAmount || 0);
+                              const itemRemaining = Math.max(0, itemTotal - itemPaid);
+                              const isWaitingAccountant = detailReq.paymentStatus === 'PENDING_ACCOUNTANT' && (itemTotal <= 0 || itemPaid < itemTotal);
+
+                              if (isDeliveryStage && !canRecvItem) {
+                                if (isWaitingAccountant) {
+                                  return (
+                                    <span className="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10.5px] font-bold whitespace-nowrap">
+                                      Chờ KT chi tiền
+                                    </span>
+                                  );
+                                }
+                                return (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setPaymentModalReq({
+                                        req: detailReq,
+                                        defaultAmount: itemRemaining > 0 ? itemRemaining : undefined,
+                                        documentId: detailReq.inputDocumentId,
+                                        itemId: it.id,
+                                        itemName: it.name,
+                                      })
+                                    }
+                                    className="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-bold cursor-pointer whitespace-nowrap inline-flex items-center gap-1"
+                                    title="Tạo yêu cầu thanh toán (<5tr tự chi, ≥5tr gửi Kế toán)"
+                                  >
+                                    <span className="material-symbols-outlined text-[12px]">payments</span>
+                                    Yêu cầu thanh toán
+                                  </button>
+                                );
+                              }
+
+                              const showPayMore = !isWaitingAccountant && (itemTotal > 0 ? itemRemaining > 0 : (it.paymentTerms === 'CREDIT' && itemPaid <= 0));
+                              return (
+                                <>
+                                  {isDeliveryStage && canRecvItem && (
+                                    <button
+                                      type="button"
+                                      onClick={async () => {
+                                        const latest = await api.purchaseRequests.getById(detailReq.id).catch(() => null);
+                                        if (latest) setDetailReq(latest);
+                                        setReceiptConfirmingReq(latest || detailReq);
+                                      }}
+                                      className="px-2 py-0.5 rounded bg-teal-600 hover:bg-teal-700 text-white text-[10.5px] font-bold cursor-pointer whitespace-nowrap"
+                                    >
+                                      Nhận hàng
+                                    </button>
+                                  )}
+                                  {showPayMore && (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setPaymentModalReq({
+                                          req: detailReq,
+                                          defaultAmount: itemRemaining > 0 ? itemRemaining : undefined,
+                                          documentId: detailReq.inputDocumentId,
+                                          itemId: it.id,
+                                          itemName: it.name,
+                                        })
+                                      }
+                                      className="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-bold cursor-pointer whitespace-nowrap inline-flex items-center gap-1"
+                                      title="Tạo yêu cầu thanh toán (<5tr tự chi, ≥5tr gửi Kế toán)"
+                                    >
+                                      <span className="material-symbols-outlined text-[12px]">payments</span>
+                                      {isDeliveryStage ? 'Thanh toán' : 'Yêu cầu thanh toán'}
+                                    </button>
+                                  )}
+                                </>
+                              );
+                            })()}
                           </div>
                         </td>
                       </tr>
@@ -1328,6 +1714,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                   })}
                 </tbody>
               </table>
+            </div>
             </div>
                 </>
               );
@@ -1365,204 +1752,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
               </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-200">
-              <div className="flex flex-wrap items-center gap-2">
-                {canRejectOrPausePurchase(detailReq, currentUser) && (
-                  <button
-                    type="button"
-                    disabled={isActionLoading}
-                    onClick={async () => {
-                      const reason = window.prompt('Nhập lý do từ chối phiếu mua hàng:');
-                      if (!reason || !reason.trim()) return;
-                      setIsActionLoading(true);
-                      setActionError(null);
-                      try {
-                        const itemsPatch = (detailReq.items || [])
-                          .filter((it: any) => !['Đã có hàng', 'Đã nhận đủ'].includes(it.currentStatus || ''))
-                          .map((it: any) => ({ id: it.id, itemStatus: 'Từ chối' }));
-                        const updated = await transitionPurchaseRequestRpc({
-                          requestId: detailReq.id,
-                          action: 'REJECT',
-                          expectedVersion: detailReq.version,
-                          note: reason.trim(),
-                          itemsPatch,
-                        });
-                        setDetailReq(updated);
-                        await onRefresh?.();
-                      } catch (err: any) {
-                        setActionError(err?.message || 'Lỗi từ chối phiếu mua hàng');
-                        const fresh = await (api as any).purchaseRequests?.getById?.(detailReq.id).catch(() => null);
-                        if (fresh) setDetailReq(fresh);
-                      } finally {
-                        setIsActionLoading(false);
-                      }
-                    }}
-                    className="px-3 py-1.5 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer disabled:opacity-50"
-                  >
-                    Từ chối
-                  </button>
-                )}
-                {canCheckPurchase(detailReq, currentUser) && (
-                  <button
-                    type="button"
-                    disabled={isActionLoading}
-                    onClick={async () => {
-                      setIsActionLoading(true);
-                      setActionError(null);
-                      try {
-                        const itemsPatch = (detailReq.items || [])
-                          .filter((it: any) => ['', 'Chưa đặt', 'Chưa đặt hàng', 'Chờ kiểm tra'].includes(it.currentStatus || ''))
-                          .map((it: any) => ({ id: it.id, itemStatus: 'Chờ duyệt' }));
-                        const updated = await transitionPurchaseRequestRpc({
-                          requestId: detailReq.id,
-                          action: 'CHECK',
-                          expectedVersion: detailReq.version,
-                          note: 'Xác nhận kiểm tra kỹ thuật',
-                          itemsPatch,
-                        });
-                        setDetailReq(updated);
-                        await onRefresh?.();
-                      } catch (err: any) {
-                        setActionError(err?.message || 'Lỗi xác nhận kiểm tra');
-                        const fresh = await (api as any).purchaseRequests?.getById?.(detailReq.id).catch(() => null);
-                        if (fresh) setDetailReq(fresh);
-                      } finally {
-                        setIsActionLoading(false);
-                      }
-                    }}
-                    className="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
-                  >
-                    {isActionLoading ? 'Đang xử lý...' : 'Xác nhận kiểm tra'}
-                  </button>
-                )}
-                {canApprovePurchase(detailReq, currentUser) && (
-                  <button
-                    type="button"
-                    disabled={isActionLoading}
-                    onClick={async () => {
-                      setIsActionLoading(true);
-                      setActionError(null);
-                      try {
-                        const itemsPatch = (detailReq.items || [])
-                          .filter((it: any) => !['Đã có hàng', 'Đã nhận đủ', 'Từ chối'].includes(it.currentStatus || ''))
-                          .map((it: any) => ({
-                            id: it.id,
-                            itemStatus: 'Đang đặt hàng',
-                            approvedQuantity: Number(it.approvedQuantity ?? it.requestedQuantity ?? it.quantity ?? 0),
-                          }));
-                        const updated = await transitionPurchaseRequestRpc({
-                          requestId: detailReq.id,
-                          action: 'APPROVE',
-                          expectedVersion: detailReq.version,
-                          note: 'Lãnh đạo phê duyệt mua hàng',
-                          itemsPatch,
-                        });
-                        setDetailReq(updated);
-                        await onRefresh?.();
-                      } catch (err: any) {
-                        setActionError(err?.message || 'Lỗi phê duyệt phiếu mua hàng');
-                        const fresh = await (api as any).purchaseRequests?.getById?.(detailReq.id).catch(() => null);
-                        if (fresh) setDetailReq(fresh);
-                      } finally {
-                        setIsActionLoading(false);
-                      }
-                    }}
-                    className="px-3 py-1.5 rounded bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
-                  >
-                    {isActionLoading ? 'Đang xử lý...' : 'Phê duyệt'}
-                  </button>
-                )}
-                {canOrderPurchase(detailReq, currentUser) && (
-                  <button
-                    type="button"
-                    disabled={isActionLoading}
-                    onClick={async () => {
-                      const latest = await api.purchaseRequests.getById(detailReq.id).catch(() => null);
-                      const target = latest || detailReq;
-                      if (latest) setDetailReq(latest);
-                      if (!canOrderPurchase(target, currentUser)) {
-                        setActionError('Phiếu đã được cập nhật trạng thái bởi người khác. Dữ liệu vừa được làm mới.');
-                        await onRefresh?.();
-                        return;
-                      }
-                      setOrderConfirmingReq(target);
-                    }}
-                    className="px-3 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
-                  >
-                    Xác nhận đặt hàng
-                  </button>
-                )}
-                {canReceivePurchase(detailReq, currentUser) && (
-                  <button
-                    type="button"
-                    disabled={isActionLoading}
-                    onClick={async () => {
-                      const latest = await api.purchaseRequests.getById(detailReq.id).catch(() => null);
-                      if (latest) setDetailReq(latest);
-                      setReceiptConfirmingReq(latest || detailReq);
-                    }}
-                    className="px-3 py-1.5 rounded bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
-                  >
-                    Xác nhận nhận hàng
-                  </button>
-                )}
-                {['ORDERED', 'PARTIAL_RECEIVED', 'RECEIVED', 'DOCUMENT_RECONCILIATION', 'COMPLETED'].includes(detailReq.status) && (() => {
-                  const totalOrder = (detailReq.items || []).reduce(
-                    (s, it: any) => s + Number(it.totalAmount ?? Number(it.unitPrice || 0) * Number(it.orderedQuantity || it.quantity || 0)),
-                    0
-                  );
-                  const paidAmt = Number(detailReq.paidAmount || 0);
-                  const remaining = totalOrder > 0 ? Math.max(0, totalOrder - paidAmt) : 0;
-                  const isPendingAcc = detailReq.paymentStatus === 'PENDING_ACCOUNTANT';
-                  if (isPendingAcc || (totalOrder > 0 && remaining <= 0)) return null;
-                  return (
-                    <button
-                      type="button"
-                      disabled={isActionLoading}
-                      onClick={() =>
-                        setPaymentModalReq({
-                          req: detailReq,
-                          defaultAmount: remaining > 0 ? remaining : undefined,
-                          documentId: detailReq.inputDocumentId,
-                        })
-                      }
-                      className="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50 inline-flex items-center gap-1"
-                    >
-                      <span className="material-symbols-outlined text-[15px]">payments</span>
-                      <span>Yêu cầu thanh toán</span>
-                    </button>
-                  );
-                })()}
-                {canReconcilePurchase(detailReq, currentUser) && (
-                  <button
-                    type="button"
-                    disabled={isActionLoading}
-                    onClick={async () => {
-                      setIsActionLoading(true);
-                      setActionError(null);
-                      try {
-                        const updated = await transitionPurchaseRequestRpc({
-                          requestId: detailReq.id,
-                          action: 'COMPLETE',
-                          expectedVersion: detailReq.version,
-                          note: 'Hoàn tất đối soát chứng từ mua hàng',
-                        });
-                        setDetailReq(updated);
-                        await onRefresh?.();
-                      } catch (err: any) {
-                        setActionError(err?.message || 'Lỗi hoàn tất phiếu mua hàng');
-                        const fresh = await (api as any).purchaseRequests?.getById?.(detailReq.id).catch(() => null);
-                        if (fresh) setDetailReq(fresh);
-                      } finally {
-                        setIsActionLoading(false);
-                      }
-                    }}
-                    className="px-3 py-1.5 rounded bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
-                  >
-                    Hoàn tất
-                  </button>
-                )}
-              </div>
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-2.5 border-t border-slate-200">
               <button
                 type="button"
                 onClick={() => {
@@ -1727,6 +1917,8 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
         purchaseRequest={paymentModalReq.req}
         defaultAmount={paymentModalReq.defaultAmount}
         documentId={paymentModalReq.documentId}
+        itemId={paymentModalReq.itemId}
+        itemName={paymentModalReq.itemName}
         currentUser={currentUser}
         zIndexClass="z-[10055]"
         onCompleted={async (updatedReq) => {

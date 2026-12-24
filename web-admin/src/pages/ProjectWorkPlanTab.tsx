@@ -17,6 +17,27 @@ import { Toast } from '../components/common/Toast';
 import { CustomSelect } from '../components/common/CustomSelect';
 import { getTaskTimeBounds } from '../utils/taskPeriodFilter';
 import { getEngineersForProject } from '../utils/projectMemberUtils';
+import { cleanNotes } from '../utils/cleanNotesUtils';
+import { stripDiscussionThread } from '../utils/taskDiscussion';
+
+const getCleanWorkPlanNote = (notes?: string): string => {
+  const stripped = stripDiscussionThread(notes || '');
+  return cleanNotes(stripped)
+    .replace(/\[[A-Z0-9_-]+:[^\]]*\]/gi, '')
+    .replace(/[\[\]]/g, '')
+    .trim();
+};
+
+const formatCleanAssignee = (raw?: string): string => {
+  const text = String(raw || '').trim();
+  if (!text) return 'Chưa giao';
+  const cleaned = text
+    .split(',')
+    .map((part) => part.split('|')[0].trim())
+    .filter(Boolean)
+    .join(', ');
+  return cleaned || 'Chưa giao';
+};
 
 type PlanViewMode = 'month' | 'week' | 'list';
 type FilterStatusType = 'all' | 'overdue' | 'today' | 'upcoming' | 'in_progress' | 'completed' | 'issue';
@@ -103,7 +124,8 @@ export const ProjectWorkPlanTab: React.FC = () => {
   const [assigneeFilter, setAssigneeFilter] = useState('all');
   const [showFilterPopover, setShowFilterPopover] = useState(false);
   const [statusFilter, setStatusFilter] = useState<FilterStatusType>('all');
-  const [showChart, setShowChart] = useState(true);
+  const [showChart, setShowChart] = useState(() => typeof window !== 'undefined' ? window.innerWidth >= 768 : true);
+  const [selectedMobileDate, setSelectedMobileDate] = useState<string | null>(null);
 
   // Modal Lập kế hoạch mới
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -474,7 +496,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col flex-1 h-full bg-slate-50 overflow-hidden select-text">
+    <div className="flex flex-col flex-1 min-h-0 md:h-full bg-slate-50 overflow-y-auto overflow-x-hidden max-w-full md:overflow-hidden pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:pb-0 select-text">
       {/* Toast */}
       <Toast
         show={toast.show}
@@ -617,7 +639,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
               Chưa có dữ liệu phân công công việc để vẽ biểu đồ
             </div>
           ) : (
-            <div className="h-44 w-full">
+            <div className="h-44 w-full max-w-full overflow-hidden">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={assigneeChartData} margin={{ top: 8, right: 10, left: -20, bottom: 0 }}>
                   <XAxis dataKey="name" tick={{ fontSize: 11 }} />
@@ -642,8 +664,206 @@ export const ProjectWorkPlanTab: React.FC = () => {
         </div>
       )}
 
-      {/* THANH ĐIỀU HƯỚNG BỘ LỌC & CHUYỂN THÁNG/TUẦN SÁT MÉP */}
-      <div className="bg-white border-b border-slate-200 px-3 py-1.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
+      {/* MOBILE TOOLBAR (2 Clean Rows, 100% Fit 390px, 0% Horizontal Scroll) */}
+      <div className="md:hidden flex flex-col gap-2 p-2 bg-white border-b border-slate-200 w-full select-none shrink-0">
+        {/* Row 1: Filter + Search + Add Plan */}
+        <div className="flex items-center gap-1.5 w-full">
+          {/* Filter button with badge */}
+          <div className="relative shrink-0">
+            {(() => {
+              const activeCount = [
+                assigneeFilter !== 'all' ? assigneeFilter : '',
+                statusFilter !== 'all' ? statusFilter : '',
+              ].filter(Boolean).length;
+              return (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setShowFilterPopover((prev) => !prev)}
+                    className={`h-[32px] px-2.5 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors border ${
+                      activeCount > 0 || showFilterPopover
+                        ? 'bg-blue-50 text-[#002060] border-blue-200'
+                        : 'bg-slate-50 border-slate-200 text-slate-700'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[16px]">tune</span>
+                    <span>Lọc</span>
+                    {activeCount > 0 && (
+                      <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[10px] font-bold">
+                        {activeCount}
+                      </span>
+                    )}
+                  </button>
+
+                  {showFilterPopover && (
+                    <div className="fixed inset-0 z-40" onClick={() => setShowFilterPopover(false)} />
+                  )}
+
+                  {showFilterPopover && (
+                    <div className="absolute left-0 top-full mt-1.5 w-[290px] bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-[100] space-y-3">
+                      <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                        <span className="text-xs font-extrabold text-slate-800">Bộ lọc kế hoạch</span>
+                        {activeCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAssigneeFilter('all');
+                              setStatusFilter('all');
+                            }}
+                            className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                          >
+                            Xóa bộ lọc
+                          </button>
+                        )}
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-bold text-slate-500 mb-1">Nhân sự phụ trách</label>
+                        <CustomSelect
+                          value={assigneeFilter}
+                          onChange={(e) => setAssigneeFilter(e.target.value)}
+                          searchable={true}
+                          className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                        >
+                          <option value="all">Tất cả nhân sự</option>
+                          {projectEngineers.map((eng) => (
+                            <option key={eng.id} value={eng.id}>
+                              {eng.name}
+                            </option>
+                          ))}
+                        </CustomSelect>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-bold text-slate-500 mb-1">Trạng thái</label>
+                        <CustomSelect
+                          value={statusFilter}
+                          onChange={(e) => setStatusFilter(e.target.value as any)}
+                          className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                        >
+                          <option value="all">Tất cả trạng thái</option>
+                          <option value="in_progress">Đang làm</option>
+                          <option value="overdue">Quá hạn</option>
+                          <option value="today">Hôm nay</option>
+                          <option value="upcoming">Sắp đến hạn (≤ 3 ngày)</option>
+                          <option value="completed">Đã hoàn thành</option>
+                        </CustomSelect>
+                      </div>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
+          </div>
+
+          {/* Search Bar */}
+          <div className="relative flex-1 min-w-0">
+            <span className="material-symbols-outlined absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 text-sm">
+              search
+            </span>
+            <input
+              type="text"
+              placeholder="Tìm theo tên việc, nhân sự..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-7 pr-2 py-1 text-xs focus:outline-none focus:border-[#002060] focus:bg-white transition-all h-[32px] font-medium"
+            />
+          </div>
+
+          {/* Add Plan Button */}
+          <button
+            type="button"
+            onClick={() => openAddModal()}
+            className="h-[32px] px-2.5 bg-primary text-white text-xs font-bold rounded-lg flex items-center gap-0.5 shrink-0 active:opacity-90 shadow-2xs cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-[15px]">add</span>
+            <span>Tạo</span>
+          </button>
+        </div>
+
+        {/* Row 2: Today + Navigation + Mode + Chart Toggle */}
+        <div className="flex items-center justify-between gap-1 w-full text-xs max-w-full overflow-hidden">
+          <button
+            type="button"
+            onClick={goToToday}
+            className="px-1.5 py-1 text-[11px] font-extrabold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors cursor-pointer h-[28px] whitespace-nowrap shrink-0"
+          >
+            Hôm nay
+          </button>
+
+          {/* Navigation Month / Week */}
+          <div className="flex items-center gap-0.5 shrink-0 min-w-0">
+            <button
+              type="button"
+              onClick={viewMode === 'week' ? goToPrevWeek : goToPrevMonth}
+              className="w-5 h-[28px] flex items-center justify-center rounded bg-slate-100 text-slate-700 transition-colors cursor-pointer shrink-0"
+            >
+              <span className="material-symbols-outlined text-sm">chevron_left</span>
+            </button>
+            <span className="text-[11px] font-black text-slate-900 px-0.5 text-center whitespace-nowrap truncate max-w-[120px]">
+              {viewMode === 'week'
+                ? `T${weekDays[0]?.displayDate} - T${weekDays[6]?.displayDate}`
+                : `Tháng ${month + 1}/${year}`}
+            </span>
+            <button
+              type="button"
+              onClick={viewMode === 'week' ? goToNextWeek : goToNextMonth}
+              className="w-5 h-[28px] flex items-center justify-center rounded bg-slate-100 text-slate-700 transition-colors cursor-pointer shrink-0"
+            >
+              <span className="material-symbols-outlined text-sm">chevron_right</span>
+            </button>
+          </div>
+
+          {/* View Mode Toggle + Chart Icon */}
+          <div className="flex items-center gap-1 shrink-0">
+            <div className="inline-flex rounded-md border border-slate-200 bg-slate-100 p-0.5 text-[10.5px] font-bold h-[28px] items-center">
+              <button
+                type="button"
+                onClick={() => setViewMode('month')}
+                className={`px-1.5 py-0.5 rounded-sm transition-all cursor-pointer h-[22px] ${
+                  viewMode === 'month' ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-500'
+                }`}
+              >
+                Tháng
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('week')}
+                className={`px-1.5 py-0.5 rounded-sm transition-all cursor-pointer h-[22px] ${
+                  viewMode === 'week' ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-500'
+                }`}
+              >
+                Tuần
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                className={`px-1.5 py-0.5 rounded-sm transition-all cursor-pointer h-[22px] ${
+                  viewMode === 'list' ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-500'
+                }`}
+              >
+                Dsach
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowChart(!showChart)}
+              className={`w-6 h-[28px] flex items-center justify-center rounded-md border transition-colors cursor-pointer shrink-0 ${
+                showChart
+                  ? 'bg-blue-50 text-primary border-blue-300'
+                  : 'bg-white text-slate-600 border-slate-200'
+              }`}
+              title="Bật / tắt biểu đồ tiến độ"
+            >
+              <span className="material-symbols-outlined text-[15px]">bar_chart</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* DESKTOP TOOLBAR (Hidden on Mobile) */}
+      <div className="hidden md:flex border-b border-slate-200 px-3 py-1.5 flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0 bg-white">
         {/* Bộ lọc bên trái */}
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 flex-1 w-full sm:w-auto">
           {/* Ô tìm kiếm */}
@@ -860,8 +1080,275 @@ export const ProjectWorkPlanTab: React.FC = () => {
         </div>
       </div>
 
-      {/* VÙNG HIỂN THỊ NỘI DUNG SÁT MÉP 100% */}
-      <div className="flex-1 w-full overflow-x-auto overflow-y-auto custom-scrollbar bg-white min-w-0">
+      {/* MOBILE CONTENT VIEW (Agenda + Mini Calendar Strip) */}
+      <div className="md:hidden flex flex-col w-full bg-white divide-y divide-slate-200">
+        {/* Compact Mini Grid Header */}
+        <div className="bg-slate-50 border-b border-slate-200 p-2 space-y-2 select-none">
+          <div className="flex items-center justify-between text-xs font-bold text-slate-700">
+            <span className="flex items-center gap-1">
+              <span className="material-symbols-outlined text-base text-[#002060]">calendar_month</span>
+              <span>Lịch {viewMode === 'week' ? `Tuần ${weekDays[0]?.displayDate} - ${weekDays[6]?.displayDate}` : `Tháng ${month + 1}/${year}`}</span>
+            </span>
+            {selectedMobileDate && (
+              <button
+                type="button"
+                onClick={() => setSelectedMobileDate(null)}
+                className="text-[11px] font-bold text-rose-600 hover:underline flex items-center gap-0.5 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[13px]">close</span>
+                <span>Xem tất cả ngày</span>
+              </button>
+            )}
+          </div>
+
+          {/* Mini Calendar Grid (Month or Week) */}
+          <div className="bg-white rounded-lg border border-slate-200 p-1.5 shadow-2xs">
+            <div className="grid grid-cols-7 text-center font-bold text-[10.5px] py-1 border-b border-slate-100 text-slate-500">
+              <div>T2</div>
+              <div>T3</div>
+              <div>T4</div>
+              <div>T5</div>
+              <div>T6</div>
+              <div className="text-blue-600">T7</div>
+              <div className="text-rose-600">CN</div>
+            </div>
+
+            {viewMode === 'week' ? (
+              <div className="grid grid-cols-7 text-center text-xs py-1.5 gap-0.5">
+                {weekDays.map((col) => {
+                  const isSel = selectedMobileDate === col.dateStr;
+                  const hasOverdue = col.tasks.some(t => t.isOverdue);
+                  const hasRunning = col.tasks.some(t => !t.isDone && !t.isOverdue);
+                  const hasDone = col.tasks.length > 0 && col.tasks.every(t => t.isDone);
+
+                  return (
+                    <button
+                      key={col.dateStr}
+                      type="button"
+                      onClick={() => setSelectedMobileDate(isSel ? null : col.dateStr)}
+                      className={`flex flex-col items-center justify-center py-1.5 rounded-md cursor-pointer transition-all relative ${
+                        isSel
+                          ? 'bg-[#002060] text-white font-extrabold shadow-xs'
+                          : col.isToday
+                          ? 'bg-blue-50 text-primary font-bold ring-1 ring-primary/40'
+                          : 'hover:bg-slate-100 text-slate-700 font-medium'
+                      }`}
+                    >
+                      <span className="text-[10px] opacity-75">{col.displayDate.split('/')[0]}</span>
+                      {col.tasks.length > 0 && (
+                        <div className="flex items-center gap-0.5 mt-0.5">
+                          {hasOverdue && <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />}
+                          {hasRunning && <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />}
+                          {hasDone && !hasRunning && !hasOverdue && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="grid grid-cols-7 text-center text-xs py-1 gap-0.5">
+                {calendarDays.map((cell) => {
+                  const isSel = selectedMobileDate === cell.dateStr;
+                  const hasOverdue = cell.tasks.some(t => t.isOverdue);
+                  const hasRunning = cell.tasks.some(t => !t.isDone && !t.isOverdue);
+                  const hasDone = cell.tasks.length > 0 && cell.tasks.every(t => t.isDone);
+
+                  return (
+                    <button
+                      key={cell.dateStr}
+                      type="button"
+                      onClick={() => setSelectedMobileDate(isSel ? null : cell.dateStr)}
+                      className={`flex flex-col items-center justify-center py-1 rounded-md cursor-pointer transition-all relative h-8 ${
+                        isSel
+                          ? 'bg-[#002060] text-white font-extrabold shadow-xs'
+                          : cell.isToday
+                          ? 'bg-blue-50 text-primary font-bold ring-1 ring-primary/40'
+                          : cell.isCurrentMonth
+                          ? 'hover:bg-slate-100 text-slate-800 font-medium'
+                          : 'text-slate-300'
+                      }`}
+                    >
+                      <span>{cell.dayNumber}</span>
+                      {cell.tasks.length > 0 && (
+                        <div className="flex items-center gap-0.5 mt-0.5">
+                          {hasOverdue && <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />}
+                          {hasRunning && <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />}
+                          {hasDone && !hasRunning && !hasOverdue && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Quick Action Button for Selected Date */}
+            <div className="flex items-center justify-between pt-1.5 border-t border-slate-100 mt-1 px-1">
+              <span className="text-[11px] font-medium text-slate-600">
+                {selectedMobileDate ? `Đang xem ngày ${formatDateVN(selectedMobileDate)}` : 'Chạm vào ngày trên lịch để lọc nhanh'}
+              </span>
+              <button
+                type="button"
+                onClick={() => openAddModal(selectedMobileDate || todayStr)}
+                className="px-2 py-0.5 rounded bg-primary text-white text-[11px] font-bold flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
+              >
+                <span className="material-symbols-outlined text-[13px]">add</span>
+                <span>Thêm kế hoạch</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Mobile Agenda Task Cards */}
+        <div className="w-full bg-white divide-y divide-slate-200">
+          {(() => {
+            const displayTasks = filteredTasks.filter((t) => {
+              if (!selectedMobileDate) return true;
+              return t.dueYMD === selectedMobileDate || t.startYMD === selectedMobileDate;
+            });
+
+            if (displayTasks.length === 0) {
+              return (
+                <div className="py-12 px-4 text-center text-slate-400 bg-white">
+                  <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
+                    event_busy
+                  </span>
+                  <span className="text-xs font-medium">
+                    {selectedMobileDate
+                      ? `Không có công việc nào trong ngày ${formatDateVN(selectedMobileDate)}.`
+                      : 'Không tìm thấy công việc nào phù hợp với bộ lọc.'}
+                  </span>
+                </div>
+              );
+            }
+
+            // Group tasks by date
+            const groupedMap = new Map<string, typeof filteredTasks>();
+            displayTasks.forEach((t) => {
+              const dateKey = t.dueYMD || t.startYMD || 'Chưa xác định';
+              const list = groupedMap.get(dateKey) || [];
+              list.push(t);
+              groupedMap.set(dateKey, list);
+            });
+
+            const sortedGroupKeys = Array.from(groupedMap.keys()).sort((a, b) => b.localeCompare(a));
+
+            return sortedGroupKeys.map((groupDate) => {
+              const groupTasks = groupedMap.get(groupDate) || [];
+              return (
+                <div key={groupDate} className="w-full">
+                  {/* Group Date Header */}
+                  <div className="px-3 py-1.5 bg-slate-100/80 border-y border-slate-200 text-xs font-extrabold text-[#002060] flex items-center justify-between">
+                    <span className="flex items-center gap-1.5">
+                      <span className="material-symbols-outlined text-sm text-[#002060]">event</span>
+                      <span>{groupDate === 'Chưa xác định' ? 'Chưa xác định hạn' : formatDateVN(groupDate)}</span>
+                    </span>
+                    <span className="text-[11px] font-semibold text-slate-500">{groupTasks.length} công việc</span>
+                  </div>
+
+                  {/* Task Cards List */}
+                  <div className="divide-y divide-slate-100">
+                    {groupTasks.map((task) => {
+                      const cleanAssignee = formatCleanAssignee(task.assignedEngineerName);
+                      const cleanNote = getCleanWorkPlanNote(task.notes);
+
+                      const numProgress = task.progress !== undefined && task.progress !== null ? Number(task.progress) : 0;
+                      const displayProgress = numProgress <= 1 && numProgress > 0 ? Math.round(numProgress * 100) : Math.round(numProgress);
+
+                      return (
+                        <div
+                          key={task.id}
+                          onClick={() => setSelectedTaskDetail(task)}
+                          className={`w-full px-3 py-3 active:bg-slate-50 transition-colors cursor-pointer relative ${
+                            task.isDone ? 'bg-slate-50/50' : ''
+                          }`}
+                        >
+                          {/* Row 1: Code & Title & Checkbox */}
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex items-start gap-2 min-w-0 flex-1">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleToggleTaskDone(task);
+                                }}
+                                className="mt-0.5 shrink-0 text-slate-400 hover:text-emerald-600 transition-colors cursor-pointer"
+                              >
+                                <span className={`material-symbols-outlined text-lg ${task.isDone ? 'text-emerald-600' : ''}`}>
+                                  {task.isDone ? 'check_circle' : 'radio_button_unchecked'}
+                                </span>
+                              </button>
+                              <div className="min-w-0 flex-1">
+                                {task.stt && (
+                                  <span className="font-mono text-[10.5px] font-bold text-slate-400 block mb-0.5">
+                                    #{task.stt}
+                                  </span>
+                                )}
+                                <h4 className={`text-[13.5px] font-bold text-slate-900 leading-snug ${task.isDone ? 'line-through text-slate-400' : ''}`}>
+                                  {task.name}
+                                </h4>
+                              </div>
+                            </div>
+
+                            <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${
+                              task.isDone
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : task.isOverdue
+                                ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                : task.isToday
+                                ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                : 'bg-blue-50 text-[#002060] border-blue-200'
+                            }`}>
+                              {task.isDone
+                                ? 'Hoàn thành'
+                                : task.isOverdue
+                                ? 'Quá hạn'
+                                : task.isToday
+                                ? 'Đến hạn hôm nay'
+                                : task.status || 'Chờ làm'}
+                            </span>
+                          </div>
+
+                          {/* Row 2: Metadata (Assignee, Due Date, Progress %) */}
+                          <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-2 text-[11px] text-slate-600">
+                            <span className="inline-flex items-center gap-1 font-semibold text-slate-800 shrink-0">
+                              <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">person</span>
+                              <span>{cleanAssignee}</span>
+                            </span>
+
+                            {task.dueYMD && (
+                              <span className="inline-flex items-center gap-1 shrink-0 text-slate-500">
+                                <span className="material-symbols-outlined text-[13px] text-slate-400">calendar_today</span>
+                                <span>Hạn: {formatDateVN(task.dueYMD)}</span>
+                              </span>
+                            )}
+
+                            {task.progress !== undefined && (
+                              <span className="inline-flex items-center gap-1 shrink-0 font-bold text-primary font-mono ml-auto">
+                                <span>Tiến độ: {displayProgress}%</span>
+                              </span>
+                            )}
+                          </div>
+
+                          {cleanNote && (
+                            <div className="text-[11px] text-slate-500 italic mt-1 line-clamp-1">
+                              Ghi chú: {cleanNote}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            });
+          })()}
+        </div>
+      </div>
+
+      {/* DESKTOP CONTENT VIEW (Hidden on Mobile) */}
+      <div className="hidden md:block flex-1 w-full overflow-x-auto overflow-y-auto custom-scrollbar bg-white min-w-0">
         {/* CHẾ ĐỘ 1: LỊCH THÁNG (CHUẨN LƯỚI 7 CỘT THỨ 2 - CHỦ NHẬT) */}
         {viewMode === 'month' && (
           <div className="w-full h-full flex flex-col min-w-[750px] select-none">
@@ -1159,7 +1646,11 @@ export const ProjectWorkPlanTab: React.FC = () => {
             <div className="bg-slate-50 p-2.5 rounded-md border border-slate-200">
               <div className="flex items-center justify-between gap-2 mb-1">
                 <span className="text-[11px] font-mono text-primary font-bold">
-                  {selectedTaskDetail.code || 'TASK'}
+                  {selectedTaskDetail.code && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(selectedTaskDetail.code).trim())
+                    ? selectedTaskDetail.code
+                    : selectedTaskDetail.stt
+                    ? `#${selectedTaskDetail.stt}`
+                    : 'TASK'}
                 </span>
                 <span
                   className={`text-[10px] font-bold px-2 py-0.5 rounded-sm border ${
@@ -1177,7 +1668,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div className="p-2 bg-white border border-slate-200 rounded-md">
                 <span className="text-[10px] text-slate-400 font-bold block">Người phụ trách</span>
-                <span className="font-semibold text-slate-800">{selectedTaskDetail.assignedEngineerName || 'Chưa giao'}</span>
+                <span className="font-semibold text-slate-800">{formatCleanAssignee(selectedTaskDetail.assignedEngineerName)}</span>
               </div>
               <div className="p-2 bg-white border border-slate-200 rounded-md">
                 <span className="text-[10px] text-slate-400 font-bold block">Mức độ ưu tiên</span>
@@ -1193,10 +1684,10 @@ export const ProjectWorkPlanTab: React.FC = () => {
               </div>
             </div>
 
-            {selectedTaskDetail.notes && (
+            {getCleanWorkPlanNote(selectedTaskDetail.notes) && (
               <div className="p-2 bg-white border border-slate-200 rounded-md text-xs">
                 <span className="text-[10px] text-slate-400 font-bold block mb-0.5">Ghi chú</span>
-                <p className="text-slate-700 whitespace-pre-line">{selectedTaskDetail.notes}</p>
+                <p className="text-slate-700 whitespace-pre-line">{getCleanWorkPlanNote(selectedTaskDetail.notes)}</p>
               </div>
             )}
 

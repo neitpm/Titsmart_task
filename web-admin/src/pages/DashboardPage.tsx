@@ -365,6 +365,7 @@ export const DashboardPage: React.FC = () => {
 
       return {
         ...project,
+        status: progress >= 100 ? 'completed' : project.status,
         progress,
         materialProgress,
         totalCost,

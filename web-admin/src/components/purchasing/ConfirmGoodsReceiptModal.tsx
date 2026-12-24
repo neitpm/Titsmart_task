@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Modal } from '../common/Modal';
 import { PurchaseRequest } from '../../types';
+import { canReceivePurchaseItem } from '../../services/purchaseRequestService';
 import { useRealtimeStore } from '../../services/realtimeStore';
 
 export interface GoodsReceiptItemData {
@@ -62,7 +63,8 @@ export const ConfirmGoodsReceiptModal: React.FC<ConfirmGoodsReceiptModalProps> =
           const remaining = rawOrdered > 0 || rawRemaining > 0
             ? Math.max(0, rawRemaining > 0 ? rawRemaining : ordered - prevReceived)
             : (isReceiveStage ? Math.max(0, fallbackQty - prevReceived) : 0);
-          const alreadyReceived = !isReceiveStage || remaining <= 0 || ['Đã có hàng', 'Đã nhận đủ', 'Từ chối'].includes(item.currentStatus || '');
+          const canPayReceive = canReceivePurchaseItem(item, request);
+          const alreadyReceived = !isReceiveStage || !canPayReceive || remaining <= 0 || ['Đã có hàng', 'Đã nhận đủ', 'Từ chối'].includes(item.currentStatus || '');
           return {
             id: item.id,
             name: item.name,

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Modal } from '../common/Modal';
+import { CustomSelect } from '../common/CustomSelect';
 import { PurchaseRequest } from '../../types';
 import {
   PAYMENT_SELF_APPROVAL_THRESHOLD,
@@ -13,6 +14,8 @@ interface PurchasePaymentModalProps {
   purchaseRequest: PurchaseRequest;
   defaultAmount?: number;
   documentId?: string;
+  itemId?: string;
+  itemName?: string;
   currentUser: any;
   zIndexClass?: string;
   onCompleted?: (updatedReq: PurchaseRequest | null, flowType: 'SELF_UNDER_5M' | 'ACCOUNTANT_OVER_5M') => void;
@@ -24,6 +27,8 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
   purchaseRequest,
   defaultAmount,
   documentId,
+  itemId,
+  itemName,
   currentUser,
   zIndexClass = 'z-[10050]',
   onCompleted,
@@ -80,12 +85,17 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
         paymentMethod,
         paymentDate,
         recipientName: recipientName.trim() || 'Nhà cung cấp',
+        content: itemName ? `Thanh toán [${purchaseRequest.code}] - ${itemName}` : undefined,
         note: note.trim(),
         proofUrl: proofUrl || undefined,
         proofName: proofName || undefined,
         documentId: documentId || purchaseRequest.inputDocumentId,
+        itemId,
+        itemName,
         actor: currentUser || {},
-        items: purchaseRequest.items,
+        items: itemId
+          ? (purchaseRequest.items || []).filter((it: any) => it.id === itemId)
+          : purchaseRequest.items,
       });
       onCompleted?.(res.purchaseRequest, res.flowType);
       onClose();
@@ -106,6 +116,12 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
       zIndexClass={zIndexClass}
     >
       <form onSubmit={handleSubmit} className="p-4 space-y-3 text-xs">
+        {itemName && (
+          <div className="px-3 py-2 rounded-lg bg-blue-50 border border-blue-200 text-[#002060] font-semibold flex items-center gap-2">
+            <span className="material-symbols-outlined text-[16px] shrink-0">inventory_2</span>
+            <span className="truncate">Hạng mục: {itemName}</span>
+          </div>
+        )}
         {/* Tóm tắt giá trị đơn hàng */}
         <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 grid grid-cols-3 gap-2 tabular-nums">
           <div>
@@ -156,14 +172,14 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block font-bold text-slate-700 mb-1">Hình thức thanh toán</label>
-            <select
+            <CustomSelect
               value={paymentMethod}
               onChange={(e) => setPaymentMethod(e.target.value as 'bank_transfer' | 'cash')}
-              className="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white font-semibold outline-none focus:ring-1 focus:ring-primary"
+              className="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white font-semibold"
             >
               <option value="bank_transfer">Chuyển khoản</option>
               <option value="cash">Tiền mặt</option>
-            </select>
+            </CustomSelect>
           </div>
           <div>
             <label className="block font-bold text-slate-700 mb-1">Ngày thanh toán</label>

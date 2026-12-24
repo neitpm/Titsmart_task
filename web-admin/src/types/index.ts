@@ -674,6 +674,12 @@ export interface PaymentRequest {
   // Liên kết nghiệp vụ
   linkedFundRequestId?: string;     // Nếu hoàn ứng: ID đơn cấp quỹ / tạm ứng trước đó
   linkedContractNumber?: string;    // Số hợp đồng / đơn đặt hàng nếu có
+  itemId?: string;
+  itemName?: string;
+  purchaseRequestId?: string;
+  purchaseRequestCode?: string;
+  documentId?: string;
+  flowType?: 'SELF_UNDER_5M' | 'ACCOUNTANT_OVER_5M' | string;
 
   // Lý do từ chối hoặc yêu cầu bổ sung
   rejectReason?: string;
@@ -688,11 +694,6 @@ export interface PaymentRequest {
 
   // Luồng nghiệp vụ mới: Người cầm quỹ
   fundHolderId?: string;
-  // Liên kết Mua hàng & Phân luồng ngưỡng 5 triệu
-  purchaseRequestId?: string;
-  purchaseRequestCode?: string;
-  documentId?: string;
-  flowType?: 'SELF_UNDER_5M' | 'ACCOUNTANT_OVER_5M' | string;
   proofUrl?: string;
   items?: any[];
   fundHolderName?: string;
@@ -1407,6 +1408,8 @@ export interface PurchaseRequestItem {
   vatPercent?: number;
   totalAmount?: number;
   paidAmount?: number;
+  paymentTerms?: 'PREPAID' | 'CREDIT';
+  paymentStatus?: string;
   expectedDate?: string;
   actualReceivedDate?: string;
   serialSpecs?: string;
