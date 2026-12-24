@@ -612,7 +612,51 @@ export const PersonalProjectsSubTab: React.FC<PersonalProjectsSubTabProps> = ({
         <div className="p-6 text-center text-xs text-slate-400">Chưa có dự án nào được phân công cho tài khoản này</div>
       ) : (
         <>
-          <div onScroll={pagination.handleScroll} className="overflow-x-auto overflow-y-auto max-h-[400px]">
+          {/* Mobile Card List View */}
+          <div className="md:hidden w-full bg-white divide-y divide-slate-200">
+            {pagination.displayedItems.map((r) => (
+              <div
+                key={r.project.id}
+                onClick={() => navigate(`/projects/${r.project.id}/tasks`)}
+                className="w-full px-3 py-3 active:bg-slate-50 transition-colors cursor-pointer relative"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[11px] font-bold text-slate-400">{r.project.code || '—'}</span>
+                  <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${
+                    r.project.status === 'completed'
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : r.project.status === 'on_hold'
+                      ? 'bg-amber-50 text-amber-700 border-amber-200'
+                      : 'bg-blue-50 text-[#002060] border-blue-200'
+                  }`}>
+                    {r.statusLabel}
+                  </span>
+                </div>
+
+                <div className="mt-1 text-xs font-bold text-slate-900 leading-snug line-clamp-2">
+                  {r.project.name}
+                </div>
+
+                <div className="flex items-center justify-between gap-2 mt-2 pt-1.5 border-t border-slate-100 text-[11px] text-slate-600 font-medium tabular-nums">
+                  <span>Vai trò: <b className="text-slate-800 font-bold">{r.roleLabel}</b></span>
+                  <div className="flex items-center gap-2">
+                    <span>Giao: <b className="text-slate-900 font-bold">{r.assignedCount}</b></span>
+                    <span>•</span>
+                    <span>Xong: <b className="text-emerald-700 font-bold">{r.doneCount}</b></span>
+                    {r.overdueCount > 0 && (
+                      <>
+                        <span>•</span>
+                        <span>Quá hạn: <b className="text-rose-600 font-bold">{r.overdueCount}</b></span>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Table View */}
+          <div onScroll={pagination.handleScroll} className="hidden md:block overflow-x-auto overflow-y-auto max-h-[400px]">
             <table className="w-full text-left border-collapse text-xs">
               <thead className="sticky top-0 z-10 bg-slate-50 text-slate-500 font-bold text-[11px] border-b border-slate-200">
                 <tr>

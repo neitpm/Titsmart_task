@@ -53,96 +53,22 @@ export const DocumentTrackingPage: React.FC = () => {
 
   const isLockedProject = Boolean(resolvedProjectCode);
   const [showAddDocMenu, setShowAddDocMenu] = useState(false);
+  const [showMobileAddDocMenu, setShowMobileAddDocMenu] = useState(false);
   const addDocMenuRef = useRef<HTMLDivElement>(null);
+  const mobileAddDocMenuRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (addDocMenuRef.current && !addDocMenuRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (addDocMenuRef.current && !addDocMenuRef.current.contains(target)) {
         setShowAddDocMenu(false);
+      }
+      if (mobileAddDocMenuRef.current && !mobileAddDocMenuRef.current.contains(target)) {
+        setShowMobileAddDocMenu(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
-    const renderDocumentHeaderActions = (options?: {
-    menuRightClass?: string;
-    wrapperPaddingClass?: string;
-  }) => {
-    const menuRightClass = options?.menuRightClass || 'right-0';
-    const wrapperPaddingClass = options?.wrapperPaddingClass || '';
-
-    return (
-      <>
-        <ImportExportDropdown
-          onImportClick={() => fileInputRef.current?.click()}
-          importLabel="Nhập Excel"
-          onExportExcel={handleExportCurrentExcel}
-          onExportCsv={handleExportCurrentExcel}
-          onExportPdf={() => printCurrentView()}
-          onExportWord={handleExportCurrentExcel}
-        />
-
-        {isAllowedToManage && (
-          <div className={`relative shrink-0 ${wrapperPaddingClass} no-drag-region electron-no-drag`} ref={addDocMenuRef}>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setShowAddDocMenu(v => !v);
-              }}
-              className="flex items-center justify-center gap-1 bg-primary text-white px-2.5 sm:px-3 h-8 rounded-lg text-xs font-bold hover:bg-primary-dark active:scale-95 transition-all shadow-xs whitespace-nowrap cursor-pointer shrink-0 no-drag-region electron-no-drag"
-            >
-              <span className="material-symbols-outlined text-[16px]">add</span>
-              <span>Thêm hồ sơ mới</span>
-              <span className="material-symbols-outlined text-[14px]">expand_more</span>
-            </button>
-            {showAddDocMenu && (
-              <div
-                onMouseDown={(e) => e.stopPropagation()}
-                className={`absolute ${menuRightClass} top-full mt-1.5 z-[99999] w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl animate-in fade-in zoom-in duration-100 no-drag-region electron-no-drag`}
-              >
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setShowAddDocMenu(false);
-                    handleOpenNew('input' as DocumentFlow);
-                  }}
-                  className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors"
-                >
-                  <span className="material-symbols-outlined text-[18px] text-amber-600">file_download</span>
-                  <span>Hồ sơ đầu vào (Phải trả)</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setShowAddDocMenu(false);
-                    handleOpenNew('output' as DocumentFlow);
-                  }}
-                  className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-emerald-700 hover:bg-emerald-50 cursor-pointer transition-colors"
-                >
-                  <span className="material-symbols-outlined text-[18px] text-emerald-600">file_upload</span>
-                  <span>Hồ sơ đầu ra (Phải thu)</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setShowAddDocMenu(false);
-                    handleOpenNew('unclassified' as DocumentFlow);
-                  }}
-                  className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer transition-colors border-t border-slate-100 mt-1 pt-1.5"
-                >
-                  <span className="material-symbols-outlined text-[18px] text-slate-500">help_outline</span>
-                  <span>Hồ sơ không xác định</span>
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-      </>
-    );
-  };
-
-  return () => document.removeEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
   const [flowSummary, setFlowSummary] = useState<{ totalValue: number; totalPaid: number; totalRemain: number; overdueCount: number; warningCount: number } | null>(null);
@@ -556,14 +482,14 @@ export const DocumentTrackingPage: React.FC = () => {
     <div className="flex flex-col flex-1 h-full bg-slate-50 relative overflow-hidden text-slate-800">
       {/* 1. HEADER SECTION (Cấp Công ty hoặc Cấp Dự án) */}
       {!isLockedProject ? (
-        <section className="border-b border-slate-200 bg-white px-3 py-2 md:h-13 flex flex-wrap items-center justify-between gap-3 shadow-2xs z-30">
-          <div className="flex items-center gap-2">
+        <section className="border-b border-slate-200 bg-white pl-3 pr-28 md:px-6 md:pr-14 py-2 md:h-13 flex flex-wrap items-center justify-between gap-3 shadow-2xs z-30 relative no-drag-region electron-no-drag">
+          <div className="flex items-center gap-1.5 min-w-0 flex-1 truncate">
             <MobileMenuTrigger />
-            <span className="page-title text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0">
+            <span className="page-title text-xs sm:text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0">
               QUẢN LÝ HỒ SƠ
             </span>
-            <span className="text-slate-400 font-normal text-sm">&gt;</span>
-            <span className="text-sm md:text-base font-bold text-slate-700 shrink-0">
+            <span className="text-slate-400 font-normal text-xs sm:text-sm shrink-0">&gt;</span>
+            <span className="text-xs sm:text-sm md:text-base font-bold text-slate-700 truncate min-w-0">
               {activeMainTab === 'unclassified'
                 ? 'Chưa phân loại'
                 : activeMainTab === 'input'
@@ -626,70 +552,140 @@ export const DocumentTrackingPage: React.FC = () => {
         ) : null
       )}
 
-      {/* MOBILE SEARCH & ACTION BAR (SUB-TOOLBAR LIKE USER'S DESIGN) */}
-      {!isLockedProject && (
-        <section className="md:hidden border-b border-slate-200 bg-white px-3 py-2 flex items-center justify-between gap-2 relative z-20 shrink-0">
-          <div className="flex items-center gap-2 justify-between w-full">
-            <div className="relative flex-1 min-w-0">
-              <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">
-                search
-              </span>
-              <input
-                type="text"
-                placeholder="Tìm hồ sơ..."
-                value={searchParams.get('q') || ''}
-                onChange={(e) => {
-                  const q = e.target.value;
+      {/* MOBILE SINGLE ROW SUB-TOOLBAR (Shown for non-overview tabs) */}
+      {activeMainTab !== 'overview' && (
+        <section className="md:hidden w-full bg-white border-b border-slate-200 px-3 py-2 flex items-center justify-between gap-1.5 relative z-30 shrink-0 select-none">
+          {/* 1. Search Input */}
+          <div className="relative flex-1 min-w-0">
+            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">
+              search
+            </span>
+            <input
+              type="text"
+              placeholder="Tìm mã, trích yếu, số HĐ..."
+              value={searchParams.get('q') || ''}
+              onChange={(e) => {
+                const q = e.target.value;
+                setSearchParams((prev) => {
+                  const next = new URLSearchParams(prev);
+                  if (q) next.set('q', q);
+                  else next.delete('q');
+                  return next;
+                });
+              }}
+              className="w-full bg-slate-50 border border-slate-200 rounded-md pl-8 pr-7 py-1 text-xs font-medium focus:outline-none focus:border-[#002060] focus:bg-white transition-all h-9"
+            />
+            {searchParams.get('q') && (
+              <button
+                type="button"
+                onClick={() => {
                   setSearchParams((prev) => {
                     const next = new URLSearchParams(prev);
-                    if (q) next.set('q', q);
-                    else next.delete('q');
+                    next.delete('q');
                     return next;
                   });
                 }}
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white transition-all h-8"
-              />
-            </div>
-
-            <input
-              type="file"
-              ref={fileInputRef}
-              onChange={handleImportExcel}
-              accept=".xlsx,.xls,.csv"
-              className="hidden"
-            />
-
-            {/* Icon Button 1: Add Document */}
-            {activeMainTab !== 'overview' && isAllowedToManage && (
-              <button
-                type="button"
-                onClick={() => handleOpenNew(activeMainTab === 'output' ? 'output' : 'input')}
-                className="h-8 px-2.5 rounded-lg border border-slate-200 bg-[#002060] text-white text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer active:scale-95 transition-all shadow-xs"
-                title="Thêm hồ sơ mới"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[15px]">add</span>
-                <span>Thêm</span>
+                <span className="material-symbols-outlined text-[14px]">close</span>
               </button>
             )}
-
-            {/* Icon Button 2: Import / Export */}
-            <div className="shrink-0">
-              <div id="doc-header-toolbar" className="hidden md:flex items-center gap-2" />
-
-            {activeMainTab !== 'overview' && (
-            <ImportExportDropdown
-                onImportClick={() => fileInputRef.current?.click()}
-                importLabel="Nhập Excel"
-                onExportExcel={handleExportCurrentExcel}
-                onExportCsv={handleExportCurrentExcel}
-                onExportPdf={() => printCurrentView()}
-                onExportWord={handleExportCurrentExcel}
-                buttonLabel=""
-                buttonClassName="!h-8 !px-2 rounded-lg border border-slate-200 bg-white"
-              />
-            )}
-            </div>
           </div>
+
+          {/* 2. Filter Button */}
+          <button
+            type="button"
+            onClick={() => {
+              // Focus search or filter
+            }}
+            className="h-9 px-2.5 rounded-md border border-slate-200 bg-white text-slate-700 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer active:opacity-90 transition-all shadow-2xs"
+          >
+            <span className="material-symbols-outlined text-sm">tune</span>
+            <span>Lọc</span>
+          </button>
+
+          {/* Hidden File Input for Excel Import */}
+          <input
+            type="file"
+            ref={fileInputRef}
+            onChange={handleImportExcel}
+            accept=".xlsx,.xls,.csv"
+            className="hidden"
+          />
+
+          {/* 3. Import / Export Dropdown (Icon Only) */}
+          <ImportExportDropdown
+            onImportClick={() => fileInputRef.current?.click()}
+            importLabel="Nhập Excel"
+            onExportExcel={handleExportCurrentExcel}
+            onExportCsv={handleExportCurrentExcel}
+            onExportPdf={() => printCurrentView()}
+            onExportWord={handleExportCurrentExcel}
+            buttonLabel=""
+            buttonClassName="!h-9 !px-2 rounded-md border border-slate-200 bg-white shadow-2xs"
+          />
+
+          {/* 4. Add Document Button (Icon + Chevron) */}
+          {isAllowedToManage && (
+            <div className="relative shrink-0" ref={mobileAddDocMenuRef}>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowMobileAddDocMenu(v => !v);
+                }}
+                className="h-9 px-2 rounded-md bg-[#002060] text-white font-bold flex items-center justify-center gap-0.5 shrink-0 active:opacity-90 transition-all shadow-2xs cursor-pointer"
+                title="Thêm hồ sơ mới"
+              >
+                <span className="material-symbols-outlined text-[18px]">add</span>
+                <span className="material-symbols-outlined text-[14px]">expand_more</span>
+              </button>
+
+              {showMobileAddDocMenu && (
+                <div
+                  onMouseDown={(e) => e.stopPropagation()}
+                  className="absolute right-0 top-full mt-1.5 z-[99999] w-60 rounded-lg border border-slate-200 bg-white p-1.5 shadow-2xl animate-in fade-in zoom-in duration-100"
+                >
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setShowMobileAddDocMenu(false);
+                      handleOpenNew('input' as DocumentFlow);
+                    }}
+                    className="w-full flex items-center gap-2 rounded-md px-3 py-2 text-left text-xs font-bold text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[18px] text-amber-600">file_download</span>
+                    <span>Hồ sơ đầu vào (Phải trả)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setShowMobileAddDocMenu(false);
+                      handleOpenNew('output' as DocumentFlow);
+                    }}
+                    className="w-full flex items-center gap-2 rounded-md px-3 py-2 text-left text-xs font-bold text-emerald-700 hover:bg-emerald-50 cursor-pointer transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[18px] text-emerald-600">file_upload</span>
+                    <span>Hồ sơ đầu ra (Phải thu)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setShowMobileAddDocMenu(false);
+                      handleOpenNew('unclassified' as DocumentFlow);
+                    }}
+                    className="w-full flex items-center gap-2 rounded-md px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer transition-colors border-t border-slate-100 mt-1 pt-1.5"
+                  >
+                    <span className="material-symbols-outlined text-[18px] text-slate-500">help_outline</span>
+                    <span>Hồ sơ không xác định</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </section>
       )}
 
@@ -704,6 +700,7 @@ export const DocumentTrackingPage: React.FC = () => {
               outputDocs={outputDocs}
               isLockedProject={isLockedProject}
               lockedProjectCode={resolvedProjectCode}
+              externalSearchQuery={(searchParams.get('q') || '').trim()}
               onSelectTab={(tab) => handleSelectMainTab(tab)}
               onViewDetail={handleViewDetailDoc}
             />
@@ -715,7 +712,7 @@ export const DocumentTrackingPage: React.FC = () => {
             onSummaryChange={setFlowSummary}
             flow={activeMainTab as DocumentFlow}
             documents={activeMainTab === 'input' ? inputDocs : (activeMainTab === 'output' ? outputDocs : unclassifiedDocs)}
-            highlightTerm={highlightParam}
+            highlightTerm={highlightParam || (searchParams.get('q') || '').trim()}
             isLockedProject={isLockedProject}
             onEdit={handleEditDoc}
             onDelete={handleDeleteDoc}

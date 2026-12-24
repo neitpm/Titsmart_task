@@ -10,7 +10,6 @@ import { TaskPaceBadge, TaskProgressReportModal } from '../components/tasks/Task
 import { Toast } from '../components/common/Toast';
 import { appendTaskDiscussion, getLatestDiscussion } from '../utils/taskDiscussion';
 import { isUserTaskAssignee, isUserTaskAssigner, isUserTaskFollower, getTaskFollowerNames, isTaskReadyForAssignment, getTaskDiscussionSenderRole, canUserApproveTask, formatAssigneeDisplayName } from '../utils/taskPermission';
-import { TaskMobileSubNav } from '../components/tasks/TaskMobileSubNav';
 
 export const MyTasksPage: React.FC = () => {
   const normalizeTaskProgress = (raw: any): number => {
@@ -791,8 +790,8 @@ export const MyTasksPage: React.FC = () => {
       </div>
 
       {/* Main Content Area */}
-      <div className="flex-1 overflow-y-auto flex flex-col w-full custom-scrollbar">
-        <div className="w-full h-full overflow-auto custom-scrollbar bg-white p-0 pb-[calc(15rem+env(safe-area-inset-bottom,0px))] space-y-2">
+      <div className="flex-1 w-full max-w-full min-w-0 overflow-y-auto overflow-x-hidden flex flex-col custom-scrollbar">
+        <div className="w-full h-full overflow-y-auto overflow-x-hidden custom-scrollbar bg-white p-0 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] md:pb-0 space-y-2">
           {displayedTasks.length === 0 ? (
             <div className="py-16 text-center text-slate-500 font-medium bg-white rounded-2xl border border-dashed border-slate-300 flex flex-col items-center justify-center gap-2">
               <span className="material-symbols-outlined text-4xl text-slate-400">
@@ -824,7 +823,7 @@ export const MyTasksPage: React.FC = () => {
               const isRealProject = group.projectCode && group.projectCode !== 'COMPANY' && group.projectCode !== 'OTHER';
               const isCollapsed = !!collapsedProjects[group.projectCode];
               return (
-                <div key={group.projectCode} className="space-y-1.5 w-full">
+                <div key={group.projectCode} className="space-y-1.5 w-full max-w-full min-w-0 overflow-x-hidden">
                   {/* Project Section Accordion Header */}
                   <div 
                     onClick={() => toggleProjectCollapse(group.projectCode)}
@@ -948,7 +947,7 @@ export const MyTasksPage: React.FC = () => {
 
                   {/* Mobile Task Cards Grid for this project (Flush Zero-Margin List View) */}
                   {!isCollapsed && (
-                    <div className="md:hidden w-full bg-white divide-y divide-slate-200 pb-[calc(7rem+env(safe-area-inset-bottom,0px))]">
+                    <div className="md:hidden w-full max-w-full min-w-0 overflow-x-hidden bg-white divide-y divide-slate-200">
                       {group.tasks.map((t) => {
                         const isWaiting = t.status === 'Chờ nhận việc' || t.status === 'Chưa làm';
                         const isDoing = t.status === 'Đang làm';
@@ -970,7 +969,7 @@ export const MyTasksPage: React.FC = () => {
                               setIsHighlightActive(false);
                               setDiscussionTask(t);
                             }}
-                            className={`w-full px-3 py-3 bg-white border-b border-slate-200 active:bg-slate-50 transition-colors cursor-pointer relative ${
+                            className={`w-full max-w-full min-w-0 overflow-x-hidden px-3 py-3 bg-white border-b border-slate-200 active:bg-slate-50 transition-colors cursor-pointer relative ${
                               isMatch ? 'bg-blue-50/40 ring-2 ring-inset ring-primary/40' : ''
                             }`}
                           >
@@ -1116,7 +1115,7 @@ export const MyTasksPage: React.FC = () => {
             className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs"
             onClick={() => setIsMobileFilterSheetOpen(false)}
           />
-          <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-lg z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto">
+          <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-lg z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto pb-[calc(6rem+env(safe-area-inset-bottom,0px))]">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
               <div className="flex items-center gap-1.5 font-bold text-sm text-slate-900">
                 <span className="material-symbols-outlined text-primary text-base">tune</span>

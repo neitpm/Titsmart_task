@@ -190,7 +190,7 @@ export const Modal: React.FC<ModalProps> = ({
         <div onClick={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} className={`bg-white rounded-xl shadow-lg border border-outline-variant w-full ${sizeClass} max-h-[90vh] overflow-hidden flex flex-col transition-colors duration-150`}>
           {/* Modal Header */}
           <div className="px-4 py-2 bg-surface-container-low border-b border-outline-variant flex justify-between items-center select-none shrink-0">
-            <h3 className="text-sm font-bold text-primary flex items-center gap-1.5 truncate shrink-0">
+            <h3 className="text-sm font-bold text-primary flex items-center gap-1.5 min-w-0 flex-1 truncate pr-2">
               {icon && <span className="material-symbols-outlined text-[17px]">{icon}</span>}
               <span className="truncate">{title}</span>
             </h3>

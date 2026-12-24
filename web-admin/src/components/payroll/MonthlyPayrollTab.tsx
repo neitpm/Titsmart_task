@@ -25,6 +25,7 @@ interface MonthlyPayrollTabProps {
   showToast: (msg: string, type: 'success' | 'error' | 'warning' | 'info') => void;
   isAdmin: boolean;
   canViewAll?: boolean;
+  externalSearchQuery?: string;
   onRefresh?: () => Promise<void> | void;
   onCheckIn?: () => void;
 }
@@ -36,6 +37,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
   showToast,
   isAdmin,
   canViewAll = false,
+  externalSearchQuery,
   onRefresh,
   onCheckIn,
 }) => {
@@ -112,6 +114,12 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
 
   // Admin filter & search
   const [adminSearch, setAdminSearch] = useState<string>('');
+
+  useEffect(() => {
+    if (externalSearchQuery !== undefined) {
+      setAdminSearch(externalSearchQuery);
+    }
+  }, [externalSearchQuery]);
   const [adminStatusFilter, setAdminStatusFilter] = useState<'all' | 'signed' | 'pending' | 'disputed'>('all');
   const [adminRoleFilter, setAdminRoleFilter] = useState<string>('all');
   const [adminNameFilter, setAdminNameFilter] = useState<string>('all');
@@ -405,29 +413,40 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
 
       {/* ===================== VIEW 1: BẢNG LƯƠNG & CHẤM CÔNG CÁ NHÂN ===================== */}
       {viewScope === 'my' && myPayrollItem && (
-        <div className="w-full flex flex-col">
+        <div className="w-full flex flex-col pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:pb-0">
           {/* BANNER TRẠNG THÁI KÝ XÁC NHẬN */}
           <div className="px-4 py-2.5 bg-white border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <span className={`px-2.5 py-1 rounded text-xs font-bold border inline-flex items-center gap-1 ${
-                myPayrollItem.signatureStatus === 'signed'
-                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                  : myPayrollItem.signatureStatus === 'disputed'
-                  ? 'bg-amber-50 text-amber-800 border-amber-200'
-                  : 'bg-blue-50 text-blue-800 border-blue-200'
-              }`}>
-                <span className="material-symbols-outlined text-[15px]">
+              <span
+                className={`px-2 py-1 rounded text-xs font-bold border inline-flex items-center justify-center gap-1 shrink-0 ${
+                  myPayrollItem.signatureStatus === 'signed'
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                    : myPayrollItem.signatureStatus === 'disputed'
+                    ? 'bg-amber-50 text-amber-800 border-amber-200'
+                    : 'bg-blue-50 text-blue-800 border-blue-200'
+                }`}
+                title={
+                  myPayrollItem.signatureStatus === 'signed'
+                    ? 'Đã ký xác nhận'
+                    : myPayrollItem.signatureStatus === 'disputed'
+                    ? 'Đang phản hồi'
+                    : 'Chờ ký xác nhận'
+                }
+              >
+                <span className="material-symbols-outlined text-[18px]">
                   {myPayrollItem.signatureStatus === 'signed'
                     ? 'verified'
                     : myPayrollItem.signatureStatus === 'disputed'
                     ? 'help_outline'
                     : 'edit_note'}
                 </span>
-                {myPayrollItem.signatureStatus === 'signed'
-                  ? 'Đã ký xác nhận'
-                  : myPayrollItem.signatureStatus === 'disputed'
-                  ? 'Đang phản hồi'
-                  : 'Chờ ký xác nhận'}
+                <span className="hidden sm:inline">
+                  {myPayrollItem.signatureStatus === 'signed'
+                    ? 'Đã ký xác nhận'
+                    : myPayrollItem.signatureStatus === 'disputed'
+                    ? 'Đang phản hồi'
+                    : 'Chờ ký xác nhận'}
+                </span>
               </span>
 
               <div>
@@ -619,7 +638,47 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                 </span>
               </div>
 
-              <div className="overflow-x-auto max-h-[520px] overflow-y-auto">
+              {/* Mobile Timesheet Log List (Flush Zero-Margin) */}
+              <div className="md:hidden w-full bg-white divide-y divide-slate-200 pb-[calc(80px+env(safe-area-inset-bottom,0px))]">
+                {myTimesheet?.days.map((d) => {
+                  const isToday = new Date().toDateString() === new Date(selectedYear, selectedMonth - 1, d.dayNumber).toDateString();
+                  return (
+                    <div
+                      key={d.dayNumber}
+                      className={`w-full px-3 py-2.5 flex items-center justify-between gap-2 ${
+                        d.isSunday ? 'bg-slate-50/70' : isToday ? 'bg-blue-50/30' : 'bg-white'
+                      }`}
+                    >
+                      {/* Left: Date + Location */}
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
+                        <span className={`px-2 py-0.5 rounded-sm text-xs font-bold border shrink-0 ${
+                          d.isSunday ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-800 border-slate-200'
+                        }`}>
+                          {String(d.dayNumber).padStart(2, '0')}/{String(selectedMonth).padStart(2, '0')} ({d.dayOfWeek})
+                        </span>
+                        <span className="text-xs text-slate-600 truncate font-medium">
+                          {d.projectName || (d.workLocationType === 'office' ? 'Văn phòng' : '—')}
+                        </span>
+                      </div>
+
+                      {/* Right: Check-in/out times + OT Badge */}
+                      <div className="flex items-center gap-2 shrink-0 text-xs tabular-nums font-semibold text-slate-800">
+                        <span>
+                          Vào {d.checkInTime ? new Date(d.checkInTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '—'} • Ra {d.checkOutTime ? new Date(d.checkOutTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '—'}
+                        </span>
+                        {d.otHours > 0 && (
+                          <span className="px-1.5 py-0.5 rounded-sm bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold shrink-0">
+                            OT: {d.otHours}h
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop Table View */}
+              <div className="hidden md:block overflow-x-auto max-h-[520px] overflow-y-auto">
                 <table className="w-full text-xs text-left">
                   <thead className="bg-slate-100 text-slate-700 font-bold sticky top-0 border-b border-slate-200 z-10 text-[11px]">
                     <tr>
@@ -899,7 +958,79 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
           })()}
 
           {/* BẢNG TỔNG HỢP TOÀN BỘ NHÂN SỰ */}
-          <div className="bg-white overflow-x-auto table-scrollbar custom-scrollbar">
+          {/* Mobile Admin Payroll Cards View (Flush Edge-to-Edge) */}
+          <div className="md:hidden w-full bg-white divide-y divide-slate-200 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))]">
+            {filteredAdminPayroll.length === 0 ? (
+              <div className="py-12 px-4 text-center text-slate-400 bg-white">
+                <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
+                  group_off
+                </span>
+                <span className="text-xs font-medium">Không tìm thấy nhân viên nào phù hợp với bộ lọc.</span>
+              </div>
+            ) : (
+              filteredAdminPayroll.map((item, idx) => (
+                <div
+                  key={item.userId}
+                  onClick={() => {
+                    setSelectedEmployeeId(item.userId);
+                    setViewScope('my');
+                  }}
+                  className="w-full px-3 py-3 active:bg-slate-50 transition-colors cursor-pointer relative"
+                >
+                  {/* Row 1: STT + Name & Role + Status Badge */}
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                      <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-600 font-bold text-[10px] flex items-center justify-center shrink-0">
+                        {idx + 1}
+                      </span>
+                      <h4 className="text-[13.5px] font-bold text-slate-900 leading-snug truncate">
+                        {item.userName}
+                      </h4>
+                      <span className="text-[11px] text-slate-500 font-medium truncate shrink-0">
+                        ({item.userTitle || 'Kỹ sư'})
+                      </span>
+                    </div>
+
+                    <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${
+                      item.signatureStatus === 'signed'
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : item.signatureStatus === 'disputed'
+                        ? 'bg-rose-50 text-rose-700 border-rose-200'
+                        : 'bg-amber-50 text-amber-700 border-amber-200'
+                    }`}>
+                      {item.signatureStatus === 'signed' ? 'Đã ký' : item.signatureStatus === 'disputed' ? 'Khiếu nại' : 'Chờ ký'}
+                    </span>
+                  </div>
+
+                  {/* Row 2: Work Days & Field Days */}
+                  <div className="flex items-center justify-between gap-2 mt-1.5 text-xs text-slate-600 font-medium tabular-nums">
+                    <span>Công thực tế: <b className="text-slate-900 font-bold">{item.actualWorkingDays}/{item.standardWorkingDays}</b></span>
+                    <span>Công trường: <b className="text-amber-700 font-bold">{item.fieldWorkDays} ngày</b></span>
+                  </div>
+
+                  {/* Row 3: Income & Net Salary */}
+                  <div className="flex items-center justify-between gap-2 mt-2 pt-1.5 border-t border-slate-100 text-xs font-bold tabular-nums">
+                    <span className="text-slate-500 text-[11px]">Thực lĩnh:</span>
+                    <span className="text-[#002060] text-sm font-black font-mono">
+                      {showSalaryAmounts ? formatVND(item.netSalary) : '•••••••• đ'}
+                    </span>
+                  </div>
+                </div>
+              ))
+            )}
+
+            {filteredAdminPayroll.length > 0 && (
+              <div className="p-3 bg-slate-50 border-t border-slate-200 text-xs font-bold text-slate-800 flex items-center justify-between">
+                <span>TỔNG CỘNG ({filteredAdminPayroll.length} NHÂN SỰ)</span>
+                <span className="text-emerald-700 font-mono text-sm">
+                  {showSalaryAmounts ? formatVND(filteredAdminPayroll.reduce((s, i) => s + i.netSalary, 0)) : '•••••••• đ'}
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/* Desktop Table View */}
+          <div className="hidden md:block bg-white overflow-x-auto table-scrollbar custom-scrollbar">
             <div className="overflow-x-auto table-scrollbar custom-scrollbar">
               <table className="w-full text-xs text-left table-fixed min-w-[1180px]">
                 <colgroup>

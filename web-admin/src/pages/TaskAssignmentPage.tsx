@@ -1292,8 +1292,8 @@ export const TaskAssignmentPage: React.FC = () => {
   }
 
   return (
-    <div className="flex flex-col h-full bg-slate-50 w-full overflow-hidden">
-      <div className="border-b border-slate-200 bg-white shadow-xs px-3 md:pr-20 h-11 md:h-12 flex items-center justify-between gap-2 relative z-50 shrink-0 no-drag-region electron-no-drag" style={{ WebkitAppRegion: 'no-drag' } as any}>
+    <div className="flex flex-col flex-1 h-full w-full max-w-full min-w-0 bg-slate-50 overflow-x-hidden select-none">
+      <div className="border-b border-slate-200 bg-white shadow-xs pl-3 pr-28 md:pr-20 h-11 md:h-12 flex items-center justify-between gap-2 relative z-50 shrink-0 no-drag-region electron-no-drag" style={{ WebkitAppRegion: 'no-drag' } as any}>
         <div className="flex items-center gap-1.5 shrink-0 min-w-0">
           <MobileMenuTrigger />
           <span className="page-title text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0">
@@ -1416,7 +1416,7 @@ export const TaskAssignmentPage: React.FC = () => {
 
       {activeTab === 'direct' ? (
         /* GIAO DIỆN GIAO VIỆC TRỰC TIẾP / VIỆC PHÁT SINH (EDGE-TO-EDGE & TỐI ƯU MOBILE) */
-        <div className="flex-1 overflow-y-auto flex flex-col bg-white custom-scrollbar">
+        <div className="flex-1 w-full max-w-full min-w-0 overflow-y-auto overflow-x-hidden flex flex-col bg-white custom-scrollbar pb-[calc(7rem+env(safe-area-inset-bottom,0px))] md:pb-0">
           {/* Desktop Tab Overview */}
           <div className="hidden md:block">
             <TabOverview
@@ -1689,11 +1689,24 @@ export const TaskAssignmentPage: React.FC = () => {
                             e.stopPropagation();
                             setDiscussionTask(t);
                           }}
-                          className="text-[#002060] font-bold inline-flex items-center gap-1 hover:underline cursor-pointer pr-1"
+                          className="text-[#002060] font-bold inline-flex items-center gap-1 hover:underline cursor-pointer"
                         >
                           <span className="material-symbols-outlined text-sm">chat</span>
                           <span>Trao đổi</span>
                         </button>
+                        {canDeleteTask(user, t) && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeleteDirectTask(t.id, t.name);
+                            }}
+                            className="text-rose-600 font-bold inline-flex items-center gap-1 hover:underline cursor-pointer pr-1"
+                          >
+                            <span className="material-symbols-outlined text-sm">delete</span>
+                            <span>Xóa</span>
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -1957,7 +1970,7 @@ export const TaskAssignmentPage: React.FC = () => {
         </div>
       ) : (
         /* GIAO DIỆN BẢNG CÔNG VIỆC DỰ ÁN (SUB-TABS & EDGE-TO-EDGE) */
-        <div className="flex-1 overflow-y-auto flex flex-col bg-white custom-scrollbar">
+        <div className="flex-1 w-full max-w-full min-w-0 overflow-y-auto overflow-x-hidden flex flex-col bg-white custom-scrollbar pb-[calc(7rem+env(safe-area-inset-bottom,0px))] md:pb-0">
 
             {/* MOBILE SUB-TOOLBAR FILTERS (Single Row) */}
             <div className="md:hidden w-full bg-white border-b border-slate-200 px-3 py-2 flex items-center gap-2 shrink-0">
@@ -3219,7 +3232,7 @@ export const TaskAssignmentPage: React.FC = () => {
             className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs"
             onClick={() => setIsTaskFilterSheetOpen(false)}
           />
-          <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-lg z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto">
+          <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-lg z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))]">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
               <div className="flex items-center gap-1.5 font-bold text-sm text-slate-900">
                 <span className="material-symbols-outlined text-primary text-base">tune</span>
@@ -3238,27 +3251,50 @@ export const TaskAssignmentPage: React.FC = () => {
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Trạng thái công việc</label>
               <div className="grid grid-cols-2 gap-1.5">
-                {[
-                  { id: 'all', label: `Tất cả (${projectKpiStats.total})` },
-                  { id: 'unassigned', label: `Cần phân công (${projectKpiStats.unassigned})` },
-                  { id: 'pending', label: `Chờ nhận (${projectKpiStats.pending})` },
-                  { id: 'in_progress', label: `Đang làm (${projectKpiStats.inProgress})` },
-                  { id: 'review', label: `Chờ nghiệm thu (${projectKpiStats.review})` },
-                  { id: 'completed', label: `Hoàn thành (${projectKpiStats.completed})` },
-                ].map((st) => (
-                  <button
-                    key={st.id}
-                    type="button"
-                    onClick={() => setProjectFilterStatus(st.id as any)}
-                    className={`py-2 px-2.5 rounded-lg text-xs font-bold border text-center transition-all cursor-pointer ${
-                      projectFilterStatus === st.id
-                        ? 'bg-[#002060] text-white border-[#002060] shadow-2xs'
-                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    {st.label}
-                  </button>
-                ))}
+                {activeTab === 'direct' ? (
+                  [
+                    { id: 'all', label: `Tất cả (${directKpiStats.total})` },
+                    { id: 'pending', label: `Chờ nhận (${directKpiStats.pending})` },
+                    { id: 'in_progress', label: `Đang làm (${directKpiStats.inProgress})` },
+                    { id: 'overdue', label: `Quá hạn (${directKpiStats.overdue})` },
+                    { id: 'completed', label: `Hoàn thành (${directKpiStats.completed})` },
+                  ].map((st) => (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => setDirectFilterStatus(st.id as any)}
+                      className={`py-2 px-2.5 rounded-lg text-xs font-bold border text-center transition-all cursor-pointer ${
+                        directFilterStatus === st.id
+                          ? 'bg-[#002060] text-white border-[#002060] shadow-2xs'
+                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      {st.label}
+                    </button>
+                  ))
+                ) : (
+                  [
+                    { id: 'all', label: `Tất cả (${projectKpiStats.total})` },
+                    { id: 'unassigned', label: `Cần phân công (${projectKpiStats.unassigned})` },
+                    { id: 'pending', label: `Chờ nhận (${projectKpiStats.pending})` },
+                    { id: 'in_progress', label: `Đang làm (${projectKpiStats.inProgress})` },
+                    { id: 'review', label: `Chờ nghiệm thu (${projectKpiStats.review})` },
+                    { id: 'completed', label: `Hoàn thành (${projectKpiStats.completed})` },
+                  ].map((st) => (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => setProjectFilterStatus(st.id as any)}
+                      className={`py-2 px-2.5 rounded-lg text-xs font-bold border text-center transition-all cursor-pointer ${
+                        projectFilterStatus === st.id
+                          ? 'bg-[#002060] text-white border-[#002060] shadow-2xs'
+                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      {st.label}
+                    </button>
+                  ))
+                )}
               </div>
             </div>
 

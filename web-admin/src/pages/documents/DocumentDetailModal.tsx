@@ -480,11 +480,11 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
     >
       <div className="space-y-0 text-xs">
         {/* THANH TAB 4 CHỨC NĂNG (Mobile Only) */}
-        <div className="flex md:hidden items-center gap-1 border-b border-slate-200 px-2 bg-white overflow-x-auto">
+        <div className="flex md:hidden items-center gap-1 border-b border-slate-200 px-2 bg-white overflow-x-auto custom-scrollbar whitespace-nowrap">
           <button
             type="button"
             onClick={() => setActiveTab('overview')}
-            className={`px-3 py-2 font-bold flex items-center gap-1.5 cursor-pointer transition border-b-2 ${
+            className={`px-3 py-2 font-bold flex items-center gap-1.5 cursor-pointer transition border-b-2 whitespace-nowrap shrink-0 ${
               activeTab === 'overview'
                 ? 'border-primary text-primary'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
@@ -497,7 +497,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('installments')}
-            className={`px-3 py-2 font-bold flex items-center gap-1.5 cursor-pointer transition border-b-2 ${
+            className={`px-3 py-2 font-bold flex items-center gap-1.5 cursor-pointer transition border-b-2 whitespace-nowrap shrink-0 ${
               activeTab === 'installments'
                 ? 'border-primary text-primary'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
@@ -513,7 +513,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('checklist')}
-            className={`px-3 py-2 font-bold flex items-center gap-1.5 cursor-pointer transition border-b-2 ${
+            className={`px-3 py-2 font-bold flex items-center gap-1.5 cursor-pointer transition border-b-2 whitespace-nowrap shrink-0 ${
               activeTab === 'checklist'
                 ? 'border-primary text-primary'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
@@ -531,7 +531,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('versions')}
-            className={`px-3 py-2 font-bold flex items-center gap-1.5 cursor-pointer transition border-b-2 ${
+            className={`px-3 py-2 font-bold flex items-center gap-1.5 cursor-pointer transition border-b-2 whitespace-nowrap shrink-0 ${
               activeTab === 'versions'
                 ? 'border-primary text-primary'
                 : 'border-transparent text-slate-500 hover:text-slate-800'

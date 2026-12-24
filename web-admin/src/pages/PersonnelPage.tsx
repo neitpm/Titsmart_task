@@ -2720,7 +2720,7 @@ export const PersonnelPage: React.FC = () => {
             className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs"
             onClick={() => setIsPersonnelFilterSheetOpen(false)}
           />
-          <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-2xl z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto">
+          <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-2xl z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))]">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
               <div className="flex items-center gap-1.5 font-bold text-sm text-slate-900">
                 <span className="material-symbols-outlined text-primary text-base">tune</span>

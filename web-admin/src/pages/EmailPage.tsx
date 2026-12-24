@@ -2,6 +2,7 @@ import { openExternalUrl } from '../utils/nativeFileUtils';
 import React, { useEffect, useMemo, useState } from 'react';
 import DOMPurify from 'dompurify';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
+import { CustomSelect } from '../components/common/CustomSelect';
 import {
   deleteEmailAccount,
   disconnectMyEmailAccount,
@@ -371,44 +372,98 @@ export const EmailPage: React.FC = () => {
 
   return (
     <div className="h-full flex flex-col bg-slate-50 overflow-hidden">
-      {/* MOBILE EMAIL VIEW (Master Spec Redesign) */}
-      <div className="md:hidden flex-1 flex flex-col min-h-0 bg-slate-50 overflow-hidden">
-
-        {/* Mobile Header Bar */}
-        <div className="bg-white border-b border-slate-200 px-3 py-2 flex items-center justify-between gap-2 shrink-0">
-          <div className="flex items-center gap-1.5 min-w-0">
+      {/* MOBILE VIEW */}
+      <div className="md:hidden flex flex-col flex-1 min-h-0 bg-slate-50 overflow-hidden select-none">
+        {/* Mobile Header with pr-14 for Floating Notification Bell */}
+        <div className="w-full h-11 bg-white border-b border-slate-200 pl-3 pr-14 flex items-center justify-between gap-2 shrink-0 select-none">
+          <div className="flex items-center gap-2 shrink-0 min-w-0">
             <MobileMenuTrigger />
-            <h1 className="text-xs font-black text-slate-900 uppercase tracking-tight truncate">HỘP THƯ EMAIL</h1>
+            <span className="page-title text-sm font-extrabold text-slate-900 border-l-4 border-[#002060] pl-2 whitespace-nowrap">
+              HỘP THƯ EMAIL
+            </span>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            {accounts.length > 0 && (
-              <select
+          <button
+            type="button"
+            onClick={() => {
+              if (!account) {
+                setStatusMsg({ type: 'err', text: 'Vui lòng cấu hình Gmail trước khi gửi thư.' });
+                setIsSettingsOpen(true);
+                return;
+              }
+              setIsComposeOpen(true);
+            }}
+            className="h-8 w-8 rounded-md bg-[#002060] text-white font-bold flex items-center justify-center shrink-0 cursor-pointer active:opacity-90 shadow-2xs"
+            title="Soạn thư mới"
+          >
+            <span className="material-symbols-outlined text-[18px]">edit_square</span>
+          </button>
+        </div>
+
+        {/* Account Selection & Action Buttons Strip */}
+        <div className="w-full px-3 py-1.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-1.5 shrink-0">
+          <div className="min-w-0 flex-1">
+            {accounts.length > 0 ? (
+              <CustomSelect
                 value={account?.id || ''}
-                onChange={async (e) => {
+                onChange={async (e: any) => {
                   const nextId = e.target.value;
                   if (!nextId) return;
                   await setActiveEmailAccount(nextId);
                   await loadAccountAndEmails(activeFolder);
                 }}
-                className="px-2 py-1 bg-slate-50 border border-slate-200 rounded text-[11px] font-bold text-slate-700 cursor-pointer max-w-[120px] truncate"
+                searchable={false}
+                className="h-8 w-full max-w-[170px] bg-white border border-slate-200 rounded-md px-2 text-[11px] font-bold text-slate-700 outline-none focus:border-[#002060]"
               >
                 {accounts.map((acc) => (
                   <option key={acc.id} value={acc.id}>
                     {acc.email}
                   </option>
                 ))}
-              </select>
+              </CustomSelect>
+            ) : (
+              <span className="text-[11px] text-slate-500 font-medium">Chưa cấu hình tài khoản</span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setCfgEmail('');
+                setCfgName('');
+                setCfgPassword('');
+                setCfgMailHost('');
+                setCfgSmtpPort('465');
+                setCfgImapPort('993');
+                setStatusMsg(null);
+                setIsSettingsOpen(true);
+              }}
+              className="h-8 px-2 rounded-md border border-slate-200 bg-white text-slate-700 text-[11px] font-bold shadow-2xs active:opacity-90 cursor-pointer"
+              title="Thêm tài khoản Gmail"
+            >
+              + Thêm
+            </button>
+
+            {account && (
+              <button
+                type="button"
+                onClick={() => setDeleteConfirmAccount({ id: account.id, email: account.email })}
+                className="h-8 px-2 rounded-md border border-slate-200 bg-white text-rose-600 text-[11px] font-bold shadow-2xs active:opacity-90 cursor-pointer"
+                title="Xóa tài khoản đang chọn"
+              >
+                Xóa
+              </button>
             )}
 
             <button
               type="button"
               disabled={syncing}
               onClick={() => void handleSyncInbox()}
-              className="w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-700 flex items-center justify-center cursor-pointer active:scale-95 transition-all shrink-0"
+              className="h-8 w-8 rounded-md border border-slate-200 bg-white text-slate-700 flex items-center justify-center shadow-2xs active:opacity-90 cursor-pointer disabled:opacity-50"
               title="Đồng bộ hòm thư"
             >
-              <span className={`material-symbols-outlined text-base ${syncing ? 'animate-spin text-primary' : ''}`}>sync</span>
+              <span className={`material-symbols-outlined text-[16px] ${syncing ? 'animate-spin text-primary' : ''}`}>sync</span>
             </button>
 
             <button
@@ -417,32 +472,16 @@ export const EmailPage: React.FC = () => {
                 setStatusMsg(null);
                 setIsSettingsOpen(true);
               }}
-              className="w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-700 flex items-center justify-center cursor-pointer active:scale-95 transition-all shrink-0"
+              className="h-8 w-8 rounded-md border border-slate-200 bg-white text-slate-700 flex items-center justify-center shadow-2xs active:opacity-90 cursor-pointer"
               title="Cài đặt Gmail"
             >
-              <span className="material-symbols-outlined text-base">settings</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                if (!account) {
-                  setStatusMsg({ type: 'err', text: 'Vui lòng cấu hình Gmail trước khi gửi thư.' });
-                  setIsSettingsOpen(true);
-                  return;
-                }
-                setIsComposeOpen(true);
-              }}
-              className="w-8 h-8 rounded-lg bg-[#002060] text-white flex items-center justify-center cursor-pointer active:scale-95 transition-all shrink-0"
-              title="Soạn thư mới"
-            >
-              <span className="material-symbols-outlined text-base">edit_square</span>
+              <span className="material-symbols-outlined text-[16px]">settings</span>
             </button>
           </div>
         </div>
 
-        {/* Mobile Folder Sub-nav Tabs */}
-        <div className="bg-white border-b border-slate-200 px-2 py-1 flex items-center gap-1 overflow-x-auto no-scrollbar shrink-0">
+        {/* 4 Folders Underline Bar (No horizontal scroll, Grid 4 columns) */}
+        <div className="grid grid-cols-4 w-full bg-white border-b border-slate-200 shrink-0 select-none">
           {FOLDERS.map((f) => {
             const active = activeFolder === f.key;
             return (
@@ -453,61 +492,117 @@ export const EmailPage: React.FC = () => {
                   setActiveFolder(f.key);
                   setSelectedEmail(null);
                 }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                  active ? 'bg-[#002060] text-white' : 'text-slate-600 hover:bg-slate-100'
+                className={`flex flex-col items-center justify-center py-2 px-1 gap-0.5 text-[10.5px] leading-tight text-center border-b-2 border-r border-slate-200 last:border-r-0 transition-colors cursor-pointer ${
+                  active
+                    ? 'border-[#002060] text-[#002060] font-bold bg-blue-50/30'
+                    : 'border-transparent text-slate-500 hover:text-slate-900 font-semibold bg-white'
                 }`}
               >
-                <span>{f.label}</span>
+                <span className="material-symbols-outlined text-[16px] shrink-0">{f.icon}</span>
+                <span className="truncate w-full">{f.label}</span>
               </button>
             );
           })}
         </div>
 
+        {/* Search & Filter Bar (Only when viewing list) */}
+        {!selectedEmail && (
+          <div className="w-full px-3 py-2 bg-white border-b border-slate-200 space-y-2 shrink-0">
+            <div className="relative w-full">
+              <span className="material-symbols-outlined text-sm text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2">
+                search
+              </span>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Tìm tiêu đề, người gửi/nhận..."
+                className="w-full pl-8 pr-3 h-9 bg-slate-50 border border-slate-200 rounded-md text-xs font-medium focus:outline-none focus:border-[#002060] focus:bg-white transition-all"
+              />
+            </div>
+
+            <div className="flex items-center gap-1.5 text-[11px]">
+              <button
+                type="button"
+                onClick={() => setFilterUnread(false)}
+                className={`px-2.5 py-1 rounded-md border font-bold text-xs transition-colors cursor-pointer ${
+                  !filterUnread ? 'bg-blue-50 text-[#002060] border-blue-200' : 'bg-white text-slate-600 border-slate-200'
+                }`}
+              >
+                Tất cả ({filteredEmails.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilterUnread(true)}
+                className={`px-2.5 py-1 rounded-md border font-bold text-xs transition-colors cursor-pointer ${
+                  filterUnread ? 'bg-blue-50 text-[#002060] border-blue-200' : 'bg-white text-slate-600 border-slate-200'
+                }`}
+              >
+                Chưa đọc
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* If Mobile Detail Email is open */}
         {selectedEmail ? (
-          <div className="flex-1 overflow-y-auto bg-white p-4 space-y-4 custom-scrollbar">
+          <div className="flex-1 overflow-y-auto bg-white p-4 space-y-3 custom-scrollbar pb-[calc(80px+env(safe-area-inset-bottom,0px))]">
             {/* Back Button */}
             <button
               type="button"
               onClick={() => setSelectedEmail(null)}
-              className="flex items-center gap-1 text-xs font-bold text-[#002060] hover:underline cursor-pointer"
+              className="flex items-center gap-1 text-xs font-bold text-[#002060] hover:underline cursor-pointer mb-2"
             >
               <span className="material-symbols-outlined text-base">arrow_back</span>
               <span>Quay lại danh sách thư</span>
             </button>
 
-            {/* Email Header */}
+            {/* Email Header Info */}
             <div className="border-b border-slate-200 pb-3 space-y-2">
               <h2 className="text-sm font-extrabold text-slate-900 leading-snug">
                 {selectedEmail.subject || '(Không có tiêu đề)'}
               </h2>
-              <div className="flex items-center justify-between text-xs text-slate-600">
-                <span className="font-semibold text-slate-900">
-                  {selectedEmail.from_name || selectedEmail.from_email}
-                </span>
-                <span className="text-[10.5px] font-mono text-slate-400">
+
+              <div className="text-xs text-slate-600 space-y-1">
+                <div>
+                  <span className="font-semibold text-slate-800">Từ:</span> {selectedEmail.from_name ? `${selectedEmail.from_name} <${selectedEmail.from_email}>` : selectedEmail.from_email}
+                </div>
+                <div>
+                  <span className="font-semibold text-slate-800">Đến:</span> {selectedEmail.to_emails.join(', ')}
+                </div>
+                {selectedEmail.cc_emails?.length > 0 && (
+                  <div>
+                    <span className="font-semibold text-slate-800">CC:</span> {selectedEmail.cc_emails.join(', ')}
+                  </div>
+                )}
+                <div className="text-[11px] text-slate-400 font-mono">
                   {new Date(selectedEmail.sent_at).toLocaleString('vi-VN')}
-                </span>
-              </div>
-              <div className="text-[11px] text-slate-500 font-mono">
-                Đến: {selectedEmail.to_emails.join(', ')}
+                </div>
               </div>
             </div>
 
-            {/* Action Buttons: Reply / Forward / Delete */}
-            <div className="flex items-center gap-2 pt-1 border-b border-slate-100 pb-3">
+            {/* Full Mobile Action Buttons: Trả lời, Trả lời tất cả, Chuyển tiếp, Xóa */}
+            <div className="flex items-center flex-wrap gap-1.5 pb-3 border-b border-slate-100">
               <button
                 type="button"
                 onClick={() => openReply(selectedEmail, false)}
-                className="flex-1 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center gap-1 cursor-pointer active:scale-95"
+                className="h-8 px-2.5 rounded-md border border-slate-200 bg-white text-slate-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer active:opacity-90 shadow-2xs"
               >
                 <span className="material-symbols-outlined text-sm">reply</span>
                 <span>Trả lời</span>
               </button>
               <button
                 type="button"
+                onClick={() => openReply(selectedEmail, true)}
+                className="h-8 px-2.5 rounded-md border border-slate-200 bg-white text-slate-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer active:opacity-90 shadow-2xs"
+              >
+                <span className="material-symbols-outlined text-sm">reply_all</span>
+                <span>Trả lời tất cả</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => openForward(selectedEmail)}
-                className="flex-1 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center gap-1 cursor-pointer active:scale-95"
+                className="h-8 px-2.5 rounded-md border border-slate-200 bg-white text-slate-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer active:opacity-90 shadow-2xs"
               >
                 <span className="material-symbols-outlined text-sm">forward</span>
                 <span>Chuyển tiếp</span>
@@ -520,9 +615,10 @@ export const EmailPage: React.FC = () => {
                     setSelectedEmail(null);
                     await loadAccountAndEmails(activeFolder);
                   }}
-                  className="py-1.5 px-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-bold text-xs flex items-center justify-center gap-1 cursor-pointer active:scale-95"
+                  className="h-8 px-2.5 rounded-md border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer active:opacity-90 shadow-2xs"
                 >
                   <span className="material-symbols-outlined text-sm">delete</span>
+                  <span>Xóa</span>
                 </button>
               )}
             </div>
@@ -531,47 +627,9 @@ export const EmailPage: React.FC = () => {
             {renderEmailBody(selectedEmail)}
           </div>
         ) : (
-          /* Mobile Email List View */
-          <div className="flex-1 flex flex-col min-h-0 bg-slate-50">
-            {/* Mobile Search & Unread Filter */}
-            <div className="p-2.5 bg-white border-b border-slate-200 space-y-2 shrink-0">
-              <div className="relative">
-                <span className="material-symbols-outlined text-sm text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2">
-                  search
-                </span>
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Tìm tiêu đề, người gửi/nhận..."
-                  className="w-full pl-8 pr-3 h-8 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium focus:outline-none focus:border-primary focus:bg-white transition-all"
-                />
-              </div>
-
-              <div className="flex items-center gap-1.5 text-xs">
-                <button
-                  type="button"
-                  onClick={() => setFilterUnread(false)}
-                  className={`px-3 py-0.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                    !filterUnread ? 'bg-[#002060] text-white' : 'bg-slate-100 text-slate-600'
-                  }`}
-                >
-                  Tất cả ({filteredEmails.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFilterUnread(true)}
-                  className={`px-3 py-0.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                    filterUnread ? 'bg-[#002060] text-white' : 'bg-slate-100 text-slate-600'
-                  }`}
-                >
-                  Chưa đọc
-                </button>
-              </div>
-            </div>
-
-            {/* Email List Items */}
-            <div className="flex-1 overflow-y-auto divide-y divide-slate-100 bg-white custom-scrollbar pb-16">
+          /* Mobile Email List View (Flush Zero-Margin) */
+          <div className="flex-1 flex flex-col min-h-0 bg-white">
+            <div className="flex-1 overflow-y-auto divide-y divide-slate-200 bg-white custom-scrollbar pb-[calc(80px+env(safe-area-inset-bottom,0px))]">
               {loading && <div className="p-8 text-center text-xs text-slate-400">Đang tải thư...</div>}
               {!loading && filteredEmails.length === 0 && (
                 <div className="p-12 text-center text-slate-400 text-xs italic">
@@ -586,8 +644,8 @@ export const EmailPage: React.FC = () => {
                     <div
                       key={em.id}
                       onClick={() => void handleSelectEmail(em)}
-                      className={`p-3 space-y-1 active:bg-slate-50 transition-colors cursor-pointer border-l-3 ${
-                        !em.is_read ? 'border-l-[#002060] bg-blue-50/20' : 'border-l-transparent'
+                      className={`w-full px-3 py-3 active:bg-slate-50 transition-colors cursor-pointer ${
+                        !em.is_read ? 'border-l-4 border-l-[#002060] bg-blue-50/20' : ''
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
@@ -604,11 +662,11 @@ export const EmailPage: React.FC = () => {
                         </span>
                       </div>
 
-                      <div className={`text-xs truncate ${!em.is_read ? 'font-bold text-slate-900' : 'font-semibold text-slate-800'}`}>
+                      <div className={`text-xs truncate mt-1 ${!em.is_read ? 'font-bold text-slate-900' : 'font-semibold text-slate-800'}`}>
                         {em.subject || '(Không có tiêu đề)'}
                       </div>
 
-                      <div className="text-[11px] text-slate-500 truncate leading-snug">
+                      <div className="text-[11px] text-slate-500 truncate leading-snug mt-0.5">
                         {em.body_text}
                       </div>
                     </div>

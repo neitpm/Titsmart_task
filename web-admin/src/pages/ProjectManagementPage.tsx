@@ -1509,40 +1509,31 @@ export const ProjectManagementPage: React.FC = () => {
       <LoadingSpinner loading={loading} message={loadingMessage} />
       <Toast show={toastState.show} message={toastState.message} type={toastState.type} />
 
-      <header className="md:hidden border-b border-slate-200 bg-white px-3 py-1.5 flex items-center justify-between gap-2 relative z-10 shrink-0 no-drag-region electron-no-drag" style={{ WebkitAppRegion: 'no-drag' } as any}>
+      <header className="md:hidden border-b border-slate-200 bg-white pl-3 pr-28 h-12 flex items-center justify-between gap-2 relative z-10 shrink-0 no-drag-region electron-no-drag" style={{ WebkitAppRegion: 'no-drag' } as any}>
         <div className="flex items-center gap-1.5 min-w-0">
           <MobileMenuTrigger />
-          <span className="page-title text-xs md:text-base font-extrabold text-slate-900 shrink-0">
+          <span className="page-title text-sm font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0">
             Tất cả dự án
           </span>
-          <span className="material-symbols-outlined text-slate-400 text-[12px] shrink-0 select-none">
-            arrow_forward_ios
-          </span>
-          <h1 className="text-xs md:text-base font-bold text-slate-700 shrink-0 truncate">
-            {statusFilter === 'active' ? 'Đang triển khai' : statusFilter === 'completed' ? 'Hoàn thành' : 'Tất cả'}
-            <span className="ml-1 text-[11px] font-bold text-slate-500">
-              ({statusFilter === 'active' ? counts.active : statusFilter === 'completed' ? counts.completed : counts.all})
-            </span>
-          </h1>
         </div>
       </header>
 
-      {/* MOBILE FILTER TOOLBAR (Single Compact Row) */}
-      <section className="md:hidden border-b border-[#E2E8F0] bg-white px-2.5 py-1 flex items-center justify-between gap-1.5 relative z-10 shrink-0">
-        <div className="relative flex-1 flex items-center min-w-0">
-          <span className="material-symbols-outlined absolute left-2 top-1/2 -translate-y-1/2 text-[#64748B] text-sm">search</span>
+      {/* MOBILE FILTER TOOLBAR */}
+      <section className="md:hidden border-b border-slate-200 bg-white px-3 py-2 flex items-center justify-between gap-2 relative z-10 shrink-0">
+        <div className="relative flex-1 min-w-0">
+          <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[15px]">search</span>
           <input
             type="text"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Tìm kiếm..."
-            className="w-full pl-7 pr-6 h-8 border border-[#CBD5E1] rounded-[4px] text-xs focus:outline-none bg-[#F8FAFC] focus:bg-white font-medium"
+            placeholder="Tìm kiếm dự án..."
+            className="w-full h-8 pl-8 pr-7 border border-slate-200 rounded-lg text-xs bg-white outline-none focus:border-[#002060]"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#1E293B]"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
             >
               <span className="material-symbols-outlined text-[13px]">close</span>
             </button>
@@ -1553,20 +1544,20 @@ export const ProjectManagementPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setIsMobileFilterSheetOpen(true)}
-          className={`h-8 px-2 rounded-[4px] border text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer ${
+          className={`h-8 px-2.5 rounded-lg border text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer ${
             (categoryFilter !== 'all' || priorityFilter !== 'all' || filterDateFrom || filterDateTo)
-              ? 'bg-[#EFF6FF] text-[#002060] border-[#BFDBFE] font-bold'
-              : 'bg-white text-[#1E293B] border-[#CBD5E1] hover:bg-[#F8FAFC]'
+              ? 'bg-blue-50 text-[#002060] border-blue-200 font-bold'
+              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
           }`}
         >
-          <span className="material-symbols-outlined text-sm">tune</span>
+          <span className="material-symbols-outlined text-sm text-slate-600">tune</span>
           <span>Lọc</span>
           {(categoryFilter !== 'all' || priorityFilter !== 'all' || filterDateFrom || filterDateTo) && (
             <span className="w-1.5 h-1.5 rounded-full bg-[#002060] shrink-0" />
           )}
         </button>
 
-        {/* Create Project Button */}
+        {/* Create Project Button (Mobile Sub-toolbar) */}
         {hasPermission(user, "CREATE_PROJECTS") && (
           <button
             type="button"
@@ -1586,10 +1577,10 @@ export const ProjectManagementPage: React.FC = () => {
               setPendingProjectTasks([]);
               setIsNewProjectModalOpen(true);
             }}
-            className="h-8 w-8 bg-[#002060] hover:bg-[#00184a] text-white rounded-[4px] flex items-center justify-center shrink-0 cursor-pointer transition-colors duration-150"
-            title="Tạo dự án mới"
+            className="h-8 w-8 bg-[#002060] text-white font-bold rounded-lg shadow-2xs flex items-center justify-center shrink-0 active:opacity-90 transition-opacity cursor-pointer"
+            title={TEXT.createProject}
           >
-            <span className="material-symbols-outlined text-base">add</span>
+            <span className="material-symbols-outlined text-[18px]">add</span>
           </button>
         )}
       </section>
@@ -1670,7 +1661,7 @@ export const ProjectManagementPage: React.FC = () => {
             </div>
 
             {/* Thao tác */}
-            <div className="pt-2 flex items-center gap-2">
+            <div className="pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => {
@@ -1679,14 +1670,14 @@ export const ProjectManagementPage: React.FC = () => {
                   setFilterDateFrom('');
                   setFilterDateTo('');
                 }}
-                className="flex-1 py-2.5 rounded-[4px] border border-[#CBD5E1] text-[#64748B] font-bold text-xs hover:bg-[#F8FAFC] cursor-pointer"
+                className="flex-1 py-2.5 rounded-md border border-slate-300 text-slate-600 font-bold text-xs hover:bg-slate-50 cursor-pointer"
               >
                 Xóa bộ lọc
               </button>
               <button
                 type="button"
                 onClick={() => setIsMobileFilterSheetOpen(false)}
-                className="flex-1 py-2.5 rounded-[4px] bg-[#00236F] text-white font-bold text-xs shadow-2xs cursor-pointer"
+                className="flex-1 py-2.5 rounded-md bg-[#002060] text-white font-bold text-xs shadow-2xs cursor-pointer active:opacity-90"
               >
                 Áp dụng
               </button>
@@ -1901,48 +1892,16 @@ export const ProjectManagementPage: React.FC = () => {
         ) : (
           <div className={`flex flex-col ${viewMode === 'table' || viewMode === 'table_detailed' || viewMode === 'kanban' ? 'gap-0' : 'gap-4'}`}>
 
-            {/* MOBILE JIRA/LINEAR STYLE FLAT PROJECT LIST (Master Spec) */}
-            <div className="sm:hidden bg-white border-b border-[#E2E8F0] divide-y divide-[#E2E8F0]">
-              {/* Mobile Underline Status Filter Tabs - Compact Sleek Height */}
-              <div className="flex items-center gap-1 overflow-x-auto no-scrollbar px-2.5 h-8 bg-white border-b border-[#E2E8F0] shrink-0 select-none">
-                <button
-                  type="button"
-                  onClick={() => setStatusFilter('all')}
-                  className={`h-8 px-2.5 flex items-center justify-center text-[11px] font-bold whitespace-nowrap transition-colors cursor-pointer ${
-                    statusFilter === 'all'
-                      ? 'text-[#002060] border-b-2 border-b-[#002060]'
-                      : 'text-[#64748B] hover:text-[#1E293B]'
-                  }`}
-                >
-                  Tất cả ({counts.all})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStatusFilter('active')}
-                  className={`h-8 px-2.5 flex items-center justify-center text-[11px] font-bold whitespace-nowrap transition-colors cursor-pointer ${
-                    statusFilter === 'active'
-                      ? 'text-[#002060] border-b-2 border-b-[#002060]'
-                      : 'text-[#64748B] hover:text-[#1E293B]'
-                  }`}
-                >
-                  Đang TK ({counts.active})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStatusFilter('completed')}
-                  className={`h-8 px-2.5 flex items-center justify-center text-[11px] font-bold whitespace-nowrap transition-colors cursor-pointer ${
-                    statusFilter === 'completed'
-                      ? 'text-[#002060] border-b-2 border-b-[#002060]'
-                      : 'text-[#64748B] hover:text-[#1E293B]'
-                  }`}
-                >
-                  Hoàn thành ({counts.completed})
-                </button>
-              </div>
+            {/* MOBILE FLAT PROJECT LIST (Master Spec Redesign) */}
+            <div className="md:hidden w-full bg-white divide-y divide-slate-200 pb-[calc(7rem+env(safe-area-inset-bottom,0px))]">
 
               {paginatedProjects.length === 0 ? (
-                <div className="py-12 px-4 text-center text-xs text-[#64748B] font-medium">
-                  Không có dự án nào phù hợp.
+                <div className="py-12 px-4 text-center text-xs text-slate-500 font-medium">
+                  {statusFilter === 'active'
+                    ? 'Không có dự án nào đang triển khai.'
+                    : statusFilter === 'completed'
+                      ? 'Chưa có dự án nào hoàn thành.'
+                      : 'Không có dự án nào phù hợp.'}
                 </div>
               ) : (
                 paginatedProjects.map((project) => {
@@ -1952,64 +1911,62 @@ export const ProjectManagementPage: React.FC = () => {
                       ? 'bg-[#94A3B8]'
                       : 'bg-[#2563EB]';
 
-                  const barColor = project.status === 'completed'
-                    ? 'bg-[#10B981]'
+                  const statusBadge = project.status === 'completed'
+                    ? <span className="px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold bg-emerald-50 text-[#059669] border border-emerald-200 shrink-0">Hoàn thành</span>
                     : project.status === 'on_hold'
-                      ? 'bg-[#94A3B8]'
-                      : 'bg-[#2563EB]';
-
-                  const statusText = project.status === 'completed'
-                    ? 'Hoàn thành'
-                    : project.status === 'on_hold'
-                      ? 'Tạm dừng'
-                      : 'Đang triển khai';
+                      ? <span className="px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold bg-slate-50 text-slate-600 border border-slate-300 shrink-0">Tạm dừng</span>
+                      : <span className="px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold bg-blue-50 text-[#002060] border border-blue-200 shrink-0">Đang triển khai</span>;
 
                   return (
                     <div
                       key={project.id}
                       onClick={() => openProjectTasks(project)}
-                      className="h-[72px] px-4 flex items-center justify-between gap-3 active:bg-slate-50 transition-colors cursor-pointer relative"
+                      className="w-full px-3 py-3 relative active:bg-slate-50 transition-colors cursor-pointer"
                     >
-                      {/* 3dp Left Accent Bar */}
+                      {/* Vạch nhấn trái 3px */}
                       <div className={`absolute left-0 top-0 bottom-0 w-[3px] ${accentColor}`} />
 
-                      {/* Content Flex */}
-                      <div className="min-w-0 flex-1 pl-1">
-                        {/* Row 1: Tên dự án */}
-                        <div className="text-[14px] font-bold text-[#1E293B] truncate leading-tight">
+                      {/* Dòng 1: Tên dự án + Badge trạng thái */}
+                      <div className="flex items-start justify-between gap-2 pl-1">
+                        <h3 className="text-[13.5px] font-bold text-slate-900 leading-snug line-clamp-2 flex-1 min-w-0">
                           {project.name}
-                        </div>
-
-                        {/* Row 2: Ngày bắt đầu (Không hiển thị mã dự án) */}
-                        <div className="text-[11.5px] font-mono text-[#64748B] mt-0.5 truncate">
-                          {project.startDate ? (
-                            <span>Bắt đầu: {project.startDate.split('-').reverse().join('/')}</span>
-                          ) : (
-                            <span>Thời gian: Đang cập nhật</span>
-                          )}
-                        </div>
-
-                        {/* Row 3: Progress bar + % + Status Dot */}
-                        <div className="flex items-center gap-2 mt-1">
-                          <div className="w-[80px] h-[4px] bg-[#E2E8F0] rounded-full overflow-hidden shrink-0">
-                            <div className={`h-full ${barColor} rounded-full`} style={{ width: `${project.progress}%` }} />
-                          </div>
-                          <span className="text-[11.5px] font-bold font-mono text-[#1E293B]">{project.progress}%</span>
-                          <span className="text-[#CBD5E1]">|</span>
-                          <div className="flex items-center gap-1 text-[11px] font-medium text-[#64748B] shrink-0">
-                            <span className={`w-1.5 h-1.5 rounded-full ${accentColor}`} />
-                            <span>{statusText}</span>
-                          </div>
-                        </div>
+                        </h3>
+                        {statusBadge}
                       </div>
 
-                      {/* Chevron Right */}
-                      <span className="material-symbols-outlined text-[#94A3B8] text-lg shrink-0">chevron_right</span>
+                      {/* Dòng 2: Ngày bắt đầu */}
+                      <div className="text-[11px] text-slate-500 font-mono mt-0.5 pl-1 truncate">
+                        {project.startDate
+                          ? `Bắt đầu: ${project.startDate.split('-').reverse().join('/')}`
+                          : 'Thời gian: Đang cập nhật'}
+                      </div>
+
+                      {/* Dòng 3: Progress bar full-width + % + Chevron */}
+                      <div className="flex items-center justify-between gap-2.5 mt-2 pl-1">
+                        <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/60">
+                          <div
+                            className="h-full bg-[#002060] rounded-full transition-all"
+                            style={{ width: `${project.progress}%` }}
+                          />
+                        </div>
+
+                        <div className="flex items-center gap-1 shrink-0">
+                          <span className="text-xs font-extrabold tabular-nums text-slate-800 w-9 text-right shrink-0">
+                            {project.progress}%
+                          </span>
+                          <span className="material-symbols-outlined text-slate-400 text-[18px] shrink-0">
+                            chevron_right
+                          </span>
+                        </div>
+                      </div>
                     </div>
                   );
                 })
               )}
             </div>
+
+            {/* DESKTOP VIEW MODES (Hidden on Mobile) */}
+            <div className="hidden md:block w-full">
 
             {/* Chế độ xem 1: Lưới Thẻ (Grid Cards - Desktop/Tablet) */}
             {viewMode === 'grid' && (
@@ -2974,6 +2931,7 @@ export const ProjectManagementPage: React.FC = () => {
                 </div>
               );
             })()}
+            </div>
           </div>
         )}
       </PullToRefresh>

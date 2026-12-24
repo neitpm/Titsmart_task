@@ -836,9 +836,108 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
   const selectedProjectObj = projects.find((p) => String(p.id) === filterProject || String(p.code) === filterProject);
 
   return (
-    <div className="flex-1 overflow-y-auto bg-white text-slate-800 divide-y divide-slate-200 custom-scrollbar">
-      {/* 1. Header & Bộ lọc dùng chung */}
-      <section className="px-3 py-2 bg-white flex flex-wrap items-center justify-between gap-2">
+    <div className="flex-1 w-full max-w-full min-w-0 overflow-y-auto overflow-x-hidden bg-white text-slate-800 divide-y divide-slate-200 custom-scrollbar pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:pb-0">
+      {/* MOBILE COMPACT FILTERS (3 Clean Tiers) */}
+      <div className="md:hidden w-full bg-white select-none">
+        {/* Tier 1: Period Underline Tabs */}
+        <div className="grid grid-cols-4 w-full bg-white border-b border-slate-200 text-center text-xs">
+          {(
+            [
+              { id: 'today', label: 'Hôm nay' },
+              { id: '7d', label: '7 ngày' },
+              { id: 'month', label: 'Tháng này' },
+              { id: 'custom', label: 'Kỳ tùy chỉnh' },
+            ] as { id: PeriodPreset; label: string }[]
+          ).map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => setPeriodPreset(p.id)}
+              className={`py-2 px-1 text-[11px] text-center border-b-2 transition-colors cursor-pointer ${
+                periodPreset === p.id
+                  ? 'border-[#002060] text-[#002060] font-bold bg-blue-50/30'
+                  : 'border-transparent text-slate-500 hover:text-slate-800 font-semibold'
+              }`}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+
+        {periodPreset === 'custom' && (
+          <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-slate-50 border-b border-slate-200 text-xs">
+            <input
+              type="date"
+              value={customFrom}
+              onChange={(e) => setCustomFrom(e.target.value)}
+              className="flex-1 px-2 py-1 border border-slate-200 rounded bg-white text-xs"
+            />
+            <span className="text-slate-400">→</span>
+            <input
+              type="date"
+              value={customTo}
+              onChange={(e) => setCustomTo(e.target.value)}
+              className="flex-1 px-2 py-1 border border-slate-200 rounded bg-white text-xs"
+            />
+          </div>
+        )}
+
+        {/* Tier 2: Single Row with 3 Dropdowns (Phòng ban, Dự án, Nhân sự) */}
+        <div className="grid grid-cols-3 gap-1.5 w-full px-3 py-2 bg-white border-b border-slate-200">
+          <CustomSelect
+            value={filterDepartment}
+            onChange={(e) => setFilterDepartment(e.target.value)}
+            disabled={!canFilterByScope}
+            searchable={false}
+            className="w-full h-8 px-1.5 bg-slate-50 border border-slate-200 rounded-md text-[10px] font-semibold text-slate-700 outline-none focus:border-[#002060]"
+          >
+            <option value="ALL">Tất cả phòng ban</option>
+            {departmentOptions.map((d) => (
+              <option key={d} value={d}>
+                {d}
+              </option>
+            ))}
+          </CustomSelect>
+
+          <CustomSelect
+            value={filterProject}
+            onChange={(e) => setFilterProject(e.target.value)}
+            searchable={false}
+            className="w-full h-8 px-1.5 bg-slate-50 border border-slate-200 rounded-md text-[10px] font-semibold text-slate-700 outline-none focus:border-[#002060]"
+          >
+            <option value="ALL">Tất cả dự án</option>
+            {projects.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </CustomSelect>
+
+          <CustomSelect
+            value={filterEmployee}
+            onChange={(e) => setFilterEmployee(e.target.value)}
+            searchable={false}
+            className="w-full h-8 px-1.5 bg-slate-50 border border-slate-200 rounded-md text-[10px] font-semibold text-slate-700 outline-none focus:border-[#002060]"
+          >
+            <option value="ALL">Tất cả nhân sự</option>
+            {scopedEngineers.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.name}
+              </option>
+            ))}
+          </CustomSelect>
+        </div>
+
+        {/* Tier 3: Period display strip */}
+        <div className="px-3 py-1.5 text-[11px] bg-slate-50 border-b border-slate-200 text-slate-600">
+          Kỳ: <span className="font-semibold text-slate-800">{formatDateVN(dateRange.from)}</span> –{' '}
+          <span className="font-semibold text-slate-800">{formatDateVN(dateRange.to)}</span>
+          {selectedProjectObj ? ` · ${selectedProjectObj.name}` : ''}
+        </div>
+      </div>
+
+      {/* DESKTOP HEADER FILTERS */}
+      <section className="hidden md:flex px-3 py-2 bg-white flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex items-center border-b border-slate-200 text-xs">
             {(
@@ -855,7 +954,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
                 onClick={() => setPeriodPreset(p.id)}
                 className={`px-2.5 py-1.5 -mb-px border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
                   periodPreset === p.id
-                    ? 'border-[#002060] text-[#002060] font-bold'
+                    ? 'border-[#002060] text-[#002060]'
                     : 'border-transparent text-slate-500 hover:text-slate-800 font-semibold'
                 }`}
               >
@@ -1119,11 +1218,68 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
               </div>
             ) : (
               <>
+                {/* Mobile CẦN XỬ LÝ Cards List (Flush Zero-Margin) */}
+                <div className="md:hidden w-full bg-white divide-y divide-slate-200 pb-[calc(80px+env(safe-area-inset-bottom,0px))]">
+                  {actionPagination.displayedItems.map((row) => (
+                    <div
+                      key={row.key}
+                      onClick={row.onOpen}
+                      className="w-full px-3 py-3 active:bg-slate-50 transition-colors cursor-pointer"
+                    >
+                      {/* Row 1: Employee Name + Department + Date */}
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0 flex-1">
+                          <span className="font-bold text-slate-900 text-[13.5px] truncate">
+                            {row.employeeName}
+                          </span>
+                          <span className="text-[11px] text-slate-500 truncate">
+                            {row.department}
+                          </span>
+                        </div>
+                        <span className="text-[11px] text-slate-500 tabular-nums shrink-0 font-medium">
+                          {formatDateVN(row.date)}
+                        </span>
+                      </div>
+
+                      {/* Row 2: Issue Type + Shift + Action Button */}
+                      <div className="flex items-center justify-between gap-2 mt-1.5 text-xs">
+                        <div className="flex items-center gap-2 min-w-0 flex-1">
+                          <span className={`font-semibold text-xs ${
+                            row.statusTone === 'rose'
+                              ? 'text-rose-600'
+                              : row.statusTone === 'amber'
+                              ? 'text-amber-700'
+                              : row.statusTone === 'blue'
+                              ? 'text-[#002060]'
+                              : 'text-slate-600'
+                          }`}>
+                            {row.issueType}
+                          </span>
+                          <span className="text-[11px] text-slate-400 shrink-0">• {row.shiftName}</span>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            row.onOpen();
+                          }}
+                          className="text-[#002060] font-bold text-xs hover:underline shrink-0 flex items-center gap-0.5"
+                        >
+                          <span>Xử lý</span>
+                          <span className="material-symbols-outlined text-sm">chevron_right</span>
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop Table View */}
                 <div
                   onScroll={actionPagination.handleScroll}
-                  className="overflow-x-auto overflow-y-auto max-h-[380px]"
+                  className="hidden md:block overflow-x-auto overflow-y-auto max-h-[380px]"
                 >
-                  <table className="w-full text-left border-collapse text-xs">
+                  <table className="hidden md:table w-full text-left border-collapse text-xs">
                     <thead className="sticky top-0 z-10 bg-slate-50 text-slate-500 font-bold text-[11px] border-b border-slate-200">
                       <tr>
                         <th className="py-2 px-3">Nhân sự</th>

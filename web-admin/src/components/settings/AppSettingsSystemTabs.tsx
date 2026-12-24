@@ -517,7 +517,24 @@ export const AppSettingsSystemTabs: React.FC<SystemTabsProps> = ({
         </div>
       ) : (
         <div className="bg-white border-b border-slate-200">
-          <div className="overflow-x-auto">
+          {/* Mobile Card List View */}
+          <div className="md:hidden w-full bg-white divide-y divide-slate-200">
+            {auditPagination.displayedItems.map((log: any, idx: number) => (
+              <div key={log.id || idx} className="p-3 text-xs space-y-1 active:bg-slate-50 transition-colors">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-slate-900">{log.user || 'Hệ thống'}</span>
+                  <span className="font-mono text-[10.5px] text-slate-400 shrink-0">{log.timestamp}</span>
+                </div>
+                <div className="text-slate-700 font-medium line-clamp-2">{log.action}</div>
+                <div className="text-[11px] text-slate-500 font-medium truncate">
+                  📍 Phạm vi: {log.project || 'Toàn hệ thống'}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Table View */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase">

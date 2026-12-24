@@ -278,7 +278,7 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
                     <div className="min-w-0">
                       <h4 className="text-xs font-extrabold text-slate-900 truncate">{item.name}</h4>
                       <span className="text-[10.5px] text-slate-500 font-medium block">
-                        🏗️ {projectCodesList.length} dự án tham gia
+                        {projectCodesList.length} dự án tham gia
                       </span>
                     </div>
                   </div>

@@ -1246,9 +1246,24 @@ export const MaterialTrackingPage: React.FC = () => {
   const filteredTransactions = useMemo(() => {
     if (activeTab === 'IMPORT') return imports;
     if (activeTab === 'EXPORT') return exports;
-    if (activeTab === 'ASSETS') return inventoryTransactions.filter(tx => tx.type === 'EXPORT' && (tx.isAsset || tx.custodyStatus === 'IN_USE' || tx.custodyStatus === 'RETURNED'));
-    return inventoryTransactions;
-  }, [activeTab, imports, exports, inventoryTransactions]);
+    if (activeTab === 'ASSETS') {
+      return inventoryTransactions
+        .filter(tx => tx.type === 'EXPORT' && (tx.isAsset || tx.custodyStatus === 'IN_USE' || tx.custodyStatus === 'RETURNED'))
+        .filter(tx => {
+          if (searchQuery.trim()) {
+            const q = searchQuery.toLowerCase().trim();
+            const hay = `${tx.materialCode || ''} ${tx.materialName || ''} ${tx.specs || ''} ${tx.receiverName || ''} ${tx.sourceOrProject || ''} ${tx.notes || ''}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => new Date(b.createdAt || b.date || 0).getTime() - new Date(a.createdAt || a.date || 0).getTime());
+    }
+
+    // Default (TRANSACTIONS - Nhập / Xuất kho): gộp imports & exports đã lọc và sắp xếp mới nhất xếp trước
+    const all = [...imports, ...exports];
+    return all.sort((a, b) => new Date(b.createdAt || b.date || 0).getTime() - new Date(a.createdAt || a.date || 0).getTime());
+  }, [activeTab, imports, exports, inventoryTransactions, searchQuery]);
 
   const summaryCards = [
     { label: 'Tổng vật tư', value: filteredMaterials.length, icon: 'inventory_2', tone: 'text-slate-700 bg-slate-100' },
@@ -2486,7 +2501,7 @@ export const MaterialTrackingPage: React.FC = () => {
         </div>
       , portalNode)}
 
-      <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden pb-[60px] md:pb-0">
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
         <section className="bg-white flex flex-col flex-1 min-w-0 min-h-0">
 
         {/* TABS & FILTERS (Desktop Only) */}
@@ -2742,193 +2757,312 @@ export const MaterialTrackingPage: React.FC = () => {
           })()}
         </div>
 
-      {/* MOBILE INVENTORY CARDS VIEW (Flush Zero-Margin Redesign) */}
-      <div className="md:hidden flex-1 overflow-y-auto bg-white divide-y divide-slate-200 pb-[calc(80px+env(safe-area-inset-bottom,0px))] custom-scrollbar">
-        {activeTab === 'OVERVIEW' || activeTab === 'STOCK' ? (
-          filteredMaterials.length === 0 ? (
-            <div className="py-12 px-4 text-center text-slate-400 bg-white">
-              <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
-                inventory_2
-              </span>
-              <span className="text-xs font-medium">Không tìm thấy vật tư nào trong kho.</span>
-            </div>
-          ) : (
-            filteredMaterials.map((mat) => {
-              const stock = mat.quantityInStock || 0;
-              const imported = mat.totalImport || 0;
-              const exported = mat.totalExport || 0;
+      {activeTab === 'OVERVIEW' ? (
+        <MaterialOverviewTab
+          materials={materials}
+          transactions={inventoryTransactions}
+          projects={projects}
+          externalSearchQuery={searchQuery}
+          externalScope={filterProject && filterProject !== 'all' ? filterProject : 'ALL'}
+          externalCategory={filterCategory && filterCategory !== 'all' ? filterCategory : 'ALL'}
+          onSelectTab={(tab, stockFilter) => {
+            if (stockFilter) setFilterStockStatus(stockFilter);
+            setActiveTab(tab);
+            setSearchParams((prev) => {
+              const next = new URLSearchParams(prev);
+              next.set('tab', tab.toLowerCase());
+              return next;
+            });
+          }}
+          onOpenDetail={(mat) => setHistoryMaterial(mat)}
+        />
+      ) : (
+        <>
+          {/* MOBILE INVENTORY CARDS VIEW (Flush Zero-Margin Redesign) */}
+          <div className="md:hidden flex-1 overflow-y-auto bg-white divide-y divide-slate-200 pb-[calc(80px+env(safe-area-inset-bottom,0px))] custom-scrollbar">
+            {activeTab === 'STOCK' ? (
+              filteredMaterials.length === 0 ? (
+                <div className="py-12 px-4 text-center text-slate-400 bg-white">
+                  <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
+                    inventory_2
+                  </span>
+                  <span className="text-xs font-medium">Không tìm thấy vật tư nào trong kho.</span>
+                </div>
+              ) : (
+                filteredMaterials.map((mat) => {
+                  const stock = mat.quantityInStock || 0;
+                  const imported = mat.totalImport || 0;
+                  const exported = mat.totalExport || 0;
 
-              return (
-                <div
-                  key={mat.id}
-                  onClick={() => setHistoryMaterial(mat)}
-                  className="w-full px-3 py-3 active:bg-slate-50 transition-colors cursor-pointer relative"
-                >
-                  {/* Row 1: Icon & Name (Full Width) */}
-                  <div className="flex items-start gap-2 min-w-0 w-full">
-                    <span className="material-symbols-outlined text-[18px] text-[#002060] shrink-0 mt-0.5">inventory_2</span>
-                    <h4 className="text-[13.5px] font-bold text-slate-900 leading-snug line-clamp-2 w-full flex-1 min-w-0" title={mat.name}>
-                      {mat.name}
-                    </h4>
-                  </div>
-
-                  {/* Row 2: Metadata (Mã, Stock, Unit, Import, Export) */}
-                  <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-1.5 text-[11px] tabular-nums text-slate-600">
-                    <span>Mã: <b className="font-mono text-[#002060]">{mat.code}</b></span>
-                    <span>•</span>
-                    <span>Tồn kho: <b className="text-emerald-700 font-bold">{stock.toLocaleString('vi-VN')} {mat.unit || 'cái'}</b></span>
-                    <span>•</span>
-                    <span>Nhập: <b className="text-blue-700">{imported.toLocaleString('vi-VN')}</b></span>
-                    <span>•</span>
-                    <span>Xuất: <b className="text-amber-700">{exported.toLocaleString('vi-VN')}</b></span>
-                  </div>
-
-                  {/* Row 3: Action Buttons (Nhập kho, Xuất kho, Sửa & Xóa) */}
-                  <div className="flex flex-wrap items-center gap-2 mt-2.5" onClick={(e) => e.stopPropagation()}>
-                    <button
-                      type="button"
-                      onClick={() => handleOpenTransactionForMaterial(mat, 'IMPORT')}
-                      className="h-8 px-3 rounded-md bg-blue-50 border border-blue-200 text-[#002060] text-xs font-bold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
+                  return (
+                    <div
+                      key={mat.id}
+                      onClick={() => setHistoryMaterial(mat)}
+                      className="w-full px-3 py-3 active:bg-slate-50 transition-colors cursor-pointer relative"
                     >
-                      <span className="material-symbols-outlined text-sm">login</span>
-                      <span>Nhập kho</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleOpenTransactionForMaterial(mat, 'EXPORT')}
-                      className="h-8 px-3 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
-                    >
-                      <span className="material-symbols-outlined text-sm">logout</span>
-                      <span>Xuất kho</span>
-                    </button>
-                    {canManageInventory && (
-                      <>
+                      {/* Row 1: Icon & Name (Full Width) */}
+                      <div className="flex items-start gap-2 min-w-0 w-full">
+                        <span className="material-symbols-outlined text-[18px] text-[#002060] shrink-0 mt-0.5">inventory_2</span>
+                        <h4 className="text-[13.5px] font-bold text-slate-900 leading-snug line-clamp-2 w-full flex-1 min-w-0" title={mat.name}>
+                          {mat.name}
+                        </h4>
+                      </div>
+
+                      {/* Row 2: Metadata (Mã, Stock, Unit, Import, Export) */}
+                      <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-1.5 text-[11px] tabular-nums text-slate-600">
+                        <span>Mã: <b className="font-mono text-[#002060]">{mat.code}</b></span>
+                        <span>•</span>
+                        <span>Tồn kho: <b className="text-emerald-700 font-bold">{stock.toLocaleString('vi-VN')} {mat.unit || 'cái'}</b></span>
+                        <span>•</span>
+                        <span>Nhập: <b className="text-blue-700">{imported.toLocaleString('vi-VN')}</b></span>
+                        <span>•</span>
+                        <span>Xuất: <b className="text-amber-700">{exported.toLocaleString('vi-VN')}</b></span>
+                      </div>
+
+                      {/* Row 3: Action Buttons (Nhập kho, Xuất kho, Sửa & Xóa) */}
+                      <div className="flex flex-wrap items-center gap-2 mt-2.5" onClick={(e) => e.stopPropagation()}>
                         <button
                           type="button"
-                          onClick={() => openEditMaterial(mat)}
-                          className="h-8 px-2.5 rounded-md bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer"
-                          title="Chỉnh sửa vật tư"
+                          onClick={() => handleOpenTransactionForMaterial(mat, 'IMPORT')}
+                          className="h-8 px-3 rounded-md bg-blue-50 border border-blue-200 text-[#002060] text-xs font-bold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
                         >
-                          <span className="material-symbols-outlined text-sm">edit</span>
-                          <span>Sửa</span>
+                          <span className="material-symbols-outlined text-sm">login</span>
+                          <span>Nhập kho</span>
                         </button>
                         <button
                           type="button"
-                          onClick={() => {
-                            setConfirmConfig({
-                              isOpen: true,
-                              title: 'Xóa vật tư',
-                              message: `Bạn có chắc chắn muốn xóa vật tư "${mat.name}" (${mat.code})? Tất cả dữ liệu liên quan sẽ bị xóa!`,
-                              icon: 'danger',
-                              isDestructive: true,
-                              confirmText: 'Xóa ngay',
-                              onConfirm: async () => {
-                                try {
-                                  await deleteMaterial(mat.id);
-                                  triggerToast(`Đã xóa vật tư "${mat.name}"`, 'success');
-                                } catch (error: any) {
-                                  triggerToast(error.message || 'Lỗi khi xóa vật tư!', 'warning');
-                                }
-                              },
-                            });
-                          }}
-                          className="h-8 px-2.5 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer"
-                          title="Xóa vật tư"
+                          onClick={() => handleOpenTransactionForMaterial(mat, 'EXPORT')}
+                          className="h-8 px-3 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
                         >
-                          <span className="material-symbols-outlined text-sm">delete</span>
-                          <span>Xóa</span>
+                          <span className="material-symbols-outlined text-sm">logout</span>
+                          <span>Xuất kho</span>
                         </button>
-                      </>
-                    )}
-                  </div>
-                </div>
-              );
-            })
-          )
-        ) : (
-          /* TAB NHẬP / XUẤT KHO TRANSACTIONS */
-          filteredTransactions.length === 0 ? (
-            <div className="py-12 px-4 text-center text-slate-400 bg-white">
-              <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
-                history
-              </span>
-              <span className="text-xs font-medium">Chưa có giao dịch phiếu kho nào.</span>
-            </div>
-          ) : (
-            filteredTransactions.map((tx) => (
-              <div
-                key={tx.id}
-                className="w-full px-3 py-3 active:bg-slate-50 transition-colors cursor-pointer relative"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-start gap-2 min-w-0 flex-1">
-                    <span className={`material-symbols-outlined text-base mt-0.5 shrink-0 ${tx.type === 'IMPORT' ? 'text-blue-600' : 'text-amber-600'}`}>
-                      {tx.type === 'IMPORT' ? 'login' : 'logout'}
-                    </span>
-                    <h4 className="text-[13.5px] font-bold text-slate-900 leading-snug line-clamp-2">
-                      {tx.materialName || tx.materialCode}
-                    </h4>
-                  </div>
-                  <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${
-                    tx.type === 'IMPORT' ? 'bg-blue-50 text-[#002060] border-blue-200' : 'bg-amber-50 text-amber-800 border-amber-200'
-                  }`}>
-                    {tx.type === 'IMPORT' ? 'Phiếu Nhập' : 'Phiếu Xuất'}
+                        {canManageInventory && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => openEditMaterial(mat)}
+                              className="h-8 px-2.5 rounded-md bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer"
+                              title="Chỉnh sửa vật tư"
+                            >
+                              <span className="material-symbols-outlined text-sm">edit</span>
+                              <span>Sửa</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setConfirmConfig({
+                                  isOpen: true,
+                                  title: 'Xóa vật tư',
+                                  message: `Bạn có chắc chắn muốn xóa vật tư "${mat.name}" (${mat.code})? Tất cả dữ liệu liên quan sẽ bị xóa!`,
+                                  icon: 'danger',
+                                  isDestructive: true,
+                                  confirmText: 'Xóa ngay',
+                                  onConfirm: async () => {
+                                    try {
+                                      await deleteMaterial(mat.id);
+                                      triggerToast(`Đã xóa vật tư "${mat.name}"`, 'success');
+                                    } catch (error: any) {
+                                      triggerToast(error.message || 'Lỗi khi xóa vật tư!', 'warning');
+                                    }
+                                  },
+                                });
+                              }}
+                              className="h-8 px-2.5 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer"
+                              title="Xóa vật tư"
+                            >
+                              <span className="material-symbols-outlined text-sm">delete</span>
+                              <span>Xóa</span>
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+              )
+            ) : (
+              /* TAB NHẬP / XUẤT / CẤP PHÁT TÀI SẢN TRANSACTIONS */
+              filteredTransactions.length === 0 ? (
+                <div className="py-12 px-4 text-center text-slate-400 bg-white">
+                  <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
+                    {activeTab === 'ASSETS' ? 'devices' : 'history'}
+                  </span>
+                  <span className="text-xs font-medium">
+                    {activeTab === 'ASSETS' ? 'Chưa có tài sản/thiết bị nào được cấp phát.' : 'Chưa có giao dịch phiếu kho nào.'}
                   </span>
                 </div>
+              ) : activeTab === 'ASSETS' ? (
+                filteredTransactions.map((tx) => {
+                  const isReturned = tx.custodyStatus === 'RETURNED';
+                  const cleanNote = (tx.notes || '').replace(/\[ASSET_INFO:[\s\S]*?\]/g, '').replace(/\[STATUS:[\s\S]*?\]/g, '').trim();
+                  let resolvedReceiver = tx.receiverName;
+                  if (!resolvedReceiver && tx.notes) {
+                    const m = tx.notes.match(/\[ASSET_INFO:(\{[\s\S]*?\})\]/);
+                    if (m) {
+                      try {
+                        const info = JSON.parse(m[1]);
+                        if (info.receiverId) {
+                          const eng = (engineers || []).find((e: any) => e.id === info.receiverId);
+                          if (eng) resolvedReceiver = eng.name || eng.fullName;
+                        }
+                      } catch {}
+                    }
+                  }
 
-                <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-1.5 text-[11px] text-slate-600">
-                  <span>SL: <b className="text-slate-900 font-extrabold tabular-nums">{tx.quantity?.toLocaleString('vi-VN')} {tx.unit}</b></span>
-                  <span className="inline-flex items-center gap-1">
-                    <span className="material-symbols-outlined text-[13px] text-slate-400">person</span>
-                    <span>{tx.performedByName ? String(tx.performedByName).split('|')[0] : 'Kỹ sư'}</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <span className="material-symbols-outlined text-[13px] text-slate-400">calendar_today</span>
-                    <span>{tx.createdAt ? tx.createdAt.substring(0, 10).split('-').reverse().join('/') : '—'}</span>
-                  </span>
-                </div>
-
-                {tx.notes && (
-                  <div className="text-[11px] text-slate-500 italic mt-1 truncate">
-                    Ghi chú: {tx.notes}
-                  </div>
-                )}
-
-                {canManageInventory && (
-                  <div className="flex items-center justify-end mt-2 pt-1.5 border-t border-slate-100" onClick={(e) => e.stopPropagation()}>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteTransactionAndRevertStock(tx)}
-                      className="h-7 px-2.5 rounded bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
-                      title="Xóa phiếu & hoàn trả tồn kho"
+                  return (
+                    <div
+                      key={tx.id}
+                      className={`w-full px-3 py-3 active:bg-slate-50 transition-colors cursor-pointer relative ${isReturned ? 'bg-slate-50/70 opacity-80' : ''}`}
                     >
-                      <span className="material-symbols-outlined text-[13px]">delete</span>
-                      <span>Xóa & hoàn tồn</span>
-                    </button>
-                  </div>
-                )}
-              </div>
-            ))
-          )
-        )}
-      </div>
+                      {/* Row 1: Code + Title + Status Badge */}
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-start gap-1.5 min-w-0 flex-1">
+                          <span className="material-symbols-outlined text-base text-indigo-700 shrink-0 mt-0.5">devices</span>
+                          <div className="min-w-0 flex-1">
+                            <h4 className="text-[13.5px] font-bold text-slate-900 leading-snug line-clamp-2">
+                              {tx.materialName || tx.materialCode}
+                            </h4>
+                            {tx.materialCode && (
+                              <div className="text-[11px] font-mono text-indigo-700 font-bold mt-0.5">
+                                Mã TB: {cleanCodeString(tx.materialCode, tx.materialName)}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        <span className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold border shrink-0 ${
+                          isReturned
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : 'bg-amber-50 text-amber-700 border-amber-200'
+                        }`}>
+                          {isReturned ? 'Đã trả kho' : 'Đang nắm giữ'}
+                        </span>
+                      </div>
 
-      {/* DESKTOP VIEW */}
-      <div className="hidden md:flex flex-col flex-1 min-h-0 overflow-hidden">
-        {activeTab === 'OVERVIEW' && (
-          <MaterialOverviewTab
-            materials={materials}
-            transactions={inventoryTransactions}
-            projects={projects}
-            onSelectTab={(tab, stockFilter) => {
-              if (stockFilter) setFilterStockStatus(stockFilter);
-              setActiveTab(tab);
-            }}
-            onOpenDetail={(mat) => setHistoryMaterial(mat)}
-          />
-        )}
+                      {/* Row 2: Metadata (Person, Location/Project, Quantity, Date) */}
+                      <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-1.5 text-[11px] text-slate-600">
+                        <span className="inline-flex items-center gap-1 font-semibold text-slate-800 shrink-0">
+                          <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">person</span>
+                          <span>{resolvedReceiver || 'Chưa chỉ định'}</span>
+                        </span>
 
-        {activeTab === 'STOCK' && (
+                        <span className="inline-flex items-center gap-1 min-w-0">
+                          <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">location_on</span>
+                          <span className="truncate max-w-[150px]">{tx.sourceOrProject || 'Tại công trình'}</span>
+                        </span>
+
+                        <span className="inline-flex items-center gap-1 shrink-0 font-mono font-bold text-indigo-700">
+                          <span>SL: {tx.quantity?.toLocaleString('vi-VN')} {tx.unit}</span>
+                        </span>
+
+                        <span className="inline-flex items-center gap-1 shrink-0 text-slate-500">
+                          <span className="material-symbols-outlined text-[13px] text-slate-400">calendar_today</span>
+                          <span>{tx.date ? new Date(tx.date).toLocaleDateString("vi-VN") : "—"}</span>
+                        </span>
+                      </div>
+
+                      {cleanNote && (
+                        <div className="text-[11px] text-slate-500 italic mt-1 truncate">
+                          Ghi chú: {cleanNote}
+                        </div>
+                      )}
+
+                      {/* Row 3: Action Buttons */}
+                      <div className="flex items-center justify-between gap-2 mt-2 pt-1.5 border-t border-slate-100" onClick={(e) => e.stopPropagation()}>
+                        {!isReturned ? (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenAssetAction(tx)}
+                            className="h-8 px-3 rounded-md bg-indigo-600 text-white text-xs font-bold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
+                          >
+                            <span className="material-symbols-outlined text-sm">swap_horiz</span>
+                            <span>Hoàn trả / Chuyển giao</span>
+                          </button>
+                        ) : (
+                          <span className="text-slate-400 text-[11px] italic">Đã xong</span>
+                        )}
+
+                        {canManageInventory && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteTransactionAndRevertStock(tx)}
+                            className="h-8 px-2.5 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold inline-flex items-center gap-1 cursor-pointer ml-auto"
+                            title="Xóa phiếu & hoàn trả tồn kho"
+                          >
+                            <span className="material-symbols-outlined text-sm">delete</span>
+                            <span>Xóa</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+              ) : (
+                filteredTransactions.map((tx) => {
+                  const cleanNote = (tx.notes || '').replace(/\[ASSET_INFO:[\s\S]*?\]/g, '').replace(/\[STATUS:[\s\S]*?\]/g, '').trim();
+
+                  return (
+                    <div
+                      key={tx.id}
+                      className="w-full px-3 py-3 active:bg-slate-50 transition-colors cursor-pointer relative"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-start gap-2 min-w-0 flex-1">
+                          <span className={`material-symbols-outlined text-base mt-0.5 shrink-0 ${tx.type === 'IMPORT' ? 'text-blue-600' : 'text-amber-600'}`}>
+                            {tx.type === 'IMPORT' ? 'login' : 'logout'}
+                          </span>
+                          <h4 className="text-[13.5px] font-bold text-slate-900 leading-snug line-clamp-2">
+                            {tx.materialName || tx.materialCode}
+                          </h4>
+                        </div>
+                        <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${
+                          tx.type === 'IMPORT' ? 'bg-blue-50 text-[#002060] border-blue-200' : 'bg-amber-50 text-amber-800 border-amber-200'
+                        }`}>
+                          {tx.type === 'IMPORT' ? 'Phiếu Nhập' : 'Phiếu Xuất'}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-1.5 text-[11px] text-slate-600">
+                        <span>SL: <b className="text-slate-900 font-extrabold tabular-nums">{tx.quantity?.toLocaleString('vi-VN')} {tx.unit}</b></span>
+                        <span className="inline-flex items-center gap-1">
+                          <span className="material-symbols-outlined text-[13px] text-slate-400">person</span>
+                          <span>{tx.performedByName ? String(tx.performedByName).split('|')[0] : 'Kỹ sư'}</span>
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <span className="material-symbols-outlined text-[13px] text-slate-400">calendar_today</span>
+                          <span>{tx.createdAt ? tx.createdAt.substring(0, 10).split('-').reverse().join('/') : '—'}</span>
+                        </span>
+                      </div>
+
+                      {cleanNote && (
+                        <div className="text-[11px] text-slate-500 italic mt-1 truncate">
+                          Ghi chú: {cleanNote}
+                        </div>
+                      )}
+
+                      {canManageInventory && (
+                        <div className="flex items-center justify-end mt-2 pt-1.5 border-t border-slate-100" onClick={(e) => e.stopPropagation()}>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteTransactionAndRevertStock(tx)}
+                            className="h-7 px-2.5 rounded bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                            title="Xóa phiếu & hoàn trả tồn kho"
+                          >
+                            <span className="material-symbols-outlined text-[13px]">delete</span>
+                            <span>Xóa & hoàn tồn</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )
+            )}
+          </div>
+
+          {/* DESKTOP VIEW */}
+          <div className="hidden md:flex flex-col flex-1 min-h-0 overflow-hidden">
+            {activeTab === 'STOCK' && (
           <>
             <div className="px-3 py-1.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 shrink-0">
               <div className="flex items-center gap-2">
@@ -3936,7 +4070,10 @@ export const MaterialTrackingPage: React.FC = () => {
           );
         })()}
       </div>
-      </section></div>
+      </>
+      )}
+      </section>
+      </div>
 
       {/* MOBILE MATERIAL FILTER BOTTOM SHEET */}
       {isMaterialFilterSheetOpen && (
@@ -3945,7 +4082,7 @@ export const MaterialTrackingPage: React.FC = () => {
             className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs"
             onClick={() => setIsMaterialFilterSheetOpen(false)}
           />
-          <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-2xl z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto">
+          <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-2xl z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))]">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
               <div className="flex items-center gap-1.5 font-bold text-sm text-slate-900">
                 <span className="material-symbols-outlined text-primary text-base">tune</span>

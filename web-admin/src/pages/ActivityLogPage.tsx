@@ -344,7 +344,7 @@ export const ActivityLogPage: React.FC = () => {
       </section>
 
       {/* MOBILE ACTIVITY LOG LIST (Master Spec Redesign) */}
-      <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-2 space-y-3 pb-16 custom-scrollbar">
+      <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-2 space-y-3 pb-16 md:pb-0 custom-scrollbar">
         {/* Top Search & Filter Bar */}
         <div className="bg-white border border-slate-200 rounded-xl p-2.5 shadow-2xs space-y-2">
           <div className="relative">

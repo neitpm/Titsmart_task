@@ -1887,16 +1887,16 @@ export const AttendancePage: React.FC = () => {
   return (
     <div className="flex flex-col flex-1 min-h-0 bg-slate-100 overflow-hidden">
       {/* Header */}
-      <header className={`sticky top-0 z-30 border-b border-slate-200 bg-white px-3 py-2 flex items-center justify-between gap-1.5 shrink-0 pr-14 sm:pr-16 ${mainTab !== 'overview' ? 'md:hidden' : ''}`}>
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <header className={`sticky top-0 z-30 border-b border-slate-200 bg-white pl-3 pr-32 sm:px-6 sm:pr-20 py-2 flex items-center justify-between gap-1.5 shrink-0 relative no-drag-region electron-no-drag ${mainTab !== 'overview' ? 'md:hidden' : ''}`}>
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1 truncate">
           <MobileMenuTrigger />
-          <span className="page-title text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0">
-            Công và lương
+          <span className="page-title text-xs sm:text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0">
+            CÔNG & LƯƠNG
           </span>
           <span className="material-symbols-outlined text-slate-400 text-[13px] shrink-0 select-none">
             arrow_forward_ios
           </span>
-          <h1 className="text-sm md:text-base font-bold text-slate-700 shrink-0">
+          <h1 className="text-xs sm:text-sm md:text-base font-bold text-slate-700 truncate min-w-0">
             {mainTab === 'overview' ? 'Tổng quan' : mainTab === 'attendance' ? (attendanceSubTab === 'timesheet' ? 'Bảng chấm công' : 'Nhật ký vào/ra') : mainTab === 'leave' ? 'Xin nghỉ' : 'Bù công'}
           </h1>
         </div>
@@ -2597,6 +2597,7 @@ export const AttendancePage: React.FC = () => {
                 showToast={showToast}
                 isAdmin={isAdmin}
                 canViewAll={canViewAll}
+                externalSearchQuery={searchQuery}
                 onRefresh={async () => {
                   await Promise.all([fetchLogs(true), fetchLeaves(true), fetchAdjustments()]);
                 }}
@@ -4465,7 +4466,7 @@ export const AttendancePage: React.FC = () => {
             className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs"
             onClick={() => setIsAttendanceFilterSheetOpen(false)}
           />
-          <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-2xl z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto">
+          <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-2xl z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))]">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
               <div className="flex items-center gap-1.5 font-bold text-sm text-slate-900">
                 <span className="material-symbols-outlined text-primary text-base">tune</span>

@@ -20,6 +20,7 @@ interface DocumentOverviewTabProps {
   outputDocs: DocumentTrack[];
   isLockedProject?: boolean;
   lockedProjectCode?: string;
+  externalSearchQuery?: string;
   onSelectTab: (tab: 'input' | 'output') => void;
   onViewDetail: (doc: DocumentTrack) => void;
 }
@@ -91,6 +92,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
   outputDocs,
   isLockedProject = false,
   lockedProjectCode = '',
+  externalSearchQuery,
   onSelectTab,
   onViewDetail,
 }) => {
@@ -112,6 +114,12 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
   const [flowFilter, setFlowFilter] = useState<FlowFilter>('all');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    if (externalSearchQuery !== undefined) {
+      setSearchQuery(externalSearchQuery);
+    }
+  }, [externalSearchQuery]);
   const [quickFilter, setQuickFilter] = useState<QuickMetricFilter>('all');
 
   const [agingFlow, setAgingFlow] = useState<'input' | 'output'>('input');
@@ -447,8 +455,123 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
 
   return (
     <div className="bg-white text-slate-800 divide-y divide-slate-200">
-      {/* 1. Header & Filter dùng chung */}
-      <section className="px-3 py-2 bg-white flex flex-wrap items-center gap-2">
+      {/* 1. Mobile Filter Section (3 Compact Tiers) */}
+      <section className="md:hidden w-full bg-white select-none">
+        {/* Tier 1: Scope & Status */}
+        <div className="grid grid-cols-2 gap-2 w-full px-3 py-2 bg-white border-b border-slate-200 text-xs">
+          <CustomSelect
+            value={scopeProject}
+            onChange={(e) => {
+              if (!isLockedProject) setScopeProject(e.target.value);
+            }}
+            disabled={isLockedProject}
+            searchable={false}
+            className="w-full h-8 px-2 bg-slate-50 border border-slate-200 rounded-md text-xs font-semibold text-slate-800 outline-none focus:border-[#002060]"
+          >
+            {!isLockedProject && <option value="ALL">Toàn công ty</option>}
+            {projects.map((p: any) => (
+              <option key={p.id} value={p.code || p.id}>
+                {p.name}
+              </option>
+            ))}
+          </CustomSelect>
+
+          <CustomSelect
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            searchable={false}
+            className="w-full h-8 px-2 bg-slate-50 border border-slate-200 rounded-md text-xs font-semibold text-slate-800 outline-none focus:border-[#002060]"
+          >
+            <option value="ALL">Tất cả trạng thái</option>
+            {availableStatuses.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </CustomSelect>
+        </div>
+
+        {/* Tier 2: Time Presets */}
+        <div className="grid grid-cols-4 w-full bg-white border-b border-slate-200 text-xs">
+          {([
+            { id: '30d', label: '30 ngày' },
+            { id: 'quarter', label: 'Quý này' },
+            { id: '6m', label: '6 tháng' },
+            { id: 'custom', label: 'Tùy chỉnh' },
+          ] as const).map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setTimePreset(opt.id)}
+              className={`py-2 px-1 text-[11px] text-center border-b-2 transition-colors cursor-pointer ${
+                timePreset === opt.id
+                  ? 'border-[#002060] text-[#002060] font-bold bg-blue-50/30'
+                  : 'border-transparent text-slate-500 hover:text-slate-800 font-semibold'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+
+        {timePreset === 'custom' && (
+          <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-slate-50 border-b border-slate-200 text-xs">
+            <input
+              type="date"
+              value={customFrom}
+              onChange={(e) => setCustomFrom(e.target.value)}
+              className="flex-1 px-2 py-1 border border-slate-200 rounded bg-white text-xs"
+            />
+            <span className="text-slate-400">→</span>
+            <input
+              type="date"
+              value={customTo}
+              onChange={(e) => setCustomTo(e.target.value)}
+              className="flex-1 px-2 py-1 border border-slate-200 rounded bg-white text-xs"
+            />
+          </div>
+        )}
+
+        {/* Tier 3: Search & Flow Chips */}
+        <div className="w-full px-3 py-2 bg-white border-b border-slate-200 space-y-2">
+          <div className="relative w-full">
+            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[16px]">
+              search
+            </span>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Tìm mã hồ sơ, dự án, đối tác..."
+              className="w-full pl-8 pr-2.5 h-9 bg-slate-50 border border-slate-200 rounded-md text-xs focus:outline-none focus:border-[#002060] focus:bg-white"
+            />
+          </div>
+
+          <div className="grid grid-cols-3 w-full border-t border-slate-200 text-center text-xs">
+            {([
+              { id: 'all', label: 'Tất cả' },
+              { id: 'input', label: 'Đầu vào' },
+              { id: 'output', label: 'Đầu ra' },
+            ] as const).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setFlowFilter(opt.id)}
+                className={`py-2 px-1 text-[11px] text-center border-b-2 transition-colors cursor-pointer ${
+                  flowFilter === opt.id
+                    ? 'border-[#002060] text-[#002060] font-bold bg-blue-50/30'
+                    : 'border-transparent text-slate-500 hover:text-slate-800 font-semibold'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 1. Header & Filter dùng chung (Desktop Only) */}
+      <section className="hidden md:flex px-3 py-2 bg-white flex-wrap items-center gap-2">
         <div className="w-44">
           <CustomSelect
             value={scopeProject}
@@ -563,91 +686,91 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
       ) : (
         <>
           {/* 2. Hàng tổng quan công nợ */}
-          <section className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+          <section className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 w-full min-w-0 max-w-full overflow-x-hidden">
             {/* Hồ sơ đầu vào — Công ty phải trả */}
-            <div>
-              <div className="px-3 py-2 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
-                <span className="text-xs font-bold text-[#002060] uppercase tracking-wider">
+            <div className="w-full min-w-0 max-w-full overflow-x-hidden">
+              <div className="px-3 py-2 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2 min-w-0">
+                <span className="text-xs font-bold text-[#002060] uppercase tracking-wider truncate min-w-0 flex-1">
                   Hồ sơ đầu vào — Công ty phải trả
                 </span>
                 <button
                   type="button"
                   onClick={() => onSelectTab('input')}
-                  className="text-[11px] font-semibold text-[#002060] hover:underline cursor-pointer"
+                  className="text-[11px] font-semibold text-[#002060] hover:underline cursor-pointer shrink-0 whitespace-nowrap"
                 >
                   Mở tab Đầu vào →
                 </button>
               </div>
               <div className="grid grid-cols-3 divide-x divide-y divide-slate-200">
-                <button type="button" onClick={() => applyMetricFilter('input', 'all')} className="p-2 text-left hover:bg-slate-50 cursor-pointer">
-                  <div className="text-[11px] text-slate-500">Tổng phải trả</div>
-                  <div className="text-sm font-bold text-slate-900 tabular-nums">{formatCurrency(inputStats.totalMustPay)}</div>
+                <button type="button" onClick={() => applyMetricFilter('input', 'all')} className="p-2 text-left hover:bg-slate-50 cursor-pointer min-w-0">
+                  <div className="text-[11px] text-slate-500 truncate">Tổng phải trả</div>
+                  <div className="text-xs sm:text-sm font-bold text-slate-900 tabular-nums truncate block" title={formatCurrency(inputStats.totalMustPay)}>{formatCurrency(inputStats.totalMustPay)}</div>
                 </button>
-                <button type="button" onClick={() => applyMetricFilter('input', 'all')} className="p-2 text-left hover:bg-slate-50 cursor-pointer">
-                  <div className="text-[11px] text-slate-500">Đã chi thực tế</div>
-                  <div className="text-sm font-bold text-emerald-700 tabular-nums">{formatCurrency(inputStats.totalPaid)}</div>
+                <button type="button" onClick={() => applyMetricFilter('input', 'all')} className="p-2 text-left hover:bg-slate-50 cursor-pointer min-w-0">
+                  <div className="text-[11px] text-slate-500 truncate">Đã chi thực tế</div>
+                  <div className="text-xs sm:text-sm font-bold text-emerald-700 tabular-nums truncate block" title={formatCurrency(inputStats.totalPaid)}>{formatCurrency(inputStats.totalPaid)}</div>
                 </button>
-                <button type="button" onClick={() => applyMetricFilter('input', 'has_remaining')} className="p-2 text-left hover:bg-slate-50 cursor-pointer">
-                  <div className="text-[11px] text-slate-500">Còn phải trả</div>
-                  <div className="text-sm font-bold text-[#002060] tabular-nums">{formatCurrency(inputStats.totalRemaining)}</div>
+                <button type="button" onClick={() => applyMetricFilter('input', 'has_remaining')} className="p-2 text-left hover:bg-slate-50 cursor-pointer min-w-0">
+                  <div className="text-[11px] text-slate-500 truncate">Còn phải trả</div>
+                  <div className="text-xs sm:text-sm font-bold text-[#002060] tabular-nums truncate block" title={formatCurrency(inputStats.totalRemaining)}>{formatCurrency(inputStats.totalRemaining)}</div>
                 </button>
-                <button type="button" onClick={() => applyMetricFilter('input', 'pending')} className="p-2 text-left hover:bg-slate-50 cursor-pointer">
-                  <div className="text-[11px] text-slate-500">Chờ duyệt / chờ chi</div>
-                  <div className="text-sm font-bold text-amber-700 tabular-nums">{inputStats.pendingCount} hồ sơ</div>
+                <button type="button" onClick={() => applyMetricFilter('input', 'pending')} className="p-2 text-left hover:bg-slate-50 cursor-pointer min-w-0">
+                  <div className="text-[11px] text-slate-500 truncate">Chờ duyệt / chi</div>
+                  <div className="text-xs sm:text-sm font-bold text-amber-700 tabular-nums truncate block">{inputStats.pendingCount} hồ sơ</div>
                 </button>
-                <button type="button" onClick={() => applyMetricFilter('input', 'overdue')} className="p-2 text-left hover:bg-slate-50 cursor-pointer">
-                  <div className="text-[11px] text-slate-500">Quá hạn chi</div>
-                  <div className={`text-sm font-bold tabular-nums ${inputStats.overdueCount > 0 ? 'text-rose-600' : 'text-slate-700'}`}>
+                <button type="button" onClick={() => applyMetricFilter('input', 'overdue')} className="p-2 text-left hover:bg-slate-50 cursor-pointer min-w-0">
+                  <div className="text-[11px] text-slate-500 truncate">Quá hạn chi</div>
+                  <div className={`text-xs sm:text-sm font-bold tabular-nums truncate block ${inputStats.overdueCount > 0 ? 'text-rose-600' : 'text-slate-700'}`}>
                     {inputStats.overdueCount} hồ sơ
                   </div>
                 </button>
-                <button type="button" onClick={() => applyMetricFilter('input', 'no_due')} className="p-2 text-left hover:bg-slate-50 cursor-pointer">
-                  <div className="text-[11px] text-slate-500">Chưa ấn định hạn</div>
-                  <div className="text-sm font-bold text-slate-700 tabular-nums">{inputStats.noDueCount} hồ sơ</div>
+                <button type="button" onClick={() => applyMetricFilter('input', 'no_due')} className="p-2 text-left hover:bg-slate-50 cursor-pointer min-w-0">
+                  <div className="text-[10.5px] font-semibold text-slate-500 truncate">Chưa định hạn</div>
+                  <div className="text-xs sm:text-sm font-bold text-slate-700 tabular-nums truncate block">{inputStats.noDueCount} hồ sơ</div>
                 </button>
               </div>
             </div>
 
             {/* Hồ sơ đầu ra — Bên khác phải trả công ty */}
-            <div>
-              <div className="px-3 py-2 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
-                <span className="text-xs font-bold text-[#002060] uppercase tracking-wider">
+            <div className="w-full min-w-0 max-w-full overflow-x-hidden">
+              <div className="px-3 py-2 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2 min-w-0">
+                <span className="text-xs font-bold text-[#002060] uppercase tracking-wider truncate min-w-0 flex-1">
                   Hồ sơ đầu ra — Bên khác phải trả công ty
                 </span>
                 <button
                   type="button"
                   onClick={() => onSelectTab('output')}
-                  className="text-[11px] font-semibold text-[#002060] hover:underline cursor-pointer"
+                  className="text-[11px] font-semibold text-[#002060] hover:underline cursor-pointer shrink-0 whitespace-nowrap"
                 >
                   Mở tab Đầu ra →
                 </button>
               </div>
               <div className="grid grid-cols-3 divide-x divide-y divide-slate-200">
-                <button type="button" onClick={() => applyMetricFilter('output', 'all')} className="p-2 text-left hover:bg-slate-50 cursor-pointer">
-                  <div className="text-[11px] text-slate-500">Tổng phải thu</div>
-                  <div className="text-sm font-bold text-slate-900 tabular-nums">{formatCurrency(outputStats.totalMustCollect)}</div>
+                <button type="button" onClick={() => applyMetricFilter('output', 'all')} className="p-2 text-left hover:bg-slate-50 cursor-pointer min-w-0">
+                  <div className="text-[11px] text-slate-500 truncate">Tổng phải thu</div>
+                  <div className="text-xs sm:text-sm font-bold text-slate-900 tabular-nums truncate block" title={formatCurrency(outputStats.totalMustCollect)}>{formatCurrency(outputStats.totalMustCollect)}</div>
                 </button>
-                <button type="button" onClick={() => applyMetricFilter('output', 'all')} className="p-2 text-left hover:bg-slate-50 cursor-pointer">
-                  <div className="text-[11px] text-slate-500">Đã thu thực tế</div>
-                  <div className="text-sm font-bold text-emerald-700 tabular-nums">{formatCurrency(outputStats.totalCollected)}</div>
+                <button type="button" onClick={() => applyMetricFilter('output', 'all')} className="p-2 text-left hover:bg-slate-50 cursor-pointer min-w-0">
+                  <div className="text-[11px] text-slate-500 truncate">Đã thu thực tế</div>
+                  <div className="text-xs sm:text-sm font-bold text-emerald-700 tabular-nums truncate block" title={formatCurrency(outputStats.totalCollected)}>{formatCurrency(outputStats.totalCollected)}</div>
                 </button>
-                <button type="button" onClick={() => applyMetricFilter('output', 'has_remaining')} className="p-2 text-left hover:bg-slate-50 cursor-pointer">
-                  <div className="text-[11px] text-slate-500">Còn phải thu</div>
-                  <div className="text-sm font-bold text-[#002060] tabular-nums">{formatCurrency(outputStats.totalRemaining)}</div>
+                <button type="button" onClick={() => applyMetricFilter('output', 'has_remaining')} className="p-2 text-left hover:bg-slate-50 cursor-pointer min-w-0">
+                  <div className="text-[11px] text-slate-500 truncate">Còn phải thu</div>
+                  <div className="text-xs sm:text-sm font-bold text-[#002060] tabular-nums truncate block" title={formatCurrency(outputStats.totalRemaining)}>{formatCurrency(outputStats.totalRemaining)}</div>
                 </button>
-                <button type="button" onClick={() => applyMetricFilter('output', 'pending')} className="p-2 text-left hover:bg-slate-50 cursor-pointer">
-                  <div className="text-[11px] text-slate-500">Chờ gửi / chờ xác nhận</div>
-                  <div className="text-sm font-bold text-amber-700 tabular-nums">{outputStats.pendingCount} hồ sơ</div>
+                <button type="button" onClick={() => applyMetricFilter('output', 'pending')} className="p-2 text-left hover:bg-slate-50 cursor-pointer min-w-0">
+                  <div className="text-[11px] text-slate-500 truncate">Chờ duyệt / thu</div>
+                  <div className="text-xs sm:text-sm font-bold text-amber-700 tabular-nums truncate block">{outputStats.pendingCount} hồ sơ</div>
                 </button>
-                <button type="button" onClick={() => applyMetricFilter('output', 'overdue')} className="p-2 text-left hover:bg-slate-50 cursor-pointer">
-                  <div className="text-[11px] text-slate-500">Quá hạn thu</div>
-                  <div className={`text-sm font-bold tabular-nums ${outputStats.overdueCount > 0 ? 'text-rose-600' : 'text-slate-700'}`}>
+                <button type="button" onClick={() => applyMetricFilter('output', 'overdue')} className="p-2 text-left hover:bg-slate-50 cursor-pointer min-w-0">
+                  <div className="text-[11px] text-slate-500 truncate">Quá hạn thu</div>
+                  <div className={`text-xs sm:text-sm font-bold tabular-nums truncate block ${outputStats.overdueCount > 0 ? 'text-rose-600' : 'text-slate-700'}`}>
                     {outputStats.overdueCount} hồ sơ
                   </div>
                 </button>
-                <button type="button" onClick={() => applyMetricFilter('output', 'no_due')} className="p-2 text-left hover:bg-slate-50 cursor-pointer">
-                  <div className="text-[11px] text-slate-500">Chưa ấn định hạn</div>
-                  <div className="text-sm font-bold text-slate-700 tabular-nums">{outputStats.noDueCount} hồ sơ</div>
+                <button type="button" onClick={() => applyMetricFilter('output', 'no_due')} className="p-2 text-left hover:bg-slate-50 cursor-pointer min-w-0">
+                  <div className="text-[10.5px] font-semibold text-slate-500 truncate">Chưa định hạn</div>
+                  <div className="text-xs sm:text-sm font-bold text-slate-700 tabular-nums truncate block">{outputStats.noDueCount} hồ sơ</div>
                 </button>
               </div>
             </div>
@@ -659,13 +782,81 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
               <h2 className="text-xs font-bold text-[#002060] uppercase tracking-wider">
                 Ưu tiên xử lý ({priorityQueue.length})
               </h2>
-              <span className="text-[11px] text-slate-500">Sắp xếp theo mức độ rủi ro công nợ & chứng từ</span>
+              <span className="hidden sm:inline text-[11px] text-slate-500">Sắp xếp theo mức độ rủi ro công nợ & chứng từ</span>
             </div>
             {priorityQueue.length === 0 ? (
               <div className="p-5 text-center text-xs text-slate-400">Không có hồ sơ nào cần ưu tiên xử lý trong phạm vi lọc</div>
             ) : (
               <>
-              <div onScroll={priorityPagination.handleScroll} className="overflow-x-auto overflow-y-auto max-h-[380px]">
+              {/* Mobile Priority List */}
+              <div className="md:hidden w-full bg-white divide-y divide-slate-200 pb-[calc(80px+env(safe-area-inset-bottom,0px))]">
+                {priorityQueue.map(({ doc, remaining, due, reasons }) => (
+                  <div
+                    key={doc.id}
+                    onClick={() => onViewDetail(doc)}
+                    className="w-full px-3 py-3 active:bg-slate-50 transition-colors cursor-pointer"
+                  >
+                    {/* Row 1: Name (Full Width) + Badges */}
+                    <div className="flex items-start justify-between gap-2">
+                      <h4 className="text-[13.5px] font-bold text-slate-900 leading-snug line-clamp-2 flex-1 min-w-0 pr-1">
+                        {doc.contractName || doc.title || doc.contractNo || 'Hồ sơ chứng từ'}
+                      </h4>
+
+                      <div className="flex items-center gap-1 shrink-0">
+                        <span className={`px-1.5 py-0.5 rounded-sm text-[10px] font-bold border shrink-0 ${
+                          doc.flowType === 'output' ? 'bg-blue-50 text-[#002060] border-blue-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        }`}>
+                          {doc.flowType === 'output' ? 'Đầu ra' : 'Đầu vào'}
+                        </span>
+                        <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${
+                          due.status === 'overdue' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-700 border-slate-200'
+                        }`}>
+                          {doc.docStatus || 'Chờ xử lý'}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Row 2: Code + Project + Company */}
+                    <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-1.5 text-[11px] text-slate-600">
+                      {doc.contractNo && (
+                        <span className="inline-flex items-center gap-1 shrink-0 font-mono text-[#002060] font-bold">
+                          <span>Mã: {doc.contractNo}</span>
+                        </span>
+                      )}
+                      <span className="inline-flex items-center gap-1 min-w-0">
+                        <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">folder</span>
+                        <span className="truncate">{projectNameMap.get(String(doc.projectCode || doc.projectId || '')) || doc.projectCode || 'Chưa gán dự án'}</span>
+                      </span>
+                      {doc.company && (
+                        <span className="inline-flex items-center gap-1 shrink-0">
+                          <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">business</span>
+                          <span className="truncate max-w-[150px]">{doc.company}</span>
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Row 3: Remaining amount + Due + Warning reason */}
+                    <div className="flex items-center justify-between gap-2 mt-2 pt-1.5 border-t border-slate-100 text-[11px]">
+                      <span className="font-bold text-[#002060] tabular-nums">
+                        {formatCurrency(remaining)}
+                      </span>
+                      <span className={`inline-flex items-center gap-1 shrink-0 ${due.status === 'overdue' ? 'text-rose-600 font-bold' : 'text-slate-500'}`}>
+                        <span className="material-symbols-outlined text-[13px] text-slate-400">calendar_today</span>
+                        <span>{doc.dueDate ? formatDateDisplay(doc.dueDate) : 'Chưa định hạn'}</span>
+                      </span>
+                    </div>
+
+                    {reasons.length > 0 && (
+                      <div className="mt-1 text-[10.5px] font-semibold text-rose-700 truncate">
+                        • {reasons.join(' · ')}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table */}
+              <div onScroll={priorityPagination.handleScroll} className="hidden md:block overflow-x-auto overflow-y-auto max-h-[380px]">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead className="sticky top-0 z-10 bg-slate-50 text-slate-500 font-bold text-[11px] border-b border-slate-200">
                     <tr>
@@ -835,7 +1026,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
           </section>
 
           {/* 5. Bảng theo dõi trọng yếu */}
-          <section id="doc-key-tracking-table" className="bg-white">
+          <section id="doc-key-tracking-table" className="bg-white pb-[calc(7rem+env(safe-area-inset-bottom,0px))] md:pb-0">
             <div className="px-3 py-2 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <h2 className="text-xs font-bold text-[#002060] uppercase tracking-wider">
@@ -857,7 +1048,70 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
               <div className="p-6 text-center text-xs text-slate-400">Chưa có hồ sơ phù hợp với bộ lọc</div>
             ) : (
               <>
-              <div onScroll={trackingPagination.handleScroll} className="overflow-x-auto overflow-y-auto max-h-[420px]">
+              {/* Mobile Card List View (Flush Edge-to-Edge, NO Horizontal Scroll) */}
+              <div className="md:hidden w-full bg-white divide-y divide-slate-200">
+                {trackingPagination.displayedItems.map((d) => {
+                  const { proposed, approved, paid, remaining } = getDocAmounts(d);
+                  const due = calculateDocumentDueInfo(d);
+
+                  return (
+                    <div
+                      key={d.id}
+                      onClick={() => onViewDetail(d)}
+                      className="w-full px-3 py-3 active:bg-slate-50 transition-colors cursor-pointer relative"
+                    >
+                      {/* Row 1: Code + Flow Badge + Status Badge */}
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                          <span className="font-mono text-xs font-bold text-[#002060] shrink-0">{d.contractNo || 'HS'}</span>
+                          <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${
+                            d.flowType === 'output' ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-amber-50 text-amber-700 border-amber-200'
+                          }`}>
+                            {d.flowType === 'output' ? 'Đầu ra' : 'Đầu vào'}
+                          </span>
+                        </div>
+                        <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${
+                          due.status === 'overdue'
+                            ? 'bg-rose-50 text-rose-700 border-rose-200'
+                            : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        }`}>
+                          {d.docStatus || (due.status === 'overdue' ? 'Quá hạn' : 'Đang xử lý')}
+                        </span>
+                      </div>
+
+                      {/* Row 2: Title & Project & Partner */}
+                      <div className="mt-1 text-xs font-bold text-slate-900 truncate">
+                        {d.contractName || d.title || d.notes || 'Hồ sơ công trình'}
+                      </div>
+                      <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-1 text-[11px] text-slate-500">
+                        <span className="truncate max-w-[160px]">📌 {projectNameMap.get(String(d.projectCode || d.projectId || '')) || d.projectCode || 'Chưa gán dự án'}</span>
+                        {d.company && <span className="truncate max-w-[140px]">👤 {d.company}</span>}
+                      </div>
+
+                      {/* Row 3: Financial Metrics Grid */}
+                      <div className="grid grid-cols-3 gap-1 mt-2 text-[11px] font-mono bg-slate-50 p-2 rounded-lg border border-slate-100 tabular-nums">
+                        <div>
+                          <span className="text-slate-400 text-[10px] block">{d.flowType === 'output' ? 'Phải thu' : 'Phải trả'}</span>
+                          <b className="text-slate-800 font-bold">{formatCurrency(approved)}</b>
+                        </div>
+                        <div>
+                          <span className="text-slate-400 text-[10px] block">{d.flowType === 'output' ? 'Đã thu' : 'Đã chi'}</span>
+                          <b className="text-emerald-700 font-bold">{formatCurrency(paid)}</b>
+                        </div>
+                        <div>
+                          <span className="text-slate-400 text-[10px] block">Còn tồn</span>
+                          <b className={remaining > 0 ? 'text-[#002060] font-bold' : 'text-slate-600 font-bold'}>
+                            {formatCurrency(remaining)}
+                          </b>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop Table View */}
+              <div onScroll={trackingPagination.handleScroll} className="hidden md:block overflow-x-auto overflow-y-auto max-h-[420px]">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead className="sticky top-0 z-10 bg-slate-50 text-slate-600 font-bold text-[11px] border-b border-slate-200">
                     <tr>

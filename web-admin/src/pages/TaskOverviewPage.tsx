@@ -8,8 +8,6 @@ import { useTableDisplay, TablePaginationFooter } from '../components/common/Tab
 import { isUserTaskAssignee, isUserTaskFollower, formatAssigneeDisplayName } from '../utils/taskPermission';
 import type { Task } from '../types';
 
-import { TaskMobileSubNav } from '../components/tasks/TaskMobileSubNav';
-
 type TimeRangePreset = 'today' | '7d' | '30d' | 'custom';
 
 function toDateStr(d: Date): string {
@@ -374,7 +372,7 @@ export const TaskOverviewPage: React.FC = () => {
   }
 
   return (
-    <div className="flex flex-col flex-1 h-full bg-slate-50 overflow-hidden">
+    <div className="flex flex-col flex-1 h-full w-full max-w-full min-w-0 bg-slate-50 overflow-x-hidden select-none">
       {/* A. Thanh đầu trang */}
       <header className="border-b border-slate-200 bg-white shadow-xs px-3 md:pr-20 h-11 md:h-12 flex justify-between items-center gap-2 relative z-50 shrink-0 no-drag-region electron-no-drag" style={{ WebkitAppRegion: 'no-drag' } as any}>
         <div className="flex items-center gap-1.5 shrink-0 min-w-0">
@@ -510,7 +508,7 @@ export const TaskOverviewPage: React.FC = () => {
         </CustomSelect>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-0 space-y-0 divide-y divide-slate-200 bg-white custom-scrollbar">
+      <div className="flex-1 w-full max-w-full min-w-0 overflow-y-auto overflow-x-hidden p-0 space-y-0 divide-y divide-slate-200 bg-white custom-scrollbar pb-[calc(7rem+env(safe-area-inset-bottom,0px))] md:pb-0">
         {isInitialLoading && scopedTasks.length === 0 ? (
           <div className="bg-white p-8 text-center space-y-2">
             <div className="w-6 h-6 mx-auto border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
@@ -519,7 +517,7 @@ export const TaskOverviewPage: React.FC = () => {
         ) : (
           <>
             {/* B. Cần xử lý ngay */}
-            <section className="bg-white">
+            <section className="bg-white w-full max-w-full min-w-0 overflow-x-hidden">
               <div className="px-3.5 py-2 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                 Cần xử lý ngay
               </div>
@@ -529,7 +527,7 @@ export const TaskOverviewPage: React.FC = () => {
                     label: 'Quá hạn',
                     count: actionCounts.overdue,
                     tone: actionCounts.overdue > 0 ? 'text-rose-700 bg-rose-50/40' : 'text-slate-700 bg-white',
-                    path: isManagerOrAbove ? '/task-assignment?tab=project_tasks' : '/my-tasks?scope=assigned',
+                    path: isManagerOrAbove ? '/task-assignment?tab=project_tasks&status=overdue' : '/my-tasks?scope=assigned&tab=overdue',
                   },
                   {
                     label: 'Đến hạn hôm nay',
@@ -580,9 +578,9 @@ export const TaskOverviewPage: React.FC = () => {
             </section>
 
             {/* C & E: Việc cần tôi xử lý + Kế hoạch 7 ngày tới */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 w-full min-w-0 max-w-full overflow-x-hidden">
               {/* C. Việc cần tôi xử lý */}
-              <section className="lg:col-span-7 bg-white flex flex-col">
+              <section className="lg:col-span-7 bg-white flex flex-col w-full min-w-0 max-w-full overflow-x-hidden">
                 <div className="px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between">
                   <h2 className="text-xs font-bold text-[#002060] uppercase tracking-wider">
                     Việc cần tôi xử lý ({myActionTasks.length})
@@ -613,12 +611,12 @@ export const TaskOverviewPage: React.FC = () => {
                           className="px-3 py-2.5 flex items-center justify-between gap-3 active:bg-slate-50 transition-colors cursor-pointer"
                         >
                           <div className="min-w-0 flex-1 pr-2">
-                            <div className="flex items-center gap-1.5 text-[11px] text-slate-500 font-mono">
-                              <span className="font-bold text-[#002060]">{t.projectName || t.projectCode || 'PROJ'}</span>
+                            <div className="flex items-center gap-1.5 text-[11px] text-slate-500 font-mono min-w-0 truncate">
+                              <span className="font-bold text-[#002060] truncate">{t.projectName || t.projectCode || 'PROJ'}</span>
                               {due && (
                                 <>
-                                  <span>•</span>
-                                  <span className={overdue ? 'text-rose-600 font-bold' : ''}>Hạn: {new Date(due).toLocaleDateString('vi-VN')}</span>
+                                  <span className="shrink-0">•</span>
+                                  <span className={`shrink-0 ${overdue ? 'text-rose-600 font-bold' : ''}`}>Hạn: {new Date(due).toLocaleDateString('vi-VN')}</span>
                                 </>
                               )}
                             </div>
@@ -691,7 +689,7 @@ export const TaskOverviewPage: React.FC = () => {
               </section>
 
               {/* E. Kế hoạch 7 ngày tới */}
-              <section className="lg:col-span-5 bg-white flex flex-col">
+              <section className="lg:col-span-5 bg-white flex flex-col w-full min-w-0 max-w-full overflow-x-hidden">
                 <div className="px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between">
                   <h2 className="text-xs font-bold text-[#002060] uppercase tracking-wider">
                     Kế hoạch 7 ngày tới
@@ -862,7 +860,7 @@ export const TaskOverviewPage: React.FC = () => {
                         .map((d, idx) => `${pad + idx * stepX},${h - pad - (d[key] / maxVal) * (h - pad * 2)}`)
                         .join(' ');
                     return (
-                      <div className="w-full overflow-x-auto">
+                      <div className="w-full max-w-full min-w-0 overflow-x-auto custom-scrollbar">
                         <svg viewBox={`0 0 ${w} ${h + 20}`} className="w-full h-32 min-w-[540px]">
                           <line x1={pad} y1={h - pad} x2={w - pad} y2={h - pad} stroke="#e2e8f0" strokeWidth="1" />
                           <polyline fill="none" stroke="#002060" strokeWidth="2" points={toPts('created')} />

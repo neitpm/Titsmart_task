@@ -2722,7 +2722,7 @@ const hasSyncedRef = useRef(false);
       <section className="task-management-screen bg-white border-y border-r border-slate-200 shadow-xs flex flex-col flex-1 overflow-hidden">
       {/* Page Header (Only show if not nested) */}
         {!projectId && (
-      <div className="sticky top-0 z-50 px-3 md:px-6 pr-16 md:pr-20 py-2 md:py-0 md:h-12 flex flex-col lg:flex-row justify-between lg:items-center border-b border-slate-200 bg-white shadow-sm relative no-drag-region electron-no-drag" style={{ WebkitAppRegion: "no-drag" } as any}>
+      <div className="sticky top-0 z-50 px-3 md:px-6 pr-28 md:pr-20 py-2 md:py-0 md:h-12 flex flex-col lg:flex-row justify-between lg:items-center border-b border-slate-200 bg-white shadow-sm relative no-drag-region electron-no-drag" style={{ WebkitAppRegion: "no-drag" } as any}>
         <div className="flex items-center justify-between w-full lg:w-auto h-8 md:h-auto mb-1 lg:mb-0">
           {selectedProjectFromUrl && (
             <button

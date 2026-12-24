@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ChevronDown } from 'lucide-react';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { useAuthStore, isSystemAdmin, isDirector, hasPermission } from '../services/authStore';
 import { useUIStore } from '../services/uiStore';
@@ -326,6 +327,7 @@ export const SettingsPage: React.FC = () => {
       setActiveTabState(next as SettingsTab);
     }
   };
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [isConfirmLogoutOpen, setIsConfirmLogoutOpen] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(() => typeof document !== 'undefined' && document.documentElement.classList.contains('dark'));
   const [pushNotif, setPushNotif] = useState(true);
@@ -951,16 +953,17 @@ export const SettingsPage: React.FC = () => {
 
   return (
     <div className="flex flex-col flex-1 min-h-full bg-slate-50 relative overflow-hidden">
-      {/* Top Header Bar synchronized pl-3 */}
-      <section className="bg-white border-b border-slate-200 px-3 h-12 flex items-center gap-2 shadow-sm shrink-0">
+      {/* Top Header Bar synchronized pl-3 with pr-14 on Mobile */}
+      <section className="bg-white border-b border-slate-200 pl-3 pr-32 sm:pr-20 md:pr-3 h-12 flex items-center gap-1.5 shadow-sm shrink-0 select-none relative no-drag-region electron-no-drag">
         <MobileMenuTrigger />
-        <h2 className="page-title text-base md:text-lg font-extrabold text-slate-900 border-l-4 border-[#002060] pl-2 uppercase tracking-wide shrink-0">
-          CÀI ĐẶT VÀ CÁ NHÂN
+        <h2 className="page-title text-xs sm:text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-[#002060] pl-2 uppercase tracking-wide shrink-0">
+          <span className="sm:hidden">CÀI ĐẶT</span>
+          <span className="hidden sm:inline">CÀI ĐẶT VÀ CÁ NHÂN</span>
         </h2>
         <span className="material-symbols-outlined text-slate-400 text-[13px] shrink-0 select-none">
           arrow_forward_ios
         </span>
-        <span className="text-sm md:text-base font-bold text-slate-700 truncate">
+        <span className="text-xs sm:text-sm md:text-base font-bold text-slate-700 truncate min-w-0">
           {activeTab === 'account'
             ? personalTab === 'overview'
               ? 'Tổng quan cá nhân'
@@ -981,257 +984,145 @@ export const SettingsPage: React.FC = () => {
         </span>
       </section>
 
-      {/* MOBILE GROUPED SETTINGS TABLE (iOS / Material3 Settings Pane) */}
-      <div className="md:hidden flex-1 overflow-y-auto bg-slate-100 p-3 space-y-4 pb-20 custom-scrollbar">
+      {/* MOBILE SINGLE NAV SELECTOR (Full real features, 0 scroll, 0 empty cells) */}
+      <div className="md:hidden relative w-full bg-slate-50 border-b border-slate-200 shrink-0 select-none">
+        <button
+          type="button"
+          onClick={() => setIsMobileNavOpen((v) => !v)}
+          className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-xs cursor-pointer active:bg-slate-100 transition-colors"
+        >
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <span className="text-slate-500 font-medium shrink-0 text-xs">Đang xem:</span>
+            <span className="text-[#002060] font-extrabold text-xs truncate">
+              {activeTab === 'account' ? 'Cá nhân' : 'Cài đặt'} • {
+                activeTab === 'account'
+                  ? personalTab === 'overview'
+                    ? 'Tổng quan'
+                    : personalTab === 'profile'
+                    ? 'Tài khoản'
+                    : personalTab === 'attendance'
+                    ? 'Chấm công'
+                    : personalTab === 'leave'
+                    ? 'Nghỉ phép'
+                    : personalTab === 'contract'
+                    ? 'Hợp đồng'
+                    : personalTab === 'projects'
+                    ? 'Dự án'
+                    : personalTab === 'payroll'
+                    ? 'Bảng lương'
+                    : 'Nhật ký cá nhân'
+                  : APP_SETTINGS_TITLES[activeTab as AppSettingsTab] || 'Cài đặt'
+              }
+            </span>
+          </div>
+          <ChevronDown className={`w-4 h-4 text-slate-500 shrink-0 transition-transform duration-200 ${isMobileNavOpen ? 'rotate-180 text-[#002060]' : ''}`} />
+        </button>
 
-        {/* SECTION: TÀI KHOẢN */}
-        <div className="space-y-1.5">
-          <div className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider px-3">TÀI KHOẢN</div>
-          <div className="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-100 shadow-2xs overflow-hidden">
-            {/* Avatar + Tên + Chức vụ (tap -> Edit Profile) */}
-            <div
-              onClick={() => navigate('/account')}
-              className="p-3.5 flex items-center justify-between gap-3 active:bg-slate-50 transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-3 min-w-0 flex-1">
-                <div className="w-12 h-12 rounded-2xl bg-[#002060] text-white font-bold text-base flex items-center justify-center uppercase shrink-0 border border-slate-200 shadow-2xs overflow-hidden">
-                  {(currentEngineer?.avatar || user?.avatar) ? (
-                    <img src={currentEngineer?.avatar || user?.avatar} alt="" className="w-full h-full object-cover" />
-                  ) : (
-                    (currentEngineer?.name || user?.name) ? (currentEngineer?.name || user?.name)!.charAt(0) : 'U'
-                  )}
+        {/* Mobile Dropdown Menu for all Settings/Personal Sections */}
+        {isMobileNavOpen && (
+          <>
+            <div className="fixed inset-0 z-[9990]" onClick={() => setIsMobileNavOpen(false)} />
+            <div className="absolute left-0 right-0 top-full z-[9995] bg-white border-b border-slate-200 shadow-xl max-h-[65vh] overflow-y-auto divide-y divide-slate-100 custom-scrollbar text-xs">
+              {/* NHÓM CÁ NHÂN */}
+              <div className="p-2 space-y-1">
+                <div className="text-[10.5px] font-extrabold text-slate-400 uppercase tracking-wider px-2 py-1">
+                  CÁ NHÂN
                 </div>
-                <div className="min-w-0 flex-1">
-                  <h4 className="text-sm font-extrabold text-slate-900 truncate leading-snug">
-                    {currentEngineer?.name || user?.name || 'Kỹ sư công trình'}
-                  </h4>
-                  <p className="text-xs text-slate-500 font-medium truncate">
-                    {currentEngineer?.title || currentEngineer?.role || user?.title || user?.role || 'Nhân sự TITSMART'}
-                  </p>
+                {([
+                  ['overview', 'Tổng quan cá nhân', 'dashboard'],
+                  ['profile', 'Tài khoản cá nhân', 'account_circle'],
+                  ['attendance', 'Chấm công cá nhân', 'fingerprint'],
+                  ['leave', 'Nghỉ phép cá nhân', 'event_busy'],
+                  ['contract', 'Hợp đồng của tôi', 'description'],
+                  ['projects', 'Dự án đang tham gia', 'folder_open'],
+                  ['payroll', 'Bảng lương cá nhân', 'payments'],
+                  ['journal', 'Nhật ký cá nhân', 'history'],
+                ] as const).map(([key, label, icon]) => {
+                  const isActive = activeTab === 'account' && personalTab === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => {
+                        setActiveTab('account');
+                        setPersonalTab(key as any);
+                        setIsMobileNavOpen(false);
+                      }}
+                      className={`w-full px-2.5 py-2 rounded-md text-left text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                        isActive ? 'bg-blue-50/70 text-[#002060] font-bold' : 'text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2 truncate">
+                        <span className="material-symbols-outlined text-[16px] text-slate-500">{icon}</span>
+                        <span className="truncate">{label}</span>
+                      </span>
+                      {isActive && <span className="material-symbols-outlined text-[16px] text-[#002060]">check</span>}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* NHÓM CÀI ĐẶT ỨNG DỤNG */}
+              <div className="p-2 space-y-1">
+                <div className="text-[10.5px] font-extrabold text-slate-400 uppercase tracking-wider px-2 py-1">
+                  CÀI ĐẶT ỨNG DỤNG
                 </div>
+                {([
+                  { key: 'app_display', label: 'Giao diện & hiển thị', icon: 'palette', visible: true, group: 1 },
+                  { key: 'app_notifications', label: 'Thông báo', icon: 'notifications', visible: true, group: 1 },
+                  { key: 'app_locale', label: 'Ngôn ngữ, ngày giờ & đơn vị', icon: 'language', visible: true, group: 1 },
+                  { key: 'app_security', label: 'Thiết bị & bảo mật', icon: 'security', visible: true, group: 1 },
+                  { key: 'app_company', label: 'Thông tin công ty', icon: 'domain', visible: canEditCompany, group: 2 },
+                  { key: 'app_org_roles', label: 'Phòng ban, chức danh & cấp bậc', icon: 'groups', visible: canViewOrg, group: 2 },
+                  { key: 'app_permissions', label: 'Vai trò & phân quyền', icon: 'admin_panel_settings', visible: canManageRoles, group: 2 },
+                  { key: 'app_approvals', label: 'Quy trình phê duyệt', icon: 'approval', visible: canManageApprovals, group: 2 },
+                  { key: 'app_attendance', label: 'Chấm công & nghỉ phép', icon: 'fingerprint', visible: canAccessAttendance, group: 2 },
+                  { key: 'app_finance', label: 'Tài chính, quỹ & thanh toán', icon: 'account_balance_wallet', visible: canAccessFinance, group: 2 },
+                  { key: 'app_inventory', label: 'Kho & vật tư', icon: 'inventory_2', visible: canAccessInventory, group: 2 },
+                  { key: 'app_documents', label: 'Hồ sơ & lưu trữ', icon: 'folder_open', visible: canAccessDocuments, group: 2 },
+                  { key: 'app_projects', label: 'Dự án & công việc', icon: 'assignment', visible: canAccessProjects, group: 2 },
+                  { key: 'app_sync', label: 'Đồng bộ dữ liệu', icon: 'cloud_sync', visible: canAccessSystemAdmin, group: 3 },
+                  { key: 'app_integrations', label: 'Tích hợp', icon: 'extension', visible: canAccessSystemAdmin, group: 3 },
+                  { key: 'app_backup', label: 'Sao lưu / xuất dữ liệu', icon: 'download', visible: canExportData, group: 3 },
+                  { key: 'app_audit', label: 'Nhật ký bảo mật & audit', icon: 'history', visible: canViewLogs, group: 3 },
+                ] as const)
+                  .filter((item) => item.visible)
+                  .map((item, idx, arr) => {
+                    const prev = arr[idx - 1];
+                    const showDivider = prev && prev.group !== item.group;
+                    const isActive = activeTab === item.key;
+                    return (
+                      <React.Fragment key={item.key}>
+                        {showDivider && <div className="my-1 border-t border-slate-200" />}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveTab(item.key);
+                            setIsMobileNavOpen(false);
+                          }}
+                          className={`w-full px-2.5 py-2 rounded-md text-left text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                            isActive ? 'bg-blue-50/70 text-[#002060] font-bold' : 'text-slate-700 hover:bg-slate-50'
+                          }`}
+                        >
+                          <span className="flex items-center gap-2 truncate">
+                            <span className="material-symbols-outlined text-[16px] text-slate-500">{item.icon}</span>
+                            <span className="truncate">{item.label}</span>
+                          </span>
+                          {isActive && <span className="material-symbols-outlined text-[16px] text-[#002060]">check</span>}
+                        </button>
+                      </React.Fragment>
+                    );
+                  })}
               </div>
-              <span className="material-symbols-outlined text-slate-400 text-lg shrink-0">chevron_right</span>
             </div>
-
-            {/* Đổi mật khẩu */}
-            <div
-              onClick={() => setIsChangePasswordOpen(true)}
-              className="p-3.5 flex items-center justify-between gap-3 active:bg-slate-50 transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-2.5 text-xs font-bold text-slate-800">
-                <span className="material-symbols-outlined text-primary text-lg">lock_reset</span>
-                <span>Đổi mật khẩu</span>
-              </div>
-              <span className="material-symbols-outlined text-slate-400 text-lg">chevron_right</span>
-            </div>
-
-            {/* Đăng xuất */}
-            <div
-              onClick={() => setIsConfirmLogoutOpen(true)}
-              className="p-3.5 flex items-center justify-between gap-3 active:bg-rose-50 transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-2.5 text-xs font-bold text-rose-600">
-                <span className="material-symbols-outlined text-lg">logout</span>
-                <span>Đăng xuất khỏi thiết bị</span>
-              </div>
-              <span className="material-symbols-outlined text-rose-400 text-lg">chevron_right</span>
-            </div>
-          </div>
-        </div>
-
-        {/* SECTION: HIỂN THỊ */}
-        <div className="space-y-1.5">
-          <div className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider px-3">HIỂN THỊ</div>
-          <div className="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-100 shadow-2xs overflow-hidden text-xs font-bold text-slate-800">
-            {/* Chế độ tối (Dark Mode) toggle */}
-            <div className="p-3.5 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <span className="material-symbols-outlined text-indigo-600 text-lg">dark_mode</span>
-                <span>Chế độ tối (Dark Mode)</span>
-              </div>
-              <input
-                type="checkbox"
-                checked={isDarkMode}
-                onChange={(e) => {
-                  const val = e.target.checked;
-                  setIsDarkMode(val);
-                  if (val) document.documentElement.classList.add('dark');
-                  else document.documentElement.classList.remove('dark');
-                  localStorage.setItem('titsmart_dark_mode', val ? 'true' : 'false');
-                  triggerToast(val ? 'Đã bật giao diện Tối!' : 'Đã chuyển về giao diện Sáng!', 'info');
-                }}
-                className="w-5 h-5 rounded accent-primary cursor-pointer"
-              />
-            </div>
-
-            {/* Ngôn ngữ */}
-            <div
-              onClick={() => setShowLanguageModal(true)}
-              className="p-3.5 flex items-center justify-between gap-3 active:bg-slate-50 transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-2.5">
-                <span className="material-symbols-outlined text-blue-600 text-lg">language</span>
-                <span>Ngôn ngữ</span>
-              </div>
-              <span className="text-xs font-bold text-primary flex items-center gap-1">
-                <span>{language === 'vi' ? 'Tiếng Việt' : 'English'}</span>
-                <span className="material-symbols-outlined text-slate-400 text-base">chevron_right</span>
-              </span>
-            </div>
-
-            {/* Kích thước chữ */}
-            <div
-              onClick={() => setShowFontSizeModal(true)}
-              className="p-3.5 flex items-center justify-between gap-3 active:bg-slate-50 transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-2.5">
-                <span className="material-symbols-outlined text-teal-600 text-lg">format_size</span>
-                <span>Kích thước chữ</span>
-              </div>
-              <span className="text-xs font-bold text-slate-500 flex items-center gap-1">
-                <span>{fontSize === 'small' ? 'Nhỏ' : fontSize === 'large' ? 'Lớn' : 'Vừa (Chuẩn)'}</span>
-                <span className="material-symbols-outlined text-slate-400 text-base">chevron_right</span>
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* SECTION: THÔNG BÁO */}
-        <div className="space-y-1.5">
-          <div className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider px-3">THÔNG BÁO</div>
-          <div className="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-100 shadow-2xs overflow-hidden text-xs font-bold text-slate-800">
-            {/* Thông báo đẩy */}
-            <div className="p-3.5 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <span className="material-symbols-outlined text-amber-600 text-lg">notifications_active</span>
-                <span>Thông báo đẩy (Push Notifications)</span>
-              </div>
-              <input
-                type="checkbox"
-                checked={pushNotif}
-                onChange={(e) => {
-                  setPushNotif(e.target.checked);
-                  handleTogglePushNotifications(e.target.checked);
-                }}
-                className="w-5 h-5 rounded accent-primary cursor-pointer"
-              />
-            </div>
-
-            {/* Nhắc nhở chấm công */}
-            <div className="p-3.5 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <span className="material-symbols-outlined text-emerald-600 text-lg">alarm</span>
-                <span>Nhắc nhở chấm công tự động</span>
-              </div>
-              <input
-                type="checkbox"
-                checked={attendanceReminder}
-                onChange={(e) => {
-                  setAttendanceReminder(e.target.checked);
-                  triggerToast(e.target.checked ? 'Đã bật Nhắc nhở chấm công!' : 'Đã tắt Nhắc nhở chấm công!', 'info');
-                }}
-                className="w-5 h-5 rounded accent-primary cursor-pointer"
-              />
-            </div>
-
-            {/* Việc mới được giao */}
-            <div className="p-3.5 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <span className="material-symbols-outlined text-blue-600 text-lg">task</span>
-                <span>Thông báo công việc mới</span>
-              </div>
-              <input
-                type="checkbox"
-                checked={taskNotif}
-                onChange={(e) => {
-                  setTaskNotif(e.target.checked);
-                  triggerToast(e.target.checked ? 'Đã bật Thông báo việc mới!' : 'Đã tắt Thông báo việc mới!', 'info');
-                }}
-                className="w-5 h-5 rounded accent-primary cursor-pointer"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* SECTION: DỮ LIỆU & BỘ NHỚ */}
-        <div className="space-y-1.5">
-          <div className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider px-3">DỮ LIỆU & BỘ NHỚ</div>
-          <div className="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-100 shadow-2xs overflow-hidden text-xs font-bold text-slate-800">
-            {/* Làm mới dữ liệu */}
-            <div
-              onClick={() => {
-                const st = useRealtimeStore.getState();
-                Promise.all([st.fetchProjects(), st.fetchTasks(), st.fetchMaterials(), st.fetchEngineers(), st.fetchActivityLogs()]).catch(() => {});
-                triggerToast('Đã làm mới dữ liệu đám mây thành công!', 'success');
-              }}
-              className="p-3.5 flex items-center justify-between gap-3 active:bg-slate-50 transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-2.5">
-                <span className="material-symbols-outlined text-primary text-lg">sync</span>
-                <span>Làm mới toàn bộ dữ liệu</span>
-              </div>
-              <span className="material-symbols-outlined text-slate-400 text-lg">refresh</span>
-            </div>
-
-            {/* Xóa cache */}
-            <div
-              onClick={handleClearCache}
-              className="p-3.5 flex items-center justify-between gap-3 active:bg-slate-50 transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-2.5">
-                <span className="material-symbols-outlined text-slate-500 text-lg">cleaning_services</span>
-                <span>Xóa bộ nhớ đệm (Cache)</span>
-              </div>
-              <span className="text-xs font-mono text-slate-400">{cacheSize}</span>
-            </div>
-
-            {/* Phiên bản */}
-            <div className="p-3.5 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <span className="material-symbols-outlined text-slate-400 text-lg">info</span>
-                <span>Phiên bản ứng dụng</span>
-              </div>
-              <span className="text-xs font-mono font-bold text-primary">v3.9.31</span>
-            </div>
-          </div>
-        </div>
-
-        {/* SECTION: HỖ TRỢ */}
-        <div className="space-y-1.5">
-          <div className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider px-3">HỖ TRỢ</div>
-          <div className="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-100 shadow-2xs overflow-hidden text-xs font-bold text-slate-800">
-            {/* Hướng dẫn sử dụng */}
-            <div
-              onClick={() => alert('Đang mở Hướng dẫn sử dụng hệ thống TITSMART')}
-              className="p-3.5 flex items-center justify-between gap-3 active:bg-slate-50 transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-2.5">
-                <span className="material-symbols-outlined text-blue-600 text-lg">help</span>
-                <span>Hướng dẫn sử dụng</span>
-              </div>
-              <span className="material-symbols-outlined text-slate-400 text-lg">chevron_right</span>
-            </div>
-
-            {/* Báo lỗi */}
-            <div
-              onClick={() => alert('Gửi phản hồi báo lỗi tới kỹ thuật viên')}
-              className="p-3.5 flex items-center justify-between gap-3 active:bg-slate-50 transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-2.5 text-rose-600">
-                <span className="material-symbols-outlined text-lg">bug_report</span>
-                <span>Báo lỗi kỹ thuật</span>
-              </div>
-              <span className="material-symbols-outlined text-rose-400 text-lg">chevron_right</span>
-            </div>
-          </div>
-        </div>
-
+          </>
+        )}
       </div>
 
-      {/* Main Settings Layout (Desktop 2-Pane View) */}
-      <div className="hidden md:flex flex-1 overflow-hidden">
-        {/* Left Settings Sidebar */}
-        <aside className="w-52 md:w-56 bg-white border-r border-slate-200 p-2 flex flex-col justify-between shrink-0 overflow-y-auto custom-scrollbar">
+      {/* Main Settings Layout (Shared for both Mobile & Desktop) */}
+      <div className="flex flex-col md:flex-row flex-1 overflow-hidden">
+        {/* Left Settings Sidebar (Hidden on Mobile) */}
+        <aside className="hidden md:flex w-52 md:w-56 bg-white border-r border-slate-200 p-2 flex-col justify-between shrink-0 overflow-y-auto custom-scrollbar">
           <div className="space-y-2">
             {/* Cá nhân */}
             <div>
@@ -1334,7 +1225,7 @@ export const SettingsPage: React.FC = () => {
         </aside>
 
         {/* Right Settings Body */}
-        <main className="flex-1 bg-white overflow-y-auto p-0 custom-scrollbar">
+        <main className="flex-1 bg-white overflow-y-auto p-0 custom-scrollbar pb-16 md:pb-0 overflow-x-hidden">
           <div className="w-full space-y-0">
 
             <input

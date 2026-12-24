@@ -18,6 +18,9 @@ interface MaterialOverviewTabProps {
   transactions: InventoryTransaction[];
   projects: Project[];
   isLoading?: boolean;
+  externalSearchQuery?: string;
+  externalScope?: string;
+  externalCategory?: string;
   onSelectTab: (tab: 'STOCK' | 'TRANSACTIONS' | 'IMPORT' | 'EXPORT' | 'ASSETS', stockFilter?: 'ALL' | 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK') => void;
   onOpenDetail: (mat: Material) => void;
 }
@@ -62,6 +65,9 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
   transactions,
   projects,
   isLoading = false,
+  externalSearchQuery,
+  externalScope,
+  externalCategory,
   onSelectTab,
   onOpenDetail,
 }) => {
@@ -71,6 +77,26 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
   const [customFrom, setCustomFrom] = useState('');
   const [customTo, setCustomTo] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+
+  React.useEffect(() => {
+    if (externalSearchQuery !== undefined) setSearchQuery(externalSearchQuery);
+  }, [externalSearchQuery]);
+
+  React.useEffect(() => {
+    if (externalScope && externalScope.trim()) {
+      setSelectedScope(externalScope);
+    } else {
+      setSelectedScope('ALL');
+    }
+  }, [externalScope]);
+
+  React.useEffect(() => {
+    if (externalCategory && externalCategory.trim()) {
+      setSelectedCategory(externalCategory);
+    } else {
+      setSelectedCategory('ALL');
+    }
+  }, [externalCategory]);
   const [assetGroupBy, setAssetGroupBy] = useState<'holder' | 'project'>('holder');
   const [sortField, setSortField] = useState<SortField>('stock');
   const [sortAsc, setSortAsc] = useState(true);
@@ -422,44 +448,62 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
   };
 
   return (
-    <div className="flex-1 overflow-y-auto bg-white text-slate-800 divide-y divide-slate-200 custom-scrollbar">
+    <div className="flex-1 w-full max-w-full min-w-0 overflow-y-auto overflow-x-hidden bg-white text-slate-800 divide-y divide-slate-200 custom-scrollbar pb-16 md:pb-0">
       {/* 1. Header & Bộ lọc dùng chung */}
-      <section className="px-3 py-2 bg-white flex flex-wrap items-center gap-2">
-        <div className="w-52">
-          <CustomSelect
-            value={selectedScope}
-            onChange={(e) => setSelectedScope(e.target.value)}
-            searchable
-            className="text-xs py-1.5 px-2.5 !rounded bg-white border border-slate-200"
-          >
-            <option value="ALL">Tất cả kho</option>
-            <option value="MAIN">Kho tổng</option>
-            <option value="PROJECT_ALL">Tất cả kho dự án</option>
-            {projects.map((p) => (
-              <option key={p.id} value={p.code}>
-                {p.name}
-              </option>
-            ))}
-          </CustomSelect>
+      <section className="px-3 py-2 bg-white flex flex-col md:flex-row md:flex-wrap items-stretch md:items-center gap-2 border-b border-slate-200">
+        {/* Search Input FIRST */}
+        <div className="relative w-full md:flex-1 md:max-w-xs">
+          <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[16px]">
+            search
+          </span>
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Mã, tên vật tư, serial, người giữ..."
+            className="w-full pl-8 pr-2.5 py-1.5 border border-slate-200 rounded text-xs focus:outline-none focus:border-[#002060] bg-slate-50 focus:bg-white transition-colors"
+          />
         </div>
 
-        <div className="w-40">
-          <CustomSelect
-            value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            searchable
-            className="text-xs py-1.5 px-2.5 !rounded bg-white border border-slate-200"
-          >
-            <option value="ALL">Tất cả danh mục</option>
-            {categories.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </CustomSelect>
+        {/* 2 Dropdowns Side-by-Side */}
+        <div className="grid grid-cols-2 md:flex items-center gap-2 w-full md:w-auto">
+          <div className="w-full md:w-48 min-w-0">
+            <CustomSelect
+              value={selectedScope}
+              onChange={(e) => setSelectedScope(e.target.value)}
+              searchable
+              className="text-xs py-1.5 px-2.5 !rounded bg-white border border-slate-200 w-full"
+            >
+              <option value="ALL">Tất cả kho</option>
+              <option value="MAIN">Kho tổng</option>
+              <option value="PROJECT_ALL">Tất cả kho dự án</option>
+              {projects.map((p) => (
+                <option key={p.id} value={p.code}>
+                  {p.name}
+                </option>
+              ))}
+            </CustomSelect>
+          </div>
+
+          <div className="w-full md:w-40 min-w-0">
+            <CustomSelect
+              value={selectedCategory}
+              onChange={(e) => setSelectedCategory(e.target.value)}
+              searchable
+              className="text-xs py-1.5 px-2.5 !rounded bg-white border border-slate-200 w-full"
+            >
+              <option value="ALL">Tất cả danh mục</option>
+              {categories.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </CustomSelect>
+          </div>
         </div>
 
-        <div className="inline-flex items-center border-b border-slate-200 text-xs">
+        {/* Time Presets */}
+        <div className="inline-flex items-center border-b border-slate-200 text-xs shrink-0 overflow-x-auto">
           {([
             { id: '7d', label: '7 ngày' },
             { id: '30d', label: '30 ngày' },
@@ -482,7 +526,7 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
         </div>
 
         {timePreset === 'custom' && (
-          <div className="inline-flex items-center gap-1 text-xs">
+          <div className="inline-flex items-center gap-1 text-xs shrink-0">
             <input
               type="date"
               value={customFrom}
@@ -498,19 +542,6 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
             />
           </div>
         )}
-
-        <div className="relative flex-1 min-w-[180px] max-w-xs ml-auto">
-          <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[16px]">
-            search
-          </span>
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Mã, tên vật tư, serial, người giữ..."
-            className="w-full pl-8 pr-2.5 py-1.5 border border-slate-200 rounded text-xs focus:outline-none focus:border-[#002060]"
-          />
-        </div>
       </section>
 
       {isLoading && materials.length === 0 ? (
@@ -563,13 +594,40 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
               <h2 className="text-xs font-bold text-[#002060] uppercase tracking-wider">
                 Cần xử lý ({actionQueue.length})
               </h2>
-              <span className="text-[11px] text-slate-500">Xếp theo mức độ rủi ro tồn kho & tài sản</span>
+              <span className="text-[11px] text-slate-500">Xếp theo mức độ rủi ro</span>
             </div>
             {actionQueue.length === 0 ? (
               <div className="p-5 text-center text-xs text-slate-400">Không có vật tư hoặc tài sản cần xử lý trong phạm vi lọc</div>
             ) : (
               <>
-              <div onScroll={actionPagination.handleScroll} className="overflow-x-auto overflow-y-auto max-h-[380px]">
+              {/* Mobile Card List View */}
+              <div className="md:hidden w-full bg-white divide-y divide-slate-200">
+                {actionPagination.displayedItems.map((r) => (
+                  <div
+                    key={r.key}
+                    onClick={() => (r.mat ? onOpenDetail(r.mat) : onSelectTab('TRANSACTIONS'))}
+                    className="w-full px-3 py-3 active:bg-slate-50 transition-colors cursor-pointer relative"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-bold text-[#002060]">{r.code || '—'}</span>
+                      <span className="px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                        {r.status}
+                      </span>
+                    </div>
+                    <div className="mt-1 text-xs font-bold text-slate-900 line-clamp-2">{r.name}</div>
+                    <div className="flex items-center justify-between gap-2 mt-1 text-[11px] text-slate-500">
+                      <span className="truncate">📍 {r.warehouseOrProject}</span>
+                      <span className="font-mono font-bold text-slate-800 shrink-0">Tồn: {r.stockText}</span>
+                    </div>
+                    <div className="mt-1 text-[10.5px] font-semibold text-rose-700 line-clamp-1">
+                      • {r.reason}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table */}
+              <div onScroll={actionPagination.handleScroll} className="hidden md:block overflow-x-auto overflow-y-auto max-h-[380px]">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead className="sticky top-0 z-10 bg-slate-50 text-slate-500 font-bold text-[11px] border-b border-slate-200">
                     <tr>
@@ -727,13 +785,53 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
               <h2 className="text-xs font-bold text-[#002060] uppercase tracking-wider">
                 Vật tư và tài sản cần chú ý ({attentionRows.length})
               </h2>
-              <span className="text-[11px] text-slate-500">Bấm tiêu đề cột để sắp xếp · Bấm dòng để xem lịch sử kho</span>
+              <span className="text-[11px] text-slate-500">Bấm dòng để xem chi tiết</span>
             </div>
             {attentionRows.length === 0 ? (
               <div className="p-6 text-center text-xs text-slate-400">Không có vật tư phù hợp</div>
             ) : (
               <>
-              <div onScroll={attentionPagination.handleScroll} className="overflow-x-auto overflow-y-auto max-h-[420px]">
+              {/* Mobile Card List View */}
+              <div className="md:hidden w-full bg-white divide-y divide-slate-200">
+                {attentionPagination.displayedItems.map((m) => {
+                  const stock = getStock(m);
+                  const min = getMinStock(m);
+                  const holders = assetHolderByMaterial.get(String(m.code || m.id)) || [];
+                  const loc = isMainWarehouseCode(m.projectCode)
+                    ? 'Kho tổng'
+                    : projectNameMap.get(String(m.projectCode)) || m.projectName || m.projectCode;
+
+                  return (
+                    <div
+                      key={m.id}
+                      onClick={() => onOpenDetail(m)}
+                      className="w-full px-3 py-3 active:bg-slate-50 transition-colors cursor-pointer relative"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-xs font-bold text-[#002060]">{m.code || '—'}</span>
+                        <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border ${
+                          stock < 0 ? 'bg-rose-50 text-rose-700 border-rose-200' : stock === 0 ? 'bg-rose-50 text-rose-600 border-rose-200' : min !== null && stock <= min ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        }`}>
+                          {stock < 0 ? 'Tồn âm' : stock === 0 ? 'Hết tồn' : min !== null && stock <= min ? 'Dưới ngưỡng' : 'Còn tồn'}
+                        </span>
+                      </div>
+                      <div className="mt-1 text-xs font-bold text-slate-900 line-clamp-2">{m.name}</div>
+                      <div className="flex items-center justify-between gap-2 mt-1 text-[11px] text-slate-500">
+                        <span className="truncate">📍 {loc}</span>
+                        <span className="font-mono font-bold text-slate-900 shrink-0">Tồn: {stock.toLocaleString('vi-VN')} {m.unit || ''}</span>
+                      </div>
+                      {holders.length > 0 && (
+                        <div className="mt-1 text-[10.5px] font-semibold text-blue-700 truncate">
+                          👤 Người giữ: {holders.join(', ')}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop Table View */}
+              <div onScroll={attentionPagination.handleScroll} className="hidden md:block overflow-x-auto overflow-y-auto max-h-[420px]">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead className="sticky top-0 z-10 bg-slate-50 text-slate-600 font-bold text-[11px] border-b border-slate-200">
                     <tr>

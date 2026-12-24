@@ -594,7 +594,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
                         if (picked.partnerContact) setReceiverName(picked.partnerContact);
                       }
                     }}
-                    className="text-[11px] px-2 py-0.5 border border-slate-200 rounded bg-white text-[#002060] font-semibold max-w-[190px] truncate"
+                    className="text-[11px] px-2 py-0.5 border border-slate-200 rounded bg-white text-[#002060] font-semibold max-w-[140px] sm:max-w-[220px] truncate shrink-0 cursor-pointer"
                   >
                     <option value="">-- Chọn nhanh đối tác đã lưu --</option>
                     {savedPartners.map((p) => (

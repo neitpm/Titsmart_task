@@ -56,9 +56,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
   const [searchTerm, setSearchTerm] = useState(() => highlightTerm.trim());
 
   useEffect(() => {
-    if (highlightTerm.trim()) {
-      setSearchTerm(highlightTerm.trim());
-    }
+    setSearchTerm(highlightTerm.trim());
   }, [highlightTerm]);
 
   const normalizedHighlight = highlightTerm.trim().toLowerCase();
@@ -139,12 +137,15 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
       if (searchTerm.trim()) {
         const q = searchTerm.toLowerCase();
         const match =
+          (doc.code || '').toLowerCase().includes(q) ||
           (doc.contractNo || '').toLowerCase().includes(q) ||
           (doc.contractName || '').toLowerCase().includes(q) ||
+          (doc.title || '').toLowerCase().includes(q) ||
           (doc.company || '').toLowerCase().includes(q) ||
           (doc.subType || '').toLowerCase().includes(q) ||
           (doc.invoiceNo || '').toLowerCase().includes(q) ||
-          (doc.receiverName || '').toLowerCase().includes(q);
+          (doc.receiverName || '').toLowerCase().includes(q) ||
+          (doc.notes || '').toLowerCase().includes(q);
         if (!match) return false;
       }
 

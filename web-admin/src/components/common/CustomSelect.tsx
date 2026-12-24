@@ -93,20 +93,25 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
       const dropdownHeight = Math.min(options.length * 34 + 8, 240);
       const spaceBelow = window.innerHeight - rect.bottom;
 
+      const targetWidth = Math.max(rect.width, 260);
+      const safeLeft = Math.max(8, Math.min(rect.left, window.innerWidth - targetWidth - 8));
+
       if (spaceBelow < dropdownHeight && rect.top > dropdownHeight) {
         setDropdownStyle({
           position: 'fixed',
           bottom: window.innerHeight - rect.top + 2,
-          left: rect.left,
-          width: Math.max(rect.width, 140),
+          left: safeLeft,
+          minWidth: targetWidth,
+          maxWidth: '94vw',
           zIndex: 999999,
         });
       } else {
         setDropdownStyle({
           position: 'fixed',
           top: rect.bottom + 2,
-          left: rect.left,
-          width: Math.max(rect.width, 140),
+          left: safeLeft,
+          minWidth: targetWidth,
+          maxWidth: '94vw',
           zIndex: 999999,
         });
       }
@@ -224,7 +229,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
           <div
             key={String(option.value) + idx}
             aria-disabled={option.disabled || undefined}
-            className={`px-2.5 py-1.5 transition-colors ${fontSizeClass} ${option.className || ''} ${
+            className={`px-2.5 py-1.5 transition-colors text-[11px] leading-snug whitespace-nowrap ${option.className || ''} ${
               option.disabled
                 ? 'opacity-50 cursor-not-allowed bg-slate-50/70 text-rose-500'
                 : String(value) === String(option.value)
@@ -263,7 +268,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
             type="text"
             className={`w-full h-full bg-transparent border-none outline-none pr-7 truncate cursor-pointer ${fontSizeClass}`}
             style={{ color: "inherit", fontWeight: "inherit", margin: 0, paddingLeft: 0, paddingTop: 0, paddingBottom: 0, paddingRight: '1.75rem' }}
-            placeholder={isOpen ? "Nhập để tìm kiếm..." : "-- Chọn --"}
+            placeholder={isOpen ? "Tìm kiếm..." : "-- Chọn --"}
             disabled={disabled}
             value={isOpen ? searchTerm : (allowCustomInput ? String(value || "") : ((typeof displayLabel === "string" ? displayLabel : extractText(displayLabel)) || ""))}
             onChange={(e) => {

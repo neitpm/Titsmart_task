@@ -362,20 +362,20 @@ export const PersonnelOverviewTab: React.FC<PersonnelOverviewTabProps> = ({
   }, [analyzedEmployees]);
 
   return (
-    <div className="flex-1 overflow-y-auto bg-white text-slate-800 divide-y divide-slate-200 custom-scrollbar">
+    <div className="flex-1 w-full max-w-full min-w-0 overflow-y-auto overflow-x-hidden bg-white text-slate-800 divide-y divide-slate-200 custom-scrollbar pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:pb-0">
       {/* 1. Header & Bộ lọc */}
-      <section className="px-3 py-2 bg-white flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="px-2 py-1 border border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-700">
+      <section className="px-3 py-2 bg-white flex flex-wrap items-center justify-between gap-2 select-none">
+        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+          <span className="px-2 py-1 border border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-700 shrink-0">
             Phạm vi: Toàn công ty
           </span>
 
-          <div className="w-48">
+          <div className="flex-1 min-w-[140px] md:w-48">
             <CustomSelect
               value={filterDept}
               onChange={(e) => setFilterDept(e.target.value)}
-              searchable
-              className="text-xs py-1.5 px-2.5 !rounded bg-white border border-slate-200"
+              searchable={false}
+              className="text-[11px] h-8 px-2 bg-white border border-slate-200 rounded-md font-medium text-slate-700"
             >
               <option value="ALL">Tất cả phòng ban</option>
               <option value="UNASSIGNED">Chưa phân phòng</option>
@@ -387,7 +387,7 @@ export const PersonnelOverviewTab: React.FC<PersonnelOverviewTabProps> = ({
             </CustomSelect>
           </div>
 
-          <div className="inline-flex items-center border-b border-slate-200 text-xs">
+          <div className="grid grid-cols-3 md:inline-flex w-full md:w-auto border-b border-slate-200 text-xs text-center">
             {(
               [
                 { id: 'all', label: 'Tất cả' },
@@ -399,9 +399,9 @@ export const PersonnelOverviewTab: React.FC<PersonnelOverviewTabProps> = ({
                 key={s.id}
                 type="button"
                 onClick={() => setStatusFilter(s.id)}
-                className={`px-2.5 py-1.5 -mb-px border-b-2 whitespace-nowrap transition-colors cursor-pointer ${
+                className={`py-2 px-1 md:py-1.5 md:px-2.5 -mb-px border-b-2 whitespace-nowrap transition-colors cursor-pointer ${
                   statusFilter === s.id
-                    ? 'border-[#002060] text-[#002060] font-bold'
+                    ? 'border-[#002060] text-[#002060] font-bold bg-blue-50/30 md:bg-transparent'
                     : 'border-transparent text-slate-500 hover:text-slate-800 font-semibold'
                 }`}
               >
@@ -589,11 +589,60 @@ export const PersonnelOverviewTab: React.FC<PersonnelOverviewTabProps> = ({
               </div>
             ) : (
               <>
+                {/* Mobile Incomplete Personnel List (Flush Zero-Margin) */}
+                <div className="md:hidden w-full bg-white divide-y divide-slate-200 pb-[calc(80px+env(safe-area-inset-bottom,0px))]">
+                  {incompletePagination.displayedItems.map((row) => (
+                    <div
+                      key={row.emp.id}
+                      onClick={() => onOpenProfile(row.emp)}
+                      className="w-full px-3 py-3 active:bg-slate-50 transition-colors cursor-pointer"
+                    >
+                      {/* Row 1: Name + Dept + Status */}
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0 flex-1">
+                          <span className="font-bold text-slate-900 text-[13.5px] truncate">
+                            {row.emp.name}
+                          </span>
+                          <span className="text-[11px] text-slate-500 truncate">
+                            {row.departmentLabel}
+                          </span>
+                        </div>
+                        <span className={`text-[10.5px] font-bold px-1.5 py-0.5 rounded-sm border shrink-0 ${
+                          row.inactive ? 'bg-slate-100 text-slate-600 border-slate-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        }`}>
+                          {row.inactive ? 'Ngừng' : 'Hoạt động'}
+                        </span>
+                      </div>
+
+                      {/* Row 2: Missing Fields Full Width */}
+                      <div className="w-full mt-1.5 text-xs text-rose-600 font-semibold text-[11px] truncate">
+                        Thiếu: {row.missingFields.join(' · ')}
+                      </div>
+
+                      {/* Row 3: Action Button Left-Aligned */}
+                      <div className="mt-2 flex items-center justify-start">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onOpenProfile(row.emp);
+                          }}
+                          className="h-7 px-2.5 rounded-md border border-slate-200 bg-white text-[#002060] text-xs font-bold inline-flex items-center gap-1 cursor-pointer active:opacity-90 shadow-2xs"
+                        >
+                          <span>Mở hồ sơ</span>
+                          <span className="material-symbols-outlined text-sm">chevron_right</span>
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop Table View */}
                 <div
                   onScroll={incompletePagination.handleScroll}
-                  className="overflow-x-auto overflow-y-auto max-h-[380px]"
+                  className="hidden md:block overflow-x-auto overflow-y-auto max-h-[380px]"
                 >
-                  <table className="w-full text-left border-collapse text-xs">
+                  <table className="hidden md:table w-full text-left border-collapse text-xs">
                     <thead className="sticky top-0 z-10 bg-slate-50 text-slate-500 font-bold text-[11px] border-b border-slate-200">
                       <tr>
                         <th className="py-2 px-3">Nhân sự</th>
@@ -668,16 +717,106 @@ export const PersonnelOverviewTab: React.FC<PersonnelOverviewTabProps> = ({
               <h2 className="text-xs font-bold text-[#002060] uppercase tracking-wider">
                 Cơ cấu tổ chức theo phòng ban ({orgStructureRows.length})
               </h2>
-              <span className="text-[11px] text-slate-500">Bấm mũi tên để mở rộng nhân sự · Bấm tên phòng để lọc danh sách</span>
+              <span className="hidden md:inline text-[11px] text-slate-500">
+                Bấm mũi tên để mở rộng nhân sự · Bấm tên phòng để lọc danh sách
+              </span>
             </div>
 
             {orgStructureRows.length === 0 ? (
               <div className="p-5 text-center text-xs text-slate-400">Chưa có dữ liệu phòng ban</div>
             ) : (
               <>
+                {/* Mobile Organization List View */}
+                <div className="md:hidden w-full bg-white divide-y divide-slate-200 pb-[calc(80px+env(safe-area-inset-bottom,0px))]">
+                  {orgPagination.displayedItems.map((dept) => {
+                    const isExpanded = Boolean(expandedDeptIds[dept.id]);
+                    return (
+                      <div key={dept.id} className="w-full bg-white">
+                        <div className="px-3 py-3 flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0 flex-1">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedDeptIds((prev) => ({ ...prev, [dept.id]: !prev[dept.id] }))
+                              }
+                              className="w-6 h-6 inline-flex items-center justify-center rounded bg-slate-100 text-slate-600 active:bg-slate-200 cursor-pointer shrink-0"
+                            >
+                              <span className="material-symbols-outlined text-base">
+                                {isExpanded ? 'expand_more' : 'chevron_right'}
+                              </span>
+                            </button>
+                            <div className="min-w-0 flex-1">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onNavigateList({
+                                    departmentId: dept.isUnassigned ? 'dept-unassigned' : dept.id,
+                                  })
+                                }
+                                className={`text-[13.5px] font-bold text-left truncate block ${
+                                  dept.isUnassigned ? 'text-rose-600' : 'text-slate-900'
+                                }`}
+                              >
+                                {dept.name}
+                              </button>
+                              <div className="text-[11px] text-slate-500 truncate">
+                                Phụ trách: <span className="font-semibold text-slate-700">{dept.managerName || 'Chưa bổ nhiệm'}</span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0 text-right">
+                            <span className="text-xs font-bold tabular-nums text-slate-900">
+                              {dept.total} NV
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onNavigateList({
+                                  departmentId: dept.isUnassigned ? 'dept-unassigned' : dept.id,
+                                })
+                              }
+                              className="h-7 px-2 rounded-md border border-slate-200 bg-white text-[#002060] text-xs font-bold inline-flex items-center cursor-pointer shadow-2xs"
+                            >
+                              Xem DS
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Expanded Members List */}
+                        {isExpanded && (
+                          <div className="bg-slate-50/80 px-4 py-2 border-t border-slate-100 divide-y divide-slate-200/60">
+                            {dept.members.length === 0 ? (
+                              <div className="text-[11px] text-slate-400 py-1.5 italic">Chưa có nhân sự trong phòng này</div>
+                            ) : (
+                              dept.members.map((m) => (
+                                <div
+                                  key={m.emp.id}
+                                  onClick={() => onOpenProfile(m.emp)}
+                                  className="py-2 flex items-center justify-between gap-2 text-xs cursor-pointer active:bg-slate-100"
+                                >
+                                  <div className="min-w-0 flex-1">
+                                    <span className="font-bold text-slate-900 text-xs">{m.emp.name}</span>
+                                    <span className="text-[11px] text-slate-500 block truncate">{m.titleLabel}</span>
+                                  </div>
+                                  <span className="text-[#002060] font-bold text-xs shrink-0 flex items-center gap-0.5">
+                                    <span>Hồ sơ</span>
+                                    <span className="material-symbols-outlined text-sm">chevron_right</span>
+                                  </span>
+                                </div>
+                              ))
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Desktop Table View */}
                 <div
                   onScroll={orgPagination.handleScroll}
-                  className="overflow-x-auto overflow-y-auto max-h-[420px]"
+                  className="hidden md:block overflow-x-auto overflow-y-auto max-h-[420px]"
                 >
                   <table className="w-full text-left border-collapse text-xs">
                     <thead className="sticky top-0 z-10 bg-slate-50 text-slate-500 font-bold text-[11px] border-b border-slate-200">

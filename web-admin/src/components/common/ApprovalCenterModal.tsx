@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 import { Modal } from './Modal';
 import { pushToUsers } from '../../services/notificationDispatchService';
 import { CustomSelect } from './CustomSelect';
@@ -78,7 +79,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
   const tasks = useRealtimeStore((s) => s.tasks);
   const updateTask = useRealtimeStore((s) => s.updateTask);
 
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<'pending' | 'done'>('pending');
+  const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
   const [category, setCategory] = useState<ApprovalCategory>('ALL');
   const [queueFilter, setQueueFilter] = useState<ApprovalQueueGroup>('ALL');
   const [projectFilter, setProjectFilter] = useState('ALL');
@@ -1770,7 +1773,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       size="2xl"
       noPadding
       headerContent={
-        <div className="flex items-center justify-between gap-2 flex-1 min-w-0 ml-4">
+        <div className="hidden md:flex items-center justify-between gap-2 flex-1 min-w-0 ml-4">
           <div className="flex items-center gap-1 text-xs shrink-0">
             <button
               type="button"
@@ -2111,24 +2114,27 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
           </table>
         </div>
 
-        {/* DANH SÁCH THẺ DI ĐỘNG (MOBILE CARDS) */}
-        <div className="md:hidden space-y-2.5 max-h-[60vh] overflow-y-auto p-1 custom-scrollbar">
+        {/* DANH SÁCH THẺ DI ĐỘNG (MOBILE CARDS - Master Spec Redesign) */}
+        <div className="md:hidden flex-1 overflow-y-auto w-full bg-white divide-y divide-slate-200 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] custom-scrollbar">
           {loading && displayedItems.length === 0 ? (
             <div className="p-8 text-center text-slate-400 text-xs">Đang tải danh sách cần duyệt...</div>
           ) : displayedItems.length === 0 ? (
-            <div className="p-8 text-center text-slate-400 italic text-xs bg-slate-50 rounded-xl border border-slate-200">
-              <span className="material-symbols-outlined text-3xl text-slate-300 block mb-1">verified_user</span>
+            <div className="py-12 px-4 text-center text-slate-400 text-xs bg-white border-b border-slate-200">
+              <span className="material-symbols-outlined text-4xl text-slate-300 block mb-1">verified_user</span>
               <span>{activeTab === 'pending' ? 'Không có yêu cầu nào đang chờ bạn duyệt.' : 'Chưa có lịch sử xử lý.'}</span>
             </div>
           ) : (
             displayedItems.map((item) => (
-              <div key={item.id} className="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs space-y-2 relative">
-                {/* Row 1: Category Badge + Status Badge */}
+              <div key={item.id} className="w-full px-3 py-3 bg-white active:bg-slate-50 transition-colors relative">
+                {/* Row 1: Code + Category Badge + Status Badge */}
                 <div className="flex items-center justify-between gap-2">
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-[#002060] border border-blue-200">
-                    {item.categoryLabel}
-                  </span>
-                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                  <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                    <span className="font-mono text-xs font-bold text-[#002060] shrink-0">{item.code}</span>
+                    <span className="px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold bg-blue-50 text-[#002060] border border-blue-200 shrink-0">
+                      {item.categoryLabel}
+                    </span>
+                  </div>
+                  <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${
                     item.isPending
                       ? 'bg-amber-50 text-amber-700 border-amber-200'
                       : item.statusLabel === 'Từ chối'
@@ -2139,43 +2145,107 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                   </span>
                 </div>
 
-                {/* Row 2: Title & Code */}
-                <div>
-                  <div className="text-[11px] font-mono font-bold text-slate-400">{item.code}</div>
-                  <h4 className="text-xs font-bold text-slate-900 leading-snug mt-0.5">{item.title}</h4>
+                {/* Row 2: Title */}
+                <h4 className="text-[13.5px] font-bold text-slate-900 leading-snug line-clamp-2 mt-1">
+                  {item.title}
+                </h4>
+
+                {/* Row 3: Meta Info (NO EMOJIS) */}
+                <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-1.5 text-[11px] text-slate-600">
+                  <span className="inline-flex items-center gap-1 shrink-0">
+                    <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">folder</span>
+                    <span className="truncate max-w-[150px]">{item.project}</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1 shrink-0">
+                    <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">person</span>
+                    <span>{item.requester}</span>
+                  </span>
+                  {item.neededDate && (
+                    <span className="inline-flex items-center gap-1 shrink-0 font-mono text-[10.5px] text-slate-400">
+                      <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">event</span>
+                      <span>{item.neededDate}</span>
+                    </span>
+                  )}
                 </div>
 
-                {/* Row 3: Meta Info */}
-                <div className="grid grid-cols-2 gap-1.5 text-[11px] text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-100 font-medium">
-                  <div>📌 <strong>Dự án:</strong> {item.project}</div>
-                  <div>👤 <strong>Gửi bởi:</strong> {item.requester}</div>
-                </div>
+                {/* Row 4: Action Buttons */}
+                <div className="flex items-center flex-wrap gap-2 mt-2.5">
+                  {/* Button Chi tiết */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (item.category === 'PURCHASE') {
+                        const matchReq = purchaseRequests.find((r) => r.id === item.raw?.id || r.code === item.code);
+                        if (matchReq) setDetailPurchaseReq(matchReq);
+                      } else if (item.category === 'FUND' || item.category === 'PAYMENT') {
+                        const matchFund = fundRequests.find((r) => r.id === item.raw?.id || r.code === item.code);
+                        if (matchFund) setSharedFundReq(matchFund);
+                      } else if (item.category === 'LEAVE') {
+                        onClose();
+                        navigate('/attendance?tab=all&mainTab=leave');
+                      } else if (item.category === 'ADJUSTMENT') {
+                        onClose();
+                        navigate('/attendance?tab=all&mainTab=adjustment');
+                      } else if (item.category === 'ASSET') {
+                        onClose();
+                        navigate('/settings?tab=domain&domainTab=assets');
+                      }
+                    }}
+                    className="h-8 px-2.5 rounded-md border border-slate-200 bg-white text-slate-700 text-xs font-semibold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
+                  >
+                    <span className="material-symbols-outlined text-sm">
+                      {(item.category === 'ADJUSTMENT' || item.category === 'LEAVE' || item.category === 'ASSET') ? 'open_in_new' : 'visibility'}
+                    </span>
+                    <span>
+                      {(item.category === 'ADJUSTMENT' || item.category === 'LEAVE' || item.category === 'ASSET') ? 'Đi tới mục' : 'Chi tiết'}
+                    </span>
+                  </button>
 
-                {/* Row 4: Mobile Action Buttons */}
-                {activeTab === 'pending' && (
-                  <div className="flex items-center gap-2 pt-1 border-t border-slate-100">
-                    <button
-                      type="button"
-                      disabled={processingId === item.id}
-                      onClick={() => handleAction(item, true)}
-                      className="flex-1 py-1.5 rounded-lg bg-[#002060] text-white font-bold text-xs shadow-2xs active:scale-95 transition-all cursor-pointer disabled:opacity-50"
-                    >
-                      {item.statusLabel === 'Chờ kiểm tra'
-                        ? 'Xác nhận KT'
-                        : item.statusLabel === 'Chờ chuyển khoản'
-                        ? 'Xác nhận CK'
-                        : 'Duyệt ngay'}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={processingId === item.id}
-                      onClick={() => handleAction(item, false)}
-                      className="flex-1 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 font-bold text-xs active:scale-95 transition-all cursor-pointer disabled:opacity-50"
-                    >
-                      Từ chối
-                    </button>
-                  </div>
-                )}
+                  {/* Actions for Pending items */}
+                  {activeTab === 'pending' && item.category !== 'ADJUSTMENT' && item.category !== 'LEAVE' && item.category !== 'ASSET' && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={processingId === item.id}
+                        onClick={() => handleAction(item, true)}
+                        className="h-8 px-3 rounded-md bg-[#002060] text-white text-xs font-bold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs disabled:opacity-50"
+                      >
+                        <span className="material-symbols-outlined text-sm">check</span>
+                        <span>
+                          {item.statusLabel === 'Chờ kiểm tra'
+                            ? 'Xác nhận KT'
+                            : item.statusLabel === 'Chờ chuyển khoản'
+                            ? 'Xác nhận CK'
+                            : 'Duyệt'}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setQuestionModalItem(item);
+                          setQuestionNote('');
+                        }}
+                        className="h-8 px-2.5 rounded-md border border-amber-200 bg-amber-50 text-amber-800 text-xs font-semibold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
+                      >
+                        <span className="material-symbols-outlined text-sm">help_outline</span>
+                        <span>Thắc mắc</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRejectModalItem(item);
+                          setRejectReason('');
+                        }}
+                        className="h-8 px-2.5 rounded-md border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
+                      >
+                        <span className="material-symbols-outlined text-sm">close</span>
+                        <span>Từ chối</span>
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
             ))
           )}
@@ -3659,7 +3729,9 @@ export const ApprovalCenterButton: React.FC = () => {
           try { localStorage.removeItem('titsmart_approval_btn_pos'); } catch {}
         }}
         style={displayPos ? { position: 'fixed', left: `${displayPos.x}px`, top: `${displayPos.y}px` } : undefined}
-        className={`fixed z-[9989] w-11 h-11 sm:w-12 sm:h-12 rounded-full sm:rounded-xl bg-blue-900 text-white shadow-xl flex items-center justify-center hover:bg-blue-800 hover:scale-105 active:scale-95 transition-[background-color,transform] duration-200 cursor-grab active:cursor-grabbing select-none overflow-visible border-2 border-white/20 ${displayPos ? '' : 'bottom-[calc(env(safe-area-inset-bottom,0px)+193px)] sm:bottom-24 right-3 sm:right-5'}`}
+        className={`fixed z-[9990] w-9 h-9 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl bg-[#002060] text-white shadow-xs flex items-center justify-center hover:bg-blue-800 hover:scale-105 active:scale-95 transition-all duration-200 cursor-grab active:cursor-grabbing select-none overflow-visible border border-slate-200/80 ${
+          displayPos ? '' : 'top-[calc(env(safe-area-inset-top,0px)+6px)] right-[52px] sm:top-auto sm:left-auto sm:bottom-24 sm:right-5'
+        }`}
         title="Trung tâm Phê duyệt (Chạm & vuốt để kéo vị trí, nhấp đúp để đặt lại vị trí)"
       >
         <span className="material-symbols-outlined text-[20px] sm:text-[22px] pointer-events-none">fact_check</span>
