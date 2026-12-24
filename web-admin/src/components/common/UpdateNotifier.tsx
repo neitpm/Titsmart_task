@@ -111,23 +111,50 @@ export const UpdateNotifier: React.FC = () => {
     });
   }, [notifyNewVersion]);
 
-  // ─── Web & Mobile In-App Update Checker (GitHub Releases) ───
+  // ─── Web & Mobile In-App Update Checker ───
   const checkWebVersion = useCallback(async () => {
     try {
-      const response = await fetch('https://api.github.com/repos/neitpm/Titsmart_task/releases/latest', {
-        headers: { 'Accept': 'application/vnd.github.v3+json' }
-      });
+      const isCapacitorNative = !!(window as any).Capacitor?.isNativePlatform?.();
+      const currentVerEnv = (import.meta.env.VITE_APP_VERSION || '1.0.0').trim();
+      const currentBuildId = String((import.meta.env as any).VITE_APP_BUILD_ID || '').trim();
+
+      // 1. Mobile Native APK: kiểm tra GitHub Releases để lấy link tải .apk
+      if (isCapacitorNative) {
+        const response = await fetch('https://api.github.com/repos/neitpm/Titsmart_task/releases/latest', {
+          headers: { 'Accept': 'application/vnd.github.v3+json' },
+        });
+        if (!response.ok) return;
+        const data = await response.json();
+        const latestTag = (data.tag_name || '').replace(/^v/, '').trim();
+        if (latestTag && compareVersions(latestTag, currentVerEnv) > 0) {
+          const apkAsset = data.assets?.find((a: any) => a.name.toLowerCase().endsWith('.apk'));
+          const downloadUrl =
+            apkAsset?.browser_download_url ||
+            `https://github.com/neitpm/Titsmart_task/releases/download/v${latestTag}/TITSMART-v${latestTag}.apk`;
+          notifyNewVersion(latestTag, 'web', downloadUrl);
+        }
+        return;
+      }
+
+      // 2. Web / iOS PWA (Netlify): kiểm tra trực tiếp /version.json từ chính domain đang chạy
+      if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') return;
+      const versionUrl = `${window.location.origin}/version.json?t=${Date.now()}`;
+      const response = await fetch(versionUrl, { cache: 'no-store' });
       if (!response.ok) return;
       const data = await response.json();
-      const latestTag = (data.tag_name || '').replace(/^v/, '').trim();
-      const currentVerEnv = import.meta.env.VITE_APP_VERSION || '1.0.0';
+      const remoteVersion = String(data?.version || '').replace(/^v/, '').trim();
+      const remoteBuildId = String(data?.buildId || '').trim();
+      if (!remoteVersion) return;
 
-      if (latestTag && compareVersions(latestTag, currentVerEnv) > 0) {
-        const apkAsset = data.assets?.find((a: any) => a.name.toLowerCase().endsWith('.apk'));
-        const downloadUrl = apkAsset?.browser_download_url 
-          || `https://github.com/neitpm/Titsmart_task/releases/download/v${latestTag}/TITSMART-v${latestTag}.apk`;
+      const hasNewerVersion = compareVersions(remoteVersion, currentVerEnv) > 0;
+      const hasNewerBuild =
+        remoteVersion === currentVerEnv &&
+        Boolean(remoteBuildId) &&
+        Boolean(currentBuildId) &&
+        remoteBuildId !== currentBuildId;
 
-        notifyNewVersion(latestTag, 'web', downloadUrl);
+      if (hasNewerVersion || hasNewerBuild) {
+        notifyNewVersion(remoteVersion, 'web');
       }
     } catch (err) {
       console.warn('[UpdateNotifier] Check release failed:', err);
@@ -192,7 +219,7 @@ export const UpdateNotifier: React.FC = () => {
       return;
     }
 
-    // 3. Web Browser: Dọn sạch cache và tải lại trang tức thì
+    // 3. Web Browser / iOS PWA: Dọn sạch cache, unregister SW cũ & tải lại root kèm query bust cache
     try {
       if ('caches' in window) {
         const cacheKeys = await caches.keys();
@@ -208,9 +235,8 @@ export const UpdateNotifier: React.FC = () => {
 
     setTimeout(() => {
       try {
-        const url = new URL(window.location.href);
-        url.searchParams.set('_v', Date.now().toString());
-        window.location.replace(url.toString());
+        const nextUrl = `${window.location.origin}/?_v=${Date.now()}${window.location.hash || ''}`;
+        window.location.replace(nextUrl);
       } catch (_) {
         window.location.reload();
       }
