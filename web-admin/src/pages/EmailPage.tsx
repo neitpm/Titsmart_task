@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import DOMPurify from 'dompurify';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { CustomSelect } from '../components/common/CustomSelect';
+import { Modal, MODAL_Z_INDEX } from '../components/common/Modal';
 import {
   deleteEmailAccount,
   disconnectMyEmailAccount,
@@ -1189,74 +1190,67 @@ export const EmailPage: React.FC = () => {
       )}
 
       {/* In-app Delete Account Confirm Modal */}
-      {deleteConfirmAccount && (
-        <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200/80">
-            <div className="px-5 py-3.5 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <span className="material-symbols-outlined text-[20px] text-rose-600">delete_forever</span>
-                <span className="text-sm font-bold text-slate-800">Xác nhận xóa tài khoản</span>
-              </div>
-              <button type="button" onClick={() => setDeleteConfirmAccount(null)} className="text-slate-400 hover:text-slate-700 cursor-pointer p-1 rounded-lg hover:bg-slate-200/60 transition-colors">
-                <span className="material-symbols-outlined text-[18px]">close</span>
-              </button>
-            </div>
-            <div className="p-5 text-[13px] text-slate-700 leading-relaxed">
-              Bạn có chắc chắn muốn xóa tài khoản <strong className="text-slate-900">{deleteConfirmAccount.email}</strong> khỏi phần mềm?
-            </div>
-            <div className="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setDeleteConfirmAccount(null)}
-                className="px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg text-xs font-bold hover:bg-slate-100 transition-colors cursor-pointer"
-              >
-                Hủy
-              </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  const targetId = deleteConfirmAccount.id;
-                  setDeleteConfirmAccount(null);
-                  await deleteEmailAccount(targetId);
-                  await loadAccountAndEmails(activeFolder);
-                }}
-                className="px-4 py-2 bg-rose-600 text-white rounded-lg text-xs font-bold hover:bg-rose-700 transition-colors cursor-pointer"
-              >
-                Xóa tài khoản
-              </button>
-            </div>
-          </div>
+      <Modal
+        isOpen={!!deleteConfirmAccount}
+        onClose={() => setDeleteConfirmAccount(null)}
+        title="Xác nhận xóa tài khoản"
+        icon="delete_forever"
+        size="sm"
+        zIndexClass={MODAL_Z_INDEX.BASE}
+        mobileSheet
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setDeleteConfirmAccount(null)}
+              className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+            >
+              Hủy
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                if (!deleteConfirmAccount) return;
+                const targetId = deleteConfirmAccount.id;
+                setDeleteConfirmAccount(null);
+                await deleteEmailAccount(targetId);
+                await loadAccountAndEmails(activeFolder);
+              }}
+              className="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs cursor-pointer"
+            >
+              Xóa tài khoản
+            </button>
+          </>
+        }
+      >
+        <div className="text-[13px] text-slate-700 leading-relaxed">
+          Bạn có chắc chắn muốn xóa tài khoản <strong className="text-slate-900">{deleteConfirmAccount?.email}</strong> khỏi phần mềm?
         </div>
-      )}
+      </Modal>
 
       {/* In-app Error Modal */}
-      {errorModalMsg && (
-        <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200/80">
-            <div className="px-5 py-3.5 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <span className="material-symbols-outlined text-[20px] text-rose-600">error</span>
-                <span className="text-sm font-bold text-slate-800">Thông báo lỗi</span>
-              </div>
-              <button type="button" onClick={() => setErrorModalMsg(null)} className="text-slate-400 hover:text-slate-700 cursor-pointer p-1 rounded-lg hover:bg-slate-200/60 transition-colors">
-                <span className="material-symbols-outlined text-[18px]">close</span>
-              </button>
-            </div>
-            <div className="p-5 text-[13px] text-slate-700 leading-relaxed whitespace-pre-wrap break-words">
-              {errorModalMsg}
-            </div>
-            <div className="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setErrorModalMsg(null)}
-                className="px-4 py-2 bg-[#002060] text-white rounded-lg text-xs font-bold hover:bg-[#00184a] transition-colors cursor-pointer"
-              >
-                Đóng
-              </button>
-            </div>
-          </div>
+      <Modal
+        isOpen={!!errorModalMsg}
+        onClose={() => setErrorModalMsg(null)}
+        title="Thông báo lỗi"
+        icon="error"
+        size="sm"
+        zIndexClass={MODAL_Z_INDEX.BASE}
+        mobileSheet
+        footer={
+          <button
+            type="button"
+            onClick={() => setErrorModalMsg(null)}
+            className="px-4 py-2 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-xs cursor-pointer"
+          >
+            Đóng
+          </button>
+        }
+      >
+        <div className="text-[13px] text-slate-700 leading-relaxed whitespace-pre-wrap break-words">
+          {errorModalMsg}
         </div>
-      )}
+      </Modal>
     </div>
   );
 };

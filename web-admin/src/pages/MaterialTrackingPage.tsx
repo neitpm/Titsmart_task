@@ -556,6 +556,7 @@ export const MaterialTrackingPage: React.FC = () => {
   const [filterReceiver, setFilterReceiver] = useState('');
   const [filterStockStatus, setFilterStockStatus] = useState<'ALL' | 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+  const deferredSearchQuery = React.useDeferredValue(searchQuery);
   // Đồng bộ & Khôi phục lại toàn bộ danh mục vật tư từ Nhật ký nhập kho (Recreate missing materials from import transactions)
   const handleSyncCodeFromImportLogs = async () => {
     if (loading || isSubmittingRef.current) return;
@@ -1071,15 +1072,15 @@ export const MaterialTrackingPage: React.FC = () => {
         }
       }
 
-      if (searchQuery.trim()) {
-        const rawQ = searchQuery.toLowerCase().trim();
+      if (deferredSearchQuery.trim()) {
+        const rawQ = deferredSearchQuery.toLowerCase().trim();
         const rawMatch = (m.code || '').toLowerCase().includes(rawQ) || 
                          (m.name || '').toLowerCase().includes(rawQ) || 
                          (m.specs || '').toLowerCase().includes(rawQ);
         
         if (!rawMatch) {
           // Normalize both query and material fields to plain words
-          const cleanQuery = searchQuery.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+          const cleanQuery = deferredSearchQuery.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
           const words = cleanQuery.split(/[^a-z0-9]+/i).filter(Boolean);
           
           const cleanMaterialText = `${m.code || ''} ${m.name || ''} ${m.specs || ''} ${m.category || ''}`
@@ -1130,7 +1131,7 @@ export const MaterialTrackingPage: React.FC = () => {
     });
 
     return withDates;
-  }, [materials, inventoryTransactions, activeTab, projectCodeFilter, filterProject, filterCategory, filterName, filterUnit, filterDate, filterDateFrom, filterDateTo, searchQuery]);
+  }, [materials, inventoryTransactions, activeTab, projectCodeFilter, filterProject, filterCategory, filterName, filterUnit, filterDate, filterDateFrom, filterDateTo, deferredSearchQuery]);
 
   const imports = useMemo(() => {
     return inventoryTransactions
@@ -1163,8 +1164,8 @@ export const MaterialTrackingPage: React.FC = () => {
           }
         }
 
-        if (searchQuery.trim()) {
-          const rawQ = searchQuery.toLowerCase().trim();
+        if (deferredSearchQuery.trim()) {
+          const rawQ = deferredSearchQuery.toLowerCase().trim();
           const rawMatch = (tx.materialCode || mat?.code || '').toLowerCase().includes(rawQ) || 
                            (tx.materialName || mat?.name || '').toLowerCase().includes(rawQ) || 
                            (tx.specs || mat?.specs || '').toLowerCase().includes(rawQ) ||
@@ -1172,7 +1173,7 @@ export const MaterialTrackingPage: React.FC = () => {
                            (tx.notes || '').toLowerCase().includes(rawQ);
           
           if (!rawMatch) {
-            const cleanQuery = searchQuery.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+            const cleanQuery = deferredSearchQuery.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
             const words = cleanQuery.split(/[^a-z0-9]+/i).filter(Boolean);
             
             const cleanText = `${tx.materialCode || mat?.code || ''} ${tx.materialName || mat?.name || ''} ${tx.specs || mat?.specs || ''} ${tx.sourceOrProject || ''} ${tx.notes || ''}`
@@ -1185,7 +1186,7 @@ export const MaterialTrackingPage: React.FC = () => {
         return true;
       })
       .sort((a, b) => new Date(b.createdAt || b.date || 0).getTime() - new Date(a.createdAt || a.date || 0).getTime());
-  }, [inventoryTransactions, materials, projectCodeFilter, filterProject, filterCategory, filterName, filterUnit, filterDate, filterDateFrom, filterDateTo, searchQuery]);
+  }, [inventoryTransactions, materials, projectCodeFilter, filterProject, filterCategory, filterName, filterUnit, filterDate, filterDateFrom, filterDateTo, deferredSearchQuery]);
 
   const exports = useMemo(() => {
     return inventoryTransactions
@@ -1218,8 +1219,8 @@ export const MaterialTrackingPage: React.FC = () => {
           }
         }
 
-        if (searchQuery.trim()) {
-          const rawQ = searchQuery.toLowerCase().trim();
+        if (deferredSearchQuery.trim()) {
+          const rawQ = deferredSearchQuery.toLowerCase().trim();
           const rawMatch = (tx.materialCode || mat?.code || '').toLowerCase().includes(rawQ) || 
                            (tx.materialName || mat?.name || '').toLowerCase().includes(rawQ) || 
                            (tx.specs || mat?.specs || '').toLowerCase().includes(rawQ) ||
@@ -1228,7 +1229,7 @@ export const MaterialTrackingPage: React.FC = () => {
                            (tx.notes || '').toLowerCase().includes(rawQ);
           
           if (!rawMatch) {
-            const cleanQuery = searchQuery.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+            const cleanQuery = deferredSearchQuery.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
             const words = cleanQuery.split(/[^a-z0-9]+/i).filter(Boolean);
             
             const cleanText = `${tx.materialCode || mat?.code || ''} ${tx.materialName || mat?.name || ''} ${tx.specs || mat?.specs || ''} ${tx.sourceOrProject || ''} ${tx.receiverName || ''} ${tx.notes || ''}`
@@ -1241,7 +1242,7 @@ export const MaterialTrackingPage: React.FC = () => {
         return true;
       })
       .sort((a, b) => new Date(b.createdAt || b.date || 0).getTime() - new Date(a.createdAt || a.date || 0).getTime());
-  }, [inventoryTransactions, materials, projectCodeFilter, filterProject, filterCategory, filterName, filterUnit, filterDate, filterDateFrom, filterDateTo, searchQuery]);
+  }, [inventoryTransactions, materials, projectCodeFilter, filterProject, filterCategory, filterName, filterUnit, filterDate, filterDateFrom, filterDateTo, deferredSearchQuery]);
 
   const filteredTransactions = useMemo(() => {
     if (activeTab === 'IMPORT') return imports;
@@ -1250,8 +1251,8 @@ export const MaterialTrackingPage: React.FC = () => {
       return inventoryTransactions
         .filter(tx => tx.type === 'EXPORT' && (tx.isAsset || tx.custodyStatus === 'IN_USE' || tx.custodyStatus === 'RETURNED'))
         .filter(tx => {
-          if (searchQuery.trim()) {
-            const q = searchQuery.toLowerCase().trim();
+          if (deferredSearchQuery.trim()) {
+            const q = deferredSearchQuery.toLowerCase().trim();
             const hay = `${tx.materialCode || ''} ${tx.materialName || ''} ${tx.specs || ''} ${tx.receiverName || ''} ${tx.sourceOrProject || ''} ${tx.notes || ''}`.toLowerCase();
             if (!hay.includes(q)) return false;
           }
@@ -2412,8 +2413,8 @@ export const MaterialTrackingPage: React.FC = () => {
         </>
       )}
 
-      {portalNode && createPortal(
-        <div className="flex items-center gap-1.5 flex-nowrap">
+      {portalNode && typeof window !== 'undefined' && window.innerWidth >= 768 ? createPortal(
+        <div className="flex flex-wrap items-center justify-end gap-1.5 min-w-0">
           {(String(activeTab).toLowerCase() === 'transactions' || String(activeTab).toLowerCase() === 'overview') && (
             <div className="mr-2 inline-flex items-center gap-3">
               {([
@@ -2499,7 +2500,7 @@ export const MaterialTrackingPage: React.FC = () => {
             )}
           </div>
         </div>
-      , portalNode)}
+      , portalNode) : null}
 
       <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
         <section className="bg-white flex flex-col flex-1 min-w-0 min-h-0">
@@ -4079,7 +4080,7 @@ export const MaterialTrackingPage: React.FC = () => {
       {isMaterialFilterSheetOpen && (
         <div className="fixed inset-0 z-50 md:hidden flex flex-col justify-end">
           <div
-            className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs"
+            className="absolute inset-0 bg-slate-900/40"
             onClick={() => setIsMaterialFilterSheetOpen(false)}
           />
           <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-2xl z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))]">

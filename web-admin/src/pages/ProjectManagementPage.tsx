@@ -162,6 +162,7 @@ export const ProjectManagementPage: React.FC = () => {
 
   const [searchParams, setSearchParams] = useSearchParams();
   const [searchQuery, setSearchQuery] = useState('');
+  const deferredSearchQuery = React.useDeferredValue(searchQuery);
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'completed' | 'on_hold'>(() => {
     const s = searchParams.get('status');
     if (s === 'all' || s === 'active' || s === 'completed' || s === 'on_hold') {
@@ -462,7 +463,7 @@ export const ProjectManagementPage: React.FC = () => {
   }, [allEnhancedProjects]);
 
   const counts = useMemo(() => {
-    const q = normalizeLabel(searchQuery.trim());
+    const q = normalizeLabel(deferredSearchQuery.trim());
     const filteredBySearch = allEnhancedProjects.filter((project) => {
       if (!isProjectInDateRange(project, filterDateFrom, filterDateTo)) return false;
       if (priorityFilter !== 'all' && (project.priority || 'normal') !== priorityFilter) return false;
@@ -479,10 +480,10 @@ export const ProjectManagementPage: React.FC = () => {
       active: filteredBySearch.filter(p => p.status === 'active').length,
       completed: filteredBySearch.filter(p => p.status === 'completed').length,
     };
-  }, [allEnhancedProjects, searchQuery, filterDateFrom, filterDateTo, categoryFilter, priorityFilter]);
+  }, [allEnhancedProjects, deferredSearchQuery, filterDateFrom, filterDateTo, categoryFilter, priorityFilter]);
 
   const enhancedProjects = useMemo(() => {
-    const q = normalizeLabel(searchQuery.trim());
+    const q = normalizeLabel(deferredSearchQuery.trim());
     
     return allEnhancedProjects.filter((project) => {
       const matchStatus = statusFilter === 'all' || project.status === statusFilter;
@@ -518,7 +519,7 @@ export const ProjectManagementPage: React.FC = () => {
       }
       return (a.name || '').localeCompare(b.name || '', 'vi', { numeric: true });
     });
-  }, [allEnhancedProjects, searchQuery, statusFilter, categoryFilter, filterDateFrom, filterDateTo, priorityFilter]);
+  }, [allEnhancedProjects, deferredSearchQuery, statusFilter, categoryFilter, filterDateFrom, filterDateTo, priorityFilter]);
 
   // Reset về trang 1 khi thay đổi bất kỳ bộ lọc hoặc chế độ sắp xếp nào
   useEffect(() => {
@@ -1588,7 +1589,7 @@ export const ProjectManagementPage: React.FC = () => {
       {/* MOBILE FILTER BOTTOM SHEET */}
       {isMobileFilterSheetOpen && (
         <div className="fixed inset-0 z-50 md:hidden flex flex-col justify-end">
-          <div className="absolute inset-0 bg-[#0F172A]/40 backdrop-blur-xs" onClick={() => setIsMobileFilterSheetOpen(false)} />
+          <div className="absolute inset-0 bg-[#0F172A]/40" onClick={() => setIsMobileFilterSheetOpen(false)} />
           <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-2xl z-10 border-t border-[#E2E8F0] max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-2 border-b border-[#E2E8F0]">
               <h3 className="text-sm font-bold text-[#1E293B] flex items-center gap-1.5">
@@ -2158,7 +2159,7 @@ export const ProjectManagementPage: React.FC = () => {
 
                       {/* Nút sửa/xóa/thông báo — hiện khi hover trên desktop, luôn hiện trên mobile */}
                       <div
-                        className="absolute top-[18px] right-3 flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity z-20 bg-white/95 backdrop-blur-xs px-1 py-0.5 rounded-lg border border-slate-200 shadow-xs"
+                        className="absolute top-[18px] right-3 flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity z-20 bg-white/95 px-1 py-0.5 rounded-lg border border-slate-200 shadow-xs"
                         onClick={(e) => e.stopPropagation()}
                         onMouseDown={(e) => e.stopPropagation()}
                       >

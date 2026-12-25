@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Modal, MODAL_Z_INDEX } from '../../components/common/Modal';
 import { ImageUpload } from '../../components/common/ImageUpload';
 import { ModelEntry, DocItem } from './DocumentCertificateTab';
 
@@ -83,60 +84,55 @@ export const FastDocModal: React.FC<FastDocModalProps> = ({ title, docType, init
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative flex w-full max-w-lg flex-col rounded-2xl bg-white shadow-2xl ring-1 ring-slate-200 overflow-hidden">
-        <div className="flex flex-shrink-0 items-center justify-between border-b border-slate-200 bg-slate-50 px-5 py-4">
-          <h3 className="flex items-center gap-2 text-sm font-extrabold text-slate-800">
-            <span className="material-symbols-outlined text-base text-primary">upload_file</span>
-            {title}
-          </h3>
-          <button onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-700 transition">
-            <span className="material-symbols-outlined text-lg">close</span>
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="flex flex-col p-5 space-y-4">
-
-          <div>
-            <ImageUpload
-              label="Đính kèm file (ảnh/pdf)"
-              value={fileUrls}
-              multiple
-              onChange={(u) => setFileUrls(Array.isArray(u) ? u : [u])}
-              onUploadStateChange={setIsUploading}
-            />
-          </div>
-
-          <div className="flex justify-end gap-3 pt-2">
-            {onDelete && (
-              <button
-                type="button"
-                onClick={onDelete}
-                className="rounded-lg px-4 py-2 text-sm font-bold text-red-500 hover:bg-red-50 transition flex items-center gap-1"
-              >
-                <span className="material-symbols-outlined text-sm">delete</span>
-                Xóa chứng từ
-              </button>
-            )}
-            <div className="flex-1" />
+    <Modal
+      isOpen={true}
+      onClose={onClose}
+      title={title}
+      icon="upload_file"
+      size="md"
+      zIndexClass={MODAL_Z_INDEX.BASE}
+      mobileSheet
+      footer={
+        <>
+          {onDelete && (
             <button
               type="button"
-              onClick={onClose}
-              className="rounded-lg px-4 py-2 text-sm font-bold text-slate-500 hover:bg-slate-100 transition"
+              onClick={onDelete}
+              className="rounded-lg px-3.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 transition flex items-center gap-1 mr-auto cursor-pointer"
             >
-              Hủy
+              <span className="material-symbols-outlined text-sm">delete</span>
+              Xóa chứng từ
             </button>
-            <button
-              type="submit"
-              disabled={isUploading || !text.trim()}
-              className="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white shadow-sm hover:opacity-90 active:scale-95 transition disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isUploading ? 'Đang tải...' : 'Lưu cập nhật'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+          >
+            Hủy
+          </button>
+          <button
+            type="submit"
+            form="fast-doc-form"
+            disabled={isUploading || !text.trim()}
+            className="px-4 py-2 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          >
+            {isUploading ? 'Đang tải...' : 'Lưu cập nhật'}
+          </button>
+        </>
+      }
+    >
+      <form id="fast-doc-form" onSubmit={handleSubmit} className="flex flex-col space-y-4">
+        <div>
+          <ImageUpload
+            label="Đính kèm file (ảnh/pdf)"
+            value={fileUrls}
+            multiple
+            onChange={(u) => setFileUrls(Array.isArray(u) ? u : [u])}
+            onUploadStateChange={setIsUploading}
+          />
+        </div>
+      </form>
+    </Modal>
   );
 };

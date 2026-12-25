@@ -2,7 +2,7 @@ import { doubleTapTouch } from '../../utils/touchUtils';
 import React, { useState, useEffect } from 'react';
 import { ProjectMaterialPlan } from '../../types';
 import { ImageUpload } from '../../components/common/ImageUpload';
-import { Modal } from '../../components/common/Modal';
+import { Modal, MODAL_Z_INDEX } from '../../components/common/Modal';
 import { FileViewerItem } from '../../components/common/FileViewerItem';
 import { CustomSelect } from '../../components/common/CustomSelect';
 
@@ -290,22 +290,35 @@ export const DocFormModal: React.FC<DocFormModalProps> = ({ title, initial, onCl
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative flex max-h-[94vh] w-full max-w-2xl flex-col rounded-2xl bg-white shadow-2xl ring-1 ring-slate-200 overflow-hidden">
-
-        <div className="flex flex-shrink-0 items-center justify-between border-b border-slate-200 bg-slate-50 px-5 py-4">
-          <h3 className="flex items-center gap-2 text-sm font-extrabold text-slate-800">
-            <span className="material-symbols-outlined text-base text-primary">description</span>
-            {title}
-          </h3>
-          <button onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-700 transition">
-            <span className="material-symbols-outlined text-lg">close</span>
+    <Modal
+      isOpen={true}
+      onClose={onClose}
+      title={title}
+      icon="description"
+      size="lg"
+      zIndexClass={MODAL_Z_INDEX.BASE}
+      mobileSheet
+      footer={
+        <>
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+          >
+            Hủy
           </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="flex flex-col overflow-hidden flex-1">
-          <div className="overflow-y-auto flex-1 p-5 space-y-5">
+          <button
+            type="submit"
+            form="doc-cert-form"
+            disabled={isUploading}
+            className="px-4 py-2 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          >
+            {isUploading ? 'Đang tải file...' : 'Lưu'}
+          </button>
+        </>
+      }
+    >
+      <form id="doc-cert-form" onSubmit={handleSubmit} className="space-y-5">
 
             {/* 1. Tên thiết bị */}
             <div>
@@ -359,19 +372,8 @@ export const DocFormModal: React.FC<DocFormModalProps> = ({ title, initial, onCl
               <textarea rows={2} value={form.notes} onChange={e => setField('notes', e.target.value)}
                 className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none" />
             </div>
-          </div>
-
-          <div className="flex flex-shrink-0 justify-end gap-2 border-t border-slate-100 px-5 py-4">
-            <button type="button" onClick={onClose}
-              className="rounded-lg border border-slate-200 px-4 py-2 text-[13px] font-bold text-slate-600 hover:bg-slate-50">Hủy</button>
-            <button type="submit" disabled={isUploading}
-              className="rounded-lg bg-primary px-5 py-2 text-[13px] font-bold text-white hover:opacity-90 active:scale-95 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
-              {isUploading ? 'Đang tải file...' : 'Lưu'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+      </form>
+    </Modal>
   );
 };
 

@@ -1,6 +1,12 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import ReactDOM from 'react-dom';
 
+export const MODAL_Z_INDEX = {
+  BASE: 'z-[10000]',     // Modal chính (cao hơn nút nổi z-[9990] & chuông z-[9999])
+  NESTED: 'z-[10050]',   // Modal con mở từ bên trong modal khác
+  CONFIRM: 'z-[10100]',  // Popup xác nhận / cảnh báo đè trên cùng
+} as const;
+
 interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -13,6 +19,8 @@ interface ModalProps {
   isDirty?: boolean;
   zIndexClass?: string;
   headerContent?: React.ReactNode;
+  footer?: React.ReactNode;
+  mobileSheet?: boolean;
   noPadding?: boolean;
 }
 
@@ -35,8 +43,10 @@ export const Modal: React.FC<ModalProps> = ({
   defaultMaximized = false,
   requireConfirmOnClose,
   isDirty,
-  zIndexClass = "z-[10000]",
+  zIndexClass = MODAL_Z_INDEX.BASE,
   headerContent,
+  footer,
+  mobileSheet = false,
   noPadding = false,
 }) => {
   const [isMaximized, setIsMaximized] = useState<boolean>(defaultMaximized);
@@ -186,8 +196,22 @@ export const Modal: React.FC<ModalProps> = ({
 
   const modalNode = (
     <>
-      <div data-modal-root="true" data-app-exit={zIndexClass.includes("999999") ? "true" : undefined} onClick={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} className={`fixed inset-0 ${zIndexClass} flex items-center justify-center bg-black/50 backdrop-blur-sm p-1.5 sm:p-4 pt-[calc(env(safe-area-inset-top,0px)+8px)] pb-[calc(env(safe-area-inset-bottom,0px)+8px)] md:pb-4 animate-fadeIn`}>
-        <div onClick={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} className={`bg-white rounded-xl shadow-lg border border-outline-variant w-full ${sizeClass} max-h-[90vh] overflow-hidden flex flex-col transition-colors duration-150`}>
+      <div
+        data-modal-root="true"
+        data-app-exit={zIndexClass.includes("999999") ? "true" : undefined}
+        onClick={(e) => e.stopPropagation()}
+        onMouseDown={(e) => e.stopPropagation()}
+        className={`fixed inset-0 ${zIndexClass} flex justify-center bg-black/50 ${
+          mobileSheet
+            ? 'items-end sm:items-center p-0 sm:p-4 pt-6 sm:pt-4 pb-0 sm:pb-4'
+            : 'items-center p-1.5 sm:p-4 pt-[calc(env(safe-area-inset-top,0px)+8px)] pb-[calc(env(safe-area-inset-bottom,0px)+8px)] md:pb-4'
+        } animate-fadeIn`}
+      >
+        <div
+          onClick={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
+          className={`bg-white ${mobileSheet ? 'rounded-t-2xl sm:rounded-xl max-h-[92dvh]' : 'rounded-xl max-h-[90vh]'} shadow-lg border border-outline-variant w-full ${sizeClass} overflow-hidden flex flex-col transition-colors duration-150`}
+        >
           {/* Modal Header */}
           <div className="px-4 py-2 bg-surface-container-low border-b border-outline-variant flex justify-between items-center select-none shrink-0">
             <h3 className="text-sm font-bold text-primary flex items-center gap-1.5 min-w-0 flex-1 truncate pr-2">
@@ -209,12 +233,19 @@ export const Modal: React.FC<ModalProps> = ({
 
           {/* Modal Content */}
           <div ref={contentRef} className={`${noPadding ? 'p-0' : size === 'full' ? 'p-1 sm:p-4' : 'p-3.5 sm:p-4'} overflow-y-auto custom-scrollbar flex-1 flex flex-col min-h-0`}>{children}</div>
+
+          {/* Modal Footer */}
+          {footer && (
+            <div className="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-end gap-2 shrink-0 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] sm:pb-2.5">
+              {footer}
+            </div>
+          )}
         </div>
       </div>
 
       {/* Exit confirmation dialog overlay when clicking X */}
       {showExitConfirm && (
-        <div data-app-exit="true" className="fixed inset-0 z-[10000000] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fadeIn">
+        <div data-app-exit="true" className="fixed inset-0 z-[10000000] flex items-center justify-center bg-black/60 p-4 animate-fadeIn">
           <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-xl p-5 shadow-lg max-w-sm w-full border border-slate-200 text-center space-y-4">
             <span className="material-symbols-outlined text-2xl text-slate-500">help_outline</span>
             <div>

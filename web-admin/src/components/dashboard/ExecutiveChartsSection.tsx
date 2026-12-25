@@ -4,7 +4,6 @@ import {
   ResponsiveContainer,
   LineChart,
   Line,
-  ComposedChart,
   BarChart,
   Bar,
   PieChart,
@@ -32,6 +31,25 @@ interface EnhancedProjectLike {
   endDate?: string;
 }
 
+export interface ProjectPnLRowLike {
+  id?: string;
+  code?: string;
+  name: string;
+  fullName?: string;
+  'Doanh thu': number;
+  'Đã thu'?: number;
+  'Giá vốn thực tế': number;
+  'Lợi nhuận': number;
+}
+
+export interface PnLSummaryLike {
+  totalRev: number;
+  totalCollected?: number;
+  totalCost: number;
+  totalProfit: number;
+  margin: number;
+}
+
 interface ExecutiveChartsSectionProps {
   projects: EnhancedProjectLike[];
   tasks: Task[];
@@ -40,6 +58,8 @@ interface ExecutiveChartsSectionProps {
   laborPayrolls: LaborPayroll[];
   purchasingPlans: any[];
   targetCodes: string[];
+  projectPnLData?: ProjectPnLRowLike[];
+  pnlSummary?: PnLSummaryLike;
   isLoading?: boolean;
   loadError?: string | null;
   formatCurrency: (val: number) => string;
@@ -126,8 +146,8 @@ const ExecutivePanel: React.FC<PanelProps> = ({
   children,
 }) => (
   <div className="bg-white flex flex-col min-w-0">
-    <div className="px-3 py-2 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2">
-      <div className="min-w-0">
+    <div className="px-3 py-2 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+      <div className="min-w-0 flex-1">
         <div className="text-[11px] font-bold text-[#002060] uppercase tracking-wider truncate">
           {title}
         </div>
@@ -164,12 +184,15 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
   laborPayrolls,
   purchasingPlans,
   targetCodes,
+  projectPnLData = [],
+  pnlSummary,
   isLoading = false,
   loadError = null,
   formatCurrency,
 }) => {
   const navigate = useNavigate();
   const [workloadDays, setWorkloadDays] = useState<7 | 14>(14);
+  const [financeChartMode, setFinanceChartMode] = useState<'profit' | 'rev_cost'>('profit');
 
   const scopedTasks = useMemo(
     () =>
@@ -332,90 +355,70 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
       ? `/projects/${projects[0].id}/overview`
       : '/projects?status=active';
 
-  // 3. Dòng tiền thực tế (đồng bộ 100% với số Tổng quỹ / Tổng đã chi / Tồn quỹ từ expenses)
-  const realCashFlow = useMemo(() => {
-    const map = new Map<string, { sortKey: number; inflow: number; outflow: number }>();
-    let totalInflow = 0;
-    let totalOutflow = 0;
+  // 3. Tài chính & Lợi nhuận dự án (đồng bộ 100% từ bảng Tổng hợp Doanh thu & Lợi nhuận)
+  const pnlChartState = useMemo(() => {
+    const rows = projectPnLData || [];
+    const totalRev = pnlSummary
+      ? pnlSummary.totalRev
+      : rows.reduce((s, r) => s + Number(r['Doanh thu'] || 0), 0);
+    const totalCollected =
+      pnlSummary?.totalCollected !== undefined
+        ? pnlSummary.totalCollected
+        : rows.reduce((s, r) => s + Number(r['Đã thu'] || 0), 0);
+    const totalCost = pnlSummary
+      ? pnlSummary.totalCost
+      : rows.reduce((s, r) => s + Number(r['Giá vốn thực tế'] || 0), 0);
+    const totalProfit = pnlSummary ? pnlSummary.totalProfit : totalRev - totalCost;
+    const margin = pnlSummary
+      ? pnlSummary.margin
+      : totalRev > 0
+      ? (totalProfit / totalRev) * 100
+      : 0;
 
-    expenses.forEach((e) => {
-      const pCode = (e.projectCode || (e as any).project_code || '').trim();
-      if (targetCodes.length > 0 && !targetCodes.includes(pCode)) return;
-
-      const contentLower = (e.content || '').trim().toLowerCase();
-      const descLower = (e.description || '').toLowerCase();
-      const isFundRow = contentLower === 'quỹ';
-      const spent = isFundRow ? 0 : Number(e.totalAmount || 0);
-      const fund = Number(e.incomeAmount || 0);
-      const isTransfer =
-        spent > 0 &&
-        fund === 0 &&
-        (contentLower.includes('chuyển quỹ') || descLower.includes('chuyển quỹ'));
-
-      const netIn = isTransfer ? -spent : fund;
-      const netOut = isTransfer ? 0 : spent;
-
-      if (netIn === 0 && netOut === 0) return;
-
-      totalInflow += netIn;
-      totalOutflow += netOut;
-
-      const dateStr = e.date || e.updatedAt || (e as any).createdAt;
-      const parsed = parseDateSafe(dateStr);
-      if (!parsed) return;
-
-      const key = `T${parsed.month}/${String(parsed.year).slice(2)}`;
-      const sortKey = parsed.year * 100 + parsed.month;
-      const cur = map.get(key) || { sortKey, inflow: 0, outflow: 0 };
-      cur.inflow += netIn;
-      cur.outflow += netOut;
-      map.set(key, cur);
-    });
-
-    laborPayrolls.forEach((lp) => {
-      const pCode = (lp.projectCode || (lp as any).project_code || '').trim();
-      if (targetCodes.length > 0 && !targetCodes.includes(pCode)) return;
-      const amt = Number(lp.totalAmount || 0);
-      if (amt === 0) return;
-
-      totalOutflow += amt;
-
-      const dateStr = lp.date || (lp as any).updatedAt || (lp as any).createdAt;
-      const parsed = parseDateSafe(dateStr);
-      if (!parsed) return;
-
-      const key = `T${parsed.month}/${String(parsed.year).slice(2)}`;
-      const sortKey = parsed.year * 100 + parsed.month;
-      const cur = map.get(key) || { sortKey, inflow: 0, outflow: 0 };
-      cur.outflow += amt;
-      map.set(key, cur);
-    });
-
-    let runningBalance = 0;
-    const series = Array.from(map.entries())
-      .sort((a, b) => a[1].sortKey - b[1].sortKey)
-      .map(([month, val]) => {
-        const posInflow = Math.max(0, val.inflow);
-        const posOutflow = Math.max(0, val.outflow) + (val.inflow < 0 ? Math.abs(val.inflow) : 0);
-        runningBalance += posInflow - posOutflow;
-        return {
-          month,
-          'Thu thực tế': posInflow,
-          'Chi thực tế': posOutflow,
-          'Tồn lũy kế': runningBalance,
-        };
-      })
-      .slice(-6);
-
-    const hasAnyTx = totalInflow !== 0 || totalOutflow !== 0;
-    return {
-      hasAnyTx,
-      series,
-      totalInflow,
-      totalOutflow,
-      totalNet: totalInflow - totalOutflow,
+    const shortLabel = (name: string) => {
+      const clean = (name || '').trim();
+      return clean.length > 14 ? `${clean.slice(0, 14)}…` : clean;
     };
-  }, [expenses, laborPayrolls, targetCodes]);
+
+    const nonZeroRows = rows.filter(
+      (r) =>
+        Number(r['Doanh thu'] || 0) !== 0 ||
+        Number(r['Giá vốn thực tế'] || 0) !== 0 ||
+        Number(r['Lợi nhuận'] || 0) !== 0
+    );
+
+    const profitBars = [...nonZeroRows]
+      .sort((a, b) => Math.abs(Number(b['Lợi nhuận'] || 0)) - Math.abs(Number(a['Lợi nhuận'] || 0)))
+      .slice(0, 6)
+      .sort((a, b) => Number(b['Lợi nhuận'] || 0) - Number(a['Lợi nhuận'] || 0))
+      .map((r) => ({
+        ...r,
+        shortName: shortLabel(r.name),
+      }));
+
+    const revCostBars = [...nonZeroRows]
+      .sort(
+        (a, b) =>
+          Math.max(Number(b['Doanh thu'] || 0), Number(b['Giá vốn thực tế'] || 0)) -
+          Math.max(Number(a['Doanh thu'] || 0), Number(a['Giá vốn thực tế'] || 0))
+      )
+      .slice(0, 6)
+      .map((r) => ({
+        ...r,
+        shortName: shortLabel(r.name),
+      }));
+
+    return {
+      hasAnyData: nonZeroRows.length > 0 || totalRev !== 0 || totalCost !== 0,
+      totalRev,
+      totalCollected,
+      totalCost,
+      totalProfit,
+      margin,
+      profitBars,
+      revCostBars,
+    };
+  }, [projectPnLData, pnlSummary]);
 
   // 4. Cơ cấu chi phí thực tế: Vật tư, Nhân công, Chi phí ngoài, Quản lý
   const costStructure = useMemo(() => {
@@ -679,103 +682,308 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
         </div>
       </div>
 
-      {/* Hàng 2: Dòng tiền thực tế + Cơ cấu chi phí thực tế + Khối lượng công việc */}
+      {/* Hàng 2: Tài chính & Lợi nhuận dự án + Cơ cấu chi phí thực tế + Khối lượng công việc */}
       <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
         <div className="lg:col-span-5">
           <ExecutivePanel
-            title="3. Dòng tiền thực tế"
-            subtitle="Đồng bộ quỹ & chi phí đã xác nhận · Bấm để mở Chi phí & Tồn quỹ"
+            title="3. Tài chính & Lợi nhuận dự án"
+            subtitle="Đồng bộ 100% bảng Tổng hợp Doanh thu & Lợi nhuận · Bấm cột để mở dự án"
             isLoading={isLoading}
             error={loadError}
-            isEmpty={!realCashFlow.hasAnyTx}
-            emptyText="Chưa có giao dịch thu/chi đã xác nhận"
+            isEmpty={!pnlChartState.hasAnyData}
+            emptyText="Chưa có dữ liệu doanh thu / chi phí dự án"
             rightSlot={
-              <button
-                type="button"
-                onClick={() => navigate(`${costPlanBasePath}?tab=EXPENSE`)}
-                className="text-[11px] font-semibold text-[#002060] hover:underline cursor-pointer"
-              >
-                Chi tiết quỹ →
-              </button>
+              <div className="flex items-center gap-1.5">
+                <div className="inline-flex rounded border border-slate-200 bg-slate-100 p-0.5 text-[10px]">
+                  <button
+                    type="button"
+                    onClick={() => setFinanceChartMode('profit')}
+                    className={`px-1.5 py-0.5 rounded font-semibold cursor-pointer ${
+                      financeChartMode === 'profit'
+                        ? 'bg-white text-[#002060] shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Lãi / Lỗ
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFinanceChartMode('rev_cost')}
+                    className={`px-1.5 py-0.5 rounded font-semibold cursor-pointer ${
+                      financeChartMode === 'rev_cost'
+                        ? 'bg-white text-[#002060] shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Thu vs Chi
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    document
+                      .getElementById('profit-summary-table')
+                      ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                  }
+                  className="text-[11px] font-semibold text-[#002060] hover:underline cursor-pointer whitespace-nowrap"
+                >
+                  Bảng ↓
+                </button>
+              </div>
             }
           >
-            <div className="space-y-2 cursor-pointer" onClick={() => navigate(`${costPlanBasePath}?tab=EXPENSE`)}>
-              <div className="grid grid-cols-3 gap-1.5 text-[11px]">
-                <div className="px-2 py-1.5 rounded border bg-emerald-50/70 border-emerald-200/80">
-                  <div className="text-slate-600 text-[10px]">Tổng quỹ thu</div>
-                  <div className="font-bold text-emerald-700 tabular-nums truncate">{formatCurrency(realCashFlow.totalInflow)}</div>
-                </div>
-                <div className="px-2 py-1.5 rounded border bg-rose-50/70 border-rose-200/80">
-                  <div className="text-slate-600 text-[10px] truncate">
-                    Tổng đã chi{' '}
-                    {realCashFlow.totalInflow > 0 && (
-                      <span className="text-[9.5px] font-semibold text-rose-600">
-                        ({Math.round((realCashFlow.totalOutflow / realCashFlow.totalInflow) * 100)}%)
-                      </span>
-                    )}
+            <div className="space-y-2 min-w-0">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-[11px]">
+                <div className="min-w-0 px-2 py-1.5 rounded border border-slate-200 bg-slate-50/70 border-l-2 border-l-blue-600">
+                  <div className="text-slate-600 text-[10px]">Doanh thu</div>
+                  <div className="font-bold text-blue-700 tabular-nums truncate">
+                    {formatCurrency(pnlChartState.totalRev)}
                   </div>
-                  <div className="font-bold text-rose-700 tabular-nums truncate">{formatCurrency(realCashFlow.totalOutflow)}</div>
+                  <div className="text-[9.5px] text-slate-500 tabular-nums truncate">
+                    Đã thu: {formatCurrency(pnlChartState.totalCollected)}
+                  </div>
                 </div>
-                <div className={`px-2 py-1.5 rounded border ${realCashFlow.totalNet >= 0 ? 'bg-blue-50/70 border-blue-200/80' : 'bg-rose-50 border-rose-200'}`}>
-                  <div className="text-slate-600 text-[10px]">Tồn quỹ ròng</div>
-                  <div className={`font-bold tabular-nums truncate ${realCashFlow.totalNet >= 0 ? 'text-[#002060]' : 'text-rose-700'}`}>
-                    {formatCurrency(realCashFlow.totalNet)}
+                <div className="min-w-0 px-2 py-1.5 rounded border border-slate-200 bg-slate-50/70 border-l-2 border-l-rose-600">
+                  <div className="text-slate-600 text-[10px] truncate">Giá vốn thực tế</div>
+                  <div className="font-bold text-rose-700 tabular-nums truncate">
+                    {formatCurrency(pnlChartState.totalCost)}
+                  </div>
+                  <div className="text-[9.5px] text-slate-500 tabular-nums truncate">
+                    Tỷ lệ GV:{' '}
+                    {pnlChartState.totalRev > 0
+                      ? Math.round((pnlChartState.totalCost / pnlChartState.totalRev) * 100)
+                      : 0}
+                    %
+                  </div>
+                </div>
+                <div
+                  className={`min-w-0 px-2 py-1.5 rounded border border-slate-200 bg-slate-50/70 border-l-2 ${
+                    pnlChartState.totalProfit >= 0 ? 'border-l-emerald-600' : 'border-l-rose-600'
+                  }`}
+                >
+                  <div className="text-slate-600 text-[10px]">Lợi nhuận ròng</div>
+                  <div
+                    className={`font-bold tabular-nums truncate ${
+                      pnlChartState.totalProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'
+                    }`}
+                  >
+                    {formatCurrency(pnlChartState.totalProfit)}
+                  </div>
+                  <div
+                    className={`text-[9.5px] font-semibold tabular-nums truncate ${
+                      pnlChartState.margin >= 0 ? 'text-emerald-600' : 'text-rose-600'
+                    }`}
+                  >
+                    Biên lãi: {pnlChartState.margin.toFixed(1)}%
                   </div>
                 </div>
               </div>
-              <div className="h-[168px] w-full">
+              <div className="h-[185px] w-full min-w-0 overflow-hidden">
                 <ResponsiveContainer width="100%" height="100%">
-                  <ComposedChart data={realCashFlow.series} margin={{ top: 6, right: 8, left: -6, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                    <XAxis dataKey="month" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                    <YAxis yAxisId="left" tick={{ fontSize: 10, fill: '#64748b' }} tickFormatter={formatCompactMillions} axisLine={false} tickLine={false} />
-                    <ReferenceLine yAxisId="left" y={0} stroke="#64748b" strokeWidth={1.2} strokeDasharray="3 3" />
-                    <Tooltip
-                      content={({ active, payload, label }) => {
-                        if (!active || !payload || payload.length === 0) return null;
-                        const row = payload[0]?.payload || {};
-                        const inflow = Number(row['Thu thực tế'] || 0);
-                        const outflow = Number(row['Chi thực tế'] || 0);
-                        const diff = inflow - outflow;
-                        const balance = Number(row['Tồn lũy kế'] || 0);
-                        return (
-                          <div className="bg-white border border-slate-200 rounded-md px-2.5 py-2 text-[11px] shadow-sm space-y-0.5 tabular-nums">
-                            <div className="font-bold text-slate-800 border-b border-slate-100 pb-0.5 mb-1">{label}</div>
-                            <div className="flex justify-between gap-4"><span className="text-slate-500">Thu thực tế:</span><b className="text-emerald-700">{formatCurrency(inflow)}</b></div>
-                            <div className="flex justify-between gap-4"><span className="text-slate-500">Chi thực tế:</span><b className="text-rose-600">{formatCurrency(outflow)}</b></div>
-                            <div className="flex justify-between gap-4"><span className="text-slate-500">Chênh lệch tháng:</span><b className={diff >= 0 ? 'text-emerald-700' : 'text-rose-600'}>{diff >= 0 ? '+' : ''}{formatCurrency(diff)}</b></div>
-                            <div className="flex justify-between gap-4 border-t border-slate-100 pt-0.5"><span className="text-slate-500">Tồn lũy kế:</span><b className={balance >= 0 ? 'text-[#002060]' : 'text-rose-600'}>{formatCurrency(balance)}</b></div>
-                          </div>
-                        );
-                      }}
-                    />
-                    <Legend verticalAlign="top" align="right" height={20} iconSize={9} wrapperStyle={{ fontSize: '10px' }} />
-                    <Bar yAxisId="left" isAnimationActive={false} dataKey="Thu thực tế" fill={EMERALD} radius={[3, 3, 0, 0]} maxBarSize={20} />
-                    <Bar yAxisId="left" isAnimationActive={false} dataKey="Chi thực tế" fill={ROSE} radius={[3, 3, 0, 0]} maxBarSize={20} />
-                    <Line yAxisId="left" isAnimationActive={false} type="linear" dataKey="Tồn lũy kế" stroke={NAVY} strokeWidth={2.5} dot={{ r: 3.5, fill: NAVY }} activeDot={{ r: 5 }}>
-                      <LabelList
-                        dataKey="Tồn lũy kế"
-                        position="top"
-                        content={(props: any) => {
-                          const { x, y, value, index } = props;
-                          const lastIdx = realCashFlow.series.length - 1;
-                          if (index !== 0 && index !== lastIdx) return null;
+                  {financeChartMode === 'profit' ? (
+                    <BarChart
+                      data={pnlChartState.profitBars}
+                      margin={{ top: 18, right: 8, left: -6, bottom: 16 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                      <XAxis
+                        dataKey="shortName"
+                        tick={{ fontSize: 9.5, fill: '#475569' }}
+                        axisLine={false}
+                        tickLine={false}
+                        interval={0}
+                      />
+                      <YAxis
+                        tick={{ fontSize: 10, fill: '#64748b' }}
+                        tickFormatter={formatCompactMillions}
+                        axisLine={false}
+                        tickLine={false}
+                        padding={{ top: 12, bottom: 14 }}
+                      />
+                      <ReferenceLine y={0} stroke="#64748b" strokeWidth={1.2} />
+                      <Tooltip
+                        content={({ active, payload }) => {
+                          if (!active || !payload || payload.length === 0) return null;
+                          const row = payload[0]?.payload as ProjectPnLRowLike | undefined;
+                          if (!row) return null;
+                          const rev = Number(row['Doanh thu'] || 0);
+                          const collected = Number(row['Đã thu'] || 0);
+                          const cost = Number(row['Giá vốn thực tế'] || 0);
+                          const profit = Number(row['Lợi nhuận'] || 0);
                           return (
-                            <text
-                              x={x}
-                              y={Number(y) - 6}
-                              textAnchor="middle"
-                              fill={Number(value) >= 0 ? NAVY : ROSE}
-                              fontSize={9.5}
-                              fontWeight={700}
-                            >
-                              {formatCompactMillions(Number(value || 0))}
-                            </text>
+                            <div className="bg-white border border-slate-200 rounded-md px-2.5 py-2 text-[11px] shadow-sm space-y-0.5 tabular-nums max-w-[260px]">
+                              <div className="font-bold text-slate-800 border-b border-slate-100 pb-0.5 mb-1 truncate">
+                                {row.fullName || row.name}
+                              </div>
+                              <div className="flex justify-between gap-4">
+                                <span className="text-slate-500">Doanh thu:</span>
+                                <b className="text-blue-700">{formatCurrency(rev)}</b>
+                              </div>
+                              <div className="flex justify-between gap-4">
+                                <span className="text-slate-500">Đã thu:</span>
+                                <b className="text-slate-700">{formatCurrency(collected)}</b>
+                              </div>
+                              <div className="flex justify-between gap-4">
+                                <span className="text-slate-500">Giá vốn thực tế:</span>
+                                <b className="text-rose-600">{formatCurrency(cost)}</b>
+                              </div>
+                              <div className="flex justify-between gap-4 border-t border-slate-100 pt-0.5">
+                                <span className="text-slate-500">Lợi nhuận:</span>
+                                <b className={profit >= 0 ? 'text-emerald-700' : 'text-rose-600'}>
+                                  {profit > 0 ? '+' : ''}
+                                  {formatCurrency(profit)}
+                                </b>
+                              </div>
+                            </div>
                           );
                         }}
                       />
-                    </Line>
-                  </ComposedChart>
+                      <Bar
+                        isAnimationActive={false}
+                        dataKey="Lợi nhuận"
+                        maxBarSize={28}
+                        radius={[3, 3, 0, 0]}
+                        className="cursor-pointer"
+                        onClick={(barData: any) => {
+                          const row = barData?.payload || barData;
+                          if (row?.code || row?.name) {
+                            navigate(
+                              `/projects/${encodeURIComponent(row.code || row.name)}/cost-plan`
+                            );
+                          }
+                        }}
+                      >
+                        {pnlChartState.profitBars.map((entry, idx) => (
+                          <Cell
+                            key={`profit-cell-${entry.code || entry.name}-${idx}`}
+                            fill={Number(entry['Lợi nhuận'] || 0) >= 0 ? EMERALD : ROSE}
+                          />
+                        ))}
+                        <LabelList
+                          dataKey="Lợi nhuận"
+                          content={(props: any) => {
+                            const { x, y, width, height, value } = props;
+                            const num = Number(value || 0);
+                            if (num === 0) return null;
+                            const isNeg = num < 0;
+                            const cx = Number(x) + Number(width || 0) / 2;
+                            const barTop = Math.min(Number(y), Number(y) + Number(height || 0));
+                            const barBottom = Math.max(Number(y), Number(y) + Number(height || 0));
+                            const cy = isNeg ? barBottom + 11 : barTop - 5;
+                            return (
+                              <text
+                                x={cx}
+                                y={cy}
+                                textAnchor="middle"
+                                fill={isNeg ? ROSE : EMERALD}
+                                fontSize={9.5}
+                                fontWeight={700}
+                              >
+                                {formatCompactMillions(num)}
+                              </text>
+                            );
+                          }}
+                        />
+                      </Bar>
+                    </BarChart>
+                  ) : (
+                    <BarChart
+                      data={pnlChartState.revCostBars}
+                      margin={{ top: 6, right: 8, left: -6, bottom: 4 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                      <XAxis
+                        dataKey="shortName"
+                        tick={{ fontSize: 9.5, fill: '#475569' }}
+                        axisLine={false}
+                        tickLine={false}
+                        interval={0}
+                      />
+                      <YAxis
+                        tick={{ fontSize: 10, fill: '#64748b' }}
+                        tickFormatter={formatCompactMillions}
+                        axisLine={false}
+                        tickLine={false}
+                        padding={{ top: 12, bottom: 14 }}
+                      />
+                      <Tooltip
+                        content={({ active, payload }) => {
+                          if (!active || !payload || payload.length === 0) return null;
+                          const row = payload[0]?.payload as ProjectPnLRowLike | undefined;
+                          if (!row) return null;
+                          const rev = Number(row['Doanh thu'] || 0);
+                          const collected = Number(row['Đã thu'] || 0);
+                          const cost = Number(row['Giá vốn thực tế'] || 0);
+                          const profit = Number(row['Lợi nhuận'] || 0);
+                          return (
+                            <div className="bg-white border border-slate-200 rounded-md px-2.5 py-2 text-[11px] shadow-sm space-y-0.5 tabular-nums max-w-[260px]">
+                              <div className="font-bold text-slate-800 border-b border-slate-100 pb-0.5 mb-1 truncate">
+                                {row.fullName || row.name}
+                              </div>
+                              <div className="flex justify-between gap-4">
+                                <span className="text-slate-500">Doanh thu:</span>
+                                <b className="text-blue-700">{formatCurrency(rev)}</b>
+                              </div>
+                              <div className="flex justify-between gap-4">
+                                <span className="text-slate-500">Đã thu:</span>
+                                <b className="text-slate-700">{formatCurrency(collected)}</b>
+                              </div>
+                              <div className="flex justify-between gap-4">
+                                <span className="text-slate-500">Giá vốn thực tế:</span>
+                                <b className="text-rose-600">{formatCurrency(cost)}</b>
+                              </div>
+                              <div className="flex justify-between gap-4 border-t border-slate-100 pt-0.5">
+                                <span className="text-slate-500">Lợi nhuận:</span>
+                                <b className={profit >= 0 ? 'text-emerald-700' : 'text-rose-600'}>
+                                  {profit > 0 ? '+' : ''}
+                                  {formatCurrency(profit)}
+                                </b>
+                              </div>
+                            </div>
+                          );
+                        }}
+                      />
+                      <Legend
+                        verticalAlign="top"
+                        align="right"
+                        height={20}
+                        iconSize={9}
+                        wrapperStyle={{ fontSize: '10px' }}
+                      />
+                      <Bar
+                        isAnimationActive={false}
+                        dataKey="Doanh thu"
+                        fill="#1d4ed8"
+                        radius={[3, 3, 0, 0]}
+                        maxBarSize={18}
+                        className="cursor-pointer"
+                        onClick={(barData: any) => {
+                          const row = barData?.payload || barData;
+                          if (row?.code || row?.name) {
+                            navigate(
+                              `/projects/${encodeURIComponent(row.code || row.name)}/cost-plan`
+                            );
+                          }
+                        }}
+                      />
+                      <Bar
+                        isAnimationActive={false}
+                        dataKey="Giá vốn thực tế"
+                        fill={ROSE}
+                        radius={[3, 3, 0, 0]}
+                        maxBarSize={18}
+                        className="cursor-pointer"
+                        onClick={(barData: any) => {
+                          const row = barData?.payload || barData;
+                          if (row?.code || row?.name) {
+                            navigate(
+                              `/projects/${encodeURIComponent(row.code || row.name)}/cost-plan`
+                            );
+                          }
+                        }}
+                      />
+                    </BarChart>
+                  )}
                 </ResponsiveContainer>
               </div>
             </div>

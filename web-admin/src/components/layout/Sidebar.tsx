@@ -973,7 +973,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
         <div className="md:hidden fixed inset-0 z-[100] flex">
           {/* Backdrop Overlay */}
           <div
-            className="fixed inset-0 bg-slate-900/50 backdrop-blur-2xs animate-in fade-in duration-200"
+            className="fixed inset-0 bg-slate-900/50 animate-in fade-in duration-200"
             onClick={() => setIsMobileDrawerOpen(false)}
           />
 

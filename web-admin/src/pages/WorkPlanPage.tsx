@@ -2731,7 +2731,7 @@ export const WorkPlanPage: React.FC = () => {
       {isWorkPlanFilterSheetOpen && (
         <div className="fixed inset-0 z-50 md:hidden flex flex-col justify-end">
           <div
-            className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs"
+            className="absolute inset-0 bg-slate-900/40"
             onClick={() => setIsWorkPlanFilterSheetOpen(false)}
           />
           <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-2xl z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto pb-[calc(2.5rem+env(safe-area-inset-bottom,0px))]">

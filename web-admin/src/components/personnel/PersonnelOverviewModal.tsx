@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { X, RefreshCw, Edit3, PlusCircle, Phone, Mail, ChevronDown } from 'lucide-react';
+import { RefreshCw, Edit3, Phone, Mail, ChevronDown } from 'lucide-react';
+import { Modal, MODAL_Z_INDEX } from '../common/Modal';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../services/authStore';
 import type { Project, Task, ProjectExpense, InventoryTransaction } from '../../types';
@@ -148,62 +148,43 @@ export const PersonnelOverviewModal: React.FC<PersonnelOverviewModalProps> = ({
     ...(canViewAdmin ? [{ key: 'permissions' as PersonnelProfileTabKey, label: 'Phân quyền' }] : []),
   ];
 
-  const modalContent = (
-    <div className="fixed inset-0 z-[10000] bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-0 md:p-4">
-      <div className="bg-white w-full h-full max-w-full max-h-full rounded-none border-0 pt-[env(safe-area-inset-top,0px)] md:pt-0 md:w-[96vw] md:max-w-[1360px] md:h-auto md:max-h-[92vh] md:rounded-xl md:border md:border-slate-200 shadow-xl flex flex-col overflow-hidden">
-        {/* Compact Fixed Header */}
-        <div className="px-3 md:px-4 py-2.5 border-b border-slate-200 bg-white shrink-0 select-none">
-          {/* Top Row: Avatar + Info on Left, Actions on Right */}
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0 flex-1">
-              <div className="w-10 h-10 bg-[#002060] text-white flex items-center justify-center font-bold text-sm shrink-0 border border-slate-200 shadow-2xs">
-                {person.avatar ? (
-                  <img src={person.avatar} alt={fullName} className="w-full h-full object-cover" />
-                ) : (
-                  fullName.charAt(0).toUpperCase()
-                )}
-              </div>
-              <div className="min-w-0 flex-1">
-                <h2 className="text-xs md:text-sm font-bold text-[#002060] truncate">{fullName}</h2>
-                <div className="text-[11px] md:text-xs text-slate-500 font-medium truncate mt-0.5">
-                  {department} • {title}
-                </div>
-              </div>
-            </div>
-
-            {/* Fixed Right Action Buttons (Refresh & Close) */}
-            <div className="flex items-center gap-1.5 shrink-0">
-              {onOpenEditModal && (
-                <button
-                  type="button"
-                  onClick={() => onOpenEditModal(person)}
-                  className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"
-                >
-                  <Edit3 className="w-3.5 h-3.5" />
-                  <span>Chỉnh sửa hồ sơ</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => fetchProfile(true)}
-                title="Tải lại dữ liệu"
-                className="p-1.5 rounded-md border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer shadow-2xs"
-              >
-                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-              </button>
-              <button
-                type="button"
-                onClick={onClose}
-                title="Đóng"
-                className="p-1.5 rounded-md border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer shadow-2xs"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-
-          {/* Row 2 on Mobile: Contact & Edit Button */}
-          <div className="flex items-center justify-between gap-2 mt-2 pt-1.5 border-t border-slate-100 md:border-0 md:pt-0 md:mt-0 text-[11px] text-slate-600">
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={`${fullName} — ${department} • ${title}`}
+      icon="person"
+      size="xl"
+      zIndexClass={MODAL_Z_INDEX.BASE}
+      mobileSheet
+      noPadding
+      headerContent={
+        <div className="flex items-center gap-1.5 mr-2 shrink-0">
+          {onOpenEditModal && (
+            <button
+              type="button"
+              onClick={() => onOpenEditModal(person)}
+              className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"
+            >
+              <Edit3 className="w-3.5 h-3.5" />
+              <span>Chỉnh sửa hồ sơ</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => fetchProfile(true)}
+            title="Tải lại dữ liệu"
+            className="p-1 rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 cursor-pointer shadow-2xs"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
+      }
+    >
+      <div className="flex flex-col flex-1 min-h-0">
+        {/* Compact Contact & Mobile Edit Strip */}
+        <div className="px-3 md:px-4 py-2 border-b border-slate-200 bg-white shrink-0">
+          <div className="flex items-center justify-between gap-2 text-[11px] text-slate-600">
             <div className="flex items-center gap-1.5 min-w-0 flex-1 truncate">
               {person.phone ? <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" /> : <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />}
               <span className="truncate">{contact}</span>
@@ -333,8 +314,6 @@ export const PersonnelOverviewModal: React.FC<PersonnelOverviewModalProps> = ({
           />
         </div>
       </div>
-    </div>
+    </Modal>
   );
-
-  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };

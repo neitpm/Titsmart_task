@@ -34,7 +34,7 @@ export const WebUpdateNotification: React.FC = () => {
   }
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/50 p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
       <div className="bg-white rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.15)] w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden border border-slate-200/80 animate-in fade-in zoom-in duration-300">
         {/* Modal Header with app's light surface styling */}
         <div className="bg-surface-container-low px-5 py-3.5 border-b border-slate-200 flex items-center justify-between shrink-0">

@@ -188,6 +188,7 @@ export const AttendancePage: React.FC = () => {
   const [filterDateTo, setFilterDateTo] = useState('');
   const [filterUser, setFilterUser] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const deferredSearchQuery = React.useDeferredValue(searchQuery);
   const [isAttendanceFilterSheetOpen, setIsAttendanceFilterSheetOpen] = useState(false);
   const [checkInImage, setCheckInImage] = useState<string | null>(null);
   const [viewImage, setViewImage] = useState<string | null>(null);
@@ -1472,8 +1473,18 @@ export const AttendancePage: React.FC = () => {
       return;
     }
 
-    const start = new Date(leaveStartDate);
-    const end = new Date(leaveEndDate);
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const safeStartStr = leaveStartDate && !isNaN(new Date(leaveStartDate).getTime()) ? leaveStartDate : todayStr;
+    const safeEndStr = leaveEndDate && !isNaN(new Date(leaveEndDate).getTime()) ? leaveEndDate : safeStartStr;
+    if (safeStartStr !== leaveStartDate) setLeaveStartDate(safeStartStr);
+    if (safeEndStr !== leaveEndDate) setLeaveEndDate(safeEndStr);
+
+    const start = new Date(safeStartStr);
+    const end = new Date(safeEndStr);
+    if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+      setModalError('Vui lòng chọn ngày nghỉ hợp lệ!');
+      return;
+    }
     if (end < start) {
       setModalError('Ngày kết thúc không thể trước ngày bắt đầu!');
       return;
@@ -1870,8 +1881,8 @@ export const AttendancePage: React.FC = () => {
 
         if (!matchId && !matchName) return false;
       }
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
+      if (deferredSearchQuery.trim()) {
+        const q = deferredSearchQuery.toLowerCase().trim();
         const matchUser = l.userName?.toLowerCase().includes(q);
         const matchProject = l.projectName?.toLowerCase().includes(q);
         const matchNotes = l.notes?.toLowerCase().includes(q);
@@ -1880,7 +1891,7 @@ export const AttendancePage: React.FC = () => {
       }
       return true;
     });
-  }, [logs, tab, user, filterDateFrom, filterDateTo, filterUser, filterLogType, filterLogProject, searchQuery, canViewAll, engineers]);
+  }, [logs, tab, user, filterDateFrom, filterDateTo, filterUser, filterLogType, filterLogProject, deferredSearchQuery, canViewAll, engineers]);
 
   const logsPagination = useTableDisplay(
     filteredLogs,
@@ -1956,7 +1967,7 @@ export const AttendancePage: React.FC = () => {
           {mainTab === 'leave' && (
             <button
               type="button"
-              onClick={() => { setEditingLeave(null); setLeaveReason(''); setModalError(null); setShowLeaveModal(true); }}
+              onClick={() => { const todayStr = new Date().toISOString().slice(0, 10); setEditingLeave(null); setLeaveReason(''); setLeaveStartDate(todayStr); setLeaveEndDate(todayStr); setModalError(null); setShowLeaveModal(true); }}
               className="h-9 w-9 flex items-center justify-center bg-[#002060] text-white font-bold rounded-md shadow-2xs shrink-0 active:opacity-90 transition-all cursor-pointer"
               title="Tạo đơn xin nghỉ"
             >
@@ -2378,7 +2389,7 @@ export const AttendancePage: React.FC = () => {
                 />
               )}
               <button
-                onClick={() => { setEditingLeave(null); setLeaveReason(''); setModalError(null); setShowLeaveModal(true); }}
+                onClick={() => { const todayStr = new Date().toISOString().slice(0, 10); setEditingLeave(null); setLeaveReason(''); setLeaveStartDate(todayStr); setLeaveEndDate(todayStr); setModalError(null); setShowLeaveModal(true); }}
                 className="flex items-center justify-center gap-1.5 px-3.5 py-1 bg-primary hover:bg-blue-800 text-white font-bold text-xs sm:text-sm rounded-lg shadow-sm transition-colors shrink-0 cursor-pointer active:scale-95 h-8"
                 title="Tạo đơn xin nghỉ"
               >
@@ -4469,7 +4480,7 @@ export const AttendancePage: React.FC = () => {
       {isAttendanceFilterSheetOpen && (
         <div className="fixed inset-0 z-50 md:hidden flex flex-col justify-end">
           <div
-            className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs"
+            className="absolute inset-0 bg-slate-900/40"
             onClick={() => setIsAttendanceFilterSheetOpen(false)}
           />
           <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-2xl z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))]">

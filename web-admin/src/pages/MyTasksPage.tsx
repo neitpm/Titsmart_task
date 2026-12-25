@@ -1112,7 +1112,7 @@ export const MyTasksPage: React.FC = () => {
       {isMobileFilterSheetOpen && (
         <div className="fixed inset-0 z-50 md:hidden flex flex-col justify-end">
           <div
-            className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs"
+            className="absolute inset-0 bg-slate-900/40"
             onClick={() => setIsMobileFilterSheetOpen(false)}
           />
           <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-lg z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto pb-[calc(6rem+env(safe-area-inset-bottom,0px))]">

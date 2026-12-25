@@ -29,7 +29,7 @@ const TaskLogsModal: React.FC<{ task: Task; logs: FieldLog[]; onClose: () => voi
   const [lightboxImg, setLightboxImg] = useState<string | null>(null);
 
   return createPortal(
-    <div className="fixed inset-0 z-[99999] flex items-center justify-center p-2 sm:p-4 bg-black/40 backdrop-blur-xs animate-fadeIn" onClick={onClose}>
+    <div className="fixed inset-0 z-[99999] flex items-center justify-center p-2 sm:p-4 bg-black/40 animate-fadeIn" onClick={onClose}>
       <div className="bg-white rounded-xl shadow-2xl w-[92vw] max-w-4xl h-[88vh] flex flex-col overflow-hidden border border-slate-200" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 bg-[#F0F5FF]">
           <div>

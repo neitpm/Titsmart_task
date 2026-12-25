@@ -18,11 +18,11 @@ export const ProjectDetailPage: React.FC = () => {
     if (location.pathname.includes('/cost-plan')) {
       const sp = new URLSearchParams(location.search);
       const tab = sp.get('tab');
+      if (tab === 'PROFIT' || tab === 'FINANCIAL_PERFORMANCE') return 'Hiệu quả tài chính';
+      if (tab === 'TECH') return 'Đặt hàng';
       if (tab === 'DOCS') return 'Chứng từ';
       if (tab === 'FINANCE') return 'Thanh toán';
-      if (tab === 'EXPENSE') return 'Sổ chi phí & Cấp quỹ';
-      if (tab === 'PAYMENT_REQUEST') return 'Yêu cầu thanh toán';
-      if (tab === 'FINANCIAL_PERFORMANCE' || tab === 'PROFIT') return 'Hiệu quả tài chính';
+      if (tab === 'EXPENSE') return 'Chi phí';
       return 'Đặt hàng';
     }
     return '';
@@ -34,9 +34,10 @@ export const ProjectDetailPage: React.FC = () => {
     if (location.pathname.includes('/inventory')) {
       const sp = new URLSearchParams(location.search);
       const tab = sp.get('tab');
-      if (tab === 'import') return 'Nhập kho';
-      if (tab === 'export') return 'Xuất kho';
-      return 'Tồn kho tổng hợp';
+      if (tab === 'transactions' || tab === 'import' || tab === 'export') return 'Nhập / Xuất kho';
+      if (tab === 'assets') return 'Cấp phát tài sản';
+      if (tab === 'overview') return 'Tổng quan kho';
+      return 'Tổng quan kho';
     }
     return '';
   }, [location.pathname, location.search]);
@@ -49,11 +50,22 @@ export const ProjectDetailPage: React.FC = () => {
       if (tab === 'output') return 'Hồ sơ đầu ra';
       if (tab === 'unclassified') return 'Chưa phân loại';
       if (tab === 'overview') return 'Tổng quan hồ sơ';
+      return 'Chưa phân loại';
     }
     return '';
   }, [location.pathname, location.search]);
 
   const displaySubTitle = subTitle || costPlanSubTitle || inventorySubTitle || documentsSubTitle;
+
+  const mobileTabLabel = useMemo(() => {
+    if (displaySubTitle) return displaySubTitle;
+    if (location.pathname.includes('/overview')) return 'Tổng quan';
+    if (location.pathname.includes('/plan')) return 'Kế hoạch';
+    if (location.pathname.includes('/tasks')) return 'Tiến độ';
+    if (location.pathname.includes('/diagram')) return 'Thư viện';
+    if (location.pathname.includes('/field-logs')) return 'Hiện trường';
+    return 'Dự án';
+  }, [displaySubTitle, location.pathname]);
 
   // Lazy keep-alive: Only mount heavy tab components after the user visits them for the first time in this project
   const [visitedTabs, setVisitedTabs] = useState<Set<string>>(() => {
@@ -150,7 +162,7 @@ export const ProjectDetailPage: React.FC = () => {
   return (
     <div className="flex-col h-full bg-slate-50 flex overflow-hidden">
       {/* Top Project Bar */}
-      <div className="bg-white border-b border-slate-200 pl-3 pr-28 md:px-6 md:pr-14 py-2 md:py-0 min-h-[3rem] flex items-center justify-between gap-2 shrink-0 relative z-40 no-drag-region electron-no-drag" style={{ WebkitAppRegion: 'no-drag' } as any}>
+      <div className="bg-white border-b border-slate-200 pl-3 pr-28 md:px-6 md:pr-14 py-2 md:py-1 min-h-[3rem] flex flex-wrap items-center justify-between gap-2 shrink-0 relative z-40 no-drag-region electron-no-drag" style={{ WebkitAppRegion: 'no-drag' } as any}>
         <div className="flex items-center gap-2 min-w-0 flex-1">
           <Link
             to="/projects"
@@ -161,17 +173,17 @@ export const ProjectDetailPage: React.FC = () => {
           </Link>
 
           {/* Mobile View Header Layout */}
-          <div className="md:hidden border-l-4 border-primary pl-2 flex flex-col gap-0.5 min-w-0 flex-1">
-            <Link to="/projects" className="page-title text-[11px] font-extrabold text-slate-800 hover:text-primary transition-colors truncate cursor-pointer leading-tight">
+          <div className="md:hidden border-l-4 border-primary pl-2 flex flex-col justify-center gap-0.5 min-w-0 flex-1 overflow-hidden">
+            <Link to="/projects" className="page-title text-[11px] font-extrabold text-slate-800 hover:text-primary transition-colors truncate cursor-pointer leading-tight block w-full">
               {project.name}
             </Link>
-            <div className="flex items-center gap-1 min-w-0">
+            <div className="flex items-center min-w-0 w-full">
               <button
                 type="button"
                 onClick={() => setIsNavSheetOpen(true)}
-                className="flex items-center gap-1 text-xs font-extrabold text-[#002060] bg-slate-100 border border-slate-200 rounded-md px-1.5 py-0.5 outline-none cursor-pointer max-w-[220px] active:scale-95 transition-all truncate"
+                className="inline-flex items-center gap-1 text-xs font-extrabold text-[#002060] bg-slate-100 border border-slate-200 rounded-md px-1.5 py-0.5 outline-none cursor-pointer max-w-full active:scale-95 transition-all truncate shrink-0"
               >
-                <span className="truncate">{activeTab?.label || 'Tổng quan'}{displaySubTitle ? `: ${displaySubTitle}` : ''}</span>
+                <span className="truncate">{mobileTabLabel}</span>
                 <span className="material-symbols-outlined text-sm text-slate-500 shrink-0">expand_more</span>
               </button>
             </div>
@@ -179,7 +191,7 @@ export const ProjectDetailPage: React.FC = () => {
 
           {/* Desktop View Header Layout (Standard horizontal layout) */}
           <div className="hidden md:flex items-center gap-2 min-w-0 flex-1">
-            <Link to="/projects" className="page-title text-base md:text-lg font-extrabold text-slate-900 hover:text-primary transition-colors border-l-4 border-primary pl-2 shrink-0 cursor-pointer">
+            <Link to="/projects" className="page-title text-base md:text-lg font-extrabold text-slate-900 hover:text-primary transition-colors border-l-4 border-primary pl-2 min-w-0 truncate max-w-[240px] lg:max-w-[340px] cursor-pointer">
               {project.name}
             </Link>
             {activeTab && !(activeTab.path.includes('/documents') && displaySubTitle) && (
@@ -209,7 +221,7 @@ export const ProjectDetailPage: React.FC = () => {
           </div>
         </div>
 
-        <div id="project-header-actions" className="flex items-center gap-2 shrink-0 justify-end"></div>
+        <div id="project-header-actions" className="w-full md:w-auto empty:hidden flex flex-wrap items-center gap-2 min-w-0 justify-end"></div>
       </div>
 
       {/* Content wrapper with Lazy Keep-Alive DOM caching */}
@@ -238,10 +250,10 @@ export const ProjectDetailPage: React.FC = () => {
       {isNavSheetOpen && (
         <div className="fixed inset-0 z-50 md:hidden flex flex-col justify-end">
           <div
-            className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs"
+            className="absolute inset-0 bg-slate-900/40"
             onClick={() => setIsNavSheetOpen(false)}
           />
-          <div className="relative bg-white rounded-t-2xl p-4 space-y-3 shadow-2xl z-10 border-t border-slate-200 max-h-[88vh] overflow-y-auto custom-scrollbar">
+          <div className="relative bg-white rounded-t-2xl p-4 space-y-3 shadow-2xl z-10 border-t border-slate-200 max-h-[88vh] overflow-y-auto custom-scrollbar pb-[calc(5rem+env(safe-area-inset-bottom,0px))]">
             {/* Header: Project Name + Close Button */}
             <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
               <div className="flex items-center gap-2 font-black text-sm text-slate-900 min-w-0">
@@ -257,166 +269,215 @@ export const ProjectDetailPage: React.FC = () => {
               </button>
             </div>
 
-            {/* Tree Structure Menu */}
-            <div className="space-y-1.5 pt-1 text-xs font-semibold text-slate-700">
-              {/* 1. Tổng quan */}
-              <div
-                onClick={() => {
-                  setIsNavSheetOpen(false);
-                  navigate(`/projects/${project.code || project.id}/overview`);
-                }}
-                className={`p-2.5 rounded-xl border flex items-center justify-between cursor-pointer transition-all ${
-                  location.pathname.includes('/overview')
-                    ? 'bg-blue-50/80 border-primary text-[#002060] font-bold shadow-2xs'
-                    : 'bg-white border-slate-200 hover:bg-slate-50'
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <span className="material-symbols-outlined text-lg text-primary">dashboard</span>
-                  <span>Tổng quan</span>
-                </div>
-                {location.pathname.includes('/overview') && (
-                  <span className="material-symbols-outlined text-primary text-base font-bold">check</span>
-                )}
-              </div>
+            {/* Tree Structure Menu (100% Synchronized with Desktop Sidebar) */}
+            <div className="space-y-1 text-xs select-none">
+              {(
+                [
+                  {
+                    label: 'Tổng quan',
+                    path: `/projects/${project.code || project.id}/overview`,
+                    icon: 'dashboard',
+                    req: 'VIEW_PROJECTS',
+                    isActive: () => location.pathname.includes('/overview'),
+                  },
+                  {
+                    label: 'Kế hoạch',
+                    path: `/projects/${project.code || project.id}/plan`,
+                    icon: 'calendar_month',
+                    req: 'VIEW_TASKS',
+                    isActive: () => location.pathname.includes('/plan'),
+                  },
+                  {
+                    label: 'Tiến độ',
+                    path: `/projects/${project.code || project.id}/tasks`,
+                    icon: 'fact_check',
+                    req: 'VIEW_TASKS',
+                    isActive: () => location.pathname.includes('/tasks'),
+                  },
+                  {
+                    label: 'Vật tư & Chi phí',
+                    path: `/projects/${project.code || project.id}/cost-plan?tab=TECH`,
+                    icon: 'account_balance_wallet',
+                    req: 'VIEW_FINANCE',
+                    isActive: () => location.pathname.includes('/cost-plan'),
+                    children: [
+                      {
+                        label: 'Hiệu quả tài chính',
+                        tab: 'PROFIT',
+                        icon: 'trending_up',
+                        path: `/projects/${project.code || project.id}/cost-plan?tab=PROFIT`,
+                      },
+                      {
+                        label: 'Đặt hàng',
+                        tab: 'TECH',
+                        icon: 'list_alt',
+                        path: `/projects/${project.code || project.id}/cost-plan?tab=TECH`,
+                      },
+                      {
+                        label: 'Chứng từ',
+                        tab: 'DOCS',
+                        icon: 'description',
+                        path: `/projects/${project.code || project.id}/cost-plan?tab=DOCS`,
+                      },
+                      {
+                        label: 'Thanh toán',
+                        tab: 'FINANCE',
+                        icon: 'payments',
+                        path: `/projects/${project.code || project.id}/cost-plan?tab=FINANCE`,
+                      },
+                      {
+                        label: 'Chi phí',
+                        tab: 'EXPENSE',
+                        icon: 'receipt_long',
+                        path: `/projects/${project.code || project.id}/cost-plan?tab=EXPENSE`,
+                      },
+                    ],
+                  },
+                  {
+                    label: 'Hồ sơ',
+                    path: `/projects/${project.code || project.id}/documents`,
+                    icon: 'file_present',
+                    req: 'VIEW_DOCUMENTS',
+                    isActive: () => location.pathname.includes('/documents'),
+                    children: [
+                      {
+                        label: 'Chưa phân loại',
+                        tab: 'unclassified',
+                        icon: 'help_outline',
+                        path: `/projects/${project.code || project.id}/documents?tab=unclassified`,
+                      },
+                      {
+                        label: 'Hồ sơ đầu vào',
+                        tab: 'input',
+                        icon: 'upload_file',
+                        path: `/projects/${project.code || project.id}/documents?tab=input`,
+                      },
+                      {
+                        label: 'Hồ sơ đầu ra',
+                        tab: 'output',
+                        icon: 'download_for_offline',
+                        path: `/projects/${project.code || project.id}/documents?tab=output`,
+                      },
+                    ],
+                  },
+                  {
+                    label: 'Thư viện',
+                    path: `/projects/${project.code || project.id}/diagram`,
+                    icon: 'photo_library',
+                    req: 'VIEW_PROJECT_DIAGRAM',
+                    isActive: () => location.pathname.includes('/diagram'),
+                  },
+                  {
+                    label: 'Kho Dự án',
+                    path: `/projects/${project.code || project.id}/inventory?tab=overview`,
+                    icon: 'inventory_2',
+                    req: 'VIEW_MATERIALS',
+                    isActive: () => location.pathname.includes('/inventory'),
+                    children: [
+                      {
+                        label: 'Tổng quan',
+                        tab: 'overview',
+                        icon: 'dashboard',
+                        path: `/projects/${project.code || project.id}/inventory?tab=overview`,
+                      },
+                      {
+                        label: 'Nhập / Xuất kho',
+                        tab: 'transactions',
+                        icon: 'swap_horiz',
+                        path: `/projects/${project.code || project.id}/inventory?tab=transactions`,
+                      },
+                      {
+                        label: 'Cấp phát tài sản',
+                        tab: 'assets',
+                        icon: 'badge',
+                        path: `/projects/${project.code || project.id}/inventory?tab=assets`,
+                      },
+                    ],
+                  },
+                  {
+                    label: 'Hiện trường',
+                    path: `/projects/${project.code || project.id}/field-logs`,
+                    icon: 'add_a_photo',
+                    req: 'VIEW_FIELD_LOGS',
+                    isActive: () => location.pathname.includes('/field-logs'),
+                  },
+                ] as Array<{
+                  label: string;
+                  path: string;
+                  icon: string;
+                  req: string;
+                  isActive: () => boolean;
+                  children?: readonly { label: string; tab: string; icon: string; path: string }[];
+                }>
+              )
+                .filter((item) => hasPermission(user, item.req as any))
+                .map((group) => {
+                  const isGroupActive = group.isActive();
+                  const hasChildren = Boolean(group.children && group.children.length > 0);
 
-              {/* 2. Kế hoạch */}
-              <div
-                onClick={() => {
-                  setIsNavSheetOpen(false);
-                  navigate(`/projects/${project.code || project.id}/plan`);
-                }}
-                className={`p-2.5 rounded-xl border flex items-center justify-between cursor-pointer transition-all ${
-                  location.pathname.includes('/plan')
-                    ? 'bg-blue-50/80 border-primary text-[#002060] font-bold shadow-2xs'
-                    : 'bg-white border-slate-200 hover:bg-slate-50'
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <span className="material-symbols-outlined text-lg text-primary">calendar_month</span>
-                  <span>Kế hoạch</span>
-                </div>
-                {location.pathname.includes('/plan') && (
-                  <span className="material-symbols-outlined text-primary text-base font-bold">check</span>
-                )}
-              </div>
-
-              {/* 3. Tiến độ */}
-              <div
-                onClick={() => {
-                  setIsNavSheetOpen(false);
-                  navigate(`/projects/${project.code || project.id}/tasks`);
-                }}
-                className={`p-2.5 rounded-xl border flex items-center justify-between cursor-pointer transition-all ${
-                  location.pathname.includes('/tasks')
-                    ? 'bg-blue-50/80 border-primary text-[#002060] font-bold shadow-2xs'
-                    : 'bg-white border-slate-200 hover:bg-slate-50'
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <span className="material-symbols-outlined text-lg text-primary">fact_check</span>
-                  <span>Tiến độ công việc</span>
-                </div>
-                {location.pathname.includes('/tasks') && (
-                  <span className="material-symbols-outlined text-primary text-base font-bold">check</span>
-                )}
-              </div>
-
-              {/* 4. Vật tư & Chi phí (Parent Header) */}
-              <div className="pt-1">
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between font-bold text-slate-800">
-                  <div className="flex items-center gap-2.5">
-                    <span className="material-symbols-outlined text-lg text-primary">account_balance_wallet</span>
-                    <span>Vật tư & Chi phí</span>
-                  </div>
-                </div>
-
-                {/* Sub-items Tree */}
-                <div className="pl-3.5 pr-1 py-1 space-y-1 border-l-2 border-blue-200 ml-4 my-1">
-                  {[
-                    { label: 'Đặt hàng vật tư', icon: 'list_alt', tab: 'TECH' },
-                    { label: 'Chứng từ hóa đơn', icon: 'description', tab: 'DOCS' },
-                    { label: 'Kế hoạch thanh toán', icon: 'payments', tab: 'FINANCE' },
-                    { label: 'Sổ chi phí & Tồn quỹ', icon: 'receipt_long', tab: 'EXPENSE' },
-                    { label: 'Yêu cầu chi & cấp quỹ', icon: 'request_quote', tab: 'PAYMENT_REQUEST' },
-                    { label: 'Hiệu quả tài chính', icon: 'trending_up', tab: 'PROFIT' },
-                  ].map((sub) => {
-                    const targetPath = `/projects/${project.code || project.id}/cost-plan?tab=${sub.tab}`;
-                    const currentTab = new URLSearchParams(location.search).get('tab') || 'OVERVIEW';
-                    const isSelected = location.pathname.includes('/cost-plan') && currentTab === sub.tab;
-                    return (
+                  return (
+                    <div key={group.label} className="w-full">
+                      {/* Top Level Item */}
                       <div
-                        key={sub.tab}
                         onClick={() => {
                           setIsNavSheetOpen(false);
-                          navigate(targetPath);
+                          navigate(group.path);
                         }}
-                        className={`p-2 rounded-lg border flex items-center justify-between cursor-pointer transition-all ${
-                          isSelected
-                            ? 'bg-blue-50/80 border-primary text-[#002060] font-bold shadow-2xs'
-                            : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'
+                        className={`w-full px-3 py-2.5 flex items-center justify-between text-xs font-bold cursor-pointer transition-all ${
+                          isGroupActive
+                            ? 'bg-blue-50/80 text-[#002060] font-extrabold border-l-[3px] border-l-[#002060]'
+                            : 'text-slate-800 hover:bg-slate-50'
                         }`}
                       >
-                        <div className="flex items-center gap-2">
-                          <span className={`material-symbols-outlined text-base ${isSelected ? 'text-primary' : 'text-slate-400'}`}>
-                            {sub.icon}
+                        <div className="flex items-center gap-2.5">
+                          <span className={`material-symbols-outlined text-lg ${isGroupActive ? 'text-[#002060]' : 'text-slate-400'}`}>
+                            {group.icon}
                           </span>
-                          <span>{sub.label}</span>
+                          <span>{group.label}</span>
                         </div>
-                        {isSelected && (
-                          <span className="material-symbols-outlined text-primary text-sm font-bold">check</span>
+                        {isGroupActive && !hasChildren && (
+                          <span className="material-symbols-outlined text-primary text-base font-bold">check</span>
                         )}
                       </div>
-                    );
-                  })}
-                </div>
-              </div>
 
-              {/* 5. Hồ sơ & Thư viện (Parent Header) */}
-              <div className="pt-1">
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between font-bold text-slate-800">
-                  <div className="flex items-center gap-2.5">
-                    <span className="material-symbols-outlined text-lg text-primary">file_present</span>
-                    <span>Hồ sơ & Thư viện</span>
-                  </div>
-                </div>
+                      {/* Sub-items List (Indent with thin vertical line) */}
+                      {hasChildren && group.children && (
+                        <div className="ml-4 pl-2 border-l border-blue-200 space-y-0.5 my-1">
+                          {group.children.map((sub: any) => {
+                            const currentTabParam = new URLSearchParams(location.search).get('tab');
+                            const isSubActive = isGroupActive && currentTabParam === sub.tab;
 
-                {/* Sub-items Tree */}
-                <div className="pl-3.5 pr-1 py-1 space-y-1 border-l-2 border-blue-200 ml-4 my-1">
-                  {[
-                    { label: 'Hồ sơ & Chứng từ', icon: 'file_present', path: `/projects/${project.code || project.id}/documents` },
-                    { label: 'Thư viện bản vẽ', icon: 'photo_library', path: `/projects/${project.code || project.id}/diagram` },
-                    { label: 'Kho vật tư dự án', icon: 'inventory_2', path: `/projects/${project.code || project.id}/inventory` },
-                    { label: 'Nhật ký hiện trường', icon: 'add_a_photo', path: `/projects/${project.code || project.id}/field-logs` },
-                  ].map((sub) => {
-                    const isSelected = location.pathname.includes(sub.path);
-                    return (
-                      <div
-                        key={sub.path}
-                        onClick={() => {
-                          setIsNavSheetOpen(false);
-                          navigate(sub.path);
-                        }}
-                        className={`p-2 rounded-lg border flex items-center justify-between cursor-pointer transition-all ${
-                          isSelected
-                            ? 'bg-blue-50/80 border-primary text-[#002060] font-bold shadow-2xs'
-                            : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2">
-                          <span className={`material-symbols-outlined text-base ${isSelected ? 'text-primary' : 'text-slate-400'}`}>
-                            {sub.icon}
-                          </span>
-                          <span>{sub.label}</span>
+                            return (
+                              <div
+                                key={sub.path}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setIsNavSheetOpen(false);
+                                  navigate(sub.path);
+                                }}
+                                className={`w-full px-2.5 py-2 flex items-center justify-between text-xs font-medium cursor-pointer transition-all ${
+                                  isSubActive
+                                    ? 'bg-blue-50/80 text-[#002060] font-bold border-l-[3px] border-l-[#002060]'
+                                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                                }`}
+                              >
+                                <div className="flex items-center gap-2">
+                                  <span className={`material-symbols-outlined text-base ${isSubActive ? 'text-[#002060]' : 'text-slate-400'}`}>
+                                    {sub.icon}
+                                  </span>
+                                  <span>{sub.label}</span>
+                                </div>
+                                {isSubActive && (
+                                  <span className="material-symbols-outlined text-[#002060] text-sm font-bold">check</span>
+                                )}
+                              </div>
+                            );
+                          })}
                         </div>
-                        {isSelected && (
-                          <span className="material-symbols-outlined text-primary text-sm font-bold">check</span>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
+                      )}
+                    </div>
+                  );
+                })}
             </div>
 
             <div className="pt-2 border-t border-slate-100">

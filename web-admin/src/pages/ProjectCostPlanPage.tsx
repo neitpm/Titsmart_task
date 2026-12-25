@@ -2151,6 +2151,7 @@ export const ProjectCostPlanPage: React.FC = () => {
     note: ''
   });
   const [searchQuery, setSearchQuery] = useState('');
+  const deferredSearchQuery = React.useDeferredValue(searchQuery);
   const [isSubmittingPlan, setIsSubmittingPlan] = useState(false);
   const isSubmittingPlanRef = useRef(false);
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -2648,7 +2649,7 @@ export const ProjectCostPlanPage: React.FC = () => {
 
   const filteredProjExpenses = useMemo(() => {
     return currentProjExpenses.filter(exp => {
-      const q = (searchQuery || '').trim().toLowerCase();
+      const q = (deferredSearchQuery || '').trim().toLowerCase();
       const matchSearch = !q ||
         (exp.content || '').toLowerCase().includes(q) ||
         (exp.description || '').toLowerCase().includes(q) ||
@@ -2665,7 +2666,7 @@ export const ProjectCostPlanPage: React.FC = () => {
 
       return matchSearch && matchColumn;
     });
-  }, [currentProjExpenses, searchQuery, expenseFilterDateFrom, expenseFilterDateTo, expenseFilterContent, expenseFilterUnit, expenseFilterSpender, expenseFilterCreator, expenseFilterStatus]);
+  }, [currentProjExpenses, deferredSearchQuery, expenseFilterDateFrom, expenseFilterDateTo, expenseFilterContent, expenseFilterUnit, expenseFilterSpender, expenseFilterCreator, expenseFilterStatus]);
 
   const currentProjLabor = useMemo(() => {
     const validCodes = getValidProjectCodeSet(selectedProject || resolvedProjectCode || projectId || '');
@@ -2684,7 +2685,7 @@ export const ProjectCostPlanPage: React.FC = () => {
 
   const filteredProjLabor = useMemo(() => {
     return currentProjLabor.filter(lab => {
-      const q = (searchQuery || '').trim().toLowerCase();
+      const q = (deferredSearchQuery || '').trim().toLowerCase();
       const matchSearch = !q ||
         (lab.content || '').toLowerCase().includes(q) ||
         (lab.description || '').toLowerCase().includes(q) ||
@@ -2698,7 +2699,7 @@ export const ProjectCostPlanPage: React.FC = () => {
 
       return matchSearch && matchColumn;
     });
-  }, [currentProjLabor, searchQuery, laborFilterDateFrom, laborFilterDateTo, laborFilterContent, laborFilterUnit]);
+  }, [currentProjLabor, deferredSearchQuery, laborFilterDateFrom, laborFilterDateTo, laborFilterContent, laborFilterUnit]);
 
   const expenseSpenderNames = useMemo(() => {
     const names = new Set<string>();
@@ -3442,7 +3443,15 @@ export const ProjectCostPlanPage: React.FC = () => {
                             onClick={(e) => {
                               e.stopPropagation();
                               setShowExpenseActionMenu(false);
-                              window.dispatchEvent(new CustomEvent('titsmart-open-direct-fund'));
+                              setActiveTab('PAYMENT_REQUEST');
+                              setSearchParams(prev => {
+                                const next = new URLSearchParams(prev);
+                                next.set('tab', 'PAYMENT_REQUEST');
+                                return next;
+                              });
+                              window.setTimeout(() => {
+                                window.dispatchEvent(new CustomEvent('titsmart-open-direct-fund'));
+                              }, 60);
                             }}
                             className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-[#002060] hover:bg-blue-50 cursor-pointer transition-colors border-t border-slate-100 mt-1 pt-1.5"
                           >
@@ -5910,7 +5919,7 @@ export const ProjectCostPlanPage: React.FC = () => {
 
       {/* Confirm dialog: tạo Công việc từ hạng mục PL01 */}
       {showCreateTaskConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-fadeIn">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 animate-fadeIn">
           <div className="bg-surface rounded-xl shadow-2xl border border-outline-variant w-full max-w-md overflow-hidden flex flex-col">
             {/* Modal Header */}
             <div className="p-4 bg-surface-container-low border-b border-outline-variant flex justify-between items-center">
@@ -6503,7 +6512,7 @@ export const ProjectCostPlanPage: React.FC = () => {
           </div>
         </form>
         {isSubmittingFundReq && (
-          <div className="fixed inset-0 z-[9999] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[9999] bg-slate-900/60 flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl shadow-2xl border border-slate-100 p-6 max-w-xs w-full text-center space-y-3">
               <div className="w-11 h-11 mx-auto rounded-full bg-blue-50 flex items-center justify-center">
                 <div className="w-6 h-6 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
@@ -9024,7 +9033,7 @@ export const ProjectCostPlanPage: React.FC = () => {
       {isExpenseFilterSheetOpen && (
         <div className="fixed inset-0 z-50 md:hidden flex flex-col justify-end">
           <div
-            className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs"
+            className="absolute inset-0 bg-slate-900/40"
             onClick={() => setIsExpenseFilterSheetOpen(false)}
           />
           <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-2xl z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto">

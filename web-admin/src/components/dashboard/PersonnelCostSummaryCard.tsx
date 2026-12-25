@@ -558,7 +558,7 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
         const projEntries = Object.entries(item.projectDetails).sort((a, b) => b[1].spent - a[1].spent);
 
         return (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
             <div className="bg-white rounded-lg shadow-xl border border-slate-200 w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[85vh]">
               {/* Modal Header */}
               <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">

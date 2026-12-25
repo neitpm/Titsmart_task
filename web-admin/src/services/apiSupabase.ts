@@ -2462,11 +2462,17 @@ export const api = {
         }
       }
 
-      const { data: result, error } = await supabase.from('expenses').insert(payload).select().single();
+      const expenseKeys = ['id', 'date', 'content', 'amount', 'category', 'payment_method', 'requester', 'status', 'notes', 'project_code', 'created_at', 'stt', 'description', 'unit', 'quantity', 'unit_price', 'tax_amount', 'total_amount', 'income_amount', 'balance_fund', 'invoice_url', 'spender_name', 'updated_by', 'updated_at', 'fund_request_id', 'vat_percent', 'actual_received', 'pic'];
+      const cleanedInitialPayload: any = {};
+      for (const key of Object.keys(payload)) {
+        if (expenseKeys.includes(key)) cleanedInitialPayload[key] = payload[key];
+      }
+
+      const { data: result, error } = await supabase.from('expenses').insert(cleanedInitialPayload).select().single();
       if (error) {
         // Handle foreign key constraint error if 'OFFICE' project row doesn't exist yet in projects table
         if (error.code === '23503' || String(error.message).includes('foreign key constraint') || String(error.message).includes('expenses_project_code_fkey')) {
-          const projCode = payload.project_code || 'OFFICE';
+          const projCode = cleanedInitialPayload.project_code || 'OFFICE';
           await supabase.from('projects').insert({
             name: projCode === 'OFFICE' ? 'Văn phòng' : projCode,
             code: projCode,
@@ -2475,26 +2481,17 @@ export const api = {
             client: 'Nội bộ',
             notes: 'Chi phí văn phòng'
           });
-          const { data: retryResult, error: retryError } = await supabase.from('expenses').insert(payload).select().single();
+          const { data: retryResult, error: retryError } = await supabase.from('expenses').insert(cleanedInitialPayload).select().single();
           if (retryError) throw retryError;
           return toCamelCase(retryResult);
         }
         if (error.code === 'PGRST204' || String(error.code).includes('400') || String(error.message).includes('column')) {
-          // Chỉ giữ các cột thực sự tồn tại trong bảng expenses (tránh lỗi 400 do cột lạ)
-          const expenseKeys = ['id', 'date', 'content', 'amount', 'category', 'payment_method', 'requester', 'status', 'notes', 'project_code', 'created_at', 'stt', 'description', 'unit', 'quantity', 'unit_price', 'tax_amount', 'total_amount', 'income_amount', 'balance_fund', 'invoice_url', 'spender_name', 'updated_by', 'updated_at', 'fund_request_id', 'vat_percent', 'actual_received', 'pic'];
-          const cleaned: any = {};
-          for (const key of Object.keys(payload)) {
-            if (expenseKeys.includes(key)) cleaned[key] = payload[key];
-          }
-          let { data: retryResult, error: retryError } = await supabase.from('expenses').insert(cleaned).select().single();
-          if (retryError) {
-            delete cleaned.updated_at;
-            delete cleaned.updated_by;
-            delete cleaned.fund_request_id;
-            const second = await supabase.from('expenses').insert(cleaned).select().single();
-            retryResult = second.data;
-            retryError = second.error;
-          }
+          // Fallback nếu môi trường chưa chạy migration các cột mới
+          const cleaned = { ...cleanedInitialPayload };
+          delete cleaned.updated_at;
+          delete cleaned.updated_by;
+          delete cleaned.fund_request_id;
+          const { data: retryResult, error: retryError } = await supabase.from('expenses').insert(cleaned).select().single();
           if (retryError) throw retryError;
           return toCamelCase(retryResult);
         }
@@ -2504,11 +2501,18 @@ export const api = {
     },
     createExpensesBatch: async (dataArray: any[]) => {
       if (!dataArray || dataArray.length === 0) return [];
-      const payloads = dataArray.map(toSnakeCase);
+      const allowedKeys = ['id', 'project_code', 'stt', 'date', 'content', 'description', 'spender_name', 'unit', 'quantity', 'unit_price', 'tax_amount', 'total_amount', 'income_amount', 'balance_fund', 'notes', 'invoice_url', 'created_by'];
+      const payloads = dataArray.map(toSnakeCase).map((p: any) => {
+        const cleanObj: any = {};
+        for (const key of Object.keys(p)) {
+          if (allowedKeys.includes(key)) cleanObj[key] = p[key];
+        }
+        return cleanObj;
+      });
       const { data: result, error } = await supabase.from('expenses').insert(payloads).select();
       if (error) {
         if (error.code === '23503' || String(error.message).includes('foreign key constraint') || String(error.message).includes('expenses_project_code_fkey')) {
-          const projectCodes = Array.from(new Set(payloads.map(p => p.project_code).filter(Boolean)));
+          const projectCodes = Array.from(new Set(payloads.map((p: any) => p.project_code).filter(Boolean)));
           for (const projCode of projectCodes) {
             await supabase.from('projects').upsert({
               name: projCode === 'OFFICE' ? 'Văn phòng' : projCode,
@@ -2521,19 +2525,6 @@ export const api = {
           }
           const { data: retryResult, error: retryError } = await supabase.from('expenses').insert(payloads).select();
           if (!retryError) return (retryResult || []).map(toCamelCase);
-        }
-        if (error.code === 'PGRST204' || String(error.code).includes('400') || String(error.message).includes('column')) {
-          const allowedKeys = ['id', 'project_code', 'stt', 'date', 'content', 'description', 'spender_name', 'unit', 'quantity', 'unit_price', 'tax_amount', 'total_amount', 'income_amount', 'balance_fund', 'notes', 'invoice_url', 'created_by'];
-          const cleanedPayloads = payloads.map(p => {
-            const cleanObj: any = {};
-            for (const key of Object.keys(p)) {
-              if (allowedKeys.includes(key)) cleanObj[key] = p[key];
-            }
-            return cleanObj;
-          });
-          const { data: retryResult, error: retryError } = await supabase.from('expenses').insert(cleanedPayloads).select();
-          if (retryError) throw retryError;
-          return (retryResult || []).map(toCamelCase);
         }
         throw error;
       }
@@ -2890,22 +2881,38 @@ export const api = {
         return /^\d{4}-\d{2}-\d{2}/.test(trimmed) ? trimmed.split('T')[0] : null;
       };
 
-      // Đảm bảo không bao giờ làm mất người tạo gốc (createdByName, createdById)
+      // Đảm bảo không bao giờ làm mất người tạo gốc hoặc nhãn [FLOW] / [STATUS] khi cập nhật từng phần (như phân loại hồ sơ)
       let originalCreatorName = data.createdByName;
       let originalCreatorId = data.createdById;
       let existingNotes = '';
+      let existingDocStatus = data.docStatus;
+      let existingPaymentStatus = data.paymentStatus;
+      let existingIsCompleted = data.isCompleted;
 
-      // Lấy ghi chú cũ cả khi đang cập nhật trường khác, để giữ nhãn [FLOW]
-      // trên các Product DB chưa bổ sung cột flow_type.
-      if (!originalCreatorName || !originalCreatorId || data.flowType === undefined) {
+      if (!originalCreatorName || !originalCreatorId || data.flowType === undefined || data.notes === undefined || data.docStatus === undefined) {
         try {
-          const { data: existingRow } = await supabase.from('document_tracks').select('notes').eq('id', id).maybeSingle();
-          if (existingRow?.notes) {
-            existingNotes = existingRow.notes;
-            const m = existingRow.notes.match(/\|CREATOR:([^|]*)\|CID:([^|]*)/);
-            if (m) {
-              if (!originalCreatorName && m[1]) originalCreatorName = m[1];
-              if (!originalCreatorId && m[2]) originalCreatorId = m[2];
+          const { data: existingRow } = await supabase
+            .from('document_tracks')
+            .select('notes, doc_status, payment_status, is_completed')
+            .eq('id', id)
+            .maybeSingle();
+          if (existingRow) {
+            if (existingDocStatus === undefined && existingRow.doc_status) existingDocStatus = existingRow.doc_status;
+            if (existingPaymentStatus === undefined && existingRow.payment_status) existingPaymentStatus = existingRow.payment_status;
+            if (existingIsCompleted === undefined && existingRow.is_completed !== undefined) existingIsCompleted = !!existingRow.is_completed;
+            if (existingRow.notes) {
+              existingNotes = existingRow.notes;
+              const statusMatch = existingRow.notes.match(/\[STATUS:([^|]+)\|PAY:([^|]+)\|COMP:([^|\]]+)/);
+              if (statusMatch) {
+                if (existingDocStatus === undefined) existingDocStatus = statusMatch[1];
+                if (existingPaymentStatus === undefined) existingPaymentStatus = statusMatch[2];
+                if (existingIsCompleted === undefined) existingIsCompleted = statusMatch[3] === '1';
+              }
+              const m = existingRow.notes.match(/\|CREATOR:([^|]*)\|CID:([^|]*)/);
+              if (m) {
+                if (!originalCreatorName && m[1]) originalCreatorName = m[1];
+                if (!originalCreatorId && m[2]) originalCreatorId = m[2];
+              }
             }
           }
         } catch {
@@ -2913,11 +2920,13 @@ export const api = {
         }
       }
 
-      const statusTag = `[STATUS:${data.docStatus || 'Chưa ký'}|PAY:${data.paymentStatus || 'Chưa thanh toán'}|COMP:${data.isCompleted ? '1' : '0'}|CREATOR:${originalCreatorName || ''}|CID:${originalCreatorId || ''}|UPD:${data.updatedBy || ''}]`;
-      const savedFlow = existingNotes.match(/\[FLOW:(input|output)\]/i)?.[1]?.toLowerCase();
-      const effectiveFlow = data.flowType === 'input' || data.flowType === 'output' ? data.flowType : savedFlow;
+      const statusTag = `[STATUS:${existingDocStatus || 'Chưa ký'}|PAY:${existingPaymentStatus || 'Chưa thanh toán'}|COMP:${existingIsCompleted ? '1' : '0'}|CREATOR:${originalCreatorName || ''}|CID:${originalCreatorId || ''}|UPD:${data.updatedBy || ''}]`;
+      const savedFlow = existingNotes.match(/\[FLOW:(input|output)\]/i)?.[1]?.toLowerCase() as ('input' | 'output' | undefined);
+      const effectiveFlow: 'input' | 'output' | undefined =
+        data.flowType === 'input' || data.flowType === 'output' ? data.flowType : savedFlow;
       const flowTag = effectiveFlow === 'input' || effectiveFlow === 'output' ? `[FLOW:${effectiveFlow}]` : '';
-      const baseNotes = (data.notes || '').replace(/\[STATUS:[^\]]+\]/g, '').replace(/\[FLOW:(?:input|output)\]/ig, '').trim();
+      const rawNotes = data.notes !== undefined ? data.notes : existingNotes;
+      const baseNotes = (rawNotes || '').replace(/\[STATUS:[^\]]+\]/g, '').replace(/\[FLOW:(?:input|output)\]/ig, '').trim();
       const combinedNotes = `${statusTag} ${flowTag} ${baseNotes}`.trim();
 
       const fullPayload: any = {};
@@ -2940,7 +2949,7 @@ export const api = {
       if (data.prepayAmount !== undefined) fullPayload.prepay_amount = Number(data.prepayAmount) || 0;
       if (data.paymentStatus !== undefined) fullPayload.payment_status = data.paymentStatus;
       if (data.isCompleted !== undefined) fullPayload.is_completed = !!data.isCompleted;
-      if (data.notes !== undefined) fullPayload.notes = combinedNotes;
+      if (data.notes !== undefined || data.flowType !== undefined) fullPayload.notes = combinedNotes;
       if (data.dueDate !== undefined) fullPayload.due_date = cleanDate(data.dueDate);
       if (data.remindDays !== undefined) fullPayload.remind_days = data.remindDays;
       if (data.flowType !== undefined) fullPayload.flow_type = data.flowType === 'input' || data.flowType === 'output' ? data.flowType : null;
@@ -2983,13 +2992,19 @@ export const api = {
       }
 
       const res = result.data;
+      const resCamel = res ? toCamelCase(res) : {};
+      const resolvedFlowType =
+        effectiveFlow ||
+        (resCamel.flowType === 'input' || resCamel.flowType === 'output' ? resCamel.flowType : undefined) ||
+        (data.flowType === 'input' || data.flowType === 'output' ? data.flowType : undefined);
       return {
         ...data,
-        ...(res ? toCamelCase(res) : {}),
+        ...resCamel,
         id,
+        flowType: resolvedFlowType,
         createdById: originalCreatorId || data.createdById || '',
         createdByName: originalCreatorName || data.createdByName || '',
-        notes: (res?.notes || data.notes || '').replace(/\[STATUS:[^\]]+\]/g, '').trim(),
+        notes: (res?.notes || data.notes || '').replace(/\[STATUS:[^\]]+\]/g, '').replace(/\[FLOW:(?:input|output)\]/ig, '').trim(),
         updatedBy: data.updatedBy || '',
         updatedAt: res?.updated_at || new Date().toISOString()
       };

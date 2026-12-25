@@ -541,8 +541,8 @@ export const DocumentTrackingPage: React.FC = () => {
           </div>
         </section>
       ) : (
-        /* Khi ở trong chi tiết dự án: gắn nút lên thanh project-header-actions */
-        portalNode ? createPortal(
+        /* Khi ở trong chi tiết dự án: gắn nút lên thanh project-header-actions (Chỉ ở Desktop >= 768px) */
+        portalNode && typeof window !== 'undefined' && window.innerWidth >= 768 ? createPortal(
           <div className="flex items-center gap-2">
             <div id="doc-header-toolbar" className="hidden md:flex items-center gap-2" />
 

@@ -73,7 +73,7 @@ export const ChartEmptyState: React.FC<{
       )}
     </div>
 
-    <div className={`relative z-10 flex flex-col items-center text-center rounded-2xl bg-white/95 backdrop-blur-sm border border-slate-200/90 shadow-sm max-w-[270px] gap-1 ${compact ? 'px-4 py-2.5' : 'px-5 py-3.5'}`}>
+    <div className={`relative z-10 flex flex-col items-center text-center rounded-2xl bg-white/95 border border-slate-200/90 shadow-sm max-w-[270px] gap-1 ${compact ? 'px-4 py-2.5' : 'px-5 py-3.5'}`}>
       <div className={`${compact ? 'w-8 h-8' : 'w-10 h-10'} rounded-xl bg-gradient-to-br from-slate-900 to-slate-700 text-white shadow-md shadow-slate-900/15 flex items-center justify-center mb-0.5`}>
         <span className={`material-symbols-outlined ${compact ? 'text-[17px]' : 'text-[20px]'}`}>{icon}</span>
       </div>
@@ -113,7 +113,7 @@ export const ModernChartTooltip: React.FC<ModernTooltipProps> = ({
   if (!active || !payload || payload.length === 0) return null;
   const headerText = labelFormatter ? labelFormatter(String(label ?? ''), payload) : (label ?? payload[0]?.name);
   return (
-    <div className="min-w-[200px] max-w-[300px] rounded-xl border border-slate-700/70 bg-slate-900/95 backdrop-blur-md px-4 py-3 shadow-2xl shadow-slate-950/30 text-xs text-white">
+    <div className="min-w-[200px] max-w-[300px] rounded-xl border border-slate-700/70 bg-slate-900/95 px-4 py-3 shadow-2xl shadow-slate-950/30 text-xs text-white">
       {headerText && (
         <div className="mb-2 pb-2 border-b border-slate-700/70 font-bold text-slate-100 truncate tracking-tight">
           {headerText}

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Task } from '../../types';
+import { Modal } from '../common/Modal';
 import { useAuthStore } from '../../services/authStore';
 import {
   fetchTaskProgressReports,
@@ -239,56 +240,40 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
   );
 
   return (
-    <div
-      className="fixed inset-0 z-[100000] bg-slate-900/60 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4"
-      onClick={onClose}
+    <Modal
+      isOpen={true}
+      onClose={onClose}
+      title={`Báo cáo tiến độ — ${task.name}`}
+      icon="trending_up"
+      size="md"
+      noPadding
+      zIndexClass="z-[100000]"
     >
-      <div
-        className="w-full sm:max-w-lg bg-white rounded-t-2xl sm:rounded-xl shadow-2xl border-t sm:border border-slate-200 max-h-[94dvh] flex flex-col overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* 1.1 Header Bottom Sheet */}
-        <div className="bg-[#002060] text-white px-3.5 py-2.5 flex items-center justify-between gap-2.5 shrink-0">
-          <div className="min-w-0">
-            <div className="text-[11px] uppercase tracking-wider text-blue-200 font-bold leading-none">
-              BÁO CÁO TIẾN ĐỘ
-            </div>
-            <h3 className="text-[15px] font-bold leading-snug line-clamp-2 mt-1">{task.name}</h3>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Đóng"
-            className="w-11 h-11 rounded-lg bg-white/15 hover:bg-white/25 active:scale-95 flex items-center justify-center shrink-0 cursor-pointer transition-all"
-          >
-            <span className="material-symbols-outlined text-[20px]">close</span>
-          </button>
-        </div>
-
-        {/* 1.2 Thanh Tab ngang cố định */}
-        <div className="grid grid-cols-2 border-b border-slate-200 bg-white shrink-0">
+      <div className="flex flex-col max-h-[80dvh]">
+        {/* Thanh Tab căn trái gọn */}
+        <div className="px-4 border-b border-slate-200 bg-white flex items-center gap-5 shrink-0">
           <button
             type="button"
             onClick={() => setActiveTab('report')}
-            className={`h-[44px] text-[13px] font-bold flex items-center justify-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
+            className={`py-2 text-xs font-bold flex items-center gap-1.5 border-b-2 -mb-px transition-colors cursor-pointer ${
               activeTab === 'report'
                 ? 'border-[#002060] text-[#002060]'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
-            <span className="material-symbols-outlined text-[18px]">edit_note</span>
+            <span className="material-symbols-outlined text-[16px]">edit_note</span>
             <span>Nhập báo cáo</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('history')}
-            className={`h-[44px] text-[13px] font-bold flex items-center justify-center gap-1.5 border-b-2 transition-colors cursor-pointer ${
+            className={`py-2 text-xs font-bold flex items-center gap-1.5 border-b-2 -mb-px transition-colors cursor-pointer ${
               activeTab === 'history'
                 ? 'border-[#002060] text-[#002060]'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
-            <span className="material-symbols-outlined text-[18px]">bar_chart</span>
+            <span className="material-symbols-outlined text-[16px]">bar_chart</span>
             <span>Lịch sử{history.length > 0 ? ` (${history.length})` : ''}</span>
           </button>
         </div>
@@ -296,61 +281,65 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
         {/* Nội dung cuộn */}
         <div className="flex-1 overflow-y-auto">
           {activeTab === 'report' ? (
-            <>
-              {/* 2.1 Khối Tóm tắt + Biểu đồ Bullet thuần dữ liệu */}
-              <div className="border-b border-slate-200 px-3.5 py-2.5 bg-slate-50/70 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="text-[14px] font-bold text-slate-900 tabular-nums">
-                    Thực tế: {preview.newCumulativeVolume} / {totalVolume} {unitLabel}
-                    {inputMode === 'percent' && (
-                      <span className="ml-1.5 text-[#002060] font-extrabold">({newPct}%)</span>
-                    )}
+            <div className="p-4 space-y-3.5">
+              {/* Khối tóm tắt 3 ô + thanh tiến độ mảnh */}
+              <div className="space-y-2">
+                <div className="grid grid-cols-3 divide-x divide-slate-200 border border-slate-200 rounded-lg bg-slate-50/70 text-xs">
+                  <div className="px-2.5 py-2 min-w-0">
+                    <div className="text-[10.5px] text-slate-500 font-medium">Đã thực hiện</div>
+                    <div className="font-bold text-slate-800 tabular-nums truncate mt-0.5">
+                      {preview.newCumulativeVolume} / {totalVolume} {unitLabel}{' '}
+                      <span className="text-[#002060] font-bold">({newPct}%)</span>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <span className="text-xs font-semibold text-slate-600 tabular-nums">
-                      Còn {remainingVolume} {unitLabel}
-                    </span>
-                    <span className={`px-2 py-0.5 rounded border text-[11px] font-bold whitespace-nowrap ${paceMeta.cls}`}>
-                      {paceMeta.label}
-                    </span>
+                  <div className="px-2.5 py-2 min-w-0">
+                    <div className="text-[10.5px] text-slate-500 font-medium">Còn lại</div>
+                    <div className="font-bold text-slate-800 tabular-nums truncate mt-0.5">
+                      {remainingVolume} {unitLabel}
+                    </div>
+                  </div>
+                  <div className="px-2.5 py-2 min-w-0">
+                    <div className="text-[10.5px] text-slate-500 font-medium">Kế hoạch / Trạng thái</div>
+                    <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
+                      <span className={`px-1.5 py-0.5 rounded border text-[10px] font-bold whitespace-nowrap ${paceMeta.cls}`}>
+                        {paceMeta.label}
+                      </span>
+                      {hasExpectedMarker && (
+                        <span className="text-[10.5px] text-slate-600 tabular-nums">
+                          KH: <strong>{expectedPct}%</strong>
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
 
-                {/* Biểu đồ Bullet 2 lớp */}
-                <div className="space-y-1">
-                  <div className="relative h-2.5 w-full rounded-full bg-slate-200 overflow-visible">
-                    <div
-                      className="absolute inset-y-0 left-0 rounded-full bg-blue-300 transition-all duration-150"
-                      style={{ width: `${previousPct}%` }}
-                    />
-                    <div
-                      className="absolute inset-y-0 rounded-r-full bg-[#002060] transition-all duration-150"
-                      style={{
-                        left: `${previousPct}%`,
-                        width: `${addedPct}%`,
-                        borderTopLeftRadius: previousPct === 0 ? '9999px' : undefined,
-                        borderBottomLeftRadius: previousPct === 0 ? '9999px' : undefined,
-                      }}
-                    />
-                    {hasExpectedMarker && (
-                      <div
-                        className="absolute -top-0.5 w-0.5 h-3.5 bg-amber-600 rounded-full z-10"
-                        style={{ left: `calc(${expectedPct}% - 1px)` }}
-                        title={`Kế hoạch hôm nay: ${expectedPct}%`}
-                      />
-                    )}
-                  </div>
+                {/* Thanh tiến độ mảnh h-1.5 */}
+                <div className="relative h-1.5 w-full rounded-full bg-slate-200 overflow-visible">
+                  <div
+                    className="absolute inset-y-0 left-0 rounded-full bg-blue-300 transition-all duration-150"
+                    style={{ width: `${previousPct}%` }}
+                  />
+                  <div
+                    className="absolute inset-y-0 rounded-r-full bg-[#002060] transition-all duration-150"
+                    style={{
+                      left: `${previousPct}%`,
+                      width: `${addedPct}%`,
+                      borderTopLeftRadius: previousPct === 0 ? '9999px' : undefined,
+                      borderBottomLeftRadius: previousPct === 0 ? '9999px' : undefined,
+                    }}
+                  />
                   {hasExpectedMarker && (
-                    <div className="text-[11px] font-medium text-slate-600 tabular-nums">
-                      Kế hoạch hôm nay: <strong className="text-amber-700">{expectedPct}%</strong> ({preview.paceAfterReport.expectedVolume} {unitLabel})
-                    </div>
+                    <div
+                      className="absolute -top-0.5 w-0.5 h-2.5 bg-amber-600 rounded-full z-10"
+                      style={{ left: `calc(${expectedPct}% - 1px)` }}
+                      title={`Kế hoạch hôm nay: ${expectedPct}%`}
+                    />
                   )}
                 </div>
 
-                {/* Hàng 3: Cảnh báo thật từ evaluateTaskPace */}
                 {preview.paceAfterReport.warningMessage && (
                   <div
-                    className={`px-2.5 py-1.5 rounded border text-xs font-semibold flex items-center gap-1.5 ${
+                    className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 ${
                       preview.paceAfterReport.paceStatus === 'behind' || preview.paceAfterReport.paceStatus === 'overdue'
                         ? 'bg-rose-50 text-rose-700 border-rose-200'
                         : 'bg-amber-50 text-amber-800 border-amber-200'
@@ -362,66 +351,70 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
                 )}
               </div>
 
-              {/* 2.2 Bộ chuyển chế độ nhập */}
-              <div className="border-b border-slate-200 px-3.5 py-2.5 space-y-2.5">
-                <div className="grid grid-cols-2 h-10 p-0.5 rounded-lg bg-slate-100 border border-slate-200">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setInputMode('percent');
-                      setConfirmOverVolume(false);
-                      setErrorMsg(null);
-                    }}
-                    className={`rounded-md text-xs font-bold transition-colors cursor-pointer ${
-                      inputMode === 'percent'
-                        ? 'bg-[#002060] text-white shadow-2xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    Theo %
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setInputMode('volume');
-                      setConfirmOverVolume(false);
-                      setErrorMsg(null);
-                    }}
-                    className={`rounded-md text-xs font-bold transition-colors cursor-pointer ${
-                      inputMode === 'volume'
-                        ? 'bg-[#002060] text-white shadow-2xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    Theo khối lượng
-                  </button>
-                </div>
-
-                {/* 2.3 Khu vực nhập liệu */}
-                {inputMode === 'percent' ? (
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                        TIẾN ĐỘ CỘNG THÊM HÔM NAY (%)
-                      </span>
-                      <span className="text-xl font-extrabold text-[#002060] tabular-nums">
-                        +{percentInput}%
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      step={5}
-                      value={percentInput}
-                      onChange={(e) => {
-                        setPercentInput(Number(e.target.value));
+              {/* Ô nhập tiến độ + chuyển chế độ gọn */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-xs font-semibold text-slate-700">
+                    Tiến độ cộng thêm hôm nay
+                  </label>
+                  <div className="inline-flex bg-slate-100 p-0.5 rounded-md border border-slate-200 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setInputMode('percent');
                         setConfirmOverVolume(false);
                         setErrorMsg(null);
                       }}
-                      className="w-full h-7 accent-[#002060] cursor-pointer"
-                    />
-                    <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+                      className={`px-2 py-0.5 rounded transition-colors cursor-pointer ${
+                        inputMode === 'percent'
+                          ? 'bg-white text-[#002060] font-bold shadow-2xs'
+                          : 'text-slate-600 hover:text-slate-900 font-semibold'
+                      }`}
+                    >
+                      Theo %
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setInputMode('volume');
+                        setConfirmOverVolume(false);
+                        setErrorMsg(null);
+                      }}
+                      className={`px-2 py-0.5 rounded transition-colors cursor-pointer ${
+                        inputMode === 'volume'
+                          ? 'bg-white text-[#002060] font-bold shadow-2xs'
+                          : 'text-slate-600 hover:text-slate-900 font-semibold'
+                      }`}
+                    >
+                      Theo khối lượng
+                    </button>
+                  </div>
+                </div>
+
+                {inputMode === 'percent' ? (
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        max={100}
+                        step={1}
+                        placeholder="Nhập % tăng thêm (VD: 25)"
+                        value={percentInput === 0 ? '' : percentInput}
+                        onChange={(e) => {
+                          const raw = Math.max(0, Math.min(100, Number(e.target.value) || 0));
+                          setPercentInput(raw);
+                          setConfirmOverVolume(false);
+                          setErrorMsg(null);
+                        }}
+                        className="flex-1 h-9 px-3 rounded-lg border border-slate-200 text-xs font-bold text-[#002060] tabular-nums focus:outline-none focus:border-[#002060] focus:ring-1 focus:ring-[#002060]/20"
+                      />
+                      <span className="h-9 px-3 rounded-lg bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700 flex items-center shrink-0">
+                        %
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 flex-wrap">
                       {[10, 25, 50].map((step) => (
                         <button
                           key={step}
@@ -431,7 +424,7 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
                             setConfirmOverVolume(false);
                             setErrorMsg(null);
                           }}
-                          className="h-9 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 text-xs font-bold text-[#002060] tabular-nums whitespace-nowrap shrink-0 cursor-pointer"
+                          className="px-2.5 py-1 rounded-md text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors tabular-nums cursor-pointer"
                         >
                           +{step}%
                         </button>
@@ -443,7 +436,11 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
                           setConfirmOverVolume(false);
                           setErrorMsg(null);
                         }}
-                        className="h-9 px-3 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 active:scale-95 text-xs font-bold text-[#002060] tabular-nums whitespace-nowrap shrink-0 cursor-pointer"
+                        className={`px-2.5 py-1 rounded-md text-xs border transition-colors tabular-nums cursor-pointer ${
+                          percentInput >= Math.max(0, 100 - previousPct) && percentInput > 0
+                            ? 'bg-blue-50 border-[#002060] text-[#002060] font-bold'
+                            : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold'
+                        }`}
                       >
                         Hoàn thành (100%)
                       </button>
@@ -464,14 +461,14 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
                           setConfirmOverVolume(false);
                           setErrorMsg(null);
                         }}
-                        className="flex-1 h-12 px-3.5 rounded-lg border border-slate-300 text-[18px] font-bold text-slate-900 tabular-nums focus:outline-none focus:border-[#002060] focus:ring-2 focus:ring-[#002060]/15"
+                        className="flex-1 h-9 px-3 rounded-lg border border-slate-200 text-xs font-bold text-[#002060] tabular-nums focus:outline-none focus:border-[#002060] focus:ring-1 focus:ring-[#002060]/20"
                       />
-                      <span className="h-12 px-3.5 rounded-lg bg-slate-100 border border-slate-200 text-sm font-bold text-slate-700 flex items-center shrink-0">
+                      <span className="h-9 px-3 rounded-lg bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700 flex items-center shrink-0">
                         {unitLabel}
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+                    <div className="flex items-center gap-1.5 flex-wrap">
                       {dynamicQuickVolumes.map((btn) => (
                         <button
                           key={btn.value}
@@ -481,7 +478,7 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
                             setConfirmOverVolume(false);
                             setErrorMsg(null);
                           }}
-                          className="h-9 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 text-xs font-bold text-[#002060] tabular-nums whitespace-nowrap shrink-0 cursor-pointer"
+                          className="px-2.5 py-1 rounded-md text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors tabular-nums cursor-pointer"
                         >
                           {btn.label}
                         </button>
@@ -494,7 +491,11 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
                             setConfirmOverVolume(false);
                             setErrorMsg(null);
                           }}
-                          className="h-9 px-3 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 active:scale-95 text-xs font-bold text-[#002060] tabular-nums whitespace-nowrap shrink-0 cursor-pointer"
+                          className={`px-2.5 py-1 rounded-md text-xs border transition-colors tabular-nums cursor-pointer ${
+                            numericReported === remainingVolume
+                              ? 'bg-blue-50 border-[#002060] text-[#002060] font-bold'
+                              : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold'
+                          }`}
                         >
                           Còn lại ({remainingVolume} {unitLabel})
                         </button>
@@ -504,76 +505,88 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
                 )}
 
                 {preview.isOverVolume && (
-                  <div className="px-2.5 py-1.5 rounded border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 tabular-nums">
+                  <div className="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 tabular-nums">
                     Vượt định mức +{preview.extraVolume} {unitLabel} ({preview.newCumulativeVolume}/{totalVolume} {unitLabel}).
                     {confirmOverVolume ? ' Bấm nút bên dưới để xác nhận gửi.' : ''}
                   </div>
                 )}
               </div>
 
-              {/* 2.4 Ngày thi công, Ảnh hiện trường & Ghi chú */}
-              <div className="px-3.5 py-2.5 space-y-2.5">
-                <div className="grid grid-cols-2 gap-2.5">
+              {/* Ngày báo cáo & Ảnh hiện trường */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Ngày báo cáo
+                  </label>
                   <input
                     type="date"
                     value={reportDate}
                     onChange={(e) => setReportDate(e.target.value)}
-                    className="w-full h-[44px] px-2.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-800"
+                    className="h-9 w-full rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#002060] focus:ring-1 focus:ring-[#002060]/20"
                   />
-                  <div>
-                    <input
-                      ref={fileRef}
-                      type="file"
-                      accept="image/*"
-                      capture="environment"
-                      multiple
-                      className="hidden"
-                      onChange={(e) => handleUploadFiles(e.target.files)}
-                    />
-                    <button
-                      type="button"
-                      disabled={uploading}
-                      onClick={() => fileRef.current?.click()}
-                      className="w-full h-[44px] px-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 text-xs font-bold text-[#002060] flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <span className="material-symbols-outlined text-[18px]">photo_camera</span>
-                      <span>{uploading ? 'Đang tải...' : `Chụp / Chọn ảnh (${images.length})`}</span>
-                    </button>
-                  </div>
                 </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Ảnh hiện trường
+                  </label>
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    multiple
+                    className="hidden"
+                    onChange={(e) => handleUploadFiles(e.target.files)}
+                  />
+                  <button
+                    type="button"
+                    disabled={uploading}
+                    onClick={() => fileRef.current?.click()}
+                    className="h-9 w-full rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-3 text-xs font-semibold text-[#002060] flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">photo_camera</span>
+                    <span>{uploading ? 'Đang tải...' : `Chụp / Chọn ảnh (${images.length})`}</span>
+                  </button>
+                </div>
+              </div>
 
-                {images.length > 0 && (
-                  <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
-                    {images.map((url, idx) => (
-                      <div key={idx} className="relative w-14 h-14 rounded-lg overflow-hidden border border-slate-200 shrink-0">
-                        <img src={url} alt="Hiện trường" className="w-full h-full object-cover" />
-                        <button
-                          type="button"
-                          onClick={() => setImages((prev) => prev.filter((_, i) => i !== idx))}
-                          className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-slate-900/75 text-white text-[11px] flex items-center justify-center cursor-pointer"
-                        >
-                          ×
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
+              {images.length > 0 && (
+                <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+                  {images.map((url, idx) => (
+                    <div key={idx} className="relative w-14 h-14 rounded-lg overflow-hidden border border-slate-200 shrink-0">
+                      <img src={url} alt="Hiện trường" className="w-full h-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => setImages((prev) => prev.filter((_, i) => i !== idx))}
+                        className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-slate-900/75 text-white text-[11px] flex items-center justify-center cursor-pointer"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
 
+              {/* Ô Ghi chú */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Nội dung thực hiện / Ghi chú
+                </label>
                 <textarea
-                  rows={2}
+                  rows={3}
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   placeholder="Ghi chú tiến độ / vướng mắc..."
-                  className="w-full p-2.5 rounded-lg border border-slate-300 text-sm text-slate-800 focus:outline-none focus:border-[#002060]"
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:border-[#002060] focus:outline-none focus:ring-1 focus:ring-[#002060]/20"
                 />
-
-                {errorMsg && (
-                  <div className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700">
-                    {errorMsg}
-                  </div>
-                )}
               </div>
-            </>
+
+              {errorMsg && (
+                <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
+                  {errorMsg}
+                </div>
+              )}
+            </div>
           ) : (
             <div>
               {loadingHistory ? (
@@ -666,13 +679,13 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
           )}
         </div>
 
-        {/* 2.5 Footer dính đáy (Thumb zone + Safe Area) */}
+        {/* Footer chuẩn Modal */}
         {activeTab === 'report' && (
-          <div className="border-t border-slate-200 bg-white px-3.5 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))] flex items-center gap-2 shrink-0">
+          <div className="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-end gap-2 shrink-0">
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[48px] px-4 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 active:scale-95 text-sm font-bold text-slate-700 cursor-pointer"
+              className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
             >
               Đóng
             </button>
@@ -680,7 +693,7 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
               type="button"
               disabled={submitting || uploading}
               onClick={handleSubmit}
-              className="flex-1 min-h-[48px] px-4 rounded-lg bg-[#002060] hover:bg-[#00184a] active:scale-[0.99] disabled:opacity-50 text-sm font-bold text-white shadow-sm cursor-pointer"
+              className="px-4 py-2 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-xs disabled:opacity-60 cursor-pointer"
             >
               {submitting
                 ? 'Đang gửi báo cáo...'
@@ -691,6 +704,6 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
           </div>
         )}
       </div>
-    </div>
+    </Modal>
   );
 };

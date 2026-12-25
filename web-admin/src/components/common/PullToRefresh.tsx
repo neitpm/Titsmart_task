@@ -134,7 +134,7 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({
           transition: isPullingRef.current ? 'none' : 'transform 0.25s ease-out, opacity 0.2s ease-out',
         }}
       >
-        <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/95 text-slate-700 shadow-md border border-slate-200 text-xs font-bold backdrop-blur-xs">
+        <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/95 text-slate-700 shadow-md border border-slate-200 text-xs font-bold">
           <span
             className={`material-symbols-outlined text-[18px] text-primary ${
               isRefreshing ? 'animate-spin' : ''

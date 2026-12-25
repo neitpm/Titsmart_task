@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useRef } from 'react';
-import { Modal } from '../common/Modal';
+import { Modal, MODAL_Z_INDEX } from '../common/Modal';
 import { StandardFilterToolbar } from '../common/StandardFilterToolbar';
 import { AuditInfoCell } from '../common/AuditInfoCell';
 import { PurchaseRequest, PurchaseRequestStatus } from '../../types';
@@ -1090,10 +1090,10 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                         } else if (itemPaid > 0 && (itemTotal <= 0 || itemPaid >= itemTotal)) {
                           payLabel = detailReq.paymentFlowType === 'ACCOUNTANT_OVER_5M' ? 'Đã TT (Kế toán)' : 'Đã tự TT (<5tr)';
                           payClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
-                        } else if (detailReq.paymentStatus === 'SELF_PAID_UNDER_5M' && itemTotal === 0) {
+                        } else if (detailReq.paymentStatus === 'SELF_PAID_UNDER_5M') {
                           payLabel = 'Đã tự TT (<5tr)';
                           payClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
-                        } else if (detailReq.paymentStatus === 'PAID_BY_ACCOUNTANT' && itemTotal === 0) {
+                        } else if (detailReq.paymentStatus === 'PAID_BY_ACCOUNTANT') {
                           payLabel = 'Đã TT (Kế toán)';
                           payClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
                         } else if (['Đang giao', 'Đang giao hàng', 'Nhận một phần', 'Đã có hàng', 'Đã nhận đủ'].includes(st)) {
@@ -1515,10 +1515,10 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                               } else if (itemPaid > 0 && (itemTotal <= 0 || itemPaid >= itemTotal)) {
                                 payLabel = detailReq.paymentFlowType === 'ACCOUNTANT_OVER_5M' ? 'Đã TT (Kế toán)' : 'Đã tự TT (<5tr)';
                                 payClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
-                              } else if (detailReq.paymentStatus === 'SELF_PAID_UNDER_5M' && itemTotal === 0) {
+                              } else if (detailReq.paymentStatus === 'SELF_PAID_UNDER_5M') {
                                 payLabel = 'Đã tự TT (<5tr)';
                                 payClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
-                              } else if (detailReq.paymentStatus === 'PAID_BY_ACCOUNTANT' && itemTotal === 0) {
+                              } else if (detailReq.paymentStatus === 'PAID_BY_ACCOUNTANT') {
                                 payLabel = 'Đã TT (Kế toán)';
                                 payClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
                               } else if (isPostOrder) {
@@ -1781,11 +1781,12 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
           {previewDoc && (
         <Modal
           isOpen={!!previewDoc}
-          zIndexClass="z-[10040]"
+          zIndexClass={MODAL_Z_INDEX.NESTED}
           onClose={() => setPreviewDoc(null)}
           title={previewDoc.title}
           size="2xl"
           icon="description"
+          mobileSheet
         >
           <div className="p-3">
             {/\.(png|jpe?g|gif|webp|bmp|svg)(\?.*)?$/i.test(previewDoc.url) ? (
@@ -1801,7 +1802,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
             )}
           </div>
           {(processingId || isActionLoading) && (
-        <div className="fixed inset-0 z-[10050] bg-slate-900/40 backdrop-blur-[1px] flex items-center justify-center p-4">
+        <div className={`fixed inset-0 ${MODAL_Z_INDEX.CONFIRM} bg-slate-900/40 flex items-center justify-center p-4`}>
           <div className="bg-white rounded-xl border border-slate-200 shadow-lg px-5 py-4 flex items-center gap-3">
             <span className="w-5 h-5 border-2 border-[#002060]/25 border-t-[#002060] rounded-full animate-spin shrink-0" />
             <div className="text-xs font-bold text-slate-800">Đang xử lý và đồng bộ trạng thái lên Cloud...</div>
@@ -1811,7 +1812,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
     </Modal>
       )}
       {(processingId || isActionLoading) && (
-        <div className="fixed inset-0 z-[10050] bg-slate-900/40 backdrop-blur-[1px] flex items-center justify-center p-4">
+        <div className={`fixed inset-0 ${MODAL_Z_INDEX.CONFIRM} bg-slate-900/40 flex items-center justify-center p-4`}>
           <div className="bg-white rounded-xl border border-slate-200 shadow-lg px-5 py-4 flex items-center gap-3">
             <span className="w-5 h-5 border-2 border-[#002060]/25 border-t-[#002060] rounded-full animate-spin shrink-0" />
             <div className="text-xs font-bold text-slate-800">Đang xử lý và đồng bộ trạng thái lên Cloud...</div>
@@ -1823,10 +1824,12 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
       {previewDoc && (
         <Modal
           isOpen={!!previewDoc}
+          zIndexClass={MODAL_Z_INDEX.NESTED}
           onClose={() => setPreviewDoc(null)}
           title={previewDoc.title}
           size="2xl"
           icon="description"
+          mobileSheet
         >
           <div className="p-3">
             {/\.(png|jpe?g|gif|webp|bmp|svg)(\?.*)?$/i.test(previewDoc.url) ? (
@@ -1842,7 +1845,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
             )}
           </div>
           {(processingId || isActionLoading) && (
-        <div className="fixed inset-0 z-[10050] bg-slate-900/40 backdrop-blur-[1px] flex items-center justify-center p-4">
+        <div className={`fixed inset-0 ${MODAL_Z_INDEX.CONFIRM} bg-slate-900/40 flex items-center justify-center p-4`}>
           <div className="bg-white rounded-xl border border-slate-200 shadow-lg px-5 py-4 flex items-center gap-3">
             <span className="w-5 h-5 border-2 border-[#002060]/25 border-t-[#002060] rounded-full animate-spin shrink-0" />
             <div className="text-xs font-bold text-slate-800">Đang xử lý và đồng bộ trạng thái lên Cloud...</div>
@@ -1855,13 +1858,41 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
       {rejectItemTarget && detailReq && (
         <Modal
           isOpen={true}
-          zIndexClass="z-[10040]"
+          zIndexClass={MODAL_Z_INDEX.NESTED}
           onClose={() => setRejectItemTarget(null)}
           title="Lý do từ chối"
           size="sm"
           icon="cancel"
+          mobileSheet
+          footer={
+            <>
+              <button
+                type="button"
+                onClick={() => setRejectItemTarget(null)}
+                className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                disabled={!rejectReason.trim() || isActionLoading}
+                onClick={async () => {
+                  const reasonText = rejectReason.trim();
+                  if (!reasonText) return;
+                  const targetKeys = rejectItemTarget.isBulk
+                    ? selectedItemKeys
+                    : [String(rejectItemTarget.item?.id || rejectItemTarget.index)];
+                  await handleItemDecision('reject', targetKeys, reasonText);
+                  setRejectItemTarget(null);
+                }}
+                className="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              >
+                {isActionLoading ? 'Đang xử lý...' : 'Xác nhận từ chối'}
+              </button>
+            </>
+          }
         >
-          <div className="p-4 space-y-3 text-xs">
+          <div className="space-y-3 text-xs">
             <div className="text-slate-600">
               {rejectItemTarget.isBulk ? (
                 <span>Từ chối <b className="text-slate-900">{selectedItemKeys.length} mục vật tư</b> đã chọn</span>
@@ -1879,34 +1910,9 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                 className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-rose-500"
               />
             </div>
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={() => setRejectItemTarget(null)}
-                className="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 cursor-pointer"
-              >
-                Hủy
-              </button>
-              <button
-                type="button"
-                disabled={!rejectReason.trim() || isActionLoading}
-                onClick={async () => {
-                  const reasonText = rejectReason.trim();
-                  if (!reasonText) return;
-                  const targetKeys = rejectItemTarget.isBulk
-                    ? selectedItemKeys
-                    : [String(rejectItemTarget.item?.id || rejectItemTarget.index)];
-                  await handleItemDecision('reject', targetKeys, reasonText);
-                  setRejectItemTarget(null);
-                }}
-                className="px-4 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-              >
-                {isActionLoading ? 'Đang xử lý...' : 'Xác nhận từ chối'}
-              </button>
-            </div>
           </div>
           {(processingId || isActionLoading) && (
-        <div className="fixed inset-0 z-[10050] bg-slate-900/40 backdrop-blur-[1px] flex items-center justify-center p-4">
+        <div className={`fixed inset-0 ${MODAL_Z_INDEX.CONFIRM} bg-slate-900/40 flex items-center justify-center p-4`}>
           <div className="bg-white rounded-xl border border-slate-200 shadow-lg px-5 py-4 flex items-center gap-3">
             <span className="w-5 h-5 border-2 border-[#002060]/25 border-t-[#002060] rounded-full animate-spin shrink-0" />
             <div className="text-xs font-bold text-slate-800">Đang xử lý và đồng bộ trạng thái lên Cloud...</div>
@@ -1916,7 +1922,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
     </Modal>
       )}
       {(processingId || isActionLoading) && (
-        <div className="fixed inset-0 z-[10050] bg-slate-900/40 backdrop-blur-[1px] flex items-center justify-center p-4">
+        <div className={`fixed inset-0 ${MODAL_Z_INDEX.CONFIRM} bg-slate-900/40 flex items-center justify-center p-4`}>
           <div className="bg-white rounded-xl border border-slate-200 shadow-lg px-5 py-4 flex items-center gap-3">
             <span className="w-5 h-5 border-2 border-[#002060]/25 border-t-[#002060] rounded-full animate-spin shrink-0" />
             <div className="text-xs font-bold text-slate-800">Đang xử lý và đồng bộ trạng thái lên Cloud...</div>
@@ -1933,7 +1939,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
         itemId={paymentModalReq.itemId}
         itemName={paymentModalReq.itemName}
         currentUser={currentUser}
-        zIndexClass="z-[10055]"
+        zIndexClass={MODAL_Z_INDEX.CONFIRM}
         onCompleted={async (updatedReq) => {
           if (updatedReq && detailReq?.id === updatedReq.id) {
             setDetailReq(updatedReq);

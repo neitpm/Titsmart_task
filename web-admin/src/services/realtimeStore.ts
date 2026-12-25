@@ -516,6 +516,7 @@ interface RealtimeStoreState {
   lastMutationTime: number;
   markMutation: () => void;
   isFetchingProjects: boolean;
+  isFetchingTasks: boolean;
   // State
   projects: Project[];
   tasks: Task[];
@@ -939,22 +940,48 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
     };
   }
 
+  let persistTimer: ReturnType<typeof setTimeout> | null = null;
+  let pendingPersistPayload: Record<string, any> | null = null;
+
+  const flushPersistStorage = () => {
+    if (!pendingPersistPayload) return;
+    const payload = pendingPersistPayload;
+    pendingPersistPayload = null;
+    const write = () => {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (e) {
+        console.warn('[Storage] Skipped localStorage write to prevent quota crash:', e);
+      }
+    };
+    if (typeof window !== 'undefined' && typeof (window as any).requestIdleCallback === 'function') {
+      (window as any).requestIdleCallback(write, { timeout: 2000 });
+    } else {
+      setTimeout(write, 0);
+    }
+  };
+
   const persistAndNotify = (newState: Partial<RealtimeStoreState>) => {
     const current = get();
     // Only persist lightweight session keys to localStorage to prevent QuotaExceeded / OOM renderer crash
-    const lightweightSaved = {
+    pendingPersistPayload = {
       projects: newState.projects !== undefined ? newState.projects : current.projects,
       notifications: newState.notifications !== undefined ? newState.notifications : current.notifications,
       engineers: newState.engineers !== undefined ? newState.engineers : current.engineers,
       documentTracks: newState.documentTracks !== undefined ? newState.documentTracks : current.documentTracks,
     };
 
+    if (persistTimer) clearTimeout(persistTimer);
+    persistTimer = setTimeout(() => {
+      persistTimer = null;
+      flushPersistStorage();
+    }, 1500);
+
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(lightweightSaved));
       channel?.postMessage({ type: 'SYNC_STATE' });
       broadcastRealtimeSync();
     } catch (e) {
-      console.warn('[Storage] Skipped localStorage write to prevent quota crash:', e);
+      console.warn('[Storage] Skipped broadcast notify:', e);
     }
   };
 
@@ -972,6 +999,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
     lastMutationTime: 0,
     markMutation: () => set({ lastMutationTime: Date.now() }),
     isFetchingProjects: true, // default to true
+    isFetchingTasks: (savedState.tasks || []).length === 0,
     projects: savedState.projects || [],
     tasks: savedState.tasks || [],
     materials: savedState.materials || inventorySeed.materials,
@@ -1119,6 +1147,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
 
       const run = (async () => {
         const fetchStartTime = Date.now();
+        set({ isFetchingTasks: true });
         try {
           const tasks = await api.tasks.getAll(code);
           const currentTasksMap = new Map(get().tasks.map(t => [t.id, t]));
@@ -1136,28 +1165,38 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
             console.log('[Realtime] Skipping tasks overwrite because local mutation occurred recently');
           } else {
             const currentTasks = get().tasks || [];
-            const isTasksEqual = currentTasks.length === mergedTasks.length &&
+            const nextTasks = code
+              ? [
+                  ...currentTasks.filter(
+                    (t) => String(t.projectCode || '').trim().toLowerCase() !== code.trim().toLowerCase()
+                  ),
+                  ...mergedTasks,
+                ]
+              : mergedTasks;
+            const isTasksEqual = currentTasks.length === nextTasks.length &&
               currentTasks.every((t, i) => 
-                t.id === mergedTasks[i]?.id && 
-                t.status === mergedTasks[i]?.status && 
-                t.progress === mergedTasks[i]?.progress && 
-                t.notes === mergedTasks[i]?.notes &&
-                t.issue === mergedTasks[i]?.issue &&
-                t.updatedAt === mergedTasks[i]?.updatedAt
+                t.id === nextTasks[i]?.id && 
+                t.status === nextTasks[i]?.status && 
+                t.progress === nextTasks[i]?.progress && 
+                t.notes === nextTasks[i]?.notes &&
+                t.issue === nextTasks[i]?.issue &&
+                t.updatedAt === nextTasks[i]?.updatedAt
               );
 
             const currentNotifs = get().notifications || [];
-            const taskDueNotifs = generateTaskDueNotifications(mergedTasks, currentNotifs);
+            const taskDueNotifs = generateTaskDueNotifications(nextTasks, currentNotifs);
             if (taskDueNotifs.length > 0) {
               const nextNotifs = [...taskDueNotifs, ...currentNotifs];
-              set({ tasks: mergedTasks, notifications: nextNotifs });
-              persistAndNotify({ tasks: mergedTasks, notifications: nextNotifs });
+              set({ tasks: nextTasks, notifications: nextNotifs });
+              persistAndNotify({ tasks: nextTasks, notifications: nextNotifs });
             } else if (!isTasksEqual) {
-              set({ tasks: mergedTasks });
+              set({ tasks: nextTasks });
             }
           }
         } catch (e) {
           console.error('Failed to fetch tasks', e);
+        } finally {
+          set({ isFetchingTasks: false });
         }
       })();
 

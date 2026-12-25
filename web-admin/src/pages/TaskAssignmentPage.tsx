@@ -2,7 +2,7 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useLocation, useSearchParams, useNavigate, Navigate } from 'react-router-dom';
 import { CustomSelect } from '../components/common/CustomSelect';
-import { Modal } from '../components/common/Modal';
+import { Modal, MODAL_Z_INDEX } from '../components/common/Modal';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { useRealtimeStore, calculateTaskProgressFromStatuses } from '../services/realtimeStore';
 import { useAuthStore, hasPermission, isDirector, isSystemAdmin } from '../services/authStore';
@@ -2656,30 +2656,52 @@ export const TaskAssignmentPage: React.FC = () => {
       )}
 
       {/* Modal Giao việc trực tiếp / Phát sinh */}
-      {isDirectModalOpen && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3 sm:p-4 backdrop-blur-xs overflow-y-auto">
-          <div className="bg-white rounded-xl shadow-lg w-full max-w-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150 my-auto">
-            {/* Modal Header */}
-            <div className="px-5 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
-              <h2 className="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
-                <span className="material-symbols-outlined text-primary text-[22px]">{editingDirectTask ? 'edit_note' : 'add_task'}</span>
-                {editingDirectTask ? 'Chỉnh sửa công việc phát sinh' : 'Giao việc phát sinh'}
-              </h2>
-              <button 
+      <Modal
+        isOpen={isDirectModalOpen}
+        onClose={() => {
+          setIsDirectModalOpen(false);
+          setEditingDirectTask(null);
+        }}
+        title={editingDirectTask ? 'Chỉnh sửa công việc phát sinh' : 'Giao việc phát sinh'}
+        icon={editingDirectTask ? 'edit_note' : 'add_task'}
+        size="lg"
+        zIndexClass={MODAL_Z_INDEX.BASE}
+        mobileSheet
+        footer={(() => {
+          const directVal = getMissingFields([
+            { label: 'Tên công việc', valid: isNonEmptyString(directTaskName) },
+            { label: 'Dự án', valid: isNonEmptyString(directProjectCode) },
+            { label: 'Người nhận việc', valid: isNonEmptyString(directEngineerId) },
+          ]);
+          return (
+            <>
+              {!directVal.canSubmit && (
+                <span className="text-[11px] text-[#DC2626] mr-auto">{directVal.summaryText}</span>
+              )}
+              <button
                 type="button"
                 onClick={() => {
                   setIsDirectModalOpen(false);
                   setEditingDirectTask(null);
-                }} 
-                className="text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                }}
+                className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
               >
-                <span className="material-symbols-outlined">close</span>
+                Hủy
               </button>
-            </div>
-
-            {/* Modal Body / Form */}
-            <form onSubmit={handleCreateDirectTask} className="flex flex-col">
-              <div className="p-5 sm:p-6 flex flex-col gap-4 max-h-[75vh] overflow-y-auto custom-scrollbar">
+              <button
+                type="submit"
+                form="direct-task-form"
+                disabled={savingDirectTask || isDirectUploading || !directVal.canSubmit}
+                className="px-4 py-2 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[16px]">{editingDirectTask ? 'save' : 'send'}</span>
+                <span>{savingDirectTask ? 'Đang lưu...' : (editingDirectTask ? 'Lưu thay đổi' : 'Giao việc')}</span>
+              </button>
+            </>
+          );
+        })()}
+      >
+        <form id="direct-task-form" onSubmit={handleCreateDirectTask} className="flex flex-col gap-4">
                 
                 {/* Tên công việc */}
                 <div className="flex flex-col gap-1.5">
@@ -2897,60 +2919,38 @@ export const TaskAssignmentPage: React.FC = () => {
                   />
                 </div>
 
-              </div>
+        </form>
+      </Modal>
 
-              {/* Modal Footer */}
-              {(() => {
-                const directVal = getMissingFields([
-                  { label: 'Tên công việc', valid: isNonEmptyString(directTaskName) },
-                  { label: 'Dự án', valid: isNonEmptyString(directProjectCode) },
-                  { label: 'Người nhận việc', valid: isNonEmptyString(directEngineerId) },
-                ]);
-                return (
-                  <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-3">
-                    {!directVal.canSubmit && (
-                      <span className="text-[11px] text-[#DC2626] mr-auto">{directVal.summaryText}</span>
-                    )}
-                    <button 
-                      type="button"
-                      onClick={() => {
-                        setIsDirectModalOpen(false);
-                        setEditingDirectTask(null);
-                      }} 
-                      className="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-200 transition-colors bg-white border border-slate-300 cursor-pointer"
-                    >
-                      Hủy
-                    </button>
-                    <button 
-                      type="submit"
-                      disabled={savingDirectTask || isDirectUploading || !directVal.canSubmit}
-                      className="px-5 py-2 bg-primary hover:bg-primary/90 text-white font-bold text-xs sm:text-sm rounded-lg shadow-xs transition-all flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">{editingDirectTask ? 'save' : 'send'}</span>
-                      <span>{savingDirectTask ? 'Đang lưu...' : (editingDirectTask ? 'Lưu thay đổi' : 'Giao việc')}</span>
-                    </button>
-                  </div>
-                );
-              })()}
-            </form>
-          </div>
-        </div>
-      )}
-
-      {isModalOpen && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
-          <div className="bg-white rounded-xl shadow-lg w-full max-w-md flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
-              <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-                <span className="material-symbols-outlined text-primary">assignment_add</span>
-                Giao việc cho nhân viên
-              </h2>
-              <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-600 transition-colors cursor-pointer">
-                <span className="material-symbols-outlined">close</span>
-              </button>
-            </div>
-            
-            <div className="px-6 py-6 flex flex-col gap-4">
+      <Modal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        title="Giao việc cho nhân viên"
+        icon="assignment_add"
+        size="sm"
+        zIndexClass={MODAL_Z_INDEX.BASE}
+        mobileSheet
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setIsModalOpen(false)}
+              className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+            >
+              Hủy
+            </button>
+            <button
+              type="button"
+              onClick={handleAssign}
+              className="px-4 py-2 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[16px]">check_circle</span>
+              Xác nhận giao việc
+            </button>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-4">
               <div className="bg-blue-50 text-blue-800 p-3 rounded-lg text-sm font-medium border border-blue-100 flex items-center gap-2">
                 <span className="material-symbols-outlined text-blue-500">info</span>
                 Bạn đang chọn giao {selectedTaskIds.length} đầu mục công việc.
@@ -3195,20 +3195,8 @@ export const TaskAssignmentPage: React.FC = () => {
                   className="border border-slate-300 rounded-lg p-2.5 text-sm bg-white focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary w-full resize-none"
                 />
               </div>
-            </div>
-
-            <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
-              <button onClick={() => setIsModalOpen(false)} className="px-4 py-2 rounded-lg text-sm font-bold text-slate-600 hover:bg-slate-200 transition-colors bg-white border border-slate-300 cursor-pointer">
-                Hủy
-              </button>
-              <button onClick={handleAssign} className="px-6 py-2 rounded-lg text-sm font-bold text-white bg-primary hover:bg-primary/90 shadow-md transition-all flex items-center gap-2 cursor-pointer">
-                <span className="material-symbols-outlined text-base">check_circle</span>
-                Xác nhận giao việc
-              </button>
-            </div>
-          </div>
         </div>
-      )}
+      </Modal>
 
       <TaskDiscussionModal
         isOpen={!!discussionTask}
@@ -3229,7 +3217,7 @@ export const TaskAssignmentPage: React.FC = () => {
       {isTaskFilterSheetOpen && (
         <div className="fixed inset-0 z-50 md:hidden flex flex-col justify-end">
           <div
-            className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs"
+            className="absolute inset-0 bg-slate-900/40"
             onClick={() => setIsTaskFilterSheetOpen(false)}
           />
           <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-lg z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))]">

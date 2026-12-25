@@ -170,6 +170,7 @@ export const TaskManagementPage: React.FC = () => {
   const updateMaterialPlan = useRealtimeStore(s => s.updateMaterialPlan);
   const updatePurchasingPlan = useRealtimeStore(s => s.updatePurchasingPlan);
   const fetchTasks = useRealtimeStore(s => s.fetchTasks);
+  const isFetchingTasks = useRealtimeStore(s => s.isFetchingTasks);
 
   const resolvedProjectCode = React.useMemo(() => {
     if (!projectId) return '';
@@ -191,11 +192,11 @@ export const TaskManagementPage: React.FC = () => {
 
   // Fetch tasks and material plans on initial mount if not loaded (Supabase Realtime handles live updates automatically)
   useEffect(() => {
-    useRealtimeStore.getState().fetchTasks(undefined);
+    useRealtimeStore.getState().fetchTasks(resolvedProjectCode || undefined);
     if (useRealtimeStore.getState().materialPlans.length === 0) {
       useRealtimeStore.getState().fetchAccounting();
     }
-  }, []);
+  }, [resolvedProjectCode]);
 
   // Keep discussionTask synced with updated tasks from realtime store
   useEffect(() => {
@@ -673,6 +674,7 @@ const hasSyncedRef = useRef(false);
   const [selectedProjectCode, setSelectedProjectCode] = useState<string>('all');
   const [selectedTaskId, setSelectedTaskId] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState(searchParams.get('search') || '');
+  const deferredSearchTerm = React.useDeferredValue(searchTerm);
   const [loading, setLoading] = useState(false);
   const isSubmittingRef = useRef(false);
 
@@ -2295,9 +2297,9 @@ const hasSyncedRef = useRef(false);
       (assignFilter === 'mine' && isUserTaskAssignee(currentUser, t, engineers)) ||
       (assignFilter === 'delegated' && isUserTaskAssigner(currentUser, t, engineers));
     const matchesSearch =
-      t.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (cleanIssue(t.issue) && cleanIssue(t.issue).toLowerCase().includes(searchTerm.toLowerCase())) ||
-      (t.sectionName && t.sectionName.toLowerCase().includes(searchTerm.toLowerCase()));
+      t.name.toLowerCase().includes(deferredSearchTerm.toLowerCase()) ||
+      (cleanIssue(t.issue) && cleanIssue(t.issue).toLowerCase().includes(deferredSearchTerm.toLowerCase())) ||
+      (t.sectionName && t.sectionName.toLowerCase().includes(deferredSearchTerm.toLowerCase()));
     const urlStatus = searchParams.get('status');
     const matchesUrlStatus = !urlStatus || t.isSectionHeader || (() => {
       const done = isTaskActuallyDone(t);
@@ -2324,7 +2326,7 @@ const hasSyncedRef = useRef(false);
       matchesAssign &&
       matchesSearch
     );
-  }), [tasks, engineers, effectiveProjectCode, selectedTaskId, filterSection, filterUnit, filterDateFrom, filterDateTo, filterPurchase, filterConstr, assignFilter, searchTerm, searchParams]);
+  }), [tasks, engineers, effectiveProjectCode, selectedTaskId, filterSection, filterUnit, filterDateFrom, filterDateTo, filterPurchase, filterConstr, assignFilter, deferredSearchTerm, searchParams]);
 
   const toRoman = (num: number): string => {
     const roman: Record<string, number> = {
@@ -2539,7 +2541,7 @@ const hasSyncedRef = useRef(false);
       }
 
       // 3. Match sectionName to an explicit section header in the same project
-      if (item.sectionName && item.sectionName.trim().length > 0) {
+      if (!isTaskSectionHeader(item) && item.sectionName && item.sectionName.trim().length > 0) {
         const itemRoot = stt.split('.')[0].toLowerCase();
         const secHeader = fullTasks.find(x => {
           if ((x.projectCode || '') !== (item.projectCode || '') || x.id === item.id || !isTaskSectionHeader(x)) return false;
@@ -2571,8 +2573,30 @@ const hasSyncedRef = useRef(false);
       return undefined;
     };
 
+    const parentOf = new Map<string, string>();
     fullTasks.forEach((t, idx) => {
       const resolvedParentId = resolveParentId(t, idx);
+      if (resolvedParentId && resolvedParentId !== t.id && map.has(resolvedParentId)) {
+        parentOf.set(t.id, resolvedParentId);
+      }
+    });
+
+    // Break any parent-child cycles (e.g., A -> B -> A) so roots is never empty
+    parentOf.forEach((_, nodeId) => {
+      const seen = new Set<string>([nodeId]);
+      let curr = parentOf.get(nodeId);
+      while (curr) {
+        if (seen.has(curr)) {
+          parentOf.delete(nodeId);
+          break;
+        }
+        seen.add(curr);
+        curr = parentOf.get(curr);
+      }
+    });
+
+    fullTasks.forEach((t) => {
+      const resolvedParentId = parentOf.get(t.id);
       if (resolvedParentId && map.has(resolvedParentId)) {
         map.get(resolvedParentId)!.children.push(map.get(t.id));
       } else {
@@ -2768,10 +2792,9 @@ const hasSyncedRef = useRef(false);
             <button
               onClick={openNewSectionModal}
               title="Thêm đầu mục"
-              className="h-8 px-2.5 rounded-md bg-[#002060] text-white text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer active:opacity-90 transition-all shadow-2xs"
+              className="h-8 w-8 rounded-md bg-[#002060] text-white flex items-center justify-center shrink-0 cursor-pointer active:opacity-90 transition-all shadow-2xs"
             >
-              <span className="material-symbols-outlined text-sm">add</span>
-              <span>Đầu mục</span>
+              <span className="material-symbols-outlined text-base">add</span>
             </button>
             <ImportExportDropdown
               onExportExcel={() => handleExportFile('xlsx')}
@@ -3017,12 +3040,12 @@ const hasSyncedRef = useRef(false);
                 </button>
               </div>
             );
-            const headerEl = typeof document !== 'undefined' ? document.getElementById('project-header-actions') : null;
+            const headerEl = typeof document !== 'undefined' && window.innerWidth >= 768 ? document.getElementById('project-header-actions') : null;
             const isTabActive = typeof window !== 'undefined' && (window.location.pathname.includes('/tasks') || window.location.hash.includes('/tasks'));
             if (headerEl && isTabActive) {
               return createPortal(actionContent, headerEl);
             }
-            return actionContent;
+            return null;
           })()}
       </div>
       {/* Main Data View */}
@@ -3033,14 +3056,24 @@ const hasSyncedRef = useRef(false);
         className="border-t border-slate-200 flex flex-col flex-1 overflow-hidden"
       >
         {/* MOBILE SECTION-GROUPED TASK LIST (Master Spec Redesign) */}
-        <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 space-y-2 p-2 pb-16 custom-scrollbar">
+        <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 space-y-2 p-2 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:pb-0 custom-scrollbar">
           {groupedTasks.length === 0 ? (
-            <div className="py-12 text-center text-slate-400 bg-white rounded-xl border border-slate-200 shadow-2xs">
-              <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
-                task_alt
-              </span>
-              <span className="text-xs font-medium">Không tìm thấy hạng mục nào phù hợp.</span>
-            </div>
+            isFetchingTasks ? (
+              <div className="py-12 flex items-center justify-center gap-2.5 text-slate-500 bg-white rounded-xl border border-slate-200 shadow-2xs">
+                <span
+                  style={{ borderRadius: '9999px' }}
+                  className="w-5 h-5 border-2 border-[#002060] border-t-transparent rounded-full animate-spin shrink-0"
+                />
+                <span className="text-xs font-semibold">Đang tải dữ liệu...</span>
+              </div>
+            ) : (
+              <div className="py-12 text-center text-slate-400 bg-white rounded-xl border border-slate-200 shadow-2xs">
+                <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
+                  task_alt
+                </span>
+                <span className="text-xs font-medium">Không tìm thấy hạng mục nào phù hợp.</span>
+              </div>
+            )
           ) : (
             groupedTasks.map((t) => {
               if (t.isSectionHeader) {
@@ -3159,7 +3192,7 @@ const hasSyncedRef = useRef(false);
         {/* MOBILE INLINE PROGRESS SLIDER SHEET */}
         {sliderTask && (
           <div className="fixed inset-0 z-50 md:hidden flex flex-col justify-end">
-            <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs" onClick={() => setSliderTask(null)} />
+            <div className="absolute inset-0 bg-slate-900/40" onClick={() => setSliderTask(null)} />
             <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-2xl z-10 border-t border-slate-200">
               <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                 <div className="min-w-0 flex-1 pr-2">
@@ -3360,7 +3393,23 @@ const hasSyncedRef = useRef(false);
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 font-medium text-slate-700">
-              {groupedTasks.length === 0 ? (<tr><td colSpan={8} className="p-8 text-center text-slate-400 whitespace-nowrap">Không có hạng mục nào phù hợp với bộ lọc đã chọn</td></tr>) : (
+              {groupedTasks.length === 0 ? (
+                isFetchingTasks ? (
+                  <tr>
+                    <td colSpan={8} className="p-8 text-center text-slate-500 whitespace-nowrap">
+                      <div className="inline-flex items-center justify-center gap-2.5">
+                        <span
+                          style={{ borderRadius: '9999px' }}
+                          className="w-5 h-5 border-2 border-[#002060] border-t-transparent rounded-full animate-spin shrink-0"
+                        />
+                        <span className="text-xs font-semibold">Đang tải dữ liệu...</span>
+                      </div>
+                    </td>
+                  </tr>
+                ) : (
+                  <tr><td colSpan={8} className="p-8 text-center text-slate-400 whitespace-nowrap">Không có hạng mục nào phù hợp với bộ lọc đã chọn</td></tr>
+                )
+              ) : (
                 (() => {
                   const uncollapsedTasks = groupedTasks.filter((t) => {
                     if (t.isSectionHeader) return true;
@@ -3391,7 +3440,7 @@ const hasSyncedRef = useRef(false);
                             <span onClick={() => handleOpenEditModal(t)} className="cursor-pointer hover:underline flex-1 min-w-0 whitespace-normal break-words leading-tight" title={t.name}>
                               {formatSectionTitle(t.stt, t.name)}
                             </span>
-                            <div className="shrink-0 flex md:hidden md:group-hover:flex items-center gap-1 pl-1">
+                            <div className="shrink-0 flex items-center gap-1 pl-1.5 pr-1 py-0.5 md:absolute md:right-1.5 md:top-1/2 md:-translate-y-1/2 md:z-20 md:bg-[#eff6ff]/95 md:rounded md:shadow-[-6px_0_10px_-2px_rgba(239,246,255,0.95)] md:opacity-0 md:group-hover:opacity-100 md:pointer-events-none md:group-hover:pointer-events-auto transition-opacity">
                               {hasPermission(authStore.user, 'ASSIGN_TASKS') && (
                                 <button
                                   onClick={(e) => {
@@ -3531,7 +3580,7 @@ const hasSyncedRef = useRef(false);
                             <div className="flex items-center gap-1 min-w-0 w-full">
                               {depth > 1 && <span className="material-symbols-outlined text-[12px] text-slate-400 flex-shrink-0">subdirectory_arrow_right</span>}
                               <span onClick={() => startEditing(t.id, 'name', t.name)} className="flex-1 min-w-0 cursor-pointer hover:underline hover:text-blue-600 block break-words leading-snug">{t.name}</span>
-                              <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex md:hidden md:group-hover:flex items-center gap-0.5 bg-white/95 group-hover:bg-slate-100/95 backdrop-blur-xs pl-2 py-0.5 shadow-[-6px_0_10px_-2px_rgba(241,245,249,0.9)] z-20">
+                              <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex md:hidden md:group-hover:flex items-center gap-0.5 bg-white/95 group-hover:bg-slate-100/95 pl-2 py-0.5 shadow-[-6px_0_10px_-2px_rgba(241,245,249,0.9)] z-20">
                                 <button onClick={(e) => { e.stopPropagation(); handleAddSubtask(t); }} className="p-0.5 rounded text-slate-400 hover:text-blue-600 hover:bg-slate-200 transition-all inline-flex items-center" title="Thêm mục con"><span className="material-symbols-outlined text-[13px]">add_circle</span></button>
                                 <button onClick={(e) => { e.stopPropagation(); confirmDeleteTask(t); }} className="p-0.5 rounded text-slate-400 hover:text-red-600 hover:bg-red-100 transition-all inline-flex items-center" title="Xoá"><span className="material-symbols-outlined text-[13px]">delete</span></button>
                               </div>

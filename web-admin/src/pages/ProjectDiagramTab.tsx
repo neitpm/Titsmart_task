@@ -245,7 +245,7 @@ export const ProjectDiagramTab: React.FC = () => {
                     {(() => {
                       const displayUrl = normalizeDisplayUrl(url);
                       return (
-                        <div className="h-64 flex justify-center items-center p-2 relative overflow-hidden bg-white/50 backdrop-blur-sm cursor-pointer group-hover:bg-slate-100 transition-colors" onClick={() => setViewerItem({url: displayUrl, name})} title="Nhấn để xem">
+                        <div className="h-64 flex justify-center items-center p-2 relative overflow-hidden bg-white/50 cursor-pointer group-hover:bg-slate-100 transition-colors" onClick={() => setViewerItem({url: displayUrl, name})} title="Nhấn để xem">
                           {(!isPdf || displayUrl.startsWith('data:image/') || displayUrl.startsWith('blob:')) ? (
                             <img src={displayUrl} alt={name} className="w-full h-full object-contain rounded" />
                           ) : (

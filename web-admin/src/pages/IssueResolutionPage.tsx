@@ -1,6 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
+import { Modal } from '../components/common/Modal';
 import { useRealtimeStore } from '../services/realtimeStore';
+import { useAuthStore } from '../services/authStore';
+import { api } from '../services/apiSupabase';
 import { useUIStore } from '../services/uiStore';
 import { CustomSelect } from '@/components/common/CustomSelect';
 
@@ -45,8 +48,11 @@ const IssuePhoto: React.FC<{ src: string; title: string; className: string; icon
 
 export const IssueResolutionPage: React.FC = () => {
   const issues = useRealtimeStore(state => state.issues);
+  const projects = useRealtimeStore(state => state.projects);
+  const addIssue = useRealtimeStore(state => state.addIssue);
   const addDirective = useRealtimeStore(state => state.addDirective);
   const updateIssueStatus = useRealtimeStore(state => state.updateIssueStatus);
+  const user = useAuthStore(s => s.user);
   const appViewMode = useUIStore(s => s.appViewMode);
 
   const [selectedIssueId, setSelectedIssueId] = useState<string>(issues[0]?.id || '');
@@ -55,10 +61,12 @@ export const IssueResolutionPage: React.FC = () => {
 
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [isMobileDetailOpen, setIsMobileDetailOpen] = useState(false);
+  const [newProjectCode, setNewProjectCode] = useState('');
   const [newTitle, setNewTitle] = useState('');
   const [newDesc, setNewDesc] = useState('');
   const [newPriority, setNewPriority] = useState<'CRITICAL' | 'WARNING' | 'STANDARD'>('WARNING');
   const [newLocation, setNewLocation] = useState('');
+  const [isSubmittingIssue, setIsSubmittingIssue] = useState(false);
 
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
@@ -94,6 +102,53 @@ export const IssueResolutionPage: React.FC = () => {
     alert(`Sự cố ${selectedIssue.incidentCode} đã được đánh dấu HOÀN THÀNH xử lý!`);
   };
 
+  const handleCreateIssue = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTitle.trim() || isSubmittingIssue) return;
+    setIsSubmittingIssue(true);
+    try {
+      const proj = projects.find((p) => p.code === newProjectCode);
+      const actor = user?.name || user?.username || 'Nhân sự';
+      const nowTime = new Date().toLocaleString('vi-VN');
+      const incidentCode = `SC-${String(Date.now()).slice(-6)}`;
+      const issuePayload: any = {
+        incidentCode,
+        title: newTitle.trim(),
+        description: newDesc.trim() || newTitle.trim(),
+        priority: newPriority,
+        status: 'OPEN',
+        projectCode: proj?.code || newProjectCode || '',
+        projectName: proj?.name || '',
+        location: newLocation.trim() || proj?.location || 'Công trình',
+        reportedBy: actor,
+        reportedTime: nowTime,
+        assignedTo: proj?.managerName || actor,
+        photos: [],
+        timelineLogs: [
+          {
+            id: `log-${Date.now()}`,
+            time: nowTime,
+            author: actor,
+            message: 'Khởi tạo sự cố mới',
+          },
+        ],
+      };
+      try {
+        await api.issues.create(issuePayload);
+      } catch (err) {
+        console.warn('[IssueResolutionPage] Supabase issues.create fallback:', err);
+      }
+      addIssue(issuePayload);
+      setNewTitle('');
+      setNewDesc('');
+      setNewLocation('');
+      setNewPriority('WARNING');
+      setIsReportModalOpen(false);
+    } finally {
+      setIsSubmittingIssue(false);
+    }
+  };
+
   const statusLabel = (status: string) => {
     if (status === 'OPEN') return 'Mới ghi nhận';
     if (status === 'PROCESSING') return 'Đang xử lý';
@@ -102,13 +157,19 @@ export const IssueResolutionPage: React.FC = () => {
 
   return (
     <div className="h-full overflow-hidden bg-slate-50 flex flex-col">
-      <section className="bg-white border-b border-slate-200 shadow-xs pl-5 pr-16 md:pr-20 py-4 flex items-center gap-4 flex-shrink-0">
-        <div>
-          <div className="flex items-center gap-2">
-            <MobileMenuTrigger />
-            <h2 className="page-title text-lg font-extrabold text-slate-900 border-l-4 border-primary pl-2 uppercase">Xử lý sự cố</h2>
-          </div>
+      <section className="bg-white border-b border-slate-200 shadow-xs pl-5 pr-16 md:pr-20 py-3 flex items-center justify-between gap-4 flex-shrink-0">
+        <div className="flex items-center gap-2">
+          <MobileMenuTrigger />
+          <h2 className="page-title text-lg font-extrabold text-slate-900 border-l-4 border-primary pl-2 uppercase">Xử lý sự cố</h2>
         </div>
+        <button
+          type="button"
+          onClick={() => setIsReportModalOpen(true)}
+          className="px-3 py-1.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs cursor-pointer shrink-0"
+        >
+          <span className="material-symbols-outlined text-[16px]">add</span>
+          <span>+ Tạo sự cố</span>
+        </button>
       </section>
 
       {/* MOBILE ISSUE RESOLUTION SCREEN (Master Spec Redesign) */}
@@ -210,7 +271,7 @@ export const IssueResolutionPage: React.FC = () => {
       <div className="md:hidden fixed bottom-[calc(env(safe-area-inset-bottom,0px)+64px)] right-4 z-40">
         <button
           type="button"
-          onClick={() => alert('Chức năng báo cáo sự cố mới từ di động đang mở!')}
+          onClick={() => setIsReportModalOpen(true)}
           className="w-12 h-12 rounded-2xl bg-rose-600 text-white shadow-xl flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
           title="Báo cáo sự cố mới"
         >
@@ -221,7 +282,7 @@ export const IssueResolutionPage: React.FC = () => {
       {/* MOBILE ISSUE DETAIL SHEET */}
       {isMobileDetailOpen && selectedIssue && (
         <div className="fixed inset-0 z-50 md:hidden flex flex-col justify-end">
-          <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs" onClick={() => setIsMobileDetailOpen(false)} />
+          <div className="absolute inset-0 bg-slate-900/40" onClick={() => setIsMobileDetailOpen(false)} />
           <div className="relative bg-white rounded-t-2xl p-4 space-y-3.5 shadow-2xl z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
               <div>
@@ -418,6 +479,97 @@ export const IssueResolutionPage: React.FC = () => {
         <div className="flex-1 flex items-center justify-center text-slate-400 text-xs">Chưa chọn sự cố</div>
       )}
       </div>
+
+      <Modal
+        isOpen={isReportModalOpen}
+        onClose={() => setIsReportModalOpen(false)}
+        title="Tạo sự cố / Vấn đề mới"
+        icon="report_problem"
+        size="md"
+      >
+        <form onSubmit={handleCreateIssue} className="space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Dự án</label>
+              <CustomSelect
+                value={newProjectCode}
+                onChange={(e) => setNewProjectCode(e.target.value)}
+                className="w-full"
+              >
+                <option value="">-- Chọn dự án --</option>
+                {projects.map((p) => (
+                  <option key={p.code || p.id} value={p.code}>
+                    {p.name}
+                  </option>
+                ))}
+              </CustomSelect>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Mức độ ưu tiên</label>
+              <CustomSelect
+                value={newPriority}
+                onChange={(e) => setNewPriority(e.target.value as any)}
+                className="w-full"
+              >
+                <option value="CRITICAL">Khẩn cấp</option>
+                <option value="WARNING">Cảnh báo</option>
+                <option value="STANDARD">Thông thường</option>
+              </CustomSelect>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Tiêu đề sự cố *</label>
+            <input
+              type="text"
+              required
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              placeholder="VD: Thiếu vật tư đầu nối tủ điện tầng 2..."
+              className="w-full h-9 px-3 rounded-lg border border-slate-200 text-xs focus:border-[#002060] focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Vị trí / Hạng mục</label>
+            <input
+              type="text"
+              value={newLocation}
+              onChange={(e) => setNewLocation(e.target.value)}
+              placeholder="VD: Trạm biến áp / Khu A..."
+              className="w-full h-9 px-3 rounded-lg border border-slate-200 text-xs focus:border-[#002060] focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Mô tả chi tiết</label>
+            <textarea
+              rows={3}
+              value={newDesc}
+              onChange={(e) => setNewDesc(e.target.value)}
+              placeholder="Mô tả nguyên nhân, ảnh hưởng và đề xuất xử lý..."
+              className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs focus:border-[#002060] focus:outline-none"
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+            <button
+              type="button"
+              onClick={() => setIsReportModalOpen(false)}
+              className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+            >
+              Đóng
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmittingIssue}
+              className="px-4 py-2 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-xs disabled:opacity-60 cursor-pointer"
+            >
+              {isSubmittingIssue ? 'Đang lưu...' : 'Tạo sự cố'}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 };

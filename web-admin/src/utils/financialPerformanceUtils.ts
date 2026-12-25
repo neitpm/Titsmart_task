@@ -79,21 +79,21 @@ export const calculateProjectFinancialPerformance = (
   const inputDocs = projDocs.filter(d => d.flowType === 'input');
 
   // --- 1. DOANH THU & ĐẦU RA ---
-  // Tìm hợp đồng đầu ra chính trong danh mục hồ sơ hoặc trường contractValue của dự án
-  const mainOutputDoc = outputDocs.find(d => 
-    (d.subType?.toLowerCase().includes('hợp đồng') || d.contractName?.toLowerCase().includes('hợp đồng')) &&
-    !d.contractName?.toLowerCase().includes('phụ lục')
-  );
-  const fallbackOutputDoc = outputDocs.find(
+  // Tìm tất cả hợp đồng đầu ra (không phải phụ lục và không phải nghiệm thu) có giá trị > 0
+  const outputContracts = outputDocs.filter(
     (d) =>
       !d.contractName?.toLowerCase().includes('phụ lục') &&
       !d.subType?.toLowerCase().includes('phụ lục') &&
-      Number(d.contractValue ?? d.totalAmount ?? 0) > 0
+      !d.contractName?.toLowerCase().includes('nghiệm thu') &&
+      !d.subType?.toLowerCase().includes('nghiệm thu') &&
+      Number(d.contractValue || d.totalAmount || 0) > 0
   );
-  const effectiveMainDoc = mainOutputDoc || fallbackOutputDoc;
 
   const projContractVal = Number(project?.contractValue || 0);
-  const docContractVal = Number(effectiveMainDoc?.contractValue || effectiveMainDoc?.totalAmount || 0);
+  const docContractVal = outputContracts.reduce(
+    (sum, d) => sum + Number(d.contractValue || d.totalAmount || 0),
+    0
+  );
   const contractOutputBase = projContractVal > 0 ? projContractVal : docContractVal;
 
   // Phụ lục đầu ra (tăng/giảm giá trị hợp đồng với CĐT)

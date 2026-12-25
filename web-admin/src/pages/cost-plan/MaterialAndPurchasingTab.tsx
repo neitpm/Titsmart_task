@@ -10,6 +10,7 @@ import { CustomSelect } from '@/components/common/CustomSelect';
 import { compareTaskStt, formatSectionTitle, stripSectionSttPrefix } from '../../utils/taskTreeUtils';
 import { decodeModels, encodeModels, ModelEntry } from './DocumentCertificateTab';
 import { FastDocModal } from './FastDocModal';
+import { Modal, MODAL_Z_INDEX } from '../../components/common/Modal';
 import { DocumentCertificateTab } from './DocumentCertificateTab';
 import { AuditInfoCell } from '../../components/common/AuditInfoCell';
 import { stripDiscussionThread } from '../../utils/taskDiscussion';
@@ -2163,43 +2164,39 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
 
       {/* File Preview Modal */}
       {previewFile && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setPreviewFile(null)} />
-          <div className="relative flex w-full max-w-4xl h-[85vh] flex-col rounded-2xl bg-white shadow-2xl ring-1 ring-slate-200 overflow-hidden">
-            <div className="flex flex-shrink-0 items-center justify-between border-b border-slate-200 bg-slate-50 px-5 py-3">
-              <h3 className="flex items-center gap-2 text-sm font-extrabold text-slate-800">
-                <span className="material-symbols-outlined text-base text-primary">description</span>
-                {previewFile.title}
-              </h3>
-              <div className="flex items-center gap-2">
-                <a
-                  href={previewFile.url}
-                  download
-                  className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-white shadow-sm hover:opacity-90 active:scale-95 transition"
-                >
-                  <span className="material-symbols-outlined text-sm">download</span>
-                  Tải về
-                </a>
-                <button onClick={() => setPreviewFile(null)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-700 transition">
-                  <span className="material-symbols-outlined text-lg">close</span>
-                </button>
+        <Modal
+          isOpen={!!previewFile}
+          onClose={() => setPreviewFile(null)}
+          title={previewFile.title}
+          icon="description"
+          size="lg"
+          zIndexClass={MODAL_Z_INDEX.NESTED}
+          noPadding
+          headerContent={
+            <a
+              href={previewFile.url}
+              download
+              className="mr-2 flex items-center gap-1 rounded-lg bg-[#002060] px-2.5 py-1 text-xs font-bold text-white shadow-2xs hover:bg-blue-900 transition"
+            >
+              <span className="material-symbols-outlined text-sm">download</span>
+              Tải về
+            </a>
+          }
+        >
+          <div className="h-[75vh] bg-slate-100">
+            {previewFile.url.match(/\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i) ? (
+              <div className="flex items-center justify-center h-full p-4">
+                <img src={previewFile.url} alt={previewFile.title} className="max-w-full max-h-full object-contain rounded-lg shadow" />
               </div>
-            </div>
-            <div className="flex-1 overflow-hidden bg-slate-100">
-              {previewFile.url.match(/\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i) ? (
-                <div className="flex items-center justify-center h-full p-4">
-                  <img src={previewFile.url} alt={previewFile.title} className="max-w-full max-h-full object-contain rounded-lg shadow" />
-                </div>
-              ) : (
-                <iframe
-                  src={previewFile.url}
-                  className="w-full h-full border-0"
-                  title={previewFile.title}
-                />
-              )}
-            </div>
+            ) : (
+              <iframe
+                src={previewFile.url}
+                className="w-full h-full border-0"
+                title={previewFile.title}
+              />
+            )}
           </div>
-        </div>
+        </Modal>
       )}
 
       <datalist id="issueStatus-options">
@@ -3458,9 +3455,14 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                 {(() => {
                                   const effectiveVol = pRecord?.volumeOrder || plan.contractVolume || 0;
                                   const effectivePrice = pRecord?.unitPrice || (plan as any).unitPrice || 0;
-                                  const effectiveVat = pRecord?.vatRate !== undefined ? pRecord.vatRate : ((plan as any).vatRate !== undefined ? (plan as any).vatRate : 10);
-                                  const effectiveVatAmt = pRecord?.vatAmount || (effectiveVol * effectivePrice * effectiveVat / 100);
-                                  const effectiveTotal = pRecord?.totalAmount || (plan as any).totalAmount || ((effectiveVol * effectivePrice) + effectiveVatAmt);
+                                  const baseAmt = effectiveVol * effectivePrice;
+                                  const effectiveVat = Number(pRecord?.vatRate ?? (plan as any).vatRate ?? 0);
+                                  const savedTotal = Number(pRecord?.totalAmount ?? (plan as any).totalAmount ?? 0);
+                                  const computedWithVat = Math.round(baseAmt * (1 + effectiveVat / 100));
+                                  const effectiveTotal =
+                                    effectiveVat > 0 && baseAmt > 0 && savedTotal === baseAmt
+                                      ? computedWithVat
+                                      : savedTotal || computedWithVat;
                                   return showNumber(effectiveTotal) || '-';
                                 })()}
                               </td>

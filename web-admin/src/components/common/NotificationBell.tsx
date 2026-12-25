@@ -1450,7 +1450,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
     if (hasInitialScanDone && centerModalNotifications.length === 0) return null;
     return (
       <div 
-        className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-xs animate-fadeIn pointer-events-auto"
+        className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/50 animate-fadeIn pointer-events-auto"
         onClick={closeCenterModal}
       >
         <div 

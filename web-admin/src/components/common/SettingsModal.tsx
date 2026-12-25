@@ -249,7 +249,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
         <div className="p-4 space-y-3 relative">
           {/* Blocking Overlay khi đang lưu cài đặt */}
           {isSaving && (
-            <div className="absolute inset-0 bg-white/80 backdrop-blur-xs rounded-2xl z-50 flex flex-col items-center justify-center gap-3 animate-in fade-in duration-200 select-none">
+            <div className="absolute inset-0 bg-white/80 rounded-2xl z-50 flex flex-col items-center justify-center gap-3 animate-in fade-in duration-200 select-none">
               <div className="w-10 h-10 border-3 border-primary/20 border-t-primary rounded-full animate-spin"></div>
               <div className="text-center">
                 <p className="text-xs font-extrabold text-slate-800">Đang lưu cài đặt...</p>

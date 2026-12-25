@@ -499,63 +499,51 @@ interface AuditUserInfo {
   logs: AuditUserLogItem[];
 }
 
-export const AuditInfoCell: React.FC<{ 
+interface AuditInfoCellProps {
   auditHistory?: any[];
-  updatedBy?: string; 
-  updatedAt?: string; 
-  projectCode?: string; 
+  updatedBy?: string;
+  updatedAt?: string;
+  projectCode?: string;
   itemTitle?: string;
   taskDiscussions?: Array<{ senderName: string; senderRole?: string; type: string; content: string; createdAt: string; fileUrl?: string; fileName?: string; fileType?: string }>;
   className?: string;
   forceOpen?: boolean;
   onForceOpenHandled?: () => void;
   hideTrigger?: boolean;
-}> = ({
-  updatedBy,
-  updatedAt,
-  projectCode,
-  itemTitle,
-  taskDiscussions,
-  className = '',
-  forceOpen,
-  onForceOpenHandled,
-  hideTrigger = false,
-}) => {
-  const [showModal, setShowModal] = useState(false);
+}
+
+const AuditInfoCellModal: React.FC<{
+  onClose: () => void;
+  updatedBy?: string;
+  updatedAt?: string;
+  formattedTime: string;
+  projectCode?: string;
+  itemTitle?: string;
+  taskDiscussions?: AuditInfoCellProps['taskDiscussions'];
+}> = ({ onClose, updatedBy, updatedAt, formattedTime, projectCode, itemTitle, taskDiscussions }) => {
   const [scopedLogs, setScopedLogs] = useState<any[] | null>(null);
+  const [expandedUser, setExpandedUser] = useState<Record<string, boolean>>({});
   const navigate = useNavigate();
 
-  // Mở modal khi forceOpen thay đổi sang true (từ nút chuông bên ngoài)
   React.useEffect(() => {
-    if (forceOpen) {
-      setShowModal(true);
-      onForceOpenHandled?.();
-    }
-  }, [forceOpen]);
-  React.useEffect(() => {
-    if (!showModal || !projectCode) return;
+    if (!projectCode) return;
     let cancelled = false;
     api.activityLogs.getAll(projectCode).then((logs: any[]) => {
       if (!cancelled) setScopedLogs(logs);
     }).catch(() => { if (!cancelled) setScopedLogs([]); });
     return () => { cancelled = true; };
-  }, [showModal, projectCode]);
-  const [expandedUser, setExpandedUser] = useState<Record<string, boolean>>({});
+  }, [projectCode]);
   const activityLogs = useRealtimeStore(s => s.activityLogs);
   const engineers = useRealtimeStore(s => s.engineers);
   const projects = useRealtimeStore(s => s.projects);
   const notifications = useRealtimeStore(s => s.notifications);
   const currentUser = useAuthStore(s => s.user);
 
-  const formattedTime = formatAuditDateTime(updatedAt);
-  const isSystemOrEmpty = !updatedBy || updatedBy.trim() === '';
-
   const toggleExpand = (userName: string) => {
     setExpandedUser(prev => ({ ...prev, [userName]: !prev[userName] }));
   };
 
   const userList = React.useMemo(() => {
-    if (!showModal) return [];
     const map = new Map<string, AuditUserInfo>();
 
     const normalizeUser = (nameStr?: string): string => {
@@ -858,41 +846,12 @@ export const AuditInfoCell: React.FC<{
       if (currentNorm && b.name.toLowerCase() === currentNorm.toLowerCase()) return 1;
       return b.rawTimeMs - a.rawTimeMs;
     });
-  }, [showModal, activityLogs, scopedLogs, engineers, updatedBy, updatedAt, formattedTime, projectCode, itemTitle, taskDiscussions, notifications, currentUser]);
-
-  // Khi được mở từ nút chuông dự án (hideTrigger + forceOpen), vẫn phải
-  // dựng Modal kể cả khi dòng cập nhật tổng quan của dự án đang trống.
-  if (isSystemOrEmpty && !formattedTime && !hideTrigger && !forceOpen) {
-    return <div className="text-center w-full"><span className="text-slate-300 italic text-[10px]">-</span></div>;
-  }
-
-  if (isSystemOrEmpty && !hideTrigger && !forceOpen) {
-    return <div className="text-center w-full"><span className="text-slate-300 italic text-[10px]">-</span></div>;
-  }
+  }, [activityLogs, scopedLogs, engineers, projects, updatedBy, updatedAt, formattedTime, projectCode, itemTitle, taskDiscussions, notifications, currentUser]);
 
   return (
-    <>
-      {!hideTrigger && <div 
-        onClick={(e) => {
-          e.stopPropagation();
-          setShowModal(true);
-        }}
-        title={`Click để xem danh sách người cập nhật và lịch sử chi tiết`}
-        className={`flex flex-col items-center justify-center text-center text-[10px] leading-tight w-full cursor-pointer hover:bg-slate-100/80 p-1 rounded transition-colors group/audit ${className}`}
-      >
-        <span className="font-bold text-slate-700 truncate w-full group-hover/audit:text-primary underline decoration-dotted decoration-slate-300 underline-offset-2">
-          {updatedBy}
-        </span>
-        {formattedTime && (
-          <span className="text-slate-400 font-mono text-[9px] mt-0.5" title={formattedTime}>
-            {formattedTime}
-          </span>
-        )}
-      </div>}
-
       <Modal
-        isOpen={showModal}
-        onClose={() => setShowModal(false)}
+        isOpen={true}
+        onClose={onClose}
         title="Danh sách người cập nhật & Lịch sử thao tác"
         icon="history"
         size="lg"
@@ -1014,7 +973,7 @@ export const AuditInfoCell: React.FC<{
                                     }
                                     const target = (log as any).targetLink || getLogNavigatePath(log.action, projectCode);
                                     if (target) {
-                                      setShowModal(false);
+                                      onClose();
                                       navigate(target, { state: { reset: Date.now() } });
                                     }
                                   }}
@@ -1087,7 +1046,7 @@ export const AuditInfoCell: React.FC<{
         <div className="mt-3 pt-2 border-t border-slate-100 flex justify-end">
           <button
             type="button"
-            onClick={(e) => { e.stopPropagation(); setShowModal(false); }}
+            onClick={(e) => { e.stopPropagation(); onClose(); }}
             onMouseDown={(e) => e.stopPropagation()}
             className="px-4 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors cursor-pointer"
           >
@@ -1095,6 +1054,69 @@ export const AuditInfoCell: React.FC<{
           </button>
         </div>
       </Modal>
-    </>
   );
 };
+
+export const AuditInfoCell: React.FC<AuditInfoCellProps> = React.memo(({
+  updatedBy,
+  updatedAt,
+  projectCode,
+  itemTitle,
+  taskDiscussions,
+  className = '',
+  forceOpen,
+  onForceOpenHandled,
+  hideTrigger = false,
+}) => {
+  const [showModal, setShowModal] = useState(false);
+
+  React.useEffect(() => {
+    if (forceOpen) {
+      setShowModal(true);
+      onForceOpenHandled?.();
+    }
+  }, [forceOpen, onForceOpenHandled]);
+
+  const formattedTime = formatAuditDateTime(updatedAt);
+  const isSystemOrEmpty = !updatedBy || updatedBy.trim() === '';
+
+  if (isSystemOrEmpty && !formattedTime && !hideTrigger && !forceOpen) {
+    return <div className="text-center w-full"><span className="text-slate-300 italic text-[10px]">-</span></div>;
+  }
+
+  return (
+    <>
+      {!hideTrigger && (
+        <div
+          onClick={(e) => {
+            e.stopPropagation();
+            setShowModal(true);
+          }}
+          title="Click để xem danh sách người cập nhật và lịch sử chi tiết"
+          className={`flex flex-col items-center justify-center text-center text-[10px] leading-tight w-full cursor-pointer hover:bg-slate-100/80 p-1 rounded transition-colors group/audit ${className}`}
+        >
+          <span className="font-bold text-slate-700 truncate w-full group-hover/audit:text-primary underline decoration-dotted decoration-slate-300 underline-offset-2">
+            {updatedBy}
+          </span>
+          {formattedTime && (
+            <span className="text-slate-400 font-mono text-[9px] mt-0.5" title={formattedTime}>
+              {formattedTime}
+            </span>
+          )}
+        </div>
+      )}
+
+      {showModal && (
+        <AuditInfoCellModal
+          onClose={() => setShowModal(false)}
+          updatedBy={updatedBy}
+          updatedAt={updatedAt}
+          formattedTime={formattedTime}
+          projectCode={projectCode}
+          itemTitle={itemTitle}
+          taskDiscussions={taskDiscussions}
+        />
+      )}
+    </>
+  );
+});
