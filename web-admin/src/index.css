@@ -14,6 +14,7 @@
   html, body {
     height: 100dvh;
     width: 100vw;
+    background-color: #ffffff;
     overflow: hidden; /* Ngăn scroll body, chỉ scroll bên trong layout */
     -webkit-text-size-adjust: 100%;
     overscroll-behavior-y: none; /* Tránh vuốt bị kéo nảy nguyên app trên iOS */
