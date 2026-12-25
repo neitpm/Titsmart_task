@@ -144,19 +144,30 @@ const ExecutivePanel: React.FC<PanelProps> = ({
   isEmpty,
   emptyText,
   children,
-}) => (
-  <div className="bg-white flex flex-col min-w-0">
-    <div className="px-3 py-2 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
-      <div className="min-w-0 flex-1">
-        <div className="text-[11px] font-bold text-[#002060] uppercase tracking-wider truncate">
-          {title}
+}) => {
+  const titleMatch = title.match(/^(\d+)\.\s*(.+)$/);
+  return (
+    <div className="bg-white flex flex-col min-w-0">
+      <div className="px-3.5 py-2.5 border-b border-slate-200 bg-gradient-to-r from-slate-100/90 to-white flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2 min-w-0">
+            {titleMatch && (
+              <span className="w-5 h-5 rounded bg-[#002060] text-white text-[11px] font-extrabold flex items-center justify-center shrink-0">
+                {titleMatch[1]}
+              </span>
+            )}
+            <span className="text-xs sm:text-[13px] font-extrabold text-[#002060] uppercase tracking-tight truncate">
+              {titleMatch ? titleMatch[2] : title}
+            </span>
+          </div>
+          {subtitle && (
+            <div className={`mt-0.5 text-[10.5px] text-slate-500 truncate ${titleMatch ? 'pl-7' : ''}`}>
+              {subtitle}
+            </div>
+          )}
         </div>
-        {subtitle && (
-          <div className="text-[10px] text-slate-500 truncate">{subtitle}</div>
-        )}
+        {rightSlot && <div className="shrink-0">{rightSlot}</div>}
       </div>
-      {rightSlot && <div className="shrink-0">{rightSlot}</div>}
-    </div>
     {error ? (
       <div className="px-3 py-5 text-center text-xs text-rose-600 font-medium">
         Lỗi tải dữ liệu: {error}
@@ -173,8 +184,9 @@ const ExecutivePanel: React.FC<PanelProps> = ({
     ) : (
       <div className="p-2.5">{children}</div>
     )}
-  </div>
-);
+    </div>
+  );
+};
 
 export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
   projects,
