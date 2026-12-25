@@ -766,9 +766,10 @@ export interface SubmitPurchasePaymentInput {
   documentId?: string;
   itemId?: string;
   itemName?: string;
-  actor: { id?: string; name?: string; username?: string; title?: string; role?: string };
+  actor: { id?: string; name?: string; username?: string; title?: string; role?: string; roleLevel?: number; role_level?: number };
   items?: any[];
   recordExpense?: boolean;
+  forceDirectPay?: boolean;
 }
 
 export const submitPurchasePaymentRequest = async (input: SubmitPurchasePaymentInput) => {
@@ -781,6 +782,12 @@ export const submitPurchasePaymentRequest = async (input: SubmitPurchasePaymentI
   }
 
   const isUnderThreshold = amount < PAYMENT_SELF_APPROVAL_THRESHOLD;
+  const actorRole = String(input.actor?.role || '').toLowerCase();
+  const isHighestActor =
+    actorRole === 'admin' ||
+    Number(input.actor?.roleLevel ?? input.actor?.role_level) === 1 ||
+    Boolean(input.forceDirectPay);
+  const isDirectPay = isUnderThreshold || (isHighestActor && input.forceDirectPay !== false);
   const flowType: 'SELF_UNDER_5M' | 'ACCOUNTANT_OVER_5M' = isUnderThreshold ? 'SELF_UNDER_5M' : 'ACCOUNTANT_OVER_5M';
   const actorName = input.actor?.name || input.actor?.username || 'Mua hàng';
   const nowIso = new Date().toISOString();
@@ -805,7 +812,7 @@ export const submitPurchasePaymentRequest = async (input: SubmitPurchasePaymentI
     paymentMethod: input.paymentMethod || 'bank_transfer',
     dueDate: payDate,
     note: input.note || '',
-    status: isUnderThreshold ? 'PAID' : 'PENDING_ACCOUNTANT_APPROVAL',
+    status: isDirectPay ? 'PAID' : 'PENDING_ACCOUNTANT_APPROVAL',
     creatorId: input.actor?.id || '',
     creatorName: actorName,
     creatorTitle: input.actor?.title || input.actor?.role || 'Mua hàng',
@@ -815,24 +822,27 @@ export const submitPurchasePaymentRequest = async (input: SubmitPurchasePaymentI
     itemId: input.itemId,
     itemName: input.itemName,
     flowType,
-    paidAt: isUnderThreshold ? nowIso : undefined,
+    paidAt: isDirectPay ? nowIso : undefined,
     proofUrl: input.proofUrl,
     paymentDocName: input.proofName,
     items: input.items || req.items,
   });
 
-  if (isUnderThreshold) {
-    const nextPayStatus = remainingAfter > 0 && totalOrderAmt > 0 ? 'PARTIAL_PAID' : 'SELF_PAID_UNDER_5M';
+  if (isDirectPay) {
+    const completedStatus = isUnderThreshold ? 'SELF_PAID_UNDER_5M' : 'PAID_BY_ACCOUNTANT';
+    const nextPayStatus = remainingAfter > 0 && totalOrderAmt > 0 ? 'PARTIAL_PAID' : completedStatus;
     if (input.itemId) {
-      await incrementPurchaseItemPaidAmount(input.itemId, amount, 'SELF_PAID_UNDER_5M');
+      await incrementPurchaseItemPaidAmount(input.itemId, amount, completedStatus);
     }
     const updatedReq = await syncPurchasePaymentStatusRpc({
       purchaseRequestId: req.id,
       paidDelta: amount,
       paymentStatus: nextPayStatus,
-      paymentFlowType: 'SELF_UNDER_5M',
+      paymentFlowType: flowType,
       actorName,
-      note: `Tự thanh toán (< 5 triệu): ${amount.toLocaleString('vi-VN')} đ (${methodLabel})${input.itemName ? ` - ${input.itemName}` : ''}`,
+      note: isUnderThreshold
+        ? `Tự thanh toán (< 5 triệu): ${amount.toLocaleString('vi-VN')} đ (${methodLabel})${input.itemName ? ` - ${input.itemName}` : ''}`
+        : `Chi thẳng quyền Cấp 1 (≥ 5 triệu): ${amount.toLocaleString('vi-VN')} đ (${methodLabel})${input.itemName ? ` - ${input.itemName}` : ''}`,
     });
 
     await syncPaidToDocumentAndPurchasing({
@@ -852,8 +862,10 @@ export const submitPurchasePaymentRequest = async (input: SubmitPurchasePaymentI
         await store.addExpense({
           projectCode: req.projectCode || 'COMPANY',
           date: payDate,
-          content: `Thanh toán tự chi [< 5tr] - ${req.code}`,
-          description: input.content || `Tự thanh toán đơn mua hàng [${req.code}]`,
+          content: isUnderThreshold
+            ? `Thanh toán tự chi [< 5tr] - ${req.code}`
+            : `Chi thẳng Cấp 1 [≥ 5tr] - ${req.code}`,
+          description: input.content || `Thanh toán đơn mua hàng [${req.code}]`,
           unit: 'Đơn',
           quantity: 1,
           unitPrice: amount,
@@ -862,7 +874,7 @@ export const submitPurchasePaymentRequest = async (input: SubmitPurchasePaymentI
           totalAmount: amount,
           incomeAmount: 0,
           spenderName: actorName,
-          notes: `[YCTT:${createdPayment.code}] [YCMH:${req.code}] Tự thanh toán dưới 5 triệu`,
+          notes: `[YCTT:${createdPayment.code}] [YCMH:${req.code}] ${isUnderThreshold ? 'Tự thanh toán dưới 5 triệu' : 'Chi thẳng quyền Cấp 1'}`,
           invoiceUrl: input.proofUrl || '',
           updatedBy: actorName,
         } as any);

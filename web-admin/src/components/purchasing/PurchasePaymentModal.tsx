@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Modal } from '../common/Modal';
 import { CustomSelect } from '../common/CustomSelect';
 import { PurchaseRequest } from '../../types';
+import { getUserRankLevel, isTechnicalAdminUser } from '../../utils/taskPermission';
 import {
   PAYMENT_SELF_APPROVAL_THRESHOLD,
   submitPurchasePaymentRequest,
@@ -56,6 +57,16 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [directPayAsBoss, setDirectPayAsBoss] = useState(true);
+
+  const isHighest = useMemo(() => {
+    if (!currentUser) return false;
+    return (
+      String(currentUser.role || '').toLowerCase() === 'admin' ||
+      getUserRankLevel(currentUser) === 1 ||
+      isTechnicalAdminUser(currentUser)
+    );
+  }, [currentUser]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -96,6 +107,7 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
         items: itemId
           ? (purchaseRequest.items || []).filter((it: any) => it.id === itemId)
           : purchaseRequest.items,
+        forceDirectPay: isHighest && directPayAsBoss,
       });
       onCompleted?.(res.purchaseRequest, res.flowType);
       onClose();
@@ -150,22 +162,46 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
             className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-bold text-right tabular-nums focus:ring-1 focus:ring-primary outline-none"
           />
           {parsedAmount > 0 && (
-            <div
-              className={`mt-2 px-3 py-2 rounded-lg border flex items-center gap-2 font-bold ${
-                isUnderThreshold
-                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                  : 'bg-amber-50 border-amber-300 text-amber-900'
-              }`}
-            >
-              <span className="material-symbols-outlined text-[18px] shrink-0">
-                {isUnderThreshold ? 'check_circle' : 'account_balance'}
-              </span>
-              <span>
-                {isUnderThreshold
-                  ? 'Dưới 5 triệu — Cho phép tự thanh toán (Không cần Kế toán)'
-                  : 'Từ 5 triệu trở lên — Bắt buộc gửi Kế toán duyệt & chi'}
-              </span>
-            </div>
+            isUnderThreshold ? (
+              <div className="mt-2 px-3 py-2 rounded-lg border flex items-center gap-2 font-bold bg-emerald-50 border-emerald-200 text-emerald-800">
+                <span className="material-symbols-outlined text-[18px] shrink-0">check_circle</span>
+                <span>Dưới 5 triệu — Cho phép tự thanh toán (Không cần Kế toán)</span>
+              </div>
+            ) : isHighest ? (
+              <div className="mt-2 space-y-1.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setDirectPayAsBoss(true)}
+                    className={`px-3 py-2 rounded-lg border text-left transition-colors cursor-pointer flex items-center gap-2 ${
+                      directPayAsBoss
+                        ? 'bg-emerald-50 border-emerald-400 text-emerald-900 font-bold'
+                        : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[17px] shrink-0">bolt</span>
+                    <span>Chi thẳng ngay (Quyền Cấp 1)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDirectPayAsBoss(false)}
+                    className={`px-3 py-2 rounded-lg border text-left transition-colors cursor-pointer flex items-center gap-2 ${
+                      !directPayAsBoss
+                        ? 'bg-amber-50 border-amber-400 text-amber-900 font-bold'
+                        : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[17px] shrink-0">account_balance</span>
+                    <span>Chuyển Kế toán duyệt chi</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-2 px-3 py-2 rounded-lg border flex items-center gap-2 font-bold bg-amber-50 border-amber-300 text-amber-900">
+                <span className="material-symbols-outlined text-[18px] shrink-0">account_balance</span>
+                <span>Từ 5 triệu trở lên — Bắt buộc gửi Kế toán duyệt & chi</span>
+              </div>
+            )
           )}
         </div>
 
@@ -279,20 +315,22 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
             type="submit"
             disabled={submitting || uploading || parsedAmount <= 0}
             className={`px-4 py-2 rounded-lg text-white font-bold flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50 ${
-              isUnderThreshold
+              isUnderThreshold || (isHighest && directPayAsBoss)
                 ? 'bg-emerald-600 hover:bg-emerald-700'
                 : 'bg-indigo-600 hover:bg-indigo-700'
             }`}
           >
             <span className="material-symbols-outlined text-[16px]">
-              {isUnderThreshold ? 'check_circle' : 'send'}
+              {isUnderThreshold || (isHighest && directPayAsBoss) ? 'check_circle' : 'send'}
             </span>
             <span>
               {submitting
                 ? 'Đang xử lý...'
                 : isUnderThreshold
                 ? 'Xác nhận Tự thanh toán'
-                : 'Gửi Yêu cầu thanh toán cho Kế toán'}
+                : isHighest && directPayAsBoss
+                ? 'Xác nhận chi thẳng'
+                : 'Gửi Kế toán duyệt chi'}
             </span>
           </button>
         </div>

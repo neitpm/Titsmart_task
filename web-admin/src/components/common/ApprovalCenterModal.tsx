@@ -210,8 +210,8 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
     const uName = String(currentUser?.name || '').trim().toLowerCase();
     const cName = String(fr.creatorName || fr.requesterName || '').trim().toLowerCase();
     const isSelf = Boolean((uid && ((cId && cId === uid) || (rId && rId === uid))) || (uName && cName && uName === cName));
-    const isCheck = !isSelf && (st === 'PENDING_CHECK' || st === 'PENDING') && (fr.checkerId ? (fr.checkerId === currentUser?.id || isHighest) : isHighest);
-    const isApprove = !isSelf && st === 'CHECKED_WAITING_APPROVAL' && (fr.approverId ? (fr.approverId === currentUser?.id || isHighest) : (perms.includes('APPROVE_FUND_REQUEST' as any) || isHighest));
+    const isCheck = (!isSelf || isHighest) && (st === 'PENDING_CHECK' || st === 'PENDING') && (fr.checkerId ? (fr.checkerId === currentUser?.id || isHighest) : isHighest);
+    const isApprove = (!isSelf || isHighest) && st === 'CHECKED_WAITING_APPROVAL' && (fr.approverId ? (fr.approverId === currentUser?.id || isHighest) : (perms.includes('APPROVE_FUND_REQUEST' as any) || isHighest));
     const isTransfer = (st === 'APPROVED_WAITING_TRANSFER' || st === 'APPROVED_WAITING_ACCOUNTING' || st === 'ACCOUNTING_PROCESSING') && (fr.accountantId ? (fr.accountantId === currentUser?.id || isHighest) : (perms.includes('PROCESS_FUND_TRANSFER' as any) || isHighest));
     const isConfirmReceipt = (st === 'TRANSFERRED_WAITING_CONFIRMATION' || st === 'TRANSFERRED') && (fr.creatorId === currentUser?.id || fr.requesterId === currentUser?.id || (fr.creatorName && (fr.creatorName === currentUser?.name || fr.creatorName === currentUser?.username)) || (fr.requesterName && (fr.requesterName === currentUser?.name || fr.requesterName === currentUser?.username)));
     const statusLabel = getFundStatusMeta(st).label;
@@ -519,7 +519,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       const isSelfUnder5M = py.flowType === 'SELF_UNDER_5M' && (st === 'PAID' || st === 'COMPLETED');
       const isAccPending = !isSelfUnder5M && st === 'PENDING_ACCOUNTANT_APPROVAL' && (isHighest || perms.includes('APPROVE_PAYMENT_REQUEST' as any) || isAcctUser);
       const isDelPending = !isSelfUnder5M && st === 'PENDING_DELEGATE_APPROVAL' && (isHighest || perms.includes('APPROVE_PAYMENT_REQUEST' as any));
-      const isPending = (isAccPending || isDelPending) && py.creatorId !== user.id;
+      const isPending = (isAccPending || isDelPending) && (isHighest || py.creatorId !== user.id);
       const isPaymentAuthorized =
         isHighest ||
         perms.includes('APPROVE_PAYMENT_REQUEST' as any) ||
