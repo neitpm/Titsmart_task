@@ -1499,7 +1499,7 @@ export const DashboardPage: React.FC = () => {
                   <span className="flex h-6 w-6 items-center justify-center rounded-md bg-slate-100 border border-slate-200 text-slate-700">
                     <span className="material-symbols-outlined text-base">table_chart</span>
                   </span>
-                  <h2 className="text-xs font-bold text-slate-900 uppercase tracking-tight">
+                  <h2 className="text-sm sm:text-[15px] font-extrabold text-slate-900 uppercase tracking-tight">
                     Bảng Tổng Hợp Doanh Thu & Lợi Nhuận Theo Dự Án
                   </h2>
                 </div>

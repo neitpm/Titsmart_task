@@ -152,11 +152,11 @@ const ExecutivePanel: React.FC<PanelProps> = ({
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 min-w-0">
             {titleMatch && (
-              <span className="w-5 h-5 rounded bg-slate-200/70 text-slate-800 text-[11px] font-bold flex items-center justify-center shrink-0">
+              <span className="w-6 h-6 rounded bg-slate-200/80 text-slate-900 text-xs font-extrabold flex items-center justify-center shrink-0">
                 {titleMatch[1]}
               </span>
             )}
-            <span className="text-xs font-bold text-slate-900 uppercase tracking-tight truncate">
+            <span className="text-sm sm:text-[15px] font-extrabold text-slate-900 uppercase tracking-tight truncate">
               {titleMatch ? titleMatch[2] : title}
             </span>
           </div>
