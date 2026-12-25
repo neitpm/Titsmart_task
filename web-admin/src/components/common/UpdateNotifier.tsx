@@ -10,6 +10,8 @@ type UiState = {
   visible: boolean;
   status: 'available' | 'downloading' | 'downloaded' | 'error';
   version?: string;
+  remoteBuildId?: string;
+  loopDetected?: boolean;
   source?: 'electron' | 'web';
   message?: string;
 };
@@ -35,20 +37,25 @@ export const UpdateNotifier: React.FC = () => {
   const [isRestarting, setIsRestarting] = useState(false);
   const [downloadProgress, setDownloadProgress] = useState<number | null>(null);
   const [androidPromptMsg, setAndroidPromptMsg] = useState<string | null>(null);
+  const [dismissed, setDismissed] = useState(false);
   const { setAvailableUpdateVersion, availableUpdateVersion, isUpdatingApp, setIsUpdatingApp } = useUIStore();
 
   const isUpdating = isRestarting || isUpdatingApp;
   const currentVer = state.version || availableUpdateVersion || '';
 
-  const notifyNewVersion = useCallback((ver: string, source: 'electron' | 'web', downloadUrl?: string) => {
-    setState({
-      visible: true,
-      status: 'downloaded',
-      version: ver,
-      source,
-      message: downloadUrl,
-    });
-    setAvailableUpdateVersion(ver);
+  const notifyNewVersion = useCallback(
+    (ver: string, source: 'electron' | 'web', downloadUrl?: string, remoteBuildId?: string, loopDetected?: boolean) => {
+      setDismissed(false);
+      setState({
+        visible: true,
+        status: 'downloaded',
+        version: ver,
+        remoteBuildId,
+        loopDetected,
+        source,
+        message: downloadUrl,
+      });
+      setAvailableUpdateVersion(ver);
 
     // Gửi thông báo hệ thống ra ngoài ứng dụng (Desktop Windows / Mobile Phone)
     const hasNotifiedKey = `titsmart_notified_ver_${ver}`;
@@ -156,7 +163,12 @@ export const UpdateNotifier: React.FC = () => {
         remoteBuildId !== currentBuildId;
 
       if (hasNewerVersion || hasNewerBuild) {
-        notifyNewVersion(remoteVersion, 'web');
+        const targetKey = `${remoteVersion}:${remoteBuildId}`;
+        const prevTarget = sessionStorage.getItem('titsmart_update_target');
+        const isLoop = prevTarget === targetKey;
+        notifyNewVersion(remoteVersion, 'web', undefined, remoteBuildId, isLoop);
+      } else if (remoteVersion === currentVerEnv && (!remoteBuildId || !currentBuildId || remoteBuildId === currentBuildId)) {
+        sessionStorage.removeItem('titsmart_update_target');
       }
     } catch (err) {
       console.warn('[UpdateNotifier] Check release failed:', err);
@@ -262,16 +274,26 @@ export const UpdateNotifier: React.FC = () => {
       return;
     }
 
-    // 3. Web Browser / iOS PWA: Dọn sạch cache, unregister SW cũ & tải lại root kèm query bust cache
+    // 3. Web Browser / iOS PWA: Dọn cache, giữ SW để không mất Web Push & ép WebKit tải lại index.html mới
     try {
+      sessionStorage.setItem('titsmart_update_target', `${currentVer}:${state.remoteBuildId || ''}`);
       if ('caches' in window) {
         const cacheKeys = await caches.keys();
         await Promise.all(cacheKeys.map(k => caches.delete(k)));
       }
       if ('serviceWorker' in navigator) {
         const registrations = await navigator.serviceWorker.getRegistrations();
-        await Promise.all(registrations.map(r => r.unregister()));
+        await Promise.all(
+          registrations.map(async (r) => {
+            await r.update().catch(() => {});
+            r.waiting?.postMessage({ type: 'SKIP_WAITING' });
+          })
+        );
       }
+      await Promise.allSettled([
+        fetch('/index.html', { cache: 'reload' }),
+        fetch('/', { cache: 'reload' }),
+      ]);
     } catch (err) {
       console.warn('Lỗi dọn cache web:', err);
     }
@@ -288,25 +310,60 @@ export const UpdateNotifier: React.FC = () => {
 
   return (
     <>
-      {/* ─── KHÓA MÀN HÌNH & CHỈ HIỆN NÚT CẬP NHẬT ─── */}
-      {state.visible && (
-        <div className="fixed inset-0 z-[99999] bg-slate-900/50 backdrop-blur-xs flex flex-col items-center justify-center gap-3 px-6">
-          <button
-            type="button"
-            onClick={handleRestart}
-            disabled={isUpdating}
-            className="px-5 py-2.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-lg disabled:opacity-60 cursor-pointer"
-          >
-            {downloadProgress !== null
-              ? `Đang tải bản cập nhật... ${downloadProgress}%`
-              : isUpdating
-              ? 'Đang cập nhật...'
-              : 'Cập nhật'}
-          </button>
-          {androidPromptMsg && (
-            <p className="max-w-xs text-center text-xs font-semibold text-white bg-slate-900/85 px-3.5 py-2 rounded-lg shadow">
-              {androidPromptMsg}
-            </p>
+      {/* ─── TOP BANNER CẬP NHẬT (KHÔNG ĐÈ NÚT NỔI MOBILE) ─── */}
+      {state.visible && !dismissed && (
+        <div className="fixed top-0 left-0 right-0 z-[99999] pt-[env(safe-area-inset-top,0px)] bg-[#002060] text-white shadow-lg border-b border-blue-900">
+          <div className="max-w-7xl mx-auto px-3 py-2 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className={`material-symbols-outlined text-[18px] shrink-0 ${isUpdating ? 'animate-spin' : ''}`}>
+                sync
+              </span>
+              <span className="text-xs font-semibold truncate">
+                {downloadProgress !== null
+                  ? `Đang tải bản cập nhật... ${downloadProgress}%`
+                  : `Phiên bản mới v${currentVer} đã sẵn sàng`}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={handleRestart}
+                disabled={isUpdating}
+                className="px-3 py-1 rounded bg-white hover:bg-slate-100 text-[#002060] text-xs font-bold shadow-xs disabled:opacity-60 cursor-pointer whitespace-nowrap"
+              >
+                {downloadProgress !== null
+                  ? `${downloadProgress}%`
+                  : isUpdating
+                  ? 'Đang cập nhật...'
+                  : 'Cập nhật'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setDismissed(true)}
+                aria-label="Đóng thông báo cập nhật"
+                className="p-1 rounded hover:bg-white/15 text-white/80 hover:text-white cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[16px] block">close</span>
+              </button>
+            </div>
+          </div>
+          {(androidPromptMsg || state.loopDetected) && (
+            <div className="bg-amber-50 text-amber-900 border-t border-amber-200 px-3 py-1.5 text-[11px] font-medium flex items-center justify-between gap-2">
+              <span>
+                {androidPromptMsg ||
+                  'Nếu chưa lên bản mới, vui lòng mở Safari tải lại trang hoặc xóa icon cũ và Thêm lại vào Màn hình chính.'}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setAndroidPromptMsg(null);
+                  setState((prev) => ({ ...prev, loopDetected: false }));
+                }}
+                className="text-amber-700 hover:text-amber-950 font-bold shrink-0 cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
           )}
         </div>
       )}

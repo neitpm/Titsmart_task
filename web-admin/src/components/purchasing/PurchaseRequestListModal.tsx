@@ -336,12 +336,14 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
     if (!orderConfirmingReq) return;
     setProcessingId(orderConfirmingReq.id);
     setActionError(null);
+    let latestOrderedReq: PurchaseRequest | null = null;
     try {
       if (onMarkOrdered) {
         await onMarkOrdered(orderConfirmingReq, confirmData);
         const fresh = await api.purchaseRequests.getById(orderConfirmingReq.id).catch(() => null);
-        if (fresh && detailReq?.id === orderConfirmingReq.id) {
-          setDetailReq(fresh);
+        if (fresh) {
+          latestOrderedReq = fresh;
+          if (detailReq?.id === orderConfirmingReq.id) setDetailReq(fresh);
         }
         await onRefresh?.();
       } else {
@@ -384,6 +386,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
           },
         });
         if (detailReq?.id === orderConfirmingReq.id) setDetailReq(updated);
+        latestOrderedReq = updated;
         setOrderConfirmingReq(updated);
         // Đồng bộ giá & VAT sang bảng project_purchasing nếu có liên kết
         try {
@@ -579,14 +582,20 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
       if (detailReq && detailReq.id === orderConfirmingReq.id) {
         const ciMap = new Map(confirmData.items.map(ci => [ci.id, ci]));
         nextDetailSnapshot = {
-          ...detailReq,
-          items: (detailReq.items || []).map(it => {
+          ...(latestOrderedReq || detailReq),
+          items: ((latestOrderedReq || detailReq).items || []).map(it => {
             const ci = ciMap.get(it.id);
             if (!ci || ci.selected === false) return it;
             return {
               ...it,
               currentStatus: 'Đang giao hàng',
               actualVolume: ci.actualVolume,
+              orderedQuantity: ci.actualVolume,
+              unitPrice: ci.unitPrice ?? (it as any).unitPrice,
+              vatPercent: ci.vatRate ?? (it as any).vatPercent,
+              totalAmount: ci.totalAmount ?? (it as any).totalAmount,
+              paidAmount: ci.paidAmount ?? (it as any).paidAmount,
+              paymentTerms: ci.paymentTerms ?? (it as any).paymentTerms,
               expectedDate: ci.expectedDate,
               supplierNote: ci.supplierNote,
               docType: ci.docType,
@@ -597,7 +606,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
         };
         setDetailReq(nextDetailSnapshot);
       }
-      const orderReqForPayment = nextDetailSnapshot || orderConfirmingReq;
+      const orderReqForPayment = latestOrderedReq || nextDetailSnapshot || orderConfirmingReq;
       setOrderConfirmingReq(null);
       if (remainingToPayAfterOrder > 0) {
         setPaymentModalReq({
@@ -924,8 +933,12 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                   const stepOrder = ['PENDING_CHECK', 'CHECKED_WAITING_APPROVAL', 'APPROVED', 'ORDERED', 'PARTIAL_RECEIVED', 'RECEIVED', 'DOCUMENT_RECONCILIATION', 'COMPLETED'];
                   const curIdx = stepOrder.indexOf(detailReq.status);
                   const sIdx = stepOrder.indexOf(step);
-                  const passed = curIdx > sIdx;
-                  const active = detailReq.status === step || (step === 'ORDERED' && detailReq.status === 'PARTIAL_RECEIVED');
+                  const isReceivedReady = detailReq.status === 'RECEIVED';
+                  const passed = curIdx > sIdx || (isReceivedReady && step === 'RECEIVED');
+                  const active =
+                    (detailReq.status === step && !isReceivedReady) ||
+                    (step === 'ORDERED' && detailReq.status === 'PARTIAL_RECEIVED') ||
+                    (step === 'COMPLETED' && isReceivedReady);
                   const labels: Record<string, string> = {
                     PENDING_CHECK: '1. Kiểm tra KT',
                     CHECKED_WAITING_APPROVAL: '2. Phê duyệt',

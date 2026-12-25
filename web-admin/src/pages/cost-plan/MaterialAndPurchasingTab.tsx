@@ -2121,8 +2121,8 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       const effectiveVatAmt = pRecord?.vatAmount || (effectiveVol * effectivePrice * effectiveVat / 100);
       const effectiveTotal = pRecord?.totalAmount || (plan as any).totalAmount || ((effectiveVol * effectivePrice) + effectiveVatAmt);
 
-      const costAmt = pRecord?.prepayAmount || 0;
-      const costPaidAmt = pRecord?.costPaidAmount || 0;
+      const costPaidAmt = Number(pRecord?.costPaidAmount || 0) > 0 ? Number(pRecord?.costPaidAmount) : Number(pRecord?.prepayAmount || 0);
+      const costAmt = costPaidAmt;
 
       sell += effectiveTotal;
       cost += costAmt;
@@ -2133,7 +2133,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       sell,
       cost,
       costPaid,
-      profit: sell - cost,
+      profit: sell - costPaid,
     };
   }, [data, purchasingData]);
 
@@ -3590,7 +3590,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                   const effectiveVat = pRecord?.vatRate !== undefined ? pRecord.vatRate : ((plan as any).vatRate !== undefined ? (plan as any).vatRate : 10);
                                   const effectiveVatAmt = pRecord?.vatAmount || (effectiveVol * effectivePrice * effectiveVat / 100);
                                   const effectiveTotal = pRecord?.totalAmount || (plan as any).totalAmount || ((effectiveVol * effectivePrice) + effectiveVatAmt);
-                                  const costAmount = pRecord?.prepayAmount || 0;
+                                  const costAmount = Number(pRecord?.costPaidAmount || 0) > 0 ? Number(pRecord?.costPaidAmount) : Number(pRecord?.prepayAmount || 0);
                                   const profit = effectiveTotal - costAmount;
                                   return (
                                     <span className={profit < 0 ? 'text-rose-600' : 'text-emerald-700'}>
@@ -3759,7 +3759,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                 <td className="border-r border-slate-300 p-1 text-center">-</td>
                 <td className="border-r border-slate-300 p-1 text-right font-mono font-black text-slate-900 px-1.5">{showNumber(totals.sell) || '0'}</td>
                 <td className="border-r border-slate-300 p-1 text-center">-</td>
-                <td className="border-r border-slate-300 p-1 text-right font-mono font-black text-slate-900 px-1.5">{showNumber(totals.cost) || '0'}</td>
+                <td className="border-r border-slate-300 p-1 text-right font-mono font-black text-slate-900 px-1.5">{showNumber(totals.costPaid) || '0'}</td>
                 <td className="border-r border-slate-300 p-1 text-center">-</td>
                 <td className="border-r border-slate-300 p-1 text-center">-</td>
                 <td className="border-r border-slate-300 p-1 text-center">-</td>

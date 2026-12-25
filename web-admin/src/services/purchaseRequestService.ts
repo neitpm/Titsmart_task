@@ -675,23 +675,55 @@ const syncPaidToDocumentAndPurchasing = async (params: {
     // 2. Cập nhật bảng Thanh toán (purchasingPlans) nếu có liên kết
     if (Array.isArray(params.items) && params.items.length > 0) {
       const plans = store.purchasingPlans || [];
-      for (const it of params.items) {
-        const matchedPlan = plans.find(
-          (p: any) =>
-            (!params.projectCode || p.projectCode === params.projectCode) &&
-            ((it.materialPlanId && p.materialPlanId === it.materialPlanId) || (it.stt && p.stt === it.stt))
-        );
-        if (matchedPlan) {
-          const itemPaid = Number(it.payAmount ?? it.amount ?? 0);
-          const nextPlanPaid = Number((matchedPlan as any).costPaidAmount || 0) + (itemPaid > 0 ? itemPaid : 0);
-          await store.updatePurchasingPlan(matchedPlan.id, {
-            ...(itemPaid > 0 ? { costPaidAmount: nextPlanPaid } : {}),
-            costPaymentDate: params.paymentDate,
-            costPaymentMethod: params.paymentMethodLabel,
-            costPayer: params.payerName,
-            costPayerName: params.payerName,
-          } as any);
+      let remainingDelta = Math.max(0, Number(params.paidDelta || 0));
+      const matchedEntries = params.items
+        .map((it: any) => {
+          const matchedPlan = plans.find(
+            (p: any) =>
+              (!params.projectCode || p.projectCode === params.projectCode) &&
+              ((it.materialPlanId && p.materialPlanId === it.materialPlanId) || (it.stt && p.stt === it.stt))
+          );
+          return matchedPlan ? { it, matchedPlan } : null;
+        })
+        .filter(Boolean) as Array<{ it: any; matchedPlan: any }>;
+
+      for (let idx = 0; idx < matchedEntries.length; idx++) {
+        const { it, matchedPlan } = matchedEntries[idx];
+        const explicitPaid = Number(it.payAmount ?? it.amount ?? 0);
+        let itemPaid = 0;
+        if (explicitPaid > 0) {
+          itemPaid = explicitPaid;
+        } else if (matchedEntries.length === 1) {
+          itemPaid = remainingDelta;
+        } else if (remainingDelta > 0) {
+          const itemTotal = Number(it.totalAmount ?? matchedPlan.totalAmount ?? 0);
+          const prevPaid = Number(matchedPlan.costPaidAmount ?? it.paidAmount ?? 0);
+          const itemOwed = itemTotal > 0 ? Math.max(0, itemTotal - prevPaid) : 0;
+          if (idx === matchedEntries.length - 1) {
+            itemPaid = remainingDelta;
+          } else if (itemOwed > 0) {
+            itemPaid = Math.min(remainingDelta, itemOwed);
+          } else {
+            itemPaid = Math.round(remainingDelta / (matchedEntries.length - idx));
+          }
+          remainingDelta = Math.max(0, remainingDelta - itemPaid);
         }
+
+        const prevPlanPaid = Number((matchedPlan as any).costPaidAmount || 0);
+        const nextPlanPaid = prevPlanPaid + (itemPaid > 0 ? itemPaid : 0);
+        const planTotal = Number((matchedPlan as any).totalAmount || it.totalAmount || 0);
+        await store.updatePurchasingPlan(matchedPlan.id, {
+          ...(itemPaid > 0
+            ? {
+                costPaidAmount: nextPlanPaid,
+                ...(planTotal > 0 ? { remainingAmount: Math.max(0, planTotal - nextPlanPaid) } : {}),
+              }
+            : {}),
+          costPaymentDate: params.paymentDate,
+          costPaymentMethod: params.paymentMethodLabel,
+          costPayer: params.payerName,
+          costPayerName: params.payerName,
+        } as any);
       }
     }
   } catch (err) {
