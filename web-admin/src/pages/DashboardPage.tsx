@@ -1302,10 +1302,10 @@ export const DashboardPage: React.FC = () => {
                 const isDoc = alert.kind === 'DOC';
                 const typeLabel = isTask ? 'Công việc' : isDoc ? 'Hồ sơ' : 'Kho vật tư';
                 const typeBadgeCls = isTask
-                  ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                  ? 'text-indigo-700'
                   : isDoc
-                  ? 'bg-blue-50 text-blue-700 border-blue-200'
-                  : 'bg-amber-50 text-amber-700 border-amber-200';
+                  ? 'text-blue-700'
+                  : 'text-amber-700';
 
                 let overdueDays = 0;
                 if (alert.ref_date && (isTask || isDoc)) {
@@ -1382,7 +1382,7 @@ export const DashboardPage: React.FC = () => {
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                                <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${meta.typeBadgeCls}`}>
+                                <span className={`text-[10.5px] font-bold shrink-0 ${meta.typeBadgeCls}`}>
                                   {meta.typeLabel}
                                 </span>
                                 <span className="text-xs font-bold text-slate-900 truncate">{alert.title}</span>
@@ -1428,7 +1428,7 @@ export const DashboardPage: React.FC = () => {
                                 className={`hover:bg-slate-50 cursor-pointer ${meta.borderLeftCls}`}
                               >
                                 <td className="py-1.5 px-3 whitespace-nowrap">
-                                  <span className={`inline-block px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${meta.typeBadgeCls}`}>
+                                  <span className={`text-[11px] font-bold ${meta.typeBadgeCls}`}>
                                     {meta.typeLabel}
                                   </span>
                                 </td>

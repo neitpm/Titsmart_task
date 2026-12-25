@@ -2735,12 +2735,14 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
 
                   <div className="shrink-0">
                     <span
-                      className={`inline-flex items-center text-[10.5px] font-bold h-6 rounded border px-2 ${
+                      className={`inline-flex items-center text-[10.5px] font-bold ${
                         isOrderedDone
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                          ? 'text-emerald-700'
                           : orderStatus.includes('Đang')
-                          ? 'bg-amber-50 text-amber-800 border-amber-300'
-                          : 'bg-slate-100 text-slate-600 border-slate-200'
+                          ? 'text-amber-700'
+                          : orderStatus === 'Từ chối'
+                          ? 'text-rose-700'
+                          : 'text-slate-600'
                       }`}
                     >
                       {orderStatus}
@@ -3349,11 +3351,11 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                     }
 
                                     const currentStatus = plan.orderedStatus || 'Chưa đặt hàng';
-                                    const btnStyle = getStatusColorStyle(currentStatus);
+                                    const textStyle = getTextColorStyle(currentStatus);
                                     return (
                                       <span
                                         title="Trạng thái được đồng bộ tự động theo Yêu cầu Mua hàng"
-                                        className={`inline-flex items-center justify-center w-full min-w-0 rounded border px-1.5 py-0.5 text-[10px] font-bold select-none ${btnStyle}`}
+                                        className={`inline-flex items-center justify-center w-full min-w-0 px-1 py-0.5 text-[10.5px] font-bold select-none ${textStyle}`}
                                       >
                                         {currentStatus}
                                       </span>

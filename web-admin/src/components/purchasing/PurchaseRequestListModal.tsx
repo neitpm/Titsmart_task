@@ -646,7 +646,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
       noPadding
       icon="list_alt"
       headerContent={
-        <div className="flex items-center gap-2 text-xs ml-auto">
+        <div className="hidden sm:flex items-center gap-2 text-xs ml-auto">
           <StandardFilterToolbar
             popoverAlign="right"
             className="!p-0 !border-0 !shadow-none !bg-transparent"
@@ -796,7 +796,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                         {req.neededDate ? formatDate(req.neededDate) : '-'}
                       </td>
                       <td className="py-2 px-2.5 text-center" onClick={(e) => e.stopPropagation()}>
-                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold border whitespace-nowrap ${cfg.badge}`}>
+                        <span className={`inline-flex items-center gap-1 text-[10.5px] font-bold whitespace-nowrap ${cfg.badge}`}>
                           <span className="material-symbols-outlined text-[13px]">{cfg.icon}</span>
                           <span>{statusLabel}</span>
                         </span>
@@ -807,7 +807,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                           const paidAmt = Number(req.paidAmount || 0);
                           return (
                             <div className="inline-flex flex-col items-center gap-0.5">
-                              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border whitespace-nowrap ${payMeta.badge}`}>
+                              <span className={`inline-flex items-center gap-1 text-[10.5px] font-bold whitespace-nowrap ${payMeta.badge}`}>
                                 <span className="material-symbols-outlined text-[12px]">{payMeta.icon}</span>
                                 <span>{payMeta.label}</span>
                               </span>
@@ -1127,20 +1127,20 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                 </h4>
                               </div>
 
-                              <div className="flex flex-col items-end gap-1 shrink-0">
-                                <span className={`px-1.5 py-0.5 rounded text-[10.5px] font-bold border ${
-                                  st === 'Đã có hàng'
-                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              <div className="flex flex-col items-end gap-0.5 shrink-0">
+                                <span className={`text-[10.5px] font-bold whitespace-nowrap ${
+                                  st === 'Đã có hàng' || st === 'Đã nhận đủ'
+                                    ? 'text-emerald-700'
                                     : st === 'Đang giao hàng'
-                                    ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                    ? 'text-indigo-700'
                                     : st === 'Từ chối'
-                                    ? 'bg-rose-50 text-rose-700 border-rose-200'
-                                    : 'bg-amber-50 text-amber-700 border-amber-200'
+                                    ? 'text-rose-700'
+                                    : 'text-amber-700'
                                 }`}>
                                   {String(detailReq.status || '').startsWith('REJECTED') ? 'Từ chối' : st === 'Chưa đặt hàng' ? (detailReq.status === 'APPROVED' ? 'Đã duyệt mua' : detailReq.status === 'ORDERED' ? 'Đang giao hàng' : detailReq.status === 'RECEIVED' ? 'Đã có hàng' : detailReq.status === 'CHECKED_WAITING_APPROVAL' ? 'Chờ duyệt' : 'Chờ kiểm tra') : st}
                                 </span>
                                 {payLabel && (
-                                  <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border ${payClass}`}>
+                                  <span className={`text-[10px] font-semibold ${payClass}`}>
                                     {payLabel}
                                   </span>
                                 )}
@@ -1487,15 +1487,15 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                           )}
                         </td>
                         <td className="py-2 px-2.5 text-center" onClick={(e) => e.stopPropagation()}>
-                          <div className="flex flex-col items-center gap-1">
-                            <span className={`inline-block whitespace-nowrap px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${
-                              st === 'Đã có hàng'
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          <div className="flex flex-col items-center gap-0.5">
+                            <span className={`inline-block whitespace-nowrap text-[10.5px] font-bold ${
+                              st === 'Đã có hàng' || st === 'Đã nhận đủ'
+                                ? 'text-emerald-700'
                                 : st === 'Đang giao hàng'
-                                ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                ? 'text-indigo-700'
                                 : st === 'Từ chối'
-                                ? 'bg-rose-50 text-rose-700 border-rose-200'
-                                : 'bg-amber-50 text-amber-700 border-amber-200'
+                                ? 'text-rose-700'
+                                : 'text-amber-700'
                             }`}>
                               {String(detailReq.status || '').startsWith('REJECTED') ? 'Từ chối' : st === 'Chưa đặt hàng' ? (detailReq.status === 'APPROVED' ? 'Đã duyệt mua' : detailReq.status === 'ORDERED' ? 'Đang giao hàng' : detailReq.status === 'RECEIVED' ? 'Đã có hàng' : detailReq.status === 'CHECKED_WAITING_APPROVAL' ? 'Chờ duyệt' : 'Chờ kiểm tra') : st}
                             </span>
