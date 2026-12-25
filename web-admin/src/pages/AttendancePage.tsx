@@ -569,18 +569,24 @@ export const AttendancePage: React.FC = () => {
   };
 
   useEffect(() => {
-    const tabParam = searchParams.get('tab');
-    const viewParam = searchParams.get('view') || searchParams.get('type') || searchParams.get('scope');
+    const rawTab = searchParams.get('tab');
+    const tabParam = searchParams.get('mainTab') || (rawTab && rawTab !== 'all' ? rawTab : null);
+    const viewParam =
+      searchParams.get('view') ||
+      searchParams.get('type') ||
+      searchParams.get('scope') ||
+      (rawTab === 'all' ? 'all' : null);
     const leaveIdParam = searchParams.get('leaveId') || searchParams.get('id');
     const highlightParam = searchParams.get('highlight');
-    if (tabParam === 'leave' || tabParam === 'leaves' || leaveIdParam || highlightParam) {
+
+    if (tabParam === 'adjustment' || tabParam === 'adjustments' || tabParam === 'cham-cong-bu') {
+      setMainTab('adjustment');
+    } else if (tabParam === 'leave' || tabParam === 'leaves' || (!tabParam && (leaveIdParam || highlightParam))) {
       setMainTab('leave');
       if (leaveIdParam) {
         setHighlightLeaveId(leaveIdParam);
         setIsHighlightActive(true);
       }
-    } else if (tabParam === 'adjustment' || tabParam === 'adjustments' || tabParam === 'cham-cong-bu') {
-      setMainTab('adjustment');
     } else if (tabParam === 'payroll' || tabParam === 'salary' || tabParam === 'bang-luong') {
       setMainTab('attendance');
       setAttendanceSubTab('timesheet');

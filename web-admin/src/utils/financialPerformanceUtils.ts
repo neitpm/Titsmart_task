@@ -37,6 +37,7 @@ export interface ProjectFinancialMetrics {
   actualPurchasingPayable: number; // Công nợ còn phải trả nhà cung cấp/thầu phụ
   actualLaborCost: number; // Chi phí nhân công công nhật / khoán thực tế phát sinh
   actualExpenseCost: number; // Chi phí hiện trường thực tế đã chi/đã duyệt
+  actualInputDocCost?: number; // Giá trị hồ sơ đầu vào độc lập chưa qua mua hàng/sổ chi phí
   allocatedGeneralCost: number; // Chi phí chung / khấu hao máy móc CCDC phân bổ (nếu có)
   totalActualCost: number; // Tổng giá vốn thực tế phát sinh = Mua hàng cam kết + Nhân công + Chi phí + Phân bổ
 
@@ -83,13 +84,17 @@ export const calculateProjectFinancialPerformance = (
     (d.subType?.toLowerCase().includes('hợp đồng') || d.contractName?.toLowerCase().includes('hợp đồng')) &&
     !d.contractName?.toLowerCase().includes('phụ lục')
   );
-
-  const contractOutputBase = Number(
-    project?.contractValue ??
-    mainOutputDoc?.contractValue ??
-    mainOutputDoc?.totalAmount ??
-    0
+  const fallbackOutputDoc = outputDocs.find(
+    (d) =>
+      !d.contractName?.toLowerCase().includes('phụ lục') &&
+      !d.subType?.toLowerCase().includes('phụ lục') &&
+      Number(d.contractValue ?? d.totalAmount ?? 0) > 0
   );
+  const effectiveMainDoc = mainOutputDoc || fallbackOutputDoc;
+
+  const projContractVal = Number(project?.contractValue || 0);
+  const docContractVal = Number(effectiveMainDoc?.contractValue || effectiveMainDoc?.totalAmount || 0);
+  const contractOutputBase = projContractVal > 0 ? projContractVal : docContractVal;
 
   // Phụ lục đầu ra (tăng/giảm giá trị hợp đồng với CĐT)
   const outputAppendices = outputDocs.filter(d => 
@@ -104,8 +109,6 @@ export const calculateProjectFinancialPerformance = (
   }, 0);
   const appendicesOutputVat = Math.max(0, appendicesOutputAmount - appendicesOutputPreTax);
 
-  const totalApprovedRevenue = contractOutputBase + appendicesOutputAmount;
-
   // Doanh thu đã nghiệm thu: Tính từ các hồ sơ nghiệm thu đầu ra hoặc trường acceptedAmount
   const acceptedRevenueFromDocs = outputDocs.reduce((sum, d) => {
     if (d.acceptedAmount && d.acceptedAmount > 0) return sum + Number(d.acceptedAmount);
@@ -114,6 +117,23 @@ export const calculateProjectFinancialPerformance = (
     }
     return sum;
   }, 0);
+
+  // Tiền CĐT đã chuyển vào Quỹ thu (loại trừ dòng chuyển quỹ nội bộ)
+  const incomeFromExpenses = projExpenses
+    .filter((e) => {
+      const c = (e.content || '').trim().toLowerCase();
+      const d = (e.description || '').toLowerCase();
+      return !c.includes('chuyển quỹ') && !d.includes('chuyển quỹ');
+    })
+    .reduce((sum, e) => sum + Number(e.incomeAmount || 0), 0);
+
+  const contractAndAppendices = contractOutputBase + appendicesOutputAmount;
+  const totalApprovedRevenue =
+    contractAndAppendices > 0
+      ? contractAndAppendices
+      : acceptedRevenueFromDocs > 0
+      ? acceptedRevenueFromDocs
+      : incomeFromExpenses;
 
   // Nếu chưa có hồ sơ nghiệm thu riêng, ước tính theo % tiến độ dự án
   const acceptedRevenue = acceptedRevenueFromDocs > 0
@@ -125,17 +145,30 @@ export const calculateProjectFinancialPerformance = (
   // Tạm giữ bảo hành (ước tính 5% của doanh thu đã nghiệm thu)
   const retentionMoneyAmount = Math.round(acceptedRevenue * 0.05);
 
-  // Tiền CĐT đã thanh toán thực tế (thu từ output docs)
-  const revenueCollected = outputDocs.reduce((sum, d) => sum + Number(d.paidAmount ?? d.prepayAmount ?? 0), 0);
+  // Tiền CĐT đã thanh toán thực tế (tổng hợp từ outputDocs và quỹ thu thực tế)
+  const revenueCollectedFromDocs = outputDocs.reduce((sum, d) => sum + Number(d.paidAmount ?? d.prepayAmount ?? 0), 0);
+  const revenueCollected = Math.max(revenueCollectedFromDocs, incomeFromExpenses);
   const revenueReceivable = Math.max(0, acceptedRevenue - revenueCollected);
 
   // --- 2. GIÁ VỐN KẾ HOẠCH (DỰ TOÁN / BUDGET) ---
   // Dự toán mua sắm: Tổng giá trị vật tư dự toán ban đầu hoặc tổng hợp đồng mua sắm kế hoạch
   const plannedPurchasingCost = projPurchasing.reduce((sum, p) => sum + Number(p.totalAmount ?? 0), 0);
   
-  // Dự toán nhân công: nếu có danh mục kế hoạch hoặc ước lượng 15-20% hợp đồng, ở đây tính theo tổng chi phí lương phát sinh + dự phòng
+  // Lọc sạch chi phí thực chi từ Sổ chi phí (loại dòng Quỹ, Chuyển quỹ, Từ chối/Hủy)
+  const validOutflowExpenses = projExpenses.filter((e: any) => {
+    const c = (e.content || '').trim().toLowerCase();
+    const d = (e.description || '').toLowerCase();
+    const st = String(e.status || '').trim().toLowerCase();
+    if (c === 'quỹ') return false;
+    if (c.includes('chuyển quỹ') || d.includes('chuyển quỹ')) return false;
+    if (['từ chối', 'đã hủy', 'rejected', 'cancelled'].includes(st)) return false;
+    return Number(e.totalAmount || 0) > 0;
+  });
+
+  // Dự toán nhân công & chi phí
   const plannedLaborCost = projLabor.reduce((sum, l) => sum + Number(l.totalAmount ?? 0), 0);
-  const plannedExpenseCost = projExpenses.reduce((sum, e) => sum + Number(e.totalAmount ?? 0), 0);
+  const actualExpenseCost = validOutflowExpenses.reduce((sum, e) => sum + Number(e.totalAmount || 0), 0);
+  const plannedExpenseCost = actualExpenseCost;
   
   // Chi phí dự phòng 5% trên tổng dự toán mua sắm & chi phí
   const plannedContingencyCost = Math.round((plannedPurchasingCost + plannedExpenseCost + plannedLaborCost) * 0.05);
@@ -144,19 +177,55 @@ export const calculateProjectFinancialPerformance = (
   // --- 3. GIÁ VỐN THỰC TẾ PHÁT SINH ---
   // Mua hàng thực tế: Cam kết theo đơn đặt hàng / hợp đồng mua sắm
   const actualPurchasingCommitted = projPurchasing.reduce((sum, p) => sum + Number(p.totalAmount ?? 0), 0);
-  const actualPurchasingPaid = projPurchasing.reduce((sum, p) => sum + Number(p.prepayAmount ?? 0), 0);
+  const actualPurchasingPaid = projPurchasing.reduce(
+    (sum, p) => sum + Number((p as any).costPaidAmount ?? p.prepayAmount ?? 0),
+    0
+  );
   const actualPurchasingPayable = Math.max(0, actualPurchasingCommitted - actualPurchasingPaid);
 
   // Nhân công thực tế
   const actualLaborCost = projLabor.reduce((sum, l) => sum + Number(l.totalAmount ?? 0), 0);
 
-  // Chi phí thực tế đã duyệt
-  const actualExpenseCost = projExpenses.reduce((sum, e) => sum + Number(e.totalAmount ?? 0), 0);
+  // Chống tính trùng giữa Mua hàng và Sổ chi phí
+  const purchasingInExpenses = validOutflowExpenses
+    .filter((e: any) =>
+      Boolean(
+        e.purchasingId ||
+        e.purchaseRequestId ||
+        String(e.category || '').toLowerCase().includes('vật tư')
+      )
+    )
+    .reduce((sum, e) => sum + Number(e.totalAmount || 0), 0);
+
+  const purchasingRecorded = Math.max(actualPurchasingPaid, purchasingInExpenses);
+  const unpaidPurchasingCommitted = Math.max(0, actualPurchasingCommitted - purchasingRecorded);
+
+  // Bổ sung giá trị từ Hồ sơ đầu vào độc lập chưa qua Mua hàng / Sổ chi phí
+  const linkedExpenseDocIds = new Set(
+    validOutflowExpenses
+      .map((e: any) => e.documentId || e.documentTrackId)
+      .filter(Boolean)
+  );
+  const standaloneInputDocs = inputDocs.filter(
+    (d: any) =>
+      !d.purchasingId &&
+      !d.purchaseRequestId &&
+      !linkedExpenseDocIds.has(d.id)
+  );
+  const actualInputDocCost = standaloneInputDocs.reduce((sum, d) => {
+    const val = Number(d.totalAmount ?? d.contractValue ?? d.paidAmount ?? 0);
+    return sum + (val > 0 ? val : 0);
+  }, 0);
 
   // Phân bổ chi phí máy móc & CCDC (hiện tại tính 0 hoặc từ ghi chú tài sản)
   const allocatedGeneralCost = 0;
 
-  const totalActualCost = actualPurchasingCommitted + actualLaborCost + actualExpenseCost + allocatedGeneralCost;
+  const totalActualCost =
+    actualExpenseCost +
+    actualLaborCost +
+    unpaidPurchasingCommitted +
+    actualInputDocCost +
+    allocatedGeneralCost;
 
   // --- 4. LỢI NHUẬN DỰ ÁN ---
   const plannedGrossProfit = totalApprovedRevenue - totalPlannedCost;
@@ -164,11 +233,10 @@ export const calculateProjectFinancialPerformance = (
     ? Math.round((plannedGrossProfit / totalApprovedRevenue) * 1000) / 10
     : 0;
 
-  // Lợi nhuận thực tế tạm tính = Doanh thu đã nghiệm thu - Giá vốn thực tế tương ứng với khối lượng đã hoàn thành
-  // (Nếu tính toàn bộ giá vốn phát sinh thì đối chiếu trực tiếp với nghiệm thu)
-  const actualEstimatedProfit = acceptedRevenue - totalActualCost;
-  const actualGrossMarginPercent = acceptedRevenue > 0
-    ? Math.round((actualEstimatedProfit / acceptedRevenue) * 1000) / 10
+  // Lợi nhuận thực tế tạm tính đồng bộ theo Doanh thu - Tổng giá vốn thực tế
+  const actualEstimatedProfit = totalApprovedRevenue - totalActualCost;
+  const actualGrossMarginPercent = totalApprovedRevenue > 0
+    ? Math.round((actualEstimatedProfit / totalApprovedRevenue) * 1000) / 10
     : 0;
 
   const costVariance = totalPlannedCost - totalActualCost;
@@ -211,6 +279,7 @@ export const calculateProjectFinancialPerformance = (
     actualPurchasingPayable,
     actualLaborCost,
     actualExpenseCost,
+    actualInputDocCost,
     allocatedGeneralCost,
     totalActualCost,
 

@@ -37,7 +37,6 @@ export const UpdateNotifier: React.FC = () => {
   const [isRestarting, setIsRestarting] = useState(false);
   const [downloadProgress, setDownloadProgress] = useState<number | null>(null);
   const [androidPromptMsg, setAndroidPromptMsg] = useState<string | null>(null);
-  const [dismissed, setDismissed] = useState(false);
   const { setAvailableUpdateVersion, availableUpdateVersion, isUpdatingApp, setIsUpdatingApp } = useUIStore();
 
   const isUpdating = isRestarting || isUpdatingApp;
@@ -45,7 +44,6 @@ export const UpdateNotifier: React.FC = () => {
 
   const notifyNewVersion = useCallback(
     (ver: string, source: 'electron' | 'web', downloadUrl?: string, remoteBuildId?: string, loopDetected?: boolean) => {
-      setDismissed(false);
       setState({
         visible: true,
         status: 'downloaded',
@@ -310,61 +308,42 @@ export const UpdateNotifier: React.FC = () => {
 
   return (
     <>
-      {/* ─── TOP BANNER CẬP NHẬT (KHÔNG ĐÈ NÚT NỔI MOBILE) ─── */}
-      {state.visible && !dismissed && (
-        <div className="fixed top-0 left-0 right-0 z-[99999] pt-[env(safe-area-inset-top,0px)] bg-[#002060] text-white shadow-lg border-b border-blue-900">
-          <div className="max-w-7xl mx-auto px-3 py-2 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className={`material-symbols-outlined text-[18px] shrink-0 ${isUpdating ? 'animate-spin' : ''}`}>
-                sync
-              </span>
-              <span className="text-xs font-semibold truncate">
-                {downloadProgress !== null
-                  ? `Đang tải bản cập nhật... ${downloadProgress}%`
-                  : `Phiên bản mới v${currentVer} đã sẵn sàng`}
+      {/* ─── MODAL KHÓA MÀN HÌNH BẮT BUỘC CẬP NHẬT ─── */}
+      {state.visible && (
+        <div className="fixed inset-0 z-[99999] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-sm bg-white rounded-xl shadow-2xl border border-slate-200 p-5 text-center space-y-3.5">
+            <div className="mx-auto w-11 h-11 rounded-full bg-blue-50 text-[#002060] flex items-center justify-center border border-blue-100">
+              <span className={`material-symbols-outlined text-[24px] ${isUpdating ? 'animate-spin' : ''}`}>
+                system_update
               </span>
             </div>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={handleRestart}
-                disabled={isUpdating}
-                className="px-3 py-1 rounded bg-white hover:bg-slate-100 text-[#002060] text-xs font-bold shadow-xs disabled:opacity-60 cursor-pointer whitespace-nowrap"
-              >
-                {downloadProgress !== null
-                  ? `${downloadProgress}%`
-                  : isUpdating
-                  ? 'Đang cập nhật...'
-                  : 'Cập nhật'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setDismissed(true)}
-                aria-label="Đóng thông báo cập nhật"
-                className="p-1 rounded hover:bg-white/15 text-white/80 hover:text-white cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-[16px] block">close</span>
-              </button>
+            <div className="space-y-1">
+              <h3 className="text-sm font-extrabold text-slate-900">
+                Có bản cập nhật mới v{currentVer}
+              </h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Vui lòng cập nhật để đồng bộ dữ liệu và tránh lỗi hệ thống.
+              </p>
             </div>
-          </div>
-          {(androidPromptMsg || state.loopDetected) && (
-            <div className="bg-amber-50 text-amber-900 border-t border-amber-200 px-3 py-1.5 text-[11px] font-medium flex items-center justify-between gap-2">
-              <span>
+            <button
+              type="button"
+              onClick={handleRestart}
+              disabled={isUpdating}
+              className="w-full py-2.5 px-4 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-sm disabled:opacity-60 cursor-pointer transition-colors"
+            >
+              {downloadProgress !== null
+                ? `Đang tải bản cập nhật... ${downloadProgress}%`
+                : isUpdating
+                ? 'Đang cập nhật...'
+                : 'Cập nhật ngay'}
+            </button>
+            {(androidPromptMsg || state.loopDetected) && (
+              <div className="bg-amber-50 text-amber-900 border border-amber-200 rounded-lg px-3 py-2 text-[11px] font-medium text-left leading-relaxed">
                 {androidPromptMsg ||
                   'Nếu chưa lên bản mới, vui lòng mở Safari tải lại trang hoặc xóa icon cũ và Thêm lại vào Màn hình chính.'}
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setAndroidPromptMsg(null);
-                  setState((prev) => ({ ...prev, loopDetected: false }));
-                }}
-                className="text-amber-700 hover:text-amber-950 font-bold shrink-0 cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-          )}
+              </div>
+            )}
+          </div>
         </div>
       )}
     </>

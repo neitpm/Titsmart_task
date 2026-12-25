@@ -81,6 +81,16 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
   const updateTask = useRealtimeStore((s) => s.updateTask);
 
   const navigate = useNavigate();
+  const navigateToAttendanceItem = (item: ApprovalItem) => {
+    onClose();
+    if (item.category === 'ADJUSTMENT') {
+      const targetId = item.raw?.id ? `&highlight=${encodeURIComponent(String(item.raw.id))}` : '';
+      navigate(`/attendance?tab=adjustment&view=all${targetId}`);
+    } else if (item.category === 'LEAVE') {
+      const targetId = item.raw?.id ? `&leaveId=${encodeURIComponent(String(item.raw.id))}` : '';
+      navigate(`/attendance?tab=leave&view=all${targetId}`);
+    }
+  };
   const [activeTab, setActiveTab] = useState<'pending' | 'done'>('pending');
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
   const [category, setCategory] = useState<ApprovalCategory>('ALL');
@@ -1989,12 +1999,8 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                         setSharedFundReq(item.raw);
                       } else if (item.category === 'PURCHASE') {
                         setDetailPurchaseReq(item.raw);
-                      } else if (item.category === 'ADJUSTMENT') {
-                        onClose();
-                        window.location.hash = '#/attendance?tab=adjustment';
-                      } else if (item.category === 'LEAVE') {
-                        onClose();
-                        window.location.hash = '#/attendance?tab=leave';
+                      } else if (item.category === 'ADJUSTMENT' || item.category === 'LEAVE') {
+                        navigateToAttendanceItem(item);
                       } else if (item.category === 'ASSET') {
                         onClose();
                         window.location.hash = '#/materials?tab=assets';
@@ -2080,12 +2086,8 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                                       setDetailFundItem({ ...item, canAct: true } as any);
                                       setStandaloneFundOnly(true);
                                       setFundApproveNote('');
-                                    } else if (item.category === 'ADJUSTMENT') {
-                                      onClose();
-                                      window.location.hash = '#/attendance?tab=adjustment';
-                                    } else if (item.category === 'LEAVE') {
-                                      onClose();
-                                      window.location.hash = '#/attendance?tab=leave';
+                                    } else if (item.category === 'ADJUSTMENT' || item.category === 'LEAVE') {
+                                      navigateToAttendanceItem(item);
                                     } else if (item.category === 'ASSET') {
                                       onClose();
                                       window.location.hash = '#/materials?tab=assets';
@@ -2222,12 +2224,8 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                       } else if (item.category === 'FUND' || item.category === 'PAYMENT') {
                         const matchFund = fundRequests.find((r) => r.id === item.raw?.id || r.code === item.code);
                         if (matchFund) setSharedFundReq(matchFund);
-                      } else if (item.category === 'LEAVE') {
-                        onClose();
-                        navigate('/attendance?tab=all&mainTab=leave');
-                      } else if (item.category === 'ADJUSTMENT') {
-                        onClose();
-                        navigate('/attendance?tab=all&mainTab=adjustment');
+                      } else if (item.category === 'LEAVE' || item.category === 'ADJUSTMENT') {
+                        navigateToAttendanceItem(item);
                       } else if (item.category === 'ASSET') {
                         onClose();
                         navigate('/settings?tab=domain&domainTab=assets');

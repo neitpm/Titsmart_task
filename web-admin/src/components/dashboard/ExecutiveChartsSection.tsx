@@ -10,6 +10,7 @@ import {
   PieChart,
   Pie,
   Cell,
+  LabelList,
   CartesianGrid,
   XAxis,
   YAxis,
@@ -240,28 +241,38 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
       const s = toDayStr(p.startDate);
       const e = toDayStr(p.endDate);
       let planned = 0;
+      let hasPlan = false;
       if (s && e) {
         const sMs = new Date(s).getTime();
         const eMs = new Date(e).getTime();
         if (eMs > sMs) {
+          hasPlan = true;
           planned = nowMs <= sMs ? 0 : nowMs >= eMs ? 100 : Math.round(((nowMs - sMs) / (eMs - sMs)) * 100);
         }
       }
       const actual = Math.max(0, Math.min(100, Math.round(p.progress || 0)));
-      const isDelayed = planned > 0 && planned - actual >= 15;
-      const shortName = p.name.length > 18 ? `${p.name.slice(0, 17)}…` : p.name;
-      return { id: p.id, name: shortName, fullName: p.name, planned, actual, isDelayed };
+      const isDelayed = hasPlan && planned - actual >= 15;
+      const shortName = p.name.length > 22 ? `${p.name.slice(0, 21)}…` : p.name;
+      return { id: p.id, name: shortName, fullName: p.name, planned, actual, isDelayed, hasPlan };
     });
 
+    const hasPlannedDates = activeFallback.some((b) => b.hasPlan);
     const delayedCount = activeFallback.filter((b) => b.isDelayed).length;
-    const avgVariance =
+    const avgActual =
       activeFallback.length > 0
-        ? Math.round(activeFallback.reduce((s, b) => s + (b.actual - b.planned), 0) / activeFallback.length)
+        ? Math.round(activeFallback.reduce((s, b) => s + b.actual, 0) / activeFallback.length)
+        : 0;
+    const plannedItems = activeFallback.filter((b) => b.hasPlan);
+    const avgVariance =
+      plannedItems.length > 0
+        ? Math.round(plannedItems.reduce((s, b) => s + (b.actual - b.planned), 0) / plannedItems.length)
         : 0;
 
     return {
       mode: 'project_bars' as const,
       hasData: projects.length > 0 && activeFallback.length > 0,
+      hasPlannedDates,
+      avgActual,
       series: [] as { label: string; planned: number; actual: number }[],
       projectBars: activeFallback,
       delayedCount,
@@ -269,9 +280,10 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
     };
   }, [projects, scopedTasks]);
 
-  // 2. Xếp hạng rủi ro dự án (rủi ro cao -> thấp)
+  // 2. Xếp hạng rủi ro dự án (ưu tiên rủi ro thật; nếu chưa có rủi ro thì ưu tiên dự án đang triển khai)
   const riskRanking = useMemo(() => {
     const openIssueStatuses = new Set(['Mới', 'Đang xử lý', 'Chờ xử lý', 'OPEN', 'IN_PROGRESS', 'PENDING']);
+    const nowMs = Date.now();
     return projects
       .map((p) => {
         const openIssues = issues.filter(
@@ -279,7 +291,18 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
             (iss.projectCode === p.code || iss.projectName === p.name) &&
             (openIssueStatuses.has(iss.status) || !['Đã giải quyết', 'Đã đóng', 'Hoàn thành', 'RESOLVED', 'CLOSED'].includes(String(iss.status)))
         ).length;
-        const riskScore = (p.overdueTasks ?? 0) * 3 + openIssues * 2 + (p.progress < 30 ? 1 : 0);
+        const s = toDayStr(p.startDate);
+        const e = toDayStr(p.endDate);
+        let isBehindSchedule = false;
+        if (s && e) {
+          const sMs = new Date(s).getTime();
+          const eMs = new Date(e).getTime();
+          if (eMs > sMs) {
+            const planned = nowMs <= sMs ? 0 : nowMs >= eMs ? 100 : Math.round(((nowMs - sMs) / (eMs - sMs)) * 100);
+            isBehindSchedule = planned - Math.round(p.progress || 0) >= 15;
+          }
+        }
+        const riskScore = (p.overdueTasks ?? 0) * 3 + openIssues * 2 + (isBehindSchedule ? 2 : 0);
         return {
           id: p.id,
           code: p.code,
@@ -290,7 +313,12 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
           riskScore,
         };
       })
-      .sort((a, b) => b.riskScore - a.riskScore || (b.overdueTasks ?? 0) - (a.overdueTasks ?? 0) || a.progress - b.progress)
+      .sort((a, b) => {
+        if (b.riskScore !== a.riskScore) return b.riskScore - a.riskScore;
+        if ((b.overdueTasks ?? 0) !== (a.overdueTasks ?? 0)) return (b.overdueTasks ?? 0) - (a.overdueTasks ?? 0);
+        if (b.openIssues !== a.openIssues) return b.openIssues - a.openIssues;
+        return (b.progress || 0) - (a.progress || 0);
+      })
       .slice(0, 8);
   }, [projects, issues]);
 
@@ -486,7 +514,9 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
             title="1. Tiến độ kế hoạch và thực tế"
             subtitle={
               planVsActual.mode === 'project_bars'
-                ? 'So sánh tiến độ thực tế và thời gian kế hoạch từng dự án'
+                ? planVsActual.hasPlannedDates
+                  ? 'So sánh tiến độ thực tế và thời gian kế hoạch từng dự án'
+                  : 'Tiến độ thực tế các dự án đang triển khai'
                 : 'So sánh % kế hoạch lũy kế với % thực tế lũy kế'
             }
             isLoading={isLoading}
@@ -499,15 +529,21 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
                   type="button"
                   onClick={() => navigate('/projects?status=active')}
                   className={`px-2 py-0.5 rounded border text-[11px] font-bold tabular-nums cursor-pointer ${
-                    planVsActual.mode === 'project_bars' && planVsActual.delayedCount > 0
+                    planVsActual.mode === 'project_bars' && !planVsActual.hasPlannedDates
+                      ? 'bg-blue-50 text-[#002060] border-blue-200'
+                      : planVsActual.mode === 'project_bars' && planVsActual.delayedCount > 0
                       ? 'bg-rose-50 text-rose-700 border-rose-200'
                       : planVsActual.variance >= 0
                       ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                       : 'bg-rose-50 text-rose-700 border-rose-200'
                   }`}
                 >
-                  {planVsActual.mode === 'project_bars' && planVsActual.delayedCount > 0
-                    ? `${planVsActual.delayedCount} dự án chậm tiến độ`
+                  {planVsActual.mode === 'project_bars'
+                    ? !planVsActual.hasPlannedDates
+                      ? `TB tiến độ: ${planVsActual.avgActual}%`
+                      : planVsActual.delayedCount > 0
+                      ? `${planVsActual.delayedCount} dự án chậm tiến độ`
+                      : `Chênh lệch: ${planVsActual.variance >= 0 ? `+${planVsActual.variance}%` : `${planVsActual.variance}%`}`
                     : `Chênh lệch: ${planVsActual.variance >= 0 ? `+${planVsActual.variance}%` : `${planVsActual.variance}%`}`}
                 </button>
               ) : null
@@ -529,20 +565,28 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
                     <Line isAnimationActive={false} type="monotone" dataKey="actual" name="Thực tế (%)" stroke={NAVY} strokeWidth={2.5} dot={{ r: 3, fill: NAVY }} />
                   </LineChart>
                 ) : (
-                  <BarChart data={planVsActual.projectBars} layout="vertical" margin={{ top: 4, right: 16, left: 4, bottom: 0 }}>
+                  <BarChart data={planVsActual.projectBars} layout="vertical" margin={{ top: 4, right: 38, left: 4, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
                     <XAxis type="number" domain={[0, 100]} unit="%" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                    <YAxis type="category" dataKey="name" width={115} tick={{ fontSize: 10, fill: '#334155' }} axisLine={false} tickLine={false} />
+                    <YAxis type="category" dataKey="name" width={145} tick={{ fontSize: 10, fill: '#334155' }} axisLine={false} tickLine={false} />
                     <Tooltip
                       formatter={(val: number, name: string) => [`${val}%`, name]}
                       contentStyle={{ borderRadius: '6px', border: '1px solid #e2e8f0', boxShadow: 'none', fontSize: '11px' }}
                     />
                     <Legend verticalAlign="top" align="right" height={22} iconSize={10} wrapperStyle={{ fontSize: '10px' }} />
-                    <Bar isAnimationActive={false} dataKey="planned" name="Kế hoạch (%)" fill="#cbd5e1" radius={[0, 2, 2, 0]} barSize={8} />
-                    <Bar isAnimationActive={false} dataKey="actual" name="Thực tế (%)" radius={[0, 2, 2, 0]} barSize={8}>
+                    {planVsActual.hasPlannedDates && (
+                      <Bar isAnimationActive={false} dataKey="planned" name="Kế hoạch (%)" fill="#cbd5e1" radius={[0, 2, 2, 0]} barSize={8} />
+                    )}
+                    <Bar isAnimationActive={false} dataKey="actual" name="Thực tế (%)" radius={[0, 3, 3, 0]} barSize={planVsActual.hasPlannedDates ? 8 : 13}>
                       {planVsActual.projectBars.map((entry) => (
                         <Cell key={entry.id} fill={entry.isDelayed ? '#e11d48' : NAVY} />
                       ))}
+                      <LabelList
+                        dataKey="actual"
+                        position="right"
+                        formatter={(val: number) => `${val}%`}
+                        style={{ fontSize: 10, fill: '#0f172a', fontWeight: 700 }}
+                      />
                     </Bar>
                   </BarChart>
                 )}
@@ -554,19 +598,37 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
         <div className="lg:col-span-6">
           <ExecutivePanel
             title="2. Xếp hạng rủi ro dự án"
-            subtitle="Sắp xếp từ rủi ro cao xuống thấp · Bấm dòng để mở dự án"
+            subtitle="Ưu tiên dự án quá hạn, có vấn đề mở hoặc chậm tiến độ · Bấm để mở"
             isLoading={isLoading}
             error={loadError}
             isEmpty={riskRanking.length === 0}
             emptyText="Chưa có dữ liệu dự án để xếp hạng rủi ro"
             rightSlot={
-              <button
-                type="button"
-                onClick={() => navigate('/projects?status=active')}
-                className="text-[11px] font-semibold text-[#002060] hover:underline cursor-pointer"
-              >
-                Tất cả dự án →
-              </button>
+              <div className="flex items-center gap-2">
+                {(() => {
+                  const highRiskCount = riskRanking.filter(
+                    (r) => (r.overdueTasks ?? 0) >= 3 || r.openIssues >= 3 || r.riskScore >= 10
+                  ).length;
+                  return (
+                    <span
+                      className={`px-2 py-0.5 rounded border text-[10.5px] font-bold tabular-nums ${
+                        highRiskCount > 0
+                          ? 'bg-rose-50 text-rose-700 border-rose-200'
+                          : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      }`}
+                    >
+                      {highRiskCount} dự án rủi ro cao
+                    </span>
+                  );
+                })()}
+                <button
+                  type="button"
+                  onClick={() => navigate('/projects?status=active')}
+                  className="text-[11px] font-semibold text-[#002060] hover:underline cursor-pointer"
+                >
+                  Tất cả dự án →
+                </button>
+              </div>
             }
           >
             <div className="divide-y divide-slate-100 max-h-[220px] overflow-y-auto custom-scrollbar">
@@ -667,7 +729,7 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
                     <XAxis dataKey="month" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
                     <YAxis yAxisId="left" tick={{ fontSize: 10, fill: '#64748b' }} tickFormatter={formatCompactMillions} axisLine={false} tickLine={false} />
-                    <ReferenceLine yAxisId="left" y={0} stroke="#64748b" strokeDasharray="2 2" />
+                    <ReferenceLine yAxisId="left" y={0} stroke="#64748b" strokeWidth={1.2} strokeDasharray="3 3" />
                     <Tooltip
                       content={({ active, payload, label }) => {
                         if (!active || !payload || payload.length === 0) return null;
@@ -690,7 +752,29 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
                     <Legend verticalAlign="top" align="right" height={20} iconSize={9} wrapperStyle={{ fontSize: '10px' }} />
                     <Bar yAxisId="left" isAnimationActive={false} dataKey="Thu thực tế" fill={EMERALD} radius={[3, 3, 0, 0]} maxBarSize={20} />
                     <Bar yAxisId="left" isAnimationActive={false} dataKey="Chi thực tế" fill={ROSE} radius={[3, 3, 0, 0]} maxBarSize={20} />
-                    <Line yAxisId="left" isAnimationActive={false} type="linear" dataKey="Tồn lũy kế" stroke={NAVY} strokeWidth={2.5} dot={{ r: 3.5, fill: NAVY }} activeDot={{ r: 5 }} />
+                    <Line yAxisId="left" isAnimationActive={false} type="linear" dataKey="Tồn lũy kế" stroke={NAVY} strokeWidth={2.5} dot={{ r: 3.5, fill: NAVY }} activeDot={{ r: 5 }}>
+                      <LabelList
+                        dataKey="Tồn lũy kế"
+                        position="top"
+                        content={(props: any) => {
+                          const { x, y, value, index } = props;
+                          const lastIdx = realCashFlow.series.length - 1;
+                          if (index !== 0 && index !== lastIdx) return null;
+                          return (
+                            <text
+                              x={x}
+                              y={Number(y) - 6}
+                              textAnchor="middle"
+                              fill={Number(value) >= 0 ? NAVY : ROSE}
+                              fontSize={9.5}
+                              fontWeight={700}
+                            >
+                              {formatCompactMillions(Number(value || 0))}
+                            </text>
+                          );
+                        }}
+                      />
+                    </Line>
                   </ComposedChart>
                 </ResponsiveContainer>
               </div>
@@ -714,8 +798,8 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
               ) : null
             }
           >
-            <div className="space-y-2 py-0.5">
-              <div className="relative h-[118px] w-full cursor-pointer" onClick={() => navigate(costPlanBasePath)}>
+            <div className="flex flex-col sm:flex-row items-center gap-3 py-1">
+              <div className="relative w-full sm:w-[42%] h-[168px] shrink-0 cursor-pointer" onClick={() => navigate(costPlanBasePath)}>
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
@@ -724,8 +808,8 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
                       nameKey="name"
                       cx="50%"
                       cy="50%"
-                      innerRadius={36}
-                      outerRadius={54}
+                      innerRadius={44}
+                      outerRadius={66}
                       paddingAngle={2}
                       isAnimationActive={false}
                     >
@@ -746,7 +830,7 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
                   </span>
                 </div>
               </div>
-              <div className="divide-y divide-slate-100">
+              <div className="w-full sm:w-[58%] divide-y divide-slate-100">
                 {costStructure.items.map((item) => {
                   const pct = Math.round((item.value / Math.max(1, costStructure.total)) * 100);
                   return (
@@ -756,7 +840,7 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
                       onClick={() => navigate(`${costPlanBasePath}?tab=${item.tab}`)}
                       className="w-full py-1.5 px-1 hover:bg-slate-50 cursor-pointer text-left space-y-1"
                     >
-                      <div className="flex items-center justify-between text-xs gap-2">
+                      <div className="flex items-center justify-between text-[11.5px] gap-1.5">
                         <span className="inline-flex items-center gap-1.5 text-slate-700 font-medium truncate">
                           <span className="w-2.5 h-2.5 rounded-xs shrink-0" style={{ backgroundColor: item.color }} />
                           {item.name}
@@ -819,7 +903,7 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
                     data={workloadVolume.days}
-                    margin={{ top: 8, right: 8, left: -18, bottom: 0 }}
+                    margin={{ top: 16, right: 8, left: -18, bottom: 0 }}
                     onClick={(state: any) => {
                       const day = state?.activePayload?.[0]?.payload?.dateStr;
                       if (day) navigate(`/task-assignment?tab=project_tasks&day=${day}`);
@@ -832,9 +916,15 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
                       contentStyle={{ borderRadius: '6px', border: '1px solid #e2e8f0', boxShadow: 'none', fontSize: '11px' }}
                     />
                     <Legend verticalAlign="top" align="right" height={22} iconSize={9} wrapperStyle={{ fontSize: '10px' }} />
-                    <Bar isAnimationActive={false} dataKey="Việc mới" fill={NAVY} radius={[2, 2, 0, 0]} maxBarSize={12} className="cursor-pointer" />
-                    <Bar isAnimationActive={false} dataKey="Hoàn thành" fill={EMERALD} radius={[2, 2, 0, 0]} maxBarSize={12} className="cursor-pointer" />
-                    <Bar isAnimationActive={false} dataKey="Quá hạn" fill={ROSE} radius={[2, 2, 0, 0]} maxBarSize={12} className="cursor-pointer" />
+                    <Bar isAnimationActive={false} dataKey="Việc mới" fill={NAVY} radius={[2, 2, 0, 0]} maxBarSize={16} className="cursor-pointer">
+                      <LabelList dataKey="Việc mới" position="top" formatter={(v: number) => (v > 0 ? v : '')} style={{ fontSize: 9, fill: NAVY, fontWeight: 700 }} />
+                    </Bar>
+                    <Bar isAnimationActive={false} dataKey="Hoàn thành" fill={EMERALD} radius={[2, 2, 0, 0]} maxBarSize={16} className="cursor-pointer">
+                      <LabelList dataKey="Hoàn thành" position="top" formatter={(v: number) => (v > 0 ? v : '')} style={{ fontSize: 9, fill: EMERALD, fontWeight: 700 }} />
+                    </Bar>
+                    <Bar isAnimationActive={false} dataKey="Quá hạn" fill={ROSE} radius={[2, 2, 0, 0]} maxBarSize={16} className="cursor-pointer">
+                      <LabelList dataKey="Quá hạn" position="top" formatter={(v: number) => (v > 0 ? v : '')} style={{ fontSize: 9, fill: ROSE, fontWeight: 700 }} />
+                    </Bar>
                   </BarChart>
                 </ResponsiveContainer>
               </div>

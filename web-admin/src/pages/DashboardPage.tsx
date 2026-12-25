@@ -571,8 +571,9 @@ export const DashboardPage: React.FC = () => {
           name: proj.name,
           fullName: proj.name,
           "Doanh thu": m.totalApprovedRevenue,
+          "Đã thu": m.revenueCollected,
           "Giá vốn thực tế": m.totalActualCost,
-          "Lợi nhuận": m.actualEstimatedProfit
+          "Lợi nhuận": m.totalApprovedRevenue - m.totalActualCost
         };
       })
       .filter(d => d["Doanh thu"] > 0 || d["Giá vốn thực tế"] > 0);
@@ -1586,6 +1587,11 @@ export const DashboardPage: React.FC = () => {
                             <div>
                               <span className="text-slate-400 text-[10px] block">Doanh thu</span>
                               <b className="text-blue-700 font-bold">{formatMoneyMobile(rev)}</b>
+                              {Number(row['Đã thu'] || 0) > 0 && (
+                                <span className="block text-[9.5px] text-slate-400 font-normal">
+                                  Đã thu: {formatMoneyMobile(Number(row['Đã thu']))}
+                                </span>
+                              )}
                             </div>
                             <div>
                               <span className="text-slate-400 text-[10px] block">Chi phí</span>
@@ -1660,7 +1666,14 @@ export const DashboardPage: React.FC = () => {
                             >
                               <td className="py-2 px-3 text-center text-slate-400 tabular-nums">{rowNumber}</td>
                               <td className="py-2 px-3 font-bold text-slate-800">{row.fullName || row.name}</td>
-                              <td className="py-2 px-3 text-right tabular-nums text-blue-700 font-semibold">{formatCurrency(rev)}</td>
+                              <td className="py-2 px-3 text-right tabular-nums text-blue-700 font-semibold">
+                                <div>{formatCurrency(rev)}</div>
+                                {Number(row['Đã thu'] || 0) > 0 && (
+                                  <div className="text-[10px] text-slate-400 font-normal">
+                                    Đã thu: {formatCurrency(Number(row['Đã thu']))}
+                                  </div>
+                                )}
+                              </td>
                               <td className="py-2 px-3 text-right tabular-nums text-rose-600 font-semibold">{formatCurrency(cost)}</td>
                               <td className={`py-2 px-3 text-right tabular-nums font-bold ${profit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
                                 {formatCurrency(profit)}
