@@ -1735,13 +1735,32 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
 
             {Array.isArray(detailReq.history) && detailReq.history.length > 0 && (
               <div className="space-y-1.5">
-                <div className="text-xs font-bold text-slate-700">Lịch sử audit bất biến ({detailReq.history.length})</div>
+                <div className="text-xs font-bold text-slate-700">Lịch sử xử lý ({detailReq.history.length})</div>
                 <div className="border border-slate-200 rounded divide-y divide-slate-100 max-h-40 overflow-y-auto text-[11px]">
-                  {detailReq.history.map((log: any, idx: number) => (
+                  {detailReq.history.map((log: any, idx: number) => {
+                    const actionCode = String(log.action || '').trim().toUpperCase();
+                    const actionLabelMap: Record<string, string> = {
+                      CREATE: 'Tạo phiếu yêu cầu',
+                      CHECK: 'Kiểm tra kỹ thuật',
+                      APPROVE: 'Phê duyệt mua hàng',
+                      REJECT: 'Từ chối',
+                      ORDER: 'Xác nhận đặt hàng',
+                      PAYMENT_SYNC: 'Cập nhật thanh toán',
+                      PAYMENT: 'Thanh toán',
+                      RECEIVE: 'Nhận hàng & nhập kho',
+                      GOODS_RECEIPT: 'Nhận hàng & nhập kho',
+                      COMPLETE: 'Hoàn tất',
+                      CANCEL: 'Hủy phiếu',
+                      ITEM_DECISION: 'Xử lý mục vật tư',
+                      QUESTION: 'Hỏi / Yêu cầu làm rõ',
+                      UPDATE: 'Cập nhật phiếu',
+                    };
+                    const displayAction = actionLabelMap[actionCode] || log.action || 'Cập nhật';
+                    return (
                     <div key={log.id || idx} className="px-3 py-1.5 flex items-center justify-between gap-2">
                       <div>
                         <span className="font-bold text-slate-800">{log.actorName || 'Hệ thống'}</span>
-                        <span className="text-slate-600"> — {log.action}</span>
+                        <span className="text-slate-600"> — {displayAction}</span>
                         {log.prevStatus && log.nextStatus && log.prevStatus !== log.nextStatus && (
                           <span className="text-[10px] font-mono text-slate-500 ml-1">
                             [{getPurchaseStatusMeta(log.prevStatus).label} → {getPurchaseStatusMeta(log.nextStatus).label}]
@@ -1753,7 +1772,8 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                         {log.timestamp ? formatDate(log.timestamp) : ''}
                       </span>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}
