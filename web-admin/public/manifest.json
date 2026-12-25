@@ -4,7 +4,7 @@
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#00236f",
+  "theme_color": "#ffffff",
   "description": "Hệ thống Quản lý Công việc & Dự án TITSMART",
   "icons": [
     {
