@@ -310,27 +310,25 @@ export const UpdateNotifier: React.FC = () => {
     <>
       {/* ─── MODAL KHÓA MÀN HÌNH BẮT BUỘC CẬP NHẬT ─── */}
       {state.visible && (
-        <div className="fixed inset-0 z-[99999] bg-slate-900/60 flex items-center justify-center p-4">
-          <div className="w-full max-w-xs bg-white rounded-xl shadow-2xl border border-slate-200 p-4 text-center space-y-2.5">
-            <button
-              type="button"
-              onClick={handleRestart}
-              disabled={isUpdating}
-              className="w-full py-2.5 px-4 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-sm disabled:opacity-60 cursor-pointer transition-colors"
-            >
-              {downloadProgress !== null
-                ? `Đang tải bản cập nhật... ${downloadProgress}%`
-                : isUpdating
-                ? 'Đang cập nhật...'
-                : 'Cập nhật ngay'}
-            </button>
-            {(androidPromptMsg || state.loopDetected) && (
-              <div className="bg-amber-50 text-amber-900 border border-amber-200 rounded-lg px-3 py-2 text-[11px] font-medium text-left leading-relaxed">
-                {androidPromptMsg ||
-                  'Nếu chưa lên bản mới, vui lòng mở Safari tải lại trang hoặc xóa icon cũ và Thêm lại vào Màn hình chính.'}
-              </div>
-            )}
-          </div>
+        <div className="fixed inset-0 z-[99999] bg-slate-900/60 flex flex-col items-center justify-center gap-2.5 p-4">
+          <button
+            type="button"
+            onClick={handleRestart}
+            disabled={isUpdating}
+            className="px-6 py-2.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-xl disabled:opacity-60 cursor-pointer transition-colors"
+          >
+            {downloadProgress !== null
+              ? `Đang tải bản cập nhật... ${downloadProgress}%`
+              : isUpdating
+              ? 'Đang cập nhật...'
+              : 'Cập nhật ngay'}
+          </button>
+          {(androidPromptMsg || state.loopDetected) && (
+            <div className="max-w-xs bg-amber-50 text-amber-900 border border-amber-200 rounded-lg px-3 py-2 text-[11px] font-medium text-center leading-relaxed shadow-lg">
+              {androidPromptMsg ||
+                'Nếu chưa lên bản mới, vui lòng mở Safari tải lại trang hoặc xóa icon cũ và Thêm lại vào Màn hình chính.'}
+            </div>
+          )}
         </div>
       )}
     </>
