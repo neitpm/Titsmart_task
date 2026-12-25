@@ -881,6 +881,11 @@ const normalizeDocumentTrack = (doc: any): DocumentTrack => ({
   updatedAt: doc.updatedAt ?? doc.updated_at ?? undefined,
 });
 
+let tasksFetchInFlight: Promise<void> | null = null;
+let lastGlobalTasksFetchAt = 0;
+let notificationsFetchInFlight: Promise<void> | null = null;
+let directMessagesFetchInFlight: Promise<void> | null = null;
+
 export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
   let channel: BroadcastChannel | null = null;
   if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
@@ -997,12 +1002,18 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
     directMessages: [],
 
     fetchDirectMessages: async () => {
-      try {
-        const directMessages = await api.directMessages.getAll();
-        set({ directMessages });
-      } catch (e) {
-        console.error('Failed to fetch direct messages', e);
-      }
+      if (directMessagesFetchInFlight) return directMessagesFetchInFlight;
+      directMessagesFetchInFlight = (async () => {
+        try {
+          const directMessages = await api.directMessages.getAll();
+          set({ directMessages });
+        } catch (e) {
+          console.error('Failed to fetch direct messages', e);
+        }
+      })().finally(() => {
+        directMessagesFetchInFlight = null;
+      });
+      return directMessagesFetchInFlight;
     },
 
     sendDirectMessage: async (msg) => {
@@ -1092,48 +1103,72 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
     },
 
     fetchTasks: async (projectId) => {
-      const fetchStartTime = Date.now();
-      try {
-        const code = resolveProjectCode(projectId, get().projects);
-        const tasks = await api.tasks.getAll(code);
-        const currentTasksMap = new Map(get().tasks.map(t => [t.id, t]));
-        const mergedTasks = filterByProject(tasks, 'projectCode').map((t: any) => {
-          const existing = currentTasksMap.get(t.id);
-          return {
-            ...t,
-            updatedBy: t.updatedBy || existing?.updatedBy,
-            updatedAt: t.updatedAt || existing?.updatedAt,
-          };
-        });
-        // Bảo vệ: không ghi đè nếu có mutation trong vòng 5 giây gần nhất
-        const mutationGuard = get().lastMutationTime + 5000;
-        if (mutationGuard > fetchStartTime) {
-          console.log('[Realtime] Skipping tasks overwrite because local mutation occurred recently');
-        } else {
-          const currentTasks = get().tasks || [];
-          const isTasksEqual = currentTasks.length === mergedTasks.length &&
-            currentTasks.every((t, i) => 
-              t.id === mergedTasks[i]?.id && 
-              t.status === mergedTasks[i]?.status && 
-              t.progress === mergedTasks[i]?.progress && 
-              t.notes === mergedTasks[i]?.notes &&
-              t.issue === mergedTasks[i]?.issue &&
-              t.updatedAt === mergedTasks[i]?.updatedAt
-            );
-
-          const currentNotifs = get().notifications || [];
-          const taskDueNotifs = generateTaskDueNotifications(mergedTasks, currentNotifs);
-          if (taskDueNotifs.length > 0) {
-            const nextNotifs = [...taskDueNotifs, ...currentNotifs];
-            set({ tasks: mergedTasks, notifications: nextNotifs });
-            persistAndNotify({ tasks: mergedTasks, notifications: nextNotifs });
-          } else if (!isTasksEqual) {
-            set({ tasks: mergedTasks });
-          }
+      const code = resolveProjectCode(projectId, get().projects);
+      const isGlobalFetch = !code;
+      if (isGlobalFetch) {
+        if (tasksFetchInFlight) return tasksFetchInFlight;
+        const now = Date.now();
+        if (
+          now - lastGlobalTasksFetchAt < 15000 &&
+          get().tasks.length > 0 &&
+          get().lastMutationTime < lastGlobalTasksFetchAt
+        ) {
+          return;
         }
-      } catch (e) {
-        console.error('Failed to fetch tasks', e);
       }
+
+      const run = (async () => {
+        const fetchStartTime = Date.now();
+        try {
+          const tasks = await api.tasks.getAll(code);
+          const currentTasksMap = new Map(get().tasks.map(t => [t.id, t]));
+          const mergedTasks = filterByProject(tasks, 'projectCode').map((t: any) => {
+            const existing = currentTasksMap.get(t.id);
+            return {
+              ...t,
+              updatedBy: t.updatedBy || existing?.updatedBy,
+              updatedAt: t.updatedAt || existing?.updatedAt,
+            };
+          });
+          // Bảo vệ: không ghi đè nếu có mutation trong vòng 5 giây gần nhất
+          const mutationGuard = get().lastMutationTime + 5000;
+          if (mutationGuard > fetchStartTime) {
+            console.log('[Realtime] Skipping tasks overwrite because local mutation occurred recently');
+          } else {
+            const currentTasks = get().tasks || [];
+            const isTasksEqual = currentTasks.length === mergedTasks.length &&
+              currentTasks.every((t, i) => 
+                t.id === mergedTasks[i]?.id && 
+                t.status === mergedTasks[i]?.status && 
+                t.progress === mergedTasks[i]?.progress && 
+                t.notes === mergedTasks[i]?.notes &&
+                t.issue === mergedTasks[i]?.issue &&
+                t.updatedAt === mergedTasks[i]?.updatedAt
+              );
+
+            const currentNotifs = get().notifications || [];
+            const taskDueNotifs = generateTaskDueNotifications(mergedTasks, currentNotifs);
+            if (taskDueNotifs.length > 0) {
+              const nextNotifs = [...taskDueNotifs, ...currentNotifs];
+              set({ tasks: mergedTasks, notifications: nextNotifs });
+              persistAndNotify({ tasks: mergedTasks, notifications: nextNotifs });
+            } else if (!isTasksEqual) {
+              set({ tasks: mergedTasks });
+            }
+          }
+        } catch (e) {
+          console.error('Failed to fetch tasks', e);
+        }
+      })();
+
+      if (isGlobalFetch) {
+        tasksFetchInFlight = run.finally(() => {
+          tasksFetchInFlight = null;
+          lastGlobalTasksFetchAt = Date.now();
+        });
+        return tasksFetchInFlight;
+      }
+      return run;
     },
 
     fetchMaterials: async (projectId) => {
@@ -2265,69 +2300,75 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
     },
 
     fetchNotifications: async () => {
-      try {
-        // Trigger DB auto-cleanup for notifications older than 30 days (throttled)
-        const lastCleanupKey = 'titsmart_last_notif_cleanup';
-        const lastCleanup = Number(localStorage.getItem(lastCleanupKey) || '0');
-        if (Date.now() - lastCleanup > 4 * 60 * 60 * 1000) {
-          localStorage.setItem(lastCleanupKey, String(Date.now()));
-          if ((api.notifications as any).cleanupOld) {
-            (api.notifications as any).cleanupOld(30).catch(() => {});
+      if (notificationsFetchInFlight) return notificationsFetchInFlight;
+      notificationsFetchInFlight = (async () => {
+        try {
+          // Trigger DB auto-cleanup for notifications older than 30 days (throttled)
+          const lastCleanupKey = 'titsmart_last_notif_cleanup';
+          const lastCleanup = Number(localStorage.getItem(lastCleanupKey) || '0');
+          if (Date.now() - lastCleanup > 4 * 60 * 60 * 1000) {
+            localStorage.setItem(lastCleanupKey, String(Date.now()));
+            if ((api.notifications as any).cleanupOld) {
+              (api.notifications as any).cleanupOld(30).catch(() => {});
+            }
           }
-        }
 
-        const notifs = await api.notifications.getAll();
-        if (Array.isArray(notifs)) {
-          // Filter out notifications older than 30 days locally
-          const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
-          let freshNotifs = notifs.filter(n => {
-            try {
-              const t = new Date(n.timestamp).getTime();
-              return isNaN(t) || t >= cutoff;
-            } catch {
+          const notifs = await api.notifications.getAll();
+          if (Array.isArray(notifs)) {
+            // Filter out notifications older than 30 days locally
+            const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+            let freshNotifs = notifs.filter(n => {
+              try {
+                const t = new Date(n.timestamp).getTime();
+                return isNaN(t) || t >= cutoff;
+              } catch {
+                return true;
+              }
+            });
+
+            // Loại bỏ các thông báo quá hạn cũ của các hồ sơ / công việc đã xong
+            const completedDocs = new Set(
+              (get().documentTracks || [])
+                .filter(t => t.isCompleted || t.docStatus === 'Đã ký' || t.docStatus === 'Đã nhận đủ' || t.docStatus === 'Đã duyệt' || t.docStatus === 'Đã nộp' || t.docStatus === 'Đã hoàn thành' || t.docStatus === 'Hoàn thành' || t.paymentStatus?.includes('Đã') || (!t.dueDate && t.receiveDate))
+                .map(t => t.id)
+            );
+            const completedTasks = new Set(
+              (get().tasks || [])
+                .filter(t => t.isSectionHeader || t.status === 'Hoàn thành' || t.status === 'Chờ nghiệm thu' || t.isDone)
+                .map(t => t.id)
+            );
+
+            freshNotifs = freshNotifs.filter(n => {
+              if (n.id.startsWith('overdue-doc-') || n.id.startsWith('due-doc-')) {
+                const docId = n.id.split('-')[2];
+                if (docId && completedDocs.has(docId)) return false;
+              }
+              if (n.id.startsWith('overdue-task-') || n.id.startsWith('due-task-')) {
+                const taskId = n.id.split('-')[2];
+                if (taskId && completedTasks.has(taskId)) return false;
+              }
               return true;
+            });
+
+            const docDueNotifs = generateDocumentDueNotifications(get().documentTracks || [], freshNotifs);
+            const taskDueNotifs = generateTaskDueNotifications(get().tasks || [], [...docDueNotifs, ...freshNotifs]);
+            const mergedNotifs = [...docDueNotifs, ...taskDueNotifs, ...freshNotifs];
+
+            const current = get().notifications || [];
+            const isEqual = current.length === mergedNotifs.length &&
+              current.every((n, i) => n.id === mergedNotifs[i]?.id && n.read === mergedNotifs[i]?.read && n.timestamp === mergedNotifs[i]?.timestamp);
+            if (!isEqual) {
+              set({ notifications: mergedNotifs });
+              persistAndNotify({ notifications: mergedNotifs });
             }
-          });
-
-          // Loại bỏ các thông báo quá hạn cũ của các hồ sơ / công việc đã xong
-          const completedDocs = new Set(
-            (get().documentTracks || [])
-              .filter(t => t.isCompleted || t.docStatus === 'Đã ký' || t.docStatus === 'Đã nhận đủ' || t.docStatus === 'Đã duyệt' || t.docStatus === 'Đã nộp' || t.docStatus === 'Đã hoàn thành' || t.docStatus === 'Hoàn thành' || t.paymentStatus?.includes('Đã') || (!t.dueDate && t.receiveDate))
-              .map(t => t.id)
-          );
-          const completedTasks = new Set(
-            (get().tasks || [])
-              .filter(t => t.isSectionHeader || t.status === 'Hoàn thành' || t.status === 'Chờ nghiệm thu' || t.isDone)
-              .map(t => t.id)
-          );
-
-          freshNotifs = freshNotifs.filter(n => {
-            if (n.id.startsWith('overdue-doc-') || n.id.startsWith('due-doc-')) {
-              const docId = n.id.split('-')[2];
-              if (docId && completedDocs.has(docId)) return false;
-            }
-            if (n.id.startsWith('overdue-task-') || n.id.startsWith('due-task-')) {
-              const taskId = n.id.split('-')[2];
-              if (taskId && completedTasks.has(taskId)) return false;
-            }
-            return true;
-          });
-
-          const docDueNotifs = generateDocumentDueNotifications(get().documentTracks || [], freshNotifs);
-          const taskDueNotifs = generateTaskDueNotifications(get().tasks || [], [...docDueNotifs, ...freshNotifs]);
-          const mergedNotifs = [...docDueNotifs, ...taskDueNotifs, ...freshNotifs];
-
-          const current = get().notifications || [];
-          const isEqual = current.length === mergedNotifs.length &&
-            current.every((n, i) => n.id === mergedNotifs[i]?.id && n.read === mergedNotifs[i]?.read && n.timestamp === mergedNotifs[i]?.timestamp);
-          if (!isEqual) {
-            set({ notifications: mergedNotifs });
-            persistAndNotify({ notifications: mergedNotifs });
           }
+        } catch (e) {
+          console.error('Failed to fetch notifications', e);
         }
-      } catch (e) {
-        console.error('Failed to fetch notifications', e);
-      }
+      })().finally(() => {
+        notificationsFetchInFlight = null;
+      });
+      return notificationsFetchInFlight;
     },
 
     addProject: async (projData) => {

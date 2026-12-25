@@ -10,3 +10,9 @@ CREATE INDEX IF NOT EXISTS idx_tasks_project_section
 
 CREATE INDEX IF NOT EXISTS idx_inventory_transactions_created_at_desc
   ON public.inventory_transactions (created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_activity_logs_icon_timestamp_desc
+  ON public.activity_logs (icon, timestamp DESC);
+
+CREATE INDEX IF NOT EXISTS idx_expenses_date_desc
+  ON public.expenses (date DESC);
