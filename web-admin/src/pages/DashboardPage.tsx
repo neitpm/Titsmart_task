@@ -1490,20 +1490,20 @@ export const DashboardPage: React.FC = () => {
               )}
               <div
                 onClick={() => setShowProfitTable(v => !v)}
-                className="flex items-center justify-between border-y border-blue-100 border-l-4 border-l-[#002060] bg-blue-50/60 px-3.5 py-2.5 cursor-pointer select-none"
+                className="flex items-center justify-between border-y border-slate-200 border-l-[3px] border-l-slate-800 bg-slate-50/60 px-3.5 py-2 cursor-pointer select-none"
               >
                 <div className="flex items-center gap-2">
                   <span className="material-symbols-outlined text-slate-500 text-lg">
                     {showProfitTable ? 'keyboard_arrow_down' : 'keyboard_arrow_right'}
                   </span>
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#002060] text-white shadow-2xs">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-md bg-slate-100 border border-slate-200 text-slate-700">
                     <span className="material-symbols-outlined text-base">table_chart</span>
                   </span>
-                  <h2 className="text-[13px] font-extrabold text-[#002060] uppercase tracking-tight">
+                  <h2 className="text-xs font-bold text-slate-900 uppercase tracking-tight">
                     Bảng Tổng Hợp Doanh Thu & Lợi Nhuận Theo Dự Án
                   </h2>
                 </div>
-                <span className="px-2.5 py-0.5 rounded-full bg-white border border-blue-200 text-[#002060] text-[11px] font-bold shadow-2xs">
+                <span className="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700 text-[11px] font-semibold">
                   {projectPnLData.length} dự án có phát sinh
                 </span>
               </div>

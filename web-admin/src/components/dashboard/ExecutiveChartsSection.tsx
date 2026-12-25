@@ -148,15 +148,15 @@ const ExecutivePanel: React.FC<PanelProps> = ({
   const titleMatch = title.match(/^(\d+)\.\s*(.+)$/);
   return (
     <div className="bg-white flex flex-col min-w-0">
-      <div className="px-3.5 py-2.5 border-b border-slate-200 bg-gradient-to-r from-slate-100/90 to-white flex flex-wrap items-center justify-between gap-2">
+      <div className="px-3.5 py-2 border-b border-slate-200 bg-slate-50/50 flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 min-w-0">
             {titleMatch && (
-              <span className="w-5 h-5 rounded bg-[#002060] text-white text-[11px] font-extrabold flex items-center justify-center shrink-0">
+              <span className="w-5 h-5 rounded bg-slate-200/70 text-slate-800 text-[11px] font-bold flex items-center justify-center shrink-0">
                 {titleMatch[1]}
               </span>
             )}
-            <span className="text-xs sm:text-[13px] font-extrabold text-[#002060] uppercase tracking-tight truncate">
+            <span className="text-xs font-bold text-slate-900 uppercase tracking-tight truncate">
               {titleMatch ? titleMatch[2] : title}
             </span>
           </div>

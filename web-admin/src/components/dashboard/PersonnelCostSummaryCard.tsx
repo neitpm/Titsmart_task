@@ -175,7 +175,7 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
   return (
     <div className="bg-white border-b border-slate-200 rounded-none overflow-hidden flex flex-col mb-0">
       {/* HEADER SECTION */}
-      <div className="bg-blue-50/60 border-y border-blue-100 border-l-4 border-l-[#002060] px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div className="bg-slate-50/60 border-y border-slate-200 border-l-[3px] border-l-slate-800 px-3.5 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <button
           type="button"
           onClick={() => setIsCollapsed(prev => !prev)}
@@ -185,12 +185,12 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
           <span className="material-symbols-outlined text-slate-500 text-lg leading-none">
             {isCollapsed ? 'chevron_right' : 'expand_more'}
           </span>
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#002060] text-white shadow-2xs">
+          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-slate-100 border border-slate-200 text-slate-700">
             <span className="material-symbols-outlined text-base">account_balance_wallet</span>
           </span>
-          <h2 className="text-[13px] font-extrabold text-[#002060] uppercase tracking-tight flex items-center gap-1.5">
+          <h2 className="text-xs font-bold text-slate-900 uppercase tracking-tight flex items-center gap-1.5">
             <span>Chi phí & Tồn quỹ theo nhân sự</span>
-            <span className="px-2 py-0.5 rounded-full bg-white border border-blue-200 text-[#002060] text-[11px] font-bold">
+            <span className="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700 text-[11px] font-semibold">
               {summaryData.list.length}
             </span>
           </h2>
