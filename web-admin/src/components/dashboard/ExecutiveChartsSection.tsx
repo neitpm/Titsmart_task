@@ -7,6 +7,9 @@ import {
   ComposedChart,
   BarChart,
   Bar,
+  PieChart,
+  Pie,
+  Cell,
   CartesianGrid,
   XAxis,
   YAxis,
@@ -177,7 +180,7 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
     [tasks, targetCodes]
   );
 
-  // 1. Tiến độ kế hoạch và thực tế (chỉ vẽ khi có dữ liệu ngày kế hoạch & ngày thực tế thực)
+  // 1. Tiến độ kế hoạch và thực tế (LineChart 6 tháng hoặc fallback BarChart theo dự án)
   const planVsActual = useMemo(() => {
     const scheduledProjects = projects.filter((p) => {
       const s = toDayStr(p.startDate);
@@ -188,49 +191,81 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
       (t) => toDayStr(t.dueDate) && (toDayStr((t as any).completedAt) || isTaskActuallyDone(t))
     );
 
-    if (scheduledProjects.length === 0 || tasksWithDates.length < 2) {
+    if (scheduledProjects.length > 0 && tasksWithDates.length >= 2) {
+      const now = new Date();
+      const points: { label: string; planned: number; actual: number }[] = [];
+      for (let i = 5; i >= 0; i--) {
+        const endOfMonth = new Date(now.getFullYear(), now.getMonth() - i + 1, 0, 23, 59, 59);
+        const label = `T${endOfMonth.getMonth() + 1}/${String(endOfMonth.getFullYear()).slice(2)}`;
+        const endMs = endOfMonth.getTime();
+
+        const planSum = scheduledProjects.reduce((acc, p) => {
+          const sMs = new Date(toDayStr(p.startDate)).getTime();
+          const eMs = new Date(toDayStr(p.endDate)).getTime();
+          if (endMs <= sMs) return acc;
+          if (endMs >= eMs) return acc + 100;
+          return acc + Math.round(((endMs - sMs) / (eMs - sMs)) * 100);
+        }, 0);
+        const planned = Math.round(planSum / scheduledProjects.length);
+
+        const totalWithDue = scopedTasks.length;
+        const doneUpTo = scopedTasks.filter((t) => {
+          if (!isTaskActuallyDone(t)) return false;
+          const cStr = toDayStr((t as any).completedAt || t.updatedAt);
+          if (!cStr) return i === 0;
+          return new Date(cStr).getTime() <= endMs;
+        }).length;
+        const actual = totalWithDue > 0 ? Math.round((doneUpTo / totalWithDue) * 100) : 0;
+
+        points.push({ label, planned, actual });
+      }
+
+      const last = points[points.length - 1];
       return {
-        hasData: false,
-        series: [] as { label: string; planned: number; actual: number }[],
-        variance: 0,
+        mode: 'monthly' as const,
+        hasData: true,
+        series: points,
+        projectBars: [] as { id: string; name: string; planned: number; actual: number; isDelayed: boolean }[],
+        delayedCount: 0,
+        variance: last ? last.actual - last.planned : 0,
       };
     }
 
-    const now = new Date();
-    const points: { label: string; planned: number; actual: number }[] = [];
-    for (let i = 5; i >= 0; i--) {
-      const endOfMonth = new Date(now.getFullYear(), now.getMonth() - i + 1, 0, 23, 59, 59);
-      const label = `T${endOfMonth.getMonth() + 1}/${String(endOfMonth.getFullYear()).slice(2)}`;
-      const endMs = endOfMonth.getTime();
+    // Fallback thông minh: hiển thị tiến độ theo từng dự án đang triển khai
+    const nowMs = Date.now();
+    const fallbackProjects = projects
+      .filter((p) => (p.progress || 0) > 0 || (toDayStr(p.startDate) && toDayStr(p.endDate)))
+      .slice(0, 6);
+    const activeFallback = (fallbackProjects.length > 0 ? fallbackProjects : projects.slice(0, 6)).map((p) => {
+      const s = toDayStr(p.startDate);
+      const e = toDayStr(p.endDate);
+      let planned = 0;
+      if (s && e) {
+        const sMs = new Date(s).getTime();
+        const eMs = new Date(e).getTime();
+        if (eMs > sMs) {
+          planned = nowMs <= sMs ? 0 : nowMs >= eMs ? 100 : Math.round(((nowMs - sMs) / (eMs - sMs)) * 100);
+        }
+      }
+      const actual = Math.max(0, Math.min(100, Math.round(p.progress || 0)));
+      const isDelayed = planned > 0 && planned - actual >= 15;
+      const shortName = p.name.length > 18 ? `${p.name.slice(0, 17)}…` : p.name;
+      return { id: p.id, name: shortName, fullName: p.name, planned, actual, isDelayed };
+    });
 
-      // Kế hoạch lũy kế (%): trung bình tỷ lệ thời gian đã qua theo [startDate, endDate] của các dự án có lịch
-      const planSum = scheduledProjects.reduce((acc, p) => {
-        const sMs = new Date(toDayStr(p.startDate)).getTime();
-        const eMs = new Date(toDayStr(p.endDate)).getTime();
-        if (endMs <= sMs) return acc;
-        if (endMs >= eMs) return acc + 100;
-        return acc + Math.round(((endMs - sMs) / (eMs - sMs)) * 100);
-      }, 0);
-      const planned = Math.round(planSum / scheduledProjects.length);
+    const delayedCount = activeFallback.filter((b) => b.isDelayed).length;
+    const avgVariance =
+      activeFallback.length > 0
+        ? Math.round(activeFallback.reduce((s, b) => s + (b.actual - b.planned), 0) / activeFallback.length)
+        : 0;
 
-      // Thực tế lũy kế (%): tỷ lệ công việc hoàn thành có completedAt <= mốc tháng
-      const totalWithDue = scopedTasks.length;
-      const doneUpTo = scopedTasks.filter((t) => {
-        if (!isTaskActuallyDone(t)) return false;
-        const cStr = toDayStr((t as any).completedAt || t.updatedAt);
-        if (!cStr) return i === 0;
-        return new Date(cStr).getTime() <= endMs;
-      }).length;
-      const actual = totalWithDue > 0 ? Math.round((doneUpTo / totalWithDue) * 100) : 0;
-
-      points.push({ label, planned, actual });
-    }
-
-    const last = points[points.length - 1];
     return {
-      hasData: true,
-      series: points,
-      variance: last ? last.actual - last.planned : 0,
+      mode: 'project_bars' as const,
+      hasData: projects.length > 0 && activeFallback.length > 0,
+      series: [] as { label: string; planned: number; actual: number }[],
+      projectBars: activeFallback,
+      delayedCount,
+      variance: avgVariance,
     };
   }, [projects, scopedTasks]);
 
@@ -436,7 +471,10 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
     }
 
     const hasAny = days.some((d) => d['Việc mới'] > 0 || d['Hoàn thành'] > 0 || d['Quá hạn'] > 0);
-    return { hasAny, days };
+    const totalNew = days.reduce((s, d) => s + d['Việc mới'], 0);
+    const totalDone = days.reduce((s, d) => s + d['Hoàn thành'], 0);
+    const totalOverdue = days.reduce((s, d) => s + d['Quá hạn'], 0);
+    return { hasAny, days, totalNew, totalDone, totalOverdue };
   }, [scopedTasks, workloadDays]);
 
   return (
@@ -446,41 +484,68 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
         <div className="lg:col-span-6">
           <ExecutivePanel
             title="1. Tiến độ kế hoạch và thực tế"
-            subtitle="So sánh % kế hoạch lũy kế với % thực tế lũy kế"
+            subtitle={
+              planVsActual.mode === 'project_bars'
+                ? 'So sánh tiến độ thực tế và thời gian kế hoạch từng dự án'
+                : 'So sánh % kế hoạch lũy kế với % thực tế lũy kế'
+            }
             isLoading={isLoading}
             error={loadError}
             isEmpty={!planVsActual.hasData}
-            emptyText="Chưa đủ dữ liệu để so sánh tiến độ (cần projects.startDate, projects.endDate và tasks.dueDate, tasks.completedAt)"
+            emptyText="Chưa có dữ liệu dự án để hiển thị tiến độ"
             rightSlot={
               planVsActual.hasData ? (
                 <button
                   type="button"
                   onClick={() => navigate('/projects?status=active')}
                   className={`px-2 py-0.5 rounded border text-[11px] font-bold tabular-nums cursor-pointer ${
-                    planVsActual.variance >= 0
+                    planVsActual.mode === 'project_bars' && planVsActual.delayedCount > 0
+                      ? 'bg-rose-50 text-rose-700 border-rose-200'
+                      : planVsActual.variance >= 0
                       ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                       : 'bg-rose-50 text-rose-700 border-rose-200'
                   }`}
                 >
-                  Chênh lệch: {planVsActual.variance >= 0 ? `+${planVsActual.variance}%` : `${planVsActual.variance}%`}
+                  {planVsActual.mode === 'project_bars' && planVsActual.delayedCount > 0
+                    ? `${planVsActual.delayedCount} dự án chậm tiến độ`
+                    : `Chênh lệch: ${planVsActual.variance >= 0 ? `+${planVsActual.variance}%` : `${planVsActual.variance}%`}`}
                 </button>
               ) : null
             }
           >
             <div className="h-[220px] w-full cursor-pointer" onClick={() => navigate(projectBasePath)}>
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={planVsActual.series} margin={{ top: 8, right: 16, left: -12, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                  <XAxis dataKey="label" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                  <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                  <Tooltip
-                    formatter={(val: number) => [`${val}%`]}
-                    contentStyle={{ borderRadius: '6px', border: '1px solid #e2e8f0', boxShadow: 'none', fontSize: '11px' }}
-                  />
-                  <Legend verticalAlign="top" align="right" height={22} iconSize={10} wrapperStyle={{ fontSize: '10px' }} />
-                  <Line isAnimationActive={false} type="monotone" dataKey="planned" name="Kế hoạch (%)" stroke={SLATE_LINE} strokeDasharray="4 4" strokeWidth={2} dot={{ r: 2.5 }} />
-                  <Line isAnimationActive={false} type="monotone" dataKey="actual" name="Thực tế (%)" stroke={NAVY} strokeWidth={2.5} dot={{ r: 3, fill: NAVY }} />
-                </LineChart>
+                {planVsActual.mode === 'monthly' ? (
+                  <LineChart data={planVsActual.series} margin={{ top: 8, right: 16, left: -12, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                    <XAxis dataKey="label" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
+                    <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
+                    <Tooltip
+                      formatter={(val: number) => [`${val}%`]}
+                      contentStyle={{ borderRadius: '6px', border: '1px solid #e2e8f0', boxShadow: 'none', fontSize: '11px' }}
+                    />
+                    <Legend verticalAlign="top" align="right" height={22} iconSize={10} wrapperStyle={{ fontSize: '10px' }} />
+                    <Line isAnimationActive={false} type="monotone" dataKey="planned" name="Kế hoạch (%)" stroke={SLATE_LINE} strokeDasharray="4 4" strokeWidth={2} dot={{ r: 2.5 }} />
+                    <Line isAnimationActive={false} type="monotone" dataKey="actual" name="Thực tế (%)" stroke={NAVY} strokeWidth={2.5} dot={{ r: 3, fill: NAVY }} />
+                  </LineChart>
+                ) : (
+                  <BarChart data={planVsActual.projectBars} layout="vertical" margin={{ top: 4, right: 16, left: 4, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
+                    <XAxis type="number" domain={[0, 100]} unit="%" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
+                    <YAxis type="category" dataKey="name" width={115} tick={{ fontSize: 10, fill: '#334155' }} axisLine={false} tickLine={false} />
+                    <Tooltip
+                      formatter={(val: number, name: string) => [`${val}%`, name]}
+                      contentStyle={{ borderRadius: '6px', border: '1px solid #e2e8f0', boxShadow: 'none', fontSize: '11px' }}
+                    />
+                    <Legend verticalAlign="top" align="right" height={22} iconSize={10} wrapperStyle={{ fontSize: '10px' }} />
+                    <Bar isAnimationActive={false} dataKey="planned" name="Kế hoạch (%)" fill="#cbd5e1" radius={[0, 2, 2, 0]} barSize={8} />
+                    <Bar isAnimationActive={false} dataKey="actual" name="Thực tế (%)" radius={[0, 2, 2, 0]} barSize={8}>
+                      {planVsActual.projectBars.map((entry) => (
+                        <Cell key={entry.id} fill={entry.isDelayed ? '#e11d48' : NAVY} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                )}
               </ResponsiveContainer>
             </div>
           </ExecutivePanel>
@@ -505,7 +570,16 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
             }
           >
             <div className="divide-y divide-slate-100 max-h-[220px] overflow-y-auto custom-scrollbar">
-              {riskRanking.map((row) => (
+              {riskRanking.map((row) => {
+                const riskLevel =
+                  (row.overdueTasks ?? 0) >= 3 || row.openIssues >= 3 || row.riskScore >= 10
+                    ? { label: 'Cao', cls: 'bg-rose-50 text-rose-700 border-rose-200' }
+                    : row.riskScore >= 3
+                    ? { label: 'Trung bình', cls: 'bg-amber-50 text-amber-700 border-amber-200' }
+                    : { label: 'Ổn định', cls: 'bg-slate-50 text-slate-600 border-slate-200' };
+                const hasDanger = (row.overdueTasks ?? 0) > 0 || row.openIssues > 0;
+                const barWidth = row.progress > 0 ? Math.min(100, row.progress) : 0;
+                return (
                 <button
                   key={row.id || row.code}
                   type="button"
@@ -519,12 +593,15 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
                     </div>
                     <div className="mt-1 h-1.5 w-full bg-slate-100 rounded-sm overflow-hidden">
                       <div
-                        className={`h-full ${(row.overdueTasks ?? 0) > 0 || row.openIssues > 0 ? 'bg-rose-600' : 'bg-[#002060]'}`}
-                        style={{ width: `${Math.max(4, Math.min(100, row.progress))}%` }}
+                        className={`h-full ${hasDanger ? 'bg-rose-600' : 'bg-[#002060]'}`}
+                        style={{ width: `${barWidth}%` }}
                       />
                     </div>
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0 text-[10px] font-semibold tabular-nums">
+                  <div className="flex items-center gap-1 shrink-0 text-[10px] font-semibold tabular-nums">
+                    <span className={`px-1.5 py-0.5 rounded border font-bold ${riskLevel.cls}`}>
+                      {riskLevel.label}
+                    </span>
                     <span className={`px-1.5 py-0.5 rounded border ${(row.overdueTasks ?? 0) > 0 ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-50 text-slate-500 border-slate-200'}`}>
                       QH: {row.overdueTasks ?? 0}
                     </span>
@@ -533,7 +610,8 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
                     </span>
                   </div>
                 </button>
-              ))}
+                );
+              })}
             </div>
           </ExecutivePanel>
         </div>
@@ -560,18 +638,25 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
             }
           >
             <div className="space-y-2 cursor-pointer" onClick={() => navigate(`${costPlanBasePath}?tab=EXPENSE`)}>
-              <div className="grid grid-cols-3 divide-x divide-slate-200 border border-slate-200 rounded bg-slate-50/70 text-[11px]">
-                <div className="px-2 py-1">
-                  <div className="text-slate-500">Tổng quỹ thu</div>
+              <div className="grid grid-cols-3 gap-1.5 text-[11px]">
+                <div className="px-2 py-1.5 rounded border bg-emerald-50/70 border-emerald-200/80">
+                  <div className="text-slate-600 text-[10px]">Tổng quỹ thu</div>
                   <div className="font-bold text-emerald-700 tabular-nums truncate">{formatCurrency(realCashFlow.totalInflow)}</div>
                 </div>
-                <div className="px-2 py-1">
-                  <div className="text-slate-500">Tổng đã chi</div>
-                  <div className="font-bold text-rose-600 tabular-nums truncate">{formatCurrency(realCashFlow.totalOutflow)}</div>
+                <div className="px-2 py-1.5 rounded border bg-rose-50/70 border-rose-200/80">
+                  <div className="text-slate-600 text-[10px] truncate">
+                    Tổng đã chi{' '}
+                    {realCashFlow.totalInflow > 0 && (
+                      <span className="text-[9.5px] font-semibold text-rose-600">
+                        ({Math.round((realCashFlow.totalOutflow / realCashFlow.totalInflow) * 100)}%)
+                      </span>
+                    )}
+                  </div>
+                  <div className="font-bold text-rose-700 tabular-nums truncate">{formatCurrency(realCashFlow.totalOutflow)}</div>
                 </div>
-                <div className="px-2 py-1">
-                  <div className="text-slate-500">Tồn quỹ ròng</div>
-                  <div className={`font-bold tabular-nums truncate ${realCashFlow.totalNet >= 0 ? 'text-[#002060]' : 'text-rose-600'}`}>
+                <div className={`px-2 py-1.5 rounded border ${realCashFlow.totalNet >= 0 ? 'bg-blue-50/70 border-blue-200/80' : 'bg-rose-50 border-rose-200'}`}>
+                  <div className="text-slate-600 text-[10px]">Tồn quỹ ròng</div>
+                  <div className={`font-bold tabular-nums truncate ${realCashFlow.totalNet >= 0 ? 'text-[#002060]' : 'text-rose-700'}`}>
                     {formatCurrency(realCashFlow.totalNet)}
                   </div>
                 </div>
@@ -582,10 +667,25 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
                     <XAxis dataKey="month" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
                     <YAxis yAxisId="left" tick={{ fontSize: 10, fill: '#64748b' }} tickFormatter={formatCompactMillions} axisLine={false} tickLine={false} />
-                    <ReferenceLine yAxisId="left" y={0} stroke="#94a3b8" strokeDasharray="2 2" />
+                    <ReferenceLine yAxisId="left" y={0} stroke="#64748b" strokeDasharray="2 2" />
                     <Tooltip
-                      formatter={(val: number) => formatCurrency(val)}
-                      contentStyle={{ borderRadius: '6px', border: '1px solid #e2e8f0', boxShadow: 'none', fontSize: '11px' }}
+                      content={({ active, payload, label }) => {
+                        if (!active || !payload || payload.length === 0) return null;
+                        const row = payload[0]?.payload || {};
+                        const inflow = Number(row['Thu thực tế'] || 0);
+                        const outflow = Number(row['Chi thực tế'] || 0);
+                        const diff = inflow - outflow;
+                        const balance = Number(row['Tồn lũy kế'] || 0);
+                        return (
+                          <div className="bg-white border border-slate-200 rounded-md px-2.5 py-2 text-[11px] shadow-sm space-y-0.5 tabular-nums">
+                            <div className="font-bold text-slate-800 border-b border-slate-100 pb-0.5 mb-1">{label}</div>
+                            <div className="flex justify-between gap-4"><span className="text-slate-500">Thu thực tế:</span><b className="text-emerald-700">{formatCurrency(inflow)}</b></div>
+                            <div className="flex justify-between gap-4"><span className="text-slate-500">Chi thực tế:</span><b className="text-rose-600">{formatCurrency(outflow)}</b></div>
+                            <div className="flex justify-between gap-4"><span className="text-slate-500">Chênh lệch tháng:</span><b className={diff >= 0 ? 'text-emerald-700' : 'text-rose-600'}>{diff >= 0 ? '+' : ''}{formatCurrency(diff)}</b></div>
+                            <div className="flex justify-between gap-4 border-t border-slate-100 pt-0.5"><span className="text-slate-500">Tồn lũy kế:</span><b className={balance >= 0 ? 'text-[#002060]' : 'text-rose-600'}>{formatCurrency(balance)}</b></div>
+                          </div>
+                        );
+                      }}
                     />
                     <Legend verticalAlign="top" align="right" height={20} iconSize={9} wrapperStyle={{ fontSize: '10px' }} />
                     <Bar yAxisId="left" isAnimationActive={false} dataKey="Thu thực tế" fill={EMERALD} radius={[3, 3, 0, 0]} maxBarSize={20} />
@@ -614,21 +714,37 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
               ) : null
             }
           >
-            <div className="space-y-2 py-1">
-              <div
-                className="h-3 w-full bg-slate-100 rounded-sm overflow-hidden flex cursor-pointer"
-                onClick={() => navigate(costPlanBasePath)}
-              >
-                {costStructure.items.map((item) => (
-                  <div
-                    key={item.name}
-                    style={{
-                      width: `${(item.value / Math.max(1, costStructure.total)) * 100}%`,
-                      backgroundColor: item.color,
-                    }}
-                    title={`${item.name}: ${formatCurrency(item.value)}`}
-                  />
-                ))}
+            <div className="space-y-2 py-0.5">
+              <div className="relative h-[118px] w-full cursor-pointer" onClick={() => navigate(costPlanBasePath)}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={costStructure.items}
+                      dataKey="value"
+                      nameKey="name"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={36}
+                      outerRadius={54}
+                      paddingAngle={2}
+                      isAnimationActive={false}
+                    >
+                      {costStructure.items.map((item) => (
+                        <Cell key={item.name} fill={item.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      formatter={(val: number) => formatCurrency(val)}
+                      contentStyle={{ borderRadius: '6px', border: '1px solid #e2e8f0', boxShadow: 'none', fontSize: '11px' }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                  <span className="text-[9.5px] text-slate-400 font-semibold">Tổng chi</span>
+                  <span className="text-xs font-extrabold text-[#002060] tabular-nums">
+                    {formatCompactMillions(costStructure.total)}
+                  </span>
+                </div>
               </div>
               <div className="divide-y divide-slate-100">
                 {costStructure.items.map((item) => {
@@ -638,15 +754,20 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
                       key={item.name}
                       type="button"
                       onClick={() => navigate(`${costPlanBasePath}?tab=${item.tab}`)}
-                      className="w-full py-1.5 px-1 hover:bg-slate-50 flex items-center justify-between text-xs gap-2 cursor-pointer text-left"
+                      className="w-full py-1.5 px-1 hover:bg-slate-50 cursor-pointer text-left space-y-1"
                     >
-                      <span className="inline-flex items-center gap-1.5 text-slate-700 font-medium truncate">
-                        <span className="w-2.5 h-2.5 rounded-xs shrink-0" style={{ backgroundColor: item.color }} />
-                        {item.name}
-                      </span>
-                      <span className="font-bold text-slate-800 tabular-nums shrink-0">
-                        {formatCurrency(item.value)} <span className="text-[10px] text-slate-500 font-semibold">({pct}%)</span>
-                      </span>
+                      <div className="flex items-center justify-between text-xs gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-slate-700 font-medium truncate">
+                          <span className="w-2.5 h-2.5 rounded-xs shrink-0" style={{ backgroundColor: item.color }} />
+                          {item.name}
+                        </span>
+                        <span className="font-bold text-slate-800 tabular-nums shrink-0">
+                          {formatCurrency(item.value)} <span className="text-[10px] text-slate-500 font-semibold">({pct}%)</span>
+                        </span>
+                      </div>
+                      <div className="h-1 w-full bg-slate-100 rounded-full overflow-hidden">
+                        <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: item.color }} />
+                      </div>
                     </button>
                   );
                 })}
@@ -682,28 +803,41 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
               </div>
             }
           >
-            <div className="h-[220px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={workloadVolume.days}
-                  margin={{ top: 8, right: 8, left: -18, bottom: 0 }}
-                  onClick={(state: any) => {
-                    const day = state?.activePayload?.[0]?.payload?.dateStr;
-                    if (day) navigate(`/task-assignment?tab=project_tasks&day=${day}`);
-                  }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                  <XAxis dataKey="label" tick={{ fontSize: 9, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                  <Tooltip
-                    contentStyle={{ borderRadius: '6px', border: '1px solid #e2e8f0', boxShadow: 'none', fontSize: '11px' }}
-                  />
-                  <Legend verticalAlign="top" align="right" height={22} iconSize={9} wrapperStyle={{ fontSize: '10px' }} />
-                  <Bar isAnimationActive={false} dataKey="Việc mới" fill={NAVY} maxBarSize={12} className="cursor-pointer" />
-                  <Bar isAnimationActive={false} dataKey="Hoàn thành" fill={EMERALD} maxBarSize={12} className="cursor-pointer" />
-                  <Bar isAnimationActive={false} dataKey="Quá hạn" fill={ROSE} maxBarSize={12} className="cursor-pointer" />
-                </BarChart>
-              </ResponsiveContainer>
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] font-semibold tabular-nums">
+                <span className="px-2 py-0.5 rounded-full bg-slate-100 text-[#002060]">
+                  Việc mới: {workloadVolume.totalNew}
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
+                  Hoàn thành: {workloadVolume.totalDone}
+                </span>
+                <span className={`px-2 py-0.5 rounded-full ${workloadVolume.totalOverdue > 0 ? 'bg-rose-50 text-rose-700 font-bold' : 'bg-slate-100 text-slate-500'}`}>
+                  Quá hạn: {workloadVolume.totalOverdue}
+                </span>
+              </div>
+              <div className="h-[192px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={workloadVolume.days}
+                    margin={{ top: 8, right: 8, left: -18, bottom: 0 }}
+                    onClick={(state: any) => {
+                      const day = state?.activePayload?.[0]?.payload?.dateStr;
+                      if (day) navigate(`/task-assignment?tab=project_tasks&day=${day}`);
+                    }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                    <XAxis dataKey="label" tick={{ fontSize: 9, fill: '#64748b' }} axisLine={false} tickLine={false} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
+                    <Tooltip
+                      contentStyle={{ borderRadius: '6px', border: '1px solid #e2e8f0', boxShadow: 'none', fontSize: '11px' }}
+                    />
+                    <Legend verticalAlign="top" align="right" height={22} iconSize={9} wrapperStyle={{ fontSize: '10px' }} />
+                    <Bar isAnimationActive={false} dataKey="Việc mới" fill={NAVY} radius={[2, 2, 0, 0]} maxBarSize={12} className="cursor-pointer" />
+                    <Bar isAnimationActive={false} dataKey="Hoàn thành" fill={EMERALD} radius={[2, 2, 0, 0]} maxBarSize={12} className="cursor-pointer" />
+                    <Bar isAnimationActive={false} dataKey="Quá hạn" fill={ROSE} radius={[2, 2, 0, 0]} maxBarSize={12} className="cursor-pointer" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
             </div>
           </ExecutivePanel>
         </div>

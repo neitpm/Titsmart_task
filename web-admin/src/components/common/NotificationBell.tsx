@@ -1476,9 +1476,12 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
           
           <div className="p-4 overflow-y-auto space-y-3 bg-slate-50 flex-1">
             {!hasInitialScanDone ? (
-              <div className="py-10 flex flex-col items-center justify-center gap-3">
-                <div className="h-9 w-9 animate-spin rounded-full border-4 border-primary/20 border-t-primary" />
-                <span className="text-xs font-semibold text-slate-500">Đang tải dữ liệu cảnh báo...</span>
+              <div className="py-10 flex items-center justify-center gap-2.5 text-xs text-slate-500">
+                <span
+                  style={{ borderRadius: '9999px' }}
+                  className="w-5 h-5 border-2 border-[#002060] border-t-transparent rounded-full animate-spin shrink-0"
+                />
+                <span className="font-semibold">Đang tải dữ liệu cảnh báo...</span>
               </div>
             ) : (
               centerModalNotifications.map(n => (

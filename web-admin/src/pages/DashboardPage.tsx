@@ -60,6 +60,9 @@ export const DashboardPage: React.FC = () => {
   const [chartsInView, setChartsInView] = useState(false);
   const [tablesInView, setTablesInView] = useState(false);
   const [perfTick, setPerfTick] = useState(0);
+  const [alertFilter, setAlertFilter] = useState<'ALL' | 'TASK' | 'DOC' | 'MATERIAL'>('ALL');
+  const [pnlFilter, setPnlFilter] = useState<'ALL' | 'HAS_REV' | 'NO_REV_SPENDING'>('ALL');
+  const [pnlSort, setPnlSort] = useState<{ key: 'rev' | 'cost' | 'profit'; dir: 'desc' | 'asc' }>({ key: 'rev', dir: 'desc' });
 
   const filterRef = React.useRef<HTMLDivElement>(null);
   const chartsSectionRef = React.useRef<HTMLDivElement>(null);
@@ -563,18 +566,48 @@ export const DashboardPage: React.FC = () => {
           materialPlans
         );
         return {
+          id: proj.id,
+          code: proj.code,
           name: proj.name,
+          fullName: proj.name,
           "Doanh thu": m.totalApprovedRevenue,
           "Giá vốn thực tế": m.totalActualCost,
           "Lợi nhuận": m.actualEstimatedProfit
         };
       })
-      .filter(d => d["Doanh thu"] > 0 || d["Giá vốn thực tế"] > 0)
-      .sort((a, b) => b["Doanh thu"] - a["Doanh thu"])
-      .slice(0, 8);
+      .filter(d => d["Doanh thu"] > 0 || d["Giá vốn thực tế"] > 0);
   }, [displayEnhancedProjects, purchasingPlans, expenses, laborPayrolls, documentTracks, materialPlans]);
 
-  const pnlPagination = useTableDisplay(projectPnLData, selectedProjects.join(','), 'dashboard-pnl');
+  const pnlSummary = useMemo(() => {
+    const totalRev = projectPnLData.reduce((s, r) => s + Number(r['Doanh thu'] || 0), 0);
+    const totalCost = projectPnLData.reduce((s, r) => s + Number(r['Giá vốn thực tế'] || 0), 0);
+    const totalProfit = totalRev - totalCost;
+    const margin = totalRev > 0 ? Math.round((totalProfit / totalRev) * 100) : 0;
+    return { totalRev, totalCost, totalProfit, margin };
+  }, [projectPnLData]);
+
+  const filteredSortedPnLData = useMemo(() => {
+    const filtered = projectPnLData.filter((r) => {
+      const rev = Number(r['Doanh thu'] || 0);
+      const cost = Number(r['Giá vốn thực tế'] || 0);
+      if (pnlFilter === 'HAS_REV') return rev > 0;
+      if (pnlFilter === 'NO_REV_SPENDING') return rev === 0 && cost > 0;
+      return true;
+    });
+    return [...filtered].sort((a, b) => {
+      const keyMap = {
+        rev: 'Doanh thu',
+        cost: 'Giá vốn thực tế',
+        profit: 'Lợi nhuận',
+      } as const;
+      const k = keyMap[pnlSort.key];
+      const va = Number(a[k] || 0);
+      const vb = Number(b[k] || 0);
+      return pnlSort.dir === 'desc' ? vb - va : va - vb;
+    });
+  }, [projectPnLData, pnlFilter, pnlSort]);
+
+  const pnlPagination = useTableDisplay(filteredSortedPnLData, `${selectedProjects.join(',')}-${pnlFilter}-${pnlSort.key}-${pnlSort.dir}`, 'dashboard-pnl');
 
   return (
     <div className="flex flex-col flex-1 h-full w-full min-w-0 max-w-full bg-slate-50 overflow-hidden text-slate-800">
@@ -1227,59 +1260,188 @@ export const DashboardPage: React.FC = () => {
             <h3 className="mt-3 font-bold text-slate-700">Chưa có dự án nào</h3>
           </div>
         ) : (
-          <div className="space-y-0 pb-6 w-full min-w-0">
+          <div className="space-y-0 pb-24 w-full min-w-0">
 
             {/* CẢNH BÁO RỦI RO CẦN XỬ LÝ (Tối đa 10 dòng, tải ngay ở Ưu tiên 1) */}
-            {(overviewLoading || overviewError || (overviewData?.riskAlerts && overviewData.riskAlerts.length > 0)) && (
+            {(overviewLoading || overviewError || (overviewData?.riskAlerts && overviewData.riskAlerts.length > 0)) && (() => {
+              const allAlerts = overviewData?.riskAlerts || [];
+              const counts = {
+                ALL: allAlerts.length,
+                TASK: allAlerts.filter((a) => a.kind === 'TASK').length,
+                DOC: allAlerts.filter((a) => a.kind === 'DOC').length,
+                MATERIAL: allAlerts.filter((a) => a.kind !== 'TASK' && a.kind !== 'DOC').length,
+              };
+              const visibleAlerts = allAlerts
+                .filter((a) => {
+                  if (alertFilter === 'ALL') return true;
+                  if (alertFilter === 'TASK') return a.kind === 'TASK';
+                  if (alertFilter === 'DOC') return a.kind === 'DOC';
+                  return a.kind !== 'TASK' && a.kind !== 'DOC';
+                })
+                .slice(0, 10);
+
+              const getAlertMeta = (alert: any) => {
+                const isTask = alert.kind === 'TASK';
+                const isDoc = alert.kind === 'DOC';
+                const typeLabel = isTask ? 'Công việc' : isDoc ? 'Hồ sơ' : 'Kho vật tư';
+                const typeBadgeCls = isTask
+                  ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                  : isDoc
+                  ? 'bg-blue-50 text-blue-700 border-blue-200'
+                  : 'bg-amber-50 text-amber-700 border-amber-200';
+
+                let overdueDays = 0;
+                if (alert.ref_date && (isTask || isDoc)) {
+                  const refMs = new Date(String(alert.ref_date).slice(0, 10)).getTime();
+                  const todayMs = new Date(new Date().toISOString().slice(0, 10)).getTime();
+                  if (Number.isFinite(refMs) && refMs < todayMs) {
+                    overdueDays = Math.floor((todayMs - refMs) / 86400000);
+                  }
+                }
+                const isMaterial = !isTask && !isDoc;
+                const borderLeftCls = isMaterial
+                  ? 'border-l-2 border-l-amber-500'
+                  : overdueDays > 0
+                  ? 'border-l-2 border-l-rose-500'
+                  : 'border-l-2 border-l-slate-200';
+
+                const navigateTarget = () => {
+                  if (isTask) navigate('/tasks-overview');
+                  else if (isDoc) navigate('/document-tracking');
+                  else navigate('/materials?tab=overview');
+                };
+
+                return { typeLabel, typeBadgeCls, overdueDays, isMaterial, borderLeftCls, navigateTarget };
+              };
+
+              return (
               <div className="bg-white border-b border-slate-200">
-                <div className="px-3 py-2 border-b border-slate-100 flex items-center justify-between">
-                  <h2 className="text-xs font-bold text-[#002060] uppercase tracking-wider">
-                    Cảnh báo rủi ro cần xử lý ({overviewData?.riskAlerts?.length || 0}/10)
-                  </h2>
-                  {overviewLoading && (
-                    <span className="text-[11px] text-slate-400">Đang cập nhật...</span>
-                  )}
+                <div className="px-3 py-2 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-xs font-bold text-[#002060] uppercase tracking-wider">
+                      Cảnh báo rủi ro cần xử lý ({visibleAlerts.length}/{allAlerts.length})
+                    </h2>
+                    {overviewLoading && (
+                      <span className="text-[11px] text-slate-400">Đang cập nhật...</span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1">
+                    {([
+                      { key: 'ALL', label: 'Tất cả', count: counts.ALL },
+                      { key: 'TASK', label: 'Công việc', count: counts.TASK },
+                      { key: 'DOC', label: 'Hồ sơ', count: counts.DOC },
+                      { key: 'MATERIAL', label: 'Kho vật tư', count: counts.MATERIAL },
+                    ] as const).map((tab) => (
+                      <button
+                        key={tab.key}
+                        type="button"
+                        onClick={() => setAlertFilter(tab.key)}
+                        className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold border transition-colors cursor-pointer ${
+                          alertFilter === tab.key
+                            ? 'bg-[#002060] text-white border-[#002060]'
+                            : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        {tab.label} ({tab.count})
+                      </button>
+                    ))}
+                  </div>
                 </div>
                 {overviewError ? (
                   <div className="px-3 py-3 text-xs text-rose-600">{overviewError}</div>
+                ) : visibleAlerts.length === 0 ? (
+                  <div className="px-3 py-4 text-center text-xs text-slate-400">Không có cảnh báo thuộc nhóm này</div>
                 ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-xs text-left border-collapse">
-                      <thead className="bg-slate-50 text-slate-500 font-bold text-[11px] border-b border-slate-200">
-                        <tr>
-                          <th className="py-1.5 px-3">Loại</th>
-                          <th className="py-1.5 px-3">Nội dung / Đối tượng</th>
-                          <th className="py-1.5 px-3">Dự án</th>
-                          <th className="py-1.5 px-3">Ngày hạn</th>
-                          <th className="py-1.5 px-3">Cảnh báo</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {(overviewData?.riskAlerts || []).slice(0, 10).map((alert) => (
-                          <tr
+                  <>
+                    {/* Mobile Card View */}
+                    <div className="md:hidden divide-y divide-slate-100">
+                      {visibleAlerts.map((alert) => {
+                        const meta = getAlertMeta(alert);
+                        return (
+                          <div
                             key={`${alert.kind}-${alert.id}`}
-                            onClick={() => {
-                              if (alert.kind === 'TASK') navigate('/tasks-overview');
-                              else if (alert.kind === 'DOC') navigate('/document-tracking');
-                              else navigate('/materials?tab=overview');
-                            }}
-                            className="hover:bg-slate-50 cursor-pointer"
+                            onClick={meta.navigateTarget}
+                            className={`px-3 py-2.5 active:bg-slate-50 cursor-pointer space-y-1 ${meta.borderLeftCls}`}
                           >
-                            <td className="py-1.5 px-3 font-semibold text-[#002060] whitespace-nowrap">
-                              {alert.kind === 'TASK' ? 'Công việc' : alert.kind === 'DOC' ? 'Hồ sơ' : 'Kho vật tư'}
-                            </td>
-                            <td className="py-1.5 px-3 font-medium text-slate-800 max-w-[260px] truncate">{alert.title}</td>
-                            <td className="py-1.5 px-3 text-slate-600 max-w-[180px] truncate">{alert.project || '-'}</td>
-                            <td className="py-1.5 px-3 tabular-nums text-rose-600 whitespace-nowrap">{alert.ref_date || '-'}</td>
-                            <td className="py-1.5 px-3 text-rose-700 font-medium whitespace-nowrap">{alert.reason}</td>
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                                <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${meta.typeBadgeCls}`}>
+                                  {meta.typeLabel}
+                                </span>
+                                <span className="text-xs font-bold text-slate-900 truncate">{alert.title}</span>
+                              </div>
+                              <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold border shrink-0 ${
+                                meta.isMaterial
+                                  ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                  : meta.overdueDays > 0
+                                  ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                  : 'bg-slate-50 text-slate-600 border-slate-200'
+                              }`}>
+                                {meta.overdueDays > 0 ? `Quá ${meta.overdueDays} ngày` : alert.reason}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between text-[11px] text-slate-500">
+                              <span className="truncate">{alert.project || '-'}</span>
+                              <span className="tabular-nums shrink-0 font-medium text-rose-600">{alert.ref_date || '-'}</span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {/* Desktop Table View */}
+                    <div className="hidden md:block overflow-x-auto">
+                      <table className="w-full text-xs text-left border-collapse">
+                        <thead className="bg-slate-50 text-slate-500 font-bold text-[11px] border-b border-slate-200">
+                          <tr>
+                            <th className="py-1.5 px-3">Loại</th>
+                            <th className="py-1.5 px-3">Nội dung / Đối tượng</th>
+                            <th className="py-1.5 px-3">Dự án</th>
+                            <th className="py-1.5 px-3">Ngày hạn</th>
+                            <th className="py-1.5 px-3">Cảnh báo</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {visibleAlerts.map((alert) => {
+                            const meta = getAlertMeta(alert);
+                            return (
+                              <tr
+                                key={`${alert.kind}-${alert.id}`}
+                                onClick={meta.navigateTarget}
+                                className={`hover:bg-slate-50 cursor-pointer ${meta.borderLeftCls}`}
+                              >
+                                <td className="py-1.5 px-3 whitespace-nowrap">
+                                  <span className={`inline-block px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${meta.typeBadgeCls}`}>
+                                    {meta.typeLabel}
+                                  </span>
+                                </td>
+                                <td className="py-1.5 px-3 font-medium text-slate-800 max-w-[260px] truncate">{alert.title}</td>
+                                <td className="py-1.5 px-3 text-slate-600 max-w-[180px] truncate">{alert.project || '-'}</td>
+                                <td className="py-1.5 px-3 tabular-nums text-rose-600 whitespace-nowrap">{alert.ref_date || '-'}</td>
+                                <td className="py-1.5 px-3 whitespace-nowrap">
+                                  {meta.overdueDays > 0 ? (
+                                    <span className="inline-block px-2 py-0.5 rounded text-[10.5px] bg-rose-50 text-rose-700 border border-rose-200 font-bold">
+                                      Quá {meta.overdueDays} ngày
+                                    </span>
+                                  ) : meta.isMaterial ? (
+                                    <span className="inline-block px-2 py-0.5 rounded text-[10.5px] bg-amber-50 text-amber-800 border border-amber-200 font-semibold">
+                                      {alert.reason}
+                                    </span>
+                                  ) : (
+                                    <span className="text-rose-700 font-medium">{alert.reason}</span>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
                 )}
               </div>
-            )}
+              );
+            })()}
 
             {/* ======================================================== */}
             {/* KHU BIỂU ĐỒ ĐIỀU HÀNH (Lazy load khi vào viewport) */}
@@ -1328,9 +1490,55 @@ export const DashboardPage: React.FC = () => {
               </div>
               {showProfitTable && (
                 <>
+                {/* Thanh Summary 4 ô & Bộ lọc nhanh */}
+                <div className="px-3 py-2.5 bg-slate-50/70 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 flex-1">
+                    <div className="bg-white border border-slate-200 rounded-md px-2.5 py-1.5">
+                      <span className="text-[10px] font-bold text-slate-400 uppercase block">Tổng Doanh thu</span>
+                      <span className="text-xs font-extrabold text-blue-700 tabular-nums">{formatCurrency(pnlSummary.totalRev)}</span>
+                    </div>
+                    <div className="bg-white border border-slate-200 rounded-md px-2.5 py-1.5">
+                      <span className="text-[10px] font-bold text-slate-400 uppercase block">Tổng Giá vốn / CP</span>
+                      <span className="text-xs font-extrabold text-rose-600 tabular-nums">{formatCurrency(pnlSummary.totalCost)}</span>
+                    </div>
+                    <div className="bg-white border border-slate-200 rounded-md px-2.5 py-1.5">
+                      <span className="text-[10px] font-bold text-slate-400 uppercase block">Lợi nhuận tạm tính</span>
+                      <span className={`text-xs font-extrabold tabular-nums ${pnlSummary.totalProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                        {formatCurrency(pnlSummary.totalProfit)}
+                      </span>
+                    </div>
+                    <div className="bg-white border border-slate-200 rounded-md px-2.5 py-1.5">
+                      <span className="text-[10px] font-bold text-slate-400 uppercase block">Biên lãi chung</span>
+                      <span className={`text-xs font-extrabold tabular-nums ${pnlSummary.totalRev === 0 && pnlSummary.totalCost > 0 ? 'text-amber-700' : pnlSummary.margin >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                        {pnlSummary.totalRev === 0 && pnlSummary.totalCost > 0 ? 'Chưa có DT' : pnlSummary.totalRev === 0 ? '-' : `${pnlSummary.margin}%`}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1 shrink-0">
+                    {([
+                      { key: 'ALL', label: 'Tất cả' },
+                      { key: 'HAS_REV', label: 'Có doanh thu' },
+                      { key: 'NO_REV_SPENDING', label: 'Đang chi (chưa có DT)' },
+                    ] as const).map((f) => (
+                      <button
+                        key={f.key}
+                        type="button"
+                        onClick={() => setPnlFilter(f.key)}
+                        className={`px-2.5 py-1 rounded-full text-[10.5px] font-bold border transition-colors cursor-pointer ${
+                          pnlFilter === f.key
+                            ? 'bg-[#002060] text-white border-[#002060]'
+                            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 {/* Mobile List View (Flush Zero-Margin, NO Horizontal Scroll) */}
                 <div className="md:hidden w-full bg-white divide-y divide-slate-200">
-                  {projectPnLData.length === 0 ? (
+                  {filteredSortedPnLData.length === 0 ? (
                     <div className="py-6 px-3 text-center text-slate-400 text-xs italic">
                       Chưa có dữ liệu doanh thu / chi phí
                     </div>
@@ -1343,10 +1551,19 @@ export const DashboardPage: React.FC = () => {
                       const cost = Number(row['Giá vốn thực tế'] || 0);
                       const profit = rev - cost;
                       const margin = rev > 0 ? Math.round((profit / rev) * 100) : 0;
+                      const marginBadge =
+                        rev === 0 && cost > 0
+                          ? { text: 'Chưa có DT', cls: 'bg-amber-50 text-amber-700 border-amber-200' }
+                          : rev === 0
+                          ? { text: '-', cls: 'bg-slate-50 text-slate-500 border-slate-200' }
+                          : margin >= 0
+                          ? { text: `Lãi ${margin}%`, cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' }
+                          : { text: `Lỗ ${margin}%`, cls: 'bg-rose-50 text-rose-700 border-rose-200' };
+
                       return (
                         <div
-                          key={row.name || idx}
-                          onClick={() => navigate(`/projects/${encodeURIComponent(row.code || row.name)}`)}
+                          key={row.id || row.name || idx}
+                          onClick={() => navigate(`/projects/${encodeURIComponent(row.code || row.name)}/cost-plan`)}
                           className="w-full px-3 py-3 active:bg-slate-50 transition-colors cursor-pointer"
                         >
                           {/* Row 1: STT + Name + Margin Badge */}
@@ -1359,12 +1576,8 @@ export const DashboardPage: React.FC = () => {
                                 {row.fullName || row.name}
                               </h4>
                             </div>
-                            <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${
-                              margin >= 0
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                : 'bg-rose-50 text-rose-700 border-rose-200'
-                            }`}>
-                              Lãi {margin}%
+                            <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${marginBadge.cls}`}>
+                              {marginBadge.text}
                             </span>
                           </div>
 
@@ -1398,14 +1611,35 @@ export const DashboardPage: React.FC = () => {
                       <tr>
                         <th className="py-2 px-3 text-center w-10">STT</th>
                         <th className="py-2 px-3">Dự án</th>
-                        <th className="py-2 px-3 text-right">Doanh thu (VNĐ)</th>
-                        <th className="py-2 px-3 text-right">Giá vốn / Chi phí (VNĐ)</th>
-                        <th className="py-2 px-3 text-right">Lợi nhuận tạm tính (VNĐ)</th>
-                        <th className="py-2 px-3 text-right">Biên lãi (%)</th>
+                        {([
+                          { key: 'rev', label: 'Doanh thu (VNĐ)' },
+                          { key: 'cost', label: 'Giá vốn / Chi phí (VNĐ)' },
+                          { key: 'profit', label: 'Lợi nhuận tạm tính (VNĐ)' },
+                        ] as const).map((col) => (
+                          <th
+                            key={col.key}
+                            onClick={() =>
+                              setPnlSort((prev) =>
+                                prev.key === col.key
+                                  ? { key: col.key, dir: prev.dir === 'desc' ? 'asc' : 'desc' }
+                                  : { key: col.key, dir: 'desc' }
+                              )
+                            }
+                            className="py-2 px-3 text-right cursor-pointer select-none hover:text-[#002060]"
+                          >
+                            <span className="inline-flex items-center justify-end gap-1">
+                              <span>{col.label}</span>
+                              {pnlSort.key === col.key && (
+                                <span className="text-[10px] text-[#002060]">{pnlSort.dir === 'desc' ? '↓' : '↑'}</span>
+                              )}
+                            </span>
+                          </th>
+                        ))}
+                        <th className="py-2 px-3 pr-14 md:pr-20 text-right">Biên lãi (%)</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {projectPnLData.length === 0 ? (
+                      {filteredSortedPnLData.length === 0 ? (
                         <tr>
                           <td colSpan={6} className="py-6 text-center text-slate-400">Chưa có dữ liệu doanh thu / chi phí</td>
                         </tr>
@@ -1419,7 +1653,11 @@ export const DashboardPage: React.FC = () => {
                           const profit = rev - cost;
                           const margin = rev > 0 ? Math.round((profit / rev) * 100) : 0;
                           return (
-                            <tr key={row.name || idx} className="hover:bg-slate-50/80">
+                            <tr
+                              key={row.id || row.name || idx}
+                              onClick={() => navigate(`/projects/${encodeURIComponent(row.code || row.name)}/cost-plan`)}
+                              className="hover:bg-slate-50/80 cursor-pointer"
+                            >
                               <td className="py-2 px-3 text-center text-slate-400 tabular-nums">{rowNumber}</td>
                               <td className="py-2 px-3 font-bold text-slate-800">{row.fullName || row.name}</td>
                               <td className="py-2 px-3 text-right tabular-nums text-blue-700 font-semibold">{formatCurrency(rev)}</td>
@@ -1427,8 +1665,22 @@ export const DashboardPage: React.FC = () => {
                               <td className={`py-2 px-3 text-right tabular-nums font-bold ${profit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
                                 {formatCurrency(profit)}
                               </td>
-                              <td className={`py-2 px-3 text-right tabular-nums font-bold ${margin >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
-                                {margin}%
+                              <td className="py-2 px-3 pr-14 md:pr-20 text-right tabular-nums font-bold">
+                                {rev === 0 && cost > 0 ? (
+                                  <span className="inline-block px-2 py-0.5 rounded text-[10.5px] bg-amber-50 text-amber-700 border border-amber-200 font-bold">
+                                    Chưa có DT
+                                  </span>
+                                ) : rev === 0 ? (
+                                  <span className="text-slate-400">-</span>
+                                ) : (
+                                  <span className={`inline-block px-2 py-0.5 rounded text-[10.5px] border font-bold ${
+                                    margin >= 0
+                                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                      : 'bg-rose-50 text-rose-700 border-rose-200'
+                                  }`}>
+                                    {margin}%
+                                  </span>
+                                )}
                               </td>
                             </tr>
                           );

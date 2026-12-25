@@ -3275,108 +3275,93 @@ export function setupRealtimeSync() {
     useRealtimeStore.getState().fetchDirectMessages();
   });
 
-  // 4. Lắng nghe thay đổi dữ liệu nghiệp vụ quan trọng (expenses/cấp quỹ, tasks, projects, issues, engineers)
-  channel.on('postgres_changes', { event: '*', schema: 'public', table: 'expenses' }, () => {
-    debouncedRefresh({ table: 'expenses' });
-  });
-  channel.on('postgres_changes', { event: '*', schema: 'public', table: 'tasks' }, () => {
-    debouncedRefresh({ table: 'tasks' });
-  });
-  channel.on('postgres_changes', { event: '*', schema: 'public', table: 'projects' }, () => {
-    debouncedRefresh({ table: 'projects' });
-  });
-  channel.on('postgres_changes', { event: '*', schema: 'public', table: 'issues' }, () => {
-    debouncedRefresh({ table: 'issues' });
-  });
-  channel.on('postgres_changes', { event: '*', schema: 'public', table: 'engineers' }, () => {
-    debouncedRefresh({ table: 'engineers' });
-  });
-  channel.on('postgres_changes', { event: '*', schema: 'public', table: 'activity_logs' }, () => {
-    debouncedRefresh({ table: 'activity_logs' });
-    window.dispatchEvent(new CustomEvent('titsmart_leaves_updated'));
-    window.dispatchEvent(new CustomEvent('titsmart_attendance_updated'));
-  });
-  channel.on('postgres_changes', { event: '*', schema: 'public', table: 'attendance_logs' }, () => {
-    window.dispatchEvent(new CustomEvent('titsmart_attendance_updated'));
-  });
-  channel.on('postgres_changes', { event: '*', schema: 'public', table: 'materials' }, () => {
-    debouncedRefresh({ table: 'materials' });
-  });
-  channel.on('postgres_changes', { event: '*', schema: 'public', table: 'inventory_transactions' }, () => {
-    debouncedRefresh({ table: 'materials' });
-  });
+  // 4. Chỉ giữ postgres_changes cho bảng purchase_requests để Trung tâm phê duyệt cập nhật tức thì.
+  //    14 bảng còn lại đồng bộ qua Broadcast ('REALTIME_SYNC') để giảm tải WAL/RLS cho Postgres.
   channel.on('postgres_changes', { event: '*', schema: 'public', table: 'purchase_requests' }, () => {
     debouncedRefresh({ table: 'purchase_requests' });
     window.dispatchEvent(new CustomEvent('titsmart-purchasing-updated'));
   });
-  channel.on('postgres_changes', { event: '*', schema: 'public', table: 'project_purchasing' }, () => {
-    debouncedRefresh({ table: 'project_purchasing' });
-  });
-  channel.on('postgres_changes', { event: '*', schema: 'public', table: 'material_plans' }, () => {
-    debouncedRefresh({ table: 'material_plans' });
-  });
-  channel.on('postgres_changes', { event: '*', schema: 'public', table: 'fund_requests' }, () => {
-    debouncedRefresh({ table: 'fund_requests' });
-    window.dispatchEvent(new CustomEvent('titsmart_fund_updated'));
-  });
-  channel.on('postgres_changes', { event: '*', schema: 'public', table: 'labor_payrolls' }, () => {
-    debouncedRefresh({ table: 'labor_payrolls' });
-  });
-  channel.on('postgres_changes', { event: '*', schema: 'public', table: 'documents' }, () => {
-    debouncedRefresh({ table: 'documents' });
-  });
 
-  // Trạng thái kết nối WebSocket cho Smart Heartbeat Polling
+  // Trạng thái kết nối WebSocket cho Smart Heartbeat Polling & Exponential Backoff
   let isWsSubscribed = false;
   let lastSlowPollAt = 0;
+  let retryCount = 0;
+  let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 
-  // Đăng ký channel và tự động kết nối lại nếu bị gián đoạn mạng
+  const scheduleReconnect = () => {
+    if (reconnectTimer) return;
+    const delayMs = Math.min(30000, 3000 * Math.pow(2, retryCount));
+    retryCount = Math.min(retryCount + 1, 4);
+    console.warn(`[Realtime] Kết nối Realtime bị ngắt, thử kết nối lại sau ${Math.round(delayMs / 1000)}s...`);
+    reconnectTimer = setTimeout(() => {
+      reconnectTimer = null;
+      subscribeChannel();
+    }, delayMs);
+  };
+
+  // Đăng ký channel và tự động kết nối lại với Exponential Backoff nếu bị gián đoạn mạng
   const subscribeChannel = () => {
     try {
       channel.subscribe((status: string) => {
         console.log('[Realtime] Trạng thái kết nối:', status);
         if (status === 'SUBSCRIBED') {
           isWsSubscribed = true;
+          retryCount = 0;
+          if (reconnectTimer) {
+            clearTimeout(reconnectTimer);
+            reconnectTimer = null;
+          }
         } else if (status === 'CLOSED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
           isWsSubscribed = false;
-          console.warn('[Realtime] Kết nối Realtime bị ngắt, tự động thử kết nối lại sau 3s...');
-          setTimeout(subscribeChannel, 3000);
+          scheduleReconnect();
         }
       });
     } catch (e) {
       isWsSubscribed = false;
       console.warn('[Realtime] Could not subscribe to realtime channel', e);
+      scheduleReconnect();
     }
   };
   subscribeChannel();
 
-  // Smart Heartbeat Polling: 45s khi WebSocket đang kết nối (SUBSCRIBED), 10s khi mất WebSocket
-  // Trong Electron desktop app, cho phép chạy cả khi app đang thu nhỏ/chạy ngầm để không bỏ lỡ thông báo Windows
+  // Smart Heartbeat Polling: 180s (3 phút) khi WebSocket đang kết nối (SUBSCRIBED), 30s khi mất WebSocket.
+  // Khi Electron chạy ngầm (hidden), chỉ fetchNotifications() để tránh spam query.
   const isElectron = typeof window !== 'undefined' && Boolean((window as any).electronAPI);
+  const isAttendanceOrPersonnelRoute = () => {
+    if (typeof window === 'undefined') return false;
+    const path = `${window.location.pathname}${window.location.hash}`;
+    return path.includes('/attendance') || path.includes('/personnel');
+  };
+
   const heartbeatInterval = setInterval(() => {
-    if (!isElectron && typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+    const isHidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
+    if (!isElectron && isHidden) return;
     const now = Date.now();
-    if (isWsSubscribed && now - lastSlowPollAt < 45000) return;
+    if (isWsSubscribed && now - lastSlowPollAt < 180000) return;
     lastSlowPollAt = now;
     const store = useRealtimeStore.getState();
     store.fetchNotifications();
+    if (isHidden) return;
     store.fetchDirectMessages();
-    window.dispatchEvent(new CustomEvent('titsmart_attendance_updated'));
-    window.dispatchEvent(new CustomEvent('titsmart_leaves_updated'));
-  }, 10000);
+    if (isAttendanceOrPersonnelRoute()) {
+      window.dispatchEvent(new CustomEvent('titsmart_attendance_updated'));
+      window.dispatchEvent(new CustomEvent('titsmart_leaves_updated'));
+    }
+  }, 30000);
 
-  // Tự động tải lại dữ liệu ngay khi người dùng bấm quay lại cửa sổ ứng dụng (focus) hoặc chuyển tab hiển thị (visibilitychange)
+  // Tự động đồng bộ nhẹ khi người dùng quay lại cửa sổ ứng dụng (throttle 30s, bỏ fetchTasks toàn cục)
   let lastFocusFetch = 0;
   const handleFocus = () => {
     const now = Date.now();
-    if (now - lastFocusFetch < 2000) return; // Tránh spam nếu focus liên tục trong 2s
+    if (now - lastFocusFetch < 30000) return;
     lastFocusFetch = now;
     const store = useRealtimeStore.getState();
     store.fetchNotifications();
     store.fetchDirectMessages();
-    store.fetchTasks(undefined);
-    window.dispatchEvent(new CustomEvent('titsmart_attendance_updated'));
-    window.dispatchEvent(new CustomEvent('titsmart_leaves_updated'));
+    if (isAttendanceOrPersonnelRoute()) {
+      window.dispatchEvent(new CustomEvent('titsmart_attendance_updated'));
+      window.dispatchEvent(new CustomEvent('titsmart_leaves_updated'));
+    }
   };
 
   const handleVisibilityChange = () => {
@@ -3386,7 +3371,12 @@ export function setupRealtimeSync() {
   };
 
   const handleOnline = () => {
-    console.log('[Realtime] Thiết bị trực tuyến trở lại, đồng bộ toàn bộ dữ liệu...');
+    console.log('[Realtime] Thiết bị trực tuyến trở lại, đồng bộ dữ liệu...');
+    retryCount = 0;
+    if (reconnectTimer) {
+      clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+    }
     handleFocus();
     subscribeChannel();
   };
@@ -3398,10 +3388,14 @@ export function setupRealtimeSync() {
   }
 
   realtimeChannel = channel;
-  console.log('[Realtime] Đã kích hoạt 1 kênh đồng bộ thời gian thực tối ưu duy nhất (Broadcast + Postgres Changes).');
+  console.log('[Realtime] Đã kích hoạt 1 kênh đồng bộ thời gian thực tối ưu duy nhất (Broadcast + 3 Postgres Changes cốt lõi).');
 
   return () => {
     clearInterval(heartbeatInterval);
+    if (reconnectTimer) {
+      clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+    }
     if (typeof window !== 'undefined') {
       window.removeEventListener('focus', handleFocus);
       window.removeEventListener('online', handleOnline);
