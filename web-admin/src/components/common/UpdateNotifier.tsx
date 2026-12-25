@@ -312,11 +312,6 @@ export const UpdateNotifier: React.FC = () => {
       {state.visible && (
         <div className="fixed inset-0 z-[99999] bg-slate-900/60 flex items-center justify-center p-4">
           <div className="w-full max-w-sm bg-white rounded-xl shadow-2xl border border-slate-200 p-5 text-center space-y-3.5">
-            <div className="mx-auto w-11 h-11 rounded-full bg-blue-50 text-[#002060] flex items-center justify-center border border-blue-100">
-              <span className={`material-symbols-outlined text-[24px] ${isUpdating ? 'animate-spin' : ''}`}>
-                system_update
-              </span>
-            </div>
             <div className="space-y-1">
               <h3 className="text-sm font-extrabold text-slate-900">
                 Có bản cập nhật mới v{currentVer}
