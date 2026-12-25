@@ -1749,12 +1749,17 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                       PAYMENT_SYNC: 'Cập nhật thanh toán',
                       PAYMENT: 'Thanh toán',
                       RECEIVE: 'Nhận hàng & nhập kho',
+                      RECEIVE_PARTIAL: 'Nhận hàng một phần',
+                      RECEIVE_FULL: 'Nhận đủ hàng & nhập kho',
                       GOODS_RECEIPT: 'Nhận hàng & nhập kho',
+                      UPDATE_ITEMS: 'Cập nhật hạng mục mua',
                       COMPLETE: 'Hoàn tất',
                       CANCEL: 'Hủy phiếu',
                       ITEM_DECISION: 'Xử lý mục vật tư',
                       QUESTION: 'Hỏi / Yêu cầu làm rõ',
                       UPDATE: 'Cập nhật phiếu',
+                      PAUSE: 'Tạm dừng phiếu',
+                      RESUME: 'Tiếp tục xử lý phiếu',
                     };
                     const displayAction = actionLabelMap[actionCode] || log.action || 'Cập nhật';
                     return (
