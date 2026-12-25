@@ -311,15 +311,7 @@ export const UpdateNotifier: React.FC = () => {
       {/* ─── MODAL KHÓA MÀN HÌNH BẮT BUỘC CẬP NHẬT ─── */}
       {state.visible && (
         <div className="fixed inset-0 z-[99999] bg-slate-900/60 flex items-center justify-center p-4">
-          <div className="w-full max-w-sm bg-white rounded-xl shadow-2xl border border-slate-200 p-5 text-center space-y-3.5">
-            <div className="space-y-1">
-              <h3 className="text-sm font-extrabold text-slate-900">
-                Có bản cập nhật mới v{currentVer}
-              </h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Vui lòng cập nhật để đồng bộ dữ liệu và tránh lỗi hệ thống.
-              </p>
-            </div>
+          <div className="w-full max-w-xs bg-white rounded-xl shadow-2xl border border-slate-200 p-4 text-center space-y-2.5">
             <button
               type="button"
               onClick={handleRestart}
