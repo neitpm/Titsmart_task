@@ -16,31 +16,31 @@ export const getPurchasePaymentStatusMeta = (paymentStatus?: string, flowType?: 
     case 'PENDING_ACCOUNTANT':
       return {
         label: 'Chờ kế toán TT (≥ 5tr)',
-        badge: 'bg-amber-50 text-amber-800 border-amber-300',
+        badge: 'text-amber-800',
         icon: 'account_balance',
       };
     case 'SELF_PAID_UNDER_5M':
       return {
         label: 'Đã tự TT (< 5tr)',
-        badge: 'bg-emerald-50 text-emerald-700 border-emerald-300',
+        badge: 'text-emerald-700',
         icon: 'check_circle',
       };
     case 'PAID_BY_ACCOUNTANT':
       return {
         label: 'Đã TT (Kế toán)',
-        badge: 'bg-emerald-50 text-emerald-800 border-emerald-300',
+        badge: 'text-emerald-800',
         icon: 'verified',
       };
     case 'PARTIAL_PAID':
       return {
         label: flowType === 'ACCOUNTANT_OVER_5M' ? 'TT một phần (≥ 5tr)' : 'Thanh toán một phần',
-        badge: 'bg-blue-50 text-blue-700 border-blue-200',
+        badge: 'text-blue-700',
         icon: 'pie_chart',
       };
     default:
       return {
         label: 'Chưa thanh toán',
-        badge: 'bg-slate-100 text-slate-600 border-slate-200',
+        badge: 'text-slate-600',
         icon: 'payments',
       };
   }
@@ -300,29 +300,29 @@ export const PURCHASE_STATUS_META: Record<
   PurchaseRequestStatus,
   { label: string; badge: string; icon: string; isTerminal?: boolean }
 > = {
-  DRAFT: { label: 'Nháp', badge: 'bg-slate-100 text-slate-700 border-slate-300', icon: 'edit_note' },
-  PENDING_CHECK: { label: 'Chờ kiểm tra kỹ thuật', badge: 'bg-amber-50 text-amber-700 border-amber-200', icon: 'schedule' },
-  CHECKED_WAITING_APPROVAL: { label: 'Chờ phê duyệt', badge: 'bg-blue-50 text-blue-700 border-blue-200', icon: 'hourglass_top' },
-  APPROVED: { label: 'Đã duyệt – chờ đặt hàng', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200', icon: 'verified' },
-  ORDERED: { label: 'Đã đặt hàng / chờ giao', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200', icon: 'local_shipping' },
-  PARTIAL_RECEIVED: { label: 'Nhận một phần', badge: 'bg-cyan-50 text-cyan-700 border-cyan-200', icon: 'inventory' },
-  RECEIVED: { label: 'Đã nhận đủ / nhập kho hoàn tất', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200', icon: 'inventory_2' },
-  DOCUMENT_RECONCILIATION: { label: 'Đối soát chứng từ', badge: 'bg-violet-50 text-violet-700 border-violet-200', icon: 'receipt_long' },
-  COMPLETED: { label: 'Hoàn tất', badge: 'bg-emerald-50 text-emerald-800 border-emerald-300', icon: 'task_alt', isTerminal: true },
-  REJECTED: { label: 'Từ chối', badge: 'bg-rose-50 text-rose-700 border-rose-200', icon: 'cancel', isTerminal: true },
-  CANCELLED: { label: 'Hủy', badge: 'bg-slate-100 text-slate-500 border-slate-300', icon: 'block', isTerminal: true },
-  PAUSED: { label: 'Tạm dừng', badge: 'bg-amber-50 text-amber-800 border-amber-300', icon: 'pause_circle' },
-  SHORT_DELIVERY: { label: 'Giao thiếu / chờ bổ sung', badge: 'bg-orange-50 text-orange-700 border-orange-200', icon: 'warning' },
-  WAREHOUSE_SYNC_ERROR: { label: 'Lỗi đồng bộ kho', badge: 'bg-rose-50 text-rose-800 border-rose-300', icon: 'sync_problem' },
-  RETURNED: { label: 'Trả hàng', badge: 'bg-rose-50 text-rose-700 border-rose-200', icon: 'assignment_return', isTerminal: true },
-  RE_APPROVAL_REQUIRED: { label: 'Chờ duyệt lại', badge: 'bg-amber-50 text-amber-800 border-amber-300', icon: 'restart_alt' },
+  DRAFT: { label: 'Nháp', badge: 'text-slate-700', icon: 'edit_note' },
+  PENDING_CHECK: { label: 'Chờ kiểm tra kỹ thuật', badge: 'text-amber-700', icon: 'schedule' },
+  CHECKED_WAITING_APPROVAL: { label: 'Chờ phê duyệt', badge: 'text-blue-700', icon: 'hourglass_top' },
+  APPROVED: { label: 'Đã duyệt – chờ đặt hàng', badge: 'text-emerald-700', icon: 'verified' },
+  ORDERED: { label: 'Đã đặt hàng / chờ giao', badge: 'text-indigo-700', icon: 'local_shipping' },
+  PARTIAL_RECEIVED: { label: 'Nhận một phần', badge: 'text-cyan-700', icon: 'inventory' },
+  RECEIVED: { label: 'Đã nhận đủ / nhập kho hoàn tất', badge: 'text-emerald-700', icon: 'inventory_2' },
+  DOCUMENT_RECONCILIATION: { label: 'Đối soát chứng từ', badge: 'text-violet-700', icon: 'receipt_long' },
+  COMPLETED: { label: 'Hoàn tất', badge: 'text-emerald-800', icon: 'task_alt', isTerminal: true },
+  REJECTED: { label: 'Từ chối', badge: 'text-rose-700', icon: 'cancel', isTerminal: true },
+  CANCELLED: { label: 'Hủy', badge: 'text-slate-500', icon: 'block', isTerminal: true },
+  PAUSED: { label: 'Tạm dừng', badge: 'text-amber-800', icon: 'pause_circle' },
+  SHORT_DELIVERY: { label: 'Giao thiếu / chờ bổ sung', badge: 'text-orange-700', icon: 'warning' },
+  WAREHOUSE_SYNC_ERROR: { label: 'Lỗi đồng bộ kho', badge: 'text-rose-800', icon: 'sync_problem' },
+  RETURNED: { label: 'Trả hàng', badge: 'text-rose-700', icon: 'assignment_return', isTerminal: true },
+  RE_APPROVAL_REQUIRED: { label: 'Chờ duyệt lại', badge: 'text-amber-800', icon: 'restart_alt' },
 };
 
 export const getPurchaseStatusMeta = (status?: string) => {
   const key = String(status || 'PENDING_CHECK') as PurchaseRequestStatus;
   return PURCHASE_STATUS_META[key] || {
     label: status || 'Chờ kiểm tra kỹ thuật',
-    badge: 'bg-slate-100 text-slate-700 border-slate-200',
+    badge: 'text-slate-700',
     icon: 'info',
   };
 };

@@ -949,12 +949,12 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                   };
                   return (
                     <React.Fragment key={step}>
-                      <span className={`px-2 py-0.5 rounded border font-semibold ${
+                      <span className={`px-1 py-0.5 font-semibold ${
                         active
-                          ? 'bg-[#002060] text-white border-[#002060]'
+                          ? 'text-[#002060] font-extrabold underline underline-offset-4'
                           : passed
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                          : 'bg-slate-50 text-slate-400 border-slate-200'
+                          ? 'text-emerald-700'
+                          : 'text-slate-400'
                       }`}>
                         {labels[step]}
                       </span>
@@ -973,7 +973,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                   const paidAmt = Number(detailReq.paidAmount || 0);
                   return (
                     <>
-                      <span className={`px-2 py-0.5 rounded border font-bold inline-flex items-center gap-1 ${payMeta.badge}`}>
+                      <span className={`font-bold inline-flex items-center gap-1 ${payMeta.badge}`}>
                         <span className="material-symbols-outlined text-[13px]">{payMeta.icon}</span>
                         <span>{payMeta.label}</span>
                         {totalOrder > 0 && (
@@ -982,7 +982,8 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                           </span>
                         )}
                       </span>
-                      <span className={`px-2 py-0.5 rounded border font-bold ${getPurchaseStatusMeta(detailReq.status).badge}`}>
+                      <span className="text-slate-300">·</span>
+                      <span className={`font-bold ${getPurchaseStatusMeta(detailReq.status).badge}`}>
                         {getPurchaseStatusMeta(detailReq.status).label}
                       </span>
                     </>
@@ -1080,22 +1081,22 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                         const itemPaid = Number((it as any).paidAmount || 0);
 
                         let payLabel = '';
-                        let payClass = 'bg-slate-100 text-slate-600 border-slate-200';
+                        let payClass = 'text-slate-500';
                         if (detailReq.paymentStatus === 'PENDING_ACCOUNTANT' && (itemTotal <= 0 || itemPaid < itemTotal)) {
                           payLabel = 'Chờ KT TT (≥5tr)';
-                          payClass = 'bg-amber-50 text-amber-700 border-amber-200';
+                          payClass = 'text-amber-700';
                         } else if (itemPaid > 0 && itemTotal > 0 && itemPaid < itemTotal) {
                           payLabel = 'TT một phần';
-                          payClass = 'bg-blue-50 text-[#002060] border-blue-200';
+                          payClass = 'text-[#002060]';
                         } else if (itemPaid > 0 && (itemTotal <= 0 || itemPaid >= itemTotal)) {
                           payLabel = detailReq.paymentFlowType === 'ACCOUNTANT_OVER_5M' ? 'Đã TT (Kế toán)' : 'Đã tự TT (<5tr)';
-                          payClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                          payClass = 'text-emerald-700';
                         } else if (detailReq.paymentStatus === 'SELF_PAID_UNDER_5M') {
                           payLabel = 'Đã tự TT (<5tr)';
-                          payClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                          payClass = 'text-emerald-700';
                         } else if (detailReq.paymentStatus === 'PAID_BY_ACCOUNTANT') {
                           payLabel = 'Đã TT (Kế toán)';
-                          payClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                          payClass = 'text-emerald-700';
                         } else if (['Đang giao', 'Đang giao hàng', 'Nhận một phần', 'Đã có hàng', 'Đã nhận đủ'].includes(st)) {
                           payLabel = 'Chưa thanh toán';
                         }
@@ -1505,22 +1506,22 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                               if (!isPostOrder && itemPaid <= 0 && !detailReq.paymentStatus) return null;
 
                               let payLabel = '';
-                              let payClass = 'bg-slate-100 text-slate-600 border-slate-200';
+                              let payClass = 'text-slate-500';
                               if (detailReq.paymentStatus === 'PENDING_ACCOUNTANT' && (itemTotal <= 0 || itemPaid < itemTotal)) {
                                 payLabel = 'Chờ KT TT (≥5tr)';
-                                payClass = 'bg-amber-50 text-amber-700 border-amber-200';
+                                payClass = 'text-amber-700';
                               } else if (itemPaid > 0 && itemTotal > 0 && itemPaid < itemTotal) {
                                 payLabel = 'TT một phần';
-                                payClass = 'bg-blue-50 text-[#002060] border-blue-200';
+                                payClass = 'text-[#002060]';
                               } else if (itemPaid > 0 && (itemTotal <= 0 || itemPaid >= itemTotal)) {
                                 payLabel = detailReq.paymentFlowType === 'ACCOUNTANT_OVER_5M' ? 'Đã TT (Kế toán)' : 'Đã tự TT (<5tr)';
-                                payClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                                payClass = 'text-emerald-700';
                               } else if (detailReq.paymentStatus === 'SELF_PAID_UNDER_5M') {
                                 payLabel = 'Đã tự TT (<5tr)';
-                                payClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                                payClass = 'text-emerald-700';
                               } else if (detailReq.paymentStatus === 'PAID_BY_ACCOUNTANT') {
                                 payLabel = 'Đã TT (Kế toán)';
-                                payClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                                payClass = 'text-emerald-700';
                               } else if (isPostOrder) {
                                 payLabel = 'Chưa thanh toán';
                               }
@@ -1528,7 +1529,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                               if (!payLabel) return null;
                               return (
                                 <>
-                                  <span className={`inline-block whitespace-nowrap px-2 py-0.5 rounded-full text-[10px] font-semibold border ${payClass}`}>
+                                  <span className={`inline-block whitespace-nowrap text-[10.5px] font-semibold ${payClass}`}>
                                     {payLabel}
                                   </span>
                                   {itemPaid > 0 && (
