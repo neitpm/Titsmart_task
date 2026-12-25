@@ -75,9 +75,9 @@ function isAccountantAbsent(engineers: Engineer[]): boolean {
 const STATUS_LABELS: Record<PaymentRequestStatus, { label: string; badgeClass: string; icon: string }> = {
   DRAFT:                       { label: 'Nháp',                           badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',   icon: 'draft' },
   PENDING_FUND_PAYMENT:        { label: 'Chờ quỹ chi (≤ hạn mức)',        badgeClass: 'bg-teal-50 text-teal-700 border-teal-200',       icon: 'account_balance_wallet' },
-  PENDING_ACCOUNTANT_APPROVAL: { label: 'Chờ kế toán duyệt',              badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',    icon: 'pending_actions' },
+  PENDING_ACCOUNTANT_APPROVAL: { label: 'Chờ kế toán duyệt',              badgeClass: 'bg-violet-50 text-violet-700 border-violet-200', icon: 'pending_actions' },
   PENDING_DELEGATE_APPROVAL:   { label: 'KT vắng – Chờ duyệt thay',       badgeClass: 'bg-orange-50 text-orange-700 border-orange-200', icon: 'swap_horiz' },
-  PENDING_APPROVAL:            { label: 'Chờ duyệt',                      badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',    icon: 'pending_actions' },
+  PENDING_APPROVAL:            { label: 'Chờ duyệt',                      badgeClass: 'bg-blue-50 text-blue-700 border-blue-200',       icon: 'pending_actions' },
   NEED_MORE_INFO:              { label: 'Yêu cầu bổ sung',                badgeClass: 'bg-orange-50 text-orange-700 border-orange-200', icon: 'info' },
   APPROVED:                    { label: 'Đã duyệt – Chờ chi quỹ',         badgeClass: 'bg-blue-50 text-blue-700 border-blue-200',       icon: 'check_circle' },
   PENDING_PAYMENT:             { label: 'Chờ chi quỹ',                    badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200', icon: 'payments' },

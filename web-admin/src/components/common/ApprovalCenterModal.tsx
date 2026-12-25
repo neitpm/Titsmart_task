@@ -68,6 +68,54 @@ export const useHasApprovalPermission = () => {
   return useMemo(() => Boolean(user), [user]);
 };
 
+function getApprovalStatusBadgeClass(statusLabel: string, isPending?: boolean): string {
+  const s = String(statusLabel || '').toLowerCase();
+
+  // 1. Từ chối / Hủy -> Đỏ hồng
+  if (s.includes('từ chối') || s.includes('hủy')) {
+    return 'bg-rose-50 text-rose-700 border-rose-200';
+  }
+  // 2. Hoàn tất / Đã nhận đủ / Đã thanh toán / Đã duyệt -> Xanh lá
+  if (
+    s.includes('hoàn tất') ||
+    s.includes('đã nhận đủ') ||
+    s.includes('đã chi') ||
+    s.includes('đã thanh toán') ||
+    s.includes('đã tự tt') ||
+    s.includes('đã duyệt')
+  ) {
+    return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+  }
+  // 3. Chờ Kế toán thanh toán / chi tiền / chuyển khoản -> Tím nhạt
+  if (
+    s.includes('kế toán') ||
+    s.includes('kt thanh toán') ||
+    s.includes('kt chi') ||
+    s.includes('chuyển khoản')
+  ) {
+    return 'bg-violet-50 text-violet-700 border-violet-200';
+  }
+  // 4. Đã đặt hàng / Đang giao / Chờ nhận hàng / Chờ xác nhận nhận tiền -> Xanh ngọc (Cyan)
+  if (
+    s.includes('đã đặt hàng') ||
+    s.includes('chờ giao') ||
+    s.includes('đang giao') ||
+    s.includes('nhận một phần') ||
+    s.includes('xác nhận nhận tiền')
+  ) {
+    return 'bg-cyan-50 text-cyan-700 border-cyan-200';
+  }
+  // 5. Chờ duyệt / Chờ duyệt bước 1 / Duyệt thay -> Xanh dương
+  if (s.includes('chờ duyệt') || s.includes('duyệt thay')) {
+    return 'bg-blue-50 text-blue-700 border-blue-200';
+  }
+  // 6. Chờ kiểm tra / Chờ xử lý còn lại -> Vàng nhạt
+  if (s.includes('kiểm tra') || isPending) {
+    return 'bg-amber-50 text-amber-700 border-amber-200';
+  }
+  return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+}
+
 export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
   isOpen,
   onClose,
@@ -2033,21 +2081,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                       {(item.neededDate || item.createdAt) ? new Date(item.neededDate || item.createdAt).toLocaleDateString('vi-VN') : '-'}
                     </td>
                     <td className="px-2.5 py-2 text-center whitespace-nowrap">
-                      <span className={`inline-block whitespace-nowrap px-2 py-0.5 rounded border text-[10px] font-bold ${
-                        item.statusLabel === 'Chờ kiểm tra'
-                          ? 'bg-amber-50 text-amber-700 border-amber-200'
-                          : item.statusLabel === 'Chờ duyệt'
-                          ? 'bg-blue-50 text-blue-700 border-blue-200'
-                          : item.statusLabel === 'Chờ chuyển khoản'
-                          ? 'bg-violet-50 text-violet-700 border-violet-200'
-                          : item.statusLabel === 'Chờ xác nhận nhận tiền'
-                          ? 'bg-cyan-50 text-cyan-700 border-cyan-200'
-                          : item.statusLabel.includes('Từ chối')
-                          ? 'bg-rose-50 text-rose-700 border-rose-200'
-                          : item.isPending
-                          ? 'bg-amber-50 text-amber-700 border-amber-200'
-                          : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                      }`}>
+                      <span className={`inline-block whitespace-nowrap px-2 py-0.5 rounded border text-[10px] font-bold ${getApprovalStatusBadgeClass(item.statusLabel, item.isPending)}`}>
                         {item.statusLabel}
                       </span>
                     </td>
@@ -2187,13 +2221,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                       {item.categoryLabel}
                     </span>
                   </div>
-                  <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${
-                    item.isPending
-                      ? 'bg-amber-50 text-amber-700 border-amber-200'
-                      : item.statusLabel === 'Từ chối'
-                      ? 'bg-rose-50 text-rose-700 border-rose-200'
-                      : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                  }`}>
+                  <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${getApprovalStatusBadgeClass(item.statusLabel, item.isPending)}`}>
                     {item.statusLabel}
                   </span>
                 </div>
