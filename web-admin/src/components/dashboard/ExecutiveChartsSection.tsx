@@ -531,14 +531,14 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
                 <button
                   type="button"
                   onClick={() => navigate('/projects?status=active')}
-                  className={`px-2 py-0.5 rounded border text-[11px] font-bold tabular-nums cursor-pointer ${
+                  className={`text-[11px] font-bold tabular-nums cursor-pointer hover:underline ${
                     planVsActual.mode === 'project_bars' && !planVsActual.hasPlannedDates
-                      ? 'bg-blue-50 text-[#002060] border-blue-200'
+                      ? 'text-[#002060]'
                       : planVsActual.mode === 'project_bars' && planVsActual.delayedCount > 0
-                      ? 'bg-rose-50 text-rose-700 border-rose-200'
+                      ? 'text-rose-700'
                       : planVsActual.variance >= 0
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                      : 'bg-rose-50 text-rose-700 border-rose-200'
+                      ? 'text-emerald-700'
+                      : 'text-rose-700'
                   }`}
                 >
                   {planVsActual.mode === 'project_bars'
@@ -614,10 +614,10 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
                   ).length;
                   return (
                     <span
-                      className={`px-2 py-0.5 rounded border text-[10.5px] font-bold tabular-nums ${
+                      className={`text-[10.5px] font-bold tabular-nums ${
                         highRiskCount > 0
-                          ? 'bg-rose-50 text-rose-700 border-rose-200'
-                          : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          ? 'text-rose-700'
+                          : 'text-emerald-700'
                       }`}
                     >
                       {highRiskCount} dự án rủi ro cao

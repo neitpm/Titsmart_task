@@ -1421,11 +1421,11 @@ export const DashboardPage: React.FC = () => {
                                 <td className="py-1.5 px-3 tabular-nums text-rose-600 whitespace-nowrap">{alert.ref_date || '-'}</td>
                                 <td className="py-1.5 px-3 whitespace-nowrap">
                                   {meta.overdueDays > 0 ? (
-                                    <span className="inline-block px-2 py-0.5 rounded text-[10.5px] bg-rose-50 text-rose-700 border border-rose-200 font-bold">
+                                    <span className="text-[11px] text-rose-700 font-bold">
                                       Quá {meta.overdueDays} ngày
                                     </span>
                                   ) : meta.isMaterial ? (
-                                    <span className="inline-block px-2 py-0.5 rounded text-[10.5px] bg-amber-50 text-amber-800 border border-amber-200 font-semibold">
+                                    <span className="text-[11px] text-amber-800 font-semibold">
                                       {alert.reason}
                                     </span>
                                   ) : (
@@ -1682,16 +1682,16 @@ export const DashboardPage: React.FC = () => {
                               </td>
                               <td className="py-2 px-3 pr-14 md:pr-20 text-right tabular-nums font-bold">
                                 {rev === 0 && cost > 0 ? (
-                                  <span className="inline-block px-2 py-0.5 rounded text-[10.5px] bg-amber-50 text-amber-700 border border-amber-200 font-bold">
+                                  <span className="text-[11px] text-amber-700 font-bold">
                                     Chưa có DT
                                   </span>
                                 ) : rev === 0 ? (
                                   <span className="text-slate-400">-</span>
                                 ) : (
-                                  <span className={`inline-block px-2 py-0.5 rounded text-[10.5px] border font-bold ${
+                                  <span className={`font-bold ${
                                     margin >= 0
-                                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                      : 'bg-rose-50 text-rose-700 border-rose-200'
+                                      ? 'text-emerald-700'
+                                      : 'text-rose-700'
                                   }`}>
                                     {margin}%
                                   </span>
