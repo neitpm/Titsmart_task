@@ -17,7 +17,9 @@ export interface ProjectFinancialMetrics {
   appendicesOutputAmount: number; // Phụ lục đầu ra tăng/giảm (+/-) sau VAT
   appendicesOutputPreTax: number; // Phụ lục đầu ra trước VAT
   appendicesOutputVat: number; // Tiền VAT của phụ lục đầu ra
-  totalApprovedRevenue: number; // Tổng doanh thu hợp đồng điều chỉnh = Gốc + Phụ lục
+  totalApprovedRevenue: number; // Tổng doanh thu hợp đồng điều chỉnh = Gốc + Phụ lục (dự toán)
+  estimatedRevenue: number; // Doanh thu dự toán (Hợp đồng gốc + Phụ lục đầu ra)
+  actualRevenue: number; // Doanh thu thực tế (theo chốt HĐ / nghiệm thu / đã thu)
   acceptedRevenue: number; // Doanh thu đã nghiệm thu giai đoạn / đủ điều kiện ghi nhận
   unacceptedRevenue: number; // Khối lượng đang thi công chưa nghiệm thu (WIP) = Tổng DT điều chỉnh - Đã nghiệm thu
   retentionMoneyAmount: number; // Tạm giữ bảo hành (thường 5% của Đã nghiệm thu hoặc Hợp đồng)
@@ -128,12 +130,27 @@ export const calculateProjectFinancialPerformance = (
     .reduce((sum, e) => sum + Number(e.incomeAmount || 0), 0);
 
   const contractAndAppendices = contractOutputBase + appendicesOutputAmount;
-  const totalApprovedRevenue =
+  const estimatedRevenue =
     contractAndAppendices > 0
       ? contractAndAppendices
       : acceptedRevenueFromDocs > 0
       ? acceptedRevenueFromDocs
       : incomeFromExpenses;
+  const totalApprovedRevenue = estimatedRevenue;
+
+  const actualRevenueFromDocs = outputDocs.reduce((sum, d) => {
+    if (d.isSettled) {
+      return sum + Number(d.actualRevenue ?? d.paidAmount ?? d.prepayAmount ?? 0);
+    }
+    if (d.actualRevenue != null) {
+      return sum + Number(d.actualRevenue);
+    }
+    if (d.acceptedAmount && d.acceptedAmount > 0) {
+      return sum + Number(d.acceptedAmount);
+    }
+    return sum + Number(d.paidAmount ?? d.prepayAmount ?? 0);
+  }, 0);
+  const actualRevenue = actualRevenueFromDocs > 0 ? actualRevenueFromDocs : incomeFromExpenses;
 
   // Nếu chưa có hồ sơ nghiệm thu riêng, ước tính theo % tiến độ dự án
   const acceptedRevenue = acceptedRevenueFromDocs > 0
@@ -148,7 +165,15 @@ export const calculateProjectFinancialPerformance = (
   // Tiền CĐT đã thanh toán thực tế (tổng hợp từ outputDocs và quỹ thu thực tế)
   const revenueCollectedFromDocs = outputDocs.reduce((sum, d) => sum + Number(d.paidAmount ?? d.prepayAmount ?? 0), 0);
   const revenueCollected = Math.max(revenueCollectedFromDocs, incomeFromExpenses);
-  const revenueReceivable = Math.max(0, acceptedRevenue - revenueCollected);
+  const revenueReceivable =
+    outputDocs.length > 0
+      ? outputDocs.reduce((sum, d) => {
+          if (d.isSettled) return sum;
+          const val = Number(d.acceptedAmount || d.totalAmount || d.contractValue || 0);
+          const paid = Number(d.paidAmount ?? d.prepayAmount ?? 0);
+          return sum + Math.max(0, val - paid);
+        }, 0)
+      : Math.max(0, acceptedRevenue - revenueCollected);
 
   // --- 2. GIÁ VỐN KẾ HOẠCH (DỰ TOÁN / BUDGET) ---
   // Dự toán mua sắm: Tổng giá trị vật tư dự toán ban đầu hoặc tổng hợp đồng mua sắm kế hoạch
@@ -233,17 +258,18 @@ export const calculateProjectFinancialPerformance = (
     ? Math.round((plannedGrossProfit / totalApprovedRevenue) * 1000) / 10
     : 0;
 
-  // Lợi nhuận thực tế tạm tính đồng bộ theo Doanh thu - Tổng giá vốn thực tế
-  const actualEstimatedProfit = totalApprovedRevenue - totalActualCost;
-  const actualGrossMarginPercent = totalApprovedRevenue > 0
-    ? Math.round((actualEstimatedProfit / totalApprovedRevenue) * 1000) / 10
+  // Lợi nhuận thực tế tạm tính đồng bộ theo Doanh thu thực tế - Tổng giá vốn thực tế
+  const profitRevenueBase = actualRevenue > 0 ? actualRevenue : totalApprovedRevenue;
+  const actualEstimatedProfit = actualRevenue - totalActualCost;
+  const actualGrossMarginPercent = profitRevenueBase > 0
+    ? Math.round((actualEstimatedProfit / profitRevenueBase) * 1000) / 10
     : 0;
 
   const costVariance = totalPlannedCost - totalActualCost;
 
   let costHealthStatus: 'HEALTHY' | 'WARNING' | 'DANGER' = 'HEALTHY';
-  if (totalApprovedRevenue > 0) {
-    if (totalActualCost > totalApprovedRevenue || actualEstimatedProfit < 0) {
+  if (profitRevenueBase > 0) {
+    if (totalActualCost > profitRevenueBase || actualEstimatedProfit < 0) {
       costHealthStatus = 'DANGER';
     } else if (actualGrossMarginPercent < 10 || totalActualCost > totalPlannedCost * 0.95) {
       costHealthStatus = 'WARNING';
@@ -262,6 +288,8 @@ export const calculateProjectFinancialPerformance = (
     appendicesOutputPreTax,
     appendicesOutputVat,
     totalApprovedRevenue,
+    estimatedRevenue,
+    actualRevenue,
     acceptedRevenue,
     unacceptedRevenue,
     retentionMoneyAmount,

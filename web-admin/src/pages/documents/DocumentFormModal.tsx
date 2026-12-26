@@ -172,6 +172,8 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
   const [totalAmount, setTotalAmount] = useState<number>(0);
   const [acceptedAmount, setAcceptedAmount] = useState<number>(0); // Hồ sơ khối lượng nghiệm thu
   const [paidAmount, setPaidAmount] = useState<number>(0);
+  const [isSettled, setIsSettled] = useState<boolean>(false);
+  const [actualRevenue, setActualRevenue] = useState<number>(0);
 
   // Số hóa đơn & chứng từ
   const [invoiceNo, setInvoiceNo] = useState('');
@@ -266,6 +268,8 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
       setTotalAmount(tAmount);
       setAcceptedAmount(documentData.acceptedAmount ?? tAmount);
       setPaidAmount(documentData.paidAmount ?? documentData.prepayAmount ?? 0);
+      setIsSettled(Boolean(documentData.isSettled));
+      setActualRevenue(documentData.actualRevenue ?? 0);
 
       setInvoiceNo(documentData.invoiceNo || '');
       setInvoiceDate(documentData.invoiceDate ? documentData.invoiceDate.split('T')[0] : '');
@@ -299,6 +303,8 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
       setTotalAmount(0);
       setAcceptedAmount(0);
       setPaidAmount(0);
+      setIsSettled(false);
+      setActualRevenue(0);
 
       setInvoiceNo('');
       setInvoiceDate('');
@@ -335,7 +341,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
   }, [invoiceNo, contractNo, partnerName, documentTracks, documentData]);
 
   // Còn phải trả / Còn phải thu
-  const remaining = Math.max(0, totalAmount - paidAmount);
+  const remaining = flow === 'output' && isSettled ? 0 : Math.max(0, totalAmount - paidAmount);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -360,7 +366,8 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
         else if (paidAmount > 0) pStatus = 'Thanh toán một phần';
         else pStatus = 'Chưa thanh toán';
       } else if (flow === 'output') {
-        if (paidAmount >= totalAmount && totalAmount > 0) pStatus = 'Đã thu đủ';
+        if (isSettled) pStatus = 'Đã quyết toán';
+        else if (paidAmount >= totalAmount && totalAmount > 0) pStatus = 'Đã thu đủ';
         else if (paidAmount > 0) pStatus = 'Thu một phần';
         else pStatus = 'Chưa thu';
       } else {
@@ -396,6 +403,15 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
         totalAmount: Number(totalAmount) || 0,
         contractValue: Number(totalAmount) || 0, // Tương thích trường cũ
         acceptedAmount: flow === 'output' ? (Number(acceptedAmount) || 0) : undefined,
+        isSettled: flow === 'output' ? isSettled : false,
+        actualRevenue:
+          flow === 'output'
+            ? Number(actualRevenue) > 0
+              ? Number(actualRevenue)
+              : isSettled
+              ? Number(paidAmount) || 0
+              : undefined
+            : undefined,
         paidAmount: Number(paidAmount) || 0,
         prepayAmount: Number(paidAmount) || 0, // Tương thích trường cũ
         remainingAmount: remaining,
@@ -758,7 +774,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
 
             <div>
               <label className="block font-bold text-blue-900 mb-1">
-                Tổng tiền (gồm VAT)
+                {flow === 'output' ? 'Doanh thu dự toán (Sau VAT)' : 'Tổng tiền (gồm VAT)'}
               </label>
               <input
                 type="number"
@@ -803,6 +819,43 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
               />
             </div>
           </div>
+
+          {flow === 'output' && (
+            <div className="pt-2 border-t border-slate-200/80 grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+              <label className="flex items-center gap-2 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={isSettled}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setIsSettled(checked);
+                    if (checked && (!actualRevenue || actualRevenue === 0) && paidAmount > 0) {
+                      setActualRevenue(paidAmount);
+                    }
+                  }}
+                  className="w-4 h-4 accent-[#002060] rounded cursor-pointer"
+                />
+                <span className="text-xs font-bold text-slate-800">
+                  Đã chốt xong hợp đồng (chỉ thu phần thực tế)
+                </span>
+              </label>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Doanh thu thực tế (VNĐ)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  value={actualRevenue || ''}
+                  onChange={e => setActualRevenue(e.target.value === '' ? 0 : Number(e.target.value))}
+                  placeholder={paidAmount ? `${paidAmount}` : '0'}
+                  className="w-full px-3 py-2 border border-emerald-300 bg-white rounded focus:ring-1 focus:ring-emerald-600 text-right font-bold text-emerald-800"
+                />
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Khối 3: Ngày tháng & Quy tắc Hạn (QUAN TRỌNG: KHÔNG ĐƯỢC TỰ ĐỘNG LẤY NGÀY HÔM NAY) */}

@@ -713,7 +713,8 @@ export const DashboardPage: React.FC = () => {
 
   // 11. BÁO CÁO TỔNG HỢP HIỆU QUẢ TÀI CHÍNH TOÀN BỘ DỰ ÁN (P&L SYSTEM-WIDE)
   const financialOverview = useMemo(() => {
-    let totalApprovedRev = 0;
+    let totalEstimatedRev = 0;
+    let totalActualRev = 0;
     let totalAcceptedRev = 0;
     let totalPlannedCosts = 0;
     let totalActualCosts = 0;
@@ -731,7 +732,8 @@ export const DashboardPage: React.FC = () => {
         periodDocumentTracks,
         materialPlans
       );
-      totalApprovedRev += metric.totalApprovedRevenue;
+      totalEstimatedRev += metric.estimatedRevenue;
+      totalActualRev += metric.actualRevenue;
       totalAcceptedRev += metric.acceptedRevenue;
       totalPlannedCosts += metric.totalPlannedCost;
       totalActualCosts += metric.totalActualCost;
@@ -742,10 +744,12 @@ export const DashboardPage: React.FC = () => {
     });
 
     const netCashFlow = totalCashInflow - totalCashOutflow;
-    const profitMargin = totalApprovedRev > 0 ? Math.round((totalEstimatedProfit / totalApprovedRev) * 100) : 0;
+    const profitMargin = totalActualRev > 0 ? Math.round((totalEstimatedProfit / totalActualRev) * 100) : 0;
 
     return {
-      totalApprovedRev,
+      totalApprovedRev: totalActualRev,
+      totalEstimatedRev,
+      totalActualRev,
       totalAcceptedRev,
       totalPlannedCosts,
       totalActualCosts,
@@ -775,21 +779,23 @@ export const DashboardPage: React.FC = () => {
           code: proj.code,
           name: proj.name,
           fullName: proj.name,
-          "Doanh thu": m.totalApprovedRevenue,
+          "Doanh thu": m.actualRevenue,
+          "DT Dự toán": m.estimatedRevenue,
           "Đã thu": m.revenueCollected,
           "Giá vốn thực tế": m.totalActualCost,
-          "Lợi nhuận": m.totalApprovedRevenue - m.totalActualCost
+          "Lợi nhuận": m.actualRevenue - m.totalActualCost
         };
       })
-      .filter(d => d["Doanh thu"] > 0 || d["Giá vốn thực tế"] > 0);
+      .filter(d => d["Doanh thu"] > 0 || d["DT Dự toán"] > 0 || d["Giá vốn thực tế"] > 0);
   }, [displayEnhancedProjects, periodPurchasingPlans, periodExpenses, periodLaborPayrolls, periodDocumentTracks, materialPlans]);
 
   const pnlSummary = useMemo(() => {
     const totalRev = projectPnLData.reduce((s, r) => s + Number(r['Doanh thu'] || 0), 0);
+    const totalEstimatedRev = projectPnLData.reduce((s, r) => s + Number(r['DT Dự toán'] || 0), 0);
     const totalCost = projectPnLData.reduce((s, r) => s + Number(r['Giá vốn thực tế'] || 0), 0);
     const totalProfit = totalRev - totalCost;
     const margin = totalRev > 0 ? Math.round((totalProfit / totalRev) * 100) : 0;
-    return { totalRev, totalCost, totalProfit, margin };
+    return { totalRev, totalEstimatedRev, totalCost, totalProfit, margin };
   }, [projectPnLData]);
 
   const filteredSortedPnLData = useMemo(() => {
@@ -842,6 +848,7 @@ export const DashboardPage: React.FC = () => {
       ).length;
       const overdueTasks = Number((proj as any).overdueTasks ?? overdueTasksFromTasks);
       const revenue = Number(pnl?.['Doanh thu'] || 0);
+      const estimatedRevenue = Number(pnl?.['DT Dự toán'] || 0);
       const collected = Number(pnl?.['Đã thu'] || 0);
       const cost = Number(pnl?.['Giá vốn thực tế'] || 0);
       const profit = revenue - cost;
@@ -856,6 +863,7 @@ export const DashboardPage: React.FC = () => {
         openIssues,
         riskScore: overdueTasks * 3 + openIssues * 2,
         revenue,
+        estimatedRevenue,
         collected,
         cost,
         profit,
@@ -1014,7 +1022,7 @@ export const DashboardPage: React.FC = () => {
       wsKpi.addRows([
         { label: 'Phạm vi dự án', value: scopeLabel, note: '' },
         { label: 'Kỳ thời gian', value: periodLabels[periodPreset], note: '' },
-        { label: 'Tổng doanh thu hợp đồng (VNĐ)', value: financialOverview.totalApprovedRev, note: `Đã thu: ${formatCurrency(financialOverview.totalCashInflow)}` },
+        { label: 'Tổng doanh thu thực tế (VNĐ)', value: financialOverview.totalActualRev, note: `Dự toán: ${formatCurrency(financialOverview.totalEstimatedRev)} · Đã thu: ${formatCurrency(financialOverview.totalCashInflow)}` },
         { label: 'Lợi nhuận tạm tính (VNĐ)', value: financialOverview.totalEstimatedProfit, note: `Biên lãi: ${financialOverview.profitMargin}%` },
         { label: 'Tổng đã chi (VNĐ)', value: topMetrics.totalExpenseSpent, note: `Tồn quỹ: ${formatCurrency(topMetrics.totalExpenseBalance)}` },
         { label: 'Dự án đang triển khai / Tổng số', value: `${topMetrics.activeProjects} / ${topMetrics.totalProjects}`, note: `TB tiến độ: ${avgProjectProgress}%` },
@@ -1032,7 +1040,8 @@ export const DashboardPage: React.FC = () => {
         { header: 'Tiến độ (%)', key: 'progress', width: 12 },
         { header: 'Quá hạn', key: 'overdue', width: 10 },
         { header: 'Vấn đề', key: 'issues', width: 10 },
-        { header: 'Doanh thu (VNĐ)', key: 'rev', width: 20 },
+        { header: 'DT Dự toán (VNĐ)', key: 'estRev', width: 20 },
+        { header: 'DT Thực tế (VNĐ)', key: 'rev', width: 20 },
         { header: 'Đã thu (VNĐ)', key: 'collected', width: 20 },
         { header: 'Chi phí (VNĐ)', key: 'cost', width: 20 },
         { header: 'Lợi nhuận (VNĐ)', key: 'profit', width: 20 },
@@ -1047,6 +1056,7 @@ export const DashboardPage: React.FC = () => {
           progress: r.progress,
           overdue: r.overdueTasks,
           issues: r.openIssues,
+          estRev: r.estimatedRevenue,
           rev: r.revenue,
           collected: r.collected,
           cost: r.cost,
@@ -1489,12 +1499,12 @@ export const DashboardPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* 2. Tổng doanh thu */}
+                {/* 2. Doanh thu thực tế */}
                 <div onClick={() => navigate('/cost-plan')} className="bg-white border border-slate-200 border-l-3 border-l-[#6366F1] rounded-lg p-3 shadow-2xs flex flex-col justify-between cursor-pointer active:scale-98 transition-all min-h-[82px]">
-                  <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider truncate">Tổng doanh thu</div>
-                  <div className="text-base font-extrabold tabular-nums text-slate-900 leading-none truncate">{formatMoneyMobile(financialOverview.totalApprovedRev)}</div>
+                  <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider truncate">Doanh thu thực tế</div>
+                  <div className="text-base font-extrabold tabular-nums text-slate-900 leading-none truncate">{formatMoneyMobile(financialOverview.totalActualRev)}</div>
                   <div className="text-[10px] font-semibold text-slate-500 truncate mt-1">
-                    Nghiệm thu: <span className="text-blue-700 font-bold">{formatMoneyMobile(financialOverview.totalAcceptedRev)}</span>
+                    Dự toán: <span className="text-slate-700 font-bold">{formatMoneyMobile(financialOverview.totalEstimatedRev)}</span>
                   </div>
                 </div>
 
@@ -1778,7 +1788,7 @@ export const DashboardPage: React.FC = () => {
         <div className="hidden md:block space-y-2 w-full min-w-0">
           {/* Hàng 1: 4 Khối KPI cốt lõi */}
           <div className="grid grid-cols-2 xl:grid-cols-4 gap-2 w-full min-w-0">
-            {/* Khối 1: Doanh thu hợp đồng */}
+            {/* Khối 1: Doanh thu thực tế */}
             <div
               onClick={() => {
                 setHealthFilter('HAS_REV');
@@ -1787,14 +1797,14 @@ export const DashboardPage: React.FC = () => {
               className="bg-white border border-slate-300/80 border-l-[3px] border-l-[#002060] rounded-none p-4 hover:border-slate-400 transition-colors cursor-pointer flex flex-col justify-between min-w-0"
             >
               <div className="flex items-center justify-between gap-2 mb-1.5">
-                <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-600 truncate">Doanh thu hợp đồng</h3>
+                <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-600 truncate">Doanh thu thực tế</h3>
                 <span className="material-symbols-outlined text-[16px] text-slate-400 shrink-0">contract</span>
               </div>
-              <div className="text-2xl font-extrabold text-slate-900 tabular-nums truncate" title={formatCurrency(financialOverview.totalApprovedRev)}>
-                {formatCurrency(financialOverview.totalApprovedRev)}
+              <div className="text-2xl font-extrabold text-slate-900 tabular-nums truncate" title={formatCurrency(financialOverview.totalActualRev)}>
+                {formatCurrency(financialOverview.totalActualRev)}
               </div>
               <div className="mt-1.5 text-xs text-slate-500 truncate">
-                Đã thu: <span className="font-bold text-slate-800 tabular-nums">{formatCurrency(financialOverview.totalCashInflow)}</span>
+                Dự toán: <span className="font-semibold text-slate-700 tabular-nums">{formatCurrency(financialOverview.totalEstimatedRev)}</span> · Đã thu: <span className="font-bold text-slate-800 tabular-nums">{formatCurrency(financialOverview.totalCashInflow)}</span>
               </div>
             </div>
 
@@ -2465,12 +2475,15 @@ export const DashboardPage: React.FC = () => {
                               {healthSort.key === 'risk' && <span className="text-[10px] text-[#002060]">{healthSort.dir === 'desc' ? '↓' : '↑'}</span>}
                             </span>
                           </th>
+                          <th className="py-2 px-3 text-right whitespace-nowrap">
+                            DT Dự toán (VNĐ)
+                          </th>
                           <th
                             onClick={() => setHealthSort((prev) => prev.key === 'rev' ? { key: 'rev', dir: prev.dir === 'desc' ? 'asc' : 'desc' } : { key: 'rev', dir: 'desc' })}
                             className="py-2 px-3 text-right cursor-pointer select-none hover:text-[#002060]"
                           >
                             <span className="inline-flex items-center justify-end gap-1">
-                              <span>Doanh thu (VNĐ)</span>
+                              <span>DT Thực tế (VNĐ)</span>
                               {healthSort.key === 'rev' && <span className="text-[10px] text-[#002060]">{healthSort.dir === 'desc' ? '↓' : '↑'}</span>}
                             </span>
                           </th>
@@ -2498,7 +2511,7 @@ export const DashboardPage: React.FC = () => {
                       <tbody className="divide-y divide-slate-100">
                         {filteredSortedHealthRows.length === 0 ? (
                           <tr>
-                            <td colSpan={8} className="py-8 text-center text-slate-400">
+                            <td colSpan={9} className="py-8 text-center text-slate-400">
                               Không có dự án phù hợp với bộ lọc
                             </td>
                           </tr>
@@ -2538,6 +2551,9 @@ export const DashboardPage: React.FC = () => {
                                       {row.openIssues > 0 && <span className="text-amber-700">VĐ: {row.openIssues}</span>}
                                     </div>
                                   )}
+                                </td>
+                                <td className="py-2 px-3 text-right tabular-nums whitespace-nowrap text-slate-600 font-medium">
+                                  {formatCurrency(row.estimatedRevenue)}
                                 </td>
                                 <td className="py-2 px-3 text-right tabular-nums whitespace-nowrap">
                                   <div className="font-semibold text-slate-900">{formatCurrency(row.revenue)}</div>

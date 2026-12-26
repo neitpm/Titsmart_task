@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ResponsiveContainer,
+  AreaChart,
+  Area,
   BarChart,
   Bar,
   CartesianGrid,
@@ -51,8 +53,15 @@ function getDocAmounts(d: DocumentTrack) {
   const proposed = Number(d.initialProposedAmount ?? d.totalAmount ?? d.contractValue ?? 0);
   const approved = Number(d.approvedAmount ?? proposed);
   const paid = Number(d.paidAmount ?? d.prepayAmount ?? 0);
-  const remaining = Math.max(0, approved - paid);
-  return { proposed, approved, paid, remaining };
+  const actualRevenue = d.isSettled
+    ? Number(d.actualRevenue ?? paid)
+    : d.actualRevenue != null
+    ? Number(d.actualRevenue)
+    : d.acceptedAmount && d.acceptedAmount > 0
+    ? Number(d.acceptedAmount)
+    : paid;
+  const remaining = d.isSettled ? 0 : Math.max(0, approved - paid);
+  return { proposed, approved, paid, actualRevenue, remaining };
 }
 
 function isMissingChecklist(d: DocumentTrack): boolean {
@@ -228,6 +237,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
 
   const outputStats = useMemo(() => {
     let totalMustCollect = 0;
+    let totalActualRevenue = 0;
     let totalCollected = 0;
     let totalRemaining = 0;
     let pendingCount = 0;
@@ -235,8 +245,9 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
     let noDueCount = 0;
 
     filteredOutputDocs.forEach((d) => {
-      const { approved, paid, remaining } = getDocAmounts(d);
+      const { approved, paid, actualRevenue, remaining } = getDocAmounts(d);
       totalMustCollect += approved;
+      totalActualRevenue += actualRevenue;
       totalCollected += paid;
       totalRemaining += remaining;
 
@@ -248,7 +259,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
       if (due.status === 'none') noDueCount += 1;
     });
 
-    return { totalMustCollect, totalCollected, totalRemaining, pendingCount, overdueCount, noDueCount };
+    return { totalMustCollect, totalActualRevenue, totalCollected, totalRemaining, pendingCount, overdueCount, noDueCount };
   }, [filteredOutputDocs]);
 
   // 3. Khu Ưu tiên xử lý
@@ -747,8 +758,12 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
               </div>
               <div className="grid grid-cols-3 divide-x divide-y divide-slate-200">
                 <button type="button" onClick={() => applyMetricFilter('output', 'all')} className="p-2 text-left hover:bg-slate-50 cursor-pointer min-w-0">
-                  <div className="text-[11px] text-slate-500 truncate">Tổng phải thu</div>
+                  <div className="text-[11px] text-slate-500 truncate">DT Dự toán / Thực tế</div>
                   <div className="text-xs sm:text-sm font-bold text-slate-900 tabular-nums truncate block" title={formatCurrency(outputStats.totalMustCollect)}>{formatCurrency(outputStats.totalMustCollect)}</div>
+                  <div className="text-[10.5px] font-bold text-blue-700 tabular-nums truncate">
+                    TT: {formatCurrency(outputStats.totalActualRevenue)}{' '}
+                    {outputStats.totalMustCollect > 0 ? `(${Math.round((outputStats.totalActualRevenue / outputStats.totalMustCollect) * 100)}%)` : ''}
+                  </div>
                 </button>
                 <button type="button" onClick={() => applyMetricFilter('output', 'all')} className="p-2 text-left hover:bg-slate-50 cursor-pointer min-w-0">
                   <div className="text-[11px] text-slate-500 truncate">Đã thu thực tế</div>
@@ -944,34 +959,28 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
             </div>
 
             {/* B. Thu hoặc chi thực tế theo thời gian */}
-            <div className="p-3 flex flex-col">
-              <div className="mb-2">
-                <div className="text-[11px] font-bold text-[#002060] uppercase tracking-wider">B. Thu / chi thực tế theo tháng</div>
-                <div className="text-[10px] text-slate-500">Chỉ tính giao dịch đã xác nhận (VND)</div>
+            <div className="p-2.5 flex flex-col">
+              <div className="mb-1.5 border-l-[3px] border-l-[#002060] pl-2">
+                <div className="text-[11px] font-bold text-slate-900 uppercase tracking-tight">B. Thu / chi theo tháng</div>
               </div>
               {!confirmedCashFlow.hasData ? (
-                <div className="py-6 text-center text-xs text-slate-400">Chưa có giao dịch thu/chi đã xác nhận</div>
+                <div className="py-6 text-center text-xs text-slate-400">Chưa có giao dịch thu/chi</div>
               ) : (
                 <div className="space-y-1.5">
-                  {confirmedCashFlow.periodCount < 2 && (
-                    <div className="text-[10px] text-amber-700 bg-amber-50 border border-amber-200 px-2 py-1 rounded-xs">
-                      Chưa đủ dữ liệu lịch sử để phân tích xu hướng (mới có 1 kỳ xác nhận)
-                    </div>
-                  )}
-                  <div className="h-[180px] w-full">
+                  <div className="h-[185px] w-full">
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={confirmedCashFlow.rows} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
+                      <AreaChart data={confirmedCashFlow.rows} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
                         <XAxis dataKey="month" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
                         <YAxis tick={{ fontSize: 10, fill: '#64748b' }} tickFormatter={formatCompactMoney} axisLine={false} tickLine={false} />
                         <Tooltip
                           formatter={(val: number, name: string) => [formatCurrency(val), name]}
-                          contentStyle={{ borderRadius: '4px', border: '1px solid #e2e8f0', boxShadow: 'none', fontSize: '11px' }}
+                          contentStyle={{ borderRadius: '0px', border: '1px solid #cbd5e1', boxShadow: 'none', fontSize: '11px' }}
                         />
                         <Legend verticalAlign="top" align="right" height={20} iconSize={9} wrapperStyle={{ fontSize: '10px' }} />
-                        <Bar isAnimationActive={false} dataKey="Đã chi thực tế (VND)" fill={ROSE} maxBarSize={18} />
-                        <Bar isAnimationActive={false} dataKey="Đã thu thực tế (VND)" fill={EMERALD} maxBarSize={18} />
-                      </BarChart>
+                        <Area isAnimationActive={false} type="monotone" dataKey="Đã thu thực tế (VND)" stroke={EMERALD} fill={EMERALD} fillOpacity={0.14} strokeWidth={2} />
+                        <Area isAnimationActive={false} type="monotone" dataKey="Đã chi thực tế (VND)" stroke={ROSE} fill={ROSE} fillOpacity={0.12} strokeWidth={2} />
+                      </AreaChart>
                     </ResponsiveContainer>
                   </div>
                 </div>

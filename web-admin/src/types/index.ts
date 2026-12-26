@@ -1181,6 +1181,8 @@ export interface DocumentTrack {
   paidAmount?: number; // Đã thanh toán (đầu vào) hoặc Đã thu (đầu ra)
   remainingAmount?: number; // Còn phải trả (đầu vào) hoặc Còn phải thu (đầu ra)
   acceptedAmount?: number; // Giá trị đã nghiệm thu (đầu ra)
+  isSettled?: boolean; // Đã chốt xong / quyết toán xong hợp đồng (chỉ thu phần thực tế)
+  actualRevenue?: number; // Doanh thu thực tế chốt cuối của hồ sơ (VNĐ)
   invoiceNo?: string; // Số hóa đơn VAT / chứng từ
   invoiceDate?: string | null; // Ngày hóa đơn / chứng từ
   actualPaymentDate?: string | null; // Ngày thanh toán thực tế / Ngày nhận tiền thực tế

@@ -278,11 +278,17 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
       // CỘNG TIỀN CHÍNH THỨC VÀO PAIDAMOUNT
       paidAmount: newConfirmedPaidAmount,
       prepayAmount: newConfirmedPaidAmount,
-      remainingAmount: Math.max(0, (documentData.totalAmount ?? approvedAmount) - newConfirmedPaidAmount),
+      remainingAmount: documentData.isSettled ? 0 : Math.max(0, (documentData.totalAmount ?? approvedAmount) - newConfirmedPaidAmount),
       docStatus: nextStatus,
-      paymentStatus: newConfirmedPaidAmount >= approvedAmount ? 'Đã thanh toán' : (newConfirmedPaidAmount > 0 ? 'Thanh toán một phần' : 'Chưa thanh toán'),
+      paymentStatus: documentData.isSettled
+        ? 'Đã quyết toán'
+        : newConfirmedPaidAmount >= approvedAmount
+        ? 'Đã thanh toán'
+        : newConfirmedPaidAmount > 0
+        ? 'Thanh toán một phần'
+        : 'Chưa thanh toán',
       signatureStatus: nextSigStatus,
-      isCompleted: nextSigStatus === 'DA_KY' && newConfirmedPaidAmount >= (documentData.totalAmount ?? approvedAmount),
+      isCompleted: nextSigStatus === 'DA_KY' && (Boolean(documentData.isSettled) || newConfirmedPaidAmount >= (documentData.totalAmount ?? approvedAmount)),
       currentVersion: currentVerNumber,
       versions: [...versions, newVersion]
     }, isConfirmed ? `Ký nhận tiền: +${formatCurrency(instAmount)} cộng vào thực tế` : 'Báo sai lệch tiền');
@@ -650,7 +656,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                   {/* Dòng 1: Giá trị ban đầu */}
                   <tr className="hover:bg-slate-50">
                     <td className="py-2.5 px-3.5 font-bold text-slate-900">
-                      1. Giá trị đề nghị / hợp đồng ban đầu (V1)
+                      1. {documentData.flowType === 'output' ? 'Doanh thu dự toán / Hợp đồng ban đầu (V1)' : 'Giá trị đề nghị / hợp đồng ban đầu (V1)'}
                     </td>
                     <td className="py-2.5 px-3.5 text-right font-sans tabular-nums font-bold text-slate-900">
                       {formatCurrency(initialProposedAmount)}
@@ -659,6 +665,22 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                       Số tiền đề nghị ban đầu (Cố định, không bị ghi đè khi duyệt giảm)
                     </td>
                   </tr>
+
+                  {documentData.flowType === 'output' && (documentData.isSettled || documentData.actualRevenue != null) && (
+                    <tr className="bg-emerald-50/30 hover:bg-emerald-50/50">
+                      <td className="py-2 px-3.5 font-bold text-emerald-900">
+                        ↳ Doanh thu thực tế {documentData.isSettled ? '(Đã chốt xong HĐ)' : ''}
+                      </td>
+                      <td className="py-2 px-3.5 text-right font-sans tabular-nums font-bold text-emerald-800">
+                        {formatCurrency(documentData.actualRevenue ?? confirmedInstallmentPaid)}
+                      </td>
+                      <td className="py-2 px-3.5 text-emerald-800">
+                        {documentData.isSettled
+                          ? 'Hợp đồng đã chốt quyết toán xong — công nợ còn lại = 0 đ'
+                          : 'Giá trị doanh thu thực tế ghi nhận'}
+                      </td>
+                    </tr>
+                  )}
 
                   {/* Dòng 2: Được duyệt */}
                   <tr className="bg-blue-50/20 hover:bg-blue-50/40">

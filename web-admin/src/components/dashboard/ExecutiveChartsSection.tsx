@@ -46,6 +46,7 @@ export interface ProjectPnLRowLike {
   name: string;
   fullName?: string;
   'Doanh thu': number;
+  'DT Dự toán'?: number;
   'Đã thu'?: number;
   'Giá vốn thực tế': number;
   'Lợi nhuận': number;
@@ -53,6 +54,7 @@ export interface ProjectPnLRowLike {
 
 export interface PnLSummaryLike {
   totalRev: number;
+  totalEstimatedRev?: number;
   totalCollected?: number;
   totalCost: number;
   totalProfit: number;
@@ -509,6 +511,10 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
     const totalRev = pnlSummary
       ? pnlSummary.totalRev
       : rows.reduce((s, r) => s + Number(r['Doanh thu'] || 0), 0);
+    const totalEstimatedRev =
+      pnlSummary?.totalEstimatedRev !== undefined
+        ? pnlSummary.totalEstimatedRev
+        : rows.reduce((s, r) => s + Number(r['DT Dự toán'] ?? r['Doanh thu'] ?? 0), 0);
     const totalCollected =
       pnlSummary?.totalCollected !== undefined
         ? pnlSummary.totalCollected
@@ -559,6 +565,7 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
     return {
       hasAnyData: nonZeroRows.length > 0 || totalRev !== 0 || totalCost !== 0,
       totalRev,
+      totalEstimatedRev,
       totalCollected,
       totalCost,
       totalProfit,
@@ -1060,16 +1067,17 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
                 </div>
               </div>
               {financeChartMode === 'funnel' ? (() => {
+                const estRev = Math.max(0, pnlChartState.totalEstimatedRev);
                 const rev = Math.max(0, pnlChartState.totalRev);
                 const collected = Math.max(0, pnlChartState.totalCollected);
-                const receivable = Math.max(0, rev - collected);
                 const cost = Math.max(0, pnlChartState.totalCost);
-                const base = Math.max(rev, cost, 1);
+                const netAfterCost = rev - cost;
+                const base = Math.max(estRev, rev, cost, 1);
                 const steps = [
-                  { label: 'Giá trị hợp đồng', val: rev, pct: rev > 0 ? 100 : 0, color: '#002060' },
-                  { label: 'Đã thu tiền CĐT', val: collected, pct: rev > 0 ? Math.round((collected / rev) * 100) : 0, color: '#059669' },
-                  { label: 'Còn phải thu', val: receivable, pct: rev > 0 ? Math.round((receivable / rev) * 100) : 0, color: '#d97706' },
-                  { label: 'Tổng giá vốn / chi', val: cost, pct: rev > 0 ? Math.round((cost / rev) * 100) : 0, color: '#dc2626' },
+                  { label: 'DT Dự toán', val: estRev, pct: estRev > 0 ? 100 : 0, color: '#64748b' },
+                  { label: 'DT Thực tế', val: rev, pct: estRev > 0 ? Math.round((rev / estRev) * 100) : (rev > 0 ? 100 : 0), color: '#002060' },
+                  { label: 'Đã thu CĐT', val: collected, pct: rev > 0 ? Math.round((collected / rev) * 100) : 0, color: '#059669' },
+                  { label: 'Tồn sau chi', val: netAfterCost, pct: rev > 0 ? Math.round((netAfterCost / rev) * 100) : 0, color: netAfterCost >= 0 ? '#0284c7' : '#dc2626' },
                 ];
                 return (
                   <div className="h-[210px] flex flex-col justify-center space-y-3 py-1">

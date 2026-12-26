@@ -2724,6 +2724,8 @@ export const api = {
             prepayAmount: row.prepay_amount || 0,
             paymentStatus: parsedPaymentStatus,
             isCompleted: parsedIsCompleted,
+            isSettled: Boolean(row.is_settled),
+            actualRevenue: row.actual_revenue != null ? Number(row.actual_revenue) : undefined,
             notes: cleanNotes,
             dueDate: row.due_date || row.expected_approval_date || '',
             remindDays: row.remind_days || 3,
@@ -2825,6 +2827,8 @@ export const api = {
         prepay_amount: Number(data.prepayAmount) || 0,
         payment_status: data.paymentStatus || 'Chưa thanh toán',
         is_completed: !!data.isCompleted,
+        is_settled: Boolean(data.isSettled),
+        actual_revenue: data.actualRevenue != null ? Number(data.actualRevenue) : null,
         notes: combinedNotes,
         due_date: cleanDate(data.dueDate),
         remind_days: data.remindDays || 3,
@@ -2949,6 +2953,10 @@ export const api = {
       if (data.prepayAmount !== undefined) fullPayload.prepay_amount = Number(data.prepayAmount) || 0;
       if (data.paymentStatus !== undefined) fullPayload.payment_status = data.paymentStatus;
       if (data.isCompleted !== undefined) fullPayload.is_completed = !!data.isCompleted;
+      if (data.isSettled !== undefined) fullPayload.is_settled = Boolean(data.isSettled);
+      if (data.actualRevenue !== undefined) {
+        fullPayload.actual_revenue = data.actualRevenue != null ? Number(data.actualRevenue) : null;
+      }
       if (data.notes !== undefined || data.flowType !== undefined) fullPayload.notes = combinedNotes;
       if (data.dueDate !== undefined) fullPayload.due_date = cleanDate(data.dueDate);
       if (data.remindDays !== undefined) fullPayload.remind_days = data.remindDays;

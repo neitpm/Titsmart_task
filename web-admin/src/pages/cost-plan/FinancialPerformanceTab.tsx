@@ -219,15 +219,19 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
           {/* Card 1: DOANH THU & ĐẦU RA */}
           <div className="p-3 bg-white relative overflow-hidden">
             <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-1">
-              <span>DOANH THU PHÊ DUYỆT</span>
+              <span>DOANH THU THỰC TẾ</span>
               <span className="px-1.5 py-0.5 rounded text-[10px] bg-slate-100 text-slate-700 font-mono">
                 {currentProject?.progressPercent || 0}% tiến độ
               </span>
             </div>
             <div className="text-xl font-extrabold text-blue-950 tracking-tight">
-              {formatMoney(metrics.totalApprovedRevenue)} <span className="text-xs font-semibold text-blue-700">đ</span>
+              {formatMoney(metrics.actualRevenue)} <span className="text-xs font-semibold text-blue-700">đ</span>
             </div>
-            <div className="mt-2 text-[11px] text-slate-600 space-y-0.5 border-t border-blue-200/50 pt-1.5 font-medium">
+            <div className="mt-1 text-[11px] text-slate-500 font-medium flex justify-between">
+              <span>Doanh thu dự toán:</span>
+              <span className="font-bold text-slate-700">{formatMoney(metrics.estimatedRevenue)} đ</span>
+            </div>
+            <div className="mt-1.5 text-[11px] text-slate-600 space-y-0.5 border-t border-blue-200/50 pt-1.5 font-medium">
               <div className="flex justify-between items-center">
                 <span>HĐ gốc:</span>
                 {isEditingContract ? (
@@ -761,8 +765,12 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
                   </div>
                   <div className="space-y-2 text-xs">
                     <div className="flex justify-between">
-                      <span className="text-slate-500">Doanh thu đã nghiệm thu:</span>
-                      <b>{formatMoney(metrics.acceptedRevenue)} đ</b>
+                      <span className="text-slate-500">Doanh thu dự toán:</span>
+                      <span className="font-semibold text-slate-700">{formatMoney(metrics.estimatedRevenue)} đ</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Doanh thu thực tế:</span>
+                      <b className="text-blue-700">{formatMoney(metrics.actualRevenue)} đ</b>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-slate-500">Đã thu thực tế:</span>
