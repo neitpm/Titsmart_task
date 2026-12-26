@@ -61,6 +61,7 @@ export const DashboardPage: React.FC = () => {
   const [tablesInView, setTablesInView] = useState(false);
   const [perfTick, setPerfTick] = useState(0);
   const [alertFilter, setAlertFilter] = useState<'ALL' | 'TASK' | 'DOC' | 'MATERIAL'>('ALL');
+  const [showAllAlerts, setShowAllAlerts] = useState(false);
   const [bottomTableTab, setBottomTableTab] = useState<'PNL' | 'PERSONNEL'>('PNL');
   const [pnlFilter, setPnlFilter] = useState<'ALL' | 'HAS_REV' | 'NO_REV_SPENDING'>('ALL');
   const [pnlSort, setPnlSort] = useState<{ key: 'rev' | 'cost' | 'profit'; dir: 'desc' | 'asc' }>({ key: 'rev', dir: 'desc' });
@@ -612,7 +613,7 @@ export const DashboardPage: React.FC = () => {
   const pnlPagination = useTableDisplay(filteredSortedPnLData, `${selectedProjects.join(',')}-${pnlFilter}-${pnlSort.key}-${pnlSort.dir}`, 'dashboard-pnl');
 
   return (
-    <div className="flex flex-col flex-1 h-full w-full min-w-0 max-w-full bg-slate-50 overflow-hidden text-slate-800">
+    <div className="flex flex-col flex-1 h-full w-full min-w-0 max-w-full bg-[#f4f6f9] overflow-hidden text-slate-800">
       
       {/* HEADER BAR */}
       <section className="sticky top-0 z-40 border-b border-slate-200 bg-white shadow-sm px-3 md:pr-20 h-12 flex flex-row items-center justify-between gap-2 md:gap-4 shrink-0 relative no-drag-region electron-no-drag" style={{ WebkitAppRegion: 'no-drag' } as any}>
@@ -692,7 +693,7 @@ export const DashboardPage: React.FC = () => {
       </section>
 
       {/* MAIN CONTENT AREA */}
-      <div className="flex-1 overflow-y-auto overflow-x-hidden p-0 space-y-0 w-full min-w-0 max-w-full">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden p-0 md:p-4 space-y-0 md:space-y-4 w-full min-w-0 max-w-full">
 
         {/* MOBILE DASHBOARD SCREEN (Master Spec Redesign) */}
         <div className="md:hidden w-full overflow-x-hidden bg-white text-[#1E293B] font-sans pb-[calc(7rem+env(safe-area-inset-bottom,0px))] divide-y divide-slate-200">
@@ -1119,154 +1120,159 @@ export const DashboardPage: React.FC = () => {
 
         </div>
 
-        {/* TOP SUMMARY KPI CARDS (Desktop Only — Flat 4x2 ERP Grid) */}
-        <div className="hidden md:grid grid-cols-2 lg:grid-cols-4 bg-white border-b border-slate-200 divide-x divide-y divide-slate-200 w-full min-w-0">
+        {/* TOP SUMMARY KPI CARDS (Desktop Only — 4 Core KPIs + 4-Item Operational Bar) */}
+        <div className="hidden md:block space-y-4 w-full min-w-0">
+          {/* Hàng 1: 4 Khối KPI cốt lõi */}
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 w-full min-w-0">
+            {/* Khối 1: Doanh thu hợp đồng */}
+            <div
+              onClick={() => {
+                setBottomTableTab('PNL');
+                setShowProfitTable(true);
+                setTimeout(() => {
+                  document.getElementById('profit-summary-table')?.scrollIntoView({ behavior: 'smooth' });
+                }, 30);
+              }}
+              className="bg-white border border-slate-200 rounded-none p-4 hover:border-slate-300 transition-colors cursor-pointer flex flex-col justify-between min-w-0"
+            >
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 truncate">Doanh thu hợp đồng</h3>
+                <span className="material-symbols-outlined text-[16px] text-slate-400 shrink-0">contract</span>
+              </div>
+              <div className="text-2xl font-bold text-slate-900 tabular-nums truncate" title={formatCurrency(financialOverview.totalApprovedRev)}>
+                {formatCurrency(financialOverview.totalApprovedRev)}
+              </div>
+              <div className="mt-1.5 text-xs text-slate-500 truncate">
+                Nghiệm thu: <span className="font-semibold text-slate-700 tabular-nums">{formatCurrency(financialOverview.totalAcceptedRev)}</span>
+              </div>
+            </div>
 
-          {/* Card 1: Tổng doanh thu */}
-          <div
-            onClick={() => {
-              setBottomTableTab('PNL');
-              setShowProfitTable(true);
-              setTimeout(() => {
-                document.getElementById('profit-summary-table')?.scrollIntoView({ behavior: 'smooth' });
-              }, 30);
-            }}
-            className="bg-white px-3.5 py-2.5 hover:bg-slate-50/70 transition-colors cursor-pointer flex flex-col justify-between min-w-0"
-          >
-            <div className="flex items-center justify-between gap-1.5 mb-1">
-              <h3 className="text-[11px] font-bold uppercase tracking-tight text-slate-500 truncate">Tổng doanh thu</h3>
-              <span className="material-symbols-outlined text-[15px] text-slate-400 shrink-0">contract</span>
+            {/* Khối 2: Lợi nhuận tạm tính */}
+            <div
+              onClick={() => {
+                setBottomTableTab('PNL');
+                setShowProfitTable(true);
+                setTimeout(() => {
+                  document.getElementById('profit-summary-table')?.scrollIntoView({ behavior: 'smooth' });
+                }, 30);
+              }}
+              className="bg-white border border-slate-200 rounded-none p-4 hover:border-slate-300 transition-colors cursor-pointer flex flex-col justify-between min-w-0"
+            >
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 truncate">Lợi nhuận tạm tính</h3>
+                <span className="material-symbols-outlined text-[16px] text-slate-400 shrink-0">trending_up</span>
+              </div>
+              <div className={`text-2xl font-bold tabular-nums truncate ${financialOverview.totalEstimatedProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`} title={formatCurrency(financialOverview.totalEstimatedProfit)}>
+                {formatCurrency(financialOverview.totalEstimatedProfit)}
+              </div>
+              <div className="mt-1.5 text-xs text-slate-500 truncate">
+                Biên lãi: <span className="font-semibold text-slate-700 tabular-nums">{financialOverview.profitMargin}%</span> · Phải thu: <span className="tabular-nums">{formatCurrency(financialOverview.totalReceivables)}</span>
+              </div>
             </div>
-            <div className="text-base xl:text-lg font-extrabold text-blue-700 tabular-nums truncate" title={formatCurrency(financialOverview.totalApprovedRev)}>
-              {formatCurrency(financialOverview.totalApprovedRev)}
+
+            {/* Khối 3: Đã chi / Tồn quỹ */}
+            <div
+              onClick={() => {
+                setBottomTableTab('PERSONNEL');
+                setTimeout(() => {
+                  document.getElementById('profit-summary-table')?.scrollIntoView({ behavior: 'smooth' });
+                }, 30);
+              }}
+              className="bg-white border border-slate-200 rounded-none p-4 hover:border-slate-300 transition-colors cursor-pointer flex flex-col justify-between min-w-0"
+            >
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 truncate">Đã chi / Tồn quỹ</h3>
+                <span className="material-symbols-outlined text-[16px] text-slate-400 shrink-0">account_balance_wallet</span>
+              </div>
+              <div className="text-2xl font-bold text-slate-900 tabular-nums truncate" title={formatCurrency(topMetrics.totalExpenseSpent)}>
+                {formatCurrency(topMetrics.totalExpenseSpent)}
+              </div>
+              <div className="mt-1.5 text-xs text-slate-500 truncate" title={`Tồn quỹ: ${formatCurrency(topMetrics.totalExpenseBalance)}`}>
+                Tồn quỹ: <span className={`font-semibold tabular-nums ${topMetrics.totalExpenseBalance >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>{formatCurrency(topMetrics.totalExpenseBalance)}</span>
+              </div>
             </div>
-            <div className="mt-1 text-[11px] font-medium text-slate-500 truncate">
-              Nghiệm thu: <span className="text-slate-700 font-semibold tabular-nums">{formatCurrency(financialOverview.totalAcceptedRev)}</span>
+
+            {/* Khối 4: Tiến độ dự án */}
+            <div
+              onClick={() => navigate('/projects')}
+              className="bg-white border border-slate-200 rounded-none p-4 hover:border-slate-300 transition-colors cursor-pointer flex flex-col justify-between min-w-0"
+            >
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 truncate">Tiến độ dự án</h3>
+                <span className="material-symbols-outlined text-[16px] text-slate-400 shrink-0">folder</span>
+              </div>
+              <div className="text-2xl font-bold text-slate-900 tabular-nums truncate">
+                {topMetrics.totalProjects} <span className="text-sm font-semibold text-slate-500">dự án</span>
+              </div>
+              <div className="mt-1.5 text-xs text-slate-500 truncate">
+                <span className="font-semibold text-slate-700">{topMetrics.activeProjects}</span> đang làm · <span className="font-semibold text-emerald-700">{topMetrics.completedProjects}</span> hoàn thành
+              </div>
             </div>
           </div>
 
-          {/* Card 2: Lợi nhuận tạm tính */}
-          <div
-            onClick={() => {
-              setBottomTableTab('PNL');
-              setShowProfitTable(true);
-              setTimeout(() => {
-                document.getElementById('profit-summary-table')?.scrollIntoView({ behavior: 'smooth' });
-              }, 30);
-            }}
-            className="bg-white px-3.5 py-2.5 hover:bg-slate-50/70 transition-colors cursor-pointer flex flex-col justify-between min-w-0"
-          >
-            <div className="flex items-center justify-between gap-1.5 mb-1">
-              <h3 className="text-[11px] font-bold uppercase tracking-tight text-slate-500 truncate">Lợi nhuận tạm tính</h3>
-              <span className="material-symbols-outlined text-[15px] text-slate-400 shrink-0">trending_up</span>
-            </div>
-            <div className={`text-base xl:text-lg font-extrabold tabular-nums truncate ${financialOverview.totalEstimatedProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`} title={formatCurrency(financialOverview.totalEstimatedProfit)}>
-              {formatCurrency(financialOverview.totalEstimatedProfit)}
-            </div>
-            <div className="mt-1 text-[11px] font-medium text-slate-500 truncate">
-              Biên lãi: <span className="font-semibold text-slate-700 tabular-nums">{financialOverview.profitMargin}%</span> · Phải thu: <span className="tabular-nums">{formatCurrency(financialOverview.totalReceivables)}</span>
-            </div>
-          </div>
-
-          {/* Card 3: Đã chi thực tế & Tồn quỹ */}
-          <div
-            onClick={() => {
-              setBottomTableTab('PERSONNEL');
-              setTimeout(() => {
-                document.getElementById('profit-summary-table')?.scrollIntoView({ behavior: 'smooth' });
-              }, 30);
-            }}
-            className="bg-white px-3.5 py-2.5 hover:bg-slate-50/70 transition-colors cursor-pointer flex flex-col justify-between min-w-0"
-          >
-            <div className="flex items-center justify-between gap-1.5 mb-1">
-              <h3 className="text-[11px] font-bold uppercase tracking-tight text-slate-500 truncate">Đã chi / Tồn quỹ</h3>
-              <span className="material-symbols-outlined text-[15px] text-slate-400 shrink-0">account_balance_wallet</span>
-            </div>
-            <div className="text-base xl:text-lg font-extrabold text-slate-900 tabular-nums truncate" title={formatCurrency(topMetrics.totalExpenseSpent)}>
-              {formatCurrency(topMetrics.totalExpenseSpent)}
-            </div>
-            <div className="mt-1 text-[11px] font-medium text-slate-500 truncate" title={`Tồn quỹ: ${formatCurrency(topMetrics.totalExpenseBalance)}`}>
-              Tồn quỹ: <span className={`font-semibold tabular-nums ${topMetrics.totalExpenseBalance >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>{formatCurrency(topMetrics.totalExpenseBalance)}</span>
-            </div>
-          </div>
-
-          {/* Card 4: Tổng dự án */}
-          <div onClick={() => navigate('/projects')} className="bg-white px-3.5 py-2.5 hover:bg-slate-50/70 transition-colors cursor-pointer flex flex-col justify-between min-w-0">
-            <div className="flex items-center justify-between gap-1.5 mb-1">
-              <h3 className="text-[11px] font-bold uppercase tracking-tight text-slate-500 truncate">Tổng dự án</h3>
-              <span className="material-symbols-outlined text-[15px] text-slate-400 shrink-0">folder</span>
-            </div>
-            <div className="text-base xl:text-lg font-extrabold text-slate-900 tabular-nums truncate">{topMetrics.totalProjects}</div>
-            <div className="mt-1 text-[11px] font-medium text-slate-500 truncate">
-              <span className="text-slate-700 font-semibold">{topMetrics.activeProjects}</span> đang làm, <span className="text-emerald-700 font-semibold">{topMetrics.completedProjects}</span> hoàn thành
-            </div>
-          </div>
-
-          {/* Card 5: Chấm công hôm nay */}
-          <div onClick={() => navigate('/attendance')} className="bg-white px-3.5 py-2.5 hover:bg-slate-50/70 transition-colors cursor-pointer flex flex-col justify-between min-w-0">
-            <div className="flex items-center justify-between gap-1.5 mb-1">
-              <h3 className="text-[11px] font-bold uppercase tracking-tight text-slate-500 truncate">Chấm công hôm nay</h3>
-              <span className="material-symbols-outlined text-[15px] text-slate-400 shrink-0">how_to_reg</span>
-            </div>
-            <div className="text-base xl:text-lg font-extrabold text-slate-900 tabular-nums truncate">
-              {topMetrics.attendanceTodayCount} <span className="text-xs font-medium text-slate-400">/ {topMetrics.activeEngineers}</span>
-            </div>
-            <div className="mt-1 text-[11px] font-medium text-slate-500 truncate">
-              <span className="text-slate-700 font-semibold">
-                {topMetrics.activeEngineers > 0 ? Math.round((topMetrics.attendanceTodayCount / topMetrics.activeEngineers) * 100) : 0}%
-              </span> nhân sự đã điểm danh
-            </div>
-          </div>
-
-          {/* Card 6: Hồ sơ pháp lý */}
-          <div onClick={() => navigate('/document-tracking')} className="bg-white px-3.5 py-2.5 hover:bg-slate-50/70 transition-colors cursor-pointer flex flex-col justify-between min-w-0">
-            <div className="flex items-center justify-between gap-1.5 mb-1">
-              <h3 className="text-[11px] font-bold uppercase tracking-tight text-slate-500 truncate">Hồ sơ pháp lý</h3>
-              <span className="material-symbols-outlined text-[15px] text-slate-400 shrink-0">description</span>
-            </div>
-            <div className="text-base xl:text-lg font-extrabold text-slate-900 tabular-nums truncate">{topMetrics.totalDocs}</div>
-            <div className="mt-1 text-[11px] font-medium text-slate-500 truncate">
-              <span className="text-emerald-700 font-semibold">{topMetrics.completedDocs}</span> đã hoàn thành/gửi
-            </div>
-          </div>
-
-          {/* Card 7: Kho & Vật tư */}
-          <div onClick={() => navigate('/materials')} className="bg-white px-3.5 py-2.5 hover:bg-slate-50/70 transition-colors cursor-pointer flex flex-col justify-between min-w-0">
-            <div className="flex items-center justify-between gap-1.5 mb-1">
-              <h3 className="text-[11px] font-bold uppercase tracking-tight text-slate-500 truncate">Kho & Vật tư</h3>
-              <span className="material-symbols-outlined text-[15px] text-slate-400 shrink-0">inventory_2</span>
-            </div>
-            <div className="text-base xl:text-lg font-extrabold text-slate-900 tabular-nums truncate">{materials.length}</div>
-            <div className="mt-1 text-[11px] font-medium text-slate-500 truncate">
-              <span className="text-slate-700 font-semibold">{purchasingPlans.length}</span> đơn thu mua
-            </div>
-          </div>
-
-          {/* Card 8: Nhân sự */}
-          <div onClick={() => navigate('/personnel')} className="bg-white px-3.5 py-2.5 hover:bg-slate-50/70 transition-colors cursor-pointer flex flex-col justify-between min-w-0">
-            <div className="flex items-center justify-between gap-1.5 mb-1">
-              <h3 className="text-[11px] font-bold uppercase tracking-tight text-slate-500 truncate">Nhân sự</h3>
-              <span className="material-symbols-outlined text-[15px] text-slate-400 shrink-0">groups</span>
-            </div>
-            <div className="text-base xl:text-lg font-extrabold text-slate-900 tabular-nums truncate">{engineers.length}</div>
-            <div className="mt-1 text-[11px] font-medium text-slate-500 truncate">
-              <span className="text-slate-700 font-semibold">{topMetrics.activeEngineers}</span> đang hoạt động
-            </div>
+          {/* Hàng 2: Thanh chỉ số vận hành 4 mục */}
+          <div className="grid grid-cols-4 bg-white border border-slate-200 rounded-none divide-x divide-slate-200">
+            <button
+              type="button"
+              onClick={() => navigate('/attendance')}
+              className="py-2.5 px-4 flex items-center justify-between gap-2 hover:bg-slate-50 transition-colors cursor-pointer text-left min-w-0"
+            >
+              <span className="text-xs text-slate-500 font-medium truncate">Chấm công hôm nay</span>
+              <span className="text-xs font-bold text-slate-900 tabular-nums shrink-0">
+                {topMetrics.attendanceTodayCount}/{topMetrics.activeEngineers}{' '}
+                <span className="text-slate-500 font-semibold">
+                  ({topMetrics.activeEngineers > 0 ? Math.round((topMetrics.attendanceTodayCount / topMetrics.activeEngineers) * 100) : 0}%)
+                </span>
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/document-tracking')}
+              className="py-2.5 px-4 flex items-center justify-between gap-2 hover:bg-slate-50 transition-colors cursor-pointer text-left min-w-0"
+            >
+              <span className="text-xs text-slate-500 font-medium truncate">Hồ sơ pháp lý</span>
+              <span className="text-xs font-bold text-slate-900 tabular-nums shrink-0">
+                {topMetrics.totalDocs}{' '}
+                <span className="text-slate-500 font-semibold">({topMetrics.completedDocs} hoàn thành)</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/materials')}
+              className="py-2.5 px-4 flex items-center justify-between gap-2 hover:bg-slate-50 transition-colors cursor-pointer text-left min-w-0"
+            >
+              <span className="text-xs text-slate-500 font-medium truncate">Kho & Vật tư</span>
+              <span className="text-xs font-bold text-slate-900 tabular-nums shrink-0">
+                {materials.length}{' '}
+                <span className="text-slate-500 font-semibold">({purchasingPlans.length.toLocaleString('vi-VN')} đơn mua)</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/personnel')}
+              className="py-2.5 px-4 flex items-center justify-between gap-2 hover:bg-slate-50 transition-colors cursor-pointer text-left min-w-0"
+            >
+              <span className="text-xs text-slate-500 font-medium truncate">Nhân sự</span>
+              <span className="text-xs font-bold text-slate-900 tabular-nums shrink-0">
+                {engineers.length}{' '}
+                <span className="text-slate-500 font-semibold">({topMetrics.activeEngineers} hoạt động)</span>
+              </span>
+            </button>
           </div>
         </div>
 
         {displayEnhancedProjects.length === 0 ? (
-          <div className="text-center py-16 bg-white border-b border-slate-200">
+          <div className="text-center py-16 bg-white border border-slate-200 rounded-none">
             <span className="material-symbols-outlined text-5xl text-slate-300">folder_open</span>
             <h3 className="mt-3 font-bold text-slate-700">Chưa có dự án nào</h3>
           </div>
         ) : (
-          <div className="space-y-0 pb-24 w-full min-w-0">
+          <div className="space-y-0 md:space-y-4 pb-24 w-full min-w-0">
 
             {/* ======================================================== */}
-            {/* KHU TRUNG TÂM 12 CỘT: TRÁI 4 BIỂU ĐỒ (8 CỘT) | PHẢI CẢNH BÁO + XẾP HẠNG RỦI RO (4 CỘT) */}
+            {/* KHU TRUNG TÂM 12 CỘT: TRÁI 4 BIỂU ĐỒ (8 CỘT) | PHẢI CẢNH BÁO + DỰ ÁN CẦN CHÚ Ý (4 CỘT) */}
             {/* ======================================================== */}
-            <div className="grid grid-cols-1 xl:grid-cols-12 divide-y xl:divide-y-0 xl:divide-x divide-slate-200 border-b border-slate-200 bg-white">
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
               <div ref={chartsSectionRef} className="xl:col-span-8 min-w-0">
                 <ExecutiveChartsSection
                   projects={displayEnhancedProjects}
@@ -1285,7 +1291,7 @@ export const DashboardPage: React.FC = () => {
                 />
               </div>
 
-              <div className="xl:col-span-4 min-w-0 flex flex-col divide-y divide-slate-200 bg-white">
+              <div className="xl:col-span-4 min-w-0 space-y-4">
                 {/* CẢNH BÁO RỦI RO CẦN XỬ LÝ */}
                 {(() => {
                   const allAlerts = overviewData?.riskAlerts || [];
@@ -1295,14 +1301,13 @@ export const DashboardPage: React.FC = () => {
                     DOC: allAlerts.filter((a) => a.kind === 'DOC').length,
                     MATERIAL: allAlerts.filter((a) => a.kind !== 'TASK' && a.kind !== 'DOC').length,
                   };
-                  const visibleAlerts = allAlerts
-                    .filter((a) => {
-                      if (alertFilter === 'ALL') return true;
-                      if (alertFilter === 'TASK') return a.kind === 'TASK';
-                      if (alertFilter === 'DOC') return a.kind === 'DOC';
-                      return a.kind !== 'TASK' && a.kind !== 'DOC';
-                    })
-                    .slice(0, 10);
+                  const filteredAlerts = allAlerts.filter((a) => {
+                    if (alertFilter === 'ALL') return true;
+                    if (alertFilter === 'TASK') return a.kind === 'TASK';
+                    if (alertFilter === 'DOC') return a.kind === 'DOC';
+                    return a.kind !== 'TASK' && a.kind !== 'DOC';
+                  });
+                  const visibleAlerts = showAllAlerts ? filteredAlerts : filteredAlerts.slice(0, 7);
 
                   const getAlertMeta = (alert: any) => {
                     const isTask = alert.kind === 'TASK';
@@ -1339,8 +1344,8 @@ export const DashboardPage: React.FC = () => {
                   };
 
                   return (
-                    <div className="bg-white flex flex-col min-w-0">
-                      <div className="px-3.5 py-2 border-b border-slate-200 bg-slate-50/60 flex flex-wrap items-center justify-between gap-2">
+                    <div className="bg-white border border-slate-200 rounded-none flex flex-col min-w-0">
+                      <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-50/60 flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">
                           <h2 className="text-xs font-bold text-slate-900 uppercase tracking-tight truncate">
                             Cảnh báo rủi ro cần xử lý ({counts.ALL})
@@ -1349,7 +1354,7 @@ export const DashboardPage: React.FC = () => {
                             <span className="text-[10.5px] text-slate-400">Đang tải...</span>
                           )}
                         </div>
-                        <div className="flex flex-wrap items-center gap-1">
+                        <div className="flex items-center gap-3 border-b border-transparent">
                           {([
                             { key: 'ALL', label: 'Tất cả', count: counts.ALL },
                             { key: 'TASK', label: 'Việc', count: counts.TASK },
@@ -1359,11 +1364,11 @@ export const DashboardPage: React.FC = () => {
                             <button
                               key={tab.key}
                               type="button"
-                              onClick={() => setAlertFilter(tab.key)}
-                              className={`px-2 py-0.5 rounded text-[10.5px] font-semibold border transition-colors cursor-pointer ${
+                              onClick={() => { setAlertFilter(tab.key); setShowAllAlerts(false); }}
+                              className={`pb-0.5 text-[11px] border-b-2 transition-colors cursor-pointer ${
                                 alertFilter === tab.key
-                                  ? 'bg-[#002060] text-white border-[#002060]'
-                                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                                  ? 'border-[#002060] text-[#002060] font-bold'
+                                  : 'border-transparent text-slate-500 hover:text-slate-800 font-medium'
                               }`}
                             >
                               {tab.label} ({tab.count})
@@ -1372,61 +1377,76 @@ export const DashboardPage: React.FC = () => {
                         </div>
                       </div>
                       {overviewError ? (
-                        <div className="px-3 py-3 text-xs text-rose-600">{overviewError}</div>
+                        <div className="px-4 py-3 text-xs text-rose-600">{overviewError}</div>
                       ) : visibleAlerts.length === 0 ? (
-                        <div className="px-3 py-6 text-center text-xs text-slate-400">Không có cảnh báo rủi ro</div>
+                        <div className="px-4 py-6 text-center text-xs text-slate-400">Không có cảnh báo rủi ro</div>
                       ) : (
-                        <div className="divide-y divide-slate-100 max-h-[300px] overflow-y-auto custom-scrollbar">
-                          {visibleAlerts.map((alert) => {
-                            const meta = getAlertMeta(alert);
-                            return (
-                              <div
-                                key={`${alert.kind}-${alert.id}`}
-                                onClick={meta.navigateTarget}
-                                className={`px-3.5 py-2 hover:bg-slate-50 cursor-pointer space-y-0.5 ${meta.borderLeftCls}`}
-                              >
-                                <div className="flex items-start justify-between gap-2">
-                                  <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                                    <span className={`text-[10.5px] font-bold shrink-0 ${meta.typeBadgeCls}`}>
-                                      {meta.typeLabel}
+                        <>
+                          <div className="divide-y divide-slate-100 max-h-[300px] overflow-y-auto custom-scrollbar">
+                            {visibleAlerts.map((alert) => {
+                              const meta = getAlertMeta(alert);
+                              return (
+                                <div
+                                  key={`${alert.kind}-${alert.id}`}
+                                  onClick={meta.navigateTarget}
+                                  className={`px-4 py-2 hover:bg-slate-50 cursor-pointer space-y-0.5 ${meta.borderLeftCls}`}
+                                >
+                                  <div className="flex items-start justify-between gap-2">
+                                    <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                                      <span className={`text-[10.5px] font-bold shrink-0 ${meta.typeBadgeCls}`}>
+                                        {meta.typeLabel}
+                                      </span>
+                                      <span className="text-xs font-semibold text-slate-800 truncate">{alert.title}</span>
+                                    </div>
+                                    <span className={`text-[10.5px] font-bold shrink-0 tabular-nums ${
+                                      meta.isMaterial
+                                        ? 'text-amber-800'
+                                        : meta.overdueDays > 0
+                                        ? 'text-rose-700'
+                                        : 'text-slate-600'
+                                    }`}>
+                                      {meta.overdueDays > 0 ? `Quá ${meta.overdueDays} ngày` : alert.reason}
                                     </span>
-                                    <span className="text-xs font-semibold text-slate-800 truncate">{alert.title}</span>
                                   </div>
-                                  <span className={`text-[10.5px] font-bold shrink-0 tabular-nums ${
-                                    meta.isMaterial
-                                      ? 'text-amber-800'
-                                      : meta.overdueDays > 0
-                                      ? 'text-rose-700'
-                                      : 'text-slate-600'
-                                  }`}>
-                                    {meta.overdueDays > 0 ? `Quá ${meta.overdueDays} ngày` : alert.reason}
-                                  </span>
+                                  <div className="flex items-center justify-between text-[11px] text-slate-500">
+                                    <span className="truncate">{alert.project || '-'}</span>
+                                    <span className="tabular-nums shrink-0 font-medium text-rose-600">{alert.ref_date || '-'}</span>
+                                  </div>
                                 </div>
-                                <div className="flex items-center justify-between text-[11px] text-slate-500">
-                                  <span className="truncate">{alert.project || '-'}</span>
-                                  <span className="tabular-nums shrink-0 font-medium text-rose-600">{alert.ref_date || '-'}</span>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
+                              );
+                            })}
+                          </div>
+                          {filteredAlerts.length > 7 && (
+                            <div className="px-4 py-2 border-t border-slate-100 bg-slate-50/40 text-right">
+                              <button
+                                type="button"
+                                onClick={() => setShowAllAlerts((v) => !v)}
+                                className="text-[11px] font-semibold text-[#002060] hover:underline cursor-pointer"
+                              >
+                                {showAllAlerts ? 'Thu gọn' : `Xem thêm (${filteredAlerts.length - 7})`}
+                              </button>
+                            </div>
+                          )}
+                        </>
                       )}
                     </div>
                   );
                 })()}
 
-                {/* XẾP HẠNG RỦI RO DỰ ÁN */}
-                <ProjectRiskRankingPanel
-                  projects={displayEnhancedProjects}
-                  issues={issues}
-                  isLoading={chartsLoading}
-                  loadError={chartsError}
-                />
+                {/* DỰ ÁN CẦN CHÚ Ý */}
+                <div className="mb-4">
+                  <ProjectRiskRankingPanel
+                    projects={displayEnhancedProjects}
+                    issues={issues}
+                    isLoading={chartsLoading}
+                    loadError={chartsError}
+                  />
+                </div>
               </div>
             </div>
 
-            {/* BẢNG TỔNG HỢP TÀI CHÍNH & NHÂN SỰ (2 TAB PHẲNG GỘP CHUNG) */}
-            <div ref={tablesSectionRef} id="profit-summary-table" className="bg-white border-b border-slate-200 rounded-none p-0 space-y-0">
+            {/* BẢNG TỔNG HỢP TÀI CHÍNH & NHÂN SỰ (1 KHUNG 2 TAB VUÔNG VỨC) */}
+            <div ref={tablesSectionRef} id="profit-summary-table" className="bg-white border border-slate-200 rounded-none p-0 space-y-0">
               {tablesLoading && (
                 <div className="px-3.5 py-2 flex items-center gap-2 text-xs text-slate-500 border-b border-slate-100">
                   <span className="w-3.5 h-3.5 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
@@ -1444,8 +1464,8 @@ export const DashboardPage: React.FC = () => {
                         : 'border-transparent text-slate-500 hover:text-slate-800'
                     }`}
                   >
-                    <span>Tổng hợp Doanh thu & Lợi nhuận</span>
-                    <span className="px-1.5 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700 text-[10.5px] font-semibold">
+                    <span>Doanh thu & Lợi nhuận theo dự án</span>
+                    <span className="px-1.5 py-0.5 rounded-none bg-white border border-slate-200 text-slate-700 text-[10.5px] font-semibold">
                       {projectPnLData.length}
                     </span>
                   </button>
@@ -1472,21 +1492,21 @@ export const DashboardPage: React.FC = () => {
                 {/* Thanh Summary 4 ô & Bộ lọc nhanh */}
                 <div className="px-3 py-2.5 bg-slate-50/70 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 flex-1">
-                    <div className="bg-white border border-slate-200 rounded-md px-2.5 py-1.5">
+                    <div className="bg-white border border-slate-200 rounded-none px-2.5 py-1.5">
                       <span className="text-[10px] font-bold text-slate-400 uppercase block">Tổng Doanh thu</span>
                       <span className="text-xs font-extrabold text-blue-700 tabular-nums">{formatCurrency(pnlSummary.totalRev)}</span>
                     </div>
-                    <div className="bg-white border border-slate-200 rounded-md px-2.5 py-1.5">
+                    <div className="bg-white border border-slate-200 rounded-none px-2.5 py-1.5">
                       <span className="text-[10px] font-bold text-slate-400 uppercase block">Tổng Giá vốn / CP</span>
                       <span className="text-xs font-extrabold text-rose-600 tabular-nums">{formatCurrency(pnlSummary.totalCost)}</span>
                     </div>
-                    <div className="bg-white border border-slate-200 rounded-md px-2.5 py-1.5">
+                    <div className="bg-white border border-slate-200 rounded-none px-2.5 py-1.5">
                       <span className="text-[10px] font-bold text-slate-400 uppercase block">Lợi nhuận tạm tính</span>
                       <span className={`text-xs font-extrabold tabular-nums ${pnlSummary.totalProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
                         {formatCurrency(pnlSummary.totalProfit)}
                       </span>
                     </div>
-                    <div className="bg-white border border-slate-200 rounded-md px-2.5 py-1.5">
+                    <div className="bg-white border border-slate-200 rounded-none px-2.5 py-1.5">
                       <span className="text-[10px] font-bold text-slate-400 uppercase block">Biên lãi chung</span>
                       <span className={`text-xs font-extrabold tabular-nums ${pnlSummary.totalRev === 0 && pnlSummary.totalCost > 0 ? 'text-amber-700' : pnlSummary.margin >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
                         {pnlSummary.totalRev === 0 && pnlSummary.totalCost > 0 ? 'Chưa có DT' : pnlSummary.totalRev === 0 ? '-' : `${pnlSummary.margin}%`}
@@ -1503,7 +1523,7 @@ export const DashboardPage: React.FC = () => {
                         key={f.key}
                         type="button"
                         onClick={() => setPnlFilter(f.key)}
-                        className={`px-2.5 py-1 rounded-full text-[10.5px] font-bold border transition-colors cursor-pointer ${
+                        className={`px-2.5 py-1 rounded-none text-[10.5px] font-bold border transition-colors cursor-pointer ${
                           pnlFilter === f.key
                             ? 'bg-[#002060] text-white border-[#002060]'
                             : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
