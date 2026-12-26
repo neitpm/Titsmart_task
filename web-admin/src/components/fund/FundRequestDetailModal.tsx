@@ -18,6 +18,8 @@ import {
   reviewFundRequestRpc,
 } from '../../services/fundRequestService';
 import { api } from '../../services/apiSupabase';
+import { isHighestLevelPerson } from '../../utils/taskPermission';
+import { pushToUsers } from '../../services/notificationDispatchService';
 
 interface FundRequestDetailModalProps {
   isOpen: boolean;
@@ -124,7 +126,12 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
   const canTransfer = canConfirmTransferFund(req, currentUser);
   const canConfirmReceipt = canConfirmReceiptFund(req, currentUser);
   const canReject = canRejectOrNeedInfoFund(req, currentUser);
-  const hasAnyAction = canCheck || canApprove || canAccept || canTransfer || canConfirmReceipt || canReject;
+  const canReassignAccountant =
+    (canApprove ||
+      ((req.status === 'APPROVED_WAITING_ACCOUNTING' || req.status === 'ACCOUNTING_PROCESSING') &&
+        isHighestLevelPerson(currentUser))) &&
+    accountantOptions.length > 0;
+  const hasAnyAction = canCheck || canApprove || canAccept || canTransfer || canConfirmReceipt || canReject || canReassignAccountant;
 
   const getSignatureDataUrl = (): string | null => {
     if (!hasSig || !sigCanvasRef.current) return null;
@@ -143,6 +150,10 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
     setErrorMsg(null);
     try {
       const accObj = accountantOptions.find((a) => a.id === accountantId);
+      const targetAccountantId =
+        targetStatus === 'APPROVED_WAITING_ACCOUNTING' ? accountantId || req.accountantId : undefined;
+      const targetAccountantName =
+        targetStatus === 'APPROVED_WAITING_ACCOUNTING' ? accObj?.name || req.accountantName : undefined;
       const parsedTransfer = Number(String(transferAmount).replace(/\D/g, '')) || null;
       const parsedReceived = Number(String(receivedAmount).replace(/\D/g, '')) || null;
 
@@ -150,8 +161,8 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
         requestId: req.id,
         targetStatus,
         expectedVersion: req.version,
-        accountantId: targetStatus === 'APPROVED_WAITING_ACCOUNTING' ? accountantId || req.accountantId : undefined,
-        accountantName: targetStatus === 'APPROVED_WAITING_ACCOUNTING' ? accObj?.name || req.accountantName : undefined,
+        accountantId: targetAccountantId,
+        accountantName: targetAccountantName,
         transferAmount: extra?.includeTransfer ? parsedTransfer : undefined,
         transferDate: extra?.includeTransfer ? transferDate || null : undefined,
         transactionCode: extra?.includeTransfer ? transactionCode || null : undefined,
@@ -167,6 +178,30 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
       }
       setHasSig(false);
       onUpdated?.(updated);
+
+      if (
+        targetStatus === 'APPROVED_WAITING_ACCOUNTING' &&
+        targetAccountantId &&
+        targetAccountantId !== currentUser?.id
+      ) {
+        const actorName = currentUser?.name || currentUser?.username || 'Lãnh đạo';
+        const amtStr = `${Number(updated.amount || req.amount || 0).toLocaleString('vi-VN')} đ`;
+        const projLabel = updated.projectName || updated.projectCode || 'Dự án';
+        const title = 'Yêu cầu cấp quỹ chờ cấp tiền';
+        const message = `${actorName} đã phân công/chuyển phiếu cấp quỹ ${updated.code} (${amtStr} - ${projLabel}) cho bạn xử lý chuyển khoản.`;
+        const link = `/projects/${updated.projectCode || 'all'}/cost-plan?tab=EXPENSE&openFundId=${updated.id}`;
+        void api.notifications
+          .create({
+            userId: targetAccountantId,
+            title,
+            message,
+            type: 'info',
+            link,
+            projectCode: updated.projectCode,
+          } as any)
+          .catch(() => {});
+        void pushToUsers([targetAccountantId], title, message, { link }).catch(() => {});
+      }
     } catch (err: any) {
       setErrorMsg(err?.message || 'Lỗi cập nhật trạng thái phiếu cấp quỹ');
       const fresh = await api.fundRequests.getById(req.id).catch(() => null);
@@ -329,26 +364,50 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
         {/* Khu thao tác theo bước & quyền */}
         {hasAnyAction && (
           <div className="p-3 bg-white border border-slate-200 rounded space-y-2.5">
-            {canApprove && accountantOptions.length > 0 && (
+            {canReassignAccountant && (
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">Phân công Kế toán / Thủ quỹ xử lý</label>
-                <CustomSelect
-                  value={accountantId}
-                  onChange={(e) => setAccountantId(e.target.value)}
-                  className="h-8 w-full sm:w-72 px-2.5 border border-slate-300 rounded text-xs font-semibold bg-white"
-                >
-                  <option value="">-- Giữ kế toán mặc định / Chọn --</option>
-                  {(() => {
-                    const accountingOnly = accountantOptions.filter((a) => {
-                      const text = `${a.title || ''} ${a.name || ''}`.toLowerCase();
-                      return text.includes('kế toán') || text.includes('ke toan') || text.includes('thủ quỹ') || text.includes('thu quy') || text.includes('tài chính');
-                    });
-                    const list = accountingOnly.length > 0 ? accountingOnly : accountantOptions;
-                    return list.map((a) => (
-                      <option key={a.id} value={a.id}>{a.name} {a.title ? `(${a.title})` : ''}</option>
-                    ));
-                  })()}
-                </CustomSelect>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                  {canApprove
+                    ? 'Phân công Kế toán / Thủ quỹ xử lý (nếu không tự chuyển)'
+                    : 'Phân công / Chuyển Kế toán xử lý'}
+                </label>
+                <div className="flex flex-wrap items-center gap-2">
+                  <CustomSelect
+                    value={accountantId}
+                    onChange={(e) => setAccountantId(e.target.value)}
+                    className="h-8 w-full sm:w-72 px-2.5 border border-slate-300 rounded text-xs font-semibold bg-white"
+                  >
+                    <option value="">-- Giữ kế toán mặc định / Chọn --</option>
+                    {(() => {
+                      const accountingOnly = accountantOptions.filter((a) => {
+                        const text = `${a.title || ''} ${a.name || ''}`.toLowerCase();
+                        return text.includes('kế toán') || text.includes('ke toan') || text.includes('thủ quỹ') || text.includes('thu quy') || text.includes('tài chính');
+                      });
+                      const list = accountingOnly.length > 0 ? accountingOnly : accountantOptions;
+                      return list.map((a) => (
+                        <option key={a.id} value={a.id}>{a.name} {a.title ? `(${a.title})` : ''}</option>
+                      ));
+                    })()}
+                  </CustomSelect>
+                  {!canApprove &&
+                    (req.status === 'APPROVED_WAITING_ACCOUNTING' || req.status === 'ACCOUNTING_PROCESSING') && (
+                      <button
+                        type="button"
+                        disabled={!accountantId || submitting || uploadingUnc}
+                        onClick={() => {
+                          const accObj = accountantOptions.find((a) => a.id === accountantId);
+                          runTransition('APPROVED_WAITING_ACCOUNTING', {
+                            noteOverride:
+                              note.trim() ||
+                              `Chuyển cho kế toán ${accObj?.name || ''} xử lý`,
+                          });
+                        }}
+                        className="h-8 px-3 rounded border border-[#002060] bg-white hover:bg-blue-50 text-[#002060] text-xs font-bold cursor-pointer disabled:opacity-50"
+                      >
+                        {submitting ? 'Đang chuyển...' : 'Chuyển cho Kế toán'}
+                      </button>
+                    )}
+                </div>
               </div>
             )}
 

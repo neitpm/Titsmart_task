@@ -3909,19 +3909,19 @@ export const ProjectCostPlanPage: React.FC = () => {
                 <div className="flex flex-wrap items-center justify-center gap-4 px-4 py-2.5 bg-slate-50 border-t border-slate-200 text-xs text-slate-600 rounded-b-xl select-none">
                   <div className="flex items-center gap-2">
                     <span>Hiển thị {combinedCashFlow.length === 0 ? 0 : (expensePage - 1) * effectiveExpensePageSize + 1}-{Math.min(expensePage * effectiveExpensePageSize, combinedCashFlow.length)} / {combinedCashFlow.length} khoản mục</span>
-                    <select
+                    <CustomSelect
                       value={String(expensePageSize)}
                       onChange={(e) => {
                         setExpensePageSize(Number(e.target.value));
                         setExpensePage(1);
                       }}
-                      className="rounded border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 outline-none focus:border-sky-500 cursor-pointer"
+                      className="w-28 !py-1 !px-2 text-xs text-slate-700 bg-white border border-slate-200 rounded"
                     >
                       <option value="25">25 / trang</option>
                       <option value="50">50 / trang</option>
                       <option value="100">100 / trang</option>
                       <option value="200">200 / trang</option>
-                    </select>
+                    </CustomSelect>
                   </div>
                   <div className="flex items-center gap-1">
                     <button
@@ -6075,7 +6075,7 @@ export const ProjectCostPlanPage: React.FC = () => {
             return;
           }
           setIsSubmittingFundReq(true);
-
+          try {
           // Ràng buộc Người kiểm tra và Người duyệt không được là cùng một người trừ khi bật cho phép kiêm nhiệm hoặc chọn thẳng người cấp cao nhất
           if (fundRequestForm.checkerId && fundRequestForm.reviewerId && fundRequestForm.checkerId === fundRequestForm.reviewerId && !allowDirect && !allowDualRole && !isCheckerHighest) {
             triggerToast('Người kiểm tra và Người duyệt cuối cùng không được là cùng một người!', 'warning');
@@ -6201,13 +6201,15 @@ export const ProjectCostPlanPage: React.FC = () => {
             note: ''
           });
           setFundRequestOpen(false);
-          setIsSubmittingFundReq(false);
           broadcastRealtimeSync('activity_logs');
           // fund-request-updated is emitted by createFundRequestRpc / reviewFundRequestRpc
           try {
             supabase.channel('approval-center-rt-global').send({ type: 'broadcast', event: 'approval-updated', payload: {} });
           } catch {}
           triggerToast('Đã gửi yêu cầu cấp quỹ thành công!', 'success');
+          } finally {
+            setIsSubmittingFundReq(false);
+          }
         }}>
           <div className="rounded-lg bg-blue-50 border border-blue-100 p-3 text-xs text-blue-800">
             Dự án: <strong>{projects.find(p => p.code === selectedProject)?.name || selectedProject || 'Chưa chọn dự án'}</strong>
@@ -6537,10 +6539,11 @@ export const ProjectCostPlanPage: React.FC = () => {
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xs font-bold text-slate-700">Dự án:</span>
-              <select
+              <CustomSelect
                 value={selectedProject}
                 onChange={e => setSelectedProject(e.target.value)}
-                className="bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-primary"
+                searchable={true}
+                className="w-60 !py-1 !px-2.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-800"
               >
                 <option value="">-- Tất cả dự án --</option>
                 {projects.map(p => (
@@ -6548,7 +6551,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                     {p.name || p.code}
                   </option>
                 ))}
-              </select>
+              </CustomSelect>
               {selectedProject && (
                 <button
                   type="button"

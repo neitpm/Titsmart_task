@@ -197,6 +197,7 @@ export const FUND_ACTION_LABELS: Record<string, string> = {
   APPROVED_WAITING_ACCOUNTING: 'Phê duyệt yêu cầu',
   APPROVED_WAITING_TRANSFER: 'Phê duyệt yêu cầu',
   ASSIGN_ACCOUNTANT: 'Chuyển kế toán/thủ quỹ xử lý',
+  REASSIGN_ACCOUNTANT: 'Phân công / Chuyển kế toán xử lý',
   ACCEPT_TRANSFER: 'Tiếp nhận xử lý chuyển khoản',
   ACCOUNTING_PROCESSING: 'Tiếp nhận xử lý chuyển khoản',
   TRANSFER: 'Xác nhận chuyển tiền',
