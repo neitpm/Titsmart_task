@@ -1473,6 +1473,12 @@ export const api = {
       };
     },
     updateTransaction: async (id: string, data: any) => {
+      const { data: oldTx } = await supabase
+        .from('inventory_transactions')
+        .select('id, material_id, type, quantity, unit_price')
+        .eq('id', id)
+        .maybeSingle();
+
       const payload = toSnakeCase(data);
       if (!payload.company_id) {
         payload.company_id = (window as any).__titsmart_current_user?.companyId || '00000000-0000-0000-0000-000000000001';
@@ -1492,23 +1498,57 @@ export const api = {
         const assetTag = `[ASSET_INFO:${JSON.stringify(assetObj)}]`;
         payload.notes = (cleanNotes ? cleanNotes + ' ' : '') + assetTag;
       }
-      const allowedKeys = ['type', 'date', 'material_id', 'material_code', 'material_name', 'specs', 'category', 'unit', 'quantity', 'unit_price', 'total_price', 'source_or_project', 'receiver_name', 'notes', 'updated_at', 'updated_by'];
+      const allowedKeys = ['type', 'date', 'material_id', 'material_code', 'material_name', 'specs', 'category', 'unit', 'quantity', 'unit_price', 'total_price', 'source_or_project', 'receiver_name', 'notes'];
       const sanitizedPayload: any = {};
       for (const key of Object.keys(payload)) {
         if (allowedKeys.includes(key)) {
           sanitizedPayload[key] = payload[key];
         }
       }
+      if (data.quantity !== undefined) {
+        const unitPrice = Number(sanitizedPayload.unit_price ?? oldTx?.unit_price ?? 0);
+        if (unitPrice > 0) {
+          sanitizedPayload.total_price = unitPrice * Number(data.quantity);
+        }
+      }
       const { data: result, error } = await supabase.from('inventory_transactions').update(sanitizedPayload).eq('id', id).select().single();
       if (error) {
-        if (error.code === 'PGRST204' || String(error.code).includes('400') || String(error.message).includes('column') || String(error.message).includes('updated_at') || String(error.message).includes('updated_by')) {
-          delete sanitizedPayload.updated_at;
-          delete sanitizedPayload.updated_by;
-          const { data: retryResult, error: retryError } = await supabase.from('inventory_transactions').update(sanitizedPayload).eq('id', id).select().single();
-          if (retryError) throw retryError;
-          return toCamelCase(retryResult);
-        }
         throw error;
+      }
+      if (oldTx?.material_id && (data.quantity !== undefined || data.type !== undefined)) {
+        try {
+          const [{ data: matRow }, { data: allTxRows }] = await Promise.all([
+            supabase
+              .from('materials')
+              .select('id, initial_stock')
+              .eq('id', oldTx.material_id)
+              .maybeSingle(),
+            supabase
+              .from('inventory_transactions')
+              .select('type, quantity')
+              .eq('material_id', oldTx.material_id),
+          ]);
+          if (matRow && Array.isArray(allTxRows)) {
+            let totalImport = 0;
+            let totalExport = 0;
+            for (const tx of allTxRows) {
+              const q = Number(tx.quantity || 0);
+              if (tx.type === 'IMPORT') totalImport += q;
+              else if (tx.type === 'EXPORT') totalExport += q;
+            }
+            const nextStock = Number(matRow.initial_stock || 0) + totalImport - totalExport;
+            await supabase
+              .from('materials')
+              .update({
+                total_import: totalImport,
+                total_export: totalExport,
+                current_stock: nextStock,
+              })
+              .eq('id', matRow.id);
+          }
+        } catch (syncErr) {
+          console.warn('[updateTransaction] Lỗi đồng bộ tồn kho:', syncErr);
+        }
       }
       return toCamelCase(result);
     },

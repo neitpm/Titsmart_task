@@ -198,6 +198,8 @@ export const FUND_ACTION_LABELS: Record<string, string> = {
   APPROVED_WAITING_TRANSFER: 'Phê duyệt yêu cầu',
   ASSIGN_ACCOUNTANT: 'Chuyển kế toán/thủ quỹ xử lý',
   REASSIGN_ACCOUNTANT: 'Phân công / Chuyển kế toán xử lý',
+  SUPPLEMENT_UNC: 'Bổ sung chứng từ UNC / Mã GD',
+  EDIT_DETAILS: 'Chỉnh sửa nội dung phiếu',
   ACCEPT_TRANSFER: 'Tiếp nhận xử lý chuyển khoản',
   ACCOUNTING_PROCESSING: 'Tiếp nhận xử lý chuyển khoản',
   TRANSFER: 'Xác nhận chuyển tiền',
@@ -490,6 +492,72 @@ export const reviewFundRequestRpc = async (params: {
   }
   if (!data) {
     throw new Error('RPC review_fund_request không trả về dữ liệu phiếu');
+  }
+  const mapped = mapDbRowToFundRequest(data);
+  emitFundRequestUpdated({
+    requestId: mapped.id,
+    projectCode: mapped.projectCode,
+    status: mapped.status,
+    version: mapped.version,
+    updatedAt: mapped.updatedAt,
+  });
+  return mapped;
+};
+
+export const supplementFundRequestUnc = async (params: {
+  requestId: string;
+  transferDocUrl?: string | null;
+  transactionCode?: string | null;
+  transferDate?: string | null;
+  note?: string | null;
+}): Promise<FundRequest> => {
+  const { data, error } = await supabase.rpc('supplement_fund_request_unc', {
+    p_request_id: params.requestId,
+    p_transfer_doc_url: params.transferDocUrl ?? null,
+    p_transaction_code: params.transactionCode ?? null,
+    p_transfer_date: params.transferDate || null,
+    p_note: params.note || null,
+  });
+  if (error) {
+    throw new Error(error.message || 'Lỗi bổ sung chứng từ UNC');
+  }
+  if (!data) {
+    throw new Error('RPC supplement_fund_request_unc không trả về dữ liệu');
+  }
+  const mapped = mapDbRowToFundRequest(data);
+  emitFundRequestUpdated({
+    requestId: mapped.id,
+    projectCode: mapped.projectCode,
+    status: mapped.status,
+    version: mapped.version,
+    updatedAt: mapped.updatedAt,
+  });
+  return mapped;
+};
+
+export const updateFundRequestDetailsRpc = async (params: {
+  requestId: string;
+  amount?: number;
+  purpose?: string;
+  neededDate?: string | null;
+  projectCode?: string;
+  projectName?: string;
+  note?: string | null;
+}): Promise<FundRequest> => {
+  const { data, error } = await supabase.rpc('update_fund_request_details', {
+    p_request_id: params.requestId,
+    p_amount: params.amount ?? null,
+    p_purpose: params.purpose ?? null,
+    p_needed_date: params.neededDate || null,
+    p_project_code: params.projectCode ?? null,
+    p_project_name: params.projectName ?? null,
+    p_note: params.note ?? null,
+  });
+  if (error) {
+    throw new Error(error.message || 'Lỗi cập nhật thông tin phiếu cấp quỹ');
+  }
+  if (!data) {
+    throw new Error('RPC update_fund_request_details không trả về dữ liệu');
   }
   const mapped = mapDbRowToFundRequest(data);
   emitFundRequestUpdated({

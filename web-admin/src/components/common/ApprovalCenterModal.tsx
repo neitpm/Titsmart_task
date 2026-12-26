@@ -162,6 +162,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
   const [rejectReason, setRejectReason] = useState('');
   const [detailPurchaseReq, setDetailPurchaseReq] = useState<any | null>(null);
   const [detailPaymentItem, setDetailPaymentItem] = useState<ApprovalItem | null>(null);
+  const [isUploadingPaymentSuppUnc, setIsUploadingPaymentSuppUnc] = useState(false);
   const [sharedFundReq, setSharedFundReq] = useState<FundRequest | null>(null);
   const [detailFundItem, setDetailFundItem] = useState<ApprovalItem | null>(null);
   const [fundApproveNote, setFundApproveNote] = useState('');
@@ -2395,99 +2396,6 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
         </div>
       </div>
 
-      {detailPaymentItem && (
-        <div
-          className="fixed inset-0 z-[100020] bg-slate-900/50 flex items-center justify-center p-4"
-          onClick={() => setDetailPaymentItem(null)}
-        >
-          <div
-            className="bg-white rounded-xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="bg-slate-50/80 border-b border-slate-200 px-4 py-2.5 flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                  PHÊ DUYỆT THANH TOÁN
-                </div>
-                <div className="text-sm font-bold text-[#002060] truncate">
-                  {detailPaymentItem.code}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setDetailPaymentItem(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-[18px]">close</span>
-              </button>
-            </div>
-            <div className="p-4 space-y-2.5 text-xs text-slate-700">
-              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-semibold text-slate-900">
-                {detailPaymentItem.title}
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <span className="text-slate-500 block text-[11px]">Dự án / Bộ phận</span>
-                  <strong className="text-slate-800">{detailPaymentItem.project}</strong>
-                </div>
-                <div>
-                  <span className="text-slate-500 block text-[11px]">Người lập</span>
-                  <strong className="text-slate-800">{detailPaymentItem.requester}</strong>
-                </div>
-                <div>
-                  <span className="text-slate-500 block text-[11px]">Trạng thái</span>
-                  <strong className="text-amber-700">{detailPaymentItem.statusLabel}</strong>
-                </div>
-                {detailPaymentItem.raw?.purchaseRequestCode && (
-                  <div>
-                    <span className="text-slate-500 block text-[11px]">Phiếu mua hàng</span>
-                    <strong className="font-mono text-[#002060]">
-                      {detailPaymentItem.raw.purchaseRequestCode}
-                    </strong>
-                  </div>
-                )}
-              </div>
-            </div>
-            <div className="bg-slate-50/80 border-t border-slate-200 px-4 py-2.5 flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setDetailPaymentItem(null)}
-                className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
-              >
-                Đóng
-              </button>
-              {detailPaymentItem.isPending && (
-                <>
-                  <button
-                    type="button"
-                    disabled={processingId === detailPaymentItem.id}
-                    onClick={async () => {
-                      const target = detailPaymentItem;
-                      await handleAction(target, false);
-                      setDetailPaymentItem(null);
-                    }}
-                    className="px-3.5 py-2 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold disabled:opacity-50 cursor-pointer"
-                  >
-                    Từ chối
-                  </button>
-                  <button
-                    type="button"
-                    disabled={processingId === detailPaymentItem.id}
-                    onClick={async () => {
-                      const target = detailPaymentItem;
-                      await handleAction(target, true);
-                      setDetailPaymentItem(null);
-                    }}
-                    className="px-4 py-2 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-xs disabled:opacity-50 cursor-pointer"
-                  >
-                    {processingId === detailPaymentItem.id ? 'Đang xử lý...' : 'Xác nhận đã chi'}
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
       {detailPurchaseReq && (
         <PurchaseRequestListModal
           isOpen={!!detailPurchaseReq}
@@ -2937,99 +2845,6 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
               </button>
             </div>
           </div>
-          {detailPaymentItem && (
-        <div
-          className="fixed inset-0 z-[100020] bg-slate-900/50 flex items-center justify-center p-4"
-          onClick={() => setDetailPaymentItem(null)}
-        >
-          <div
-            className="bg-white rounded-xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="bg-slate-50/80 border-b border-slate-200 px-4 py-2.5 flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                  PHÊ DUYỆT THANH TOÁN
-                </div>
-                <div className="text-sm font-bold text-[#002060] truncate">
-                  {detailPaymentItem.code}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setDetailPaymentItem(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-[18px]">close</span>
-              </button>
-            </div>
-            <div className="p-4 space-y-2.5 text-xs text-slate-700">
-              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-semibold text-slate-900">
-                {detailPaymentItem.title}
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <span className="text-slate-500 block text-[11px]">Dự án / Bộ phận</span>
-                  <strong className="text-slate-800">{detailPaymentItem.project}</strong>
-                </div>
-                <div>
-                  <span className="text-slate-500 block text-[11px]">Người lập</span>
-                  <strong className="text-slate-800">{detailPaymentItem.requester}</strong>
-                </div>
-                <div>
-                  <span className="text-slate-500 block text-[11px]">Trạng thái</span>
-                  <strong className="text-amber-700">{detailPaymentItem.statusLabel}</strong>
-                </div>
-                {detailPaymentItem.raw?.purchaseRequestCode && (
-                  <div>
-                    <span className="text-slate-500 block text-[11px]">Phiếu mua hàng</span>
-                    <strong className="font-mono text-[#002060]">
-                      {detailPaymentItem.raw.purchaseRequestCode}
-                    </strong>
-                  </div>
-                )}
-              </div>
-            </div>
-            <div className="bg-slate-50/80 border-t border-slate-200 px-4 py-2.5 flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setDetailPaymentItem(null)}
-                className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
-              >
-                Đóng
-              </button>
-              {detailPaymentItem.isPending && (
-                <>
-                  <button
-                    type="button"
-                    disabled={processingId === detailPaymentItem.id}
-                    onClick={async () => {
-                      const target = detailPaymentItem;
-                      await handleAction(target, false);
-                      setDetailPaymentItem(null);
-                    }}
-                    className="px-3.5 py-2 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold disabled:opacity-50 cursor-pointer"
-                  >
-                    Từ chối
-                  </button>
-                  <button
-                    type="button"
-                    disabled={processingId === detailPaymentItem.id}
-                    onClick={async () => {
-                      const target = detailPaymentItem;
-                      await handleAction(target, true);
-                      setDetailPaymentItem(null);
-                    }}
-                    className="px-4 py-2 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-xs disabled:opacity-50 cursor-pointer"
-                  >
-                    {processingId === detailPaymentItem.id ? 'Đang xử lý...' : 'Xác nhận đã chi'}
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
       {detailPurchaseReq && (
         <PurchaseRequestListModal
           isOpen={!!detailPurchaseReq}
@@ -3441,6 +3256,43 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                   </div>
                 )}
               </div>
+              {(() => {
+                const rawUrl =
+                  detailPaymentItem.raw?.paymentDocUrl ||
+                  detailPaymentItem.raw?.fundDocUrl ||
+                  detailPaymentItem.raw?.attachmentUrl ||
+                  detailPaymentItem.raw?.docUrl;
+                const linkedReq = detailPaymentItem.raw?.purchaseRequestId
+                  ? purchaseRequests.find((r) => r.id === detailPaymentItem.raw.purchaseRequestId)
+                  : undefined;
+                const historyUrls = (linkedReq?.history || [])
+                  .filter((h: any) => h.attachmentUrl)
+                  .map((h: any) => ({ url: h.attachmentUrl as string, label: h.note || 'Chứng từ UNC' }));
+                const allDocs = [
+                  ...(rawUrl ? [{ url: String(rawUrl), label: 'Chứng từ thanh toán / UNC' }] : []),
+                  ...historyUrls,
+                ].filter((doc, i, arr) => arr.findIndex((x) => x.url === doc.url) === i);
+                if (allDocs.length === 0) return null;
+                return (
+                  <div className="pt-1 border-t border-slate-200/80 space-y-1">
+                    <span className="text-slate-500 block text-[11px]">Chứng từ UNC đã tải lên</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {allDocs.map((doc, i) => (
+                        <a
+                          key={i}
+                          href={doc.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded bg-blue-50 border border-blue-200 text-[#002060] hover:bg-blue-100 text-[11px] font-semibold"
+                        >
+                          <span className="material-symbols-outlined text-[13px]">open_in_new</span>
+                          <span className="truncate max-w-[220px]">{doc.label}</span>
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
             <div className="bg-slate-50/80 border-t border-slate-200 px-4 py-2.5 flex items-center justify-end gap-2">
               <button
@@ -3450,6 +3302,71 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
               >
                 Đóng
               </button>
+              {!detailPaymentItem.isPending &&
+                (detailPaymentItem.raw?.status === 'PAID' ||
+                  detailPaymentItem.raw?.paymentStatus === 'PAID_BY_ACCOUNTANT' ||
+                  String(detailPaymentItem.statusLabel || '').toLowerCase().includes('đã chi')) &&
+                (isHighest ||
+                  `${user?.title || ''} ${user?.role || ''}`.toLowerCase().includes('kế toán') ||
+                  `${user?.title || ''} ${user?.role || ''}`.toLowerCase().includes('thủ quỹ')) &&
+                detailPaymentItem.raw?.id && (
+                  <label className="px-3.5 py-2 rounded-lg border border-[#002060] bg-white hover:bg-blue-50 text-[#002060] text-xs font-bold inline-flex items-center gap-1 cursor-pointer">
+                    <span className="material-symbols-outlined text-[14px]">upload_file</span>
+                    <span>{isUploadingPaymentSuppUnc ? 'Đang tải...' : 'Bổ sung UNC'}</span>
+                    <input
+                      type="file"
+                      accept="image/*,.pdf"
+                      disabled={isUploadingPaymentSuppUnc}
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!file || !detailPaymentItem?.raw?.id) return;
+                        setIsUploadingPaymentSuppUnc(true);
+                        try {
+                          const res = await uploadAttachment(file, detailPaymentItem.raw?.purchaseRequestId ? 'purchase_unc' : 'payment_requests');
+                          const nowIso = new Date().toISOString();
+                          if (detailPaymentItem.raw?.purchaseRequestId) {
+                            await supabase.from('purchase_request_history').insert({
+                              purchase_request_id: detailPaymentItem.raw.purchaseRequestId,
+                              action: 'PAYMENT_SYNC',
+                              actor_id: user?.id || '',
+                              actor_name: user?.name || user?.username || 'Kế toán',
+                              actor_role: user?.title || user?.role || 'Kế toán',
+                              reason: `Bổ sung chứng từ UNC (${detailPaymentItem.code}): ${file.name}`,
+                              attachment_url: res.url,
+                            });
+                          } else {
+                            await api.paymentRequests.update(
+                              detailPaymentItem.raw.id,
+                              {
+                                fundDocUrl: res.url,
+                                fundDocName: file.name,
+                                paymentDocUrl: res.url,
+                                paymentDocName: file.name,
+                              },
+                              {
+                                action: 'Bổ sung chứng từ UNC sau chi',
+                                actorId: user?.id || '',
+                                actorName: user?.name || user?.username || 'Kế toán',
+                                actorRole: user?.title || user?.role || 'Kế toán',
+                                timestamp: nowIso,
+                                attachmentUrl: res.url,
+                                note: `Tải bổ sung chứng từ: ${file.name}`,
+                              }
+                            );
+                          }
+                          await loadAll();
+                          setDetailPaymentItem(null);
+                        } catch (err) {
+                          console.error('Lỗi bổ sung UNC YCTT:', err);
+                        } finally {
+                          setIsUploadingPaymentSuppUnc(false);
+                        }
+                      }}
+                      className="hidden"
+                    />
+                  </label>
+                )}
               {detailPaymentItem.isPending && (
                 <>
                   <button

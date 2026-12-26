@@ -189,6 +189,54 @@ export const MaterialTrackingPage: React.FC = () => {
   const [slipFilterDateFrom, setSlipFilterDateFrom] = useState('');
   const [slipFilterDateTo, setSlipFilterDateTo] = useState('');
   const [confirmDeleteSlip, setConfirmDeleteSlip] = useState<any | null>(null);
+  const [editingTx, setEditingTx] = useState<InventoryTransaction | null>(null);
+  const [editTxDate, setEditTxDate] = useState('');
+  const [editTxQty, setEditTxQty] = useState<number>(0);
+  const [editTxNotes, setEditTxNotes] = useState('');
+  const [isSavingEditTx, setIsSavingEditTx] = useState(false);
+
+  const openEditTransactionModal = (tx: InventoryTransaction) => {
+    setEditingTx(tx);
+    setEditTxDate(tx.date ? String(tx.date).slice(0, 10) : new Date().toISOString().split('T')[0]);
+    setEditTxQty(Number(tx.quantity || 0));
+    setEditTxNotes((tx.notes || '').replace(/\[ASSET_INFO:[\s\S]*?\]/g, '').replace(/\[STATUS:[\s\S]*?\]/g, '').trim());
+  };
+
+  const handleSaveEditTransaction = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingTx) return;
+    if (editTxQty <= 0) {
+      triggerToast('Số lượng phải lớn hơn 0!', 'warning');
+      return;
+    }
+    const mat = materials.find((m) => m.id === editingTx.materialId);
+    const oldQty = Number(editingTx.quantity || 0);
+    const oldEffect = editingTx.type === 'IMPORT' ? oldQty : -oldQty;
+    const newEffect = editingTx.type === 'IMPORT' ? editTxQty : -editTxQty;
+    const projectedStock = Number(mat?.currentStock ?? (mat as any)?.stockQuantity ?? (mat as any)?.quantity ?? 0) - oldEffect + newEffect;
+    if (projectedStock < 0) {
+      triggerToast(`Không thể cập nhật: tồn kho "${editingTx.materialName || editingTx.materialCode}" sẽ bị âm (${projectedStock})!`, 'warning');
+      return;
+    }
+    setIsSavingEditTx(true);
+    try {
+      await updateInventoryTransaction(editingTx.id, {
+        date: editTxDate,
+        quantity: editTxQty,
+        notes: editTxNotes.trim(),
+      });
+      logActivity(
+        `Đã sửa phiếu ${editingTx.type === 'IMPORT' ? 'Nhập kho' : 'Xuất kho'} "${editingTx.materialName || editingTx.materialCode}" (SL: ${oldQty} → ${editTxQty})`,
+        editingTx.sourceOrProject || 'Tổng kho'
+      );
+      triggerToast('Đã cập nhật phiếu kho và tồn kho thành công!', 'success');
+      setEditingTx(null);
+    } catch (err: any) {
+      triggerToast(err?.message || 'Lỗi khi cập nhật phiếu kho!', 'warning');
+    } finally {
+      setIsSavingEditTx(false);
+    }
+  };
   const [isAssetReqOpen, setIsAssetReqOpen] = useState(false);
   const [isAssetReqListOpen, setIsAssetReqListOpen] = useState(false);
   const [assetReqMaterialId, setAssetReqMaterialId] = useState('');
@@ -3042,7 +3090,16 @@ export const MaterialTrackingPage: React.FC = () => {
                       )}
 
                       {canManageInventory && (
-                        <div className="flex items-center justify-end mt-2 pt-1.5 border-t border-slate-100" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-end gap-1.5 mt-2 pt-1.5 border-t border-slate-100" onClick={(e) => e.stopPropagation()}>
+                          <button
+                            type="button"
+                            onClick={() => openEditTransactionModal(tx)}
+                            className="h-7 px-2.5 rounded bg-slate-50 border border-slate-200 text-slate-700 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                            title="Sửa phiếu"
+                          >
+                            <span className="material-symbols-outlined text-[13px]">edit</span>
+                            <span>Sửa</span>
+                          </button>
                           <button
                             type="button"
                             onClick={() => handleDeleteTransactionAndRevertStock(tx)}
@@ -3422,14 +3479,24 @@ export const MaterialTrackingPage: React.FC = () => {
                           <td className="p-2.5 text-slate-500">{cleanTxNote || '-'}</td>
                           {canManageInventory && (
                             <td className="p-2.5 text-center whitespace-nowrap">
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteTransactionAndRevertStock(tx)}
-                                title="Xóa phiếu & hoàn trả tồn kho"
-                                className="p-1 rounded text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                              >
-                                <span className="material-symbols-outlined text-[15px]">delete</span>
-                              </button>
+                              <div className="inline-flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => openEditTransactionModal(tx)}
+                                  title="Sửa phiếu nhập/xuất kho"
+                                  className="p-1 rounded text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                                >
+                                  <span className="material-symbols-outlined text-[15px]">edit</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteTransactionAndRevertStock(tx)}
+                                  title="Xóa phiếu & hoàn trả tồn kho"
+                                  className="p-1 rounded text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                                >
+                                  <span className="material-symbols-outlined text-[15px]">delete</span>
+                                </button>
+                              </div>
                             </td>
                           )}
                         </tr>
@@ -4888,6 +4955,71 @@ export const MaterialTrackingPage: React.FC = () => {
               >
                 <span className="material-symbols-outlined text-[16px]">check</span>
                 Xác nhận {returnActionType === 'WAREHOUSE' ? 'Thu hồi về kho' : 'Bàn giao nhân sự'}
+              </button>
+            </div>
+          </form>
+        )}
+      </Modal>
+
+      <Modal
+        isOpen={!!editingTx}
+        onClose={() => setEditingTx(null)}
+        title={`Sửa phiếu ${editingTx?.type === 'IMPORT' ? 'Nhập kho (PNK)' : 'Xuất kho (PXK)'}`}
+        icon="edit"
+        size="md"
+      >
+        {editingTx && (
+          <form onSubmit={handleSaveEditTransaction} className="p-4 space-y-3 text-xs">
+            <div className="p-2.5 rounded bg-slate-50 border border-slate-200 font-semibold text-slate-800">
+              Vật tư: {editingTx.materialName || editingTx.materialCode}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Ngày giao dịch</label>
+                <input
+                  type="date"
+                  value={editTxDate}
+                  onChange={(e) => setEditTxDate(e.target.value)}
+                  className="w-full h-8 px-2.5 border border-slate-300 rounded bg-white text-xs"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Số lượng ({editingTx.unit || 'ĐVT'}) *</label>
+                <input
+                  type="number"
+                  min="0.01"
+                  step="any"
+                  required
+                  value={editTxQty || ''}
+                  onChange={(e) => setEditTxQty(Number(e.target.value))}
+                  className="w-full h-8 px-2.5 border border-slate-300 rounded bg-white text-xs font-bold text-right"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Ghi chú / Lý do</label>
+              <input
+                type="text"
+                value={editTxNotes}
+                onChange={(e) => setEditTxNotes(e.target.value)}
+                placeholder="Nhập ghi chú..."
+                className="w-full h-8 px-2.5 border border-slate-300 rounded bg-white text-xs"
+              />
+            </div>
+            <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setEditingTx(null)}
+                className="px-3.5 py-1.5 bg-slate-100 rounded font-semibold text-slate-600 hover:bg-slate-200 cursor-pointer"
+              >
+                Hủy
+              </button>
+              <button
+                type="submit"
+                disabled={isSavingEditTx}
+                className="px-4 py-1.5 bg-[#002060] hover:bg-blue-900 disabled:opacity-50 text-white rounded font-bold cursor-pointer"
+              >
+                {isSavingEditTx ? 'Đang lưu...' : 'Lưu thay đổi'}
               </button>
             </div>
           </form>

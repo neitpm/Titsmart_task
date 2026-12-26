@@ -5,6 +5,8 @@ import { AuditInfoCell } from '../common/AuditInfoCell';
 import { PurchaseRequest, PurchaseRequestStatus } from '../../types';
 import { isHighestLevelPerson } from '../../utils/taskPermission';
 import { api } from '../../services/apiSupabase';
+import { supabase } from '../../lib/supabase';
+import { uploadAttachment } from '../../utils/fileUploadHelper';
 import { useRealtimeStore } from '../../services/realtimeStore';
 import { pushToUsers } from '../../services/notificationDispatchService';
 import { ConfirmPurchaseOrderModal, PurchaseOrderConfirmationData } from './ConfirmPurchaseOrderModal';
@@ -77,10 +79,18 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
   const [rejectItemTarget, setRejectItemTarget] = useState<{ item?: any; index?: number; isBulk?: boolean } | null>(null);
   const [rejectReason, setRejectReason] = useState('');
   const [selectedItemKeys, setSelectedItemKeys] = useState<string[]>([]);
+  const [isEditingPurchase, setIsEditingPurchase] = useState(false);
+  const [editNeededDate, setEditNeededDate] = useState('');
+  const [editNotes, setEditNotes] = useState('');
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
+  const [isUploadingSuppUnc, setIsUploadingSuppUnc] = useState(false);
   const isSubmittingRef = useRef(false);
 
   React.useEffect(() => {
     setSelectedItemKeys([]);
+    setIsEditingPurchase(false);
+    setEditNeededDate(detailReq?.neededDate ? String(detailReq.neededDate).slice(0, 10) : '');
+    setEditNotes(detailReq?.note || '');
   }, [detailReq?.id]);
 
   React.useEffect(() => {
@@ -986,6 +996,62 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                       <span className={`font-bold ${getPurchaseStatusMeta(detailReq.status).badge}`}>
                         {getPurchaseStatusMeta(detailReq.status).label}
                       </span>
+                      {(paidAmt > 0 || detailReq.paymentStatus === 'PAID_BY_ACCOUNTANT' || detailReq.paymentStatus === 'SELF_PAID_UNDER_5M' || detailReq.paymentStatus === 'PARTIAL_PAID') &&
+                        (isHighestLevelPerson(currentUser) ||
+                          `${currentUser?.title || ''} ${currentUser?.role || ''}`.toLowerCase().includes('kế toán') ||
+                          `${currentUser?.title || ''} ${currentUser?.role || ''}`.toLowerCase().includes('thủ quỹ')) && (
+                          <label className="ml-1 px-2 py-0.5 rounded border border-[#002060] bg-white hover:bg-blue-50 text-[10.5px] font-bold text-[#002060] inline-flex items-center gap-1 cursor-pointer">
+                            <span className="material-symbols-outlined text-[13px]">upload_file</span>
+                            <span>{isUploadingSuppUnc ? 'Đang tải...' : 'Bổ sung UNC'}</span>
+                            <input
+                              type="file"
+                              accept="image/*,.pdf"
+                              disabled={isUploadingSuppUnc}
+                              onChange={async (e) => {
+                                const file = e.target.files?.[0];
+                                e.target.value = '';
+                                if (!file || !detailReq) return;
+                                setIsUploadingSuppUnc(true);
+                                try {
+                                  const res = await uploadAttachment(file, 'purchase_unc');
+                                  await supabase.from('purchase_request_history').insert({
+                                    purchase_request_id: detailReq.id,
+                                    action: 'PAYMENT_SYNC',
+                                    actor_id: currentUser?.id || '',
+                                    actor_name: currentUser?.name || currentUser?.username || 'Kế toán',
+                                    actor_role: currentUser?.title || currentUser?.role || 'Kế toán',
+                                    prev_status: detailReq.status,
+                                    next_status: detailReq.status,
+                                    reason: `Bổ sung chứng từ UNC: ${file.name}`,
+                                    attachment_url: res.url,
+                                  });
+                                  const fresh = await api.purchaseRequests.getById(detailReq.id).catch(() => null);
+                                  if (fresh) setDetailReq(fresh);
+                                  onRefresh?.();
+                                } catch (err) {
+                                  console.error('Lỗi bổ sung UNC YCMH:', err);
+                                } finally {
+                                  setIsUploadingSuppUnc(false);
+                                }
+                              }}
+                              className="hidden"
+                            />
+                          </label>
+                        )}
+                      {(detailReq.status === 'PENDING_CHECK' || detailReq.status === 'CHECKED_WAITING_APPROVAL') &&
+                        (isHighestLevelPerson(currentUser) || detailReq.creatorId === currentUser?.id) && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditNeededDate(detailReq.neededDate ? String(detailReq.neededDate).slice(0, 10) : '');
+                              setEditNotes(detailReq.note || '');
+                              setIsEditingPurchase((v) => !v);
+                            }}
+                            className="ml-1 px-2 py-0.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-[10.5px] font-bold text-slate-700 cursor-pointer"
+                          >
+                            {isEditingPurchase ? 'Đóng sửa' : 'Sửa phiếu'}
+                          </button>
+                        )}
                     </>
                   );
                 })()}
@@ -1016,6 +1082,80 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                 </div>
               </div>
             </div>
+
+            {isEditingPurchase && (
+              <div className="p-3 bg-amber-50/40 border border-amber-200 rounded-lg space-y-2.5 text-xs">
+                <div className="font-bold text-slate-800">Chỉnh sửa thông tin phiếu mua hàng ({detailReq.code})</div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Hạn cần</label>
+                    <input
+                      type="date"
+                      value={editNeededDate}
+                      onChange={(e) => setEditNeededDate(e.target.value)}
+                      className="h-8 w-full px-2.5 border border-slate-300 rounded bg-white text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Ghi chú phiếu</label>
+                    <input
+                      type="text"
+                      value={editNotes}
+                      onChange={(e) => setEditNotes(e.target.value)}
+                      placeholder="Nhập ghi chú..."
+                      className="h-8 w-full px-2.5 border border-slate-300 rounded bg-white text-xs"
+                    />
+                  </div>
+                </div>
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingPurchase(false)}
+                    className="px-3 py-1 rounded border border-slate-300 bg-white text-slate-700 font-semibold cursor-pointer"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isSavingEdit}
+                    onClick={async () => {
+                      setIsSavingEdit(true);
+                      try {
+                        await supabase
+                          .from('purchase_requests')
+                          .update({
+                            needed_date: editNeededDate || null,
+                            note: editNotes.trim() || null,
+                            updated_at: new Date().toISOString(),
+                          })
+                          .eq('id', detailReq.id);
+                        await supabase.from('purchase_request_history').insert({
+                          purchase_request_id: detailReq.id,
+                          action: 'UPDATE',
+                          actor_id: currentUser?.id || '',
+                          actor_name: currentUser?.name || currentUser?.username || 'Nhân sự',
+                          actor_role: currentUser?.title || currentUser?.role || 'Nhân sự',
+                          prev_status: detailReq.status,
+                          next_status: detailReq.status,
+                          reason: `Chỉnh sửa phiếu (Hạn cần: ${editNeededDate || '-'})`,
+                        });
+                        const fresh = await api.purchaseRequests.getById(detailReq.id).catch(() => null);
+                        if (fresh) setDetailReq(fresh);
+                        setIsEditingPurchase(false);
+                        onRefresh?.();
+                      } catch (err) {
+                        console.error('Lỗi cập nhật phiếu mua hàng:', err);
+                      } finally {
+                        setIsSavingEdit(false);
+                      }
+                    }}
+                    className="px-3 py-1 rounded bg-[#002060] text-white font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    {isSavingEdit ? 'Đang lưu...' : 'Lưu thay đổi'}
+                  </button>
+                </div>
+              </div>
+            )}
 
             {(() => {
               const allItems = detailReq.items || [];
@@ -1773,6 +1913,17 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                           </span>
                         )}
                         {log.note && <span className="text-slate-400 italic"> ({log.note})</span>}
+                        {log.attachmentUrl && (
+                          <a
+                            href={log.attachmentUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="ml-1.5 inline-flex items-center gap-0.5 text-[#002060] hover:underline font-semibold"
+                          >
+                            <span className="material-symbols-outlined text-[12px]">open_in_new</span>
+                            Xem chứng từ
+                          </a>
+                        )}
                       </div>
                       <span className="text-slate-400 whitespace-nowrap font-mono">
                         {log.timestamp ? formatDate(log.timestamp) : ''}

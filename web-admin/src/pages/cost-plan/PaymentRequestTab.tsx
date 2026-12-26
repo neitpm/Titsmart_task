@@ -7,6 +7,7 @@ import { Modal, MODAL_Z_INDEX } from '../../components/common/Modal';
 import { uploadAttachment } from '../../utils/fileUploadHelper';
 import { Toast } from '../../components/common/Toast';
 import { isSystemAdmin, isDirector } from '../../services/authStore';
+import { isHighestLevelPerson } from '../../utils/taskPermission';
 import { useTableColumnResize } from '../../services/useTableColumnResize';
 import { ColumnResizeHandle } from '../../components/common/ColumnResizeHandle';
 import { StandardFilterToolbar } from '../../components/common/StandardFilterToolbar';
@@ -235,6 +236,8 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
   }, [autoOpenCreateModal]);
 
   const [detailModalRequest, setDetailModalRequest] = useState<PaymentRequest | null>(null);
+  const [editingRequestId, setEditingRequestId] = useState<string | null>(null);
+  const [isUploadingSupplementUnc, setIsUploadingSupplementUnc] = useState(false);
   const [actionReasonModal, setActionReasonModal] = useState<{
     isOpen: boolean;
     type: 'REJECT' | 'NEED_MORE_INFO';
@@ -493,6 +496,32 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
     try {
       const totalAmount = formData.amount + formData.vatAmount;
       const selectedProj = projects.find(p => p.code === formData.projectCode || p.id === formData.projectCode);
+
+      if (editingRequestId) {
+        await api.paymentRequests.update(
+          editingRequestId,
+          {
+            ...formData,
+            projectName: selectedProj?.name || (formData.projectCode === 'COMPANY' ? 'Chi phí công ty' : formData.projectCode),
+            amountThreshold: threshold,
+          },
+          {
+            action: 'Chỉnh sửa nội dung phiếu yêu cầu thanh toán',
+            actorId: user?.id || '',
+            actorName: user?.name || user?.username || 'Nhân sự',
+            actorRole: user?.title || user?.role || 'Nhân viên',
+            timestamp: new Date().toISOString(),
+          }
+        );
+        triggerToast('Đã cập nhật phiếu yêu cầu thanh toán!', 'success');
+        setEditingRequestId(null);
+        setIsCreateModalOpen(false);
+        setFormData({ projectCode: selectedProjectCode || 'COMPANY', paymentType: 'supplier', recipientName: '', content: '', amount: 0, vatAmount: 0, paymentMethod: 'bank_transfer', bankName: '', bankAccountNumber: '', bankAccountHolder: '', dueDate: new Date().toISOString().split('T')[0], note: '', linkedFundRequestId: '', linkedContractNumber: '', attachments: [] });
+        fetchRequests();
+        onRequestCreatedOrUpdated?.();
+        return;
+      }
+
       const initialStatus: PaymentRequestStatus = asDraft ? 'DRAFT' : getInitialStatus(totalAmount);
 
       await api.paymentRequests.create({
@@ -1021,6 +1050,36 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
                       {canFundHolderPay(req) && (
                         <button type="button" onClick={() => setFundModal({ isOpen: true, request: req, docUrl: '', docName: '', note: '', isUploading: false })} className="p-1 text-emerald-600 hover:bg-emerald-50 rounded" title="Xác nhận đã chi"><span className="material-symbols-outlined text-[18px]">payments</span></button>
                       )}
+                      {!['PAID', 'REJECTED', 'CANCELLED'].includes(req.status) && (isSystemAdmin(user) || isDirector(user) || isHighestLevelPerson(user) || req.creatorId === user?.id) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingRequestId(req.id);
+                            setFormData({
+                              projectCode: req.projectCode || 'COMPANY',
+                              paymentType: req.paymentType,
+                              recipientName: req.recipientName || '',
+                              content: req.content || '',
+                              amount: Number(req.amount) || 0,
+                              vatAmount: Number(req.vatAmount) || 0,
+                              paymentMethod: req.paymentMethod || 'bank_transfer',
+                              bankName: req.bankName || '',
+                              bankAccountNumber: req.bankAccountNumber || '',
+                              bankAccountHolder: req.bankAccountHolder || '',
+                              dueDate: req.dueDate ? String(req.dueDate).slice(0, 10) : new Date().toISOString().split('T')[0],
+                              note: req.note || '',
+                              linkedFundRequestId: req.linkedFundRequestId || '',
+                              linkedContractNumber: req.linkedContractNumber || '',
+                              attachments: req.attachments || [],
+                            });
+                            setIsCreateModalOpen(true);
+                          }}
+                          className="p-1 text-amber-600 hover:bg-amber-50 rounded"
+                          title="Sửa phiếu"
+                        >
+                          <span className="material-symbols-outlined text-[18px]">edit</span>
+                        </button>
+                      )}
                       <button type="button" onClick={() => setDetailModalRequest(req)} className="p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded" title="Xem chi tiết"><span className="material-symbols-outlined text-[18px]">visibility</span></button>
                     </div>
                   </td>
@@ -1031,8 +1090,8 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
         </table>
       </div>
 
-      {/* ── 4. MODAL TẠO YÊU CẦU ── */}
-      <Modal isOpen={isCreateModalOpen} onClose={() => { setIsCreateModalOpen(false); if (onCloseCreateModal) onCloseCreateModal(); }} title="Tạo Yêu cầu Thanh toán" icon="payments" size="2xl">
+      {/* ── 4. MODAL TẠO / SỬA YÊU CẦU ── */}
+      <Modal isOpen={isCreateModalOpen} onClose={() => { setIsCreateModalOpen(false); setEditingRequestId(null); if (onCloseCreateModal) onCloseCreateModal(); }} title={editingRequestId ? 'Cập nhật Yêu cầu Thanh toán' : 'Tạo Yêu cầu Thanh toán'} icon="payments" size="2xl">
         <div className="p-5 space-y-4 max-h-[80vh] overflow-y-auto text-xs">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -1230,14 +1289,88 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
               </div>
             )}
 
-            {/* Fund paid info */}
-            {detailModalRequest.status === 'PAID' && detailModalRequest.fundHolderName && (
-              <div className="p-3 bg-emerald-50 rounded-lg border border-emerald-200">
-                <span className="text-[10px] font-bold text-emerald-700 uppercase block mb-1">Xác nhận chi quỹ</span>
-                <div className="text-emerald-800 font-semibold">Người chi: {detailModalRequest.fundHolderName}</div>
-                {detailModalRequest.fundConfirmedAt && <div className="text-[10px] text-emerald-500 mt-0.5">Lúc {detailModalRequest.fundConfirmedAt.slice(0, 16).replace('T', ' ')}</div>}
-                {detailModalRequest.fundConfirmedNote && <div className="text-emerald-700 italic mt-1">"{detailModalRequest.fundConfirmedNote}"</div>}
-                {detailModalRequest.fundDocUrl && <a href={detailModalRequest.fundDocUrl} target="_blank" rel="noreferrer" className="text-primary hover:underline flex items-center gap-1 mt-1"><span className="material-symbols-outlined text-[13px]">attachment</span>{detailModalRequest.fundDocName || 'Chứng từ chi'}</a>}
+            {/* Fund paid info + Bổ sung UNC sau chi */}
+            {detailModalRequest.status === 'PAID' && (
+              <div className="p-3 bg-emerald-50 rounded-lg border border-emerald-200 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-bold text-emerald-700 uppercase">Xác nhận chi quỹ</span>
+                  {(isSystemAdmin(user) || isDirector(user) || isHighestLevelPerson(user) || isAccountant || detailModalRequest.fundHolderId === user?.id) && (
+                    <label className="px-2.5 py-1 rounded border border-[#002060] bg-white hover:bg-blue-50 text-[11px] font-bold text-[#002060] inline-flex items-center gap-1 cursor-pointer">
+                      <span className="material-symbols-outlined text-[14px]">upload_file</span>
+                      <span>{isUploadingSupplementUnc ? 'Đang tải...' : 'Bổ sung UNC'}</span>
+                      <input
+                        type="file"
+                        accept="image/*,.pdf"
+                        disabled={isUploadingSupplementUnc}
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = '';
+                          if (!file || !detailModalRequest) return;
+                          setIsUploadingSupplementUnc(true);
+                          try {
+                            const res = await uploadAttachment(file, 'payment_requests');
+                            const nowIso = new Date().toISOString();
+                            const nextAttachments = [...(detailModalRequest.attachments || []), { name: file.name, url: res.url, size: file.size }];
+                            await api.paymentRequests.update(
+                              detailModalRequest.id,
+                              {
+                                fundDocUrl: res.url,
+                                fundDocName: file.name,
+                                paymentDocUrl: res.url,
+                                paymentDocName: file.name,
+                                attachments: nextAttachments,
+                              },
+                              {
+                                action: 'Bổ sung chứng từ UNC sau chi',
+                                actorId: user?.id || '',
+                                actorName: user?.name || user?.username || 'Kế toán',
+                                actorRole: user?.title || user?.role || 'Kế toán',
+                                timestamp: nowIso,
+                                attachmentUrl: res.url,
+                                note: `Tải bổ sung chứng từ: ${file.name}`,
+                              }
+                            );
+                            triggerToast('Đã bổ sung chứng từ UNC thành công!', 'success');
+                            setDetailModalRequest((prev) =>
+                              prev
+                                ? {
+                                    ...prev,
+                                    fundDocUrl: res.url,
+                                    fundDocName: file.name,
+                                    attachments: nextAttachments,
+                                    history: [
+                                      ...(prev.history || []),
+                                      {
+                                        action: 'Bổ sung chứng từ UNC sau chi',
+                                        actorId: user?.id || '',
+                                        actorName: user?.name || user?.username || 'Kế toán',
+                                        actorRole: user?.title || user?.role || 'Kế toán',
+                                        timestamp: nowIso,
+                                        attachmentUrl: res.url,
+                                        note: `Tải bổ sung chứng từ: ${file.name}`,
+                                      },
+                                    ],
+                                  }
+                                : prev
+                            );
+                            fetchRequests();
+                          } catch (err: any) {
+                            triggerToast(err?.message || 'Lỗi tải lên chứng từ UNC', 'error');
+                          } finally {
+                            setIsUploadingSupplementUnc(false);
+                          }
+                        }}
+                        className="hidden"
+                      />
+                    </label>
+                  )}
+                </div>
+                {detailModalRequest.fundHolderName && (
+                  <div className="text-emerald-800 font-semibold">Người chi: {detailModalRequest.fundHolderName}</div>
+                )}
+                {detailModalRequest.fundConfirmedAt && <div className="text-[10px] text-emerald-500">Lúc {detailModalRequest.fundConfirmedAt.slice(0, 16).replace('T', ' ')}</div>}
+                {detailModalRequest.fundConfirmedNote && <div className="text-emerald-700 italic">"{detailModalRequest.fundConfirmedNote}"</div>}
+                {detailModalRequest.fundDocUrl && <a href={detailModalRequest.fundDocUrl} target="_blank" rel="noreferrer" className="text-primary hover:underline flex items-center gap-1"><span className="material-symbols-outlined text-[13px]">attachment</span>{detailModalRequest.fundDocName || 'Chứng từ chi'}</a>}
               </div>
             )}
 
@@ -1280,6 +1413,37 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
             <div className="pt-4 border-t border-slate-200 flex items-center justify-between flex-wrap gap-2">
               <button type="button" onClick={() => setDetailModalRequest(null)} className="px-3 py-1.5 rounded border border-slate-200 text-slate-600 hover:bg-slate-100 font-semibold">Đóng</button>
               <div className="flex items-center gap-2 flex-wrap">
+                {!['PAID', 'REJECTED', 'CANCELLED'].includes(detailModalRequest.status) && (isSystemAdmin(user) || isDirector(user) || isHighestLevelPerson(user) || detailModalRequest.creatorId === user?.id) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const req = detailModalRequest;
+                      setDetailModalRequest(null);
+                      setEditingRequestId(req.id);
+                      setFormData({
+                        projectCode: req.projectCode || 'COMPANY',
+                        paymentType: req.paymentType,
+                        recipientName: req.recipientName || '',
+                        content: req.content || '',
+                        amount: Number(req.amount) || 0,
+                        vatAmount: Number(req.vatAmount) || 0,
+                        paymentMethod: req.paymentMethod || 'bank_transfer',
+                        bankName: req.bankName || '',
+                        bankAccountNumber: req.bankAccountNumber || '',
+                        bankAccountHolder: req.bankAccountHolder || '',
+                        dueDate: req.dueDate ? String(req.dueDate).slice(0, 10) : new Date().toISOString().split('T')[0],
+                        note: req.note || '',
+                        linkedFundRequestId: req.linkedFundRequestId || '',
+                        linkedContractNumber: req.linkedContractNumber || '',
+                        attachments: req.attachments || [],
+                      });
+                      setIsCreateModalOpen(true);
+                    }}
+                    className="px-3 py-1.5 rounded border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 font-bold"
+                  >
+                    Sửa phiếu
+                  </button>
+                )}
                 {/* Từ chối / Bổ sung */}
                 {canRejectOrNeedInfo(detailModalRequest) && ['PENDING_ACCOUNTANT_APPROVAL', 'PENDING_DELEGATE_APPROVAL', 'PENDING_APPROVAL'].includes(detailModalRequest.status) && (
                   <>

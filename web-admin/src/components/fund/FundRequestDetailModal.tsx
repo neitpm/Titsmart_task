@@ -16,6 +16,8 @@ import {
   getFundStatusMeta,
   getFundActionLabel,
   reviewFundRequestRpc,
+  supplementFundRequestUnc,
+  updateFundRequestDetailsRpc,
 } from '../../services/fundRequestService';
 import { api } from '../../services/apiSupabase';
 import { isHighestLevelPerson } from '../../utils/taskPermission';
@@ -64,6 +66,11 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
   const [transactionCode, setTransactionCode] = useState('');
   const [uncDocs, setUncDocs] = useState<Array<{ name: string; url: string }>>([]);
   const [receivedAmount, setReceivedAmount] = useState('');
+  const [isEditingDetails, setIsEditingDetails] = useState(false);
+  const [editAmount, setEditAmount] = useState('');
+  const [editPurpose, setEditPurpose] = useState('');
+  const [editNeededDate, setEditNeededDate] = useState('');
+  const [editNote, setEditNote] = useState('');
   const lastInitKeyRef = useRef<string>('');
 
   const parseUncDocs = (raw?: string | null): Array<{ name: string; url: string }> => {
@@ -108,6 +115,11 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
     setTransactionCode(request.transactionCode || '');
     setUncDocs(parseUncDocs(request.transferDocUrl));
     setReceivedAmount(amt > 0 ? amt.toLocaleString('vi-VN') : '');
+    setIsEditingDetails(false);
+    setEditAmount(Number(request.amount || 0) > 0 ? Number(request.amount).toLocaleString('vi-VN') : '');
+    setEditPurpose(request.purpose || '');
+    setEditNeededDate(request.neededDate ? String(request.neededDate).slice(0, 10) : '');
+    setEditNote(request.note || '');
     setHasSig(false);
     if (sigCanvasRef.current) {
       const ctx = sigCanvasRef.current.getContext('2d');
@@ -131,6 +143,19 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
       ((req.status === 'APPROVED_WAITING_ACCOUNTING' || req.status === 'ACCOUNTING_PROCESSING') &&
         isHighestLevelPerson(currentUser))) &&
     accountantOptions.length > 0;
+  const userTitleLower = `${currentUser?.title || ''} ${currentUser?.role || ''}`.toLowerCase();
+  const canSupplementUnc =
+    (req.status === 'TRANSFERRED_WAITING_CONFIRMATION' || req.status === 'COMPLETED') &&
+    (isHighestLevelPerson(currentUser) ||
+      (currentUser?.permissions || []).includes('PROCESS_FUND_TRANSFER') ||
+      (req.accountantId && req.accountantId === currentUser?.id) ||
+      userTitleLower.includes('kế toán') ||
+      userTitleLower.includes('thủ quỹ'));
+  const canEditDetails =
+    ['DRAFT', 'PENDING_CHECK', 'CHECKED_WAITING_APPROVAL', 'NEED_MORE_INFO'].includes(req.status) &&
+    (isHighestLevelPerson(currentUser) ||
+      (req.creatorId && req.creatorId === currentUser?.id) ||
+      (req.creatorName && currentUser?.name && req.creatorName === currentUser.name));
   const hasAnyAction = canCheck || canApprove || canAccept || canTransfer || canConfirmReceipt || canReject || canReassignAccountant;
 
   const getSignatureDataUrl = (): string | null => {
@@ -562,6 +587,189 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
           </div>
         )}
 
+        {/* Khối chỉnh sửa thông tin phiếu khi chưa chi */}
+        {isEditingDetails && canEditDetails && (
+          <div className="p-3 bg-amber-50/40 border border-amber-200 rounded space-y-2.5">
+            <div className="text-xs font-bold text-slate-800">Chỉnh sửa thông tin phiếu cấp quỹ</div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Số tiền đề nghị (đ)</label>
+                <input
+                  type="text"
+                  value={editAmount}
+                  onChange={(e) => {
+                    const d = e.target.value.replace(/\D/g, '');
+                    setEditAmount(d ? Number(d).toLocaleString('vi-VN') : '');
+                  }}
+                  className="h-8 w-full px-2.5 border border-slate-300 rounded text-xs font-mono font-bold bg-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Hạn cần</label>
+                <input
+                  type="date"
+                  value={editNeededDate}
+                  onChange={(e) => setEditNeededDate(e.target.value)}
+                  className="h-8 w-full px-2.5 border border-slate-300 rounded text-xs bg-white"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">Mục đích chi</label>
+              <input
+                type="text"
+                value={editPurpose}
+                onChange={(e) => setEditPurpose(e.target.value)}
+                className="h-8 w-full px-2.5 border border-slate-300 rounded text-xs bg-white"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">Ghi chú</label>
+              <input
+                type="text"
+                value={editNote}
+                onChange={(e) => setEditNote(e.target.value)}
+                className="h-8 w-full px-2.5 border border-slate-300 rounded text-xs bg-white"
+              />
+            </div>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setIsEditingDetails(false)}
+                className="px-3 py-1 rounded border border-slate-300 bg-white text-xs font-semibold text-slate-700 cursor-pointer"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={async () => {
+                  const num = Number(String(editAmount).replace(/\D/g, '')) || 0;
+                  if (num <= 0) {
+                    setErrorMsg('Số tiền đề nghị phải lớn hơn 0.');
+                    return;
+                  }
+                  setSubmitting(true);
+                  setErrorMsg(null);
+                  try {
+                    const updated = await updateFundRequestDetailsRpc({
+                      requestId: req.id,
+                      amount: num,
+                      purpose: editPurpose.trim(),
+                      neededDate: editNeededDate || null,
+                      note: editNote.trim(),
+                    });
+                    setReq(updated);
+                    setIsEditingDetails(false);
+                    onUpdated?.(updated);
+                  } catch (err: any) {
+                    setErrorMsg(err?.message || 'Lỗi cập nhật thông tin phiếu');
+                  } finally {
+                    setSubmitting(false);
+                  }
+                }}
+                className="px-3 py-1 rounded bg-[#002060] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                {submitting ? 'Đang lưu...' : 'Lưu thay đổi'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Khối bổ sung / cập nhật chứng từ UNC sau chi */}
+        {canSupplementUnc && (
+          <div className="p-3 bg-slate-50/70 border border-slate-200 rounded space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-xs font-bold text-slate-800">Bổ sung / Cập nhật chứng từ UNC</div>
+              <label className="h-7 px-2.5 rounded border border-[#002060] bg-white hover:bg-blue-50 text-[11px] font-bold text-[#002060] inline-flex items-center gap-1 cursor-pointer">
+                <span className="material-symbols-outlined text-[14px]">upload_file</span>
+                <span>{uploadingUnc ? 'Đang tải...' : 'Tải thêm UNC'}</span>
+                <input
+                  type="file"
+                  multiple
+                  accept="image/*,.pdf"
+                  disabled={uploadingUnc || submitting}
+                  onChange={handleUncUpload}
+                  className="hidden"
+                />
+              </label>
+            </div>
+            {uncDocs.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {uncDocs.map((doc, idx) => (
+                  <div key={`${doc.url}-${idx}`} className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-200 bg-white text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewUncUrl(doc.url)}
+                      className="text-blue-700 font-semibold hover:underline cursor-pointer truncate max-w-[160px]"
+                    >
+                      {doc.name}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setUncDocs((prev) => prev.filter((_, i) => i !== idx))}
+                      className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                      title="Xóa file này"
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Mã giao dịch</label>
+                <input
+                  type="text"
+                  value={transactionCode}
+                  onChange={(e) => setTransactionCode(e.target.value)}
+                  placeholder="Mã GD / Số UNC..."
+                  className="h-8 w-full px-2.5 border border-slate-300 rounded text-xs bg-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Ngày chuyển</label>
+                <input
+                  type="date"
+                  value={transferDate}
+                  onChange={(e) => setTransferDate(e.target.value)}
+                  className="h-8 w-full px-2.5 border border-slate-300 rounded text-xs bg-white"
+                />
+              </div>
+              <div>
+                <button
+                  type="button"
+                  disabled={submitting || uploadingUnc}
+                  onClick={async () => {
+                    setSubmitting(true);
+                    setErrorMsg(null);
+                    try {
+                      const updated = await supplementFundRequestUnc({
+                        requestId: req.id,
+                        transferDocUrl: uncDocs.map((d) => d.url).join(',') || null,
+                        transactionCode: transactionCode.trim() || null,
+                        transferDate: transferDate || null,
+                        note: note.trim() || null,
+                      });
+                      setReq(updated);
+                      setUncDocs(parseUncDocs(updated.transferDocUrl));
+                      onUpdated?.(updated);
+                    } catch (err: any) {
+                      setErrorMsg(err?.message || 'Lỗi lưu bổ sung UNC');
+                    } finally {
+                      setSubmitting(false);
+                    }
+                  }}
+                  className="h-8 w-full px-3 rounded bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {submitting ? 'Đang lưu...' : 'Lưu bổ sung UNC'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Lịch sử audit bất biến */}
         {Array.isArray(req.history) && req.history.length > 0 && (
           <div className="space-y-1">
@@ -597,6 +805,16 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
         {/* Thanh thao tác cố định */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-200">
           <div className="flex flex-wrap items-center gap-2">
+            {canEditDetails && (
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => setIsEditingDetails((v) => !v)}
+                className="px-3 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold cursor-pointer disabled:opacity-50"
+              >
+                {isEditingDetails ? 'Đóng sửa' : 'Sửa phiếu'}
+              </button>
+            )}
             {canReject && (
               <>
                 <button
