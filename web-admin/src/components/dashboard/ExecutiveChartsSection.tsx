@@ -16,9 +16,18 @@ import {
   ReferenceLine,
   Tooltip,
   Legend,
+  RadarChart,
+  Radar,
+  PolarGrid,
+  PolarAngleAxis,
+  PolarRadiusAxis,
+  AreaChart,
+  Area,
+  Treemap,
 } from 'recharts';
 import { isTaskActuallyDone, isTaskSectionHeaderItem } from '../../types';
 import type { Task, Issue, ProjectExpense, LaborPayroll } from '../../types';
+import { Modal } from '../common/Modal';
 
 interface EnhancedProjectLike {
   id: string;
@@ -64,6 +73,9 @@ interface ExecutiveChartsSectionProps {
   loadError?: string | null;
   formatCurrency: (val: number) => string;
   hideRiskRanking?: boolean;
+  visiblePanels?: Array<'PROGRESS' | 'RISK' | 'FINANCE' | 'COST_STRUCTURE' | 'WORKLOAD'>;
+  docsCompletionPct?: number;
+  materialsInStockPct?: number;
 }
 
 const NAVY = '#002060';
@@ -147,10 +159,10 @@ const ExecutivePanel: React.FC<PanelProps> = ({
   children,
 }) => {
   return (
-    <div className="bg-white border border-slate-200 rounded-none flex flex-col min-w-0">
-      <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-50/60 flex flex-wrap items-center justify-between gap-2">
+    <div className="bg-white border border-slate-300/80 rounded-none flex flex-col min-w-0 h-full overflow-hidden">
+      <div className="px-4 py-2.5 border-b border-slate-200 border-l-4 border-l-[#002060] bg-slate-100/90 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="min-w-0 flex-1">
-          <div className="text-xs font-bold text-slate-900 uppercase tracking-tight truncate">
+          <div className="text-xs font-extrabold text-slate-900 uppercase tracking-tight truncate">
             {title}
           </div>
           {subtitle && (
@@ -346,10 +358,28 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
   loadError = null,
   formatCurrency,
   hideRiskRanking = false,
+  visiblePanels,
+  docsCompletionPct = 0,
+  materialsInStockPct = 100,
 }) => {
+  const showPanel = (p: 'PROGRESS' | 'RISK' | 'FINANCE' | 'COST_STRUCTURE' | 'WORKLOAD') =>
+    !visiblePanels || visiblePanels.includes(p);
+  const isProgressFinancePair = Boolean(
+    visiblePanels &&
+      visiblePanels.length === 2 &&
+      visiblePanels.includes('PROGRESS') &&
+      visiblePanels.includes('FINANCE')
+  );
+  const isCostWorkloadPair = Boolean(
+    visiblePanels &&
+      visiblePanels.length === 2 &&
+      visiblePanels.includes('COST_STRUCTURE') &&
+      visiblePanels.includes('WORKLOAD')
+  );
   const navigate = useNavigate();
   const [workloadDays, setWorkloadDays] = useState<7 | 14>(14);
-  const [financeChartMode, setFinanceChartMode] = useState<'profit' | 'rev_cost'>('profit');
+  const [financeChartMode, setFinanceChartMode] = useState<'funnel' | 'waterfall' | 'profit'>('funnel');
+  const [progressPanelMode, setProgressPanelMode] = useState<'radar' | 'bars'>('radar');
 
   const scopedTasks = useMemo(
     () =>
@@ -544,17 +574,43 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
     let laborCost = 0;
     let adminCost = 0;
     let externalCost = 0;
+    type CostDetailItem = { date: string; projectCode: string; description: string; amount: number; source: string };
+    const detailsByCat: Record<string, CostDetailItem[]> = {
+      'Vật tư': [],
+      'Nhân công': [],
+      'Chi phí ngoài': [],
+      'Quản lý': [],
+    };
 
     purchasingPlans.forEach((pp) => {
       if (targetCodes.length > 0 && !targetCodes.includes(pp.projectCode)) return;
       const st = String(pp.orderStatus || '').toLowerCase();
       const paid = Number(pp.costPaidAmount || pp.prepayAmount || (st === 'đã thanh toán' ? pp.totalAmount : 0) || 0);
       materialsCost += paid;
+      if (paid > 0) {
+        detailsByCat['Vật tư'].push({
+          date: String((pp as any).orderDate || (pp as any).createdAt || '').slice(0, 10) || '-',
+          projectCode: pp.projectCode || '-',
+          description: (pp as any).materialName || (pp as any).title || (pp as any).requestCode || 'Đơn mua hàng',
+          amount: paid,
+          source: 'Thu mua',
+        });
+      }
     });
 
     laborPayrolls.forEach((lp) => {
       if (targetCodes.length > 0 && !targetCodes.includes(lp.projectCode)) return;
-      laborCost += Number(lp.totalAmount || 0);
+      const amt = Number(lp.totalAmount || 0);
+      laborCost += amt;
+      if (amt > 0) {
+        detailsByCat['Nhân công'].push({
+          date: String((lp as any).date || (lp as any).workDate || (lp as any).createdAt || '').slice(0, 10) || '-',
+          projectCode: lp.projectCode || '-',
+          description: (lp as any).workerName || (lp as any).employeeName || (lp as any).content || 'Nhân công công nhật',
+          amount: amt,
+          source: 'Công nhật',
+        });
+      }
     });
 
     expenses.forEach((e) => {
@@ -566,15 +622,30 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
       if (amt <= 0) return;
 
       const text = `${content} ${desc}`;
+      const item: CostDetailItem = {
+        date: String(e.date || (e as any).createdAt || '').slice(0, 10) || '-',
+        projectCode: e.projectCode || '-',
+        description: e.description || e.content || 'Chi phí dự án',
+        amount: amt,
+        source: 'Sổ chi phí',
+      };
       if (text.includes('vật tư') || text.includes('vật liệu') || text.includes('thiết bị')) {
         materialsCost += amt;
+        detailsByCat['Vật tư'].push(item);
       } else if (text.includes('nhân công') || text.includes('lương') || text.includes('thợ')) {
         laborCost += amt;
+        detailsByCat['Nhân công'].push(item);
       } else if (text.includes('quản lý') || text.includes('văn phòng') || text.includes('hành chính') || text.includes('tiếp khách')) {
         adminCost += amt;
+        detailsByCat['Quản lý'].push(item);
       } else {
         externalCost += amt;
+        detailsByCat['Chi phí ngoài'].push(item);
       }
+    });
+
+    Object.keys(detailsByCat).forEach((k) => {
+      detailsByCat[k].sort((a, b) => b.amount - a.amount);
     });
 
     const items = [
@@ -585,8 +656,10 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
     ].filter((d) => d.value > 0);
 
     const total = items.reduce((s, i) => s + i.value, 0);
-    return { items, total };
+    return { items, total, detailsByCat };
   }, [purchasingPlans, laborPayrolls, expenses, targetCodes]);
+
+  const [selectedCostCategory, setSelectedCostCategory] = useState<string | null>(null);
 
   // 5. Khối lượng công việc (7 hoặc 14 ngày theo createdAt, completedAt, dueDate)
   const workloadVolume = useMemo(() => {
@@ -626,51 +699,140 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
     return { hasAny, days, totalNew, totalDone, totalOverdue };
   }, [scopedTasks, workloadDays]);
 
+  const radarHealthSeries = useMemo(() => {
+    const progressScore =
+      projects.length > 0
+        ? Math.max(0, Math.min(100, Math.round(projects.reduce((s, p) => s + Math.min(100, Math.max(0, p.progress || 0)), 0) / projects.length)))
+        : 0;
+    const rows = projectPnLData || [];
+    const totalRev = pnlSummary?.totalRev ?? rows.reduce((s, r) => s + Number(r['Doanh thu'] || 0), 0);
+    const totalCollected =
+      pnlSummary?.totalCollected ?? rows.reduce((s, r) => s + Number(r['Đã thu'] || 0), 0);
+    const totalCost = pnlSummary?.totalCost ?? rows.reduce((s, r) => s + Number(r['Giá vốn thực tế'] || 0), 0);
+    const collectionScore = totalRev > 0 ? Math.max(0, Math.min(100, Math.round((totalCollected / totalRev) * 100))) : 0;
+    const costControlScore =
+      totalRev > 0
+        ? Math.max(0, Math.min(100, Math.round((totalRev / Math.max(totalRev, totalCost)) * 100)))
+        : totalCost > 0
+        ? 20
+        : 100;
+    const docsScore = Math.max(0, Math.min(100, Math.round(docsCompletionPct)));
+    const stockScore = Math.max(0, Math.min(100, Math.round(materialsInStockPct)));
+
+    return [
+      { axis: 'Tiến độ', actual: progressScore, target: 80 },
+      { axis: 'Thu tiền CĐT', actual: collectionScore, target: 80 },
+      { axis: 'Kiểm soát chi phí', actual: costControlScore, target: 80 },
+      { axis: 'Hồ sơ pháp lý', actual: docsScore, target: 80 },
+      { axis: 'Kho & Vật tư', actual: stockScore, target: 80 },
+    ];
+  }, [projects, projectPnLData, pnlSummary, docsCompletionPct, materialsInStockPct]);
+
   return (
-    <section className={hideRiskRanking ? 'bg-transparent' : 'bg-white border border-slate-200 rounded-none'}>
-      <div className={hideRiskRanking ? 'grid grid-cols-1 md:grid-cols-2 gap-4' : ''}>
+    <section className={hideRiskRanking || visiblePanels ? (isCostWorkloadPair ? 'contents' : 'bg-transparent') : 'bg-white border border-slate-300/80 rounded-none'}>
+      <div
+        className={
+          isProgressFinancePair
+            ? 'grid grid-cols-1 xl:grid-cols-12 gap-2 items-stretch'
+            : isCostWorkloadPair
+            ? 'contents'
+            : hideRiskRanking
+            ? 'grid grid-cols-1 md:grid-cols-2 gap-2'
+            : ''
+        }
+      >
       {/* Hàng 1: Tiến độ kế hoạch vs thực tế + Xếp hạng rủi ro dự án */}
-      <div className={hideRiskRanking ? 'contents' : 'grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 border-b border-slate-200'}>
-        <div className={hideRiskRanking ? 'min-w-0' : 'lg:col-span-6'}>
+      <div className={hideRiskRanking || visiblePanels ? 'contents' : 'grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 border-b border-slate-200'}>
+        {showPanel('PROGRESS') && (
+        <div className={isProgressFinancePair ? 'xl:col-span-6 min-w-0' : hideRiskRanking || visiblePanels ? 'min-w-0' : 'lg:col-span-6'}>
           <ExecutivePanel
-            title="1. Tiến độ kế hoạch và thực tế"
-            subtitle={
-              planVsActual.mode === 'project_bars'
-                ? planVsActual.hasPlannedDates
-                  ? 'So sánh tiến độ thực tế và thời gian kế hoạch từng dự án'
-                  : 'Tiến độ thực tế các dự án đang triển khai'
-                : 'So sánh % kế hoạch lũy kế với % thực tế lũy kế'
-            }
+            title={progressPanelMode === 'radar' ? '1. Sức khỏe đa chiều' : '1. Tiến độ dự án'}
             isLoading={isLoading}
             error={loadError}
-            isEmpty={!planVsActual.hasData}
+            isEmpty={progressPanelMode === 'bars' && !planVsActual.hasData}
             emptyText="Chưa có dữ liệu dự án để hiển thị tiến độ"
             rightSlot={
-              planVsActual.hasData ? (
+              <div className="inline-flex flex-wrap border border-slate-300 bg-slate-100 p-0.5 text-[10px]">
                 <button
                   type="button"
-                  onClick={() => navigate('/projects?status=active')}
-                  className={`text-[11px] font-bold tabular-nums cursor-pointer hover:underline ${
-                    planVsActual.mode === 'project_bars' && !planVsActual.hasPlannedDates
-                      ? 'text-[#002060]'
-                      : planVsActual.mode === 'project_bars' && planVsActual.delayedCount > 0
-                      ? 'text-rose-700'
-                      : planVsActual.variance >= 0
-                      ? 'text-emerald-700'
-                      : 'text-rose-700'
+                  onClick={() => setProgressPanelMode('radar')}
+                  className={`px-2 py-0.5 font-bold cursor-pointer transition-colors ${
+                    progressPanelMode === 'radar'
+                      ? 'bg-[#002060] text-white'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  {planVsActual.mode === 'project_bars'
-                    ? !planVsActual.hasPlannedDates
-                      ? `TB tiến độ: ${planVsActual.avgActual}%`
-                      : planVsActual.delayedCount > 0
-                      ? `${planVsActual.delayedCount} dự án chậm tiến độ`
-                      : `Chênh lệch: ${planVsActual.variance >= 0 ? `+${planVsActual.variance}%` : `${planVsActual.variance}%`}`
-                    : `Chênh lệch: ${planVsActual.variance >= 0 ? `+${planVsActual.variance}%` : `${planVsActual.variance}%`}`}
+                  Radar 5 trục
                 </button>
-              ) : null
+                <button
+                  type="button"
+                  onClick={() => setProgressPanelMode('bars')}
+                  className={`px-2 py-0.5 font-bold cursor-pointer transition-colors ${
+                    progressPanelMode === 'bars'
+                      ? 'bg-[#002060] text-white'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Tiến độ dự án
+                </button>
+              </div>
             }
           >
+            {progressPanelMode === 'radar' ? (
+              <div className="h-[240px] sm:h-[260px] w-full min-w-0 flex flex-col overflow-hidden">
+                <div className="flex-1 min-h-0 min-w-0">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <RadarChart data={radarHealthSeries} cx="50%" cy="52%" outerRadius="60%">
+                      <PolarGrid stroke="#cbd5e1" />
+                      <PolarAngleAxis
+                        dataKey="axis"
+                        tick={{ fontSize: 10, fill: '#1e293b', fontWeight: 600 }}
+                      />
+                      <PolarRadiusAxis
+                        angle={90}
+                        domain={[0, 100]}
+                        tick={{ fontSize: 9, fill: '#64748b' }}
+                        tickCount={5}
+                        axisLine={false}
+                      />
+                      <Tooltip
+                        formatter={(val: number, name: string) => [`${val}%`, name]}
+                        contentStyle={{ borderRadius: '0px', border: '1px solid #cbd5e1', boxShadow: 'none', fontSize: '11px' }}
+                      />
+                      <Radar
+                        isAnimationActive={false}
+                        name="Mục tiêu (80%)"
+                        dataKey="target"
+                        stroke="#64748b"
+                        strokeWidth={1.5}
+                        strokeDasharray="4 4"
+                        fill="#94a3b8"
+                        fillOpacity={0.08}
+                      />
+                      <Radar
+                        isAnimationActive={false}
+                        name="Thực tế hiện tại"
+                        dataKey="actual"
+                        stroke={NAVY}
+                        strokeWidth={2.2}
+                        fill={NAVY}
+                        fillOpacity={0.22}
+                      />
+                    </RadarChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="pt-1 border-t border-slate-100 flex items-center justify-center gap-5 text-[11px] font-semibold text-slate-700 shrink-0">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-3 h-3 bg-[#002060]/25 border-2 border-[#002060] inline-block" />
+                    Thực tế hiện tại
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-3 border-t-2 border-dashed border-slate-500 inline-block" />
+                    Mục tiêu (80%)
+                  </span>
+                </div>
+              </div>
+            ) : (
             <div className="h-[220px] w-full cursor-pointer" onClick={() => navigate(projectBasePath)}>
               <ResponsiveContainer width="100%" height="100%">
                 {planVsActual.mode === 'monthly' ? (
@@ -714,10 +876,12 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
                 )}
               </ResponsiveContainer>
             </div>
+            )}
           </ExecutivePanel>
         </div>
+        )}
 
-        {!hideRiskRanking && (
+        {!hideRiskRanking && showPanel('RISK') && (
         <div className="lg:col-span-6">
           <ExecutivePanel
             title="2. Xếp hạng rủi ro dự án"
@@ -804,49 +968,66 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
       </div>
 
       {/* Hàng 2: Tài chính & Lợi nhuận dự án + Cơ cấu chi phí thực tế + Khối lượng công việc */}
-      <div className={hideRiskRanking ? 'contents' : 'grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200'}>
-        <div className={hideRiskRanking ? 'min-w-0' : 'lg:col-span-5'}>
+      <div className={hideRiskRanking || visiblePanels ? 'contents' : 'grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200'}>
+        {showPanel('FINANCE') && (
+        <div className={isProgressFinancePair ? 'xl:col-span-6 min-w-0' : hideRiskRanking || visiblePanels ? 'min-w-0' : 'lg:col-span-5'}>
           <ExecutivePanel
-            title="3. Tài chính & Lợi nhuận dự án"
-            subtitle="Đồng bộ 100% bảng Tổng hợp Doanh thu & Lợi nhuận · Bấm cột để mở dự án"
+            title={
+              financeChartMode === 'funnel'
+                ? '2. Phễu dòng tiền hợp đồng'
+                : financeChartMode === 'waterfall'
+                ? '2. Thác nước Doanh thu & Lợi nhuận'
+                : '2. Lãi / Lỗ theo dự án'
+            }
             isLoading={isLoading}
             error={loadError}
-            isEmpty={!pnlChartState.hasAnyData}
-            emptyText="Chưa có dữ liệu doanh thu / chi phí dự án"
+            isEmpty={!pnlChartState.hasAnyData && costStructure.total <= 0}
+            emptyText="Chưa có dữ liệu tài chính"
             rightSlot={
-              <div className="flex items-center gap-1.5">
-                <div className="inline-flex rounded border border-slate-200 bg-slate-100 p-0.5 text-[10px]">
+              <div className="flex items-center gap-2">
+                <div className="inline-flex border border-slate-300 bg-slate-100 p-0.5 text-[10px]">
                   <button
                     type="button"
-                    onClick={() => setFinanceChartMode('profit')}
-                    className={`px-1.5 py-0.5 rounded font-semibold cursor-pointer ${
-                      financeChartMode === 'profit'
-                        ? 'bg-white text-[#002060] shadow-xs'
+                    onClick={() => setFinanceChartMode('funnel')}
+                    className={`px-2 py-0.5 font-bold cursor-pointer transition-colors ${
+                      financeChartMode === 'funnel'
+                        ? 'bg-[#002060] text-white'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    Lãi / Lỗ
+                    Phễu tiền
                   </button>
                   <button
                     type="button"
-                    onClick={() => setFinanceChartMode('rev_cost')}
-                    className={`px-1.5 py-0.5 rounded font-semibold cursor-pointer ${
-                      financeChartMode === 'rev_cost'
-                        ? 'bg-white text-[#002060] shadow-xs'
+                    onClick={() => setFinanceChartMode('waterfall')}
+                    className={`px-2 py-0.5 font-bold cursor-pointer transition-colors ${
+                      financeChartMode === 'waterfall'
+                        ? 'bg-[#002060] text-white'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    Thu vs Chi
+                    Thác nước
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFinanceChartMode('profit')}
+                    className={`px-2 py-0.5 font-bold cursor-pointer transition-colors ${
+                      financeChartMode === 'profit'
+                        ? 'bg-[#002060] text-white'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Theo dự án
                   </button>
                 </div>
                 <button
                   type="button"
                   onClick={() =>
                     document
-                      .getElementById('profit-summary-table')
+                      .getElementById('project-health-table')
                       ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
                   }
-                  className="text-[11px] font-semibold text-[#002060] hover:underline cursor-pointer whitespace-nowrap"
+                  className="text-[11px] font-bold text-[#002060] hover:underline cursor-pointer whitespace-nowrap"
                 >
                   Bảng ↓
                 </button>
@@ -854,31 +1035,21 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
             }
           >
             <div className="space-y-2.5 min-w-0">
-              <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 border border-slate-200 rounded-none bg-slate-50/40 text-[11px]">
+              <div className="grid grid-cols-3 divide-x divide-slate-200 border border-slate-200 rounded-none bg-slate-50/40 text-[11px]">
                 <div className="min-w-0 px-3 py-1.5">
                   <div className="text-slate-500 text-[10px] font-medium">Doanh thu</div>
-                  <div className="font-bold text-blue-700 tabular-nums truncate">
+                  <div className="font-bold text-[#002060] tabular-nums truncate">
                     {formatCurrency(pnlChartState.totalRev)}
-                  </div>
-                  <div className="text-[9.5px] text-slate-500 tabular-nums truncate">
-                    Đã thu: {formatCurrency(pnlChartState.totalCollected)}
                   </div>
                 </div>
                 <div className="min-w-0 px-3 py-1.5">
-                  <div className="text-slate-500 text-[10px] font-medium truncate">Giá vốn thực tế</div>
+                  <div className="text-slate-500 text-[10px] font-medium truncate">Chi phí / GV</div>
                   <div className="font-bold text-rose-600 tabular-nums truncate">
                     {formatCurrency(pnlChartState.totalCost)}
                   </div>
-                  <div className="text-[9.5px] text-slate-500 tabular-nums truncate">
-                    Tỷ lệ GV:{' '}
-                    {pnlChartState.totalRev > 0
-                      ? Math.round((pnlChartState.totalCost / pnlChartState.totalRev) * 100)
-                      : 0}
-                    %
-                  </div>
                 </div>
                 <div className="min-w-0 px-3 py-1.5">
-                  <div className="text-slate-500 text-[10px] font-medium">Lợi nhuận ròng</div>
+                  <div className="text-slate-500 text-[10px] font-medium">Lợi nhuận</div>
                   <div
                     className={`font-bold tabular-nums truncate ${
                       pnlChartState.totalProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'
@@ -886,18 +1057,97 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
                   >
                     {formatCurrency(pnlChartState.totalProfit)}
                   </div>
-                  <div
-                    className={`text-[9.5px] font-semibold tabular-nums truncate ${
-                      pnlChartState.margin >= 0 ? 'text-emerald-600' : 'text-rose-600'
-                    }`}
-                  >
-                    Biên lãi: {pnlChartState.margin.toFixed(1)}%
-                  </div>
                 </div>
               </div>
+              {financeChartMode === 'funnel' ? (() => {
+                const rev = Math.max(0, pnlChartState.totalRev);
+                const collected = Math.max(0, pnlChartState.totalCollected);
+                const receivable = Math.max(0, rev - collected);
+                const cost = Math.max(0, pnlChartState.totalCost);
+                const base = Math.max(rev, cost, 1);
+                const steps = [
+                  { label: 'Giá trị hợp đồng', val: rev, pct: rev > 0 ? 100 : 0, color: '#002060' },
+                  { label: 'Đã thu tiền CĐT', val: collected, pct: rev > 0 ? Math.round((collected / rev) * 100) : 0, color: '#059669' },
+                  { label: 'Còn phải thu', val: receivable, pct: rev > 0 ? Math.round((receivable / rev) * 100) : 0, color: '#d97706' },
+                  { label: 'Tổng giá vốn / chi', val: cost, pct: rev > 0 ? Math.round((cost / rev) * 100) : 0, color: '#dc2626' },
+                ];
+                return (
+                  <div className="h-[210px] flex flex-col justify-center space-y-3 py-1">
+                    {steps.map((st) => {
+                      const barW = st.val > 0 ? Math.max(4, Math.min(100, Math.round((st.val / base) * 100))) : 0;
+                      return (
+                        <div key={st.label} className="space-y-1">
+                          <div className="flex items-center justify-between text-xs gap-2">
+                            <span className="font-semibold text-slate-800">{st.label}</span>
+                            <span className="font-bold text-slate-900 tabular-nums">
+                              {formatCurrency(st.val)}{' '}
+                              <span className="text-[10.5px] font-semibold text-slate-500">({st.pct}%)</span>
+                            </span>
+                          </div>
+                          <div className="h-3.5 w-full bg-slate-100 border border-slate-200">
+                            <div className="h-full" style={{ width: `${barW}%`, backgroundColor: st.color }} />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })() : financeChartMode === 'waterfall' ? (() => {
+                const rev = pnlChartState.totalRev;
+                const costItems = costStructure.items;
+                let running = rev;
+                const wfData: Array<{ name: string; base: number; value: number; raw: number; fill: string }> = [
+                  { name: 'Doanh thu', base: 0, value: Math.max(0, rev), raw: rev, fill: NAVY },
+                ];
+                costItems.forEach((it) => {
+                  const next = running - it.value;
+                  wfData.push({
+                    name: it.name,
+                    base: Math.min(running, next),
+                    value: it.value,
+                    raw: -it.value,
+                    fill: ROSE,
+                  });
+                  running = next;
+                });
+                wfData.push({
+                  name: 'Lợi nhuận',
+                  base: running >= 0 ? 0 : running,
+                  value: Math.abs(running),
+                  raw: running,
+                  fill: running >= 0 ? EMERALD : ROSE,
+                });
+                return (
+                  <div className="h-[210px] w-full min-w-0">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={wfData} margin={{ top: 18, right: 8, left: -8, bottom: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                        <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#334155', fontWeight: 600 }} axisLine={false} tickLine={false} />
+                        <YAxis tick={{ fontSize: 10, fill: '#64748b' }} tickFormatter={formatCompactMillions} axisLine={false} tickLine={false} />
+                        <ReferenceLine y={0} stroke="#64748b" />
+                        <Tooltip
+                          formatter={(_v: any, _n: any, item: any) => [formatCurrency(item?.payload?.raw || 0), item?.payload?.name || '']}
+                          contentStyle={{ borderRadius: '0px', border: '1px solid #cbd5e1', boxShadow: 'none', fontSize: '11px' }}
+                        />
+                        <Bar isAnimationActive={false} dataKey="base" stackId="wf" fill="transparent" />
+                        <Bar isAnimationActive={false} dataKey="value" stackId="wf" maxBarSize={36}>
+                          {wfData.map((entry) => (
+                            <Cell key={entry.name} fill={entry.fill} />
+                          ))}
+                          <LabelList
+                            dataKey="raw"
+                            position="top"
+                            formatter={(v: number) => formatCompactMillions(v)}
+                            style={{ fontSize: 10, fill: '#0f172a', fontWeight: 700 }}
+                          />
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                );
+              })() : (
               <div className="h-[210px] w-full min-w-0 overflow-hidden">
                 <ResponsiveContainer width="100%" height="100%">
-                  {financeChartMode === 'profit' ? (
                     <BarChart
                       data={pnlChartState.profitBars}
                       layout="vertical"
@@ -1004,116 +1254,18 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
                         />
                       </Bar>
                     </BarChart>
-                  ) : (
-                    <BarChart
-                      data={pnlChartState.revCostBars}
-                      layout="vertical"
-                      margin={{ top: 4, right: 16, left: 4, bottom: 4 }}
-                    >
-                      <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
-                      <XAxis
-                        type="number"
-                        tick={{ fontSize: 10, fill: '#64748b' }}
-                        tickFormatter={formatCompactMillions}
-                        axisLine={false}
-                        tickLine={false}
-                      />
-                      <YAxis
-                        type="category"
-                        dataKey="shortName"
-                        width={145}
-                        tick={{ fontSize: 10, fill: '#334155' }}
-                        axisLine={false}
-                        tickLine={false}
-                      />
-                      <Tooltip
-                        content={({ active, payload }) => {
-                          if (!active || !payload || payload.length === 0) return null;
-                          const row = payload[0]?.payload as ProjectPnLRowLike | undefined;
-                          if (!row) return null;
-                          const rev = Number(row['Doanh thu'] || 0);
-                          const collected = Number(row['Đã thu'] || 0);
-                          const cost = Number(row['Giá vốn thực tế'] || 0);
-                          const profit = Number(row['Lợi nhuận'] || 0);
-                          return (
-                            <div className="bg-white border border-slate-200 rounded-none px-2.5 py-2 text-[11px] shadow-sm space-y-0.5 tabular-nums max-w-[260px]">
-                              <div className="font-bold text-slate-800 border-b border-slate-100 pb-0.5 mb-1 truncate">
-                                {row.fullName || row.name}
-                              </div>
-                              <div className="flex justify-between gap-4">
-                                <span className="text-slate-500">Doanh thu:</span>
-                                <b className="text-blue-700">{formatCurrency(rev)}</b>
-                              </div>
-                              <div className="flex justify-between gap-4">
-                                <span className="text-slate-500">Đã thu:</span>
-                                <b className="text-slate-700">{formatCurrency(collected)}</b>
-                              </div>
-                              <div className="flex justify-between gap-4">
-                                <span className="text-slate-500">Giá vốn thực tế:</span>
-                                <b className="text-rose-600">{formatCurrency(cost)}</b>
-                              </div>
-                              <div className="flex justify-between gap-4 border-t border-slate-100 pt-0.5">
-                                <span className="text-slate-500">Lợi nhuận:</span>
-                                <b className={profit >= 0 ? 'text-emerald-700' : 'text-rose-600'}>
-                                  {profit > 0 ? '+' : ''}
-                                  {formatCurrency(profit)}
-                                </b>
-                              </div>
-                            </div>
-                          );
-                        }}
-                      />
-                      <Legend
-                        verticalAlign="top"
-                        align="right"
-                        height={20}
-                        iconSize={9}
-                        wrapperStyle={{ fontSize: '10px' }}
-                      />
-                      <Bar
-                        isAnimationActive={false}
-                        dataKey="Doanh thu"
-                        fill="#1d4ed8"
-                        radius={[0, 2, 2, 0]}
-                        barSize={8}
-                        className="cursor-pointer"
-                        onClick={(barData: any) => {
-                          const row = barData?.payload || barData;
-                          if (row?.code || row?.name) {
-                            navigate(
-                              `/projects/${encodeURIComponent(row.code || row.name)}/cost-plan`
-                            );
-                          }
-                        }}
-                      />
-                      <Bar
-                        isAnimationActive={false}
-                        dataKey="Giá vốn thực tế"
-                        fill={ROSE}
-                        radius={[0, 2, 2, 0]}
-                        barSize={8}
-                        className="cursor-pointer"
-                        onClick={(barData: any) => {
-                          const row = barData?.payload || barData;
-                          if (row?.code || row?.name) {
-                            navigate(
-                              `/projects/${encodeURIComponent(row.code || row.name)}/cost-plan`
-                            );
-                          }
-                        }}
-                      />
-                    </BarChart>
-                  )}
                 </ResponsiveContainer>
               </div>
+              )}
             </div>
           </ExecutivePanel>
         </div>
+        )}
 
-        <div className={hideRiskRanking ? 'min-w-0' : 'lg:col-span-3'}>
+        {showPanel('COST_STRUCTURE') && (
+        <div className={isCostWorkloadPair ? 'xl:col-span-4 min-w-0' : hideRiskRanking || visiblePanels ? 'min-w-0' : 'lg:col-span-3'}>
           <ExecutivePanel
-            title="4. Cơ cấu chi phí thực tế"
-            subtitle="Chỉ hiển thị nhóm có phát sinh thực · Bấm để xem"
+            title="3. Cơ cấu chi phí thực tế"
             isLoading={isLoading}
             error={loadError}
             isEmpty={costStructure.items.length === 0}
@@ -1126,39 +1278,61 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
               ) : null
             }
           >
-            <div className="flex flex-col sm:flex-row items-center gap-3 py-1">
-              <div className="relative w-full sm:w-[42%] h-[168px] shrink-0 cursor-pointer" onClick={() => navigate(costPlanBasePath)}>
+            <div className="space-y-2.5">
+              <div className="h-[168px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={costStructure.items}
-                      dataKey="value"
-                      nameKey="name"
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={44}
-                      outerRadius={66}
-                      paddingAngle={2}
-                      isAnimationActive={false}
-                    >
-                      {costStructure.items.map((item) => (
-                        <Cell key={item.name} fill={item.color} />
-                      ))}
-                    </Pie>
+                  <Treemap
+                    data={costStructure.items.map((item) => ({
+                      name: item.name,
+                      size: item.value,
+                      color: item.color,
+                      pct: Math.round((item.value / Math.max(1, costStructure.total)) * 100),
+                    }))}
+                    dataKey="size"
+                    stroke="#ffffff"
+                    isAnimationActive={false}
+                    content={((props: any) => {
+                      const { x, y, width, height, name, pct, size, color } = props;
+                      if (!width || !height || width < 4 || height < 4) return <g />;
+                      return (
+                        <g
+                          onClick={() => name && setSelectedCostCategory(String(name))}
+                          className="cursor-pointer hover:opacity-90 transition-opacity"
+                        >
+                          <rect x={x} y={y} width={width} height={height} fill={color || NAVY} stroke="#ffffff" strokeWidth={2} />
+                          {width > 64 && height > 38 && (
+                            <>
+                              <text x={x + 8} y={y + 18} fill="#ffffff" stroke="none" fontSize={11.5} fontWeight={700}>
+                                {name} {pct}%
+                              </text>
+                              {height > 54 && (
+                                <text x={x + 8} y={y + 35} fill="#f1f5f9" stroke="none" fontSize={10.5} fontWeight={600}>
+                                  {formatCompactMillions(Number(size || 0))}
+                                </text>
+                              )}
+                            </>
+                          )}
+                        </g>
+                      );
+                    }) as any}
+                  >
                     <Tooltip
-                      formatter={(val: number) => formatCurrency(val)}
-                      contentStyle={{ borderRadius: '6px', border: '1px solid #e2e8f0', boxShadow: 'none', fontSize: '11px' }}
+                      content={({ active, payload }) => {
+                        if (!active || !payload || payload.length === 0) return null;
+                        const p = payload[0]?.payload;
+                        if (!p) return null;
+                        return (
+                          <div className="bg-white border border-slate-300 px-2.5 py-1.5 text-[11px] tabular-nums shadow-sm">
+                            <div className="font-bold text-slate-900">{p.name} ({p.pct}%)</div>
+                            <div className="font-semibold text-[#002060]">{formatCurrency(Number(p.size || 0))}</div>
+                          </div>
+                        );
+                      }}
                     />
-                  </PieChart>
+                  </Treemap>
                 </ResponsiveContainer>
-                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                  <span className="text-[9.5px] text-slate-400 font-semibold">Tổng chi</span>
-                  <span className="text-xs font-extrabold text-[#002060] tabular-nums">
-                    {formatCompactMillions(costStructure.total)}
-                  </span>
-                </div>
               </div>
-              <div className="w-full sm:w-[58%] divide-y divide-slate-100">
+              <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 pt-1 border-t border-slate-100">
                 {costStructure.items.map((item) => {
                   const pct = Math.round((item.value / Math.max(1, costStructure.total)) * 100);
                   return (
@@ -1166,20 +1340,15 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
                       key={item.name}
                       type="button"
                       onClick={() => navigate(`${costPlanBasePath}?tab=${item.tab}`)}
-                      className="w-full py-1.5 px-1 hover:bg-slate-50 cursor-pointer text-left space-y-1"
+                      className="flex items-center justify-between text-[11px] hover:bg-slate-50 py-0.5 cursor-pointer text-left gap-1 min-w-0"
                     >
-                      <div className="flex items-center justify-between text-[11.5px] gap-1.5">
-                        <span className="inline-flex items-center gap-1.5 text-slate-700 font-medium truncate">
-                          <span className="w-2.5 h-2.5 rounded-xs shrink-0" style={{ backgroundColor: item.color }} />
-                          {item.name}
-                        </span>
-                        <span className="font-bold text-slate-800 tabular-nums shrink-0">
-                          {formatCurrency(item.value)} <span className="text-[10px] text-slate-500 font-semibold">({pct}%)</span>
-                        </span>
-                      </div>
-                      <div className="h-1 w-full bg-slate-100 rounded-full overflow-hidden">
-                        <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: item.color }} />
-                      </div>
+                      <span className="inline-flex items-center gap-1.5 text-slate-700 font-medium truncate">
+                        <span className="w-2.5 h-2.5 shrink-0" style={{ backgroundColor: item.color }} />
+                        {item.name}
+                      </span>
+                      <span className="font-bold text-slate-900 tabular-nums shrink-0">
+                        {formatCompactMillions(item.value)} <span className="text-slate-500 font-semibold">({pct}%)</span>
+                      </span>
                     </button>
                   );
                 })}
@@ -1187,26 +1356,27 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
             </div>
           </ExecutivePanel>
         </div>
+        )}
 
-        <div className={hideRiskRanking ? 'min-w-0' : 'lg:col-span-4'}>
+        {showPanel('WORKLOAD') && (
+        <div className={isCostWorkloadPair ? 'xl:col-span-4 min-w-0' : hideRiskRanking || visiblePanels ? 'min-w-0' : 'lg:col-span-4'}>
           <ExecutivePanel
-            title="5. Khối lượng công việc"
-            subtitle="Bấm cột để mở danh sách công việc theo ngày"
+            title="4. Khối lượng công việc"
             isLoading={isLoading}
             error={loadError}
             isEmpty={!workloadVolume.hasAny}
-            emptyText="Chưa có dữ liệu khối lượng công việc trong kỳ (createdAt / completedAt / dueDate)"
+            emptyText="Chưa có dữ liệu khối lượng công việc"
             rightSlot={
-              <div className="inline-flex items-center border-b border-slate-200 text-[11px]">
+              <div className="inline-flex border border-slate-300 bg-slate-100 p-0.5 text-[10px]">
                 {([7, 14] as const).map((d) => (
                   <button
                     key={d}
                     type="button"
                     onClick={() => setWorkloadDays(d)}
-                    className={`px-2 py-0.5 -mb-px border-b-2 transition-colors cursor-pointer ${
+                    className={`px-2 py-0.5 font-bold transition-colors cursor-pointer ${
                       workloadDays === d
-                        ? 'border-[#002060] text-[#002060] font-bold'
-                        : 'border-transparent text-slate-500 hover:text-slate-800 font-semibold'
+                        ? 'bg-[#002060] text-white'
+                        : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     {d} ngày
@@ -1216,22 +1386,22 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
             }
           >
             <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] font-semibold tabular-nums">
-                <span className="px-2 py-0.5 rounded-full bg-slate-100 text-[#002060]">
-                  Việc mới: {workloadVolume.totalNew}
+              <div className="flex flex-wrap items-center gap-2 text-[10.5px] font-bold tabular-nums">
+                <span className="px-2 py-0.5 border border-slate-200 bg-slate-50 text-[#002060]">
+                  Mới: {workloadVolume.totalNew}
                 </span>
-                <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
-                  Hoàn thành: {workloadVolume.totalDone}
+                <span className="px-2 py-0.5 border border-emerald-200 bg-emerald-50 text-emerald-700">
+                  Xong: {workloadVolume.totalDone}
                 </span>
-                <span className={`px-2 py-0.5 rounded-full ${workloadVolume.totalOverdue > 0 ? 'bg-rose-50 text-rose-700 font-bold' : 'bg-slate-100 text-slate-500'}`}>
+                <span className={`px-2 py-0.5 border ${workloadVolume.totalOverdue > 0 ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-slate-200 bg-slate-50 text-slate-500'}`}>
                   Quá hạn: {workloadVolume.totalOverdue}
                 </span>
               </div>
               <div className="h-[192px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
+                  <AreaChart
                     data={workloadVolume.days}
-                    margin={{ top: 16, right: 8, left: -18, bottom: 0 }}
+                    margin={{ top: 10, right: 8, left: -18, bottom: 0 }}
                     onClick={(state: any) => {
                       const day = state?.activePayload?.[0]?.payload?.dateStr;
                       if (day) navigate(`/task-assignment?tab=project_tasks&day=${day}`);
@@ -1241,26 +1411,101 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
                     <XAxis dataKey="label" tick={{ fontSize: 9, fill: '#64748b' }} axisLine={false} tickLine={false} />
                     <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
                     <Tooltip
-                      contentStyle={{ borderRadius: '6px', border: '1px solid #e2e8f0', boxShadow: 'none', fontSize: '11px' }}
+                      contentStyle={{ borderRadius: '0px', border: '1px solid #cbd5e1', boxShadow: 'none', fontSize: '11px' }}
                     />
                     <Legend verticalAlign="top" align="right" height={22} iconSize={9} wrapperStyle={{ fontSize: '10px' }} />
-                    <Bar isAnimationActive={false} dataKey="Việc mới" fill={NAVY} radius={[2, 2, 0, 0]} maxBarSize={16} className="cursor-pointer">
-                      <LabelList dataKey="Việc mới" position="top" formatter={(v: number) => (v > 0 ? v : '')} style={{ fontSize: 9, fill: NAVY, fontWeight: 700 }} />
-                    </Bar>
-                    <Bar isAnimationActive={false} dataKey="Hoàn thành" fill={EMERALD} radius={[2, 2, 0, 0]} maxBarSize={16} className="cursor-pointer">
-                      <LabelList dataKey="Hoàn thành" position="top" formatter={(v: number) => (v > 0 ? v : '')} style={{ fontSize: 9, fill: EMERALD, fontWeight: 700 }} />
-                    </Bar>
-                    <Bar isAnimationActive={false} dataKey="Quá hạn" fill={ROSE} radius={[2, 2, 0, 0]} maxBarSize={16} className="cursor-pointer">
-                      <LabelList dataKey="Quá hạn" position="top" formatter={(v: number) => (v > 0 ? v : '')} style={{ fontSize: 9, fill: ROSE, fontWeight: 700 }} />
-                    </Bar>
-                  </BarChart>
+                    <Area isAnimationActive={false} type="monotone" dataKey="Việc mới" stroke={NAVY} fill={NAVY} fillOpacity={0.1} strokeWidth={2} />
+                    <Area isAnimationActive={false} type="monotone" dataKey="Hoàn thành" stroke={EMERALD} fill={EMERALD} fillOpacity={0.14} strokeWidth={2} />
+                    <Area isAnimationActive={false} type="monotone" dataKey="Quá hạn" stroke={ROSE} fill={ROSE} fillOpacity={0.12} strokeWidth={2} />
+                  </AreaChart>
                 </ResponsiveContainer>
               </div>
             </div>
           </ExecutivePanel>
         </div>
+        )}
       </div>
       </div>
+
+      {/* Modal Drill-down: Top khoản chi theo nhóm cơ cấu chi phí */}
+      <Modal
+        isOpen={Boolean(selectedCostCategory)}
+        onClose={() => setSelectedCostCategory(null)}
+        title={`Chi tiết nhóm chi phí: ${selectedCostCategory || ''}`}
+        icon="account_balance"
+        size="lg"
+        mobileSheet
+        footer={
+          <div className="flex items-center justify-between w-full gap-2">
+            <button
+              type="button"
+              onClick={() => setSelectedCostCategory(null)}
+              className="px-3 py-1.5 border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+            >
+              Đóng
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const matchedItem = costStructure.items.find((i) => i.name === selectedCostCategory);
+                const tab = matchedItem?.tab || 'EXPENSE';
+                setSelectedCostCategory(null);
+                navigate(`${costPlanBasePath}?tab=${tab}`);
+              }}
+              className="px-3 py-1.5 bg-[#002060] text-white text-xs font-bold hover:bg-[#00184a] cursor-pointer"
+            >
+              Mở trang Chi phí chi tiết →
+            </button>
+          </div>
+        }
+      >
+        {selectedCostCategory && (() => {
+          const rows = costStructure.detailsByCat[selectedCostCategory] || [];
+          const catTotal = rows.reduce((s, r) => s + r.amount, 0);
+          return (
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between bg-slate-50 border border-slate-200 px-3 py-2 text-xs">
+                <span className="font-semibold text-slate-600">
+                  Hiển thị Top {Math.min(20, rows.length)} / {rows.length} khoản phát sinh lớn nhất
+                </span>
+                <span className="font-extrabold text-[#002060] tabular-nums">
+                  Tổng: {formatCurrency(catTotal)}
+                </span>
+              </div>
+              {rows.length === 0 ? (
+                <div className="py-6 text-center text-xs text-slate-400">Không có khoản chi nào</div>
+              ) : (
+                <div className="border border-slate-200 overflow-x-auto max-h-[380px] overflow-y-auto custom-scrollbar">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead className="bg-slate-100 border-b border-slate-200 sticky top-0 text-[10.5px] uppercase text-slate-600">
+                      <tr>
+                        <th className="py-2 px-2 font-bold">Ngày</th>
+                        <th className="py-2 px-2 font-bold">Dự án</th>
+                        <th className="py-2 px-2 font-bold">Nội dung chi</th>
+                        <th className="py-2 px-2 font-bold">Nguồn</th>
+                        <th className="py-2 px-2 font-bold text-right">Số tiền</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {rows.slice(0, 20).map((r, idx) => (
+                        <tr key={idx} className="hover:bg-slate-50">
+                          <td className="py-1.5 px-2 tabular-nums text-slate-500 whitespace-nowrap">{r.date}</td>
+                          <td className="py-1.5 px-2 font-semibold text-slate-700 max-w-[120px] truncate" title={r.projectCode}>{r.projectCode}</td>
+                          <td className="py-1.5 px-2 text-slate-800 max-w-[200px] truncate" title={r.description}>{r.description}</td>
+                          <td className="py-1.5 px-2 text-slate-500 whitespace-nowrap">{r.source}</td>
+                          <td className="py-1.5 px-2 text-right font-bold text-slate-900 tabular-nums whitespace-nowrap">
+                            {formatCurrency(r.amount)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          );
+        })()}
+      </Modal>
     </section>
   );
 };

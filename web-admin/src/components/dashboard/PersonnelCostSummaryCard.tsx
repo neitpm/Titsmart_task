@@ -175,10 +175,10 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
   };
 
   return (
-    <div className="bg-white border-b border-slate-200 rounded-none overflow-hidden flex flex-col mb-0">
+    <div className="bg-white border border-slate-300/80 rounded-none overflow-hidden flex flex-col mb-0">
       {/* HEADER SECTION */}
       {!hideOuterHeader ? (
-        <div className="bg-slate-50/60 border-b border-slate-200 px-3.5 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="bg-slate-100/90 border-b border-slate-200 border-l-4 border-l-[#002060] px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => setIsCollapsed(prev => !prev)}
@@ -188,9 +188,9 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
             <span className="material-symbols-outlined text-slate-500 text-lg leading-none">
               {isCollapsed ? 'chevron_right' : 'expand_more'}
             </span>
-            <h2 className="text-xs font-bold text-slate-900 uppercase tracking-tight flex items-center gap-2">
+            <h2 className="text-xs font-extrabold text-slate-900 uppercase tracking-tight flex items-center gap-2">
               <span>Chi phí & Tồn quỹ theo nhân sự</span>
-              <span className="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700 text-[11px] font-semibold">
+              <span className="px-2 py-0.5 rounded-none bg-white border border-slate-300 text-slate-800 text-[11px] font-bold tabular-nums">
                 {summaryData.list.length}
               </span>
             </h2>

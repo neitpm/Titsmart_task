@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useRealtimeStore } from '../services/realtimeStore';
 import { supabase, isCloudSupabase } from '../lib/supabase';
 import { useAuthStore } from '../services/authStore';
@@ -7,9 +7,10 @@ import { api } from '../services/apiSupabase';
 import { isUserMemberOfProject } from '../utils/projectMemberUtils';
 import { isTaskSectionHeaderItem, isTaskActuallyDone, getTaskEffectiveProgress } from '../types';
 import { PersonnelCostSummaryCard } from '../components/dashboard/PersonnelCostSummaryCard';
-import { ExecutiveChartsSection, ProjectRiskRankingPanel } from '../components/dashboard/ExecutiveChartsSection';
+import { ExecutiveChartsSection } from '../components/dashboard/ExecutiveChartsSection';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { CustomSelect } from '../components/common/CustomSelect';
+import { Modal } from '../components/common/Modal';
 import {
   buildDashboardCacheKey,
   dashboardPerf,
@@ -22,8 +23,46 @@ import {
 import { useTableDisplay, TablePaginationFooter } from '../components/common/TablePagination';
 import { calculateProjectFinancialPerformance } from '../utils/financialPerformanceUtils';
 
+type DashboardPeriodPreset = 'ALL' | '7D' | 'MONTH' | 'QUARTER' | 'YEAR';
+
+function isDateInPeriod(rawDate: any, period: DashboardPeriodPreset): boolean {
+  if (period === 'ALL') return true;
+  if (!rawDate) return false;
+  const s = String(rawDate).trim().slice(0, 10);
+  const parts = s.split(/[-/]/).map(Number);
+  let d: Date | null = null;
+  if (parts.length === 3 && parts.every((n) => Number.isFinite(n))) {
+    if (parts[0] >= 1000) d = new Date(parts[0], parts[1] - 1, parts[2]);
+    else if (parts[2] >= 1000) d = new Date(parts[2], parts[1] - 1, parts[0]);
+  }
+  if (!d || Number.isNaN(d.getTime())) {
+    const parsed = new Date(String(rawDate));
+    if (Number.isNaN(parsed.getTime())) return false;
+    d = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+  }
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (period === '7D') {
+    const start = new Date(today);
+    start.setDate(today.getDate() - 6);
+    return d >= start && d <= today;
+  }
+  if (period === 'MONTH') {
+    return d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth();
+  }
+  if (period === 'QUARTER') {
+    const q = Math.floor(today.getMonth() / 3);
+    return d.getFullYear() === today.getFullYear() && Math.floor(d.getMonth() / 3) === q;
+  }
+  if (period === 'YEAR') {
+    return d.getFullYear() === today.getFullYear();
+  }
+  return true;
+}
+
 export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const projects = useRealtimeStore(s => s.projects);
   const engineers = useRealtimeStore(s => s.engineers);
   const tasks = useRealtimeStore(s => s.tasks);
@@ -44,7 +83,15 @@ export const DashboardPage: React.FC = () => {
   const fetchFieldLogs = useRealtimeStore(s => s.fetchFieldLogs);
 
   const user = useAuthStore(s => s.user);
-  const [selectedProjects, setSelectedProjects] = useState<string[]>([]);
+  const [selectedProjects, setSelectedProjects] = useState<string[]>(() => {
+    const raw = searchParams.get('projects');
+    return raw ? raw.split(',').map((s) => s.trim()).filter(Boolean) : [];
+  });
+  const [periodPreset, setPeriodPreset] = useState<DashboardPeriodPreset>(() => {
+    const p = String(searchParams.get('period') || 'ALL').toUpperCase();
+    return (['ALL', '7D', 'MONTH', 'QUARTER', 'YEAR'].includes(p) ? p : 'ALL') as DashboardPeriodPreset;
+  });
+  const [isExportingExcel, setIsExportingExcel] = useState(false);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [projectSearchQuery, setProjectSearchQuery] = useState('');
   const [isMobileProjectSheetOpen, setIsMobileProjectSheetOpen] = useState(false);
@@ -57,12 +104,16 @@ export const DashboardPage: React.FC = () => {
   const [chartsLoading, setChartsLoading] = useState(false);
   const [chartsError, setChartsError] = useState<string | null>(null);
   const [tablesLoading, setTablesLoading] = useState(false);
-  const [chartsInView, setChartsInView] = useState(false);
-  const [tablesInView, setTablesInView] = useState(false);
+  const [chartsInView, setChartsInView] = useState(true);
+  const [tablesInView, setTablesInView] = useState(true);
   const [perfTick, setPerfTick] = useState(0);
-  const [alertFilter, setAlertFilter] = useState<'ALL' | 'TASK' | 'DOC' | 'MATERIAL'>('ALL');
+  const [alertFilter, setAlertFilter] = useState<'ALL' | 'TASK' | 'DOC' | 'MATERIAL' | 'FINANCE'>('ALL');
   const [showAllAlerts, setShowAllAlerts] = useState(false);
-  const [bottomTableTab, setBottomTableTab] = useState<'PNL' | 'PERSONNEL'>('PNL');
+  const [isAttendanceModalOpen, setIsAttendanceModalOpen] = useState(false);
+  const [bottomDetailTab, setBottomDetailTab] = useState<'PERSONNEL' | 'CHARTS'>('PERSONNEL');
+  const [healthSearch, setHealthSearch] = useState('');
+  const [healthFilter, setHealthFilter] = useState<'ALL' | 'RISK' | 'HAS_REV' | 'NO_REV_SPENDING' | 'LOSS'>('ALL');
+  const [healthSort, setHealthSort] = useState<{ key: 'progress' | 'risk' | 'rev' | 'cost' | 'profit'; dir: 'desc' | 'asc' }>({ key: 'rev', dir: 'desc' });
   const [pnlFilter, setPnlFilter] = useState<'ALL' | 'HAS_REV' | 'NO_REV_SPENDING'>('ALL');
   const [pnlSort, setPnlSort] = useState<{ key: 'rev' | 'cost' | 'profit'; dir: 'desc' | 'asc' }>({ key: 'rev', dir: 'desc' });
 
@@ -82,6 +133,50 @@ export const DashboardPage: React.FC = () => {
     [user, selectedProjects]
   );
   const filterCacheKey = useMemo(() => buildDashboardCacheKey(dashboardFilterParams), [dashboardFilterParams]);
+
+  // Đồng bộ bộ lọc lên URL (?projects=...&period=...)
+  useEffect(() => {
+    const next = new URLSearchParams(searchParams);
+    if (selectedProjects.length > 0) next.set('projects', selectedProjects.join(','));
+    else next.delete('projects');
+    if (periodPreset !== 'ALL') next.set('period', periodPreset);
+    else next.delete('period');
+    if (next.toString() !== searchParams.toString()) {
+      setSearchParams(next, { replace: true });
+    }
+  }, [selectedProjects, periodPreset, searchParams, setSearchParams]);
+
+  const periodExpenses = useMemo(
+    () =>
+      periodPreset === 'ALL'
+        ? expenses
+        : expenses.filter((e: any) => isDateInPeriod(e.date || e.createdAt, periodPreset)),
+    [expenses, periodPreset]
+  );
+
+  const periodLaborPayrolls = useMemo(
+    () =>
+      periodPreset === 'ALL'
+        ? laborPayrolls
+        : laborPayrolls.filter((l: any) => isDateInPeriod(l.date || l.workDate || l.createdAt, periodPreset)),
+    [laborPayrolls, periodPreset]
+  );
+
+  const periodPurchasingPlans = useMemo(
+    () =>
+      periodPreset === 'ALL'
+        ? purchasingPlans
+        : purchasingPlans.filter((p: any) => isDateInPeriod(p.orderDate || p.createdAt || p.updatedAt, periodPreset)),
+    [purchasingPlans, periodPreset]
+  );
+
+  const periodDocumentTracks = useMemo(
+    () =>
+      periodPreset === 'ALL'
+        ? documentTracks
+        : documentTracks.filter((d: any) => isDateInPeriod(d.signDate || d.dueDate || d.createdAt, periodPreset)),
+    [documentTracks, periodPreset]
+  );
 
   // ƯU TIÊN 1: Chỉ tải danh sách dự án tối giản + KPI/Cảnh báo tổng hợp (dùng Cache + AbortController)
   useEffect(() => {
@@ -401,13 +496,13 @@ export const DashboardPage: React.FC = () => {
     const costPercent = totalContractValue > 0 ? Math.round((totalActualCost / totalContractValue) * 100) : 0;
 
     // Chi phí và Quỹ từ bảng Phiếu chi / Quỹ (Expense Dashboard)
-    const targetExpenses = expenses.filter(exp => {
+    const targetExpenses = periodExpenses.filter(exp => {
       const pCode = (exp.projectCode || (exp as any).project_code || '').trim();
       return targetCodes.length === 0 || targetCodes.includes(pCode);
     });
     let totalExpenseFund = 0;
     let totalExpenseSpent = 0;
-    if (targetExpenses.length === 0 && overviewData) {
+    if (targetExpenses.length === 0 && overviewData && periodPreset === 'ALL') {
       totalExpenseFund = Number(overviewData.finance.totalIncome || 0);
       totalExpenseSpent = Number(overviewData.finance.totalExpense || 0);
     } else {
@@ -428,8 +523,8 @@ export const DashboardPage: React.FC = () => {
       : (overviewData?.tasks.completed || 0);
     const taskPercent = totalTasksCount > 0 ? Math.round((completedTasksCount / totalTasksCount) * 100) : 0;
 
-    const allDocs = documentTracks ? documentTracks.filter(d => targetCodes.includes(d.projectCode || (d as any).projectId)) : [];
-    const totalDocs = allDocs.length > 0 ? allDocs.length : (overviewData?.documents.total || 0);
+    const allDocs = periodDocumentTracks ? periodDocumentTracks.filter(d => targetCodes.includes(d.projectCode || (d as any).projectId)) : [];
+    const totalDocs = allDocs.length > 0 ? allDocs.length : (periodPreset === 'ALL' ? (overviewData?.documents.total || 0) : 0);
     const completedDocs = allDocs.filter(d => {
       const s = (d.docStatus || '').toLowerCase();
       return s.includes('gửi') || s.includes('nộp') || s.includes('ký') || d.isCompleted;
@@ -481,7 +576,93 @@ export const DashboardPage: React.FC = () => {
       totalExpenseSpent,
       totalExpenseBalance
     };
-  }, [displayEnhancedProjects, targetCodes, tasks, documentTracks, engineers, attendanceTodayLogs, expenses, overviewData]);
+  }, [displayEnhancedProjects, targetCodes, tasks, periodDocumentTracks, engineers, attendanceTodayLogs, periodExpenses, overviewData, periodPreset]);
+
+  const attendanceDrilldown = useMemo(() => {
+    const activeList = engineers.filter(e => !e.isLocked && !(e as any).is_locked);
+    const nowLocal = new Date();
+    const todayStr = `${nowLocal.getFullYear()}-${String(nowLocal.getMonth() + 1).padStart(2, '0')}-${String(nowLocal.getDate()).padStart(2, '0')}`;
+    const selectedUpper = new Set(selectedProjects.map(c => c.toUpperCase()));
+    const targetProjs = projects.filter(p => selectedProjects.includes(p.code) || selectedProjects.includes(p.id));
+    const logByUser = new Map<string, any>();
+
+    attendanceTodayLogs.forEach(l => {
+      if (!l || !l.checkInTime) return;
+      const d = new Date(l.checkInTime);
+      const logDate = isNaN(d.getTime())
+        ? String(l.checkInTime).slice(0, 10)
+        : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      if (logDate !== todayStr) return;
+      if (selectedProjects.length > 0) {
+        const logProj = String(l.projectCode || (l as any).projectId || l.projectName || '').trim().toUpperCase();
+        const matchCode = l.projectCode && selectedUpper.has(l.projectCode.toUpperCase());
+        const matchId = targetProjs.some(tp => (l as any).projectId === tp.id || l.projectCode === tp.id);
+        const matchName = targetProjs.some(tp => l.projectName && l.projectName.trim().toUpperCase() === (tp.name || '').trim().toUpperCase());
+        if (!matchCode && !matchId && !matchName && !selectedUpper.has(logProj)) return;
+      }
+      const key = String(l.userId || l.userName || '').trim().toLowerCase();
+      if (key && !logByUser.has(key)) logByUser.set(key, l);
+    });
+
+    const checkedInList: { id: string; name: string; department: string; checkInTime: string; projectName: string }[] = [];
+    const absentList: { id: string; name: string; department: string; role: string }[] = [];
+
+    activeList.forEach(eng => {
+      const uid = String(eng.id || '').trim().toLowerCase();
+      const uname = String(eng.name || (eng as any).fullName || '').trim().toLowerCase();
+      const matched = (uid && logByUser.get(uid)) || (uname && logByUser.get(uname));
+      const displayName = eng.name || (eng as any).fullName || 'Nhân sự';
+      if (matched) {
+        checkedInList.push({
+          id: eng.id,
+          name: displayName,
+          department: (eng as any).department || (eng as any).position || '-',
+          checkInTime: matched.checkInTime ? new Date(matched.checkInTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '-',
+          projectName: matched.projectName || matched.projectCode || '-',
+        });
+      } else {
+        absentList.push({
+          id: eng.id,
+          name: displayName,
+          department: (eng as any).department || (eng as any).position || '-',
+          role: (eng as any).title || eng.role || '',
+        });
+      }
+    });
+
+    return { checkedInList, absentList };
+  }, [engineers, attendanceTodayLogs, selectedProjects, projects]);
+
+  const docsCompletionPct = useMemo(() => {
+    if (topMetrics.totalDocs <= 0) return 0;
+    return Math.max(0, Math.min(100, Math.round((topMetrics.completedDocs / topMetrics.totalDocs) * 100)));
+  }, [topMetrics.totalDocs, topMetrics.completedDocs]);
+
+  const materialsInStockPct = useMemo(() => {
+    const scopedMats = materials.filter((m: any) => {
+      const pCode = String(m.projectCode || m.project_code || '').trim();
+      return targetCodes.length === 0 || !pCode || targetCodes.includes(pCode);
+    });
+    if (scopedMats.length === 0) return 100;
+    const inStock = scopedMats.filter((m: any) => Number(m.stock ?? m.quantity ?? 0) > 0).length;
+    return Math.max(0, Math.min(100, Math.round((inStock / scopedMats.length) * 100)));
+  }, [materials, targetCodes]);
+
+  const scopedInventoryCounts = useMemo(() => {
+    if (selectedProjects.length === 0) {
+      return { materialsCount: materials.length, purchasingCount: periodPurchasingPlans.length };
+    }
+    const codeSet = new Set(selectedProjects.map((c) => c.trim()));
+    const materialsCount = materials.filter((m: any) => {
+      const pCode = String(m.projectCode || m.project_code || '').trim();
+      return codeSet.has(pCode);
+    }).length;
+    const purchasingCount = periodPurchasingPlans.filter((p: any) => {
+      const pCode = String(p.projectCode || p.project_code || '').trim();
+      return codeSet.has(pCode);
+    }).length;
+    return { materialsCount, purchasingCount };
+  }, [materials, periodPurchasingPlans, selectedProjects]);
 
   // Thống kê công việc của tôi trên Mobile
   const myTaskStats = useMemo(() => {
@@ -522,10 +703,10 @@ export const DashboardPage: React.FC = () => {
     displayEnhancedProjects.forEach(proj => {
       const metric = calculateProjectFinancialPerformance(
         proj,
-        purchasingPlans,
-        expenses,
-        laborPayrolls,
-        documentTracks,
+        periodPurchasingPlans,
+        periodExpenses,
+        periodLaborPayrolls,
+        periodDocumentTracks,
         materialPlans
       );
       totalApprovedRev += metric.totalApprovedRevenue;
@@ -553,7 +734,7 @@ export const DashboardPage: React.FC = () => {
       totalReceivables,
       profitMargin
     };
-  }, [displayEnhancedProjects, purchasingPlans, expenses, laborPayrolls, documentTracks, materialPlans]);
+  }, [displayEnhancedProjects, periodPurchasingPlans, periodExpenses, periodLaborPayrolls, periodDocumentTracks, materialPlans]);
 
   // 12. BIỂU ĐỒ SO SÁNH DOANH THU & GIÁ VỐN THEO DỰ ÁN (P&L SO SÁNH)
   const projectPnLData = useMemo(() => {
@@ -561,10 +742,10 @@ export const DashboardPage: React.FC = () => {
       .map(proj => {
         const m = calculateProjectFinancialPerformance(
           proj,
-          purchasingPlans,
-          expenses,
-          laborPayrolls,
-          documentTracks,
+          periodPurchasingPlans,
+          periodExpenses,
+          periodLaborPayrolls,
+          periodDocumentTracks,
           materialPlans
         );
         return {
@@ -579,7 +760,7 @@ export const DashboardPage: React.FC = () => {
         };
       })
       .filter(d => d["Doanh thu"] > 0 || d["Giá vốn thực tế"] > 0);
-  }, [displayEnhancedProjects, purchasingPlans, expenses, laborPayrolls, documentTracks, materialPlans]);
+  }, [displayEnhancedProjects, periodPurchasingPlans, periodExpenses, periodLaborPayrolls, periodDocumentTracks, materialPlans]);
 
   const pnlSummary = useMemo(() => {
     const totalRev = projectPnLData.reduce((s, r) => s + Number(r['Doanh thu'] || 0), 0);
@@ -612,6 +793,311 @@ export const DashboardPage: React.FC = () => {
 
   const pnlPagination = useTableDisplay(filteredSortedPnLData, `${selectedProjects.join(',')}-${pnlFilter}-${pnlSort.key}-${pnlSort.dir}`, 'dashboard-pnl');
 
+  const projectHealthRows = useMemo(() => {
+    const closedIssueStatuses = new Set(['Đã giải quyết', 'Đã đóng', 'Hoàn thành', 'RESOLVED', 'CLOSED']);
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const pnlByKey = new Map<string, any>();
+    projectPnLData.forEach((r: any) => {
+      if (r.id) pnlByKey.set(String(r.id), r);
+      if (r.code) pnlByKey.set(String(r.code), r);
+      if (r.name) pnlByKey.set(String(r.name), r);
+    });
+
+    return displayEnhancedProjects.map((proj) => {
+      const pnl = pnlByKey.get(String(proj.id)) || pnlByKey.get(String(proj.code)) || pnlByKey.get(String(proj.name));
+      const openIssues = issues.filter(
+        (iss) =>
+          (iss.projectCode === proj.code || iss.projectName === proj.name) &&
+          !closedIssueStatuses.has(String(iss.status))
+      ).length;
+      const overdueTasksFromTasks = tasks.filter(
+        (t) =>
+          !isTaskSectionHeaderItem(t) &&
+          t.projectCode === proj.code &&
+          !isTaskActuallyDone(t) &&
+          Boolean(t.dueDate) &&
+          String(t.dueDate).slice(0, 10) < todayStr
+      ).length;
+      const overdueTasks = Number((proj as any).overdueTasks ?? overdueTasksFromTasks);
+      const revenue = Number(pnl?.['Doanh thu'] || 0);
+      const collected = Number(pnl?.['Đã thu'] || 0);
+      const cost = Number(pnl?.['Giá vốn thực tế'] || 0);
+      const profit = revenue - cost;
+      const margin = revenue > 0 ? Math.round((profit / revenue) * 100) : 0;
+      return {
+        id: proj.id,
+        code: proj.code,
+        name: proj.name,
+        status: proj.status,
+        progress: Math.max(0, Math.min(100, Math.round(proj.progress || 0))),
+        overdueTasks,
+        openIssues,
+        riskScore: overdueTasks * 3 + openIssues * 2,
+        revenue,
+        collected,
+        cost,
+        profit,
+        margin,
+      };
+    });
+  }, [displayEnhancedProjects, projectPnLData, issues]);
+
+  const filteredSortedHealthRows = useMemo(() => {
+    const q = healthSearch.trim().toLowerCase();
+    const filtered = projectHealthRows.filter((r) => {
+      if (q && !r.name.toLowerCase().includes(q) && !r.code.toLowerCase().includes(q)) return false;
+      if (healthFilter === 'RISK') return r.overdueTasks > 0 || r.openIssues > 0;
+      if (healthFilter === 'HAS_REV') return r.revenue > 0;
+      if (healthFilter === 'NO_REV_SPENDING') return r.revenue === 0 && r.cost > 0;
+      if (healthFilter === 'LOSS') return r.revenue > 0 && r.profit < 0;
+      return true;
+    });
+    return [...filtered].sort((a, b) => {
+      const keyMap = {
+        progress: 'progress',
+        risk: 'riskScore',
+        rev: 'revenue',
+        cost: 'cost',
+        profit: 'profit',
+      } as const;
+      const k = keyMap[healthSort.key];
+      const va = Number(a[k] || 0);
+      const vb = Number(b[k] || 0);
+      return healthSort.dir === 'desc' ? vb - va : va - vb;
+    });
+  }, [projectHealthRows, healthSearch, healthFilter, healthSort]);
+
+  const healthSummary = useMemo(() => {
+    const totalRev = filteredSortedHealthRows.reduce((s, r) => s + r.revenue, 0);
+    const totalCost = filteredSortedHealthRows.reduce((s, r) => s + r.cost, 0);
+    const totalProfit = totalRev - totalCost;
+    return { totalRev, totalCost, totalProfit };
+  }, [filteredSortedHealthRows]);
+
+  const financialRiskAlerts = useMemo(() => {
+    const fmtCompact = (val: number) => {
+      const abs = Math.abs(val);
+      const sign = val < 0 ? '-' : '';
+      if (abs >= 1_000_000_000) return `${sign}${(abs / 1_000_000_000).toFixed(2).replace(/\.?0+$/, '')} tỷ`;
+      if (abs >= 1_000_000) return `${sign}${Math.round(abs / 1_000_000)} tr`;
+      if (abs >= 1_000) return `${sign}${Math.round(abs / 1_000)}k`;
+      return `${sign}${abs} đ`;
+    };
+    const alerts: any[] = [];
+    // 1. Dự án âm lợi nhuận (có doanh thu nhưng giá vốn vượt doanh thu)
+    projectHealthRows
+      .filter((r) => r.revenue > 0 && r.profit < 0)
+      .sort((a, b) => a.profit - b.profit)
+      .forEach((r) => {
+        alerts.push({
+          id: `loss-${r.code || r.id}`,
+          kind: 'FINANCE',
+          subKind: 'LOSS',
+          title: r.name,
+          project: `Chi ${fmtCompact(r.cost)} · DT ${fmtCompact(r.revenue)}`,
+          ref_date: `Biên ${r.margin}%`,
+          reason: fmtCompact(r.profit),
+          projectCode: r.code || r.id,
+        });
+      });
+
+    // 2. Nhân sự âm quỹ (đã chi vượt quỹ nhận >= 1.000.000đ)
+    const staffMap = new Map<string, { fund: number; spent: number }>();
+    const codeSet = selectedProjects.length > 0 ? new Set(selectedProjects) : null;
+    periodExpenses.forEach((exp: any) => {
+      const pCode = String(exp.projectCode || exp.project_code || '').trim();
+      if (codeSet && !codeSet.has(pCode)) return;
+      const actor = String(exp.spenderName || exp.requester || '').trim();
+      if (!actor) return;
+      const cur = staffMap.get(actor) || { fund: 0, spent: 0 };
+      const isFund = String(exp.content || '').trim().toLowerCase() === 'quỹ';
+      cur.fund += Number(exp.incomeAmount || 0);
+      if (!isFund) cur.spent += Number(exp.totalAmount || 0);
+      staffMap.set(actor, cur);
+    });
+    Array.from(staffMap.entries())
+      .map(([name, val]) => ({ name, ...val, balance: val.fund - val.spent }))
+      .filter((s) => s.balance <= -1_000_000)
+      .sort((a, b) => a.balance - b.balance)
+      .slice(0, 10)
+      .forEach((s) => {
+        alerts.push({
+          id: `fund-${s.name}`,
+          kind: 'FINANCE',
+          subKind: 'FUND',
+          title: s.name,
+          project: `Quỹ ${fmtCompact(s.fund)} · Chi ${fmtCompact(s.spent)}`,
+          ref_date: '',
+          reason: fmtCompact(s.balance),
+        });
+      });
+
+    return alerts;
+  }, [projectHealthRows, periodExpenses, selectedProjects]);
+
+  const combinedRiskAlerts = useMemo(
+    () => [...financialRiskAlerts, ...(overviewData?.riskAlerts || [])],
+    [financialRiskAlerts, overviewData?.riskAlerts]
+  );
+
+  const healthPagination = useTableDisplay(
+    filteredSortedHealthRows,
+    `${selectedProjects.join(',')}-${healthSearch}-${healthFilter}-${healthSort.key}-${healthSort.dir}`,
+    'dashboard-health'
+  );
+
+  const avgProjectProgress = useMemo(() => {
+    if (displayEnhancedProjects.length === 0) return 0;
+    return Math.round(
+      displayEnhancedProjects.reduce((s, p) => s + Math.max(0, Math.min(100, Math.round(p.progress || 0))), 0) /
+        displayEnhancedProjects.length
+    );
+  }, [displayEnhancedProjects]);
+
+  const handleExportDashboardExcel = async () => {
+    if (isExportingExcel) return;
+    setIsExportingExcel(true);
+    try {
+      const ExcelJS = (await import('exceljs')).default;
+      const wb = new ExcelJS.Workbook();
+      wb.creator = 'TITSMART';
+      wb.created = new Date();
+
+      const periodLabels: Record<DashboardPeriodPreset, string> = {
+        ALL: 'Tất cả thời gian',
+        '7D': '7 ngày gần đây',
+        MONTH: 'Tháng này',
+        QUARTER: 'Quý này',
+        YEAR: 'Năm nay',
+      };
+      const scopeLabel =
+        selectedProjects.length === 0
+          ? `Tất cả dự án (${enhancedProjects.length})`
+          : selectedProjects.length === 1
+          ? (enhancedProjects.find((p) => p.code === selectedProjects[0])?.name || selectedProjects[0])
+          : `${selectedProjects.length} dự án đang chọn`;
+
+      // Sheet 1: Tổng hợp KPI
+      const wsKpi = wb.addWorksheet('Tổng hợp KPI');
+      wsKpi.columns = [
+        { header: 'Chỉ tiêu', key: 'label', width: 34 },
+        { header: 'Giá trị', key: 'value', width: 26 },
+        { header: 'Ghi chú', key: 'note', width: 40 },
+      ];
+      wsKpi.getRow(1).font = { bold: true };
+      wsKpi.addRows([
+        { label: 'Phạm vi dự án', value: scopeLabel, note: '' },
+        { label: 'Kỳ thời gian', value: periodLabels[periodPreset], note: '' },
+        { label: 'Tổng doanh thu hợp đồng (VNĐ)', value: financialOverview.totalApprovedRev, note: `Đã thu: ${formatCurrency(financialOverview.totalCashInflow)}` },
+        { label: 'Lợi nhuận tạm tính (VNĐ)', value: financialOverview.totalEstimatedProfit, note: `Biên lãi: ${financialOverview.profitMargin}%` },
+        { label: 'Tổng đã chi (VNĐ)', value: topMetrics.totalExpenseSpent, note: `Tồn quỹ: ${formatCurrency(topMetrics.totalExpenseBalance)}` },
+        { label: 'Dự án đang triển khai / Tổng số', value: `${topMetrics.activeProjects} / ${topMetrics.totalProjects}`, note: `TB tiến độ: ${avgProjectProgress}%` },
+        { label: 'Chấm công hôm nay', value: `${topMetrics.attendanceTodayCount} / ${topMetrics.activeEngineers}`, note: '' },
+        { label: 'Hồ sơ pháp lý', value: topMetrics.totalDocs, note: `Hoàn thành: ${topMetrics.completedDocs}` },
+        { label: 'Kho & Vật tư', value: scopedInventoryCounts.materialsCount, note: `Đơn thu mua: ${scopedInventoryCounts.purchasingCount}` },
+      ]);
+
+      // Sheet 2: Doanh thu & Lợi nhuận dự án
+      const wsHealth = wb.addWorksheet('Doanh thu & Lợi nhuận');
+      wsHealth.columns = [
+        { header: 'STT', key: 'stt', width: 6 },
+        { header: 'Mã dự án', key: 'code', width: 18 },
+        { header: 'Tên dự án', key: 'name', width: 38 },
+        { header: 'Tiến độ (%)', key: 'progress', width: 12 },
+        { header: 'Quá hạn', key: 'overdue', width: 10 },
+        { header: 'Vấn đề', key: 'issues', width: 10 },
+        { header: 'Doanh thu (VNĐ)', key: 'rev', width: 20 },
+        { header: 'Đã thu (VNĐ)', key: 'collected', width: 20 },
+        { header: 'Chi phí (VNĐ)', key: 'cost', width: 20 },
+        { header: 'Lợi nhuận (VNĐ)', key: 'profit', width: 20 },
+        { header: 'Biên lãi (%)', key: 'margin', width: 14 },
+      ];
+      wsHealth.getRow(1).font = { bold: true };
+      filteredSortedHealthRows.forEach((r, idx) => {
+        wsHealth.addRow({
+          stt: idx + 1,
+          code: r.code,
+          name: r.name,
+          progress: r.progress,
+          overdue: r.overdueTasks,
+          issues: r.openIssues,
+          rev: r.revenue,
+          collected: r.collected,
+          cost: r.cost,
+          profit: r.profit,
+          margin: r.revenue === 0 && r.cost > 0 ? 'Chưa có DT' : `${r.margin}%`,
+        });
+      });
+
+      // Sheet 3: Tồn quỹ nhân sự
+      const wsStaff = wb.addWorksheet('Tồn quỹ nhân sự');
+      wsStaff.columns = [
+        { header: 'STT', key: 'stt', width: 6 },
+        { header: 'Nhân sự', key: 'name', width: 28 },
+        { header: 'Tổng quỹ nhận (VNĐ)', key: 'fund', width: 22 },
+        { header: 'Tổng đã chi (VNĐ)', key: 'spent', width: 22 },
+        { header: 'Tồn quỹ (VNĐ)', key: 'balance', width: 22 },
+      ];
+      wsStaff.getRow(1).font = { bold: true };
+      const staffMap = new Map<string, { fund: number; spent: number }>();
+      const codeSet = selectedProjects.length > 0 ? new Set(selectedProjects) : null;
+      periodExpenses.forEach((exp: any) => {
+        const pCode = String(exp.projectCode || exp.project_code || '').trim();
+        if (codeSet && !codeSet.has(pCode)) return;
+        const actor = String(exp.spenderName || exp.requester || 'Chưa phân bổ').trim() || 'Chưa phân bổ';
+        const cur = staffMap.get(actor) || { fund: 0, spent: 0 };
+        const isFund = String(exp.content || '').trim().toLowerCase() === 'quỹ';
+        cur.fund += Number(exp.incomeAmount || 0);
+        if (!isFund) cur.spent += Number(exp.totalAmount || 0);
+        staffMap.set(actor, cur);
+      });
+      Array.from(staffMap.entries()).forEach(([name, val], idx) => {
+        wsStaff.addRow({
+          stt: idx + 1,
+          name,
+          fund: val.fund,
+          spent: val.spent,
+          balance: val.fund - val.spent,
+        });
+      });
+
+      // Sheet 4: Cảnh báo rủi ro
+      const wsRisk = wb.addWorksheet('Cảnh báo rủi ro');
+      wsRisk.columns = [
+        { header: 'Loại', key: 'kind', width: 14 },
+        { header: 'Nội dung', key: 'title', width: 42 },
+        { header: 'Dự án / Kho', key: 'project', width: 28 },
+        { header: 'Ngày hạn', key: 'refDate', width: 14 },
+        { header: 'Cảnh báo', key: 'reason', width: 26 },
+      ];
+      wsRisk.getRow(1).font = { bold: true };
+      combinedRiskAlerts.forEach((a: any) => {
+        wsRisk.addRow({
+          kind: a.kind === 'TASK' ? 'Công việc' : a.kind === 'DOC' ? 'Hồ sơ' : a.kind === 'FINANCE' ? 'Tài chính' : 'Kho vật tư',
+          title: a.title,
+          project: a.project || '-',
+          refDate: a.ref_date || '-',
+          reason: a.reason || '',
+        });
+      });
+
+      const buffer = await wb.xlsx.writeBuffer();
+      const blob = new Blob([buffer], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Bao_Cao_Tong_Quan_TITSMART_${new Date().toISOString().slice(0, 10)}.xlsx`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('[Dashboard] Export Excel failed:', err);
+    } finally {
+      setIsExportingExcel(false);
+    }
+  };
+
   return (
     <div className="flex flex-col flex-1 h-full w-full min-w-0 max-w-full bg-[#f4f6f9] overflow-hidden text-slate-800">
       
@@ -622,78 +1108,185 @@ export const DashboardPage: React.FC = () => {
           <h1 className="page-title text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 font-['Inter'] whitespace-nowrap shrink-0">Tổng quan chung</h1>
         </div>
         
-        <div className="hidden md:block relative z-50 no-drag-region electron-no-drag w-auto ml-auto" ref={filterRef} style={{ WebkitAppRegion: 'no-drag' } as any}>
-            <button 
-              onClick={() => setIsFilterOpen(!isFilterOpen)} 
-              style={{ WebkitAppRegion: 'no-drag' } as any}
-              className="flex items-center justify-between w-72 h-[34px] px-3 bg-white border border-slate-200 rounded-lg shadow-xs text-xs font-bold text-slate-700 hover:bg-slate-50 hover:border-slate-300 focus:outline-none focus:ring-1 focus:ring-primary/20 transition-all cursor-pointer select-none no-drag-region electron-no-drag"
+        <div className="hidden md:flex items-center gap-1.5 relative z-50 no-drag-region electron-no-drag w-auto ml-auto" ref={filterRef} style={{ WebkitAppRegion: 'no-drag' } as any}>
+            <CustomSelect
+              value={periodPreset}
+              onChange={(e) => setPeriodPreset(e.target.value as DashboardPeriodPreset)}
+              aria-label="Chọn kỳ thời gian"
+              className="w-40 !h-[32px] !py-0 !px-2.5 !bg-white !border-slate-300 !rounded-none !text-xs !font-bold !text-slate-700"
             >
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="material-symbols-outlined text-[18px] text-slate-400 shrink-0">filter_list</span>
-                <span className="truncate">{selectedProjects.length === 0 ? 'So sánh tất cả dự án' : `Đang so sánh ${selectedProjects.length} dự án`}</span>
-              </div>
-              <span className="material-symbols-outlined text-[20px] text-slate-400 shrink-0">{isFilterOpen ? 'expand_less' : 'expand_more'}</span>
-            </button>
+              <option value="ALL">Tất cả thời gian</option>
+              <option value="7D">7 ngày qua</option>
+              <option value="MONTH">Tháng này</option>
+              <option value="QUARTER">Quý này</option>
+              <option value="YEAR">Năm nay</option>
+            </CustomSelect>
+            <div className="flex items-center gap-1">
+              <button 
+                type="button"
+                onClick={() => setIsFilterOpen(!isFilterOpen)} 
+                style={{ WebkitAppRegion: 'no-drag' } as any}
+                className={`flex items-center justify-between w-72 h-[32px] px-3 bg-white border rounded-none text-xs font-bold transition-colors cursor-pointer select-none no-drag-region electron-no-drag ${
+                  selectedProjects.length > 0
+                    ? 'border-[#002060] text-[#002060] bg-blue-50/30'
+                    : 'border-slate-300 text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="material-symbols-outlined text-[16px] text-slate-400 shrink-0">filter_list</span>
+                  <span className="truncate">
+                    {selectedProjects.length === 0
+                      ? `Tất cả dự án (${enhancedProjects.length})`
+                      : selectedProjects.length === 1
+                      ? (enhancedProjects.find((p) => p.code === selectedProjects[0])?.name || selectedProjects[0])
+                      : `Đang lọc ${selectedProjects.length} dự án`}
+                  </span>
+                </div>
+                <span className="material-symbols-outlined text-[18px] text-slate-400 shrink-0">{isFilterOpen ? 'expand_less' : 'expand_more'}</span>
+              </button>
+              {selectedProjects.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedProjects([])}
+                  title="Bỏ lọc, xem tất cả dự án"
+                  className="h-[32px] px-2 bg-white border border-slate-300 rounded-none text-slate-500 hover:text-rose-600 hover:border-rose-300 cursor-pointer flex items-center justify-center"
+                >
+                  <span className="material-symbols-outlined text-[15px]">close</span>
+                </button>
+              )}
+            </div>
             
             {isFilterOpen && (
-              <div className="absolute top-full right-0 mt-1.5 w-80 max-w-[calc(100vw-24px)] bg-white border border-slate-200 shadow-xl rounded-lg z-50 overflow-hidden flex flex-col">
-                <div className="p-3 border-b border-slate-100 flex justify-between items-center bg-slate-50">
-                  <span className="font-bold text-sm text-slate-700">Chọn dự án so sánh</span>
-                  <button 
-                    onClick={() => setSelectedProjects([])}
-                    className="text-xs text-primary hover:underline font-medium"
-                  >
-                    Bỏ chọn tất cả
-                  </button>
+              <div className="absolute top-full right-0 mt-1 w-88 max-w-[calc(100vw-24px)] bg-white border border-slate-300 shadow-xl rounded-none z-50 overflow-hidden flex flex-col">
+                <div className="px-3 py-2 border-b border-slate-200 flex justify-between items-center bg-slate-100/80">
+                  <span className="font-bold text-xs uppercase tracking-tight text-slate-900">Chọn dự án hiển thị</span>
+                  <div className="flex items-center gap-2 text-[11px] font-semibold">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedProjects([])}
+                      className={`cursor-pointer hover:underline ${selectedProjects.length === 0 ? 'text-[#002060] font-bold' : 'text-slate-600'}`}
+                    >
+                      Tất cả
+                    </button>
+                    <span className="text-slate-300">|</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSelectedProjects(
+                          enhancedProjects
+                            .filter((p) => p.status !== 'completed' && p.status !== 'on_hold')
+                            .map((p) => p.code)
+                        )
+                      }
+                      className="text-[#002060] hover:underline cursor-pointer"
+                    >
+                      Đang làm
+                    </button>
+                    <span className="text-slate-300">|</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSelectedProjects(
+                          enhancedProjects.filter((p) => p.status === 'completed').map((p) => p.code)
+                        )
+                      }
+                      className="text-emerald-700 hover:underline cursor-pointer"
+                    >
+                      Hoàn thành
+                    </button>
+                  </div>
                 </div>
-                <div className="p-2 border-b border-slate-100 bg-white">
+                <div className="p-2 border-b border-slate-200 bg-white">
                   <div className="relative">
-                    <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[18px]">search</span>
+                    <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[16px]">search</span>
                     <input 
                       type="text" 
-                      placeholder="Tìm kiếm dự án..." 
-                      className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-shadow"
+                      placeholder="Tìm theo tên hoặc mã dự án..." 
+                      className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-none text-xs focus:outline-none focus:border-[#002060]"
                       value={projectSearchQuery}
                       onChange={(e) => setProjectSearchQuery(e.target.value)}
                     />
                   </div>
                 </div>
-                <div className="max-h-64 overflow-y-auto p-2">
+                <div className="max-h-64 overflow-y-auto divide-y divide-slate-100">
                   {enhancedProjects.length === 0 ? (
-                    <div className="p-4 text-center text-slate-400 text-sm">Chưa có dự án nào</div>
+                    <div className="p-4 text-center text-slate-400 text-xs">Chưa có dự án nào</div>
                   ) : (
-                    enhancedProjects.filter(p => p.name.toLowerCase().includes(projectSearchQuery.toLowerCase()) || p.code.toLowerCase().includes(projectSearchQuery.toLowerCase())).length === 0 ? (
-                      <div className="p-4 text-center text-slate-400 text-sm">Không tìm thấy dự án</div>
-                    ) : (
-                      enhancedProjects.filter(p => p.name.toLowerCase().includes(projectSearchQuery.toLowerCase()) || p.code.toLowerCase().includes(projectSearchQuery.toLowerCase())).map(proj => (
-                        <label key={proj.code} className="flex items-center gap-3 p-2 hover:bg-slate-50 rounded cursor-pointer group">
-                          <input 
-                            type="checkbox" 
-                            className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary"
-                            checked={selectedProjects.includes(proj.code)}
-                            onChange={(e) => {
-                              if (e.target.checked) {
-                                setSelectedProjects([...selectedProjects, proj.code]);
-                              } else {
-                                setSelectedProjects(selectedProjects.filter(c => c !== proj.code));
-                              }
-                            }}
-                          />
-                          <span className="text-sm text-slate-700 group-hover:text-slate-900 truncate" title={proj.name}>
-                            {proj.name}
-                          </span>
-                        </label>
-                      ))
-                    )
+                    (() => {
+                      const q = projectSearchQuery.trim().toLowerCase();
+                      const filteredList = enhancedProjects.filter(
+                        (p) => p.name.toLowerCase().includes(q) || p.code.toLowerCase().includes(q)
+                      );
+                      if (filteredList.length === 0) {
+                        return <div className="p-4 text-center text-slate-400 text-xs">Không tìm thấy dự án</div>;
+                      }
+                      return filteredList.map((proj) => {
+                        const checked = selectedProjects.includes(proj.code);
+                        return (
+                          <div key={proj.code} className={`flex items-center justify-between gap-2 px-3 py-2 hover:bg-slate-50 ${checked ? 'bg-blue-50/40' : ''}`}>
+                            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                              <input 
+                                type="checkbox" 
+                                className="w-3.5 h-3.5 rounded-none border-slate-300 text-[#002060] focus:ring-[#002060] shrink-0 cursor-pointer"
+                                checked={checked}
+                                onChange={(e) => {
+                                  if (e.target.checked) {
+                                    setSelectedProjects([...selectedProjects, proj.code]);
+                                  } else {
+                                    setSelectedProjects(selectedProjects.filter((c) => c !== proj.code));
+                                  }
+                                }}
+                              />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedProjects([proj.code]);
+                                  setIsFilterOpen(false);
+                                }}
+                                className="text-left text-xs font-medium text-slate-800 hover:text-[#002060] hover:underline truncate cursor-pointer flex-1"
+                                title={`Bấm để xem riêng dự án: ${proj.name}`}
+                              >
+                                {proj.name}
+                              </button>
+                            </div>
+                            <span className="text-[10.5px] font-bold text-slate-500 tabular-nums shrink-0">
+                              {Math.round(proj.progress || 0)}%
+                            </span>
+                          </div>
+                        );
+                      });
+                    })()
                   )}
+                </div>
+                <div className="px-3 py-2 border-t border-slate-200 bg-slate-50 flex items-center justify-between text-[11px]">
+                  <span className="text-slate-500 font-medium">
+                    Đang chọn: <b className="text-slate-900">{selectedProjects.length === 0 ? `Tất cả (${enhancedProjects.length})` : `${selectedProjects.length} dự án`}</b>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setIsFilterOpen(false)}
+                    className="px-3 py-1 bg-[#002060] text-white font-bold text-[11px] rounded-none cursor-pointer hover:bg-blue-900"
+                  >
+                    Xong
+                  </button>
                 </div>
               </div>
             )}
+            <button
+              type="button"
+              onClick={handleExportDashboardExcel}
+              disabled={isExportingExcel}
+              className="h-[32px] px-3 bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold rounded-none inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 shrink-0"
+              title="Xuất báo cáo tổng hợp Excel (.xlsx)"
+            >
+              <span className="material-symbols-outlined text-[15px]">download</span>
+              <span>{isExportingExcel ? 'Đang xuất...' : 'Xuất Excel'}</span>
+            </button>
           </div>
       </section>
 
       {/* MAIN CONTENT AREA */}
-      <div className="flex-1 overflow-y-auto overflow-x-hidden p-0 md:p-4 space-y-0 md:space-y-4 w-full min-w-0 max-w-full">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden p-0 md:p-2 md:bg-[#f1f5f9] space-y-0 md:space-y-2 w-full min-w-0 max-w-full">
 
         {/* MOBILE DASHBOARD SCREEN (Master Spec Redesign) */}
         <div className="md:hidden w-full overflow-x-hidden bg-white text-[#1E293B] font-sans pb-[calc(7rem+env(safe-area-inset-bottom,0px))] divide-y divide-slate-200">
@@ -863,7 +1456,7 @@ export const DashboardPage: React.FC = () => {
                 </div>
 
                 {/* 5. Chấm công hôm nay */}
-                <div onClick={() => navigate('/attendance')} className="bg-white border border-slate-200 border-l-3 border-l-[#0EA5E9] rounded-lg p-3 shadow-2xs flex flex-col justify-between cursor-pointer active:scale-98 transition-all min-h-[82px]">
+                <div onClick={() => setIsAttendanceModalOpen(true)} className="bg-white border border-slate-200 border-l-3 border-l-[#0EA5E9] rounded-lg p-3 shadow-2xs flex flex-col justify-between cursor-pointer active:scale-98 transition-all min-h-[82px]">
                   <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider truncate">Chấm công hôm nay</div>
                   <div className="text-xl font-extrabold tabular-nums text-slate-900 leading-none">
                     {topMetrics.attendanceTodayCount} <span className="text-xs font-semibold text-slate-400">/ {topMetrics.activeEngineers}</span>
@@ -885,9 +1478,9 @@ export const DashboardPage: React.FC = () => {
                 {/* 7. Kho & Vật tư */}
                 <div onClick={() => navigate('/materials')} className="bg-white border border-slate-200 border-l-3 border-l-[#8B5CF6] rounded-lg p-3 shadow-2xs flex flex-col justify-between cursor-pointer active:scale-98 transition-all min-h-[82px]">
                   <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider truncate">Kho & Vật tư</div>
-                  <div className="text-xl font-extrabold tabular-nums text-slate-900 leading-none">{materials.length}</div>
+                  <div className="text-xl font-extrabold tabular-nums text-slate-900 leading-none">{scopedInventoryCounts.materialsCount}</div>
                   <div className="text-[10px] font-semibold text-slate-500 truncate mt-1">
-                    <span className="text-slate-800 font-bold">{purchasingPlans.length}</span> đơn thu mua
+                    <span className="text-slate-800 font-bold">{scopedInventoryCounts.purchasingCount}</span> đơn thu mua
                   </div>
                 </div>
 
@@ -1120,105 +1713,105 @@ export const DashboardPage: React.FC = () => {
 
         </div>
 
-        {/* TOP SUMMARY KPI CARDS (Desktop Only — 4 Core KPIs + 4-Item Operational Bar) */}
-        <div className="hidden md:block space-y-4 w-full min-w-0">
+        {/* TOP FIXED DESKTOP AREA: 4 Core KPIs + 4-Item Operational Bar */}
+        <div className="hidden md:block space-y-2 w-full min-w-0">
           {/* Hàng 1: 4 Khối KPI cốt lõi */}
-          <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 w-full min-w-0">
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-2 w-full min-w-0">
             {/* Khối 1: Doanh thu hợp đồng */}
             <div
               onClick={() => {
-                setBottomTableTab('PNL');
-                setShowProfitTable(true);
-                setTimeout(() => {
-                  document.getElementById('profit-summary-table')?.scrollIntoView({ behavior: 'smooth' });
-                }, 30);
+                setHealthFilter('HAS_REV');
+                document.getElementById('project-health-table')?.scrollIntoView({ behavior: 'smooth' });
               }}
-              className="bg-white border border-slate-200 rounded-none p-4 hover:border-slate-300 transition-colors cursor-pointer flex flex-col justify-between min-w-0"
+              className="bg-white border border-slate-300/80 border-l-[3px] border-l-[#002060] rounded-none p-4 hover:border-slate-400 transition-colors cursor-pointer flex flex-col justify-between min-w-0"
             >
               <div className="flex items-center justify-between gap-2 mb-1.5">
-                <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 truncate">Doanh thu hợp đồng</h3>
+                <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-600 truncate">Doanh thu hợp đồng</h3>
                 <span className="material-symbols-outlined text-[16px] text-slate-400 shrink-0">contract</span>
               </div>
-              <div className="text-2xl font-bold text-slate-900 tabular-nums truncate" title={formatCurrency(financialOverview.totalApprovedRev)}>
+              <div className="text-2xl font-extrabold text-slate-900 tabular-nums truncate" title={formatCurrency(financialOverview.totalApprovedRev)}>
                 {formatCurrency(financialOverview.totalApprovedRev)}
               </div>
               <div className="mt-1.5 text-xs text-slate-500 truncate">
-                Nghiệm thu: <span className="font-semibold text-slate-700 tabular-nums">{formatCurrency(financialOverview.totalAcceptedRev)}</span>
+                Đã thu: <span className="font-bold text-slate-800 tabular-nums">{formatCurrency(financialOverview.totalCashInflow)}</span>
               </div>
             </div>
 
             {/* Khối 2: Lợi nhuận tạm tính */}
             <div
               onClick={() => {
-                setBottomTableTab('PNL');
-                setShowProfitTable(true);
-                setTimeout(() => {
-                  document.getElementById('profit-summary-table')?.scrollIntoView({ behavior: 'smooth' });
-                }, 30);
+                if (financialOverview.totalEstimatedProfit < 0) {
+                  setHealthFilter('LOSS');
+                  setHealthSort({ key: 'profit', dir: 'asc' });
+                } else {
+                  setHealthFilter('ALL');
+                  setHealthSort({ key: 'profit', dir: 'desc' });
+                }
+                document.getElementById('project-health-table')?.scrollIntoView({ behavior: 'smooth' });
               }}
-              className="bg-white border border-slate-200 rounded-none p-4 hover:border-slate-300 transition-colors cursor-pointer flex flex-col justify-between min-w-0"
+              className={`bg-white border border-slate-300/80 border-l-[3px] ${financialOverview.totalEstimatedProfit >= 0 ? 'border-l-emerald-600' : 'border-l-rose-600'} rounded-none p-4 hover:border-slate-400 transition-colors cursor-pointer flex flex-col justify-between min-w-0`}
             >
               <div className="flex items-center justify-between gap-2 mb-1.5">
-                <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 truncate">Lợi nhuận tạm tính</h3>
+                <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-600 truncate">Lợi nhuận tạm tính</h3>
                 <span className="material-symbols-outlined text-[16px] text-slate-400 shrink-0">trending_up</span>
               </div>
-              <div className={`text-2xl font-bold tabular-nums truncate ${financialOverview.totalEstimatedProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`} title={formatCurrency(financialOverview.totalEstimatedProfit)}>
+              <div className={`text-2xl font-extrabold tabular-nums truncate ${financialOverview.totalEstimatedProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`} title={formatCurrency(financialOverview.totalEstimatedProfit)}>
                 {formatCurrency(financialOverview.totalEstimatedProfit)}
               </div>
               <div className="mt-1.5 text-xs text-slate-500 truncate">
-                Biên lãi: <span className="font-semibold text-slate-700 tabular-nums">{financialOverview.profitMargin}%</span> · Phải thu: <span className="tabular-nums">{formatCurrency(financialOverview.totalReceivables)}</span>
+                Biên lãi: <span className="font-bold text-slate-800 tabular-nums">{financialOverview.profitMargin}%</span> · Phải thu: <span className="tabular-nums">{formatCurrency(financialOverview.totalReceivables)}</span>
               </div>
             </div>
 
             {/* Khối 3: Đã chi / Tồn quỹ */}
             <div
               onClick={() => {
-                setBottomTableTab('PERSONNEL');
-                setTimeout(() => {
-                  document.getElementById('profit-summary-table')?.scrollIntoView({ behavior: 'smooth' });
-                }, 30);
+                document.getElementById('personnel-cost-summary')?.scrollIntoView({ behavior: 'smooth' });
               }}
-              className="bg-white border border-slate-200 rounded-none p-4 hover:border-slate-300 transition-colors cursor-pointer flex flex-col justify-between min-w-0"
+              className={`bg-white border border-slate-300/80 border-l-[3px] ${topMetrics.totalExpenseBalance >= 0 ? 'border-l-[#002060]' : 'border-l-rose-600'} rounded-none p-4 hover:border-slate-400 transition-colors cursor-pointer flex flex-col justify-between min-w-0`}
             >
               <div className="flex items-center justify-between gap-2 mb-1.5">
-                <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 truncate">Đã chi / Tồn quỹ</h3>
+                <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-600 truncate">Đã chi / Tồn quỹ</h3>
                 <span className="material-symbols-outlined text-[16px] text-slate-400 shrink-0">account_balance_wallet</span>
               </div>
-              <div className="text-2xl font-bold text-slate-900 tabular-nums truncate" title={formatCurrency(topMetrics.totalExpenseSpent)}>
+              <div className="text-2xl font-extrabold text-slate-900 tabular-nums truncate" title={formatCurrency(topMetrics.totalExpenseSpent)}>
                 {formatCurrency(topMetrics.totalExpenseSpent)}
               </div>
               <div className="mt-1.5 text-xs text-slate-500 truncate" title={`Tồn quỹ: ${formatCurrency(topMetrics.totalExpenseBalance)}`}>
-                Tồn quỹ: <span className={`font-semibold tabular-nums ${topMetrics.totalExpenseBalance >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>{formatCurrency(topMetrics.totalExpenseBalance)}</span>
+                Tồn quỹ: <span className={`font-bold tabular-nums ${topMetrics.totalExpenseBalance >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>{formatCurrency(topMetrics.totalExpenseBalance)}</span>
               </div>
             </div>
 
-            {/* Khối 4: Tiến độ dự án */}
+            {/* Khối 4: Dự án đang triển khai */}
             <div
-              onClick={() => navigate('/projects')}
-              className="bg-white border border-slate-200 rounded-none p-4 hover:border-slate-300 transition-colors cursor-pointer flex flex-col justify-between min-w-0"
+              onClick={() => {
+                setHealthFilter('ALL');
+                document.getElementById('project-health-table')?.scrollIntoView({ behavior: 'smooth' });
+              }}
+              className="bg-white border border-slate-300/80 border-l-[3px] border-l-[#002060] rounded-none p-4 hover:border-slate-400 transition-colors cursor-pointer flex flex-col justify-between min-w-0"
             >
               <div className="flex items-center justify-between gap-2 mb-1.5">
-                <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 truncate">Tiến độ dự án</h3>
-                <span className="material-symbols-outlined text-[16px] text-slate-400 shrink-0">folder</span>
+                <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-600 truncate">Dự án đang triển khai</h3>
+                <span className="material-symbols-outlined text-[16px] text-slate-400 shrink-0">monitoring</span>
               </div>
-              <div className="text-2xl font-bold text-slate-900 tabular-nums truncate">
-                {topMetrics.totalProjects} <span className="text-sm font-semibold text-slate-500">dự án</span>
+              <div className="text-2xl font-extrabold text-slate-900 tabular-nums truncate">
+                {topMetrics.activeProjects} <span className="text-base font-bold text-slate-500">/ {topMetrics.totalProjects}</span>
               </div>
               <div className="mt-1.5 text-xs text-slate-500 truncate">
-                <span className="font-semibold text-slate-700">{topMetrics.activeProjects}</span> đang làm · <span className="font-semibold text-emerald-700">{topMetrics.completedProjects}</span> hoàn thành
+                TB tiến độ: <span className="font-bold text-slate-800 tabular-nums">{avgProjectProgress}%</span> · <span className="text-emerald-700 font-semibold">{topMetrics.completedProjects}</span> hoàn thành
               </div>
             </div>
           </div>
 
-          {/* Hàng 2: Thanh chỉ số vận hành 4 mục */}
-          <div className="grid grid-cols-4 bg-white border border-slate-200 rounded-none divide-x divide-slate-200">
+          {/* Hàng 2: Thanh 4 chỉ số vận hành */}
+          <div className="grid grid-cols-4 bg-white border border-slate-300/80 rounded-none divide-x divide-slate-200">
             <button
               type="button"
-              onClick={() => navigate('/attendance')}
-              className="py-2.5 px-4 flex items-center justify-between gap-2 hover:bg-slate-50 transition-colors cursor-pointer text-left min-w-0"
+              onClick={() => setIsAttendanceModalOpen(true)}
+              className="py-2 px-4 flex items-center justify-between gap-2 hover:bg-slate-50 transition-colors cursor-pointer text-left text-xs min-w-0"
             >
-              <span className="text-xs text-slate-500 font-medium truncate">Chấm công hôm nay</span>
-              <span className="text-xs font-bold text-slate-900 tabular-nums shrink-0">
+              <span className="text-slate-500 font-medium truncate">Chấm công hôm nay</span>
+              <span className="font-bold text-slate-900 tabular-nums shrink-0">
                 {topMetrics.attendanceTodayCount}/{topMetrics.activeEngineers}{' '}
                 <span className="text-slate-500 font-semibold">
                   ({topMetrics.activeEngineers > 0 ? Math.round((topMetrics.attendanceTodayCount / topMetrics.activeEngineers) * 100) : 0}%)
@@ -1228,34 +1821,33 @@ export const DashboardPage: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('/document-tracking')}
-              className="py-2.5 px-4 flex items-center justify-between gap-2 hover:bg-slate-50 transition-colors cursor-pointer text-left min-w-0"
+              className="py-2 px-4 flex items-center justify-between gap-2 hover:bg-slate-50 transition-colors cursor-pointer text-left text-xs min-w-0"
             >
-              <span className="text-xs text-slate-500 font-medium truncate">Hồ sơ pháp lý</span>
-              <span className="text-xs font-bold text-slate-900 tabular-nums shrink-0">
+              <span className="text-slate-500 font-medium truncate">Hồ sơ pháp lý</span>
+              <span className="font-bold text-slate-900 tabular-nums shrink-0">
                 {topMetrics.totalDocs}{' '}
-                <span className="text-slate-500 font-semibold">({topMetrics.completedDocs} hoàn thành)</span>
+                <span className="text-slate-500 font-semibold">({topMetrics.completedDocs} xong)</span>
               </span>
             </button>
             <button
               type="button"
               onClick={() => navigate('/materials')}
-              className="py-2.5 px-4 flex items-center justify-between gap-2 hover:bg-slate-50 transition-colors cursor-pointer text-left min-w-0"
+              className="py-2 px-4 flex items-center justify-between gap-2 hover:bg-slate-50 transition-colors cursor-pointer text-left text-xs min-w-0"
             >
-              <span className="text-xs text-slate-500 font-medium truncate">Kho & Vật tư</span>
-              <span className="text-xs font-bold text-slate-900 tabular-nums shrink-0">
-                {materials.length}{' '}
-                <span className="text-slate-500 font-semibold">({purchasingPlans.length.toLocaleString('vi-VN')} đơn mua)</span>
+              <span className="text-slate-500 font-medium truncate">Kho & Vật tư</span>
+              <span className="font-bold text-slate-900 tabular-nums shrink-0">
+                {scopedInventoryCounts.materialsCount}{' '}
+                <span className="text-slate-500 font-semibold">({scopedInventoryCounts.purchasingCount.toLocaleString('vi-VN')} đơn)</span>
               </span>
             </button>
             <button
               type="button"
               onClick={() => navigate('/personnel')}
-              className="py-2.5 px-4 flex items-center justify-between gap-2 hover:bg-slate-50 transition-colors cursor-pointer text-left min-w-0"
+              className="py-2 px-4 flex items-center justify-between gap-2 hover:bg-slate-50 transition-colors cursor-pointer text-left text-xs min-w-0"
             >
-              <span className="text-xs text-slate-500 font-medium truncate">Nhân sự</span>
-              <span className="text-xs font-bold text-slate-900 tabular-nums shrink-0">
-                {engineers.length}{' '}
-                <span className="text-slate-500 font-semibold">({topMetrics.activeEngineers} hoạt động)</span>
+              <span className="text-slate-500 font-medium truncate">Nhân sự</span>
+              <span className="font-bold text-slate-900 tabular-nums shrink-0">
+                {topMetrics.activeEngineers} <span className="text-slate-500 font-semibold">hoạt động</span>
               </span>
             </button>
           </div>
@@ -1266,228 +1858,191 @@ export const DashboardPage: React.FC = () => {
             <span className="material-symbols-outlined text-5xl text-slate-300">folder_open</span>
             <h3 className="mt-3 font-bold text-slate-700">Chưa có dự án nào</h3>
           </div>
-        ) : (
-          <div className="space-y-0 md:space-y-4 pb-24 w-full min-w-0">
+        ) : (() => {
+          const allAlerts = combinedRiskAlerts;
+          const counts = {
+            ALL: allAlerts.length,
+            FINANCE: allAlerts.filter((a) => a.kind === 'FINANCE').length,
+            TASK: allAlerts.filter((a) => a.kind === 'TASK').length,
+            DOC: allAlerts.filter((a) => a.kind === 'DOC').length,
+            MATERIAL: allAlerts.filter((a) => a.kind !== 'TASK' && a.kind !== 'DOC' && a.kind !== 'FINANCE').length,
+          };
+          const filteredAlerts = (() => {
+            if (alertFilter === 'ALL') {
+              // Cân đối tab Tất cả: lấy tối đa 3 cảnh báo Tài chính nặng nhất + toàn bộ Việc/Hồ sơ/Kho
+              const topFinance = allAlerts.filter((a) => a.kind === 'FINANCE').slice(0, 3);
+              const others = allAlerts.filter((a) => a.kind !== 'FINANCE');
+              return [...topFinance, ...others];
+            }
+            if (alertFilter === 'FINANCE') return allAlerts.filter((a) => a.kind === 'FINANCE');
+            if (alertFilter === 'TASK') return allAlerts.filter((a) => a.kind === 'TASK');
+            if (alertFilter === 'DOC') return allAlerts.filter((a) => a.kind === 'DOC');
+            return allAlerts.filter((a) => a.kind !== 'TASK' && a.kind !== 'DOC' && a.kind !== 'FINANCE');
+          })();
+          const visibleAlerts = showAllAlerts ? filteredAlerts : filteredAlerts.slice(0, 10);
 
-            {/* ======================================================== */}
-            {/* KHU TRUNG TÂM 12 CỘT: TRÁI 4 BIỂU ĐỒ (8 CỘT) | PHẢI CẢNH BÁO + DỰ ÁN CẦN CHÚ Ý (4 CỘT) */}
-            {/* ======================================================== */}
-            <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
-              <div ref={chartsSectionRef} className="xl:col-span-8 min-w-0">
-                <ExecutiveChartsSection
-                  projects={displayEnhancedProjects}
-                  tasks={tasks}
-                  issues={issues}
-                  expenses={expenses}
-                  laborPayrolls={laborPayrolls}
-                  purchasingPlans={purchasingPlans}
-                  targetCodes={targetCodes}
-                  projectPnLData={projectPnLData}
-                  pnlSummary={pnlSummary}
-                  isLoading={chartsLoading}
-                  loadError={chartsError}
-                  formatCurrency={formatCurrency}
-                  hideRiskRanking={true}
-                />
-              </div>
+          const getAlertMeta = (alert: any) => {
+            const isFinance = alert.kind === 'FINANCE';
+            const isTask = alert.kind === 'TASK';
+            const isDoc = alert.kind === 'DOC';
+            const typeLabel = isFinance
+              ? alert.subKind === 'FUND' ? 'Âm quỹ' : 'Âm lãi'
+              : isTask ? 'Công việc' : isDoc ? 'Hồ sơ' : 'Kho VT';
+            const typeBadgeCls = isFinance
+              ? 'text-rose-700'
+              : isTask
+              ? 'text-indigo-700'
+              : isDoc
+              ? 'text-blue-700'
+              : 'text-amber-700';
 
-              <div className="xl:col-span-4 min-w-0 space-y-4">
-                {/* CẢNH BÁO RỦI RO CẦN XỬ LÝ */}
-                {(() => {
-                  const allAlerts = overviewData?.riskAlerts || [];
-                  const counts = {
-                    ALL: allAlerts.length,
-                    TASK: allAlerts.filter((a) => a.kind === 'TASK').length,
-                    DOC: allAlerts.filter((a) => a.kind === 'DOC').length,
-                    MATERIAL: allAlerts.filter((a) => a.kind !== 'TASK' && a.kind !== 'DOC').length,
-                  };
-                  const filteredAlerts = allAlerts.filter((a) => {
-                    if (alertFilter === 'ALL') return true;
-                    if (alertFilter === 'TASK') return a.kind === 'TASK';
-                    if (alertFilter === 'DOC') return a.kind === 'DOC';
-                    return a.kind !== 'TASK' && a.kind !== 'DOC';
-                  });
-                  const visibleAlerts = showAllAlerts ? filteredAlerts : filteredAlerts.slice(0, 7);
+            let overdueDays = 0;
+            if (alert.ref_date && (isTask || isDoc)) {
+              const refMs = new Date(String(alert.ref_date).slice(0, 10)).getTime();
+              const todayMs = new Date(new Date().toISOString().slice(0, 10)).getTime();
+              if (Number.isFinite(refMs) && refMs < todayMs) {
+                overdueDays = Math.floor((todayMs - refMs) / 86400000);
+              }
+            }
+            const isMaterial = !isTask && !isDoc && !isFinance;
+            const borderLeftCls = isFinance
+              ? 'border-l-2 border-l-rose-600'
+              : isMaterial
+              ? 'border-l-2 border-l-amber-500'
+              : overdueDays > 0
+              ? 'border-l-2 border-l-rose-500'
+              : 'border-l-2 border-l-slate-200';
 
-                  const getAlertMeta = (alert: any) => {
-                    const isTask = alert.kind === 'TASK';
-                    const isDoc = alert.kind === 'DOC';
-                    const typeLabel = isTask ? 'Công việc' : isDoc ? 'Hồ sơ' : 'Kho VT';
-                    const typeBadgeCls = isTask
-                      ? 'text-indigo-700'
-                      : isDoc
-                      ? 'text-blue-700'
-                      : 'text-amber-700';
+            const navigateTarget = () => {
+              if (isFinance) {
+                if (alert.subKind === 'LOSS' && alert.projectCode) {
+                  navigate(`/projects/${encodeURIComponent(alert.projectCode)}/cost-plan?tab=PROFIT`);
+                } else {
+                  document.getElementById('personnel-cost-summary')?.scrollIntoView({ behavior: 'smooth' });
+                }
+              } else if (isTask) navigate('/tasks-overview');
+              else if (isDoc) navigate('/document-tracking');
+              else navigate('/materials?tab=overview');
+            };
 
-                    let overdueDays = 0;
-                    if (alert.ref_date && (isTask || isDoc)) {
-                      const refMs = new Date(String(alert.ref_date).slice(0, 10)).getTime();
-                      const todayMs = new Date(new Date().toISOString().slice(0, 10)).getTime();
-                      if (Number.isFinite(refMs) && refMs < todayMs) {
-                        overdueDays = Math.floor((todayMs - refMs) / 86400000);
-                      }
-                    }
-                    const isMaterial = !isTask && !isDoc;
-                    const borderLeftCls = isMaterial
-                      ? 'border-l-2 border-l-amber-500'
-                      : overdueDays > 0
-                      ? 'border-l-2 border-l-rose-500'
-                      : 'border-l-2 border-l-slate-200';
+            return { typeLabel, typeBadgeCls, overdueDays, isMaterial, isFinance, borderLeftCls, navigateTarget };
+          };
 
-                    const navigateTarget = () => {
-                      if (isTask) navigate('/tasks-overview');
-                      else if (isDoc) navigate('/document-tracking');
-                      else navigate('/materials?tab=overview');
-                    };
-
-                    return { typeLabel, typeBadgeCls, overdueDays, isMaterial, borderLeftCls, navigateTarget };
-                  };
-
-                  return (
-                    <div className="bg-white border border-slate-200 rounded-none flex flex-col min-w-0">
-                      <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-50/60 flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <h2 className="text-xs font-bold text-slate-900 uppercase tracking-tight truncate">
-                            Cảnh báo rủi ro cần xử lý ({counts.ALL})
-                          </h2>
-                          {overviewLoading && (
-                            <span className="text-[10.5px] text-slate-400">Đang tải...</span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-3 border-b border-transparent">
-                          {([
-                            { key: 'ALL', label: 'Tất cả', count: counts.ALL },
-                            { key: 'TASK', label: 'Việc', count: counts.TASK },
-                            { key: 'DOC', label: 'Hồ sơ', count: counts.DOC },
-                            { key: 'MATERIAL', label: 'Kho', count: counts.MATERIAL },
-                          ] as const).map((tab) => (
-                            <button
-                              key={tab.key}
-                              type="button"
-                              onClick={() => { setAlertFilter(tab.key); setShowAllAlerts(false); }}
-                              className={`pb-0.5 text-[11px] border-b-2 transition-colors cursor-pointer ${
-                                alertFilter === tab.key
-                                  ? 'border-[#002060] text-[#002060] font-bold'
-                                  : 'border-transparent text-slate-500 hover:text-slate-800 font-medium'
-                              }`}
-                            >
-                              {tab.label} ({tab.count})
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                      {overviewError ? (
-                        <div className="px-4 py-3 text-xs text-rose-600">{overviewError}</div>
-                      ) : visibleAlerts.length === 0 ? (
-                        <div className="px-4 py-6 text-center text-xs text-slate-400">Không có cảnh báo rủi ro</div>
-                      ) : (
-                        <>
-                          <div className="divide-y divide-slate-100 max-h-[300px] overflow-y-auto custom-scrollbar">
-                            {visibleAlerts.map((alert) => {
-                              const meta = getAlertMeta(alert);
-                              return (
-                                <div
-                                  key={`${alert.kind}-${alert.id}`}
-                                  onClick={meta.navigateTarget}
-                                  className={`px-4 py-2 hover:bg-slate-50 cursor-pointer space-y-0.5 ${meta.borderLeftCls}`}
-                                >
-                                  <div className="flex items-start justify-between gap-2">
-                                    <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                                      <span className={`text-[10.5px] font-bold shrink-0 ${meta.typeBadgeCls}`}>
-                                        {meta.typeLabel}
-                                      </span>
-                                      <span className="text-xs font-semibold text-slate-800 truncate">{alert.title}</span>
-                                    </div>
-                                    <span className={`text-[10.5px] font-bold shrink-0 tabular-nums ${
-                                      meta.isMaterial
-                                        ? 'text-amber-800'
-                                        : meta.overdueDays > 0
-                                        ? 'text-rose-700'
-                                        : 'text-slate-600'
-                                    }`}>
-                                      {meta.overdueDays > 0 ? `Quá ${meta.overdueDays} ngày` : alert.reason}
-                                    </span>
-                                  </div>
-                                  <div className="flex items-center justify-between text-[11px] text-slate-500">
-                                    <span className="truncate">{alert.project || '-'}</span>
-                                    <span className="tabular-nums shrink-0 font-medium text-rose-600">{alert.ref_date || '-'}</span>
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                          {filteredAlerts.length > 7 && (
-                            <div className="px-4 py-2 border-t border-slate-100 bg-slate-50/40 text-right">
-                              <button
-                                type="button"
-                                onClick={() => setShowAllAlerts((v) => !v)}
-                                className="text-[11px] font-semibold text-[#002060] hover:underline cursor-pointer"
-                              >
-                                {showAllAlerts ? 'Thu gọn' : `Xem thêm (${filteredAlerts.length - 7})`}
-                              </button>
-                            </div>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  );
-                })()}
-
-                {/* DỰ ÁN CẦN CHÚ Ý */}
-                <div className="mb-4">
-                  <ProjectRiskRankingPanel
-                    projects={displayEnhancedProjects}
-                    issues={issues}
-                    isLoading={chartsLoading}
-                    loadError={chartsError}
-                  />
+          const riskAlertsCard = (
+            <div className="bg-white border border-slate-300/80 rounded-none flex flex-col min-w-0 h-full">
+              <div className="px-4 py-2.5 border-b border-slate-200 border-l-4 border-l-[#002060] bg-slate-100/90 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  <h2 className="text-xs font-extrabold text-slate-900 uppercase tracking-tight truncate">
+                    5. Cảnh báo rủi ro cần xử lý ({counts.ALL})
+                  </h2>
+                  {overviewLoading && (
+                    <span className="text-[10.5px] text-slate-400">Đang tải...</span>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  {([
+                    { key: 'ALL', label: 'Tất cả', count: counts.ALL },
+                    { key: 'FINANCE', label: 'Tài chính', count: counts.FINANCE },
+                    { key: 'TASK', label: 'Việc', count: counts.TASK },
+                    { key: 'DOC', label: 'Hồ sơ', count: counts.DOC },
+                    { key: 'MATERIAL', label: 'Kho', count: counts.MATERIAL },
+                  ] as const).map((tab) => (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      onClick={() => { setAlertFilter(tab.key); setShowAllAlerts(false); }}
+                      className={`pb-0.5 text-[11px] border-b-2 transition-colors cursor-pointer ${
+                        alertFilter === tab.key
+                          ? 'border-[#002060] text-[#002060] font-bold'
+                          : 'border-transparent text-slate-500 hover:text-slate-800 font-medium'
+                      }`}
+                    >
+                      {tab.label} ({tab.count})
+                    </button>
+                  ))}
                 </div>
               </div>
+              {overviewError ? (
+                <div className="px-4 py-3 text-xs text-rose-600">{overviewError}</div>
+              ) : visibleAlerts.length === 0 ? (
+                <div className="px-4 py-6 text-center text-xs text-slate-400">Không có cảnh báo rủi ro</div>
+              ) : (
+                <div className="divide-y divide-slate-100 max-h-[340px] overflow-y-auto custom-scrollbar">
+                  {visibleAlerts.map((alert) => {
+                    const meta = getAlertMeta(alert);
+                    return (
+                      <div
+                        key={`${alert.kind}-${alert.id}`}
+                        onClick={meta.navigateTarget}
+                        className={`px-4 py-2 hover:bg-slate-50 cursor-pointer space-y-0.5 ${meta.borderLeftCls}`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                            <span className={`text-[10.5px] font-bold shrink-0 ${meta.typeBadgeCls}`}>
+                              {meta.typeLabel}
+                            </span>
+                            <span className="text-xs font-semibold text-slate-800 truncate">{alert.title}</span>
+                          </div>
+                          <span className={`text-[10.5px] font-bold shrink-0 tabular-nums ${
+                            meta.isMaterial
+                              ? 'text-amber-800'
+                              : meta.overdueDays > 0 || meta.isFinance
+                              ? 'text-rose-700'
+                              : 'text-slate-600'
+                          }`}>
+                            {meta.overdueDays > 0 ? `Quá ${meta.overdueDays} ngày` : alert.reason}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                          <span className="truncate">{alert.project || '-'}</span>
+                          {alert.ref_date ? (
+                            <span className={`tabular-nums shrink-0 font-medium ${meta.isFinance ? 'text-slate-500' : 'text-rose-600'}`}>
+                              {alert.ref_date}
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {filteredAlerts.length > 10 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllAlerts((v) => !v)}
+                      className="w-full py-2 text-[11px] font-bold text-[#002060] hover:bg-slate-50 cursor-pointer"
+                    >
+                      {showAllAlerts ? 'Thu gọn' : `Xem thêm (${filteredAlerts.length - 10})`}
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
+          );
 
-            {/* BẢNG TỔNG HỢP TÀI CHÍNH & NHÂN SỰ (1 KHUNG 2 TAB VUÔNG VỨC) */}
+          const pnlTableCard = (
             <div ref={tablesSectionRef} id="profit-summary-table" className="bg-white border border-slate-200 rounded-none p-0 space-y-0">
               {tablesLoading && (
-                <div className="px-3.5 py-2 flex items-center gap-2 text-xs text-slate-500 border-b border-slate-100">
+                <div className="px-4 py-2 flex items-center gap-2 text-xs text-slate-500 border-b border-slate-100">
                   <span className="w-3.5 h-3.5 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
                   <span>Đang tải dữ liệu bảng tổng hợp...</span>
                 </div>
               )}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/60 px-3.5">
-                <div className="flex items-center gap-4">
-                  <button
-                    type="button"
-                    onClick={() => { setBottomTableTab('PNL'); setShowProfitTable(true); }}
-                    className={`py-2.5 text-xs font-bold uppercase tracking-tight border-b-2 transition-colors cursor-pointer flex items-center gap-2 ${
-                      bottomTableTab === 'PNL'
-                        ? 'border-[#002060] text-[#002060]'
-                        : 'border-transparent text-slate-500 hover:text-slate-800'
-                    }`}
-                  >
-                    <span>Doanh thu & Lợi nhuận theo dự án</span>
-                    <span className="px-1.5 py-0.5 rounded-none bg-white border border-slate-200 text-slate-700 text-[10.5px] font-semibold">
-                      {projectPnLData.length}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setBottomTableTab('PERSONNEL')}
-                    className={`py-2.5 text-xs font-bold uppercase tracking-tight border-b-2 transition-colors cursor-pointer flex items-center gap-2 ${
-                      bottomTableTab === 'PERSONNEL'
-                        ? 'border-[#002060] text-[#002060]'
-                        : 'border-transparent text-slate-500 hover:text-slate-800'
-                    }`}
-                  >
-                    <span>Chi phí & Tồn quỹ theo nhân sự</span>
-                  </button>
-                </div>
-                {bottomTableTab === 'PNL' && (
-                  <span className="text-[11px] font-medium text-slate-500">
-                    {projectPnLData.length} dự án có phát sinh
+              <div
+                onClick={() => setShowProfitTable((v) => !v)}
+                className="flex items-center justify-between border-b border-slate-200 bg-slate-50/60 px-4 py-2.5 cursor-pointer select-none"
+              >
+                <div className="flex items-center gap-2">
+                  <span className="material-symbols-outlined text-slate-500 text-lg leading-none">
+                    {showProfitTable ? 'keyboard_arrow_down' : 'keyboard_arrow_right'}
                   </span>
-                )}
+                  <h2 className="text-xs font-bold text-slate-900 uppercase tracking-tight">
+                    Bảng Tổng Hợp Doanh Thu & Lợi Nhuận Theo Dự Án
+                  </h2>
+                </div>
+                <span className="text-[11px] font-semibold text-slate-500 tabular-nums">
+                  {projectPnLData.length} dự án có phát sinh
+                </span>
               </div>
-              {bottomTableTab === 'PNL' && showProfitTable && (
+              {showProfitTable && (
                 <>
                 {/* Thanh Summary 4 ô & Bộ lọc nhanh */}
                 <div className="px-3 py-2.5 bg-slate-50/70 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
@@ -1703,33 +2258,401 @@ export const DashboardPage: React.FC = () => {
                 <TablePaginationFooter pagination={pnlPagination} unitLabel="dự án" />
                 </>
               )}
-              {bottomTableTab === 'PERSONNEL' && (
-                <div id="personnel-cost-summary">
-                  <PersonnelCostSummaryCard
-                    expenses={expenses}
-                    projects={projects}
-                    selectedProjectCodes={selectedProjects.length > 0 ? selectedProjects : undefined}
-                    hideOuterHeader={true}
-                  />
+            </div>
+          );
+
+          return (
+          <div className="space-y-0 md:space-y-4 pb-24 w-full min-w-0">
+
+            {/* ======================================================== */}
+            {/* DESKTOP VIEW (Gom hết lại — Nổi bật — Không màu AI) */}
+            {/* ======================================================== */}
+            <div className="hidden md:block space-y-2">
+              {/* Tầng 2A: Hàng biểu đồ chính 6/6 (Tiến độ & Tài chính Lãi/Lỗ) */}
+              <div ref={chartsSectionRef}>
+                <ExecutiveChartsSection
+                  projects={displayEnhancedProjects}
+                  tasks={tasks}
+                  issues={issues}
+                  expenses={periodExpenses}
+                  laborPayrolls={periodLaborPayrolls}
+                  purchasingPlans={periodPurchasingPlans}
+                  targetCodes={targetCodes}
+                  projectPnLData={projectPnLData}
+                  pnlSummary={pnlSummary}
+                  docsCompletionPct={docsCompletionPct}
+                  materialsInStockPct={materialsInStockPct}
+                  isLoading={chartsLoading}
+                  loadError={chartsError}
+                  formatCurrency={formatCurrency}
+                  visiblePanels={['PROGRESS', 'FINANCE']}
+                />
+              </div>
+
+              {/* Tầng 2B: Hàng 3 cột 4/4/4 (Cơ cấu chi phí + Khối lượng việc + Cảnh báo rủi ro) */}
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-2 items-stretch">
+                <ExecutiveChartsSection
+                  projects={displayEnhancedProjects}
+                  tasks={tasks}
+                  issues={issues}
+                  expenses={periodExpenses}
+                  laborPayrolls={periodLaborPayrolls}
+                  purchasingPlans={periodPurchasingPlans}
+                  targetCodes={targetCodes}
+                  projectPnLData={projectPnLData}
+                  pnlSummary={pnlSummary}
+                  isLoading={chartsLoading}
+                  loadError={chartsError}
+                  formatCurrency={formatCurrency}
+                  visiblePanels={['COST_STRUCTURE', 'WORKLOAD']}
+                />
+                <div className="xl:col-span-4 min-w-0">
+                  {riskAlertsCard}
                 </div>
-              )}
+              </div>
+
+              {/* Tầng 3: BẢNG TỔNG HỢP DỰ ÁN (Toàn chiều rộng, header dính, lọc gạch chân) */}
+              <div id="project-health-table" ref={tablesSectionRef} className="bg-white border border-slate-300/80 rounded-none">
+                {/* Header bảng */}
+                <div className="px-4 py-2.5 border-b border-slate-200 border-l-4 border-l-[#002060] bg-slate-100/90 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <h2 className="text-xs font-extrabold text-slate-900 uppercase tracking-tight">
+                      Bảng Tổng Hợp Dự Án ({filteredSortedHealthRows.length})
+                    </h2>
+                    <div className="relative">
+                      <span className="material-symbols-outlined absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 text-[15px]">search</span>
+                      <input
+                        type="text"
+                        value={healthSearch}
+                        onChange={(e) => setHealthSearch(e.target.value)}
+                        placeholder="Tìm tên hoặc mã dự án..."
+                        className="h-7 w-56 border border-slate-300 rounded-none bg-white pl-7 pr-2.5 text-xs focus:outline-none focus:border-[#002060]"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-4">
+                    {([
+                      { key: 'ALL', label: 'Tất cả' },
+                      { key: 'RISK', label: 'Có rủi ro / Quá hạn' },
+                      { key: 'LOSS', label: 'Đang lỗ' },
+                      { key: 'HAS_REV', label: 'Có doanh thu' },
+                      { key: 'NO_REV_SPENDING', label: 'Đang chi (chưa DT)' },
+                    ] as const).map((f) => (
+                      <button
+                        key={f.key}
+                        type="button"
+                        onClick={() => setHealthFilter(f.key)}
+                        className={`pb-0.5 text-[11px] border-b-2 transition-colors cursor-pointer ${
+                          healthFilter === f.key
+                            ? 'border-[#002060] text-[#002060] font-bold'
+                            : 'border-transparent text-slate-500 hover:text-slate-900 font-semibold'
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Thanh Summary 3 số */}
+                <div className="grid grid-cols-3 divide-x divide-slate-200 border-b border-slate-200 bg-slate-50/70 text-xs">
+                  <div className="px-4 py-2">
+                    <span className="text-[10.5px] font-bold uppercase text-slate-500 block">Tổng Doanh thu</span>
+                    <span className="text-sm font-extrabold text-slate-900 tabular-nums">{formatCurrency(healthSummary.totalRev)}</span>
+                  </div>
+                  <div className="px-4 py-2">
+                    <span className="text-[10.5px] font-bold uppercase text-slate-500 block">Tổng Chi phí</span>
+                    <span className="text-sm font-extrabold text-rose-600 tabular-nums">{formatCurrency(healthSummary.totalCost)}</span>
+                  </div>
+                  <div className="px-4 py-2">
+                    <span className="text-[10.5px] font-bold uppercase text-slate-500 block">Tổng Lợi nhuận tạm tính</span>
+                    <span className={`text-sm font-extrabold tabular-nums ${healthSummary.totalProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                      {formatCurrency(healthSummary.totalProfit)}
+                    </span>
+                  </div>
+                </div>
+
+                {tablesLoading && (
+                  <div className="px-4 py-2 flex items-center gap-2 text-xs text-slate-500 border-b border-slate-100">
+                    <span className="w-3.5 h-3.5 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
+                    <span>Đang tải dữ liệu tài chính...</span>
+                  </div>
+                )}
+
+                {/* Bảng Sức khỏe Dự án (Header dính khi cuộn) */}
+                <div className="overflow-auto max-h-[460px] custom-scrollbar">
+                  <table className="w-full text-xs text-left border-collapse">
+                    <thead className="sticky top-0 z-10 bg-slate-100 text-slate-700 font-bold uppercase text-[10px] border-b border-slate-200">
+                        <tr>
+                          <th className="py-2 px-3 text-center w-10">STT</th>
+                          <th className="py-2 px-3">Dự án</th>
+                          <th
+                            onClick={() => setHealthSort((prev) => prev.key === 'progress' ? { key: 'progress', dir: prev.dir === 'desc' ? 'asc' : 'desc' } : { key: 'progress', dir: 'desc' })}
+                            className="py-2 px-3 cursor-pointer select-none hover:text-[#002060] w-28"
+                          >
+                            <span className="inline-flex items-center gap-1">
+                              <span>Tiến độ</span>
+                              {healthSort.key === 'progress' && <span className="text-[10px] text-[#002060]">{healthSort.dir === 'desc' ? '↓' : '↑'}</span>}
+                            </span>
+                          </th>
+                          <th
+                            onClick={() => setHealthSort((prev) => prev.key === 'risk' ? { key: 'risk', dir: prev.dir === 'desc' ? 'asc' : 'desc' } : { key: 'risk', dir: 'desc' })}
+                            className="py-2 px-3 cursor-pointer select-none hover:text-[#002060] whitespace-nowrap"
+                          >
+                            <span className="inline-flex items-center gap-1">
+                              <span>Quá hạn / Vấn đề</span>
+                              {healthSort.key === 'risk' && <span className="text-[10px] text-[#002060]">{healthSort.dir === 'desc' ? '↓' : '↑'}</span>}
+                            </span>
+                          </th>
+                          <th
+                            onClick={() => setHealthSort((prev) => prev.key === 'rev' ? { key: 'rev', dir: prev.dir === 'desc' ? 'asc' : 'desc' } : { key: 'rev', dir: 'desc' })}
+                            className="py-2 px-3 text-right cursor-pointer select-none hover:text-[#002060]"
+                          >
+                            <span className="inline-flex items-center justify-end gap-1">
+                              <span>Doanh thu (VNĐ)</span>
+                              {healthSort.key === 'rev' && <span className="text-[10px] text-[#002060]">{healthSort.dir === 'desc' ? '↓' : '↑'}</span>}
+                            </span>
+                          </th>
+                          <th
+                            onClick={() => setHealthSort((prev) => prev.key === 'cost' ? { key: 'cost', dir: prev.dir === 'desc' ? 'asc' : 'desc' } : { key: 'cost', dir: 'desc' })}
+                            className="py-2 px-3 text-right cursor-pointer select-none hover:text-[#002060]"
+                          >
+                            <span className="inline-flex items-center justify-end gap-1">
+                              <span>Chi phí (VNĐ)</span>
+                              {healthSort.key === 'cost' && <span className="text-[10px] text-[#002060]">{healthSort.dir === 'desc' ? '↓' : '↑'}</span>}
+                            </span>
+                          </th>
+                          <th
+                            onClick={() => setHealthSort((prev) => prev.key === 'profit' ? { key: 'profit', dir: prev.dir === 'desc' ? 'asc' : 'desc' } : { key: 'profit', dir: 'desc' })}
+                            className="py-2 px-3 text-right cursor-pointer select-none hover:text-[#002060]"
+                          >
+                            <span className="inline-flex items-center justify-end gap-1">
+                              <span>Lợi nhuận / Biên %</span>
+                              {healthSort.key === 'profit' && <span className="text-[10px] text-[#002060]">{healthSort.dir === 'desc' ? '↓' : '↑'}</span>}
+                            </span>
+                          </th>
+                          <th className="py-2 px-3 pr-14 text-right whitespace-nowrap">Thao tác</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {filteredSortedHealthRows.length === 0 ? (
+                          <tr>
+                            <td colSpan={8} className="py-8 text-center text-slate-400">
+                              Không có dự án phù hợp với bộ lọc
+                            </td>
+                          </tr>
+                        ) : (
+                          healthPagination.displayedItems.map((row, idx) => {
+                            const rowNumber = healthPagination.mode === 'pagination'
+                              ? (healthPagination.page - 1) * healthPagination.pageSize + idx + 1
+                              : idx + 1;
+                            return (
+                              <tr
+                                key={row.id || row.code || idx}
+                                onClick={() => navigate(`/projects/${encodeURIComponent(row.code || row.id)}/overview`)}
+                                className="hover:bg-slate-50/80 cursor-pointer"
+                              >
+                                <td className="py-2 px-3 text-center text-slate-400 tabular-nums">{rowNumber}</td>
+                                <td className="py-2 px-3 min-w-[180px] max-w-[240px]">
+                                  <div className="font-bold text-slate-900 truncate" title={row.name}>{row.name}</div>
+                                  <div className="text-[10.5px] text-slate-400 font-mono truncate">{row.code}</div>
+                                </td>
+                                <td className="py-2 px-3">
+                                  <div className="flex items-center gap-2">
+                                    <div className="flex-1 h-1.5 bg-slate-100 rounded-none overflow-hidden min-w-[48px]">
+                                      <div
+                                        className={`h-full ${row.overdueTasks > 0 ? 'bg-rose-600' : 'bg-[#002060]'}`}
+                                        style={{ width: `${row.progress}%` }}
+                                      />
+                                    </div>
+                                    <span className="text-[11px] font-bold text-slate-800 tabular-nums w-8 text-right">{row.progress}%</span>
+                                  </div>
+                                </td>
+                                <td className="py-2 px-3 whitespace-nowrap tabular-nums">
+                                  {row.overdueTasks === 0 && row.openIssues === 0 ? (
+                                    <span className="text-slate-400">-</span>
+                                  ) : (
+                                    <div className="flex items-center gap-1.5 text-[11px] font-bold">
+                                      {row.overdueTasks > 0 && <span className="text-rose-600">QH: {row.overdueTasks}</span>}
+                                      {row.openIssues > 0 && <span className="text-amber-700">VĐ: {row.openIssues}</span>}
+                                    </div>
+                                  )}
+                                </td>
+                                <td className="py-2 px-3 text-right tabular-nums whitespace-nowrap">
+                                  <div className="font-semibold text-slate-900">{formatCurrency(row.revenue)}</div>
+                                  {row.collected > 0 && (
+                                    <div className="text-[10px] text-slate-400">Đã thu: {formatCurrency(row.collected)}</div>
+                                  )}
+                                </td>
+                                <td className="py-2 px-3 text-right tabular-nums font-medium text-rose-600 whitespace-nowrap">
+                                  {formatCurrency(row.cost)}
+                                </td>
+                                <td className="py-2 px-3 text-right tabular-nums whitespace-nowrap">
+                                  <div className={`font-bold ${row.profit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                                    {formatCurrency(row.profit)}
+                                  </div>
+                                  <div className="mt-0.5">
+                                    {row.revenue === 0 && row.cost > 0 ? (
+                                      <span className="text-[10px] font-bold text-amber-700">Chưa có DT</span>
+                                    ) : row.revenue === 0 ? (
+                                      <span className="text-[10px] text-slate-400">-</span>
+                                    ) : (
+                                      <span className={`text-[10px] font-bold ${row.margin >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                                        {row.margin}%
+                                      </span>
+                                    )}
+                                  </div>
+                                </td>
+                                <td className="py-2 px-3 pr-14 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                                  <div className="inline-flex items-center gap-2 text-[11px] font-semibold">
+                                    <button
+                                      type="button"
+                                      onClick={() => navigate(`/projects/${encodeURIComponent(row.code || row.id)}/overview`)}
+                                      className="text-[#002060] hover:underline cursor-pointer"
+                                    >
+                                      Tổng quan
+                                    </button>
+                                    <span className="text-slate-300">|</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => navigate(`/projects/${encodeURIComponent(row.code || row.name)}/cost-plan`)}
+                                      className="text-slate-700 hover:text-[#002060] hover:underline cursor-pointer"
+                                    >
+                                      Tài chính
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                <TablePaginationFooter pagination={healthPagination} unitLabel="dự án" />
+              </div>
+
+              {/* Tầng 4: CHI PHÍ & TỒN QUỸ THEO NHÂN SỰ */}
+              <div id="personnel-cost-summary">
+                <PersonnelCostSummaryCard
+                  expenses={periodExpenses}
+                  projects={projects}
+                  selectedProjectCodes={selectedProjects.length > 0 ? selectedProjects : undefined}
+                />
+              </div>
             </div>
 
-            {/* Thanh đo hiệu năng tải trang gọn */}
-            <div className="px-3 py-1.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400">
-              <span>
-                Hiệu năng Tổng quan: KPI {dashboardPerf.overviewMs ?? '-'}ms · Biểu đồ {dashboardPerf.chartsMs ?? '-'}ms · Bảng {dashboardPerf.tablesMs ?? '-'}ms
-              </span>
-              <span data-perf-tick={perfTick}>
-                Request: {dashboardPerf.requestCount} · Nguồn: {dashboardPerf.cacheHit ? 'Cache + Nền' : 'Server'}
-                {dashboardPerf.lastUpdatedAt ? ` · Cập nhật ${dashboardPerf.lastUpdatedAt}` : ''}
-              </span>
+            {/* ======================================================== */}
+            {/* MOBILE VIEW (Giữ nguyên đầy đủ nội dung cuộn dưới 5 sub-tab) */}
+            {/* ======================================================== */}
+            <div className="md:hidden space-y-3">
+              {riskAlertsCard}
+              <ExecutiveChartsSection
+                projects={displayEnhancedProjects}
+                tasks={tasks}
+                issues={issues}
+                expenses={expenses}
+                laborPayrolls={laborPayrolls}
+                purchasingPlans={purchasingPlans}
+                targetCodes={targetCodes}
+                projectPnLData={projectPnLData}
+                pnlSummary={pnlSummary}
+                docsCompletionPct={docsCompletionPct}
+                materialsInStockPct={materialsInStockPct}
+                isLoading={chartsLoading}
+                loadError={chartsError}
+                formatCurrency={formatCurrency}
+              />
+              {pnlTableCard}
+              <PersonnelCostSummaryCard
+                expenses={expenses}
+                projects={projects}
+                selectedProjectCodes={selectedProjects.length > 0 ? selectedProjects : undefined}
+              />
             </div>
+
+            {/* Thanh đo hiệu năng ẩn khỏi UI người dùng thường (chỉ giữ marker nhẹ nếu cần debug) */}
 
           </div>
-        )}
+          );
+        })()}
 
       </div>
+
+      {/* Modal Drill-down: Chi tiết Chấm công hôm nay */}
+      <Modal
+        isOpen={isAttendanceModalOpen}
+        onClose={() => setIsAttendanceModalOpen(false)}
+        title={`Chi tiết chấm công hôm nay (${topMetrics.attendanceTodayCount}/${topMetrics.activeEngineers})`}
+        icon="how_to_reg"
+        size="lg"
+        mobileSheet
+        footer={
+          <div className="flex items-center justify-between w-full gap-2">
+            <button
+              type="button"
+              onClick={() => setIsAttendanceModalOpen(false)}
+              className="px-3 py-1.5 border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+            >
+              Đóng
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsAttendanceModalOpen(false);
+                navigate('/attendance');
+              }}
+              className="px-3 py-1.5 bg-[#002060] text-white text-xs font-bold hover:bg-[#00184a] cursor-pointer"
+            >
+              Mở trang Chấm công →
+            </button>
+          </div>
+        }
+      >
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="border border-slate-200 bg-white">
+            <div className="px-3 py-2 bg-rose-50/70 border-b border-slate-200 flex items-center justify-between">
+              <span className="text-xs font-extrabold text-rose-700 uppercase">Chưa điểm danh ({attendanceDrilldown.absentList.length})</span>
+            </div>
+            <div className="divide-y divide-slate-100 max-h-[340px] overflow-y-auto custom-scrollbar">
+              {attendanceDrilldown.absentList.length === 0 ? (
+                <div className="px-3 py-6 text-center text-xs text-emerald-700 font-semibold">100% nhân sự đã điểm danh</div>
+              ) : (
+                attendanceDrilldown.absentList.map((e) => (
+                  <div key={e.id} className="px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                    <div className="min-w-0">
+                      <div className="font-bold text-slate-800 truncate">{e.name}</div>
+                      <div className="text-[11px] text-slate-500 truncate">{e.department}</div>
+                    </div>
+                    <span className="text-[10.5px] font-bold text-rose-600 shrink-0">Chưa chấm</span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
+          <div className="border border-slate-200 bg-white">
+            <div className="px-3 py-2 bg-emerald-50/70 border-b border-slate-200 flex items-center justify-between">
+              <span className="text-xs font-extrabold text-emerald-700 uppercase">Đã điểm danh ({attendanceDrilldown.checkedInList.length})</span>
+            </div>
+            <div className="divide-y divide-slate-100 max-h-[340px] overflow-y-auto custom-scrollbar">
+              {attendanceDrilldown.checkedInList.length === 0 ? (
+                <div className="px-3 py-6 text-center text-xs text-slate-400">Chưa có dữ liệu điểm danh hôm nay</div>
+              ) : (
+                attendanceDrilldown.checkedInList.map((e) => (
+                  <div key={e.id} className="px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                    <div className="min-w-0">
+                      <div className="font-bold text-slate-800 truncate">{e.name}</div>
+                      <div className="text-[11px] text-slate-500 truncate">{e.projectName}</div>
+                    </div>
+                    <span className="text-[11px] font-bold text-emerald-700 tabular-nums shrink-0">{e.checkInTime}</span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 };
