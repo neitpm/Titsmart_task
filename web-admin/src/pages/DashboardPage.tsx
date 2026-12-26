@@ -23,18 +23,27 @@ import {
 import { useTableDisplay, TablePaginationFooter } from '../components/common/TablePagination';
 import { calculateProjectFinancialPerformance } from '../utils/financialPerformanceUtils';
 
-type DashboardPeriodPreset = 'ALL' | '7D' | 'MONTH' | 'QUARTER' | 'YEAR';
+type DashboardPeriodPreset = 'ALL' | '7D' | 'MONTH' | 'QUARTER' | 'YEAR' | 'CUSTOM';
 
-function isDateInPeriod(rawDate: any, period: DashboardPeriodPreset): boolean {
+function parseYmdLocal(raw?: string): Date | null {
+  if (!raw) return null;
+  const parts = String(raw).trim().slice(0, 10).split(/[-/]/).map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return null;
+  if (parts[0] >= 1000) return new Date(parts[0], parts[1] - 1, parts[2]);
+  if (parts[2] >= 1000) return new Date(parts[2], parts[1] - 1, parts[0]);
+  return null;
+}
+
+function isDateInPeriod(
+  rawDate: any,
+  period: DashboardPeriodPreset,
+  customFrom?: string,
+  customTo?: string
+): boolean {
   if (period === 'ALL') return true;
+  if (period === 'CUSTOM' && !customFrom && !customTo) return true;
   if (!rawDate) return false;
-  const s = String(rawDate).trim().slice(0, 10);
-  const parts = s.split(/[-/]/).map(Number);
-  let d: Date | null = null;
-  if (parts.length === 3 && parts.every((n) => Number.isFinite(n))) {
-    if (parts[0] >= 1000) d = new Date(parts[0], parts[1] - 1, parts[2]);
-    else if (parts[2] >= 1000) d = new Date(parts[2], parts[1] - 1, parts[0]);
-  }
+  let d = parseYmdLocal(String(rawDate));
   if (!d || Number.isNaN(d.getTime())) {
     const parsed = new Date(String(rawDate));
     if (Number.isNaN(parsed.getTime())) return false;
@@ -42,6 +51,13 @@ function isDateInPeriod(rawDate: any, period: DashboardPeriodPreset): boolean {
   }
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (period === 'CUSTOM') {
+    const fromD = parseYmdLocal(customFrom);
+    const toD = parseYmdLocal(customTo);
+    if (fromD && d < fromD) return false;
+    if (toD && d > toD) return false;
+    return true;
+  }
   if (period === '7D') {
     const start = new Date(today);
     start.setDate(today.getDate() - 6);
@@ -89,8 +105,10 @@ export const DashboardPage: React.FC = () => {
   });
   const [periodPreset, setPeriodPreset] = useState<DashboardPeriodPreset>(() => {
     const p = String(searchParams.get('period') || 'ALL').toUpperCase();
-    return (['ALL', '7D', 'MONTH', 'QUARTER', 'YEAR'].includes(p) ? p : 'ALL') as DashboardPeriodPreset;
+    return (['ALL', '7D', 'MONTH', 'QUARTER', 'YEAR', 'CUSTOM'].includes(p) ? p : 'ALL') as DashboardPeriodPreset;
   });
+  const [customFromDate, setCustomFromDate] = useState<string>(() => searchParams.get('from') || '');
+  const [customToDate, setCustomToDate] = useState<string>(() => searchParams.get('to') || '');
   const [isExportingExcel, setIsExportingExcel] = useState(false);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [projectSearchQuery, setProjectSearchQuery] = useState('');
@@ -141,41 +159,45 @@ export const DashboardPage: React.FC = () => {
     else next.delete('projects');
     if (periodPreset !== 'ALL') next.set('period', periodPreset);
     else next.delete('period');
+    if (periodPreset === 'CUSTOM' && customFromDate) next.set('from', customFromDate);
+    else next.delete('from');
+    if (periodPreset === 'CUSTOM' && customToDate) next.set('to', customToDate);
+    else next.delete('to');
     if (next.toString() !== searchParams.toString()) {
       setSearchParams(next, { replace: true });
     }
-  }, [selectedProjects, periodPreset, searchParams, setSearchParams]);
+  }, [selectedProjects, periodPreset, customFromDate, customToDate, searchParams, setSearchParams]);
 
   const periodExpenses = useMemo(
     () =>
       periodPreset === 'ALL'
         ? expenses
-        : expenses.filter((e: any) => isDateInPeriod(e.date || e.createdAt, periodPreset)),
-    [expenses, periodPreset]
+        : expenses.filter((e: any) => isDateInPeriod(e.date || e.createdAt, periodPreset, customFromDate, customToDate)),
+    [expenses, periodPreset, customFromDate, customToDate]
   );
 
   const periodLaborPayrolls = useMemo(
     () =>
       periodPreset === 'ALL'
         ? laborPayrolls
-        : laborPayrolls.filter((l: any) => isDateInPeriod(l.date || l.workDate || l.createdAt, periodPreset)),
-    [laborPayrolls, periodPreset]
+        : laborPayrolls.filter((l: any) => isDateInPeriod(l.date || l.workDate || l.createdAt, periodPreset, customFromDate, customToDate)),
+    [laborPayrolls, periodPreset, customFromDate, customToDate]
   );
 
   const periodPurchasingPlans = useMemo(
     () =>
       periodPreset === 'ALL'
         ? purchasingPlans
-        : purchasingPlans.filter((p: any) => isDateInPeriod(p.orderDate || p.createdAt || p.updatedAt, periodPreset)),
-    [purchasingPlans, periodPreset]
+        : purchasingPlans.filter((p: any) => isDateInPeriod(p.orderDate || p.createdAt || p.updatedAt, periodPreset, customFromDate, customToDate)),
+    [purchasingPlans, periodPreset, customFromDate, customToDate]
   );
 
   const periodDocumentTracks = useMemo(
     () =>
       periodPreset === 'ALL'
         ? documentTracks
-        : documentTracks.filter((d: any) => isDateInPeriod(d.signDate || d.dueDate || d.createdAt, periodPreset)),
-    [documentTracks, periodPreset]
+        : documentTracks.filter((d: any) => isDateInPeriod(d.signDate || d.dueDate || d.createdAt, periodPreset, customFromDate, customToDate)),
+    [documentTracks, periodPreset, customFromDate, customToDate]
   );
 
   // ƯU TIÊN 1: Chỉ tải danh sách dự án tối giản + KPI/Cảnh báo tổng hợp (dùng Cache + AbortController)
@@ -969,6 +991,10 @@ export const DashboardPage: React.FC = () => {
         MONTH: 'Tháng này',
         QUARTER: 'Quý này',
         YEAR: 'Năm nay',
+        CUSTOM:
+          customFromDate || customToDate
+            ? `Từ ${customFromDate || '...'} đến ${customToDate || '...'}`
+            : 'Tùy chọn ngày',
       };
       const scopeLabel =
         selectedProjects.length === 0
@@ -1111,7 +1137,18 @@ export const DashboardPage: React.FC = () => {
         <div className="hidden md:flex items-center gap-1.5 relative z-50 no-drag-region electron-no-drag w-auto ml-auto" ref={filterRef} style={{ WebkitAppRegion: 'no-drag' } as any}>
             <CustomSelect
               value={periodPreset}
-              onChange={(e) => setPeriodPreset(e.target.value as DashboardPeriodPreset)}
+              onChange={(e) => {
+                const nextPeriod = e.target.value as DashboardPeriodPreset;
+                setPeriodPreset(nextPeriod);
+                if (nextPeriod === 'CUSTOM' && !customFromDate && !customToDate) {
+                  const now = new Date();
+                  const y = now.getFullYear();
+                  const m = String(now.getMonth() + 1).padStart(2, '0');
+                  const d = String(now.getDate()).padStart(2, '0');
+                  setCustomFromDate(`${y}-${m}-01`);
+                  setCustomToDate(`${y}-${m}-${d}`);
+                }
+              }}
               aria-label="Chọn kỳ thời gian"
               className="w-40 !h-[32px] !py-0 !px-2.5 !bg-white !border-slate-300 !rounded-none !text-xs !font-bold !text-slate-700"
             >
@@ -1120,7 +1157,31 @@ export const DashboardPage: React.FC = () => {
               <option value="MONTH">Tháng này</option>
               <option value="QUARTER">Quý này</option>
               <option value="YEAR">Năm nay</option>
+              <option value="CUSTOM">Từ ngày - Đến ngày</option>
             </CustomSelect>
+            {periodPreset === 'CUSTOM' && (
+              <div className="flex items-center gap-1">
+                <input
+                  type="date"
+                  value={customFromDate}
+                  max={customToDate || undefined}
+                  onChange={(e) => setCustomFromDate(e.target.value)}
+                  aria-label="Từ ngày"
+                  title="Từ ngày"
+                  className="h-[32px] px-2 bg-white border border-slate-300 rounded-none text-xs font-medium text-slate-700 focus:outline-none focus:border-[#002060]"
+                />
+                <span className="text-slate-400 text-xs">→</span>
+                <input
+                  type="date"
+                  value={customToDate}
+                  min={customFromDate || undefined}
+                  onChange={(e) => setCustomToDate(e.target.value)}
+                  aria-label="Đến ngày"
+                  title="Đến ngày"
+                  className="h-[32px] px-2 bg-white border border-slate-300 rounded-none text-xs font-medium text-slate-700 focus:outline-none focus:border-[#002060]"
+                />
+              </div>
+            )}
             <div className="flex items-center gap-1">
               <button 
                 type="button"
