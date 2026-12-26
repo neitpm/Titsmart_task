@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { extractFileData, WebOcrExtractedData, WebOcrProgress } from '../../services/webOcrService';
+import { withUploadLock } from '../../utils/uploadLockStore';
 
 type OcrUploadPanelProps = {
   onExtracted: (data: WebOcrExtractedData) => void;
@@ -103,7 +104,10 @@ export const OcrUploadPanel: React.FC<OcrUploadPanelProps> = ({ onExtracted, com
     setMessage({ type: 'info', text: 'Đang đọc phụ lục. OCR chỉ chạy với ảnh hoặc PDF scan.' });
 
     try {
-      const result = await extractFileData(selectedFile, setProgress);
+      const result = await withUploadLock(
+        () => extractFileData(selectedFile, setProgress),
+        selectedFile.name
+      );
       if (!result.text.trim()) {
         setMessage({ type: 'warning', text: 'Không tìm thấy dữ liệu rõ ràng trong file này.' });
         return;

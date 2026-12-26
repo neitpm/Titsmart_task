@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Modal } from '@/components/common/Modal';
 import { CustomSelect } from '@/components/common/CustomSelect';
 import { FileUpload } from '@/components/common/FileUpload';
+import { uploadAttachment } from '@/utils/fileUploadHelper';
 import {
   DocumentTrack,
   DocumentVersion,
@@ -1178,19 +1179,14 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                           const file = e.target.files?.[0];
                           if (!file) return;
                           try {
-                            const ext = file.name.split('.').pop() || 'dat';
-                            const path = `documents/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
-                            const { supabase } = await import('../../lib/supabase');
-                            const { error: upErr } = await supabase.storage.from('titsmart-images').upload(path, file);
-                            if (upErr) throw upErr;
-                            const { data: pub } = supabase.storage.from('titsmart-images').getPublicUrl(path);
+                            const res = await uploadAttachment(file, 'documents');
                             const prevFiles = Array.isArray(item.fileUrls)
                               ? item.fileUrls
                               : (typeof item.fileUrls === 'string' && item.fileUrls ? [item.fileUrls] : []);
                             await handleUpdateChecklistItem(
                               idx,
                               'DA_TAI_LEN',
-                              pub?.publicUrl ? [...prevFiles, pub.publicUrl] : prevFiles
+                              res?.url ? [...prevFiles, res.url] : prevFiles
                             );
                           } catch (err) {
                             console.error('Upload checklist file error:', err);

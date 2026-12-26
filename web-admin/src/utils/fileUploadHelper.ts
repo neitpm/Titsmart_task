@@ -1,4 +1,5 @@
 import { supabase, isCloudSupabase } from '../lib/supabase';
+import { withUploadLock } from './uploadLockStore';
 
 /**
  * Nén hình ảnh phía Client bằng HTML5 Canvas để giảm dung lượng file xuống < 300KB-500KB
@@ -111,85 +112,87 @@ export async function uploadAttachment(
   const originalName = file.name || (isImage ? 'image.jpg' : 'document.bin');
   const fileExt = originalName.split('.').pop()?.toLowerCase() || (isImage ? 'jpg' : 'bin');
 
-  try {
-    let uploadData: Blob = file;
+  return withUploadLock(async () => {
+    try {
+      let uploadData: Blob = file;
 
-    // 1. Nén ảnh nếu là hình ảnh (tiết kiệm 75% băng thông Egress & Storage)
-    if (isImage) {
-      uploadData = await compressImage(file, 1280, 1280, 0.75);
-    }
-
-    // Local Supabase instances may not have the Storage bucket/policies provisioned.
-    // Keep local development usable by storing a compact image data URL in the
-    // engineer record; production continues to use the shared Storage bucket.
-    if (!isCloudSupabase && isImage) {
-      const localBlob = await compressImage(file, 800, 800, 0.6);
-      return {
-        url: await blobToBase64(localBlob),
-        type: 'image',
-        name: originalName,
-        size: localBlob.size
-      };
-    }
-
-    // 2. Tạo tên file duy nhất không dấu
-    const safeRandom = Math.random().toString(36).substring(2, 10);
-    const timestamp = Date.now();
-    const finalFileName = `${timestamp}_${safeRandom}.${isImage ? 'jpg' : fileExt}`;
-    const filePath = `${folder}/${finalFileName}`;
-
-    // 3. Tải lên Supabase Storage bucket 'titsmart-images' (không ngắt timeout 15s để tải tệp lớn thoải mái)
-    const { error: uploadError } = await supabase.storage
-      .from('titsmart-images')
-      .upload(filePath, uploadData, {
-        cacheControl: '31536000',
-        upsert: true,
-        contentType: isImage ? 'image/jpeg' : file.type || 'application/octet-stream'
-      });
-
-    if (uploadError) {
-      console.warn('[Storage] Supabase Storage upload warning, falling back to base64:', uploadError);
-
-      // Fallback: nếu lỗi Storage bucket hoặc mạng yếu, chuyển ảnh sang base64 tối ưu để lưu được ngay
+      // 1. Nén ảnh nếu là hình ảnh (tiết kiệm 75% băng thông Egress & Storage)
       if (isImage) {
-        const lightBlob = await compressImage(file, 1000, 1000, 0.65);
-        const lightBase64 = await blobToBase64(lightBlob);
+        uploadData = await compressImage(file, 1280, 1280, 0.75);
+      }
+
+      // Local Supabase instances may not have the Storage bucket/policies provisioned.
+      // Keep local development usable by storing a compact image data URL in the
+      // engineer record; production continues to use the shared Storage bucket.
+      if (!isCloudSupabase && isImage) {
+        const localBlob = await compressImage(file, 800, 800, 0.6);
         return {
-          url: lightBase64,
+          url: await blobToBase64(localBlob),
           type: 'image',
           name: originalName,
-          size: lightBlob.size
+          size: localBlob.size
         };
       }
 
-      throw uploadError;
-    }
+      // 2. Tạo tên file duy nhất không dấu
+      const safeRandom = Math.random().toString(36).substring(2, 10);
+      const timestamp = Date.now();
+      const finalFileName = `${timestamp}_${safeRandom}.${isImage ? 'jpg' : fileExt}`;
+      const filePath = `${folder}/${finalFileName}`;
 
-    // 4. Lấy Public URL
-    const { data: publicUrlData } = supabase.storage
-      .from('titsmart-images')
-      .getPublicUrl(filePath);
+      // 3. Tải lên Supabase Storage bucket 'titsmart-images' (không ngắt timeout 15s để tải tệp lớn thoải mái)
+      const { error: uploadError } = await supabase.storage
+        .from('titsmart-images')
+        .upload(filePath, uploadData, {
+          cacheControl: '31536000',
+          upsert: true,
+          contentType: isImage ? 'image/jpeg' : file.type || 'application/octet-stream'
+        });
 
-    return {
-      url: publicUrlData.publicUrl,
-      type: isImage ? 'image' : 'file',
-      name: originalName,
-      size: uploadData.size
-    };
-  } catch (error) {
-    console.error('[Storage] Error uploading file to storage:', error);
-    // Graceful fallback nếu không kết nối được Storage
-    if (isImage) {
-      const fallbackBlob = await compressImage(file, 800, 800, 0.6);
-      const base64 = await blobToBase64(fallbackBlob);
+      if (uploadError) {
+        console.warn('[Storage] Supabase Storage upload warning, falling back to base64:', uploadError);
+
+        // Fallback: nếu lỗi Storage bucket hoặc mạng yếu, chuyển ảnh sang base64 tối ưu để lưu được ngay
+        if (isImage) {
+          const lightBlob = await compressImage(file, 1000, 1000, 0.65);
+          const lightBase64 = await blobToBase64(lightBlob);
+          return {
+            url: lightBase64,
+            type: 'image',
+            name: originalName,
+            size: lightBlob.size
+          };
+        }
+
+        throw uploadError;
+      }
+
+      // 4. Lấy Public URL
+      const { data: publicUrlData } = supabase.storage
+        .from('titsmart-images')
+        .getPublicUrl(filePath);
+
       return {
-        url: base64,
-        type: 'image',
-        name: originalName
+        url: publicUrlData.publicUrl,
+        type: isImage ? 'image' : 'file',
+        name: originalName,
+        size: uploadData.size
       };
+    } catch (error) {
+      console.error('[Storage] Error uploading file to storage:', error);
+      // Graceful fallback nếu không kết nối được Storage
+      if (isImage) {
+        const fallbackBlob = await compressImage(file, 800, 800, 0.6);
+        const base64 = await blobToBase64(fallbackBlob);
+        return {
+          url: base64,
+          type: 'image',
+          name: originalName
+        };
+      }
+      throw error;
     }
-    throw error;
-  }
+  }, originalName);
 }
 
 function blobToBase64(blob: Blob): Promise<string> {

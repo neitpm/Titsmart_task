@@ -34,6 +34,7 @@ const CompanyAdminPortalPage = React.lazy(() => import('./pages/CompanyAdminPort
 import { App as CapApp } from '@capacitor/app';
 
 import { UpdateNotifier } from './components/common/UpdateNotifier';
+import { GlobalUploadModal } from './components/common/GlobalUploadModal';
 import { GlobalNotificationToast } from './components/common/GlobalNotificationToast';
 import { NotificationBell } from './components/common/NotificationBell';
 import { ApprovalCenterButton } from './components/common/ApprovalCenterModal';
@@ -397,6 +398,7 @@ export const App: React.FC = () => {
   return (
     <>
       <UpdateNotifier />
+      <GlobalUploadModal />
       <GlobalNotificationToast />
       <LogoutBlockingModal />
       <BrandingBlockingModal />
