@@ -63,6 +63,7 @@ interface ExecutiveChartsSectionProps {
   isLoading?: boolean;
   loadError?: string | null;
   formatCurrency: (val: number) => string;
+  hideRiskRanking?: boolean;
 }
 
 const NAVY = '#002060';
@@ -145,23 +146,15 @@ const ExecutivePanel: React.FC<PanelProps> = ({
   emptyText,
   children,
 }) => {
-  const titleMatch = title.match(/^(\d+)\.\s*(.+)$/);
   return (
     <div className="bg-white flex flex-col min-w-0">
-      <div className="px-3.5 py-2 border-b border-slate-200 bg-slate-50/50 flex flex-wrap items-center justify-between gap-2">
+      <div className="px-3.5 py-2 border-b border-slate-200 bg-slate-50/60 flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 min-w-0">
-            {titleMatch && (
-              <span className="w-6 h-6 rounded bg-slate-200/80 text-slate-900 text-xs font-extrabold flex items-center justify-center shrink-0">
-                {titleMatch[1]}
-              </span>
-            )}
-            <span className="text-sm sm:text-[15px] font-extrabold text-slate-900 uppercase tracking-tight truncate">
-              {titleMatch ? titleMatch[2] : title}
-            </span>
+          <div className="text-xs font-bold text-slate-900 uppercase tracking-tight truncate">
+            {title}
           </div>
           {subtitle && (
-            <div className={`mt-0.5 text-[10.5px] text-slate-500 truncate ${titleMatch ? 'pl-7' : ''}`}>
+            <div className="mt-0.5 text-[10.5px] text-slate-500 truncate">
               {subtitle}
             </div>
           )}
@@ -188,6 +181,135 @@ const ExecutivePanel: React.FC<PanelProps> = ({
   );
 };
 
+export function computeProjectRiskRanking(
+  projects: EnhancedProjectLike[],
+  issues: Issue[]
+) {
+  const openIssueStatuses = new Set(['Mới', 'Đang xử lý', 'Chờ xử lý', 'OPEN', 'IN_PROGRESS', 'PENDING']);
+  const nowMs = Date.now();
+  return projects
+    .map((p) => {
+      const openIssues = issues.filter(
+        (iss) =>
+          (iss.projectCode === p.code || iss.projectName === p.name) &&
+          (openIssueStatuses.has(iss.status) || !['Đã giải quyết', 'Đã đóng', 'Hoàn thành', 'RESOLVED', 'CLOSED'].includes(String(iss.status)))
+      ).length;
+      const s = toDayStr(p.startDate);
+      const e = toDayStr(p.endDate);
+      let isBehindSchedule = false;
+      if (s && e) {
+        const sMs = new Date(s).getTime();
+        const eMs = new Date(e).getTime();
+        if (eMs > sMs) {
+          const planned = nowMs <= sMs ? 0 : nowMs >= eMs ? 100 : Math.round(((nowMs - sMs) / (eMs - sMs)) * 100);
+          isBehindSchedule = planned - Math.round(p.progress || 0) >= 15;
+        }
+      }
+      const riskScore = (p.overdueTasks ?? 0) * 3 + openIssues * 2 + (isBehindSchedule ? 2 : 0);
+      return {
+        id: p.id,
+        code: p.code,
+        name: p.name,
+        progress: p.progress,
+        overdueTasks: p.overdueTasks,
+        openIssues,
+        riskScore,
+      };
+    })
+    .sort((a, b) => {
+      if (b.riskScore !== a.riskScore) return b.riskScore - a.riskScore;
+      if ((b.overdueTasks ?? 0) !== (a.overdueTasks ?? 0)) return (b.overdueTasks ?? 0) - (a.overdueTasks ?? 0);
+      if (b.openIssues !== a.openIssues) return b.openIssues - a.openIssues;
+      return (b.progress || 0) - (a.progress || 0);
+    })
+    .slice(0, 8);
+}
+
+export const ProjectRiskRankingPanel: React.FC<{
+  projects: EnhancedProjectLike[];
+  issues: Issue[];
+  isLoading?: boolean;
+  loadError?: string | null;
+}> = ({ projects, issues, isLoading = false, loadError = null }) => {
+  const navigate = useNavigate();
+  const riskRanking = useMemo(() => computeProjectRiskRanking(projects, issues), [projects, issues]);
+  const highRiskCount = riskRanking.filter(
+    (r) => (r.overdueTasks ?? 0) >= 3 || r.openIssues >= 3 || r.riskScore >= 10
+  ).length;
+
+  return (
+    <ExecutivePanel
+      title="Xếp hạng rủi ro dự án"
+      subtitle="Ưu tiên dự án quá hạn, có vấn đề mở hoặc chậm tiến độ · Bấm để mở"
+      isLoading={isLoading}
+      error={loadError}
+      isEmpty={riskRanking.length === 0}
+      emptyText="Chưa có dữ liệu dự án để xếp hạng rủi ro"
+      rightSlot={
+        <div className="flex items-center gap-2">
+          <span
+            className={`text-[10.5px] font-bold tabular-nums ${
+              highRiskCount > 0 ? 'text-rose-700' : 'text-emerald-700'
+            }`}
+          >
+            {highRiskCount} rủi ro cao
+          </span>
+          <button
+            type="button"
+            onClick={() => navigate('/projects?status=active')}
+            className="text-[11px] font-semibold text-[#002060] hover:underline cursor-pointer"
+          >
+            Tất cả →
+          </button>
+        </div>
+      }
+    >
+      <div className="divide-y divide-slate-100 max-h-[240px] overflow-y-auto custom-scrollbar">
+        {riskRanking.map((row) => {
+          const riskLevel =
+            (row.overdueTasks ?? 0) >= 3 || row.openIssues >= 3 || row.riskScore >= 10
+              ? { label: 'Cao', cls: 'text-rose-700' }
+              : row.riskScore >= 3
+              ? { label: 'TB', cls: 'text-amber-700' }
+              : { label: 'Ổn định', cls: 'text-slate-600' };
+          const hasDanger = (row.overdueTasks ?? 0) > 0 || row.openIssues > 0;
+          const barWidth = row.progress > 0 ? Math.min(100, row.progress) : 0;
+          return (
+            <button
+              key={row.id || row.code}
+              type="button"
+              onClick={() => navigate(`/projects/${row.id}/overview`)}
+              className="w-full text-left py-1.5 px-1 hover:bg-slate-50 flex items-center justify-between gap-2 cursor-pointer"
+            >
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold text-slate-800 truncate">{row.name}</span>
+                  <span className="text-[11px] font-bold text-[#002060] tabular-nums shrink-0">{row.progress}%</span>
+                </div>
+                <div className="mt-1 h-1.5 w-full bg-slate-100 rounded-sm overflow-hidden">
+                  <div
+                    className={`h-full ${hasDanger ? 'bg-rose-600' : 'bg-[#002060]'}`}
+                    style={{ width: `${barWidth}%` }}
+                  />
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0 text-[10px] font-semibold tabular-nums">
+                <span className={`font-bold ${riskLevel.cls}`}>{riskLevel.label}</span>
+                <span className={(row.overdueTasks ?? 0) > 0 ? 'text-rose-700 font-bold' : 'text-slate-500'}>
+                  QH:{row.overdueTasks ?? 0}
+                </span>
+                <span className={row.openIssues > 0 ? 'text-amber-700 font-bold' : 'text-slate-500'}>
+                  VĐ:{row.openIssues}
+                </span>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </ExecutivePanel>
+  );
+};
+
 export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
   projects,
   tasks,
@@ -201,6 +323,7 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
   isLoading = false,
   loadError = null,
   formatCurrency,
+  hideRiskRanking = false,
 }) => {
   const navigate = useNavigate();
   const [workloadDays, setWorkloadDays] = useState<7 | 14>(14);
@@ -316,46 +439,7 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
   }, [projects, scopedTasks]);
 
   // 2. Xếp hạng rủi ro dự án (ưu tiên rủi ro thật; nếu chưa có rủi ro thì ưu tiên dự án đang triển khai)
-  const riskRanking = useMemo(() => {
-    const openIssueStatuses = new Set(['Mới', 'Đang xử lý', 'Chờ xử lý', 'OPEN', 'IN_PROGRESS', 'PENDING']);
-    const nowMs = Date.now();
-    return projects
-      .map((p) => {
-        const openIssues = issues.filter(
-          (iss) =>
-            (iss.projectCode === p.code || iss.projectName === p.name) &&
-            (openIssueStatuses.has(iss.status) || !['Đã giải quyết', 'Đã đóng', 'Hoàn thành', 'RESOLVED', 'CLOSED'].includes(String(iss.status)))
-        ).length;
-        const s = toDayStr(p.startDate);
-        const e = toDayStr(p.endDate);
-        let isBehindSchedule = false;
-        if (s && e) {
-          const sMs = new Date(s).getTime();
-          const eMs = new Date(e).getTime();
-          if (eMs > sMs) {
-            const planned = nowMs <= sMs ? 0 : nowMs >= eMs ? 100 : Math.round(((nowMs - sMs) / (eMs - sMs)) * 100);
-            isBehindSchedule = planned - Math.round(p.progress || 0) >= 15;
-          }
-        }
-        const riskScore = (p.overdueTasks ?? 0) * 3 + openIssues * 2 + (isBehindSchedule ? 2 : 0);
-        return {
-          id: p.id,
-          code: p.code,
-          name: p.name,
-          progress: p.progress,
-          overdueTasks: p.overdueTasks,
-          openIssues,
-          riskScore,
-        };
-      })
-      .sort((a, b) => {
-        if (b.riskScore !== a.riskScore) return b.riskScore - a.riskScore;
-        if ((b.overdueTasks ?? 0) !== (a.overdueTasks ?? 0)) return (b.overdueTasks ?? 0) - (a.overdueTasks ?? 0);
-        if (b.openIssues !== a.openIssues) return b.openIssues - a.openIssues;
-        return (b.progress || 0) - (a.progress || 0);
-      })
-      .slice(0, 8);
-  }, [projects, issues]);
+  const riskRanking = useMemo(() => computeProjectRiskRanking(projects, issues), [projects, issues]);
 
   const costPlanBasePath =
     projects.length === 1 && projects[0]?.id
@@ -522,9 +606,10 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
 
   return (
     <section className="bg-white border-b border-slate-200">
+      <div className={hideRiskRanking ? 'grid grid-cols-1 md:grid-cols-2 gap-px bg-slate-200' : ''}>
       {/* Hàng 1: Tiến độ kế hoạch vs thực tế + Xếp hạng rủi ro dự án */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 border-b border-slate-200">
-        <div className="lg:col-span-6">
+      <div className={hideRiskRanking ? 'contents' : 'grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 border-b border-slate-200'}>
+        <div className={hideRiskRanking ? 'bg-white' : 'lg:col-span-6'}>
           <ExecutivePanel
             title="1. Tiến độ kế hoạch và thực tế"
             subtitle={
@@ -610,6 +695,7 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
           </ExecutivePanel>
         </div>
 
+        {!hideRiskRanking && (
         <div className="lg:col-span-6">
           <ExecutivePanel
             title="2. Xếp hạng rủi ro dự án"
@@ -692,11 +778,12 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
             </div>
           </ExecutivePanel>
         </div>
+        )}
       </div>
 
       {/* Hàng 2: Tài chính & Lợi nhuận dự án + Cơ cấu chi phí thực tế + Khối lượng công việc */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
-        <div className="lg:col-span-5">
+      <div className={hideRiskRanking ? 'contents' : 'grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200'}>
+        <div className={hideRiskRanking ? 'bg-white' : 'lg:col-span-5'}>
           <ExecutivePanel
             title="3. Tài chính & Lợi nhuận dự án"
             subtitle="Đồng bộ 100% bảng Tổng hợp Doanh thu & Lợi nhuận · Bấm cột để mở dự án"
@@ -746,8 +833,8 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
           >
             <div className="space-y-2 min-w-0">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-[11px]">
-                <div className="min-w-0 px-2 py-1.5 rounded border border-slate-200 bg-slate-50/70 border-l-2 border-l-blue-600">
-                  <div className="text-slate-600 text-[10px]">Doanh thu</div>
+                <div className="min-w-0 px-2.5 py-1.5 rounded border border-slate-200 bg-slate-50/60">
+                  <div className="text-slate-500 text-[10px] font-medium">Doanh thu</div>
                   <div className="font-bold text-blue-700 tabular-nums truncate">
                     {formatCurrency(pnlChartState.totalRev)}
                   </div>
@@ -755,9 +842,9 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
                     Đã thu: {formatCurrency(pnlChartState.totalCollected)}
                   </div>
                 </div>
-                <div className="min-w-0 px-2 py-1.5 rounded border border-slate-200 bg-slate-50/70 border-l-2 border-l-rose-600">
-                  <div className="text-slate-600 text-[10px] truncate">Giá vốn thực tế</div>
-                  <div className="font-bold text-rose-700 tabular-nums truncate">
+                <div className="min-w-0 px-2.5 py-1.5 rounded border border-slate-200 bg-slate-50/60">
+                  <div className="text-slate-500 text-[10px] font-medium truncate">Giá vốn thực tế</div>
+                  <div className="font-bold text-rose-600 tabular-nums truncate">
                     {formatCurrency(pnlChartState.totalCost)}
                   </div>
                   <div className="text-[9.5px] text-slate-500 tabular-nums truncate">
@@ -768,15 +855,11 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
                     %
                   </div>
                 </div>
-                <div
-                  className={`min-w-0 px-2 py-1.5 rounded border border-slate-200 bg-slate-50/70 border-l-2 ${
-                    pnlChartState.totalProfit >= 0 ? 'border-l-emerald-600' : 'border-l-rose-600'
-                  }`}
-                >
-                  <div className="text-slate-600 text-[10px]">Lợi nhuận ròng</div>
+                <div className="min-w-0 px-2.5 py-1.5 rounded border border-slate-200 bg-slate-50/60">
+                  <div className="text-slate-500 text-[10px] font-medium">Lợi nhuận ròng</div>
                   <div
                     className={`font-bold tabular-nums truncate ${
-                      pnlChartState.totalProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'
+                      pnlChartState.totalProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'
                     }`}
                   >
                     {formatCurrency(pnlChartState.totalProfit)}
@@ -1002,7 +1085,7 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
           </ExecutivePanel>
         </div>
 
-        <div className="lg:col-span-3">
+        <div className={hideRiskRanking ? 'bg-white' : 'lg:col-span-3'}>
           <ExecutivePanel
             title="4. Cơ cấu chi phí thực tế"
             subtitle="Chỉ hiển thị nhóm có phát sinh thực · Bấm để xem"
@@ -1080,7 +1163,7 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
           </ExecutivePanel>
         </div>
 
-        <div className="lg:col-span-4">
+        <div className={hideRiskRanking ? 'bg-white' : 'lg:col-span-4'}>
           <ExecutivePanel
             title="5. Khối lượng công việc"
             subtitle="Bấm cột để mở danh sách công việc theo ngày"
@@ -1151,6 +1234,7 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
             </div>
           </ExecutivePanel>
         </div>
+      </div>
       </div>
     </section>
   );

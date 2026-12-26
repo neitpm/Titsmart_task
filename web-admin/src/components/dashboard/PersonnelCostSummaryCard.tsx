@@ -7,6 +7,7 @@ interface PersonnelCostSummaryProps {
   expenses: ProjectExpense[];
   projects: Project[];
   selectedProjectCodes?: string[];
+  hideOuterHeader?: boolean;
 }
 
 const money = (val: number) => val.toLocaleString('vi-VN');
@@ -33,7 +34,8 @@ const formatCompactMoney = (val: number) => {
 export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
   expenses,
   projects,
-  selectedProjectCodes
+  selectedProjectCodes,
+  hideOuterHeader = false,
 }) => {
   const navigate = useNavigate();
   const [searchName, setSearchName] = useState('');
@@ -175,47 +177,68 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
   return (
     <div className="bg-white border-b border-slate-200 rounded-none overflow-hidden flex flex-col mb-0">
       {/* HEADER SECTION */}
-      <div className="bg-slate-50/60 border-y border-slate-200 border-l-[3px] border-l-slate-800 px-3.5 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={() => setIsCollapsed(prev => !prev)}
-          className="flex items-center gap-2 text-left cursor-pointer hover:opacity-80 transition-opacity"
-          title={isCollapsed ? 'Mở rộng bảng' : 'Thu gọn bảng'}
-        >
-          <span className="material-symbols-outlined text-slate-500 text-lg leading-none">
-            {isCollapsed ? 'chevron_right' : 'expand_more'}
-          </span>
-          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-slate-100 border border-slate-200 text-slate-700">
-            <span className="material-symbols-outlined text-base">account_balance_wallet</span>
-          </span>
-          <h2 className="text-sm sm:text-[15px] font-extrabold text-slate-900 uppercase tracking-tight flex items-center gap-1.5">
-            <span>Chi phí & Tồn quỹ theo nhân sự</span>
-            <span className="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700 text-[11px] font-semibold">
-              {summaryData.list.length}
+      {!hideOuterHeader ? (
+        <div className="bg-slate-50/60 border-b border-slate-200 px-3.5 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => setIsCollapsed(prev => !prev)}
+            className="flex items-center gap-2 text-left cursor-pointer hover:opacity-80 transition-opacity"
+            title={isCollapsed ? 'Mở rộng bảng' : 'Thu gọn bảng'}
+          >
+            <span className="material-symbols-outlined text-slate-500 text-lg leading-none">
+              {isCollapsed ? 'chevron_right' : 'expand_more'}
             </span>
-          </h2>
-        </button>
+            <h2 className="text-xs font-bold text-slate-900 uppercase tracking-tight flex items-center gap-2">
+              <span>Chi phí & Tồn quỹ theo nhân sự</span>
+              <span className="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700 text-[11px] font-semibold">
+                {summaryData.list.length}
+              </span>
+            </h2>
+          </button>
 
-        {/* METRICS SUMMARY QUICK BADGES */}
-        <div className="flex items-center gap-3 flex-wrap text-xs">
-          <div className="px-1 py-0.5">
-            <span className="text-slate-500 text-[11px]">Tổng quỹ: </span>
-            <strong className="text-blue-700 font-bold text-xs">{money(summaryData.grandFund)} đ</strong>
-          </div>
-          <span className="text-slate-300">|</span>
-          <div className="px-1 py-0.5">
-            <span className="text-slate-500 text-[11px]">Tổng đã chi: </span>
-            <strong className="text-indigo-700 font-bold text-xs">{money(summaryData.grandSpent)} đ</strong>
-          </div>
-          <span className="text-slate-300">|</span>
-          <div className="px-1 py-0.5">
-            <span className="text-slate-500 text-[11px]">Tổng tồn: </span>
-            <strong className={`font-bold text-xs ${summaryData.grandBalance < 0 ? 'text-red-600' : 'text-emerald-700'}`}>{money(summaryData.grandBalance)} đ</strong>
+          {/* METRICS SUMMARY QUICK BADGES */}
+          <div className="flex items-center gap-3 flex-wrap text-xs">
+            <div className="px-1 py-0.5">
+              <span className="text-slate-500 text-[11px]">Tổng quỹ: </span>
+              <strong className="text-blue-700 font-bold text-xs tabular-nums">{money(summaryData.grandFund)} đ</strong>
+            </div>
+            <span className="text-slate-300">|</span>
+            <div className="px-1 py-0.5">
+              <span className="text-slate-500 text-[11px]">Tổng đã chi: </span>
+              <strong className="text-slate-800 font-bold text-xs tabular-nums">{money(summaryData.grandSpent)} đ</strong>
+            </div>
+            <span className="text-slate-300">|</span>
+            <div className="px-1 py-0.5">
+              <span className="text-slate-500 text-[11px]">Tổng tồn: </span>
+              <strong className={`font-bold text-xs tabular-nums ${summaryData.grandBalance < 0 ? 'text-rose-600' : 'text-emerald-700'}`}>{money(summaryData.grandBalance)} đ</strong>
+            </div>
           </div>
         </div>
-      </div>
+      ) : (
+        <div className="px-3.5 py-2 border-b border-slate-200 bg-slate-50/40 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="text-[11px] font-semibold text-slate-500">
+            {summaryData.list.length} nhân sự có phát sinh quỹ / chi phí
+          </span>
+          <div className="flex items-center gap-3 flex-wrap text-xs">
+            <div>
+              <span className="text-slate-500 text-[11px]">Tổng quỹ: </span>
+              <strong className="text-blue-700 font-bold text-xs tabular-nums">{money(summaryData.grandFund)} đ</strong>
+            </div>
+            <span className="text-slate-300">|</span>
+            <div>
+              <span className="text-slate-500 text-[11px]">Tổng đã chi: </span>
+              <strong className="text-slate-800 font-bold text-xs tabular-nums">{money(summaryData.grandSpent)} đ</strong>
+            </div>
+            <span className="text-slate-300">|</span>
+            <div>
+              <span className="text-slate-500 text-[11px]">Tổng tồn: </span>
+              <strong className={`font-bold text-xs tabular-nums ${summaryData.grandBalance < 0 ? 'text-rose-600' : 'text-emerald-700'}`}>{money(summaryData.grandBalance)} đ</strong>
+            </div>
+          </div>
+        </div>
+      )}
 
-      {!isCollapsed && (
+      {(hideOuterHeader || !isCollapsed) && (
       <>
       {/* FILTER TOOLBAR */}
       <div className="px-3 py-1.5 border-b border-slate-100 bg-slate-50/50 flex flex-wrap items-center justify-between gap-2 text-xs">
