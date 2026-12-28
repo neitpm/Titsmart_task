@@ -1050,7 +1050,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
                       {canFundHolderPay(req) && (
                         <button type="button" onClick={() => setFundModal({ isOpen: true, request: req, docUrl: '', docName: '', note: '', isUploading: false })} className="p-1 text-emerald-600 hover:bg-emerald-50 rounded" title="Xác nhận đã chi"><span className="material-symbols-outlined text-[18px]">payments</span></button>
                       )}
-                      {!['PAID', 'REJECTED', 'CANCELLED'].includes(req.status) && (isSystemAdmin(user) || isDirector(user) || isHighestLevelPerson(user) || req.creatorId === user?.id) && (
+                      {!['PAID', 'REJECTED', 'CANCELLED'].includes(req.status) && !req.fundDocUrl && !req.paymentDocUrl && (isSystemAdmin(user) || isDirector(user) || isHighestLevelPerson(user) || req.creatorId === user?.id) && (
                         <button
                           type="button"
                           onClick={() => {
@@ -1314,10 +1314,10 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
                             await api.paymentRequests.update(
                               detailModalRequest.id,
                               {
-                                fundDocUrl: res.url,
-                                fundDocName: file.name,
-                                paymentDocUrl: res.url,
-                                paymentDocName: file.name,
+                                fundDocUrl: detailModalRequest.fundDocUrl || res.url,
+                                fundDocName: detailModalRequest.fundDocName || file.name,
+                                paymentDocUrl: detailModalRequest.paymentDocUrl || res.url,
+                                paymentDocName: detailModalRequest.paymentDocName || file.name,
                                 attachments: nextAttachments,
                               },
                               {
@@ -1335,8 +1335,8 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
                               prev
                                 ? {
                                     ...prev,
-                                    fundDocUrl: res.url,
-                                    fundDocName: file.name,
+                                    fundDocUrl: prev.fundDocUrl || res.url,
+                                    fundDocName: prev.fundDocName || file.name,
                                     attachments: nextAttachments,
                                     history: [
                                       ...(prev.history || []),

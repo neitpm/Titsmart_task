@@ -5671,11 +5671,27 @@ export const ProjectCostPlanPage: React.FC = () => {
               </div>
               <div><label className="block font-bold mb-1">Diễn giải/ Chi tiết *</label><input type="text" required value={editingExpense.description} onChange={(e) => setEditingExpense({...editingExpense, description: e.target.value})} className="w-full border rounded-lg p-2 font-bold bg-white" /></div>
             </div>
-            <div className="grid grid-cols-3 gap-3">
-              <div><label className="block font-bold mb-1">ĐVT</label><input type="text" value={editingExpense.unit} onChange={(e) => setEditingExpense({...editingExpense, unit: e.target.value})} className="w-full border rounded-lg p-2 bg-white" /></div>
-              <div><label className="block font-bold mb-1">Số lượng</label><input type="number" step="any" value={editingExpense.quantity === 0 || (editingExpense.quantity as any) === '0' ? '' : editingExpense.quantity} onChange={(e) => setEditingExpense({...editingExpense, quantity: e.target.value === '' ? '' as any : e.target.value.replace(/^0+(?=\d)/, '') as any})} className="w-full border rounded-lg p-2 bg-white" placeholder="0" /></div>
-              <div><label className="block font-bold mb-1">Đơn giá</label><input type="number" step="any" value={editingExpense.unitPrice === 0 || (editingExpense.unitPrice as any) === '0' ? '' : editingExpense.unitPrice} onChange={(e) => setEditingExpense({...editingExpense, unitPrice: e.target.value === '' ? '' as any : e.target.value.replace(/^0+(?=\d)/, '') as any})} className="w-full border rounded-lg p-2 font-bold bg-white" placeholder="0" /></div>
-            </div>
+            {(() => {
+              const isExpenseAmountLocked = Boolean(
+                editingExpense.fundRequestId ||
+                editingExpense.invoiceUrl ||
+                /\[(FUND_ID|YCTT|YCMH):/i.test(String(editingExpense.notes || ''))
+              );
+              return (
+                <>
+                  {isExpenseAmountLocked && (
+                    <div className="px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold">
+                      Khoản chi đã liên kết phiếu Quỹ / YCTT / YCMH hoặc đã có chứng từ UNC/hóa đơn — khóa chỉnh sửa số lượng, đơn giá và số tiền.
+                    </div>
+                  )}
+                  <div className="grid grid-cols-3 gap-3">
+                    <div><label className="block font-bold mb-1">ĐVT</label><input type="text" value={editingExpense.unit} onChange={(e) => setEditingExpense({...editingExpense, unit: e.target.value})} className="w-full border rounded-lg p-2 bg-white" /></div>
+                    <div><label className="block font-bold mb-1">Số lượng</label><input type="number" step="any" disabled={isExpenseAmountLocked} readOnly={isExpenseAmountLocked} value={editingExpense.quantity === 0 || (editingExpense.quantity as any) === '0' ? '' : editingExpense.quantity} onChange={(e) => { if (!isExpenseAmountLocked) setEditingExpense({...editingExpense, quantity: e.target.value === '' ? '' as any : e.target.value.replace(/^0+(?=\d)/, '') as any}); }} className={`w-full border rounded-lg p-2 ${isExpenseAmountLocked ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-white'}`} placeholder="0" /></div>
+                    <div><label className="block font-bold mb-1">Đơn giá</label><input type="number" step="any" disabled={isExpenseAmountLocked} readOnly={isExpenseAmountLocked} value={editingExpense.unitPrice === 0 || (editingExpense.unitPrice as any) === '0' ? '' : editingExpense.unitPrice} onChange={(e) => { if (!isExpenseAmountLocked) setEditingExpense({...editingExpense, unitPrice: e.target.value === '' ? '' as any : e.target.value.replace(/^0+(?=\d)/, '') as any}); }} className={`w-full border rounded-lg p-2 font-bold ${isExpenseAmountLocked ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-white'}`} placeholder="0" /></div>
+                  </div>
+                </>
+              );
+            })()}
 
           {additionalItems.map((item, index) => (
             <div key={index} className="pt-3 mt-3 border-t border-slate-200 relative">
@@ -5698,10 +5714,19 @@ export const ProjectCostPlanPage: React.FC = () => {
             </button>
           </div>
 
-            <div className="grid grid-cols-3 gap-3">
-              <div><label className="block font-bold mb-1">VAT (%)</label><input type="number" step="any" value={editingExpense.taxAmount === 0 || (editingExpense.taxAmount as any) === '0' ? '' : editingExpense.taxAmount} onChange={(e) => setEditingExpense({...editingExpense, taxAmount: e.target.value === '' ? '' as any : e.target.value.replace(/^0+(?=\d)/, '') as any})} className="w-full border rounded-lg p-2 bg-white" placeholder="0" /></div>
-              <div><label className="block font-bold mb-1">Thực thu (đ)</label><input type="number" step="any" value={editingExpense.incomeAmount === 0 || (editingExpense.incomeAmount as any) === '0' ? '' : editingExpense.incomeAmount} onChange={(e) => setEditingExpense({...editingExpense, incomeAmount: e.target.value === '' ? '' as any : e.target.value.replace(/^0+(?=\d)/, '') as any})} className="w-full border rounded-lg p-2 bg-white" placeholder="0" /></div>
-            </div>
+            {(() => {
+              const isExpenseAmountLocked = Boolean(
+                editingExpense.fundRequestId ||
+                editingExpense.invoiceUrl ||
+                /\[(FUND_ID|YCTT|YCMH):/i.test(String(editingExpense.notes || ''))
+              );
+              return (
+                <div className="grid grid-cols-3 gap-3">
+                  <div><label className="block font-bold mb-1">VAT (%)</label><input type="number" step="any" disabled={isExpenseAmountLocked} readOnly={isExpenseAmountLocked} value={editingExpense.taxAmount === 0 || (editingExpense.taxAmount as any) === '0' ? '' : editingExpense.taxAmount} onChange={(e) => { if (!isExpenseAmountLocked) setEditingExpense({...editingExpense, taxAmount: e.target.value === '' ? '' as any : e.target.value.replace(/^0+(?=\d)/, '') as any}); }} className={`w-full border rounded-lg p-2 ${isExpenseAmountLocked ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-white'}`} placeholder="0" /></div>
+                  <div><label className="block font-bold mb-1">Thực thu (đ)</label><input type="number" step="any" disabled={isExpenseAmountLocked} readOnly={isExpenseAmountLocked} value={editingExpense.incomeAmount === 0 || (editingExpense.incomeAmount as any) === '0' ? '' : editingExpense.incomeAmount} onChange={(e) => { if (!isExpenseAmountLocked) setEditingExpense({...editingExpense, incomeAmount: e.target.value === '' ? '' as any : e.target.value.replace(/^0+(?=\d)/, '') as any}); }} className={`w-full border rounded-lg p-2 ${isExpenseAmountLocked ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-white'}`} placeholder="0" /></div>
+                </div>
+              );
+            })()}
             {(() => {
               const editQty = Number(editingExpense.quantity || 0);
               const editPrice = Number(editingExpense.unitPrice || 0);

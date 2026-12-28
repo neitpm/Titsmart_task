@@ -130,7 +130,9 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
   };
 
   const handleSelect = (val: string | number) => {
+    if (!isOpen) return;
     setIsOpen(false);
+    setSearchTerm('');
     if (onChange) {
       // Đảm bảo trình duyệt kịp vẽ lại (đóng dropdown) trước khi xử lý state nặng
       requestAnimationFrame(() => {
@@ -238,10 +240,11 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
             } ${!option.className && !option.disabled ? 'text-slate-700' : ''}`}
             onMouseDown={(e) => {
               e.preventDefault();
-              if (!option.disabled) handleSelect(option.value);
+              e.stopPropagation();
             }}
             onClick={(e) => {
               e.preventDefault();
+              e.stopPropagation();
               if (!option.disabled) handleSelect(option.value);
             }}
           >

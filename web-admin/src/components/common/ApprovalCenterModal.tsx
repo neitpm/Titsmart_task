@@ -924,6 +924,30 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
         const py = item.raw;
         const isDelegate = String(py.status || '') === 'PENDING_DELEGATE_APPROVAL';
         const isPurchaseLinked = Boolean(py.purchaseRequestId || py.flowType === 'ACCOUNTANT_OVER_5M');
+        let alreadyPaidInDb = false;
+        if (approve && py.id) {
+          try {
+            const { data: existingPy } = await supabase
+              .from('payment_requests')
+              .select('id, status')
+              .eq('id', py.id)
+              .maybeSingle();
+            if (existingPy && String(existingPy.status || '').toUpperCase() === 'PAID') {
+              alreadyPaidInDb = true;
+            }
+          } catch {}
+        }
+        if (alreadyPaidInDb) {
+          await loadAll();
+          return;
+        }
+        if (approve && py.purchaseRequestId) {
+          const { completeAccountantPaymentForPurchase } = await import('../../services/purchaseRequestService');
+          await completeAccountantPaymentForPurchase({
+            paymentRequest: py,
+            actor: user,
+          });
+        }
         await (api as any).paymentRequests?.update?.(
           py.id,
           approve
@@ -956,13 +980,6 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
             timestamp: nowIso,
           }
         );
-        if (approve && py.purchaseRequestId) {
-          const { completeAccountantPaymentForPurchase } = await import('../../services/purchaseRequestService');
-          await completeAccountantPaymentForPurchase({
-            paymentRequest: py,
-            actor: user,
-          });
-        }
       }
       if (sigOverride?.dataUrl) {
         const targetId = item?.raw?.id || item?.id;
@@ -3336,13 +3353,16 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                               attachment_url: res.url,
                             });
                           } else {
+                            const existingAtts = Array.isArray(detailPaymentItem.raw.attachments) ? detailPaymentItem.raw.attachments : [];
+                            const nextAtts = [...existingAtts, { name: file.name, url: res.url, size: file.size }];
                             await api.paymentRequests.update(
                               detailPaymentItem.raw.id,
                               {
-                                fundDocUrl: res.url,
-                                fundDocName: file.name,
-                                paymentDocUrl: res.url,
-                                paymentDocName: file.name,
+                                fundDocUrl: detailPaymentItem.raw.fundDocUrl || res.url,
+                                fundDocName: detailPaymentItem.raw.fundDocName || file.name,
+                                paymentDocUrl: detailPaymentItem.raw.paymentDocUrl || res.url,
+                                paymentDocName: detailPaymentItem.raw.paymentDocName || file.name,
+                                attachments: nextAtts,
                               },
                               {
                                 action: 'Bổ sung chứng từ UNC sau chi',

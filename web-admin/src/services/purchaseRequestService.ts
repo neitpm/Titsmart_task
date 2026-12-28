@@ -799,6 +799,10 @@ export const submitPurchasePaymentRequest = async (input: SubmitPurchasePaymentI
     0
   );
   const prevPaid = Number(req.paidAmount || 0);
+  const remaining = Math.max(0, totalOrderAmt - prevPaid);
+  if (totalOrderAmt > 0 && amount > remaining + 1000) {
+    throw new Error(`Số tiền chi vượt quá phần còn lại (${remaining.toLocaleString('vi-VN')} đ)`);
+  }
   const remainingAfter = Math.max(0, totalOrderAmt - (prevPaid + amount));
 
   const createdPayment = await (api as any).paymentRequests.create({
@@ -936,6 +940,19 @@ export const completeAccountantPaymentForPurchase = async (params: {
   const methodLabel = py.paymentMethod === 'cash' ? 'Tiền mặt' : 'Chuyển khoản';
 
   if (py.purchaseRequestId) {
+    // Idempotency check: đọc lại trạng thái từ DB, nếu đã PAID thì bỏ qua tránh cộng đúp
+    if (py.id) {
+      try {
+        const { data: pyRow } = await supabase
+          .from('payment_requests')
+          .select('id, status')
+          .eq('id', py.id)
+          .maybeSingle();
+        if (pyRow && String(pyRow.status || '').toUpperCase() === 'PAID') {
+          return null;
+        }
+      } catch {}
+    }
     if (py.itemId && totalAmt > 0) {
       await incrementPurchaseItemPaidAmount(py.itemId, totalAmt, 'PAID_BY_ACCOUNTANT');
     }

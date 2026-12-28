@@ -151,7 +151,14 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
       (req.accountantId && req.accountantId === currentUser?.id) ||
       userTitleLower.includes('kế toán') ||
       userTitleLower.includes('thủ quỹ'));
+  const savedUncList = parseUncDocs(req.transferDocUrl);
+  const hasSavedUnc = savedUncList.length > 0;
+  const isAmountLocked =
+    hasSavedUnc ||
+    req.status === 'TRANSFERRED_WAITING_CONFIRMATION' ||
+    req.status === 'COMPLETED';
   const canEditDetails =
+    !isAmountLocked &&
     ['DRAFT', 'PENDING_CHECK', 'CHECKED_WAITING_APPROVAL', 'NEED_MORE_INFO'].includes(req.status) &&
     (isHighestLevelPerson(currentUser) ||
       (req.creatorId && req.creatorId === currentUser?.id) ||
@@ -439,15 +446,20 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
             {canTransfer && (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">Số tiền thực chuyển (đ)</label>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    Số tiền thực chuyển (đ) {isAmountLocked && <span className="text-[10px] font-normal text-amber-700">(Đã khóa)</span>}
+                  </label>
                   <input
                     type="text"
                     value={transferAmount}
+                    disabled={isAmountLocked}
+                    readOnly={isAmountLocked}
                     onChange={(e) => {
+                      if (isAmountLocked) return;
                       const d = e.target.value.replace(/\D/g, '');
                       setTransferAmount(d ? Number(d).toLocaleString('vi-VN') : '');
                     }}
-                    className="h-8 w-full px-2.5 border border-slate-300 rounded text-xs font-mono font-bold"
+                    className={`h-8 w-full px-2.5 border border-slate-300 rounded text-xs font-mono font-bold ${isAmountLocked ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : ''}`}
                   />
                 </div>
                 <div>
@@ -510,13 +522,15 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
                             >
                               Xem
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => setUncDocs((prev) => prev.filter((_, i) => i !== idx))}
-                              className="px-2 py-1 text-[11px] font-semibold bg-white border border-rose-200 rounded text-rose-600 hover:bg-rose-50 cursor-pointer"
-                            >
-                              Xóa
-                            </button>
+                            {!savedUncList.some((s) => s.url === doc.url) && (
+                              <button
+                                type="button"
+                                onClick={() => setUncDocs((prev) => prev.filter((_, i) => i !== idx))}
+                                className="px-2 py-1 text-[11px] font-semibold bg-white border border-rose-200 rounded text-rose-600 hover:bg-rose-50 cursor-pointer"
+                              >
+                                Xóa
+                              </button>
+                            )}
                           </div>
                         </div>
                       ))}
@@ -532,11 +546,14 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
                 <input
                   type="text"
                   value={receivedAmount}
+                  disabled={req.status === 'COMPLETED'}
+                  readOnly={req.status === 'COMPLETED'}
                   onChange={(e) => {
+                    if (req.status === 'COMPLETED') return;
                     const d = e.target.value.replace(/\D/g, '');
                     setReceivedAmount(d ? Number(d).toLocaleString('vi-VN') : '');
                   }}
-                  className="h-8 w-full sm:w-64 px-2.5 border border-slate-300 rounded text-xs font-mono font-bold"
+                  className={`h-8 w-full sm:w-64 px-2.5 border border-slate-300 rounded text-xs font-mono font-bold ${req.status === 'COMPLETED' ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : ''}`}
                 />
               </div>
             )}
@@ -705,14 +722,16 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
                     >
                       {doc.name}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setUncDocs((prev) => prev.filter((_, i) => i !== idx))}
-                      className="text-slate-400 hover:text-rose-600 cursor-pointer"
-                      title="Xóa file này"
-                    >
-                      ×
-                    </button>
+                    {!savedUncList.some((s) => s.url === doc.url) && (
+                      <button
+                        type="button"
+                        onClick={() => setUncDocs((prev) => prev.filter((_, i) => i !== idx))}
+                        className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                        title="Xóa file này"
+                      >
+                        ×
+                      </button>
+                    )}
                   </div>
                 ))}
               </div>

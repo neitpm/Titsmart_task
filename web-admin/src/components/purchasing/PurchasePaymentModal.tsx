@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Modal } from '../common/Modal';
 import { CustomSelect } from '../common/CustomSelect';
 import { PurchaseRequest } from '../../types';
@@ -56,6 +56,7 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
   const [proofName, setProofName] = useState<string>('');
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const isSubmittingRef = useRef(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [directPayAsBoss, setDirectPayAsBoss] = useState(true);
 
@@ -78,15 +79,27 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
 
   const parsedAmount = Number(String(amountInput || '').replace(/[^\d]/g, '')) || 0;
   const isUnderThreshold = parsedAmount > 0 && parsedAmount < PAYMENT_SELF_APPROVAL_THRESHOLD;
+  const isOverRemaining = parsedAmount > computedRemaining;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (submitting) return;
+    if (submitting || isSubmittingRef.current) return;
+    if (computedRemaining <= 0) {
+      setErrorMsg('Đơn hàng đã thanh toán đủ 100%, không thể tạo thêm thanh toán.');
+      return;
+    }
     if (parsedAmount <= 0) {
       setErrorMsg('Vui lòng nhập số tiền đề nghị thanh toán hợp lệ (> 0 đ).');
       return;
     }
+    if (parsedAmount > computedRemaining) {
+      setErrorMsg(
+        `Số tiền thanh toán (${parsedAmount.toLocaleString('vi-VN')} đ) không được vượt quá số còn phải trả (${computedRemaining.toLocaleString('vi-VN')} đ).`
+      );
+      return;
+    }
 
+    isSubmittingRef.current = true;
     setSubmitting(true);
     setErrorMsg(null);
     try {
@@ -114,6 +127,7 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
     } catch (err: any) {
       setErrorMsg(err?.message || 'Lỗi khi tạo yêu cầu thanh toán!');
     } finally {
+      isSubmittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -161,6 +175,11 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
             placeholder="Nhập số tiền..."
             className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-bold text-right tabular-nums focus:ring-1 focus:ring-primary outline-none"
           />
+          {isOverRemaining && (
+            <div className="mt-1.5 px-2.5 py-1.5 rounded bg-rose-50 border border-rose-200 text-[11px] font-semibold text-rose-700">
+              Số tiền thanh toán không được vượt quá phần còn phải trả ({computedRemaining.toLocaleString('vi-VN')} đ).
+            </div>
+          )}
           {parsedAmount > 0 && (
             isUnderThreshold ? (
               <div className="mt-2 px-3 py-2 rounded-lg border flex items-center gap-2 font-bold bg-emerald-50 border-emerald-200 text-emerald-800">
@@ -313,7 +332,7 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
           </button>
           <button
             type="submit"
-            disabled={submitting || uploading || parsedAmount <= 0}
+            disabled={submitting || uploading || computedRemaining <= 0 || parsedAmount <= 0 || isOverRemaining}
             className={`px-4 py-2 rounded-lg text-white font-bold flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50 ${
               isUnderThreshold || (isHighest && directPayAsBoss)
                 ? 'bg-emerald-600 hover:bg-emerald-700'
