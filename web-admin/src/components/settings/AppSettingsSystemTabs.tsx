@@ -477,7 +477,7 @@ export const AppSettingsSystemTabs: React.FC<SystemTabsProps> = ({
 
       <div className="bg-white px-4 py-2.5 border-b border-slate-200 flex flex-wrap items-center gap-2">
         <div className="relative flex-1 min-w-[180px]">
-          <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">search</span>
+          <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs">search</span>
           <input
             type="text"
             value={logSearchQuery}
@@ -503,10 +503,10 @@ export const AppSettingsSystemTabs: React.FC<SystemTabsProps> = ({
         </select>
 
         <div className="flex items-center gap-1 border border-slate-300 rounded px-2 h-8 text-xs bg-white">
-          <span className="text-slate-400">Từ</span>
+          <span className="text-slate-500">Từ</span>
           <input type="date" value={logDateFrom} onChange={(e) => setLogDateFrom(e.target.value)} className="text-slate-700 focus:outline-none" />
           <span className="text-slate-300">|</span>
-          <span className="text-slate-400">Đến</span>
+          <span className="text-slate-500">Đến</span>
           <input type="date" value={logDateTo} onChange={(e) => setLogDateTo(e.target.value)} className="text-slate-700 focus:outline-none" />
         </div>
       </div>
@@ -523,7 +523,7 @@ export const AppSettingsSystemTabs: React.FC<SystemTabsProps> = ({
               <div key={log.id || idx} className="p-3 text-xs space-y-1 active:bg-slate-50 transition-colors">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold text-slate-900">{log.user || 'Hệ thống'}</span>
-                  <span className="font-mono text-[10.5px] text-slate-400 shrink-0">{log.timestamp}</span>
+                  <span className="font-mono text-[10.5px] text-slate-500 shrink-0">{log.timestamp}</span>
                 </div>
                 <div className="text-slate-700 font-medium line-clamp-2">{log.action}</div>
                 <div className="text-[11px] text-slate-500 font-medium truncate">

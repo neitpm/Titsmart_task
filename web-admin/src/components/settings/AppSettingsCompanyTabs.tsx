@@ -252,7 +252,7 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
                     </button>
                   )}
                 </div>
-                <p className="text-[11px] text-slate-400">PNG, JPG, SVG. Tối đa 5MB.</p>
+                <p className="text-[11px] text-slate-500">PNG, JPG, SVG. Tối đa 5MB.</p>
               </div>
             </div>
 
@@ -447,7 +447,7 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
                         e.stopPropagation();
                         onDeleteLevel(lvl);
                       }}
-                      className="text-slate-400 hover:text-rose-600 p-1 cursor-pointer"
+                      className="text-slate-500 hover:text-rose-600 p-1 cursor-pointer"
                       title="Xóa vai trò"
                     >
                       <span className="material-symbols-outlined text-sm">delete</span>
@@ -565,7 +565,7 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
                         {grp.items.map((item) => {
                           const has = currentLevel.permissions.includes(item.key);
                           return (
-                            <div key={item.key} className={`flex items-center gap-1.5 text-[11px] ${has ? 'text-slate-800 font-medium' : 'text-slate-400'}`}>
+                            <div key={item.key} className={`flex items-center gap-1.5 text-[11px] ${has ? 'text-slate-800 font-medium' : 'text-slate-500'}`}>
                               <span className={`material-symbols-outlined text-[14px] ${has ? 'text-emerald-600' : 'text-slate-300'}`}>
                                 {has ? 'check_circle' : 'remove'}
                               </span>

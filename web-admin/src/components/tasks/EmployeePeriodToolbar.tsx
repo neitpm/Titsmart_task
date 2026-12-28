@@ -166,7 +166,7 @@ export const EmployeePeriodToolbar: React.FC<EmployeePeriodToolbarProps> = ({
                   <div>
                     <label className="block text-[11px] font-bold text-slate-500 mb-1">Khoảng ngày</label>
                     <div className="flex items-center bg-white border border-slate-200 rounded-none px-2 h-8 gap-1.5">
-                      <span className="text-slate-400 text-[11px]">Từ</span>
+                      <span className="text-slate-500 text-[11px]">Từ</span>
                       <input
                         type="date"
                         value={customStartDate}
@@ -179,7 +179,7 @@ export const EmployeePeriodToolbar: React.FC<EmployeePeriodToolbarProps> = ({
                         className="bg-transparent border-none outline-none text-xs flex-1 text-slate-700 cursor-pointer font-medium"
                       />
                       <span className="text-slate-300">|</span>
-                      <span className="text-slate-400 text-[11px]">Đến</span>
+                      <span className="text-slate-500 text-[11px]">Đến</span>
                       <input
                         type="date"
                         value={customEndDate}
@@ -268,7 +268,7 @@ export const EmployeePeriodToolbar: React.FC<EmployeePeriodToolbarProps> = ({
               <button
                 type="button"
                 onClick={() => setIsFilterSheetOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-600"
+                className="p-1 text-slate-500 hover:text-slate-600"
               >
                 <span className="material-symbols-outlined text-lg">close</span>
               </button>
@@ -312,7 +312,7 @@ export const EmployeePeriodToolbar: React.FC<EmployeePeriodToolbarProps> = ({
                     onChange={(e) => onCustomRangeChange(e.target.value, customEndDate)}
                     className="flex-1 bg-white border border-slate-200 rounded-none p-2 text-xs font-semibold text-slate-800"
                   />
-                  <span className="text-slate-400 font-bold">→</span>
+                  <span className="text-slate-500 font-bold">→</span>
                   <input
                     type="date"
                     value={customEndDate}

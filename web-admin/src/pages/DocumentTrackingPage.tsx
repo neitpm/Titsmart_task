@@ -488,7 +488,7 @@ export const DocumentTrackingPage: React.FC = () => {
             <span className="page-title text-xs sm:text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0">
               QUẢN LÝ HỒ SƠ
             </span>
-            <span className="text-slate-400 font-normal text-xs sm:text-sm shrink-0">&gt;</span>
+            <span className="text-slate-500 font-normal text-xs sm:text-sm shrink-0">&gt;</span>
             <span className="text-xs sm:text-sm md:text-base font-bold text-slate-700 truncate min-w-0">
               {activeMainTab === 'unclassified'
                 ? 'Chưa phân loại'
@@ -557,7 +557,7 @@ export const DocumentTrackingPage: React.FC = () => {
         <section className="md:hidden w-full bg-white border-b border-slate-200 px-3 py-2 flex items-center justify-between gap-1.5 relative z-30 shrink-0 select-none">
           {/* 1. Search Input */}
           <div className="relative flex-1 min-w-0">
-            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">
+            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs">
               search
             </span>
             <input
@@ -585,7 +585,7 @@ export const DocumentTrackingPage: React.FC = () => {
                     return next;
                   });
                 }}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-600 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[14px]">close</span>
               </button>

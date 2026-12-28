@@ -654,7 +654,7 @@ export const CompanyAdminPortalPage: React.FC = () => {
               className="block w-full text-sm text-slate-600 file:mr-4 file:rounded file:border file:border-slate-300 file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-semibold"
               onChange={handleLogoFileChange}
             />
-            {logoFile && <p className="mt-1 text-xs text-slate-400">Chọn: {logoFile.name}</p>}
+            {logoFile && <p className="mt-1 text-xs text-slate-500">Chọn: {logoFile.name}</p>}
           </div>
         </div>
         {logoPreview && (
@@ -677,7 +677,7 @@ export const CompanyAdminPortalPage: React.FC = () => {
       {/* Form thêm nhân sự */}
       <div className="mb-6 border bg-slate-50 p-4">
         <h3 className="mb-3 font-bold text-slate-700">Thêm nhân sự mới</h3>
-        <div className="mb-3 text-xs font-bold uppercase tracking-wide text-slate-400">Thông tin cá nhân</div>
+        <div className="mb-3 text-xs font-bold uppercase tracking-wide text-slate-500">Thông tin cá nhân</div>
         <div className="grid gap-3 md:grid-cols-2">
           <Field label="Email *" value={newPerson.email} onChange={v => setNewPerson({ ...newPerson, email: v })} placeholder="email@company.vn" />
           <Field label="Họ tên" value={newPerson.name} onChange={v => setNewPerson({ ...newPerson, name: v })} placeholder="Nguyễn Văn A" />
@@ -686,12 +686,12 @@ export const CompanyAdminPortalPage: React.FC = () => {
           <Field label="Địa chỉ" value={newPerson.address} onChange={v => setNewPerson({ ...newPerson, address: v })} placeholder="Địa chỉ liên hệ" />
           <label className="text-sm font-semibold">Ngày vào làm<input type="date" className="mt-2 w-full border p-2 font-normal" value={newPerson.joined_at} onChange={e => setNewPerson({ ...newPerson, joined_at: e.target.value })} /></label>
         </div>
-        <div className="mb-3 mt-5 text-xs font-bold uppercase tracking-wide text-slate-400">Thông tin người thân khẩn cấp</div>
+        <div className="mb-3 mt-5 text-xs font-bold uppercase tracking-wide text-slate-500">Thông tin người thân khẩn cấp</div>
         <div className="grid gap-3 md:grid-cols-2">
           <Field label="Tên người thân" value={newPerson.emergency_contact_name} onChange={v => setNewPerson({ ...newPerson, emergency_contact_name: v })} placeholder="Họ tên người liên hệ" />
           <Field label="SĐT người thân khẩn cấp" value={newPerson.emergency_contact_phone} onChange={v => setNewPerson({ ...newPerson, emergency_contact_phone: v })} placeholder="09xx..." />
         </div>
-        <div className="mb-3 mt-5 text-xs font-bold uppercase tracking-wide text-slate-400">Công việc & tài khoản truy cập</div>
+        <div className="mb-3 mt-5 text-xs font-bold uppercase tracking-wide text-slate-500">Công việc & tài khoản truy cập</div>
         <div className="grid gap-3 md:grid-cols-3">
           <Field label="Phòng ban" value={newPerson.department} onChange={v => setNewPerson({ ...newPerson, department: v })} placeholder="Kỹ thuật" />
           <Field label="Chức vụ" value={newPerson.position} onChange={v => setNewPerson({ ...newPerson, position: v })} placeholder="Nhân viên" />
@@ -754,7 +754,7 @@ export const CompanyAdminPortalPage: React.FC = () => {
               </tr>
             ))}</tbody>
           </table>
-          {people.length === 0 && <p className="mt-4 text-center text-slate-400">Chưa có nhân sự nào.</p>}
+          {people.length === 0 && <p className="mt-4 text-center text-slate-500">Chưa có nhân sự nào.</p>}
         </div>
       )}
 
@@ -765,7 +765,7 @@ export const CompanyAdminPortalPage: React.FC = () => {
           <input className="border p-2 text-sm font-mono flex-1 max-w-xs" value={authPwd} onChange={e => setAuthPwd(e.target.value)} />
           <button onClick={() => setAuthPwd(generatePassword())} className="border px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100">↻ Sinh lại</button>
         </div>
-        <p className="mt-1 text-xs text-slate-400">Nhấn "Tạo TK Auth" ở hàng nhân sự để provision tài khoản với password trên.</p>
+        <p className="mt-1 text-xs text-slate-500">Nhấn "Tạo TK Auth" ở hàng nhân sự để provision tài khoản với password trên.</p>
       </div>
 
       <MsgBox message={message} type={msgType} />
@@ -829,7 +829,7 @@ export const CompanyAdminPortalPage: React.FC = () => {
                   </tr>
                 ))}</tbody>
               </table>
-              {roles.length === 0 && <p className="mt-4 text-center text-slate-400">Chưa có cấp bậc nào.</p>}
+              {roles.length === 0 && <p className="mt-4 text-center text-slate-500">Chưa có cấp bậc nào.</p>}
             </div>
           )}
         </div>
@@ -845,7 +845,7 @@ export const CompanyAdminPortalPage: React.FC = () => {
                   <label key={p.key} className="flex items-center gap-2 py-1 text-sm cursor-pointer">
                     <input type="checkbox" checked={editPerms.includes(p.key)} onChange={() => togglePerm(p.key)} className="accent-blue-700" />
                     {p.label}
-                    <span className="font-mono text-xs text-slate-400">({p.key})</span>
+                    <span className="font-mono text-xs text-slate-500">({p.key})</span>
                   </label>
                 ))}
               </div>
@@ -933,7 +933,7 @@ export const CompanyAdminPortalPage: React.FC = () => {
               </tr>
             ))}</tbody>
           </table>
-          {catalog.length === 0 && <p className="mt-4 text-center text-slate-400">Chưa có mục nào.</p>}
+          {catalog.length === 0 && <p className="mt-4 text-center text-slate-500">Chưa có mục nào.</p>}
         </div>
       )}
 
@@ -999,7 +999,7 @@ export const CompanyAdminPortalPage: React.FC = () => {
         <div className="mb-6 border bg-slate-50 p-4">
           <p className="mb-2 text-xs font-bold uppercase tracking-widest text-slate-500">Preview điều hướng (các module được bật)</p>
           <div className="flex flex-wrap gap-2">
-            {enabledModules.length === 0 && <span className="text-sm text-slate-400">Tất cả module đã bị ẩn</span>}
+            {enabledModules.length === 0 && <span className="text-sm text-slate-500">Tất cả module đã bị ẩn</span>}
             {enabledModules.map((m, i) => (
               <span key={m.key} className="flex items-center gap-1 rounded bg-blue-700 px-3 py-1 text-sm font-semibold text-white">
                 <span className="text-xs opacity-60">{i + 1}.</span> {m.label}
@@ -1057,11 +1057,11 @@ export const CompanyAdminPortalPage: React.FC = () => {
                 <td className="p-3 text-xs">{log.actor_email}</td>
                 <td className="p-3 font-mono text-xs">{log.action}</td>
                 <td className="p-3 text-xs text-slate-500">{log.resource_type}</td>
-                <td className="p-3 font-mono text-xs text-slate-400">{log.resource_id || '—'}</td>
+                <td className="p-3 font-mono text-xs text-slate-500">{log.resource_id || '—'}</td>
               </tr>
             ))}</tbody>
           </table>
-          {auditLogs.length === 0 && <p className="mt-4 text-center text-slate-400">Không có nhật ký nào.</p>}
+          {auditLogs.length === 0 && <p className="mt-4 text-center text-slate-500">Không có nhật ký nào.</p>}
         </div>
       )}
 

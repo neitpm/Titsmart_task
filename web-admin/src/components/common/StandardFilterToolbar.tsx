@@ -203,7 +203,7 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
                           <div className="col-span-2">
                             <label className="block text-[11px] font-bold text-slate-500 mb-1">{dateRange.label}</label>
                             <div className="flex items-center gap-1.5 border border-slate-200 rounded-lg px-2 h-8 bg-white">
-                              <span className="text-slate-400 text-[11px] shrink-0">Từ</span>
+                              <span className="text-slate-500 text-[11px] shrink-0">Từ</span>
                               <input
                                 type="date"
                                 value={dateRange.fromDate}
@@ -211,7 +211,7 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
                                 className="bg-transparent border-none outline-none text-xs flex-1 text-slate-700 cursor-pointer"
                               />
                               <span className="text-slate-300">|</span>
-                              <span className="text-slate-400 text-[11px] shrink-0">Đến</span>
+                              <span className="text-slate-500 text-[11px] shrink-0">Đến</span>
                               <input
                                 type="date"
                                 value={dateRange.toDate}
@@ -237,7 +237,7 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
       <div className="hidden md:flex items-center gap-1.5 md:ml-auto shrink-0 flex-nowrap justify-end self-start">
         {onSearchChange && (
           <div className="relative w-36 sm:w-44 lg:w-48 h-8 flex items-center shrink-0">
-            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[16px]">
+            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-[16px]">
               search
             </span>
             <input
@@ -251,7 +251,7 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
               <button
                 type="button"
                 onClick={() => onSearchChange('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-600 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[13px]">close</span>
               </button>
@@ -302,7 +302,7 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
               <button
                 type="button"
                 onClick={() => setIsFilterSheetOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-600"
+                className="p-1 text-slate-500 hover:text-slate-600"
               >
                 <span className="material-symbols-outlined text-lg">close</span>
               </button>
@@ -347,7 +347,7 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
                     onChange={(e) => dateRange.onFromChange(e.target.value)}
                     className="flex-1 bg-white border border-slate-200 rounded-lg p-2 text-xs font-semibold text-slate-800"
                   />
-                  <span className="text-slate-400 font-bold">→</span>
+                  <span className="text-slate-500 font-bold">→</span>
                   <input
                     type="date"
                     value={dateRange.toDate}

@@ -81,7 +81,7 @@ export const LoginPage: React.FC<{ onSwitchStyle?: () => void }> = ({ onSwitchSt
             <img src={companyLogo} alt={companyName} className="w-full h-full object-contain" />
           </div>
           <h1 className="text-2xl font-black text-primary tracking-tight">{companyName}</h1>
-          <p className="text-slate-400 font-bold text-[10px] tracking-[0.2em] uppercase mt-0.5">{companySlogan}</p>
+          <p className="text-slate-500 font-bold text-[10px] tracking-[0.2em] uppercase mt-0.5">{companySlogan}</p>
         </div>
 
         {/* Middle: Login Form Card (rounded 20dp,) */}
@@ -93,7 +93,7 @@ export const LoginPage: React.FC<{ onSwitchStyle?: () => void }> = ({ onSwitchSt
             <div className="space-y-1">
               <label className="text-xs font-bold text-slate-600 uppercase tracking-wider">Tên đăng nhập</label>
               <div className="relative">
-                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg">
+                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-lg">
                   account_circle
                 </span>
                 <input
@@ -110,7 +110,7 @@ export const LoginPage: React.FC<{ onSwitchStyle?: () => void }> = ({ onSwitchSt
             <div className="space-y-1">
               <label className="text-xs font-bold text-slate-600 uppercase tracking-wider">Mật khẩu</label>
               <div className="relative">
-                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg">
+                <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-lg">
                   lock
                 </span>
                 <input
@@ -123,7 +123,7 @@ export const LoginPage: React.FC<{ onSwitchStyle?: () => void }> = ({ onSwitchSt
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700 cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-lg">{showPassword ? 'visibility_off' : 'visibility'}</span>
                 </button>
@@ -187,7 +187,7 @@ export const LoginPage: React.FC<{ onSwitchStyle?: () => void }> = ({ onSwitchSt
         </div>
 
         {/* Bottom Tagline */}
-        <p className="text-center text-slate-400 font-medium text-xs pb-4">
+        <p className="text-center text-slate-500 font-medium text-xs pb-4">
           Liên hệ quản trị viên để lấy tài khoản hoặc hỗ trợ
         </p>
       </div>
@@ -196,8 +196,8 @@ export const LoginPage: React.FC<{ onSwitchStyle?: () => void }> = ({ onSwitchSt
         {/* Login Form Container */}
         <div className={`flex-1 flex flex-col items-center justify-center px-4 transition-all duration-1000 delay-150 transform ${mounted ? 'translate-y-0 opacity-100' : 'translate-y-12 opacity-0'}`}>
             {/* Premium Card - HORIZONTAL LAYOUT */}
-            <div className="w-full max-w-4xl bg-white rounded-[2rem] shadow-[0_20px_60px_-15px_rgba(0,35,111,0.1)] border border-slate-100 relative mt-4 overflow-hidden">
-              <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-blue-400 to-primary"></div>
+            <div className="w-full max-w-4xl bg-white rounded-none border border-slate-300 relative mt-4 overflow-hidden">
+              <div className="h-1.5 w-full bg-[#002060]"></div>
               
               <div className="flex flex-col md:flex-row p-8 sm:p-10 gap-20 md:gap-24">
                 
@@ -210,7 +210,7 @@ export const LoginPage: React.FC<{ onSwitchStyle?: () => void }> = ({ onSwitchSt
                         <img src={companyLogo} alt={companyName} className="w-full h-full object-contain" />
                       </div>
                       <h1 className="text-3xl font-extrabold text-primary tracking-tight mb-1">{companyName}</h1>
-                      <p className="text-slate-400 font-bold text-[10px] tracking-[0.2em] uppercase">{companySlogan}</p>
+                      <p className="text-slate-500 font-bold text-[10px] tracking-[0.2em] uppercase">{companySlogan}</p>
                     </div>
                     
                     <h2 className="text-lg font-extrabold text-slate-900 mb-2">Đăng nhập hệ thống</h2>
@@ -226,7 +226,7 @@ export const LoginPage: React.FC<{ onSwitchStyle?: () => void }> = ({ onSwitchSt
                     <div className="space-y-2">
                       <label className="text-[13px] font-bold text-slate-500 uppercase tracking-wider ml-1">Tên đăng nhập</label>
                       <div className="relative group">
-                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-primary transition-colors">
+                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-500 group-focus-within:text-primary transition-colors">
                           <User size={20} strokeWidth={2} />
                         </div>
                         <input
@@ -242,7 +242,7 @@ export const LoginPage: React.FC<{ onSwitchStyle?: () => void }> = ({ onSwitchSt
                     <div className="space-y-2">
                       <label className="text-[13px] font-bold text-slate-500 uppercase tracking-wider ml-1">Mật khẩu</label>
                       <div className="relative group">
-                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-primary transition-colors">
+                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-500 group-focus-within:text-primary transition-colors">
                           <Key size={20} strokeWidth={2} />
                         </div>
                         <input
@@ -255,7 +255,7 @@ export const LoginPage: React.FC<{ onSwitchStyle?: () => void }> = ({ onSwitchSt
                         <button
                           type="button"
                           onClick={() => setShowPassword(!showPassword)}
-                          className="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-primary transition-colors"
+                          className="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-500 hover:text-primary transition-colors"
                         >
                           {showPassword ? <EyeOff size={20} strokeWidth={2} /> : <Eye size={20} strokeWidth={2} />}
                         </button>
@@ -292,7 +292,6 @@ export const LoginPage: React.FC<{ onSwitchStyle?: () => void }> = ({ onSwitchSt
                           </>
                         )}
                       </span>
-                      <div className="absolute inset-0 h-full w-full bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:animate-[shimmer_1.5s_infinite]" />
                     </button>
                   </form>
                   
@@ -300,7 +299,7 @@ export const LoginPage: React.FC<{ onSwitchStyle?: () => void }> = ({ onSwitchSt
               </div>
             </div>
             
-            <p className="text-center text-slate-400 font-medium text-xs mt-8">
+            <p className="text-center text-slate-500 font-medium text-xs mt-8">
               &copy; {new Date().getFullYear()} {companyName} {companySlogan ? `- ${companySlogan}` : 'Project Manager'}.
             </p>
           </div>

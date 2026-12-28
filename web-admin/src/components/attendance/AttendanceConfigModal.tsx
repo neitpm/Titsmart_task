@@ -269,13 +269,13 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
 
             <div className="divide-y divide-slate-100 border border-slate-200 rounded-none overflow-hidden bg-white">
               {(formConfig.shifts || []).length === 0 ? (
-                <div className="p-6 text-center text-xs text-slate-400">Chưa có ca làm việc nào. Bấm nút Thêm ca mới để tạo.</div>
+                <div className="p-6 text-center text-xs text-slate-500">Chưa có ca làm việc nào. Bấm nút Thêm ca mới để tạo.</div>
               ) : (
                 (formConfig.shifts || []).map((shift) => (
                   <div key={shift.id} className="p-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition-colors">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className={`font-bold text-xs sm:text-sm ${shift.isActive ? 'text-slate-800' : 'text-slate-400 line-through'}`}>
+                        <span className={`font-bold text-xs sm:text-sm ${shift.isActive ? 'text-slate-800' : 'text-slate-500 line-through'}`}>
                           {shift.name}
                         </span>
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-blue-50 text-blue-700 border border-blue-200">
@@ -309,7 +309,7 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
                           setEditingShift({ ...shift });
                           setShowShiftModal(true);
                         }}
-                        className="p-1 text-slate-400 hover:text-primary transition-colors cursor-pointer"
+                        className="p-1 text-slate-500 hover:text-primary transition-colors cursor-pointer"
                         title="Chỉnh sửa ca"
                       >
                         <span className="material-symbols-outlined text-[18px]">edit</span>
@@ -324,7 +324,7 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
                             });
                           }
                         }}
-                        className="p-1 text-slate-400 hover:text-red-600 transition-colors cursor-pointer"
+                        className="p-1 text-slate-500 hover:text-red-600 transition-colors cursor-pointer"
                         title="Xóa ca"
                       >
                         <span className="material-symbols-outlined text-[18px]">delete</span>

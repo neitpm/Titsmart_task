@@ -151,7 +151,7 @@ const UploadModal: React.FC<{
               {isAllowedToManage && (
                 <div className="relative aspect-square">
                   <button type="button" onClick={() => setShowAttachMenu(!showAttachMenu)}
-                    className={`h-full w-full flex flex-col items-center justify-center rounded-none border-2 border-dashed transition cursor-pointer ${showAttachMenu ? 'border-primary bg-blue-50 text-primary' : 'border-slate-300 text-slate-400 hover:bg-slate-50 hover:text-primary'}`}>
+                    className={`h-full w-full flex flex-col items-center justify-center rounded-none border-2 border-dashed transition cursor-pointer ${showAttachMenu ? 'border-primary bg-blue-50 text-primary' : 'border-slate-300 text-slate-500 hover:bg-slate-50 hover:text-primary'}`}>
                     <span className="material-symbols-outlined mb-0.5 text-xl">add_a_photo</span>
                     <span className="text-[10px] font-bold">Thêm ảnh</span>
                   </button>
@@ -224,7 +224,7 @@ const UploadModal: React.FC<{
               onChange={(e) => setLogDate(e.target.value)}
               className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white text-slate-800 font-semibold"
             />
-            <p className="mt-1 text-[11px] text-slate-400">Tùy chọn ngày thực tế thi công (ví dụ: báo cáo bổ sung cho các ngày trước)</p>
+            <p className="mt-1 text-[11px] text-slate-500">Tùy chọn ngày thực tế thi công (ví dụ: báo cáo bổ sung cho các ngày trước)</p>
           </div>
 
           {/* Ghi chú */}
@@ -412,7 +412,7 @@ export const FieldLogsPage: React.FC = () => {
 
             <div className="flex items-center gap-2">
               <div className="relative w-48 md:w-60">
-                <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">search</span>
+                <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-sm">search</span>
                 <input
                   type="text"
                   placeholder="Tìm nhật ký..."
@@ -442,7 +442,7 @@ export const FieldLogsPage: React.FC = () => {
         <div className="hidden md:flex items-center gap-1.5 flex-nowrap w-full">
           {/* Search Input for Desktop */}
           <div className="relative w-56 flex-initial">
-            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">search</span>
+            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-sm">search</span>
             <input
               type="text"
               placeholder="Tìm nhật ký..."
@@ -473,7 +473,7 @@ export const FieldLogsPage: React.FC = () => {
                   {/* Mobile Search & Export Bar */}
                   <div className="md:hidden flex items-center gap-1.5 p-2.5 border-b border-slate-200 bg-slate-50/70">
                     <div className="relative flex-1 min-w-0">
-                      <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">search</span>
+                      <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-sm">search</span>
                       <input
                         type="text"
                         placeholder="Tìm nhật ký..."
@@ -517,7 +517,7 @@ export const FieldLogsPage: React.FC = () => {
                   />
                 </div>
               ) : logsByProject.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-3 bg-white flex-1 text-slate-400">
+            <div className="flex flex-col items-center justify-center gap-3 bg-white flex-1 text-slate-500">
               <span className="material-symbols-outlined text-5xl">photo_library</span>
               <p className="text-sm font-bold">Chưa có ảnh hiện trường</p>
               <p className="text-xs">Nhấn <strong className="text-primary">Upload ảnh</strong> để thêm ảnh cho dự án</p>
@@ -539,7 +539,7 @@ export const FieldLogsPage: React.FC = () => {
 
                     <div className="flex-1 p-5 flex flex-col justify-between">
                       <div className="mb-4">
-                        <div className="flex items-center text-xs text-slate-400 mb-2">
+                        <div className="flex items-center text-xs text-slate-500 mb-2">
                           <span className="material-symbols-outlined text-[14px] mr-1">schedule</span>
                           Cập nhật: {formatTimeOnly(latestLog.timestamp)}
                         </div>

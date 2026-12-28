@@ -713,7 +713,7 @@ export const ProjectManagementPage: React.FC = () => {
             : project.priority === 'high'
             ? 'text-amber-600'
             : project.priority === 'low'
-            ? 'text-slate-400'
+            ? 'text-slate-500'
             : 'text-slate-700'
         }`}
         title="Nhấn để đổi cấp bậc ưu tiên"
@@ -730,14 +730,14 @@ export const ProjectManagementPage: React.FC = () => {
           }`}
         />
         <span>{prioInfo.shortLabel}</span>
-        <span className="material-symbols-outlined text-[14px] text-slate-400">expand_more</span>
+        <span className="material-symbols-outlined text-[14px] text-slate-500">expand_more</span>
       </button>
       {quickPriorityMenuProjectId === project.id && (
         <div
           onClick={(e) => e.stopPropagation()}
           className="absolute left-1/2 -translate-x-1/2 top-full mt-1 z-30 w-52 bg-white rounded-none shadow-xl border border-slate-200 p-1.5 flex flex-col gap-1 text-left animate-in fade-in zoom-in-95 duration-100"
         >
-          <div className="px-2 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+          <div className="px-2 py-1 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
             Đổi mức ưu tiên
           </div>
           {PROJECT_PRIORITY_OPTIONS.map((opt) => (
@@ -1522,7 +1522,7 @@ export const ProjectManagementPage: React.FC = () => {
       {/* MOBILE FILTER TOOLBAR */}
       <section className="md:hidden border-b border-slate-200 bg-white px-3 py-2 flex items-center justify-between gap-2 relative z-10 shrink-0">
         <div className="relative flex-1 min-w-0">
-          <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[15px]">search</span>
+          <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-[15px]">search</span>
           <input
             type="text"
             value={searchQuery}
@@ -1534,7 +1534,7 @@ export const ProjectManagementPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setSearchQuery('')}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-600 cursor-pointer"
             >
               <span className="material-symbols-outlined text-[13px]">close</span>
             </button>
@@ -1695,7 +1695,7 @@ export const ProjectManagementPage: React.FC = () => {
           </span>
           {(statusFilter === 'active' || statusFilter === 'completed') && (
             <>
-              <span className="material-symbols-outlined text-slate-400 text-[13px] shrink-0 select-none">
+              <span className="material-symbols-outlined text-slate-500 text-[13px] shrink-0 select-none">
                 arrow_forward_ios
               </span>
               <h1 className="text-sm md:text-base font-bold text-slate-700 shrink-0">
@@ -1791,7 +1791,7 @@ export const ProjectManagementPage: React.FC = () => {
                     <div>
                       <label className="block text-[11px] font-bold text-slate-500 mb-1">Khoảng ngày</label>
                       <div className="flex items-center gap-1.5 border border-slate-200 rounded-none px-2 h-8 bg-white">
-                        <span className="text-slate-400 text-[11px]">Từ</span>
+                        <span className="text-slate-500 text-[11px]">Từ</span>
                         <input
                           type="date"
                           value={filterDateFrom}
@@ -1799,7 +1799,7 @@ export const ProjectManagementPage: React.FC = () => {
                           className="bg-transparent border-none outline-none text-xs flex-1 text-slate-700 cursor-pointer"
                         />
                         <span className="text-slate-300">|</span>
-                        <span className="text-slate-400 text-[11px]">Đến</span>
+                        <span className="text-slate-500 text-[11px]">Đến</span>
                         <input
                           type="date"
                           value={filterDateTo}
@@ -1818,7 +1818,7 @@ export const ProjectManagementPage: React.FC = () => {
         {/* Nhóm thao tác: Ô tìm kiếm + Nút Tạo dự án mới */}
         <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
           <div className="relative flex-1 sm:w-48 md:w-60 flex items-center min-w-0">
-            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-base">search</span>
+            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-base">search</span>
             <input
               type="text"
               value={searchQuery}
@@ -1830,7 +1830,7 @@ export const ProjectManagementPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-600 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[14px]">close</span>
               </button>
@@ -1955,7 +1955,7 @@ export const ProjectManagementPage: React.FC = () => {
                           <span className="text-xs font-extrabold tabular-nums text-slate-800 w-9 text-right shrink-0">
                             {project.progress}%
                           </span>
-                          <span className="material-symbols-outlined text-slate-400 text-[18px] shrink-0">
+                          <span className="material-symbols-outlined text-slate-500 text-[18px] shrink-0">
                             chevron_right
                           </span>
                         </div>
@@ -2053,7 +2053,7 @@ export const ProjectManagementPage: React.FC = () => {
                                 onClick={(e) => e.stopPropagation()}
                                 className="absolute left-0 top-full mt-1 z-30 w-52 bg-white rounded-none shadow-xl border border-slate-200 p-1.5 flex flex-col gap-1 text-left animate-in fade-in zoom-in-95 duration-100"
                               >
-                                <div className="px-2 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                                <div className="px-2 py-1 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
                                   Đổi mức ưu tiên
                                 </div>
                                 {PROJECT_PRIORITY_OPTIONS.map((opt) => (
@@ -2084,21 +2084,21 @@ export const ProjectManagementPage: React.FC = () => {
                             {statusLabel[project.status]}
                           </span>
                           {project.location && (
-                            <span className="text-[11px] text-slate-400 truncate max-w-[180px]">{project.location}</span>
+                            <span className="text-[11px] text-slate-500 truncate max-w-[180px]">{project.location}</span>
                           )}
                         </div>
 
                         {/* Chủ đầu tư */}
                         {(project as any).client && (
                           <p className="text-[11px] text-slate-500 truncate">
-                            <span className="font-semibold text-slate-400">CĐT: </span>
+                            <span className="font-semibold text-slate-500">CĐT: </span>
                             {(project as any).client}
                           </p>
                         )}
 
                         {project.category && (
                           <p className="text-[11px] text-slate-500 truncate mt-[-4px]" title={project.category}>
-                            <span className="font-semibold text-slate-400">Phân loại: </span>
+                            <span className="font-semibold text-slate-500">Phân loại: </span>
                             <span className="inline-block bg-blue-50 text-blue-700 px-1.5 py-0.2 rounded font-medium text-[10.5px] border border-blue-100">
                               {project.category}
                             </span>
@@ -2107,7 +2107,7 @@ export const ProjectManagementPage: React.FC = () => {
 
                         {project.notes && (
                           <p className="text-[11px] text-slate-500 truncate mt-[-4px]" title={project.notes}>
-                            <span className="font-semibold text-slate-400">Hạng mục: </span>
+                            <span className="font-semibold text-slate-500">Hạng mục: </span>
                             {project.notes}
                           </p>
                         )}
@@ -2115,7 +2115,7 @@ export const ProjectManagementPage: React.FC = () => {
                         {/* Nhân sự dự án */}
                         <div className="mt-1 pt-1 border-t border-slate-100/50">
                           <div className="flex flex-wrap items-center gap-1 sm:gap-1.5">
-                            <span className="text-[11px] font-semibold text-slate-400 mr-0.5">Nhân sự:</span>
+                            <span className="text-[11px] font-semibold text-slate-500 mr-0.5">Nhân sự:</span>
                             {project.memberNames?.length ? (
                               <>
                                 {project.memberNames.slice(0, 3).map((name, i) => (
@@ -2135,7 +2135,7 @@ export const ProjectManagementPage: React.FC = () => {
                                 )}
                               </>
                             ) : (
-                              <span className="italic text-[11px] text-slate-400">Chưa có</span>
+                              <span className="italic text-[11px] text-slate-500">Chưa có</span>
                             )}
                           </div>
                         </div>
@@ -2143,11 +2143,11 @@ export const ProjectManagementPage: React.FC = () => {
                         {/* Tiến độ */}
                         <div className="mt-auto pt-1">
                           <div className="flex items-center justify-between mb-1.5">
-                            <span className="text-[11px] text-slate-400">Tiến độ</span>
+                            <span className="text-[11px] text-slate-500">Tiến độ</span>
                             <span className={`text-xs font-extrabold ${
                               project.progress >= 100 ? 'text-emerald-600'
                               : project.progress >= 60 ? 'text-blue-600'
-                              : project.progress > 0 ? 'text-amber-600' : 'text-slate-400'
+                              : project.progress > 0 ? 'text-amber-600' : 'text-slate-500'
                             }`}>{project.progress}%</span>
                           </div>
                           <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
@@ -2176,7 +2176,7 @@ export const ProjectManagementPage: React.FC = () => {
                             }}
                             onMouseDown={(e) => e.stopPropagation()}
                             title="Xem toàn bộ thay đổi của dự án"
-                            className="relative rounded p-1 text-slate-400 hover:text-amber-500 hover:bg-amber-50 transition cursor-pointer"
+                            className="relative rounded p-1 text-slate-500 hover:text-amber-500 hover:bg-amber-50 transition cursor-pointer"
                           >
                             <span className="material-symbols-outlined text-[16px]">notifications</span>
                             {Boolean((project as any).unreadNotifCount && (project as any).unreadNotifCount > 0) && (
@@ -2190,7 +2190,7 @@ export const ProjectManagementPage: React.FC = () => {
                             onClick={(e) => { e.stopPropagation(); openEditModal(project); }}
                             onMouseDown={(e) => e.stopPropagation()}
                             title="Sửa tên dự án"
-                            className="rounded p-1 text-slate-400 hover:text-blue-500 hover:bg-blue-50 transition cursor-pointer"
+                            className="rounded p-1 text-slate-500 hover:text-blue-500 hover:bg-blue-50 transition cursor-pointer"
                           >
                             <span className="material-symbols-outlined text-[16px]">edit</span>
                           </button>)}
@@ -2200,7 +2200,7 @@ export const ProjectManagementPage: React.FC = () => {
                             onMouseDown={(e) => e.stopPropagation()}
                             title={TEXT.deleteProject}
                             aria-label="Xóa dự án"
-                            className="rounded p-1 text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition cursor-pointer"
+                            className="rounded p-1 text-slate-500 hover:text-rose-500 hover:bg-rose-50 transition cursor-pointer"
                           >
                             <span className="material-symbols-outlined text-[16px]">delete</span>
                           </button>)}
@@ -2298,13 +2298,13 @@ export const ProjectManagementPage: React.FC = () => {
                       {/* Hàng 4: Tiến độ & Việc */}
                       <div className="mt-auto pt-1 border-t border-slate-100 flex flex-col gap-1">
                         <div className="flex items-center justify-between text-[10px]">
-                          <span className="text-slate-400">
+                          <span className="text-slate-500">
                             {project.completedTasks}/{project.totalTasks} việc
                           </span>
                           <span className={`font-extrabold ${
                             project.progress >= 100 ? 'text-emerald-600'
                             : project.progress >= 60 ? 'text-blue-600'
-                            : project.progress > 0 ? 'text-amber-600' : 'text-slate-400'
+                            : project.progress > 0 ? 'text-amber-600' : 'text-slate-500'
                           }`}>
                             {project.progress}%
                           </span>
@@ -2330,7 +2330,7 @@ export const ProjectManagementPage: React.FC = () => {
                             setNotifOpenProjectId(project.id);
                           }}
                           title="Xem thay đổi"
-                          className="p-1 text-slate-400 hover:text-amber-500 transition cursor-pointer"
+                          className="p-1 text-slate-500 hover:text-amber-500 transition cursor-pointer"
                         >
                           <span className="material-symbols-outlined text-[14px]">notifications</span>
                         </button>
@@ -2339,7 +2339,7 @@ export const ProjectManagementPage: React.FC = () => {
                             type="button"
                             onClick={(e) => { e.stopPropagation(); openEditModal(project); }}
                             title="Sửa tên dự án"
-                            className="p-1 text-slate-400 hover:text-blue-500 transition cursor-pointer"
+                            className="p-1 text-slate-500 hover:text-blue-500 transition cursor-pointer"
                           >
                             <span className="material-symbols-outlined text-[14px]">edit</span>
                           </button>
@@ -2349,7 +2349,7 @@ export const ProjectManagementPage: React.FC = () => {
                             type="button"
                             onClick={(e) => { e.stopPropagation(); setProjectToDelete(project); }}
                             title="Xóa dự án"
-                            className="p-1 text-slate-400 hover:text-rose-500 transition cursor-pointer"
+                            className="p-1 text-slate-500 hover:text-rose-500 transition cursor-pointer"
                           >
                             <span className="material-symbols-outlined text-[14px]">delete</span>
                           </button>
@@ -2415,7 +2415,7 @@ export const ProjectManagementPage: React.FC = () => {
                                 </span>
                               </div>
                               {project.location && (
-                                <div className="text-[11px] text-slate-400 truncate max-w-[280px]">
+                                <div className="text-[11px] text-slate-500 truncate max-w-[280px]">
                                   {project.location}
                                 </div>
                               )}
@@ -2430,7 +2430,7 @@ export const ProjectManagementPage: React.FC = () => {
                                   {(project as any).client}
                                 </span>
                               ) : (
-                                <span className="text-slate-400 italic font-normal text-[11px]">—</span>
+                                <span className="text-slate-500 italic font-normal text-[11px]">—</span>
                               )}
                             </td>
                             <td className="py-2.5 px-3 border-r border-slate-200">
@@ -2446,7 +2446,7 @@ export const ProjectManagementPage: React.FC = () => {
                                   )}
                                 </div>
                               ) : (
-                                <span className="text-slate-400 italic text-[11px] font-normal">Chưa có</span>
+                                <span className="text-slate-500 italic text-[11px] font-normal">Chưa có</span>
                               )}
                             </td>
                             <td className="py-2.5 px-3 text-center border-r border-slate-200">
@@ -2454,7 +2454,7 @@ export const ProjectManagementPage: React.FC = () => {
                                 <span className={`text-[11px] font-extrabold ${
                                   project.progress >= 100 ? 'text-emerald-600'
                                   : project.progress >= 60 ? 'text-blue-600'
-                                  : project.progress > 0 ? 'text-amber-600' : 'text-slate-400'
+                                  : project.progress > 0 ? 'text-amber-600' : 'text-slate-500'
                                 }`}>
                                   {project.progress}%
                                 </span>
@@ -2478,7 +2478,7 @@ export const ProjectManagementPage: React.FC = () => {
                                     setNotifOpenProjectId(project.id);
                                   }}
                                   title="Xem toàn bộ thay đổi của dự án"
-                                  className="p-1 rounded text-slate-400 hover:text-amber-500 hover:bg-amber-50 transition cursor-pointer"
+                                  className="p-1 rounded text-slate-500 hover:text-amber-500 hover:bg-amber-50 transition cursor-pointer"
                                 >
                                   <span className="relative inline-flex items-center justify-center">
                                     <span className="material-symbols-outlined text-[16px]">notifications</span>
@@ -2494,7 +2494,7 @@ export const ProjectManagementPage: React.FC = () => {
                                     type="button"
                                     onClick={(e) => { e.stopPropagation(); openEditModal(project); }}
                                     title="Sửa tên dự án"
-                                    className="p-1 rounded text-slate-400 hover:text-blue-500 hover:bg-blue-50 transition cursor-pointer"
+                                    className="p-1 rounded text-slate-500 hover:text-blue-500 hover:bg-blue-50 transition cursor-pointer"
                                   >
                                     <span className="material-symbols-outlined text-[16px]">edit</span>
                                   </button>
@@ -2504,7 +2504,7 @@ export const ProjectManagementPage: React.FC = () => {
                                     type="button"
                                     onClick={(e) => { e.stopPropagation(); setProjectToDelete(project); }}
                                     title="Xóa dự án"
-                                    className="p-1 rounded text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition cursor-pointer"
+                                    className="p-1 rounded text-slate-500 hover:text-rose-500 hover:bg-rose-50 transition cursor-pointer"
                                   >
                                     <span className="material-symbols-outlined text-[16px]">delete</span>
                                   </button>
@@ -2616,7 +2616,7 @@ export const ProjectManagementPage: React.FC = () => {
                                 </span>
                               </div>
                               {project.location && (
-                                <div className="text-[10px] text-slate-400 truncate max-w-[280px]">
+                                <div className="text-[10px] text-slate-500 truncate max-w-[280px]">
                                   {project.location}
                                 </div>
                               )}
@@ -2631,7 +2631,7 @@ export const ProjectManagementPage: React.FC = () => {
                                   {(project as any).client}
                                 </span>
                               ) : (
-                                <span className="text-slate-400 italic font-normal text-[11px]">—</span>
+                                <span className="text-slate-500 italic font-normal text-[11px]">—</span>
                               )}
                             </td>
                             <td className="py-2.5 px-3 border-r border-slate-200 text-slate-700">
@@ -2640,7 +2640,7 @@ export const ProjectManagementPage: React.FC = () => {
                                   {project.managerName}
                                 </span>
                               ) : (
-                                <span className="text-slate-400 italic text-[11px]">Chưa gán</span>
+                                <span className="text-slate-500 italic text-[11px]">Chưa gán</span>
                               )}
                             </td>
                             <td className="py-2.5 px-3 border-r border-slate-200">
@@ -2656,7 +2656,7 @@ export const ProjectManagementPage: React.FC = () => {
                                   )}
                                 </div>
                               ) : (
-                                <span className="text-slate-400 italic text-[11px]">0 người</span>
+                                <span className="text-slate-500 italic text-[11px]">0 người</span>
                               )}
                             </td>
                             <td className="py-2.5 px-3 text-center border-r border-slate-200 font-semibold text-slate-700">
@@ -2669,7 +2669,7 @@ export const ProjectManagementPage: React.FC = () => {
                                 <span className={`text-[11px] font-extrabold ${
                                   project.progress >= 100 ? 'text-emerald-600'
                                   : project.progress >= 60 ? 'text-blue-600'
-                                  : project.progress > 0 ? 'text-amber-600' : 'text-slate-400'
+                                  : project.progress > 0 ? 'text-amber-600' : 'text-slate-500'
                                 }`}>
                                   {project.progress}%
                                 </span>
@@ -2703,7 +2703,7 @@ export const ProjectManagementPage: React.FC = () => {
                                       {(project as any).unreadNotifCount > 99 ? '99+' : (project as any).unreadNotifCount}
                                     </span>
                                   )}
-                                  <span className="material-symbols-outlined text-[14px] text-slate-400">expand_more</span>
+                                  <span className="material-symbols-outlined text-[14px] text-slate-500">expand_more</span>
                                 </button>
                                 {openActionMenuProjectId === project.id && (
                                   <div
@@ -2798,7 +2798,7 @@ export const ProjectManagementPage: React.FC = () => {
                         {/* Danh sách thẻ trong cột */}
                         <div className="flex flex-col gap-2.5 overflow-y-auto max-h-[calc(100vh-270px)] custom-scrollbar pr-0.5">
                           {colProjects.length === 0 ? (
-                            <div className="py-8 text-center text-slate-400 text-xs italic border border-dashed border-slate-200 rounded-none bg-white/50">
+                            <div className="py-8 text-center text-slate-500 text-xs italic border border-dashed border-slate-200 rounded-none bg-white/50">
                               Không có dự án nào
                             </div>
                           ) : (
@@ -2858,7 +2858,7 @@ export const ProjectManagementPage: React.FC = () => {
                                   {/* Tiến độ */}
                                   <div className="pt-1.5 border-t border-slate-100 flex flex-col gap-1">
                                     <div className="flex items-center justify-between text-[10px]">
-                                      <span className="text-slate-400">{project.completedTasks}/{project.totalTasks} việc</span>
+                                      <span className="text-slate-500">{project.completedTasks}/{project.totalTasks} việc</span>
                                       <span className="font-extrabold text-slate-700">{project.progress}%</span>
                                     </div>
                                     <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
@@ -3135,7 +3135,7 @@ export const ProjectManagementPage: React.FC = () => {
           <div>
             <label className="block font-bold text-slate-700 mb-1.5 flex items-center justify-between">
               <span>Mức độ ưu tiên (Cấp bậc)</span>
-              <span className="text-[11px] font-normal text-slate-400">Cấp bậc cao hơn sẽ hiển thị lên trước các dự án khác</span>
+              <span className="text-[11px] font-normal text-slate-500">Cấp bậc cao hơn sẽ hiển thị lên trước các dự án khác</span>
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {PROJECT_PRIORITY_OPTIONS.map((opt) => (
@@ -3206,12 +3206,12 @@ export const ProjectManagementPage: React.FC = () => {
               )}
             </div>
             <div className={`max-h-36 overflow-y-auto border rounded-none p-2 space-y-1.5 bg-slate-50 ${editSelectedEngineerIds.length === 0 ? 'border-red-200' : 'border-slate-200'}`}>
-              {engineers.length === 0 && <p className="text-[11px] text-slate-400">Chưa có nhân sự nào.</p>}
+              {engineers.length === 0 && <p className="text-[11px] text-slate-500">Chưa có nhân sự nào.</p>}
               {engineers.filter(eng => eng.username !== 'admin' && eng.role !== 'Quản trị viên').map((eng) => (
                 <label key={eng.id} className="flex items-center gap-2 text-xs cursor-pointer">
                   <input type="checkbox" checked={editSelectedEngineerIds.includes(eng.id)} onChange={() => toggleEditEngineerId(eng.id)} className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary" />
                   <span className="font-semibold text-slate-700">{eng.name}</span>
-                  <span className="text-slate-400">({eng.title || 'Nhân viên'})</span>
+                  <span className="text-slate-500">({eng.title || 'Nhân viên'})</span>
                 </label>
               ))}
             </div>
@@ -3244,7 +3244,7 @@ export const ProjectManagementPage: React.FC = () => {
                 placeholder="Tự sinh nếu bỏ trống (VD: DA-2026-01)"
                 className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none font-semibold text-slate-800"
               />
-              <span className="text-[11px] text-slate-400 mt-0.5 block">* Ký tự đặc biệt, dấu gạch chéo (/) và khoảng trắng tự động chuyển thành dấu gạch nối (-)</span>
+              <span className="text-[11px] text-slate-500 mt-0.5 block">* Ký tự đặc biệt, dấu gạch chéo (/) và khoảng trắng tự động chuyển thành dấu gạch nối (-)</span>
             </div>
             <div>
               <label className="block font-bold text-slate-700 mb-1">Địa điểm công trình</label>
@@ -3391,7 +3391,7 @@ export const ProjectManagementPage: React.FC = () => {
           <div>
             <label className="block font-bold text-slate-700 mb-1.5 flex items-center justify-between">
               <span>Mức độ ưu tiên (Cấp bậc)</span>
-              <span className="text-[11px] font-normal text-slate-400">Cấp bậc cao hơn sẽ hiển thị lên trước các dự án khác</span>
+              <span className="text-[11px] font-normal text-slate-500">Cấp bậc cao hơn sẽ hiển thị lên trước các dự án khác</span>
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {PROJECT_PRIORITY_OPTIONS.map((opt) => (
@@ -3462,12 +3462,12 @@ export const ProjectManagementPage: React.FC = () => {
               )}
             </div>
             <div className={`max-h-36 overflow-y-auto border rounded-none p-2 space-y-1.5 bg-slate-50 ${selectedEngineerIds.length === 0 ? 'border-red-200' : 'border-slate-200'}`}>
-              {engineers.length === 0 && <p className="text-[11px] text-slate-400">Chưa có nhân sự nào.</p>}
+              {engineers.length === 0 && <p className="text-[11px] text-slate-500">Chưa có nhân sự nào.</p>}
               {engineers.filter(eng => eng.username !== 'admin' && eng.role !== 'Quản trị viên').map((eng) => (
                 <label key={eng.id} className="flex items-center gap-2 text-xs cursor-pointer">
                   <input type="checkbox" checked={selectedEngineerIds.includes(eng.id)} onChange={() => toggleEngineerId(eng.id)} className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary" />
                   <span className="font-semibold text-slate-700">{eng.name}</span>
-                  <span className="text-slate-400">({eng.title || 'Nhân viên'})</span>
+                  <span className="text-slate-500">({eng.title || 'Nhân viên'})</span>
                 </label>
               ))}
             </div>

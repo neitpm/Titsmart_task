@@ -3206,7 +3206,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                           if (projFunds.length === 0) {
                             return (
                               <tr>
-                                <td colSpan={9} className="p-8 text-center text-slate-400 italic">
+                                <td colSpan={9} className="p-8 text-center text-slate-500 italic">
                                   Chưa có phiếu yêu cầu xuất quỹ nào cho dự án này.
                                 </td>
                               </tr>
@@ -3482,7 +3482,7 @@ export const ProjectCostPlanPage: React.FC = () => {
             {/* Single 1-Line Mobile Expense Toolbar Edge-to-Edge */}
             <div className="bg-white border-b border-slate-200 px-2.5 py-1.5 flex items-center justify-between gap-2 shrink-0">
               <div className="relative flex-1 min-w-0">
-                <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">
+                <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs">
                   search
                 </span>
                 <input
@@ -3558,7 +3558,7 @@ export const ProjectCostPlanPage: React.FC = () => {
 
             <div className="flex-1 overflow-y-auto p-2 space-y-2.5 pb-24 custom-scrollbar">
               {paginatedCashFlow.length === 0 ? (
-                <div className="py-12 text-center text-slate-400 bg-white rounded-none border border-slate-200 shadow-2xs">
+                <div className="py-12 text-center text-slate-500 bg-white rounded-none border border-slate-200 shadow-2xs">
                   <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
                     receipt_long
                   </span>
@@ -3745,8 +3745,8 @@ export const ProjectCostPlanPage: React.FC = () => {
                             <td className="px-2 py-1.5 text-right font-bold text-rose-600 whitespace-nowrap">{exp.totalAmount ? exp.totalAmount.toLocaleString('vi-VN') : '-'}</td>
                             <td className="px-2 py-1.5 text-right font-bold text-emerald-600 whitespace-nowrap">{exp.incomeAmount ? exp.incomeAmount.toLocaleString('vi-VN') : '-'}</td>
                             <td className="px-2 py-1.5 text-right font-bold text-slate-700 whitespace-nowrap">{(exp.autoBalance ?? 0).toLocaleString('vi-VN')}</td>
-                            <td className="px-2 py-1.5 text-slate-400">-</td>
-                            <td className="px-2 py-1.5 text-slate-400">-</td>
+                            <td className="px-2 py-1.5 text-slate-500">-</td>
+                            <td className="px-2 py-1.5 text-slate-500">-</td>
                             <td className="px-2 py-1.5 text-center" onClick={(e) => e.stopPropagation()}>
                               {(() => {
                                 const urls = parseInvoiceUrls(exp.invoiceUrl);
@@ -3802,7 +3802,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => openExpenseDeleteConfirm(exp)}
-                                    className="text-slate-400 hover:text-rose-500 transition-colors p-1 rounded-md hover:bg-rose-50 flex items-center justify-center cursor-pointer"
+                                    className="text-slate-500 hover:text-rose-500 transition-colors p-1 rounded-md hover:bg-rose-50 flex items-center justify-center cursor-pointer"
                                     title="Xóa khoản chi này"
                                   >
                                     <span className="material-symbols-outlined text-[14px]">delete</span>
@@ -3831,9 +3831,9 @@ export const ProjectCostPlanPage: React.FC = () => {
                             <td className="px-2 py-1.5 text-left">{lab.unit}</td>
                             <td className="px-2 py-1.5 text-right">{lab.quantity || '-'}</td>
                             <td className="px-2 py-1.5 text-right whitespace-nowrap">{lab.unitPrice ? lab.unitPrice.toLocaleString('vi-VN') : '-'}</td>
-                            <td className="px-2 py-1.5 text-right text-slate-400">-</td>
+                            <td className="px-2 py-1.5 text-right text-slate-500">-</td>
                             <td className="px-2 py-1.5 text-right font-bold text-rose-600 whitespace-nowrap">{lab.totalAmount ? lab.totalAmount.toLocaleString('vi-VN') : '-'}</td>
-                            <td className="px-2 py-1.5 text-right text-slate-400">-</td>
+                            <td className="px-2 py-1.5 text-right text-slate-500">-</td>
                             <td className="px-2 py-1.5 text-right font-bold text-slate-700 whitespace-nowrap">{(lab.autoBalance ?? 0).toLocaleString('vi-VN')}</td>
                             <td className="px-2 py-1.5">
                               <div className="font-bold text-slate-900 line-clamp-1" title={lab.bankInfo}>{lab.bankInfo}</div>
@@ -3883,7 +3883,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                                     <button
                                       type="button"
                                       onClick={() => setDeleteConfirm({ isOpen: true, id: lab.id, type: 'labor', title: 'Xóa nhân công', itemName: `nhân công "${lab.workerName}"` })}
-                                      className="text-slate-400 hover:text-rose-500 transition-colors p-1 rounded-md hover:bg-rose-50 flex items-center justify-center cursor-pointer"
+                                      className="text-slate-500 hover:text-rose-500 transition-colors p-1 rounded-md hover:bg-rose-50 flex items-center justify-center cursor-pointer"
                                       title="Xóa khoản này"
                                     >
                                       <span className="material-symbols-outlined text-[14px]">delete</span>
@@ -3897,7 +3897,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                       }
                     })}
                     {combinedCashFlow.length === 0 && (
-                      <tr><td colSpan={16} className="p-8 text-center text-slate-400">Chưa có giao dịch phiếu chi nào.</td></tr>
+                      <tr><td colSpan={16} className="p-8 text-center text-slate-500">Chưa có giao dịch phiếu chi nào.</td></tr>
                     )}
                   </tbody>
             </table>
@@ -5199,7 +5199,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                           className="text-primary focus:ring-primary"
                         />
                         <span className="font-bold text-slate-900">{cp.projectName}</span>
-                        <span className="font-mono text-slate-400 text-[10px]">({cp.projectCode})</span>
+                        <span className="font-mono text-slate-500 text-[10px]">({cp.projectCode})</span>
                       </div>
                       <div className="font-bold text-emerald-700">
                         Còn tồn: {cp.balance.toLocaleString('vi-VN')} đ
@@ -6062,7 +6062,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                     .filter(e => (historyExpense.spenderName && e.spenderName === historyExpense.spenderName) || (historyExpense.content && e.content === historyExpense.content))
                     .map((exp, idx) => (
                       <tr key={exp.id} className={exp.id === historyExpense.id ? 'bg-blue-50/50 font-semibold' : 'hover:bg-slate-50'}>
-                        <td className="p-2.5 text-center text-slate-400">{idx + 1}</td>
+                        <td className="p-2.5 text-center text-slate-500">{idx + 1}</td>
                         <td className="p-2.5 whitespace-nowrap">{exp.date || '-'}</td>
                         <td className="p-2.5">{exp.spenderName || '-'}</td>
                         <td className="p-2.5 font-bold text-slate-800">{exp.content} <span className="font-normal text-slate-500">{exp.description}</span></td>
@@ -6267,7 +6267,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                   }}
                   className="w-full border rounded-none p-2 pr-8 text-sm font-bold text-slate-800 focus:ring-1 focus:ring-primary focus:border-primary"
                 />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 pointer-events-none">
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500 pointer-events-none">
                   đ
                 </span>
               </div>
@@ -6327,7 +6327,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                   <span>Người kiểm tra {!useUIStore.getState().allowDirectFundApproval && '*'}</span>
                 </span>
                 {useUIStore.getState().allowDirectFundApproval && (
-                  <span className="text-[10px] text-slate-400 font-normal">(Tùy chọn do duyệt trực tiếp)</span>
+                  <span className="text-[10px] text-slate-500 font-normal">(Tùy chọn do duyệt trực tiếp)</span>
                 )}
               </label>
               <CustomSelect
@@ -6387,7 +6387,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                     <label className="block text-xs font-bold mb-1 text-slate-800 flex items-center justify-between">
                       <span className="flex items-center gap-1.5">
                         <span className="material-symbols-outlined text-[16px] text-primary">verified_user</span>
-                        <span>Người duyệt cuối cùng {isCheckerHighest ? <span className="text-slate-400 font-normal">(Không bắt buộc)</span> : <span className="text-rose-500">*</span>}</span>
+                        <span>Người duyệt cuối cùng {isCheckerHighest ? <span className="text-slate-500 font-normal">(Không bắt buộc)</span> : <span className="text-rose-500">*</span>}</span>
                       </span>
                       {isCheckerHighest && (
                         <span className="text-[10px] text-emerald-700 font-semibold bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded flex items-center gap-1">
@@ -6739,7 +6739,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                   if (visibleRequests.length === 0) {
                     return (
                       <tr>
-                        <td colSpan={10} className="p-8 text-center text-slate-400 italic">
+                        <td colSpan={10} className="p-8 text-center text-slate-500 italic">
                           Chưa có yêu cầu cấp quỹ nào liên quan đến bạn trong dự án này.
                         </td>
                       </tr>
@@ -6848,7 +6848,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                         </td>
                         <td className="p-2.5 text-slate-700 max-w-xs break-words" title={req.note ? `Ghi chú: ${req.note}` : undefined}>
                           <div className="font-medium">{req.purpose}</div>
-                          {req.note && <div className="text-[10px] text-slate-400 italic">Ghi chú: {req.note}</div>}
+                          {req.note && <div className="text-[10px] text-slate-500 italic">Ghi chú: {req.note}</div>}
                           {req.rejectReason && <div className="text-[10px] text-rose-600 font-semibold mt-0.5">Lý do từ chối: {req.rejectReason}</div>}
                           {req.moreInfoReason && <div className="text-[10px] text-cyan-700 font-semibold mt-0.5">Yêu cầu bổ sung: {req.moreInfoReason}</div>}
                         </td>
@@ -7189,7 +7189,7 @@ export const ProjectCostPlanPage: React.FC = () => {
 
                             {/* Trường hợp không có quyền thao tác ở bước hiện tại */}
                             {!canDoCheck && !canDoApprove && !canDoTransfer && !canDoConfirm && (
-                              <span className="text-slate-400 text-[10px] italic">
+                              <span className="text-slate-500 text-[10px] italic">
                                 {isCompleted ? 'Đã hoàn tất' : (isRejected || isRejectedChecker) ? 'Đã từ chối' : 'Không có quyền'}
                               </span>
                             )}
@@ -7261,7 +7261,7 @@ export const ProjectCostPlanPage: React.FC = () => {
 
               if (visibleRequests.length === 0) {
                 return (
-                  <div className="p-6 text-center text-slate-400 italic bg-slate-50 rounded-none border border-dashed border-slate-200 text-xs">
+                  <div className="p-6 text-center text-slate-500 italic bg-slate-50 rounded-none border border-dashed border-slate-200 text-xs">
                     Chưa có yêu cầu cấp quỹ nào liên quan đến bạn trong dự án này.
                   </div>
                 );
@@ -7353,7 +7353,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                     <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-2">
                       <div>
                         <div className="font-bold text-slate-800 text-sm">{req.creatorName}</div>
-                        <div className="text-[11px] text-slate-400">{req.neededDate ? `Ngày cần: ${req.neededDate}` : 'Chưa định ngày'} • {req.type}</div>
+                        <div className="text-[11px] text-slate-500">{req.neededDate ? `Ngày cần: ${req.neededDate}` : 'Chưa định ngày'} • {req.type}</div>
                       </div>
                       <div className="text-right">
                         <div className="font-black text-blue-600 text-base">{numericAmount.toLocaleString('vi-VN')} đ</div>
@@ -7415,7 +7415,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                     {/* Mục đích & Ghi chú */}
                     <div className="text-xs text-slate-700">
                       <div className="font-semibold text-slate-900">{req.purpose}</div>
-                      {req.note && <div className="text-[11px] text-slate-400 italic mt-0.5">Ghi chú: {req.note}</div>}
+                      {req.note && <div className="text-[11px] text-slate-500 italic mt-0.5">Ghi chú: {req.note}</div>}
                       {req.rejectReason && <div className="text-[11px] text-rose-600 font-semibold mt-0.5">Lý do từ chối: {req.rejectReason}</div>}
                       {req.moreInfoReason && <div className="text-[11px] text-cyan-700 font-semibold mt-0.5">Yêu cầu bổ sung: {req.moreInfoReason}</div>}
                     </div>
@@ -7423,15 +7423,15 @@ export const ProjectCostPlanPage: React.FC = () => {
                     {/* Chi tiết phân công: Kiểm tra - Duyệt - Kế toán */}
                     <div className="grid grid-cols-3 gap-1 bg-slate-50 p-2 rounded-none text-[11px] text-slate-600">
                       <div>
-                        <span className="text-slate-400 block text-[9px] uppercase font-bold">Kiểm tra</span>
+                        <span className="text-slate-500 block text-[9px] uppercase font-bold">Kiểm tra</span>
                         <span className="font-semibold truncate block">{req.checkerName || 'Chưa có'}</span>
                       </div>
                       <div>
-                        <span className="text-slate-400 block text-[9px] uppercase font-bold">Duyệt</span>
+                        <span className="text-slate-500 block text-[9px] uppercase font-bold">Duyệt</span>
                         <span className="font-semibold truncate block">{req.reviewerName || 'Chưa có'}</span>
                       </div>
                       <div>
-                        <span className="text-slate-400 block text-[9px] uppercase font-bold">Kế toán</span>
+                        <span className="text-slate-500 block text-[9px] uppercase font-bold">Kế toán</span>
                         <span className="font-semibold truncate block">{req.accountantName || 'Chung'}</span>
                       </div>
                     </div>
@@ -8132,7 +8132,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                 <label className="block text-xs font-bold text-slate-800 mb-1 flex items-center justify-between">
                   <span className="flex items-center gap-1.5">
                     <span className="material-symbols-outlined text-[16px] text-purple-600">person_search</span>
-                    <span>Chỉ định Kế toán xử lý chuyển khoản {isApproverHighest ? <span className="text-slate-400 font-normal">(Không bắt buộc)</span> : <span className="text-rose-500">*</span>}</span>
+                    <span>Chỉ định Kế toán xử lý chuyển khoản {isApproverHighest ? <span className="text-slate-500 font-normal">(Không bắt buộc)</span> : <span className="text-rose-500">*</span>}</span>
                   </span>
                   {isApproverHighest && (
                     <span className="text-[10px] text-emerald-700 font-semibold bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded flex items-center gap-1">
@@ -8525,7 +8525,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                     setFundRequestConfirmModal(prev => ({ ...prev, actualReceivedAmount: formatted }));
                   }}
                 />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 pointer-events-none">
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500 pointer-events-none">
                   đ
                 </span>
               </div>
@@ -8815,7 +8815,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                     setFundRequestTransferModal(prev => ({ ...prev, actualAmount: formatted }));
                   }}
                 />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 pointer-events-none">
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500 pointer-events-none">
                   đ
                 </span>
               </div>
@@ -8981,7 +8981,7 @@ export const ProjectCostPlanPage: React.FC = () => {
               const hist = (fundRequestHistoryModal.req?.history || []) as any[];
               if (!hist || hist.length === 0) {
                 return (
-                  <div className="p-4 text-center text-xs text-slate-400 italic bg-white border border-dashed rounded-none">
+                  <div className="p-4 text-center text-xs text-slate-500 italic bg-white border border-dashed rounded-none">
                     Chưa có nhật ký ghi nhận cho yêu cầu này (Đơn được tạo trước phiên bản mới).
                   </div>
                 );
@@ -9019,7 +9019,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                           </span>
                         </div>
                         <div className="text-slate-600">
-                          Thực hiện bởi: <strong>{item.actorName}</strong> {item.actorRole && <span className="text-slate-400">({item.actorRole})</span>}
+                          Thực hiện bởi: <strong>{item.actorName}</strong> {item.actorRole && <span className="text-slate-500">({item.actorRole})</span>}
                         </div>
                         {item.note && (
                           <div className="text-slate-700 bg-slate-50 rounded-none p-2 mt-1 text-[11px] border border-slate-100">
@@ -9073,7 +9073,7 @@ export const ProjectCostPlanPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsExpenseFilterSheetOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-600"
+                className="p-1 text-slate-500 hover:text-slate-600"
               >
                 <span className="material-symbols-outlined text-lg">close</span>
               </button>
@@ -9115,7 +9115,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                   onChange={(e) => setExpenseFilterDateFrom(e.target.value)}
                   className="flex-1 bg-white border border-slate-200 rounded-none p-2 text-xs font-semibold text-slate-800"
                 />
-                <span className="text-slate-400 font-bold">→</span>
+                <span className="text-slate-500 font-bold">→</span>
                 <input
                   type="date"
                   value={expenseFilterDateTo}

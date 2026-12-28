@@ -44,7 +44,7 @@ const permStatusLabel = (state: BrowserPermState) => {
     case 'prompt':
       return { text: 'Chưa hỏi / Mặc định', cls: 'border-slate-200 bg-slate-50 text-slate-600' };
     default:
-      return { text: 'Không hỗ trợ', cls: 'border-slate-200 bg-slate-50 text-slate-400' };
+      return { text: 'Không hỗ trợ', cls: 'border-slate-200 bg-slate-50 text-slate-500' };
   }
 };
 

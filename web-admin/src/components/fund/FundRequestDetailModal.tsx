@@ -323,7 +323,7 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
                         ? 'bg-[#002060] text-white border-[#002060]'
                         : passed
                         ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                        : 'bg-slate-50 text-slate-400 border-slate-200'
+                        : 'bg-slate-50 text-slate-500 border-slate-200'
                     }`}
                   >
                     {step.label}
@@ -350,21 +350,21 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
         {/* Thông tin chính */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 bg-slate-50 border border-slate-200 rounded">
           <div>
-            <div className="text-[10px] font-bold uppercase text-slate-400">Dự án</div>
+            <div className="text-[10px] font-bold uppercase text-slate-500">Dự án</div>
             <div className="font-bold text-slate-800 mt-0.5">{req.projectName || req.projectCode}</div>
           </div>
           <div>
-            <div className="text-[10px] font-bold uppercase text-slate-400">Người đề nghị</div>
+            <div className="text-[10px] font-bold uppercase text-slate-500">Người đề nghị</div>
             <div className="font-semibold text-slate-800 mt-0.5">{req.creatorName}</div>
           </div>
           <div>
-            <div className="text-[10px] font-bold uppercase text-slate-400">Loại / Hạn cần</div>
+            <div className="text-[10px] font-bold uppercase text-slate-500">Loại / Hạn cần</div>
             <div className="font-semibold text-slate-800 mt-0.5">
               {req.type} • {req.neededDate ? new Date(req.neededDate).toLocaleDateString('vi-VN') : '-'}
             </div>
           </div>
           <div>
-            <div className="text-[10px] font-bold uppercase text-slate-400">Số tiền đề nghị</div>
+            <div className="text-[10px] font-bold uppercase text-slate-500">Số tiền đề nghị</div>
             <div className="font-extrabold text-[#002060] mt-0.5 font-mono">
               {Number(req.amount || 0).toLocaleString('vi-VN')} đ
             </div>
@@ -726,7 +726,7 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
                       <button
                         type="button"
                         onClick={() => setUncDocs((prev) => prev.filter((_, i) => i !== idx))}
-                        className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                        className="text-slate-500 hover:text-rose-600 cursor-pointer"
                         title="Xóa file này"
                       >
                         ×
@@ -806,7 +806,7 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
                     )}
                     {h.note && <span className="text-slate-500 italic"> ({h.note})</span>}
                   </div>
-                  <span className="text-slate-400 font-mono whitespace-nowrap">
+                  <span className="text-slate-500 font-mono whitespace-nowrap">
                     {h.timestamp ? new Date(h.timestamp).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : ''}
                   </span>
                 </div>

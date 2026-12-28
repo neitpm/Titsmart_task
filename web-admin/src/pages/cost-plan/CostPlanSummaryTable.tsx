@@ -332,7 +332,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                 <option value="Đã chi">Đã chi</option>
               </select>
               <div className="relative">
-                <span className="material-symbols-outlined text-[14px] text-slate-400 absolute left-2 top-1/2 -translate-y-1/2">search</span>
+                <span className="material-symbols-outlined text-[14px] text-slate-500 absolute left-2 top-1/2 -translate-y-1/2">search</span>
                 <input
                   type="text"
                   value={fundSearch}
@@ -447,7 +447,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                   if (list.length === 0) {
                     return (
                       <tr>
-                        <td colSpan={9} className="px-4 py-6 text-center text-slate-400 italic">
+                        <td colSpan={9} className="px-4 py-6 text-center text-slate-500 italic">
                           Chưa có phiếu chi hoặc yêu cầu cấp quỹ nào cho dự án này.
                         </td>
                       </tr>
@@ -462,7 +462,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                       className={canOpen ? 'hover:bg-blue-50/60 cursor-pointer transition-colors' : 'hover:bg-slate-50/80'}
                       title={canOpen ? 'Nhấn để xem chi tiết / xử lý phiếu cấp quỹ' : undefined}
                     >
-                      <td className="px-3 py-2 text-center text-slate-400">{idx + 1}</td>
+                      <td className="px-3 py-2 text-center text-slate-500">{idx + 1}</td>
                       <td className="px-3 py-2 font-mono font-semibold text-slate-700">{item.code}</td>
                       <td className="px-3 py-2 text-slate-600">{item.dateStr}</td>
                       <td className="px-3 py-2 text-right font-bold text-slate-900">{item.amount.toLocaleString('vi-VN')} đ</td>
@@ -508,7 +508,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
               <tbody className="divide-y divide-slate-100 text-slate-700">
                 {spenderNames.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-4 text-center text-slate-400 italic">Chưa có giao dịch chi phí của nhân sự nào.</td>
+                    <td colSpan={7} className="py-4 text-center text-slate-500 italic">Chưa có giao dịch chi phí của nhân sự nào.</td>
                   </tr>
                 ) : (
                   spenderNames.map((name, idx) => {
@@ -526,10 +526,10 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                         }`}
                         title={isSelected ? 'Bấm để hủy lọc' : `Bấm để lọc xem phiếu chi của ${name}`}
                       >
-                        <td className="py-2 px-3 text-center text-slate-400 text-[11px]">{idx + 1}</td>
+                        <td className="py-2 px-3 text-center text-slate-500 text-[11px]">{idx + 1}</td>
                         <td className="py-2 px-3 font-bold text-slate-900">
                           <div className="flex items-center gap-1.5">
-                            <span className="material-symbols-outlined text-[15px] text-slate-400">
+                            <span className="material-symbols-outlined text-[15px] text-slate-500">
                               {name === 'DỰ ÁN' ? 'apartment' : 'person'}
                             </span>
                             <span>{name}</span>
@@ -645,7 +645,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
           </div>
 
           {spenderNames.length === 0 ? (
-            <div className="text-slate-400 italic py-8 text-center">Chưa có dữ liệu giao dịch chi phí của nhân sự nào.</div>
+            <div className="text-slate-500 italic py-8 text-center">Chưa có dữ liệu giao dịch chi phí của nhân sự nào.</div>
           ) : (
             <div className="border border-slate-200 rounded-none overflow-hidden bg-white shadow-xs">
               <table className="w-full text-left border-collapse min-w-[650px] text-xs">
@@ -672,10 +672,10 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                         key={name}
                         className={`hover:bg-blue-50/40 transition-colors ${isSelected ? 'bg-blue-50/70 font-semibold' : ''}`}
                       >
-                        <td className="py-2.5 px-3 text-center text-slate-400 text-[11px]">{idx + 1}</td>
+                        <td className="py-2.5 px-3 text-center text-slate-500 text-[11px]">{idx + 1}</td>
                         <td className="py-2.5 px-3 font-bold text-slate-900">
                           <div className="flex items-center gap-1.5">
-                            <span className="material-symbols-outlined text-[15px] text-slate-400">
+                            <span className="material-symbols-outlined text-[15px] text-slate-500">
                               {name === 'DỰ ÁN' ? 'apartment' : 'person'}
                             </span>
                             <span>{name}</span>

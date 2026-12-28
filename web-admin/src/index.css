@@ -3,6 +3,10 @@
 @tailwind utilities;
 
 @layer base {
+  h1, h2, .page-title {
+    font-family: 'Be Vietnam Pro', sans-serif;
+  }
+
   .material-symbols-outlined {
     font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
     vertical-align: middle;
@@ -273,7 +277,7 @@ input[type="number"] {
 
 .page-title {
   text-transform: uppercase !important;
-  font-family: ui-sans-serif, system-ui, sans-serif !important;
+  font-family: 'Be Vietnam Pro', sans-serif !important;
   font-size: 1.125rem !important;
   line-height: 1 !important;
   line-height: 2rem !important;

@@ -274,7 +274,7 @@ export const ActivityLogPage: React.FC = () => {
           </span>
           
           <div className="relative hidden md:block w-56 min-w-0">
-            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">search</span>
+            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs">search</span>
             <input
               type="text"
               value={searchQuery}
@@ -302,7 +302,7 @@ export const ActivityLogPage: React.FC = () => {
 
           <div className="flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto">
             <div className="flex-1 sm:flex-none flex items-center justify-between bg-white border border-slate-200 rounded-none px-2 h-8 focus-within:ring-1 focus-within:ring-primary transition-all">
-              <span className="text-[11px] font-bold text-slate-400 mr-1 shrink-0">Từ</span>
+              <span className="text-[11px] font-bold text-slate-500 mr-1 shrink-0">Từ</span>
               <input
                 type="date"
                 value={dateFrom}
@@ -310,7 +310,7 @@ export const ActivityLogPage: React.FC = () => {
                 className="bg-transparent text-[11px] font-semibold text-slate-700 focus:outline-none w-[100px] cursor-pointer"
               />
               <span className="text-slate-300 mx-1 font-light shrink-0">|</span>
-              <span className="text-[11px] font-bold text-slate-400 mr-1 shrink-0">Đến</span>
+              <span className="text-[11px] font-bold text-slate-500 mr-1 shrink-0">Đến</span>
               <input
                 type="date"
                 value={dateTo}
@@ -348,7 +348,7 @@ export const ActivityLogPage: React.FC = () => {
         {/* Top Search & Filter Bar */}
         <div className="bg-white border border-slate-200 rounded-none p-2.5 shadow-2xs space-y-2">
           <div className="relative">
-            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">search</span>
+            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-sm">search</span>
             <input
               type="text"
               value={searchQuery}
@@ -399,7 +399,7 @@ export const ActivityLogPage: React.FC = () => {
         </div>
 
         {filteredLogs.length === 0 ? (
-          <div className="py-12 text-center text-slate-400 bg-white rounded-none border border-slate-200 shadow-2xs">
+          <div className="py-12 text-center text-slate-500 bg-white rounded-none border border-slate-200 shadow-2xs">
             <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
               history_toggle_off
             </span>
@@ -443,7 +443,7 @@ export const ActivityLogPage: React.FC = () => {
                           </div>
                           <span className="text-xs font-bold text-slate-900 truncate">{log.user}</span>
                         </div>
-                        <span className="text-[10.5px] font-mono text-slate-400 shrink-0">
+                        <span className="text-[10.5px] font-mono text-slate-500 shrink-0">
                           🕐 {parseTime(log.timestamp || '')}
                         </span>
                       </div>
@@ -501,7 +501,7 @@ export const ActivityLogPage: React.FC = () => {
                             <div className="flex items-center gap-2">
                               <span className="material-symbols-outlined text-primary/70 text-[18px]">calendar_month</span>
                               <span className="text-xs font-extrabold text-slate-700">{dateLabel}</span>
-                              <span className="px-1.5 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] font-bold text-slate-400 shadow-xs">
+                              <span className="px-1.5 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] font-bold text-slate-500 shadow-xs">
                                 {logs.filter(log => log.icon !== 'ATTENDANCE_SESSION').length} thao tác
                               </span>
                             </div>
@@ -529,7 +529,7 @@ export const ActivityLogPage: React.FC = () => {
                               
                               <td className="p-3 font-semibold text-slate-700 whitespace-nowrap">
                                 {log.project === 'COMPANY' || !log.project || log.project === 'Hệ thống' ? (
-                                  <span className="text-slate-400">-</span>
+                                  <span className="text-slate-500">-</span>
                                 ) : (
                                   <span className="inline-flex items-center gap-2.5 text-indigo-700 font-bold">
                                     <span className="material-symbols-outlined text-[13px]">business_center</span>
@@ -579,7 +579,7 @@ export const ActivityLogPage: React.FC = () => {
             <div className="flex flex-col gap-2 border-b pb-3 border-slate-100">
               <span className="text-slate-500 font-bold text-[10px] uppercase tracking-wider">Nhân sự</span>
               <span className="font-bold text-slate-800 flex items-center gap-2">
-                <span className="material-symbols-outlined text-base text-slate-400">person</span>
+                <span className="material-symbols-outlined text-base text-slate-500">person</span>
                 {selectedLog.user}
               </span>
             </div>

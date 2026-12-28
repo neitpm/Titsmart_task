@@ -185,7 +185,7 @@ const ExecutivePanel: React.FC<PanelProps> = ({
         <span>Đang tải dữ liệu...</span>
       </div>
     ) : isEmpty ? (
-      <div className="px-3 py-6 text-center text-xs text-slate-400">
+      <div className="px-3 py-6 text-center text-xs text-slate-500">
         {emptyText || 'Chưa có dữ liệu phù hợp'}
       </div>
     ) : (
@@ -1481,7 +1481,7 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
                 </span>
               </div>
               {rows.length === 0 ? (
-                <div className="py-6 text-center text-xs text-slate-400">Không có khoản chi nào</div>
+                <div className="py-6 text-center text-xs text-slate-500">Không có khoản chi nào</div>
               ) : (
                 <div className="border border-slate-200 overflow-x-auto max-h-[380px] overflow-y-auto custom-scrollbar">
                   <table className="w-full text-left border-collapse text-xs">

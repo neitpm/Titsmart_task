@@ -37,7 +37,7 @@ const IssuePhoto: React.FC<{ src: string; title: string; className: string; icon
 
   if (hasError) {
     return (
-      <div className={`${className} bg-slate-100 text-slate-400 flex items-center justify-center`} title={cleanText(title)}>
+      <div className={`${className} bg-slate-100 text-slate-500 flex items-center justify-center`} title={cleanText(title)}>
         <span className={`material-symbols-outlined ${iconClassName}`}>image_not_supported</span>
       </div>
     );
@@ -217,7 +217,7 @@ export const IssueResolutionPage: React.FC = () => {
         </div>
 
         {filteredIssues.length === 0 ? (
-          <div className="py-12 text-center text-slate-400 bg-white rounded-none border border-slate-200 shadow-2xs">
+          <div className="py-12 text-center text-slate-500 bg-white rounded-none border border-slate-200 shadow-2xs">
             <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
               report_problem
             </span>
@@ -289,7 +289,7 @@ export const IssueResolutionPage: React.FC = () => {
                 <span className="font-mono text-xs font-bold text-primary">{selectedIssue.incidentCode}</span>
                 <h3 className="text-sm font-bold text-slate-900 leading-tight">{cleanText(selectedIssue.title)}</h3>
               </div>
-              <button type="button" onClick={() => setIsMobileDetailOpen(false)} className="p-1 text-slate-400 hover:text-slate-600">
+              <button type="button" onClick={() => setIsMobileDetailOpen(false)} className="p-1 text-slate-500 hover:text-slate-600">
                 <span className="material-symbols-outlined text-lg">close</span>
               </button>
             </div>
@@ -393,7 +393,7 @@ export const IssueResolutionPage: React.FC = () => {
                   <IssuePhoto src={issue.photoUrl} title={issue.title} className="w-14 h-14 rounded-none object-cover flex-shrink-0 border border-slate-200" />
                   <div className="flex-1 min-w-0">
                     <h4 className="font-bold text-xs text-slate-900 truncate">{cleanText(issue.title)}</h4>
-                    <span className="text-[10px] text-slate-400 font-mono block mt-0.5">{cleanText(issue.reportedTime)}</span>
+                    <span className="text-[10px] text-slate-500 font-mono block mt-0.5">{cleanText(issue.reportedTime)}</span>
                     <div className="mt-1.5 flex items-center gap-2 text-[10px] font-bold">
                       <span className={`w-1.5 h-1.5 rounded-full ${issue.status === 'OPEN' ? 'bg-red-500' : issue.status === 'PROCESSING' ? 'bg-amber-500' : 'bg-emerald-600'}`}></span>
                       <span className={issue.status === 'OPEN' ? 'text-red-600' : issue.status === 'PROCESSING' ? 'text-amber-600' : 'text-emerald-700'}>{statusLabel(issue.status)}</span>
@@ -429,7 +429,7 @@ export const IssueResolutionPage: React.FC = () => {
 
               <div className="bg-white border border-slate-200 p-4 rounded-none shadow-xs flex flex-col justify-between">
                 <div>
-                  <span className="text-[11px] font-bold text-slate-400 uppercase">Mô tả sự cố từ hiện trường</span>
+                  <span className="text-[11px] font-bold text-slate-500 uppercase">Mô tả sự cố từ hiện trường</span>
                   <p className="text-xs text-slate-700 leading-relaxed italic mt-2">"{cleanText(selectedIssue.description)}"</p>
                 </div>
                 <div className="pt-3 border-t border-slate-100 text-xs text-slate-500">
@@ -466,7 +466,7 @@ export const IssueResolutionPage: React.FC = () => {
                   <div key={log.id} className="flex items-start gap-3">
                     <span className="w-1.5 h-1.5 rounded-full bg-primary mt-1.5 flex-shrink-0"></span>
                     <div>
-                      <span className="font-mono text-[10px] text-slate-400">{cleanText(log.time)}</span>
+                      <span className="font-mono text-[10px] text-slate-500">{cleanText(log.time)}</span>
                       <p className="text-slate-800 font-medium">{cleanText(log.author)}: {cleanText(log.message)}</p>
                     </div>
                   </div>
@@ -476,7 +476,7 @@ export const IssueResolutionPage: React.FC = () => {
           </div>
         </section>
       ) : (
-        <div className="flex-1 flex items-center justify-center text-slate-400 text-xs">Chưa chọn sự cố</div>
+        <div className="flex-1 flex items-center justify-center text-slate-500 text-xs">Chưa chọn sự cố</div>
       )}
       </div>
 

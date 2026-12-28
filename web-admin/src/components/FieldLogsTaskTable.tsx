@@ -39,13 +39,13 @@ const TaskLogsModal: React.FC<{ task: Task; logs: FieldLog[]; onClose: () => voi
             </h3>
             <p className="text-[11px] text-slate-500 font-medium">{task.name}</p>
           </div>
-          <button onClick={onClose} className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/50 transition-colors">
+          <button onClick={onClose} className="p-1 rounded-lg text-slate-500 hover:text-slate-600 hover:bg-slate-200/50 transition-colors">
             <span className="material-symbols-outlined text-lg">close</span>
           </button>
         </div>
         <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50">
           {logs.length === 0 ? (
-            <p className="text-slate-400 text-center py-12 text-sm italic">Chưa có nhật ký nào.</p>
+            <p className="text-slate-500 text-center py-12 text-sm italic">Chưa có nhật ký nào.</p>
           ) : (
             <div className="flex flex-col gap-3.5">
               {logs.map((log) => {
@@ -91,7 +91,7 @@ const TaskLogsModal: React.FC<{ task: Task; logs: FieldLog[]; onClose: () => voi
                               const parent = (e.target as HTMLElement).parentElement;
                               if (parent && !parent.querySelector('.img-missing')) {
                                 const placeholder = document.createElement('div');
-                                placeholder.className = 'img-missing w-full h-full flex flex-col items-center justify-center text-slate-400 text-[10px] text-center p-1 bg-slate-100';
+                                placeholder.className = 'img-missing w-full h-full flex flex-col items-center justify-center text-slate-500 text-[10px] text-center p-1 bg-slate-100';
                                 placeholder.innerHTML = '<span class="material-symbols-outlined text-lg mb-0.5">broken_image</span><span>Ảnh bị lỗi</span>';
                                 parent.appendChild(placeholder);
                               }
@@ -476,7 +476,7 @@ export const FieldLogsTaskTable: React.FC<FieldLogsTaskTableProps> = ({ selected
         </thead>
         <tbody className="divide-y divide-slate-200">
           {groupedTasks.length === 0 ? (
-            <tr><td colSpan={7} className="p-8 text-center text-slate-400">Không có công việc nào</td></tr>
+            <tr><td colSpan={7} className="p-8 text-center text-slate-500">Không có công việc nào</td></tr>
           ) : (
             groupedTasks.filter((t) => {
               if (t.isSectionHeader) return true;
@@ -535,7 +535,7 @@ export const FieldLogsTaskTable: React.FC<FieldLogsTaskTableProps> = ({ selected
                   </td>
                   <td className={`sticky left-0 z-10 py-1 px-2 border-r border-slate-200 ${fontStyle} shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] ${isHighlighted ? 'bg-amber-100' : 'bg-white group-hover:bg-blue-50/40'}`}>
                     <div className="flex items-center gap-1 min-w-0 w-full" style={{ paddingLeft: `${Math.max(0, depth - 1) * 0.4}rem` }}>
-                      {depth > 1 && <span className="material-symbols-outlined text-slate-400 text-[12px] shrink-0">subdirectory_arrow_right</span>}
+                      {depth > 1 && <span className="material-symbols-outlined text-slate-500 text-[12px] shrink-0">subdirectory_arrow_right</span>}
                       <span className="text-slate-800 leading-snug break-words flex-1 min-w-0" title={t.name}>{t.name}</span>
                       {taskLogs.length > 0 && (
                         <span className="ml-auto text-[10px] font-semibold px-1.5 py-0.2 rounded bg-blue-50 text-blue-700 border border-blue-200/80 shrink-0" title={`${taskLogs.length} lần cập nhật`}>

@@ -47,7 +47,7 @@ export const ServiceSwitcher: React.FC<ServiceSwitcherProps> = ({ currentService
             }`}
           >
             <div className="flex items-start gap-3">
-              <span className={`material-symbols-outlined text-[20px] ${currentService === service.id ? 'text-blue-600' : 'text-slate-400'}`}>
+              <span className={`material-symbols-outlined text-[20px] ${currentService === service.id ? 'text-blue-600' : 'text-slate-500'}`}>
                 {service.icon}
               </span>
               <div className="flex-1">

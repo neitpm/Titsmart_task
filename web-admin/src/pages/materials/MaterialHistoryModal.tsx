@@ -159,7 +159,7 @@ export const MaterialHistoryModal: React.FC<MaterialHistoryModalProps> = ({
                   const isImport = tx.type === 'IMPORT';
                   return (
                     <tr key={tx.id || idx} className="hover:bg-slate-50 transition-colors align-middle">
-                      <td className="p-2.5 text-center text-slate-400">{idx + 1}</td>
+                      <td className="p-2.5 text-center text-slate-500">{idx + 1}</td>
                       <td className="p-2.5 font-semibold text-slate-800">
                         {tx.date ? new Date(tx.date).toLocaleDateString('vi-VN') : '-'}
                       </td>
@@ -196,7 +196,7 @@ export const MaterialHistoryModal: React.FC<MaterialHistoryModalProps> = ({
                           <button
                             type="button"
                             onClick={() => setEditingTx(tx)}
-                            className="p-1 text-slate-400 hover:text-primary rounded hover:bg-slate-100 transition-colors"
+                            className="p-1 text-slate-500 hover:text-primary rounded hover:bg-slate-100 transition-colors"
                             title="Sửa giao dịch"
                           >
                             <span className="material-symbols-outlined text-[16px]">edit</span>
@@ -204,7 +204,7 @@ export const MaterialHistoryModal: React.FC<MaterialHistoryModalProps> = ({
                           <button
                             type="button"
                             onClick={() => setDeletingTx(tx)}
-                            className="p-1 text-slate-400 hover:text-rose-500 rounded hover:bg-slate-100 transition-colors"
+                            className="p-1 text-slate-500 hover:text-rose-500 rounded hover:bg-slate-100 transition-colors"
                             title="Xóa giao dịch"
                           >
                             <span className="material-symbols-outlined text-[16px]">delete</span>
@@ -216,7 +216,7 @@ export const MaterialHistoryModal: React.FC<MaterialHistoryModalProps> = ({
                 })}
                 {history.length === 0 && (
                   <tr>
-                    <td colSpan={8} className="p-8 text-center text-slate-400 italic">
+                    <td colSpan={8} className="p-8 text-center text-slate-500 italic">
                       Chưa có lịch sử giao dịch nhập/xuất kho cho vật tư này.
                     </td>
                   </tr>

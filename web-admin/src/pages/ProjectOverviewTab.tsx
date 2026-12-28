@@ -1,5 +1,6 @@
 import { openExternalUrl } from '../utils/nativeFileUtils';
 import React, { useMemo, useState } from 'react';
+import { TelemetryRingGauge, BentoPanel } from '../components/dashboard/TelemetryRingGauge';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useRealtimeStore } from '../services/realtimeStore';
 import { useAuthStore, hasPermission } from '../services/authStore';
@@ -441,6 +442,43 @@ export const ProjectOverviewTab: React.FC = () => {
           )}
         </div>
 
+        {/* MES TELEMETRY GAUGES (MOBILE) */}
+        <div className="p-2 bg-[#F4F6F9]">
+          <BentoPanel title="Chỉ số Điều hành Dự án (MES)" subtitle="4 trụ cột tiến độ – tài chính – hồ sơ – kho" bodyClassName="p-2">
+            <div className="grid grid-cols-2 gap-2">
+              <TelemetryRingGauge
+                label="Tiến độ công việc"
+                valuePct={progressPercent}
+                color="#0284C7"
+                subLabel={`${completedTasks}/${totalTasks} việc`}
+                onClick={() => canViewTasks && navigate(`/projects/${project.id}/tasks`)}
+              />
+              <TelemetryRingGauge
+                label="Doanh thu NT"
+                valuePct={contractVal > 0 ? Math.min(100, Math.round((revenueAccepted / contractVal) * 100)) : 0}
+                color="#059669"
+                subLabel={formatShortCurrency(revenueAccepted)}
+                onClick={() => navigate(`/projects/${project.id}/cost-plan`)}
+              />
+              <TelemetryRingGauge
+                label="Hồ sơ A-B"
+                valuePct={docPercent}
+                color="#002060"
+                subLabel={`${completedDocs}/${totalDocs} bộ`}
+                onClick={() => navigate(`/projects/${project.id}/documents`)}
+              />
+              <TelemetryRingGauge
+                label="Mã vật tư tồn"
+                valuePct={totalStockCount > 0 ? 100 : 0}
+                centerText={String(totalStockCount)}
+                color="#0284C7"
+                subLabel={`${totalStockQty.toLocaleString('vi-VN')} đv`}
+                onClick={() => navigate(`/projects/${project.id}/inventory`)}
+              />
+            </div>
+          </BentoPanel>
+        </div>
+
         {/* KPI 2x2 */}
         <div>
           <div className="bg-slate-50 border-b border-slate-200 px-3 py-2 text-xs font-bold uppercase text-slate-700">Chỉ số hạng mục</div>
@@ -518,7 +556,7 @@ export const ProjectOverviewTab: React.FC = () => {
                   <span className="text-slate-500">Số điện thoại</span>
                   {selectedUserSheet.phone ? (
                     <a href={`tel:${selectedUserSheet.phone}`} className="text-[#002060] font-semibold hover:underline">{selectedUserSheet.phone}</a>
-                  ) : <span className="text-slate-400">Chưa cập nhật</span>}
+                  ) : <span className="text-slate-500">Chưa cập nhật</span>}
                 </div>
                 <div className="flex items-center justify-between px-3 py-2">
                   <span className="text-slate-500">Email</span>
@@ -532,8 +570,42 @@ export const ProjectOverviewTab: React.FC = () => {
       </div>
 
       {/* DESKTOP */}
-      <div className="hidden md:block w-full bg-white">
+      <div className="hidden md:block w-full bg-[#F4F6F9] p-2 space-y-2">
+        <BentoPanel title="Chỉ số Điều hành Dự án (MES)" subtitle="4 trụ cột tiến độ – tài chính – hồ sơ – kho" bodyClassName="p-2">
+          <div className="grid grid-cols-4 gap-2">
+            <TelemetryRingGauge
+              label="Tiến độ công việc"
+              valuePct={progressPercent}
+              color="#0284C7"
+              subLabel={`${completedTasks}/${totalTasks} việc`}
+              onClick={() => canViewTasks && navigate(`/projects/${project.id}/tasks`)}
+            />
+            <TelemetryRingGauge
+              label="Doanh thu NT"
+              valuePct={contractVal > 0 ? Math.min(100, Math.round((revenueAccepted / contractVal) * 100)) : 0}
+              color="#059669"
+              subLabel={formatShortCurrency(revenueAccepted)}
+              onClick={() => navigate(`/projects/${project.id}/cost-plan`)}
+            />
+            <TelemetryRingGauge
+              label="Hồ sơ A-B"
+              valuePct={docPercent}
+              color="#002060"
+              subLabel={`${completedDocs}/${totalDocs} bộ`}
+              onClick={() => navigate(`/projects/${project.id}/documents`)}
+            />
+            <TelemetryRingGauge
+              label="Mã vật tư tồn"
+              valuePct={totalStockCount > 0 ? 100 : 0}
+              centerText={String(totalStockCount)}
+              color="#0284C7"
+              subLabel={`${totalStockQty.toLocaleString('vi-VN')} đv`}
+              onClick={() => navigate(`/projects/${project.id}/inventory`)}
+            />
+          </div>
+        </BentoPanel>
 
+        <div className="bg-white border border-slate-300/80">
         {/* KPI 6 Ô */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-x divide-y lg:divide-y-0 divide-slate-200 border-b border-slate-200">
           {[
@@ -626,7 +698,7 @@ export const ProjectOverviewTab: React.FC = () => {
               <tbody className="divide-y divide-slate-200">
                 {sectionProgressData.length === 0 && (
                   <tr>
-                    <td className="px-3 py-1.5 text-slate-400">—</td>
+                    <td className="px-3 py-1.5 text-slate-500">—</td>
                     <td className="px-1"><div className="h-1.5 bg-slate-100" /></td>
                     <td className="px-3 text-right font-semibold text-slate-500">0%</td>
                   </tr>
@@ -720,7 +792,7 @@ export const ProjectOverviewTab: React.FC = () => {
                 </thead>
                 <tbody className="divide-y divide-slate-200">
                   {recentPendingDocs.length === 0 && (
-                    <tr><td className="px-3 py-1.5 text-slate-400" colSpan={4}>0 hồ sơ chưa duyệt</td></tr>
+                    <tr><td className="px-3 py-1.5 text-slate-500" colSpan={4}>0 hồ sơ chưa duyệt</td></tr>
                   )}
                   {recentPendingDocs.map(d => (
                     <tr key={d.id} onClick={() => navigate(`/projects/${project.id}/documents`)} className="hover:bg-slate-50 cursor-pointer">
@@ -750,7 +822,7 @@ export const ProjectOverviewTab: React.FC = () => {
               <tbody className="divide-y divide-slate-200">
                 {staffLoadRows.length === 0 && (
                   <tr>
-                    <td className="px-3 py-1.5 text-slate-400">—</td>
+                    <td className="px-3 py-1.5 text-slate-500">—</td>
                     <td className="px-1 text-right">0</td><td className="px-1 text-right">0</td><td className="px-1 text-right">0</td><td className="px-3 text-right">0</td>
                   </tr>
                 )}
@@ -825,7 +897,7 @@ export const ProjectOverviewTab: React.FC = () => {
                 </thead>
                 <tbody className="divide-y divide-slate-200">
                   {inventoryRows.length === 0 && (
-                    <tr><td className="px-3 py-1.5 text-slate-400">—</td><td className="px-1 text-right">0</td><td className="px-3 text-right">0</td></tr>
+                    <tr><td className="px-3 py-1.5 text-slate-500">—</td><td className="px-1 text-right">0</td><td className="px-3 text-right">0</td></tr>
                   )}
                   {inventoryRows.slice(0, 6).map(r => (
                     <tr key={r.name} onClick={() => navigate(`/projects/${project.id}/inventory`)} className="hover:bg-slate-50 cursor-pointer">
@@ -865,7 +937,7 @@ export const ProjectOverviewTab: React.FC = () => {
                 </thead>
                 <tbody className="divide-y divide-slate-200">
                   {recentOpenIssues.length === 0 && (
-                    <tr><td className="px-3 py-1.5 text-slate-400" colSpan={4}>0 sự cố chưa xử lý</td></tr>
+                    <tr><td className="px-3 py-1.5 text-slate-500" colSpan={4}>0 sự cố chưa xử lý</td></tr>
                   )}
                   {recentOpenIssues.map(i => (
                     <tr key={i.id} onClick={() => navigate(`/projects/${project.id}/field-logs`)} className="hover:bg-slate-50 cursor-pointer">
@@ -896,7 +968,7 @@ export const ProjectOverviewTab: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-slate-200">
                 {overdueTasksTop.length === 0 && (
-                  <tr><td className="px-3 py-1.5 text-slate-400">0 việc trễ hạn</td><td /><td /><td className="px-3 text-right text-slate-500">0</td></tr>
+                  <tr><td className="px-3 py-1.5 text-slate-500">0 việc trễ hạn</td><td /><td /><td className="px-3 text-right text-slate-500">0</td></tr>
                 )}
                 {overdueTasksTop.map(({ t, days }) => (
                   <tr key={t.id} onClick={() => navigate(`/projects/${project.id}/tasks?status=overdue`)} className="hover:bg-slate-50 cursor-pointer">
@@ -930,6 +1002,7 @@ export const ProjectOverviewTab: React.FC = () => {
               )}
             </div>
           </div>
+        </div>
         </div>
 
       </div>

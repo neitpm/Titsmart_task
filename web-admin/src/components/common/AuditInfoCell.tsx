@@ -189,7 +189,7 @@ export const cleanDisplayNotes = (val: string): string => {
 };
 
 const renderChangeBadge = (val: string, type: 'before' | 'after') => {
-  if (!val || val === '—' || val === '(trống)') return <span className="text-slate-400 italic font-normal">Chưa có</span>;
+  if (!val || val === '—' || val === '(trống)') return <span className="text-slate-500 italic font-normal">Chưa có</span>;
   const clean = val.toLowerCase().trim();
 
   // Nhóm trạng thái cần làm / chưa làm / tồn đọng (tạo nên số thông báo dự án)
@@ -448,7 +448,7 @@ const renderActionText = (text: string, timestamp?: string) => {
               <span className="material-symbols-outlined text-[14px] text-slate-500">difference</span>
               Xem chi tiết thay đổi
             </span>
-            <span className="material-symbols-outlined text-[15px] text-slate-400">expand_more</span>
+            <span className="material-symbols-outlined text-[15px] text-slate-500">expand_more</span>
           </summary>
           <div className="border-t border-slate-200 bg-slate-50 px-2.5 py-2 text-slate-600">
             {changeRows.length > 0 ? (
@@ -891,7 +891,7 @@ const AuditInfoCellModal: React.FC<{
           </div>
 
           {userList.length === 0 ? (
-            <div className="text-center py-8 text-slate-400 text-xs italic">
+            <div className="text-center py-8 text-slate-500 text-xs italic">
               Chưa có lịch sử cập nhật.
             </div>
           ) : (
@@ -926,7 +926,7 @@ const AuditInfoCellModal: React.FC<{
                               </span>
                             )}
                           </div>
-                          {user.title && <p className="text-[10.5px] text-slate-400 truncate mt-0.5">{user.title}</p>}
+                          {user.title && <p className="text-[10.5px] text-slate-500 truncate mt-0.5">{user.title}</p>}
                         </div>
                       </div>
                       <div className="text-right shrink-0 flex flex-col items-end gap-0.5">
@@ -935,7 +935,7 @@ const AuditInfoCellModal: React.FC<{
                             {user.lastTime}
                           </span>
                         )}
-                        <span className="text-[10px] font-medium text-slate-400">
+                        <span className="text-[10px] font-medium text-slate-500">
                           Tổng cộng {user.logs.length} nhật ký
                         </span>
                       </div>
@@ -946,7 +946,7 @@ const AuditInfoCellModal: React.FC<{
                       <div className="overflow-x-auto border border-slate-100 rounded-lg">
                         <table className="w-full text-xs text-left border-collapse">
                           <thead>
-                            <tr className="text-[10px] uppercase font-bold text-slate-400 bg-slate-50/70 border-b border-slate-100">
+                            <tr className="text-[10px] uppercase font-bold text-slate-500 bg-slate-50/70 border-b border-slate-100">
                               <th className="py-2 px-3 font-semibold">Nội dung cập nhật</th>
                               <th className="py-2 px-3 font-semibold text-right w-36 whitespace-nowrap">Thời gian</th>
                             </tr>
@@ -1099,7 +1099,7 @@ export const AuditInfoCell: React.FC<AuditInfoCellProps> = React.memo(({
             {updatedBy}
           </span>
           {formattedTime && (
-            <span className="text-slate-400 font-mono text-[9px] mt-0.5" title={formattedTime}>
+            <span className="text-slate-500 font-mono text-[9px] mt-0.5" title={formattedTime}>
               {formattedTime}
             </span>
           )}

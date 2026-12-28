@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { TelemetryRingGauge, BentoPanel } from '../../components/dashboard/TelemetryRingGauge';
 import {
   ResponsiveContainer,
   AreaChart,
@@ -533,7 +534,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
               onChange={(e) => setCustomFrom(e.target.value)}
               className="flex-1 px-2 py-1 border border-slate-200 rounded bg-white text-xs"
             />
-            <span className="text-slate-400">→</span>
+            <span className="text-slate-500">→</span>
             <input
               type="date"
               value={customTo}
@@ -546,7 +547,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
         {/* Tier 3: Search & Flow Chips */}
         <div className="w-full px-3 py-2 bg-white border-b border-slate-200 space-y-2">
           <div className="relative w-full">
-            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[16px]">
+            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-[16px]">
               search
             </span>
             <input
@@ -632,7 +633,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
               onChange={(e) => setCustomFrom(e.target.value)}
               className="px-2 py-1 border border-slate-200 rounded bg-white text-xs"
             />
-            <span className="text-slate-400">→</span>
+            <span className="text-slate-500">→</span>
             <input
               type="date"
               value={customTo}
@@ -679,7 +680,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
         </div>
 
         <div className="relative flex-1 min-w-[180px] max-w-xs ml-auto">
-          <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[16px]">
+          <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-[16px]">
             search
           </span>
           <input
@@ -696,6 +697,41 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
         <div className="p-8 text-center text-xs text-slate-500">Đang tải dữ liệu hồ sơ và công nợ...</div>
       ) : (
         <>
+          <div className="p-2 bg-[#F4F6F9]">
+            <BentoPanel title="Chỉ số Điều hành Hồ sơ (MES)" subtitle="Thu – Chi – Đúng hạn – Chờ duyệt" bodyClassName="p-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <TelemetryRingGauge
+                  label="Đầu ra đã thu"
+                  valuePct={outputStats?.totalMustCollect > 0 ? Math.min(100, Math.round((outputStats.totalCollected / outputStats.totalMustCollect) * 100)) : 0}
+                  color="#059669"
+                  subLabel={formatCurrency(outputStats?.totalCollected || 0)}
+                  onClick={() => onSelectTab('output')}
+                />
+                <TelemetryRingGauge
+                  label="Đầu vào đã trả"
+                  valuePct={inputStats.totalMustPay > 0 ? Math.min(100, Math.round((inputStats.totalPaid / inputStats.totalMustPay) * 100)) : 0}
+                  color="#0284C7"
+                  accentColor="#EA580C"
+                  subLabel={formatCurrency(inputStats.totalPaid)}
+                  onClick={() => onSelectTab('input')}
+                />
+                <TelemetryRingGauge
+                  label="Hồ sơ đúng hạn"
+                  valuePct={allDocs.length > 0 ? Math.max(0, Math.min(100, Math.round(((allDocs.length - (inputStats.overdueCount + (outputStats?.overdueCount || 0))) / allDocs.length) * 100))) : 100}
+                  color="#002060"
+                  subLabel={`${allDocs.length} hồ sơ`}
+                />
+                <TelemetryRingGauge
+                  label="Chờ duyệt / Chi"
+                  valuePct={allDocs.length > 0 ? Math.min(100, Math.round((inputStats.pendingCount / allDocs.length) * 100)) : 0}
+                  centerText={String(inputStats.pendingCount)}
+                  color="#EA580C"
+                  subLabel="Hồ sơ đầu vào"
+                  onClick={() => applyMetricFilter('input', 'pending')}
+                />
+              </div>
+            </BentoPanel>
+          </div>
           {/* 2. Hàng tổng quan công nợ */}
           <section className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 w-full min-w-0 max-w-full overflow-x-hidden">
             {/* Hồ sơ đầu vào — Công ty phải trả */}
@@ -800,7 +836,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
               <span className="hidden sm:inline text-[11px] text-slate-500">Sắp xếp theo mức độ rủi ro công nợ & chứng từ</span>
             </div>
             {priorityQueue.length === 0 ? (
-              <div className="p-5 text-center text-xs text-slate-400">Không có hồ sơ nào cần ưu tiên xử lý trong phạm vi lọc</div>
+              <div className="p-5 text-center text-xs text-slate-500">Không có hồ sơ nào cần ưu tiên xử lý trong phạm vi lọc</div>
             ) : (
               <>
               {/* Mobile Priority List */}
@@ -839,12 +875,12 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
                         </span>
                       )}
                       <span className="inline-flex items-center gap-1 min-w-0">
-                        <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">folder</span>
+                        <span className="material-symbols-outlined text-[14px] text-slate-500 shrink-0">folder</span>
                         <span className="truncate">{projectNameMap.get(String(doc.projectCode || doc.projectId || '')) || doc.projectCode || 'Chưa gán dự án'}</span>
                       </span>
                       {doc.company && (
                         <span className="inline-flex items-center gap-1 shrink-0">
-                          <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">business</span>
+                          <span className="material-symbols-outlined text-[14px] text-slate-500 shrink-0">business</span>
                           <span className="truncate max-w-[150px]">{doc.company}</span>
                         </span>
                       )}
@@ -856,7 +892,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
                         {formatCurrency(remaining)}
                       </span>
                       <span className={`inline-flex items-center gap-1 shrink-0 ${due.status === 'overdue' ? 'text-rose-600 font-bold' : 'text-slate-500'}`}>
-                        <span className="material-symbols-outlined text-[13px] text-slate-400">calendar_today</span>
+                        <span className="material-symbols-outlined text-[13px] text-slate-500">calendar_today</span>
                         <span>{doc.dueDate ? formatDateDisplay(doc.dueDate) : 'Chưa định hạn'}</span>
                       </span>
                     </div>
@@ -939,7 +975,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
                 </div>
               </div>
               {!agingData.hasData ? (
-                <div className="py-6 text-center text-xs text-slate-400">Chưa có công nợ còn lại</div>
+                <div className="py-6 text-center text-xs text-slate-500">Chưa có công nợ còn lại</div>
               ) : (
                 <div className="h-[190px] w-full">
                   <ResponsiveContainer width="100%" height="100%">
@@ -964,7 +1000,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
                 <div className="text-[11px] font-bold text-slate-900 uppercase tracking-tight">B. Thu / chi theo tháng</div>
               </div>
               {!confirmedCashFlow.hasData ? (
-                <div className="py-6 text-center text-xs text-slate-400">Chưa có giao dịch thu/chi</div>
+                <div className="py-6 text-center text-xs text-slate-500">Chưa có giao dịch thu/chi</div>
               ) : (
                 <div className="space-y-1.5">
                   <div className="h-[185px] w-full">
@@ -1012,7 +1048,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
                 </div>
               </div>
               {debtStructure.rows.length === 0 ? (
-                <div className="py-6 text-center text-xs text-slate-400">Chưa có công nợ còn lại</div>
+                <div className="py-6 text-center text-xs text-slate-500">Chưa có công nợ còn lại</div>
               ) : (
                 <div className="space-y-2">
                   {debtStructure.rows.map((r) => {
@@ -1054,7 +1090,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
               <span className="text-[11px] text-slate-500">Bấm tiêu đề cột để sắp xếp · Bấm dòng để mở chi tiết hồ sơ</span>
             </div>
             {keyTrackingDocs.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-400">Chưa có hồ sơ phù hợp với bộ lọc</div>
+              <div className="p-6 text-center text-xs text-slate-500">Chưa có hồ sơ phù hợp với bộ lọc</div>
             ) : (
               <>
               {/* Mobile Card List View (Flush Edge-to-Edge, NO Horizontal Scroll) */}
@@ -1100,15 +1136,15 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
                       {/* Row 3: Financial Metrics Grid */}
                       <div className="grid grid-cols-3 gap-1 mt-2 text-[11px] font-mono bg-slate-50 p-2 rounded-none border border-slate-100 tabular-nums">
                         <div>
-                          <span className="text-slate-400 text-[10px] block">{d.flowType === 'output' ? 'Phải thu' : 'Phải trả'}</span>
+                          <span className="text-slate-500 text-[10px] block">{d.flowType === 'output' ? 'Phải thu' : 'Phải trả'}</span>
                           <b className="text-slate-800 font-bold">{formatCurrency(approved)}</b>
                         </div>
                         <div>
-                          <span className="text-slate-400 text-[10px] block">{d.flowType === 'output' ? 'Đã thu' : 'Đã chi'}</span>
+                          <span className="text-slate-500 text-[10px] block">{d.flowType === 'output' ? 'Đã thu' : 'Đã chi'}</span>
                           <b className="text-emerald-700 font-bold">{formatCurrency(paid)}</b>
                         </div>
                         <div>
-                          <span className="text-slate-400 text-[10px] block">Còn tồn</span>
+                          <span className="text-slate-500 text-[10px] block">Còn tồn</span>
                           <b className={remaining > 0 ? 'text-[#002060] font-bold' : 'text-slate-600 font-bold'}>
                             {formatCurrency(remaining)}
                           </b>

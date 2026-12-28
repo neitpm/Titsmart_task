@@ -480,7 +480,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
         <select
           disabled
           value=""
-          className="w-full border border-slate-200 rounded px-1.5 py-1 bg-slate-100 text-slate-400 cursor-not-allowed text-[11px]"
+          className="w-full border border-slate-200 rounded px-1.5 py-1 bg-slate-100 text-slate-500 cursor-not-allowed text-[11px]"
         >
           <option value="">-- Chọn vật tư trước --</option>
         </select>
@@ -696,7 +696,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                 <tbody className="divide-y divide-slate-100">
                   {goodsItems.map((row, idx) => (
                     <tr key={row.id}>
-                      <td className="py-1.5 px-2 text-center text-slate-400">{idx + 1}</td>
+                      <td className="py-1.5 px-2 text-center text-slate-500">{idx + 1}</td>
                       <td className="py-1.5 px-2 space-y-1">
                         <CustomSelect
                           value={row.materialId || ''}
@@ -830,7 +830,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                 <tbody className="divide-y divide-slate-100">
                   {equipmentItems.map((row, idx) => (
                     <tr key={row.id}>
-                      <td className="py-1.5 px-2 text-center text-slate-400">{idx + 1}</td>
+                      <td className="py-1.5 px-2 text-center text-slate-500">{idx + 1}</td>
                       <td className="py-1.5 px-2 space-y-1">
                         <CustomSelect
                           value={row.materialId || ''}

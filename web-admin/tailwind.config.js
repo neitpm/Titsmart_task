@@ -93,11 +93,14 @@ export default {
         "lg": "24px"
       },
       fontFamily: {
-        "title-md": ["Inter", "sans-serif"],
+        "display": ["Be Vietnam Pro", "sans-serif"],
+        "sans": ["Inter", "system-ui", "sans-serif"],
+        "mono": ["JetBrains Mono", "monospace"],
+        "title-md": ["Be Vietnam Pro", "sans-serif"],
         "body-sm": ["Inter", "sans-serif"],
         "body-md": ["Inter", "sans-serif"],
         "data-mono": ["JetBrains Mono", "monospace"],
-        "headline-lg": ["Inter", "sans-serif"],
+        "headline-lg": ["Be Vietnam Pro", "sans-serif"],
         "label-caps": ["Inter", "sans-serif"]
       },
       fontSize: {

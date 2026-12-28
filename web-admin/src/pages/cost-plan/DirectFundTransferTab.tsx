@@ -175,7 +175,7 @@ export const DirectFundTransferTab: React.FC<DirectFundTransferTabProps> = ({
           <tbody className="divide-y divide-slate-100">
             {directTransfers.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-4 py-10 text-center text-slate-400">
+                <td colSpan={5} className="px-4 py-10 text-center text-slate-500">
                   Chưa có giao dịch cấp quỹ trực tiếp nào.
                 </td>
               </tr>

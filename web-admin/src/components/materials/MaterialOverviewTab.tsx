@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { TelemetryRingGauge, BentoPanel } from '../dashboard/TelemetryRingGauge';
 import {
   ResponsiveContainer,
   AreaChart,
@@ -453,7 +454,7 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
       <section className="px-3 py-2 bg-white flex flex-col md:flex-row md:flex-wrap items-stretch md:items-center gap-2 border-b border-slate-200">
         {/* Search Input FIRST */}
         <div className="relative w-full md:flex-1 md:max-w-xs">
-          <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[16px]">
+          <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-[16px]">
             search
           </span>
           <input
@@ -533,7 +534,7 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
               onChange={(e) => setCustomFrom(e.target.value)}
               className="px-2 py-1 border border-slate-200 rounded bg-white text-xs"
             />
-            <span className="text-slate-400">→</span>
+            <span className="text-slate-500">→</span>
             <input
               type="date"
               value={customTo}
@@ -548,6 +549,43 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
         <div className="p-8 text-center text-xs text-slate-500">Đang tải dữ liệu tồn kho và tài sản...</div>
       ) : (
         <>
+          <div className="p-2 bg-[#F4F6F9]">
+            <BentoPanel title="Chỉ số Điều hành Kho Vật tư (MES)" subtitle="Còn tồn – Sắp hết – Hết tồn – Tài sản" bodyClassName="p-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <TelemetryRingGauge
+                  label="Còn tồn an toàn"
+                  valuePct={filteredMaterials.length > 0 ? Math.min(100, Math.round((stockSummary.inStockCount / filteredMaterials.length) * 100)) : 0}
+                  color="#0284C7"
+                  subLabel={`${stockSummary.inStockCount} mã`}
+                  onClick={() => onSelectTab('STOCK', 'IN_STOCK')}
+                />
+                <TelemetryRingGauge
+                  label="Sắp hết tồn"
+                  valuePct={filteredMaterials.length > 0 ? Math.min(100, Math.round((stockSummary.lowStockCount / filteredMaterials.length) * 100)) : 0}
+                  centerText={String(stockSummary.lowStockCount)}
+                  color="#EA580C"
+                  subLabel="Dưới ngưỡng"
+                  onClick={() => onSelectTab('STOCK', 'LOW_STOCK')}
+                />
+                <TelemetryRingGauge
+                  label="Hết tồn"
+                  valuePct={filteredMaterials.length > 0 ? Math.min(100, Math.round((stockSummary.outOfStockCount / filteredMaterials.length) * 100)) : 0}
+                  centerText={String(stockSummary.outOfStockCount)}
+                  color="#DC2626"
+                  subLabel="Cần nhập gấp"
+                  onClick={() => onSelectTab('STOCK', 'OUT_OF_STOCK')}
+                />
+                <TelemetryRingGauge
+                  label="Tài sản cấp phát"
+                  valuePct={100}
+                  centerText={String(stockSummary.assetsInUseCount)}
+                  color="#002060"
+                  subLabel="Đang sử dụng"
+                  onClick={() => onSelectTab('ASSETS')}
+                />
+              </div>
+            </BentoPanel>
+          </div>
           {/* 2. Hàng “Tình hình tồn kho” */}
           <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-x divide-y lg:divide-y-0 divide-slate-200">
             <button type="button" onClick={() => onSelectTab('STOCK', 'IN_STOCK')} className="p-2.5 text-left hover:bg-slate-50 cursor-pointer">
@@ -575,7 +613,7 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
                   {stockSummary.lowStockCount}
                 </div>
               ) : (
-                <div className="text-[11px] font-semibold text-slate-400 mt-1">Chưa cấu hình ngưỡng tồn</div>
+                <div className="text-[11px] font-semibold text-slate-500 mt-1">Chưa cấu hình ngưỡng tồn</div>
               )}
             </button>
             <button type="button" onClick={() => onSelectTab('TRANSACTIONS')} className="p-2.5 text-left hover:bg-slate-50 cursor-pointer">
@@ -597,7 +635,7 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
               <span className="text-[11px] text-slate-500">Xếp theo mức độ rủi ro</span>
             </div>
             {actionQueue.length === 0 ? (
-              <div className="p-5 text-center text-xs text-slate-400">Không có vật tư hoặc tài sản cần xử lý trong phạm vi lọc</div>
+              <div className="p-5 text-center text-xs text-slate-500">Không có vật tư hoặc tài sản cần xử lý trong phạm vi lọc</div>
             ) : (
               <>
               {/* Mobile Card List View */}
@@ -677,7 +715,7 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
                 </div>
               </div>
               {!txTimeSeries.hasData ? (
-                <div className="py-6 text-center text-xs text-slate-400">Chưa có giao dịch kho trong kỳ</div>
+                <div className="py-6 text-center text-xs text-slate-500">Chưa có giao dịch kho trong kỳ</div>
               ) : (
                 <div className="h-[190px] w-full cursor-pointer" onClick={() => onSelectTab('TRANSACTIONS')}>
                   <ResponsiveContainer width="100%" height="100%">
@@ -702,9 +740,9 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
                 <div className="text-[10px] text-slate-500">Tồn thực tế so với mức tồn tối thiểu</div>
               </div>
               {!stockSummary.hasMinConfig ? (
-                <div className="py-6 text-center text-xs text-slate-400">Chưa cấu hình mức tồn tối thiểu</div>
+                <div className="py-6 text-center text-xs text-slate-500">Chưa cấu hình mức tồn tối thiểu</div>
               ) : replenishList.length === 0 ? (
-                <div className="py-6 text-center text-xs text-slate-400">Không có vật tư dưới mức tồn tối thiểu</div>
+                <div className="py-6 text-center text-xs text-slate-500">Không có vật tư dưới mức tồn tối thiểu</div>
               ) : (
                 <div className="space-y-2">
                   {replenishList.map((r) => (
@@ -752,7 +790,7 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
                 </div>
               </div>
               {assetAllocation.rows.length === 0 ? (
-                <div className="py-6 text-center text-xs text-slate-400">Chưa có dữ liệu cấp phát tài sản</div>
+                <div className="py-6 text-center text-xs text-slate-500">Chưa có dữ liệu cấp phát tài sản</div>
               ) : (
                 <div className="space-y-2">
                   {assetAllocation.rows.map((r) => (
@@ -788,7 +826,7 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
               <span className="text-[11px] text-slate-500">Bấm dòng để xem chi tiết</span>
             </div>
             {attentionRows.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-400">Không có vật tư phù hợp</div>
+              <div className="p-6 text-center text-xs text-slate-500">Không có vật tư phù hợp</div>
             ) : (
               <>
               {/* Mobile Card List View */}
@@ -865,7 +903,7 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
                             {stock.toLocaleString('vi-VN')}
                           </td>
                           <td className="py-2 px-3 whitespace-nowrap text-slate-600">{m.unit || '-'}</td>
-                          <td className="py-2 px-3 text-right whitespace-nowrap text-slate-400">
+                          <td className="py-2 px-3 text-right whitespace-nowrap text-slate-500">
                             {min !== null ? min.toLocaleString('vi-VN') : 'Chưa cấu hình'}
                           </td>
                           <td className="py-2 px-3 whitespace-nowrap">

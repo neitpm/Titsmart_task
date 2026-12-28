@@ -261,7 +261,7 @@ export const PersonalAttendanceSubTab: React.FC<PersonalAttendanceSubTabProps> =
                 onChange={(e) => setCustomFrom(e.target.value)}
                 className="border border-slate-200 px-2 py-1 text-xs bg-white"
               />
-              <span className="text-slate-400">–</span>
+              <span className="text-slate-500">–</span>
               <input
                 type="date"
                 value={customTo}
@@ -321,7 +321,7 @@ export const PersonalAttendanceSubTab: React.FC<PersonalAttendanceSubTabProps> =
 
         {/* Bảng log */}
         {filteredLogs.length === 0 ? (
-          <div className="p-6 text-center text-xs text-slate-400">Chưa có dữ liệu chấm công trong kỳ đã chọn</div>
+          <div className="p-6 text-center text-xs text-slate-500">Chưa có dữ liệu chấm công trong kỳ đã chọn</div>
         ) : (
           <>
             <div onScroll={pagination.handleScroll} className="overflow-x-auto overflow-y-auto max-h-[380px]">
@@ -499,7 +499,7 @@ export const PersonalLeaveSubTab: React.FC<PersonalLeaveSubTabProps> = ({
         </div>
 
         {filtered.length === 0 ? (
-          <div className="p-6 text-center text-xs text-slate-400">Chưa có đơn nghỉ phép phù hợp</div>
+          <div className="p-6 text-center text-xs text-slate-500">Chưa có đơn nghỉ phép phù hợp</div>
         ) : (
           <>
             <div onScroll={pagination.handleScroll} className="overflow-x-auto overflow-y-auto max-h-[380px]">
@@ -609,7 +609,7 @@ export const PersonalProjectsSubTab: React.FC<PersonalProjectsSubTabProps> = ({
   return (
     <div className="bg-white border border-slate-200 divide-y divide-slate-200">
       {rows.length === 0 ? (
-        <div className="p-6 text-center text-xs text-slate-400">Chưa có dự án nào được phân công cho tài khoản này</div>
+        <div className="p-6 text-center text-xs text-slate-500">Chưa có dự án nào được phân công cho tài khoản này</div>
       ) : (
         <>
           {/* Mobile Card List View */}
@@ -621,7 +621,7 @@ export const PersonalProjectsSubTab: React.FC<PersonalProjectsSubTabProps> = ({
                 className="w-full px-3 py-3 active:bg-slate-50 transition-colors cursor-pointer relative"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] font-bold text-slate-400">{r.project.code || '—'}</span>
+                  <span className="font-mono text-[11px] font-bold text-slate-500">{r.project.code || '—'}</span>
                   <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${
                     r.project.status === 'completed'
                       ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
@@ -681,7 +681,7 @@ export const PersonalProjectsSubTab: React.FC<PersonalProjectsSubTabProps> = ({
                     <td className="py-2 px-3 text-right tabular-nums text-emerald-700 font-semibold">{r.doneCount}</td>
                     <td
                       className={`py-2 px-3 text-right tabular-nums font-bold ${
-                        r.overdueCount > 0 ? 'text-rose-600' : 'text-slate-400'
+                        r.overdueCount > 0 ? 'text-rose-600' : 'text-slate-500'
                       }`}
                     >
                       {r.overdueCount}
@@ -719,7 +719,7 @@ export const PersonalPayrollSubTab: React.FC<PersonalPayrollSubTabProps> = ({
     <PersonalDataWrapper loading={loading} error={error} onRetry={onRetry}>
       <div className="bg-white border-b border-slate-200 divide-y divide-slate-200">
         {payrolls.length === 0 ? (
-          <div className="p-6 text-center text-xs text-slate-400">
+          <div className="p-6 text-center text-xs text-slate-500">
             Chưa có bảng lương cá nhân được lập cho kỳ hiện tại
           </div>
         ) : (
@@ -833,7 +833,7 @@ export const PersonalJournalSubTab: React.FC<PersonalJournalSubTabProps> = ({ lo
             onChange={(e) => setDateFrom(e.target.value)}
             className="border border-slate-200 px-2 py-1 text-xs bg-white"
           />
-          <span className="text-slate-400">–</span>
+          <span className="text-slate-500">–</span>
           <input
             type="date"
             value={dateTo}
@@ -844,7 +844,7 @@ export const PersonalJournalSubTab: React.FC<PersonalJournalSubTabProps> = ({ lo
       </div>
 
       {myLogs.length === 0 ? (
-        <div className="p-6 text-center text-xs text-slate-400">
+        <div className="p-6 text-center text-xs text-slate-500">
           Chưa có hoạt động cá nhân nào được ghi nhận trong khoảng thời gian này
         </div>
       ) : (
@@ -854,9 +854,9 @@ export const PersonalJournalSubTab: React.FC<PersonalJournalSubTabProps> = ({ lo
               <div key={log.id} className="px-3 py-2 flex items-start justify-between gap-3 text-xs hover:bg-slate-50">
                 <div className="min-w-0">
                   <div className="font-medium text-slate-800">{formatPersonalActivityAction(log.action, log.project)}</div>
-                  {log.project && <div className="text-[11px] text-slate-400 mt-0.5">{log.project}</div>}
+                  {log.project && <div className="text-[11px] text-slate-500 mt-0.5">{log.project}</div>}
                 </div>
-                <span className="text-[11px] text-slate-400 tabular-nums shrink-0">{formatDateTimeVN(log.timestamp)}</span>
+                <span className="text-[11px] text-slate-500 tabular-nums shrink-0">{formatDateTimeVN(log.timestamp)}</span>
               </div>
             ))}
           </div>

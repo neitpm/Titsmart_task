@@ -84,7 +84,7 @@ function TabStateWrapper({
 
 function EmptyBlock({ text }: { text: string }) {
   return (
-    <div className="py-5 px-4 text-center text-xs text-slate-400 italic">
+    <div className="py-5 px-4 text-center text-xs text-slate-500 italic">
       {text}
     </div>
   );
@@ -178,12 +178,12 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
             <button type="button" onClick={() => onNavigateTab('projects_plan')} className="p-2.5 text-left hover:bg-slate-50 cursor-pointer">
               <div className="text-[11px] text-slate-500">Dự án</div>
               <div className="text-lg font-bold text-[#0F172A] leading-tight">{data.projects.length}</div>
-              <div className="text-[10px] text-slate-400 mt-0.5">Đang tham gia</div>
+              <div className="text-[10px] text-slate-500 mt-0.5">Đang tham gia</div>
             </button>
             <button type="button" onClick={() => onNavigateTab('tasks_issues')} className="p-2.5 text-left hover:bg-slate-50 cursor-pointer">
               <div className="text-[11px] text-slate-500">Việc được giao</div>
               <div className="text-lg font-bold text-[#0F172A] leading-tight">{data.tasks.length}</div>
-              <div className="text-[10px] text-slate-400 mt-0.5">
+              <div className="text-[10px] text-slate-500 mt-0.5">
                 Đã xong: {data.tasks.filter((t) => t.progress >= 100).length}
               </div>
             </button>
@@ -192,22 +192,22 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
               <div className={`text-lg font-bold leading-tight ${data.tasks.some((t) => t.isOverdue) ? 'text-[#DC2626]' : 'text-[#0F172A]'}`}>
                 {data.tasks.filter((t) => t.isOverdue).length} / {data.tasks.filter((t) => t.progress < 100).length}
               </div>
-              <div className="text-[10px] text-slate-400 mt-0.5">Quá hạn / Chưa xong</div>
+              <div className="text-[10px] text-slate-500 mt-0.5">Quá hạn / Chưa xong</div>
             </button>
             <div className="p-2.5 text-left">
               <div className="text-[11px] text-slate-500">Chấm công tháng</div>
               <div className="text-lg font-bold text-[#0F172A] leading-tight">{data.attendanceMonthCount} / 26</div>
-              <div className="text-[10px] text-slate-400 mt-0.5">Ngày công thực tế</div>
+              <div className="text-[10px] text-slate-500 mt-0.5">Ngày công thực tế</div>
             </div>
             <div className="p-2.5 text-left">
               <div className="text-[11px] text-slate-500">Nhật ký hiện trường</div>
               <div className="text-lg font-bold text-[#0F172A] leading-tight">{data.fieldLogsCount}</div>
-              <div className="text-[10px] text-slate-400 mt-0.5">Báo cáo đã gửi</div>
+              <div className="text-[10px] text-slate-500 mt-0.5">Báo cáo đã gửi</div>
             </div>
             <button type="button" onClick={() => onNavigateTab('materials')} className="p-2.5 text-left hover:bg-slate-50 cursor-pointer">
               <div className="text-[11px] text-slate-500">Vật tư & Đồ nghề</div>
               <div className="text-lg font-bold text-[#0F172A] leading-tight">{data.materials.length}</div>
-              <div className="text-[10px] text-slate-400 mt-0.5">Đang cấp phát / giữ</div>
+              <div className="text-[10px] text-slate-500 mt-0.5">Đang cấp phát / giữ</div>
             </button>
           </div>
 
@@ -342,7 +342,7 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
                       <span className="font-medium text-slate-800 shrink-0">{a.title}</span>
                       <span className="text-slate-500 truncate">{a.detail}</span>
                     </div>
-                    <span className="text-[10px] text-slate-400 shrink-0 whitespace-nowrap">{fmtDate(a.time)}</span>
+                    <span className="text-[10px] text-slate-500 shrink-0 whitespace-nowrap">{fmtDate(a.time)}</span>
                   </div>
                 ))}
               </div>
@@ -355,7 +355,7 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
         <div className="bg-white">
           <div className="flex flex-wrap items-center gap-2 p-2 border-b border-slate-200 bg-slate-50/50">
             <div className="relative flex-1 min-w-[200px] max-w-xs">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" />
+              <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-2" />
               <input
                 value={projSearch}
                 onChange={(e) => setProjSearch(e.target.value)}
@@ -467,7 +467,7 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
 
           <div className="flex flex-wrap items-center gap-2 p-2 border-b border-slate-200 bg-slate-50/50">
             <div className="relative flex-1 min-w-[200px] max-w-xs">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" />
+              <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-2" />
               <input
                 value={taskSearch}
                 onChange={(e) => { setTaskSearch(e.target.value); setTaskPage(1); }}
@@ -913,7 +913,7 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
                   </span>
                 ))
               ) : (
-                <span className="text-slate-400 italic">Chưa gán quyền chi tiết.</span>
+                <span className="text-slate-500 italic">Chưa gán quyền chi tiết.</span>
               )}
             </div>
           </div>

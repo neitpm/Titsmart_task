@@ -955,7 +955,7 @@ export const PersonnelPage: React.FC = () => {
           <span className="page-title text-xs font-extrabold text-slate-900 border-l-4 border-[#002060] pl-2 uppercase tracking-wide shrink-0">
             Tổ chức
           </span>
-          <span className="material-symbols-outlined text-slate-400 text-[11px] shrink-0 select-none">
+          <span className="material-symbols-outlined text-slate-500 text-[11px] shrink-0 select-none">
             arrow_forward_ios
           </span>
           <span className="text-xs font-bold text-slate-700 shrink-0 truncate">
@@ -966,21 +966,21 @@ export const PersonnelPage: React.FC = () => {
 
       {/* DESKTOP HEADER */}
       <section className="hidden md:block border-b border-slate-200 bg-white px-3 md:pr-20 md:h-12 shadow-sm">
-        <div className="flex flex-row items-center justify-between h-full">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-row items-center justify-between gap-2 h-full">
+          <div className="flex items-center gap-2 shrink-0">
             <MobileMenuTrigger />
-            <h2 className="page-title text-base md:text-lg font-extrabold text-slate-900 border-l-4 border-primary pl-2 uppercase tracking-wide">
+            <h2 className="page-title text-base md:text-lg font-extrabold text-slate-900 border-l-4 border-primary pl-2 uppercase tracking-wide whitespace-nowrap">
               Tổ chức
             </h2>
-            <span className="material-symbols-outlined text-slate-400 text-[13px] shrink-0 select-none">
+            <span className="material-symbols-outlined text-slate-500 text-[13px] shrink-0 select-none">
               arrow_forward_ios
             </span>
-            <span className="text-sm md:text-base font-bold text-slate-700 shrink-0">
+            <span className="text-sm md:text-base font-bold text-slate-700 shrink-0 whitespace-nowrap">
               {activeTab === 'department' ? 'Phòng ban' : activeTab === 'list' ? 'Nhân sự' : 'Tổng quan'}
             </span>
           </div>
 
-          <div className="flex items-center gap-2 justify-end w-auto flex-wrap">
+          <div className="flex items-center gap-2 justify-end w-auto flex-nowrap min-w-0">
             {activeTab === 'list' && (
               <div className="relative shrink-0">
                 {(() => {
@@ -1095,7 +1095,7 @@ export const PersonnelPage: React.FC = () => {
             {/* Search Input (Desktop Only) */}
             {activeTab === 'list' && (
               <div className="relative flex-1 min-w-[120px] md:w-56 md:flex-initial">
-                <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">search</span>
+                <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs">search</span>
                 <input
                   type="text"
                   placeholder="Tìm nhân sự..."
@@ -1191,7 +1191,7 @@ export const PersonnelPage: React.FC = () => {
           {/* MOBILE PERSONNEL SUB-TOOLBAR (Single Compact Row) */}
           <div className="md:hidden bg-white border-b border-slate-200 p-2 flex items-center gap-2 shrink-0">
             <div className="relative flex-1 min-w-0">
-              <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">
+              <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs">
                 search
               </span>
               <input
@@ -1281,7 +1281,7 @@ export const PersonnelPage: React.FC = () => {
             {/* MOBILE STAFF CARD LIST (Flush Zero-Margin, NO EMOJIS) */}
             <div className="md:hidden flex-1 overflow-y-auto bg-white divide-y divide-slate-200 pb-[calc(80px+env(safe-area-inset-bottom,0px))] custom-scrollbar">
               {people.length === 0 ? (
-                <div className="py-12 px-4 text-center text-slate-400 bg-white border-b border-slate-200">
+                <div className="py-12 px-4 text-center text-slate-500 bg-white border-b border-slate-200">
                   <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
                     badge
                   </span>
@@ -1328,22 +1328,22 @@ export const PersonnelPage: React.FC = () => {
                       <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-1.5 text-[11px] text-slate-600">
                         {person.email && (
                           <span className="inline-flex items-center gap-1 shrink-0">
-                            <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">mail</span>
+                            <span className="material-symbols-outlined text-[14px] text-slate-500 shrink-0">mail</span>
                             <span className="truncate max-w-[150px]">{person.email}</span>
                           </span>
                         )}
                         {person.phone && (
                           <span className="inline-flex items-center gap-1 shrink-0">
-                            <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">call</span>
+                            <span className="material-symbols-outlined text-[14px] text-slate-500 shrink-0">call</span>
                             <span>{formatPhoneNumber(person.phone)}</span>
                           </span>
                         )}
                         <span className="inline-flex items-center gap-1 shrink-0">
-                          <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">badge</span>
+                          <span className="material-symbols-outlined text-[14px] text-slate-500 shrink-0">badge</span>
                           <span>Mã: <b className="font-mono text-[#002060]">{person.code || person.username}</b></span>
                         </span>
                         <span className="inline-flex items-center gap-1 shrink-0">
-                          <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">folder</span>
+                          <span className="material-symbols-outlined text-[14px] text-slate-500 shrink-0">folder</span>
                           <span>{projectCount} dự án</span>
                         </span>
                       </div>
@@ -1429,7 +1429,7 @@ export const PersonnelPage: React.FC = () => {
                               {(person as any).avatar ? (
                                 <img src={(person as any).avatar} alt="" className="h-full w-full object-cover" />
                               ) : (
-                                <span className="material-symbols-outlined text-2xl text-slate-400">person</span>
+                                <span className="material-symbols-outlined text-2xl text-slate-500">person</span>
                               )}
                             </div>
                             <div className="min-w-0">
@@ -1449,15 +1449,15 @@ export const PersonnelPage: React.FC = () => {
 
                         <div className="space-y-1.5 py-2 border-t border-slate-100 text-[11px] text-slate-600">
                           <div className="flex items-center gap-1.5 truncate">
-                            <span className="material-symbols-outlined text-[14px] text-slate-400">phone</span>
+                            <span className="material-symbols-outlined text-[14px] text-slate-500">phone</span>
                             <span>{formatPhoneNumber(person.phone)}</span>
                           </div>
                           <div className="flex items-center gap-1.5 truncate">
-                            <span className="material-symbols-outlined text-[14px] text-slate-400">folder</span>
+                            <span className="material-symbols-outlined text-[14px] text-slate-500">folder</span>
                             <span>{person.assignedProjects.length} dự án tham gia</span>
                           </div>
                           <div className="flex items-center gap-1.5">
-                            <span className="material-symbols-outlined text-[14px] text-slate-400">task_alt</span>
+                            <span className="material-symbols-outlined text-[14px] text-slate-500">task_alt</span>
                             <span>KPI: <b>{kpi.completedCount}/{kpi.totalCount}</b> ({kpi.percent}%)</span>
                           </div>
                         </div>
@@ -1525,7 +1525,7 @@ export const PersonnelPage: React.FC = () => {
                         {(person as any).avatar ? (
                           <img src={(person as any).avatar} alt="" className="h-full w-full object-cover" />
                         ) : (
-                          <span className="material-symbols-outlined text-xl text-slate-400">person</span>
+                          <span className="material-symbols-outlined text-xl text-slate-500">person</span>
                         )}
                       </div>
                       <div className="min-w-0 flex-1">
@@ -1566,7 +1566,7 @@ export const PersonnelPage: React.FC = () => {
                         <td className="p-2 sm:p-2.5 font-semibold text-slate-900">
                           <div className="flex items-center gap-2">
                             <div className="h-6 w-6 shrink-0 overflow-hidden rounded-full border border-slate-200 bg-slate-100 flex items-center justify-center">
-                              {(person as any).avatar ? <img src={(person as any).avatar} alt="" className="h-full w-full object-cover" /> : <span className="material-symbols-outlined text-sm text-slate-400">person</span>}
+                              {(person as any).avatar ? <img src={(person as any).avatar} alt="" className="h-full w-full object-cover" /> : <span className="material-symbols-outlined text-sm text-slate-500">person</span>}
                             </div>
                             <span>{person.name}</span>
                           </div>
@@ -1641,7 +1641,7 @@ export const PersonnelPage: React.FC = () => {
                         <td className="p-2 sm:p-3 text-xs sm:text-sm font-semibold text-slate-900 tracking-tight min-w-[160px] whitespace-nowrap">
                           <div className="flex items-center gap-2">
                             <div className="h-8 w-8 shrink-0 overflow-hidden rounded-full border border-slate-200 bg-slate-100 flex items-center justify-center">
-                              {(person as any).avatar ? <img src={(person as any).avatar} alt="" className="h-full w-full object-cover" /> : <span className="material-symbols-outlined text-lg text-slate-400">person</span>}
+                              {(person as any).avatar ? <img src={(person as any).avatar} alt="" className="h-full w-full object-cover" /> : <span className="material-symbols-outlined text-lg text-slate-500">person</span>}
                             </div>
                             <span>{person.name}</span>
                           </div>
@@ -1803,7 +1803,7 @@ export const PersonnelPage: React.FC = () => {
                             {(person as any).avatar ? (
                               <img src={(person as any).avatar} alt="" className="h-full w-full object-cover" />
                             ) : (
-                              <span className="material-symbols-outlined text-base text-slate-400">person</span>
+                              <span className="material-symbols-outlined text-base text-slate-500">person</span>
                             )}
                           </div>
                           <div className="min-w-0 flex-1">
@@ -1833,7 +1833,7 @@ export const PersonnelPage: React.FC = () => {
         <form onSubmit={async (e) => { e.preventDefault(); if (loading || isSubmittingRef.current) return; isSubmittingRef.current = true; setLoading(true); try { await handleSavePerson(e); } finally { isSubmittingRef.current = false; setLoading(false); } }} className="bg-white">
 <div className={showPermissionsSection ? 'grid grid-cols-1 lg:grid-cols-[42%_58%] divide-y lg:divide-y-0 lg:divide-x divide-slate-200' : 'flex flex-col divide-y divide-slate-200'}>
 <div className="p-3 space-y-2.5 max-h-[75vh] overflow-y-auto">
-          <div className="mb-1 text-[11px] font-extrabold uppercase tracking-wide text-slate-400">Thông tin cá nhân</div>
+          <div className="mb-1 text-[11px] font-extrabold uppercase tracking-wide text-slate-500">Thông tin cá nhân</div>
           <div className="flex items-center gap-3 rounded border border-slate-200 bg-slate-50 p-3">
             <div className="h-16 w-16 shrink-0 overflow-hidden rounded border border-slate-200 bg-white flex items-center justify-center">
               {avatar ? <img src={avatar} alt="Ảnh nhân sự" className="h-full w-full object-cover" /> : <span className="material-symbols-outlined text-3xl text-slate-300">account_circle</span>}
@@ -1878,7 +1878,7 @@ export const PersonnelPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="mt-3 mb-1 text-[11px] font-extrabold uppercase tracking-wide text-slate-400">Thông tin người thân</div>
+          <div className="mt-3 mb-1 text-[11px] font-extrabold uppercase tracking-wide text-slate-500">Thông tin người thân</div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="text-[13px] font-bold text-slate-700">Tên người thân</label>
@@ -1890,7 +1890,7 @@ export const PersonnelPage: React.FC = () => {
             </div>
           </div>
           
-            <div className="mt-3 mb-1 text-[11px] font-extrabold uppercase tracking-wide text-slate-400">Công việc & Phòng ban</div>
+            <div className="mt-3 mb-1 text-[11px] font-extrabold uppercase tracking-wide text-slate-500">Công việc & Phòng ban</div>
             <div className="grid grid-cols-2 gap-3 mb-3">
               <div className="space-y-1">
                 <label className="text-[13px] font-bold text-slate-700">Phòng ban trực thuộc <span className="text-red-500">*</span></label>
@@ -1919,14 +1919,14 @@ export const PersonnelPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="mt-2 mb-1 text-[11px] font-extrabold uppercase tracking-wide text-slate-400">Tài khoản truy cập</div>
+            <div className="mt-2 mb-1 text-[11px] font-extrabold uppercase tracking-wide text-slate-500">Tài khoản truy cập</div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <label className="text-[13px] font-bold text-slate-700">Tên đăng nhập</label>
                 <input value={username} onChange={(event) => setUsername(event.target.value)} placeholder="Nhập tên đăng nhập" className="w-full px-3 py-2 border border-slate-200 rounded-none text-sm focus:ring-2 focus:ring-primary focus:outline-none" />
               </div>
               <div className="space-y-1">
-                <label className="text-[13px] font-bold text-slate-700">Mật khẩu {editingPersonId && <span className="text-slate-400 font-normal text-[11px]">(Bỏ trống nếu không đổi)</span>}</label>
+                <label className="text-[13px] font-bold text-slate-700">Mật khẩu {editingPersonId && <span className="text-slate-500 font-normal text-[11px]">(Bỏ trống nếu không đổi)</span>}</label>
                 <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder={editingPersonId ? "••••••••" : "Nhập mật khẩu"} className="w-full px-3 py-2 border border-slate-200 rounded-none text-sm focus:ring-2 focus:ring-primary focus:outline-none" />
               </div>
             </div>
@@ -1971,7 +1971,7 @@ export const PersonnelPage: React.FC = () => {
                           {lvl.name}
                         </span>
                         {lvl.description && (
-                          <span className="text-[10px] text-slate-400 block truncate">
+                          <span className="text-[10px] text-slate-500 block truncate">
                             {lvl.description}
                           </span>
                         )}
@@ -2054,14 +2054,14 @@ export const PersonnelPage: React.FC = () => {
       <label key="COMPANY" className="flex items-center gap-2 text-sm p-1.5 hover:bg-slate-100 rounded cursor-pointer transition-colors border-b border-slate-200/60 pb-2 mb-1">
         <input type="checkbox" checked={selectedProjectCodes.includes('COMPANY')} onChange={() => toggleProjectCode('COMPANY')} className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary" />
         <span className="font-bold text-primary">Kho Tổng (Kho Công Ty)</span>
-        <span className="text-slate-400 text-xs">(COMPANY)</span>
+        <span className="text-slate-500 text-xs">(COMPANY)</span>
       </label>
-      {projects.length === 0 && <p className="text-[11px] text-slate-400 p-2">Chưa có dự án nào trong hệ thống.</p>}
+      {projects.length === 0 && <p className="text-[11px] text-slate-500 p-2">Chưa có dự án nào trong hệ thống.</p>}
       {projects.map((p) => (
         <label key={p.code} className="flex items-center gap-2 text-sm p-1.5 hover:bg-slate-100 rounded cursor-pointer transition-colors">
           <input type="checkbox" checked={selectedProjectCodes.includes(p.code)} onChange={() => toggleProjectCode(p.code)} className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary" />
           <span className="font-semibold text-slate-700">{p.name}</span>
-          <span className="text-slate-400 text-xs">({p.code})</span>
+          <span className="text-slate-500 text-xs">({p.code})</span>
         </label>
       ))}
     </div>
@@ -2206,7 +2206,7 @@ export const PersonnelPage: React.FC = () => {
 
           {(viewingProjectsPerson?.assignedProjects?.length || 0) > 4 && (
             <div className="relative">
-              <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">search</span>
+              <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-sm">search</span>
               <input
                 type="text"
                 value={projectModalSearch}
@@ -2240,7 +2240,7 @@ export const PersonnelPage: React.FC = () => {
                           {p.name}
                         </p>
                         {p.code && p.code !== 'COMPANY' && (
-                          <span className="text-[10px] font-mono font-semibold text-slate-400">
+                          <span className="text-[10px] font-mono font-semibold text-slate-500">
                             Mã: {p.code}
                           </span>
                         )}
@@ -2264,7 +2264,7 @@ export const PersonnelPage: React.FC = () => {
                 );
               })}
             {(!viewingProjectsPerson?.assignedProjects || viewingProjectsPerson.assignedProjects.length === 0) && (
-              <p className="text-xs text-slate-400 italic text-center py-4">Chưa phân công dự án nào.</p>
+              <p className="text-xs text-slate-500 italic text-center py-4">Chưa phân công dự án nào.</p>
             )}
           </div>
 
@@ -2370,7 +2370,7 @@ export const PersonnelPage: React.FC = () => {
                         }}
                         className="border-0 p-0 text-[11px] outline-none bg-transparent cursor-pointer"
                       />
-                        <span className="text-slate-400">→</span>
+                        <span className="text-slate-500">→</span>
                         <input
                           type="date"
                           value={kpiCustomEnd}
@@ -2410,7 +2410,7 @@ export const PersonnelPage: React.FC = () => {
 
                 {/* Ô tìm kiếm công việc & dự án */}
                 <div className="relative w-full sm:w-64 shrink-0">
-                  <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">search</span>
+                  <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs">search</span>
                   <input
                     type="text"
                     value={kpiSearch}
@@ -2439,7 +2439,7 @@ export const PersonnelPage: React.FC = () => {
                   <tbody className="divide-y divide-slate-100">
                     {filteredTasks.length === 0 ? (
                       <tr>
-                        <td colSpan={8} className="p-8 text-center text-slate-400 italic font-medium">
+                        <td colSpan={8} className="p-8 text-center text-slate-500 italic font-medium">
                           Không có công việc nào theo bộ lọc.
                         </td>
                       </tr>
@@ -2453,7 +2453,7 @@ export const PersonnelPage: React.FC = () => {
 
                         return (
                           <tr key={t.id} className="hover:bg-slate-50 transition-colors">
-                            <td className="p-2 text-center text-slate-400 font-mono font-bold">{idx + 1}</td>
+                            <td className="p-2 text-center text-slate-500 font-mono font-bold">{idx + 1}</td>
                             <td className="p-2">
                               <span className="px-2 py-0.5 rounded font-bold text-[10px] bg-slate-100 text-slate-700 inline-block max-w-[120px] truncate" title={t.projectName || t.projectCode}>
                                 {t.projectCode || t.projectName || '-'}
@@ -2461,7 +2461,7 @@ export const PersonnelPage: React.FC = () => {
                             </td>
                             <td className="p-2">
                               <div className="font-bold text-slate-900 leading-snug">{t.name}</div>
-                              {displayNote && <div className="text-[10px] text-slate-400 truncate max-w-xs">{displayNote}</div>}
+                              {displayNote && <div className="text-[10px] text-slate-500 truncate max-w-xs">{displayNote}</div>}
                             </td>
                             <td className="p-2 text-center">
                               <div className="flex items-center gap-1.5 justify-center">
@@ -2504,7 +2504,7 @@ export const PersonnelPage: React.FC = () => {
                                         Hạn: {formatDate(t.dueDate)}
                                       </span>
                                     ) : (
-                                      <span className="text-slate-400 text-[10px]">Hạn: Chưa đặt</span>
+                                      <span className="text-slate-500 text-[10px]">Hạn: Chưa đặt</span>
                                     )}
                                   </div>
                                 );
@@ -2729,7 +2729,7 @@ export const PersonnelPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsPersonnelFilterSheetOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-600"
+                className="p-1 text-slate-500 hover:text-slate-600"
               >
                 <span className="material-symbols-outlined text-lg">close</span>
               </button>

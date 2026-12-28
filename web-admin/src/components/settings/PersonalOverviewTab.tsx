@@ -386,7 +386,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
           >
             {pendingLeavesCount + pendingAdjustmentsCount}
           </div>
-          <div className="text-[10px] text-slate-400">
+          <div className="text-[10px] text-slate-500">
             {pendingLeavesCount} nghỉ phép · {pendingAdjustmentsCount} bù công
           </div>
         </button>
@@ -438,7 +438,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
               </button>
             </div>
             {personalProjects.length === 0 ? (
-              <div className="text-xs text-slate-400">Chưa được gán vào dự án nào</div>
+              <div className="text-xs text-slate-500">Chưa được gán vào dự án nào</div>
             ) : (
               <div className="space-y-1">
                 {personalProjects.slice(0, 4).map((p) => (
@@ -467,7 +467,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
                 Chi tiết →
               </button>
             </div>
-            <div className="text-xs text-slate-400">
+            <div className="text-xs text-slate-500">
               Hệ thống hiện chưa có dữ liệu hợp đồng lao động cho tài khoản này
             </div>
           </div>
@@ -486,7 +486,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
               </button>
             </div>
             {personalPayroll.length === 0 ? (
-              <div className="text-xs text-slate-400">Chưa có kỳ lương cá nhân được lập trong tháng này</div>
+              <div className="text-xs text-slate-500">Chưa có kỳ lương cá nhân được lập trong tháng này</div>
             ) : (
               <div className="space-y-1 text-xs">
                 {personalPayroll.slice(0, 2).map((item: any, idx: number) => (
@@ -657,7 +657,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
         </div>
 
         {personalActivityLogs.length === 0 ? (
-          <div className="py-4 text-center text-xs text-slate-400">
+          <div className="py-4 text-center text-xs text-slate-500">
             Chưa có hoạt động cá nhân nào được ghi nhận gần đây
           </div>
         ) : (
@@ -666,9 +666,9 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
               <div key={log.id} className="py-1.5 flex items-start justify-between gap-3 text-xs">
                 <div className="min-w-0">
                   <span className="text-slate-800 font-medium">{formatActivityAction(log.action, log.project)}</span>
-                  {log.project && <span className="ml-2 text-[11px] text-slate-400">({log.project})</span>}
+                  {log.project && <span className="ml-2 text-[11px] text-slate-500">({log.project})</span>}
                 </div>
-                <span className="text-[11px] text-slate-400 tabular-nums shrink-0">
+                <span className="text-[11px] text-slate-500 tabular-nums shrink-0">
                   {formatDateTimeVN(log.timestamp)}
                 </span>
               </div>

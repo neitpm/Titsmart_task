@@ -1910,7 +1910,7 @@ export const AttendancePage: React.FC = () => {
           <span className="page-title text-xs sm:text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0">
             CÔNG & LƯƠNG
           </span>
-          <span className="material-symbols-outlined text-slate-400 text-[13px] shrink-0 select-none">
+          <span className="material-symbols-outlined text-slate-500 text-[13px] shrink-0 select-none">
             arrow_forward_ios
           </span>
           <h1 className="text-xs sm:text-sm md:text-base font-bold text-slate-700 truncate min-w-0">
@@ -1923,7 +1923,7 @@ export const AttendancePage: React.FC = () => {
       {mainTab !== 'overview' && (
         <div className="md:hidden flex items-center justify-between px-3 py-2 bg-white border-b border-slate-200 shrink-0 gap-2">
           <div className="relative flex-1 min-w-0">
-            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">
+            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs">
               search
             </span>
             <input
@@ -1995,7 +1995,7 @@ export const AttendancePage: React.FC = () => {
             <span className="page-title text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0">
               Công và lương
             </span>
-            <span className="material-symbols-outlined text-slate-400 text-[13px] shrink-0 select-none">
+            <span className="material-symbols-outlined text-slate-500 text-[13px] shrink-0 select-none">
               arrow_forward_ios
             </span>
             <h1 className="text-sm md:text-base font-bold text-slate-700 shrink-0">
@@ -2142,7 +2142,7 @@ export const AttendancePage: React.FC = () => {
                             <div>
                               <label className="block text-[11px] font-bold text-slate-500 mb-1">Khoảng ngày</label>
                               <div className="flex items-center gap-1 border border-slate-200 rounded-none px-2 h-8 bg-white">
-                                <span className="text-slate-400 text-[11px] shrink-0">Từ</span>
+                                <span className="text-slate-500 text-[11px] shrink-0">Từ</span>
                                 <input
                                   type="date"
                                   value={filterDateFrom}
@@ -2150,7 +2150,7 @@ export const AttendancePage: React.FC = () => {
                                   className="bg-transparent border-none outline-none text-[11px] w-[112px] text-slate-700 cursor-pointer"
                                 />
                                 <span className="text-slate-300">|</span>
-                                <span className="text-slate-400 text-[11px] shrink-0">Đến</span>
+                                <span className="text-slate-500 text-[11px] shrink-0">Đến</span>
                                 <input
                                   type="date"
                                   value={filterDateTo}
@@ -2169,7 +2169,7 @@ export const AttendancePage: React.FC = () => {
                 {/* User filter if viewing all */}
                 {canViewAll && tab === 'all' && (
                   <div className="hidden lg:flex items-center gap-1.5">
-                    <span className="material-symbols-outlined text-slate-400 text-[18px]">person</span>
+                    <span className="material-symbols-outlined text-slate-500 text-[18px]">person</span>
                     <CustomSelect value={filterUser} onChange={e => setFilterUser(e.target.value)}
                       searchable={true}
                       className="px-2.5 py-1 border border-slate-200 rounded text-xs focus:ring-1 focus:ring-primary focus:outline-none bg-slate-50 min-w-[140px] h-8">
@@ -2183,7 +2183,7 @@ export const AttendancePage: React.FC = () => {
 
                 {/* Desktop Search for Attendance */}
                 <div className="relative flex items-center">
-                  <span className="material-symbols-outlined absolute left-2 text-slate-400 text-sm pointer-events-none">search</span>
+                  <span className="material-symbols-outlined absolute left-2 text-slate-500 text-sm pointer-events-none">search</span>
                   <input
                     type="text"
                     placeholder="Tìm kiếm..."
@@ -2195,7 +2195,7 @@ export const AttendancePage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setSearchQuery('')}
-                      className="absolute right-2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                      className="absolute right-2 text-slate-500 hover:text-slate-600 cursor-pointer"
                     >
                       <span className="material-symbols-outlined text-xs">close</span>
                     </button>
@@ -2334,7 +2334,7 @@ export const AttendancePage: React.FC = () => {
                           <div>
                             <label className="block text-[11px] font-bold text-slate-500 mb-1">Khoảng ngày</label>
                             <div className="flex items-center gap-1 border border-slate-200 rounded-none px-2 h-8 bg-white">
-                              <span className="text-slate-400 text-[11px] shrink-0">Từ</span>
+                              <span className="text-slate-500 text-[11px] shrink-0">Từ</span>
                               <input
                                 type="date"
                                 value={leaveFilterDateFrom}
@@ -2342,7 +2342,7 @@ export const AttendancePage: React.FC = () => {
                                 className="bg-transparent border-none outline-none text-[11px] w-[112px] text-slate-700 cursor-pointer"
                               />
                               <span className="text-slate-300">|</span>
-                              <span className="text-slate-400 text-[11px] shrink-0">Đến</span>
+                              <span className="text-slate-500 text-[11px] shrink-0">Đến</span>
                               <input
                                 type="date"
                                 value={leaveFilterDateTo}
@@ -2360,7 +2360,7 @@ export const AttendancePage: React.FC = () => {
 
               {/* Desktop Search for Leave */}
               <div className="relative flex items-center">
-                <span className="material-symbols-outlined absolute left-2 text-slate-400 text-sm pointer-events-none">search</span>
+                <span className="material-symbols-outlined absolute left-2 text-slate-500 text-sm pointer-events-none">search</span>
                 <input
                   type="text"
                   placeholder="Tìm kiếm nghỉ phép..."
@@ -2372,7 +2372,7 @@ export const AttendancePage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setLeaveSearchQuery('')}
-                    className="absolute right-2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    className="absolute right-2 text-slate-500 hover:text-slate-600 cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-xs">close</span>
                   </button>
@@ -2503,7 +2503,7 @@ export const AttendancePage: React.FC = () => {
                             <div>
                               <label className="block text-[11px] font-bold text-slate-500 mb-1">Khoảng ngày</label>
                               <div className="flex items-center gap-1 border border-slate-200 rounded-none px-2 h-8 bg-white">
-                                <span className="text-slate-400 text-[11px] shrink-0">Từ</span>
+                                <span className="text-slate-500 text-[11px] shrink-0">Từ</span>
                                 <input
                                   type="date"
                                   value={adjFilterDateFrom}
@@ -2511,7 +2511,7 @@ export const AttendancePage: React.FC = () => {
                                   className="bg-transparent border-none outline-none text-[11px] w-[112px] text-slate-700 cursor-pointer"
                                 />
                                 <span className="text-slate-300">|</span>
-                                <span className="text-slate-400 text-[11px] shrink-0">Đến</span>
+                                <span className="text-slate-500 text-[11px] shrink-0">Đến</span>
                                 <input
                                   type="date"
                                   value={adjFilterDateTo}
@@ -2528,7 +2528,7 @@ export const AttendancePage: React.FC = () => {
                 </div>
 
                 <div className="relative flex items-center">
-                  <span className="material-symbols-outlined absolute left-2 text-slate-400 text-sm pointer-events-none">search</span>
+                  <span className="material-symbols-outlined absolute left-2 text-slate-500 text-sm pointer-events-none">search</span>
                   <input
                     type="text"
                     placeholder="Tìm kiếm..."
@@ -2537,7 +2537,7 @@ export const AttendancePage: React.FC = () => {
                     className="pl-7 pr-6 py-1 bg-slate-50 border border-slate-200 rounded-none text-xs focus:ring-1 focus:ring-primary focus:outline-none h-8 w-20 md:w-24 lg:w-32 transition-colors"
                   />
                   {adjSearchQuery && (
-                    <button type="button" onClick={() => setAdjSearchQuery('')} className="absolute right-2 text-slate-400 hover:text-slate-600 cursor-pointer">
+                    <button type="button" onClick={() => setAdjSearchQuery('')} className="absolute right-2 text-slate-500 hover:text-slate-600 cursor-pointer">
                       <span className="material-symbols-outlined text-xs">close</span>
                     </button>
                   )}
@@ -2633,9 +2633,9 @@ export const AttendancePage: React.FC = () => {
               className="flex-1"
             >
               {loading ? (
-                <div className="p-8 text-center text-slate-400 text-sm">Đang tải lịch sử chấm công...</div>
+                <div className="p-8 text-center text-slate-500 text-sm">Đang tải lịch sử chấm công...</div>
               ) : filteredLogs.length === 0 ? (
-                <div className="p-8 text-center text-slate-400 text-sm">Chưa có bản ghi chấm công nào.</div>
+                <div className="p-8 text-center text-slate-500 text-sm">Chưa có bản ghi chấm công nào.</div>
               ) : (
                 <>
                 {/* Mobile Check-in Logs List (Flush Zero-Margin) */}
@@ -2678,7 +2678,7 @@ export const AttendancePage: React.FC = () => {
                       <div className="flex flex-col gap-1.5 mt-2 text-[11px]">
                         {log.projectName && (
                           <div className="inline-flex items-center gap-1 text-slate-700 font-medium min-w-0">
-                            <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">folder</span>
+                            <span className="material-symbols-outlined text-[14px] text-slate-500 shrink-0">folder</span>
                             <span className="truncate">{log.projectName}</span>
                           </div>
                         )}
@@ -2851,10 +2851,10 @@ export const AttendancePage: React.FC = () => {
                           )}
                         </td>
                         <td className="p-3 text-slate-600 max-w-[200px] truncate" title={log.projectName}>
-                          {log.projectName || <span className="text-slate-400">—</span>}
+                          {log.projectName || <span className="text-slate-500">—</span>}
                         </td>
                         <td className="p-3 text-slate-600 max-w-[200px] truncate" title={log.notes}>
-                          {log.notes || <span className="text-slate-400">—</span>}
+                          {log.notes || <span className="text-slate-500">—</span>}
                         </td>
                         <td className="p-3 text-center whitespace-nowrap">
                           {log.checkInImage || log.checkOutImage ? (
@@ -2871,7 +2871,7 @@ export const AttendancePage: React.FC = () => {
                         </td>
                         {isAdmin && (
                           <td className="p-3 text-center whitespace-nowrap">
-                            <button onClick={() => setDeleteId(log.id)} className="w-7 h-7 rounded-full inline-flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors">
+                            <button onClick={() => setDeleteId(log.id)} className="w-7 h-7 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-red-500 hover:bg-red-50 transition-colors">
                               <span className="material-symbols-outlined text-[18px]">delete</span>
                             </button>
                           </td>
@@ -2977,12 +2977,12 @@ export const AttendancePage: React.FC = () => {
               </>
             )}
             {leavesLoading ? (
-              <div className="p-12 flex flex-col items-center justify-center gap-3 text-slate-400">
+              <div className="p-12 flex flex-col items-center justify-center gap-3 text-slate-500">
                 <div className="w-8 h-8 border-3 border-primary/20 border-t-primary rounded-full animate-spin" />
                 <span className="text-xs font-semibold text-slate-500">Đang tải danh sách nghỉ phép...</span>
               </div>
             ) : displayedLeaves.length === 0 ? (
-              <div className="p-12 text-center text-slate-400 text-xs sm:text-sm flex flex-col items-center justify-center gap-2">
+              <div className="p-12 text-center text-slate-500 text-xs sm:text-sm flex flex-col items-center justify-center gap-2">
                 <span className="material-symbols-outlined text-4xl text-slate-300">event_busy</span>
                 <span>Chưa có đơn xin nghỉ phép nào.</span>
               </div>
@@ -3056,7 +3056,7 @@ export const AttendancePage: React.FC = () => {
                           </div>
                           <div className="grid grid-cols-2 gap-2 pt-1.5 border-t border-slate-200/60 text-[11px]">
                             <div>
-                              <span className="text-slate-400 font-semibold block">Quản lý duyệt:</span>
+                              <span className="text-slate-500 font-semibold block">Quản lý duyệt:</span>
                               {l.step1ReviewerName ? (
                                 <div>
                                   <span className="font-bold text-slate-700">{l.step1ReviewerName}</span>
@@ -3067,18 +3067,18 @@ export const AttendancePage: React.FC = () => {
                                   )}
                                 </div>
                               ) : (
-                                <span className="text-slate-400 italic">—</span>
+                                <span className="text-slate-500 italic">—</span>
                               )}
                             </div>
                             <div>
-                              <span className="text-slate-400 font-semibold block">Lãnh đạo duyệt:</span>
+                              <span className="text-slate-500 font-semibold block">Lãnh đạo duyệt:</span>
                               {l.step2ReviewerName || (l.reviewerName && !l.step1ReviewerName) ? (
                                 <div>
                                   <span className="font-bold text-slate-700">{getStep2ReviewerDisplayName(l.step2ReviewerName || l.reviewerName)}</span>
                                   {l.status === 'APPROVED' ? (
                                     <span className="ml-1 text-[10px] font-bold text-emerald-600">✓ Đã duyệt</span>
                                   ) : (
-                                    <span className="ml-1 text-[10px] text-slate-400">(Chờ duyệt)</span>
+                                    <span className="ml-1 text-[10px] text-slate-500">(Chờ duyệt)</span>
                                   )}
                                 </div>
                               ) : (
@@ -3089,7 +3089,7 @@ export const AttendancePage: React.FC = () => {
                                   ) : l.status === 'APPROVED_STEP1' ? (
                                     <span className="ml-1 text-[10px] font-bold text-amber-600">(Chờ duyệt)</span>
                                   ) : (
-                                    <span className="ml-1 text-[10px] text-slate-400 italic">—</span>
+                                    <span className="ml-1 text-[10px] text-slate-500 italic">—</span>
                                   )}
                                 </div>
                               )}
@@ -3097,7 +3097,7 @@ export const AttendancePage: React.FC = () => {
                           </div>
                           {l.followerNames && l.followerNames.length > 0 && (
                             <div className="pt-1.5 border-t border-slate-200/60 flex items-center justify-between text-[11px]">
-                              <span className="text-slate-400 font-semibold flex items-center gap-1">
+                              <span className="text-slate-500 font-semibold flex items-center gap-1">
                                 <span className="material-symbols-outlined text-[13px] text-primary">visibility</span>
                                 <span>Người theo dõi:</span>
                               </span>
@@ -3158,7 +3158,7 @@ export const AttendancePage: React.FC = () => {
                           {(isAdmin || l.userId === user?.id || (user?.username && l.userName === user.name)) && (
                             <button
                               onClick={() => handleDeleteLeave(l.id)}
-                              className="w-7 h-7 rounded-full inline-flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors cursor-pointer"
+                              className="w-7 h-7 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-red-500 hover:bg-red-50 transition-colors cursor-pointer"
                               title="Xóa đơn"
                             >
                               <span className="material-symbols-outlined text-[16px]">delete</span>
@@ -3247,7 +3247,7 @@ export const AttendancePage: React.FC = () => {
                                 )}
                               </div>
                             ) : (
-                              <span className="text-slate-400 italic">—</span>
+                              <span className="text-slate-500 italic">—</span>
                             )}
                           </td>
                           <td className="p-3 text-center whitespace-nowrap">
@@ -3292,7 +3292,7 @@ export const AttendancePage: React.FC = () => {
                                 {l.step1ReviewNote && <p className="text-[11px] text-slate-500 italic truncate max-w-[150px]" title={l.step1ReviewNote}>{l.step1ReviewNote}</p>}
                               </div>
                             ) : (
-                              <span className="text-slate-400 italic">—</span>
+                              <span className="text-slate-500 italic">—</span>
                             )}
                           </td>
                           {/* Cột Lãnh đạo duyệt */}
@@ -3305,7 +3305,7 @@ export const AttendancePage: React.FC = () => {
                                 ) : l.status === 'REJECTED' && !l.step1ReviewedAt ? (
                                   <span className="ml-1 text-[10px] font-bold text-red-600">✗ Từ chối</span>
                                 ) : (
-                                  <span className="ml-1 text-[10px] font-medium text-slate-400">(Chờ duyệt)</span>
+                                  <span className="ml-1 text-[10px] font-medium text-slate-500">(Chờ duyệt)</span>
                                 )}
                                 {(l.step2ReviewNote || l.reviewNote) && <p className="text-[11px] text-slate-500 italic truncate max-w-[150px]" title={l.step2ReviewNote || l.reviewNote}>{l.step2ReviewNote || l.reviewNote}</p>}
                               </div>
@@ -3317,7 +3317,7 @@ export const AttendancePage: React.FC = () => {
                                 ) : l.status === 'APPROVED' ? (
                                   <span className="ml-1 text-[10px] font-bold text-emerald-600">✓ Đã duyệt</span>
                                 ) : (
-                                  <span className="ml-1 text-[10px] text-slate-400 italic">—</span>
+                                  <span className="ml-1 text-[10px] text-slate-500 italic">—</span>
                                 )}
                               </div>
                             )}
@@ -3373,7 +3373,7 @@ export const AttendancePage: React.FC = () => {
                               {(isAdmin || l.userId === user?.id || (user?.username && l.userName === user.name)) && (
                                 <button
                                   onClick={() => handleDeleteLeave(l.id)}
-                                  className="w-7 h-7 rounded-full inline-flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors cursor-pointer"
+                                  className="w-7 h-7 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-red-500 hover:bg-red-50 transition-colors cursor-pointer"
                                   title="Xóa đơn"
                                 >
                                   <span className="material-symbols-outlined text-[16px]">delete</span>
@@ -3405,7 +3405,7 @@ export const AttendancePage: React.FC = () => {
             className="flex-1 bg-slate-50 md:bg-white"
           >
             {displayedAdjustments.length === 0 ? (
-              <div className="p-12 text-center text-slate-400 text-xs sm:text-sm flex flex-col items-center justify-center gap-2">
+              <div className="p-12 text-center text-slate-500 text-xs sm:text-sm flex flex-col items-center justify-center gap-2">
                 <span className="material-symbols-outlined text-4xl text-slate-300">edit_calendar</span>
                 <span>Chưa có yêu cầu chấm công bù nào.</span>
               </div>
@@ -3440,7 +3440,7 @@ export const AttendancePage: React.FC = () => {
                         </div>
 
                         <div className="flex items-center justify-between pt-1 text-[11px]">
-                          <span className="text-slate-400">Tạo: {formatDate(adj.createdAt)}</span>
+                          <span className="text-slate-500">Tạo: {formatDate(adj.createdAt)}</span>
                           <div className="flex items-center gap-1.5">
                             {canReview1 && (
                               <button
@@ -3464,7 +3464,7 @@ export const AttendancePage: React.FC = () => {
                               </button>
                             )}
                             {(isAdmin || adj.userId === user?.id) && (
-                              <button onClick={() => setDeleteAdjId(adj.id)} className="p-1 text-slate-400 hover:text-red-500">
+                              <button onClick={() => setDeleteAdjId(adj.id)} className="p-1 text-slate-500 hover:text-red-500">
                                 <span className="material-symbols-outlined text-[16px]">delete</span>
                               </button>
                             )}
@@ -3530,16 +3530,16 @@ export const AttendancePage: React.FC = () => {
                                   {adj.step1ReviewedAt ? <span className="ml-1 text-[10px] font-bold text-emerald-600">✓ Đã duyệt</span> : <span className="ml-1 text-[10px] text-amber-600">(Đang chờ)</span>}
                                   {adj.step1ReviewNote && <p className="text-[11px] text-slate-500 italic truncate max-w-[130px]">{adj.step1ReviewNote}</p>}
                                 </div>
-                              ) : <span className="text-slate-400 italic">—</span>}
+                              ) : <span className="text-slate-500 italic">—</span>}
                             </td>
                             <td className="p-3 text-slate-600">
                               {adj.step2ReviewerName ? (
                                 <div>
                                   <span className="font-bold text-slate-800">{getStep2ReviewerDisplayName(adj.step2ReviewerName)}</span>
-                                  {adj.status === 'APPROVED' ? <span className="ml-1 text-[10px] font-bold text-emerald-600">✓ Phê duyệt</span> : <span className="ml-1 text-[10px] text-slate-400">(Chờ)</span>}
+                                  {adj.status === 'APPROVED' ? <span className="ml-1 text-[10px] font-bold text-emerald-600">✓ Phê duyệt</span> : <span className="ml-1 text-[10px] text-slate-500">(Chờ)</span>}
                                   {adj.step2ReviewNote && <p className="text-[11px] text-slate-500 italic truncate max-w-[130px]">{adj.step2ReviewNote}</p>}
                                 </div>
-                              ) : <span className="text-slate-400 italic">—</span>}
+                              ) : <span className="text-slate-500 italic">—</span>}
                             </td>
                             <td className="p-3 text-center whitespace-nowrap">
                               <div className="flex items-center justify-center gap-1.5">
@@ -3561,7 +3561,7 @@ export const AttendancePage: React.FC = () => {
                                   </button>
                                 )}
                                 {(isAdmin || adj.userId === user?.id) && (
-                                  <button onClick={() => setDeleteAdjId(adj.id)} className="w-7 h-7 rounded-full inline-flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors">
+                                  <button onClick={() => setDeleteAdjId(adj.id)} className="w-7 h-7 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-red-500 hover:bg-red-50 transition-colors">
                                     <span className="material-symbols-outlined text-[16px]">delete</span>
                                   </button>
                                 )}
@@ -3643,7 +3643,7 @@ export const AttendancePage: React.FC = () => {
                     <span className="material-symbols-outlined text-[16px] text-primary">person_check</span>
                     <span>Quản lý trực tiếp duyệt</span>
                   </span>
-                  <span className="text-[10px] font-normal text-slate-400">(Tùy chọn)</span>
+                  <span className="text-[10px] font-normal text-slate-500">(Tùy chọn)</span>
                 </label>
                 <CustomSelect
                   value={adjStep1ReviewerId}
@@ -3662,7 +3662,7 @@ export const AttendancePage: React.FC = () => {
                   ))}
                 </CustomSelect>
               </div>
-              <p className="text-[10px] text-slate-400 italic mt-1">* Để trống thì chuyển thẳng lên người có cấp bậc cao nhất duyệt</p>
+              <p className="text-[10px] text-slate-500 italic mt-1">* Để trống thì chuyển thẳng lên người có cấp bậc cao nhất duyệt</p>
             </div>
 
             {/* Ô Người theo dõi (Follow / CC) */}
@@ -3672,7 +3672,7 @@ export const AttendancePage: React.FC = () => {
                   <span className="material-symbols-outlined text-[16px] text-primary">visibility</span>
                   <span>Người theo dõi (Follow / CC)</span>
                 </span>
-                <span className="text-[10px] font-normal text-slate-400">(Tùy chọn)</span>
+                <span className="text-[10px] font-normal text-slate-500">(Tùy chọn)</span>
               </label>
 
               <div className="space-y-2">
@@ -3936,7 +3936,7 @@ export const AttendancePage: React.FC = () => {
                     <span className="material-symbols-outlined text-[16px] text-primary">person_check</span>
                     <span>Quản lý trực tiếp duyệt</span>
                   </span>
-                  <span className="text-[10px] font-normal text-slate-400">(Tùy chọn)</span>
+                  <span className="text-[10px] font-normal text-slate-500">(Tùy chọn)</span>
                 </label>
                 <CustomSelect
                   value={step1ReviewerId}
@@ -3955,7 +3955,7 @@ export const AttendancePage: React.FC = () => {
                   ))}
                 </CustomSelect>
               </div>
-              <p className="text-[10px] text-slate-400 italic mt-1">* Để trống thì chuyển thẳng lên người có cấp bậc cao nhất duyệt</p>
+              <p className="text-[10px] text-slate-500 italic mt-1">* Để trống thì chuyển thẳng lên người có cấp bậc cao nhất duyệt</p>
             </div>
 
             {/* Ô Người theo dõi (Follow / CC) */}
@@ -3965,7 +3965,7 @@ export const AttendancePage: React.FC = () => {
                   <span className="material-symbols-outlined text-[16px] text-primary">visibility</span>
                   <span>Người theo dõi (Follow / CC)</span>
                 </span>
-                <span className="text-[10px] font-normal text-slate-400">(Tùy chọn)</span>
+                <span className="text-[10px] font-normal text-slate-500">(Tùy chọn)</span>
               </label>
 
               <div className="space-y-2">
@@ -4492,7 +4492,7 @@ export const AttendancePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsAttendanceFilterSheetOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-600"
+                className="p-1 text-slate-500 hover:text-slate-600"
               >
                 <span className="material-symbols-outlined text-lg">close</span>
               </button>
@@ -4571,7 +4571,7 @@ export const AttendancePage: React.FC = () => {
                   onChange={(e) => setFilterDateFrom(e.target.value)}
                   className="flex-1 bg-white border border-slate-200 rounded-none p-2 text-xs font-semibold text-slate-800"
                 />
-                <span className="text-slate-400 font-bold">→</span>
+                <span className="text-slate-500 font-bold">→</span>
                 <input
                   type="date"
                   value={filterDateTo}

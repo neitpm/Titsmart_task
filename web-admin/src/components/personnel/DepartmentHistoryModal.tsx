@@ -51,7 +51,7 @@ export const DepartmentHistoryModal: React.FC<DepartmentHistoryModalProps> = ({
       <div className="flex flex-col max-h-[65vh] bg-white rounded-none overflow-hidden text-xs">
         <div className="p-2.5 bg-slate-50 border-b border-slate-200 text-slate-600 flex items-center justify-between font-medium">
           <span>Tổng số lượt điều chuyển: <strong>{records.length}</strong></span>
-          <span className="italic text-[11px] text-slate-400">Lưu vết minh bạch theo quy trình nhân sự</span>
+          <span className="italic text-[11px] text-slate-500">Lưu vết minh bạch theo quy trình nhân sự</span>
         </div>
 
         <div className="flex-1 overflow-y-auto custom-scrollbar">
@@ -70,14 +70,14 @@ export const DepartmentHistoryModal: React.FC<DepartmentHistoryModalProps> = ({
             <tbody className="divide-y divide-slate-100">
               {records.length === 0 ? (
                 <tr>
-                  <td colSpan={engineer ? 6 : 7} className="py-10 text-center text-slate-400 italic">
+                  <td colSpan={engineer ? 6 : 7} className="py-10 text-center text-slate-500 italic">
                     Chưa có lịch sử điều chuyển nào được ghi nhận
                   </td>
                 </tr>
               ) : (
                 records.map((r, idx) => (
                   <tr key={r.id} className="hover:bg-slate-50/80">
-                    <td className="py-2.5 px-3 text-center text-slate-400 font-medium">{idx + 1}</td>
+                    <td className="py-2.5 px-3 text-center text-slate-500 font-medium">{idx + 1}</td>
                     {!engineer && (
                       <td className="py-2.5 px-3 font-bold text-slate-900">{r.engineerName}</td>
                     )}
@@ -93,7 +93,7 @@ export const DepartmentHistoryModal: React.FC<DepartmentHistoryModalProps> = ({
                     </td>
                     <td className="py-2.5 px-3 font-medium text-slate-800">
                       <div>{r.reason}</div>
-                      {r.notes && <div className="text-[10px] text-slate-400 italic mt-0.5">{r.notes}</div>}
+                      {r.notes && <div className="text-[10px] text-slate-500 italic mt-0.5">{r.notes}</div>}
                     </td>
                     <td className="py-2.5 px-3 text-slate-600 font-medium">
                       {r.transferredByName || 'Admin'}

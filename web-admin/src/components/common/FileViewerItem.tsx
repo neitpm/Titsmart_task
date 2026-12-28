@@ -430,7 +430,7 @@ export const FileViewerItem: React.FC<FileViewerItemProps> = ({ url, index }) =>
                 <button
                   disabled={pdfCurrentPage <= 1}
                   onClick={() => setPdfCurrentPage((p) => Math.max(p - 1, 1))}
-                  className="text-slate-400 hover:text-white disabled:opacity-30"
+                  className="text-slate-500 hover:text-white disabled:opacity-30"
                   title="Trang trước"
                 >
                   <span className="material-symbols-outlined text-[14px]">chevron_left</span>
@@ -441,7 +441,7 @@ export const FileViewerItem: React.FC<FileViewerItemProps> = ({ url, index }) =>
                 <button
                   disabled={pdfCurrentPage >= pdfNumPages}
                   onClick={() => setPdfCurrentPage((p) => Math.min(p + 1, pdfNumPages))}
-                  className="text-slate-400 hover:text-white disabled:opacity-30"
+                  className="text-slate-500 hover:text-white disabled:opacity-30"
                   title="Trang sau"
                 >
                   <span className="material-symbols-outlined text-[14px]">chevron_right</span>
@@ -662,7 +662,7 @@ export const FileViewerItem: React.FC<FileViewerItemProps> = ({ url, index }) =>
                     <span className="w-8 h-8 border-3 border-emerald-600 border-t-transparent rounded-full animate-spin" />
                     <div className="text-center">
                       <span className="text-sm font-bold text-slate-800 block">Đang nạp bảng tính Excel...</span>
-                      <span className="text-xs text-slate-400">Đang tối ưu dữ liệu để hiển thị siêu mượt</span>
+                      <span className="text-xs text-slate-500">Đang tối ưu dữ liệu để hiển thị siêu mượt</span>
                     </div>
                   </div>
                 ) : excelError ? (
@@ -712,7 +712,7 @@ export const FileViewerItem: React.FC<FileViewerItemProps> = ({ url, index }) =>
 
                           <div className="flex items-center gap-2">
                             <div className="relative">
-                              <span className="material-symbols-outlined absolute left-2 top-1.5 text-slate-400 text-sm">search</span>
+                              <span className="material-symbols-outlined absolute left-2 top-1.5 text-slate-500 text-sm">search</span>
                               <input
                                 type="text"
                                 value={excelSearch}
@@ -735,7 +735,7 @@ export const FileViewerItem: React.FC<FileViewerItemProps> = ({ url, index }) =>
                                     key={rIdx}
                                     className={isHeader ? 'bg-slate-100 font-bold sticky top-0 shadow-xs z-10' : 'hover:bg-blue-50/50 transition-colors'}
                                   >
-                                    <td className="border border-slate-300 px-2 py-1 text-center bg-slate-50 text-slate-400 font-sans text-[10px] select-none min-w-[36px]">
+                                    <td className="border border-slate-300 px-2 py-1 text-center bg-slate-50 text-slate-500 font-sans text-[10px] select-none min-w-[36px]">
                                       {rIdx + 1}
                                     </td>
                                     {Array.from({ length: maxCols }).map((_, cIdx) => {

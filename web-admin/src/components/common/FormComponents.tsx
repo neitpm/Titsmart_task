@@ -107,7 +107,7 @@ export const FormButton: React.FC<FormButtonProps> = ({
   }
 
   if (disabled || isLoading) {
-    variantClass = 'bg-slate-200 text-slate-400 cursor-not-allowed border-transparent';
+    variantClass = 'bg-slate-200 text-slate-500 cursor-not-allowed border-transparent';
   }
 
   return (

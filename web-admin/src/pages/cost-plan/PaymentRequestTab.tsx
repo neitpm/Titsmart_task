@@ -143,7 +143,7 @@ const ApprovalTimeline: React.FC<{ req: PaymentRequest; threshold: number }> = (
             <div className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${
               step.status === 'done' ? 'bg-emerald-500 text-white' :
               step.status === 'active' ? 'bg-blue-500 text-white animate-pulse' :
-              'bg-slate-200 text-slate-400'
+              'bg-slate-200 text-slate-500'
             }`}>
               <span className="material-symbols-outlined text-[13px]">{step.status === 'done' ? 'check' : step.icon}</span>
             </div>
@@ -152,7 +152,7 @@ const ApprovalTimeline: React.FC<{ req: PaymentRequest; threshold: number }> = (
             )}
           </div>
           <div className="mt-1 text-center">
-            <div className={`text-[10px] font-bold ${step.status === 'active' ? 'text-blue-600' : step.status === 'done' ? 'text-emerald-600' : 'text-slate-400'}`}>
+            <div className={`text-[10px] font-bold ${step.status === 'active' ? 'text-blue-600' : step.status === 'done' ? 'text-emerald-600' : 'text-slate-500'}`}>
               {step.label}
             </div>
             {step.detail && <div className="text-[9px] text-slate-500 mt-0.5">{step.detail}</div>}
@@ -839,7 +839,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
         })()}
 
         {filteredRequests.length === 0 ? (
-          <div className="py-12 text-center text-slate-400 bg-white rounded-none border border-slate-200 shadow-2xs">
+          <div className="py-12 text-center text-slate-500 bg-white rounded-none border border-slate-200 shadow-2xs">
             <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
               payments
             </span>
@@ -996,7 +996,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
           </thead>
           <tbody className="divide-y divide-slate-100">
             {filteredRequests.length === 0 ? (
-              <tr><td colSpan={9} className="py-12 text-center text-slate-400 font-medium">{loading ? 'Đang nạp danh sách...' : 'Không tìm thấy yêu cầu thanh toán nào.'}</td></tr>
+              <tr><td colSpan={9} className="py-12 text-center text-slate-500 font-medium">{loading ? 'Đang nạp danh sách...' : 'Không tìm thấy yêu cầu thanh toán nào.'}</td></tr>
             ) : filteredRequests.map(req => {
               const today = new Date().toISOString().split('T')[0];
               const isOverdue = !['PAID', 'REJECTED', 'CANCELLED'].includes(req.status) && req.dueDate && req.dueDate < today;
@@ -1015,7 +1015,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
                   </td>
                   <td className="py-2.5 px-3 font-bold text-slate-800">
                     <div className="truncate max-w-[170px]" title={req.recipientName}>{req.recipientName}</div>
-                    <span className="text-[10px] text-slate-400 font-normal">{PAYMENT_TYPE_LABELS[req.paymentType] || req.paymentType}</span>
+                    <span className="text-[10px] text-slate-500 font-normal">{PAYMENT_TYPE_LABELS[req.paymentType] || req.paymentType}</span>
                   </td>
                   <td className="py-2.5 px-3 text-slate-600">
                     <div className="line-clamp-2" title={req.content}>{req.content}</div>
@@ -1023,7 +1023,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
                   </td>
                   <td className="py-2.5 px-3 text-right">
                     <div className="font-extrabold text-slate-900">{(req.totalAmount || 0).toLocaleString('vi-VN')} đ</div>
-                    {(req.vatAmount || 0) > 0 && <span className="text-[10px] text-slate-400">VAT: {req.vatAmount.toLocaleString('vi-VN')} đ</span>}
+                    {(req.vatAmount || 0) > 0 && <span className="text-[10px] text-slate-500">VAT: {req.vatAmount.toLocaleString('vi-VN')} đ</span>}
                     {(req.totalAmount || 0) <= threshold && req.status !== 'DRAFT' && <div className="text-[9px] text-teal-600 font-semibold">≤ Hạn mức quỹ</div>}
                   </td>
                   <td className="py-2.5 px-3 text-center">
@@ -1034,7 +1034,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
                   </td>
                   <td className="py-2.5 px-3 text-slate-600">
                     <div className="font-semibold text-slate-800 truncate">{req.creatorName}</div>
-                    <span className="text-[10px] text-slate-400">{req.createdAt?.slice(0, 10)}</span>
+                    <span className="text-[10px] text-slate-500">{req.createdAt?.slice(0, 10)}</span>
                   </td>
                   <td className="py-2.5 px-3 text-center" onClick={e => e.stopPropagation()}>
                     <div className="flex items-center justify-center gap-1">
@@ -1080,7 +1080,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
                           <span className="material-symbols-outlined text-[18px]">edit</span>
                         </button>
                       )}
-                      <button type="button" onClick={() => setDetailModalRequest(req)} className="p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded" title="Xem chi tiết"><span className="material-symbols-outlined text-[18px]">visibility</span></button>
+                      <button type="button" onClick={() => setDetailModalRequest(req)} className="p-1 text-slate-500 hover:text-slate-600 hover:bg-slate-100 rounded" title="Xem chi tiết"><span className="material-symbols-outlined text-[18px]">visibility</span></button>
                     </div>
                   </td>
                 </tr>
@@ -1180,7 +1180,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
               </label>
             </div>
             {formData.attachments.length === 0
-              ? <div className="p-3 border border-dashed border-slate-200 rounded-none text-center text-slate-400">Chưa có chứng từ. Vui lòng tải lên báo giá / hóa đơn để người duyệt kiểm tra.</div>
+              ? <div className="p-3 border border-dashed border-slate-200 rounded-none text-center text-slate-500">Chưa có chứng từ. Vui lòng tải lên báo giá / hóa đơn để người duyệt kiểm tra.</div>
               : <div className="space-y-1.5">
                   {formData.attachments.map((file, idx) => (
                     <div key={idx} className="flex items-center justify-between p-2 bg-slate-50 rounded border border-slate-200">
@@ -1188,7 +1188,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
                         <span className="material-symbols-outlined text-slate-500 text-[16px]">description</span>
                         <a href={file.url} target="_blank" rel="noreferrer" className="text-primary hover:underline font-medium truncate">{file.name}</a>
                       </div>
-                      <button type="button" onClick={() => setFormData(prev => ({ ...prev, attachments: prev.attachments.filter((_, i) => i !== idx) }))} className="text-slate-400 hover:text-rose-500 p-1"><span className="material-symbols-outlined text-[16px]">close</span></button>
+                      <button type="button" onClick={() => setFormData(prev => ({ ...prev, attachments: prev.attachments.filter((_, i) => i !== idx) }))} className="text-slate-500 hover:text-rose-500 p-1"><span className="material-symbols-outlined text-[16px]">close</span></button>
                     </div>
                   ))}
                 </div>
@@ -1218,14 +1218,14 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
             {/* Header */}
             <div className="flex items-center justify-between pb-3 border-b border-slate-200">
               <div>
-                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Trạng thái</span>
+                <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider block">Trạng thái</span>
                 <span className={`inline-flex items-center gap-1.5 mt-0.5 px-2.5 py-0.5 rounded text-xs font-bold border ${STATUS_LABELS[detailModalRequest.status]?.badgeClass}`}>
                   <span className="material-symbols-outlined text-[13px]">{STATUS_LABELS[detailModalRequest.status]?.icon}</span>
                   {STATUS_LABELS[detailModalRequest.status]?.label}
                 </span>
               </div>
               <div className="text-right">
-                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Tổng thanh toán</span>
+                <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider block">Tổng thanh toán</span>
                 <span className="text-lg font-black text-primary block">{(detailModalRequest.totalAmount || 0).toLocaleString('vi-VN')} đ</span>
                 {(detailModalRequest.totalAmount || 0) <= threshold
                   ? <span className="text-[10px] text-teal-600 font-semibold">≤ Hạn mức quỹ — Chi trực tiếp</span>
@@ -1236,18 +1236,18 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
 
             {/* Approval Timeline */}
             <div>
-              <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block mb-2">Luồng phê duyệt</span>
+              <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider block mb-2">Luồng phê duyệt</span>
               <ApprovalTimeline req={detailModalRequest} threshold={threshold} />
             </div>
 
             {/* Info Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-50 p-3 rounded-none border border-slate-100">
-              <div><span className="text-slate-400 block font-semibold text-[10px]">Dự án:</span><span className="font-bold text-slate-800">{detailModalRequest.projectName || detailModalRequest.projectCode}</span></div>
-              <div><span className="text-slate-400 block font-semibold text-[10px]">Người nhận / NCC:</span><span className="font-bold text-slate-800">{detailModalRequest.recipientName}</span></div>
-              <div><span className="text-slate-400 block font-semibold text-[10px]">Loại thanh toán:</span><span className="font-bold text-slate-800">{PAYMENT_TYPE_LABELS[detailModalRequest.paymentType]}</span></div>
-              <div><span className="text-slate-400 block font-semibold text-[10px]">Hạn thanh toán:</span><span className="font-bold text-slate-800">{detailModalRequest.dueDate}</span></div>
-              <div><span className="text-slate-400 block font-semibold text-[10px]">Phương thức:</span><span className="font-bold text-slate-800">{detailModalRequest.paymentMethod === 'bank_transfer' ? 'Chuyển khoản' : 'Tiền mặt'}</span></div>
-              <div><span className="text-slate-400 block font-semibold text-[10px]">Người đề nghị:</span><span className="font-bold text-slate-800">{detailModalRequest.creatorName}</span></div>
+              <div><span className="text-slate-500 block font-semibold text-[10px]">Dự án:</span><span className="font-bold text-slate-800">{detailModalRequest.projectName || detailModalRequest.projectCode}</span></div>
+              <div><span className="text-slate-500 block font-semibold text-[10px]">Người nhận / NCC:</span><span className="font-bold text-slate-800">{detailModalRequest.recipientName}</span></div>
+              <div><span className="text-slate-500 block font-semibold text-[10px]">Loại thanh toán:</span><span className="font-bold text-slate-800">{PAYMENT_TYPE_LABELS[detailModalRequest.paymentType]}</span></div>
+              <div><span className="text-slate-500 block font-semibold text-[10px]">Hạn thanh toán:</span><span className="font-bold text-slate-800">{detailModalRequest.dueDate}</span></div>
+              <div><span className="text-slate-500 block font-semibold text-[10px]">Phương thức:</span><span className="font-bold text-slate-800">{detailModalRequest.paymentMethod === 'bank_transfer' ? 'Chuyển khoản' : 'Tiền mặt'}</span></div>
+              <div><span className="text-slate-500 block font-semibold text-[10px]">Người đề nghị:</span><span className="font-bold text-slate-800">{detailModalRequest.creatorName}</span></div>
             </div>
 
             {/* Bank Info */}
@@ -1261,7 +1261,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
 
             {/* Content */}
             <div>
-              <span className="text-slate-400 block font-semibold text-[10px] mb-1">Nội dung thanh toán:</span>
+              <span className="text-slate-500 block font-semibold text-[10px] mb-1">Nội dung thanh toán:</span>
               <div className="p-3 bg-slate-50 rounded border border-slate-200 text-slate-700 leading-relaxed">{detailModalRequest.content}</div>
             </div>
 
@@ -1376,9 +1376,9 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
 
             {/* Attachments */}
             <div>
-              <span className="text-slate-400 block font-semibold text-[10px] mb-1">Hồ sơ đính kèm ({detailModalRequest.attachments?.length || 0}):</span>
+              <span className="text-slate-500 block font-semibold text-[10px] mb-1">Hồ sơ đính kèm ({detailModalRequest.attachments?.length || 0}):</span>
               {!detailModalRequest.attachments?.length
-                ? <div className="text-slate-400 italic">Không có tài liệu đính kèm.</div>
+                ? <div className="text-slate-500 italic">Không có tài liệu đính kèm.</div>
                 : <div className="space-y-1.5">
                     {detailModalRequest.attachments.map((att, i) => (
                       <div key={i} className="flex items-center justify-between p-2 bg-slate-50 rounded border border-slate-200">
@@ -1396,7 +1396,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
             {/* History Timeline */}
             {detailModalRequest.history && detailModalRequest.history.length > 0 && (
               <div>
-                <span className="text-slate-400 block font-semibold text-[10px] mb-1">Lịch sử phê duyệt & xử lý:</span>
+                <span className="text-slate-500 block font-semibold text-[10px] mb-1">Lịch sử phê duyệt & xử lý:</span>
                 <div className="space-y-2 border-l-2 border-slate-200 pl-3 ml-2">
                   {detailModalRequest.history.map((h, i) => (
                     <div key={i} className="text-[11px]">

@@ -303,12 +303,12 @@ const MultiDocSelect = ({ plan, onBadgeClick, onFileClick, disabled }: { plan: a
         ))}
         
         {!plan.docCo && !plan.docCq && !plan.docFireInspection && !hasDocFiles(plan, 'STAMP') && getCustomDocs(plan).length === 0 && (
-          <span className="text-slate-400 text-xs italic">--</span>
+          <span className="text-slate-500 text-xs italic">--</span>
         )}
 
         {/* Dropdown Chevron */}
         {!disabled && (
-          <div className="absolute right-1 top-1/2 -translate-y-1/2 text-slate-400 group-hover/docs:text-slate-600 transition-colors">
+          <div className="absolute right-1 top-1/2 -translate-y-1/2 text-slate-500 group-hover/docs:text-slate-600 transition-colors">
             <div className="p-0.5 hover:bg-slate-200 rounded flex items-center justify-center">
               <span className="material-symbols-outlined text-[16px]">expand_more</span>
             </div>
@@ -333,16 +333,16 @@ const MultiDocSelect = ({ plan, onBadgeClick, onFileClick, disabled }: { plan: a
             />
           </div>
           <button type="button" onClick={(e) => { e.stopPropagation(); handleOptionClick('CO'); }} className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-slate-50 cursor-pointer text-xs text-slate-700 text-left">
-            <span className="material-symbols-outlined text-[14px] text-slate-400">upload_file</span> CO
+            <span className="material-symbols-outlined text-[14px] text-slate-500">upload_file</span> CO
           </button>
           <button type="button" onClick={(e) => { e.stopPropagation(); handleOptionClick('CQ'); }} className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-slate-50 cursor-pointer text-xs text-slate-700 text-left">
-            <span className="material-symbols-outlined text-[14px] text-slate-400">upload_file</span> CQ
+            <span className="material-symbols-outlined text-[14px] text-slate-500">upload_file</span> CQ
           </button>
           <button type="button" onClick={(e) => { e.stopPropagation(); handleOptionClick('PCCC'); }} className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-slate-50 cursor-pointer text-xs text-slate-700 text-left">
-            <span className="material-symbols-outlined text-[14px] text-slate-400">upload_file</span> PCCC
+            <span className="material-symbols-outlined text-[14px] text-slate-500">upload_file</span> PCCC
           </button>
           <button type="button" onClick={(e) => { e.stopPropagation(); handleOptionClick('STAMP'); }} className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-slate-50 cursor-pointer text-xs text-slate-700 text-left">
-            <span className="material-symbols-outlined text-[14px] text-slate-400">upload_file</span> TKD
+            <span className="material-symbols-outlined text-[14px] text-slate-500">upload_file</span> TKD
           </button>
         </div>
       )}
@@ -2520,7 +2520,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
         )}
 
         {filteredData.length === 0 ? (
-          <div className="py-12 text-center text-slate-400 bg-white rounded-none border border-slate-200 shadow-2xs">
+          <div className="py-12 text-center text-slate-500 bg-white rounded-none border border-slate-200 shadow-2xs">
             <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
               description
             </span>
@@ -2667,7 +2667,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                   {/* Row 3: Hạn thanh toán & Người ký */}
                   <div className="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
                     <div className="flex items-center gap-1 font-mono text-[10.5px]">
-                      <span className="material-symbols-outlined text-xs text-slate-400">event</span>
+                      <span className="material-symbols-outlined text-xs text-slate-500">event</span>
                       <span>Hạn: {pRecord?.expectedPaymentDate ? pRecord.expectedPaymentDate.split('-').reverse().join('/') : '—'}</span>
                     </div>
                     <span className="text-[10.5px] font-semibold text-slate-600 truncate max-w-[140px]">
@@ -2766,7 +2766,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                 {/* Row 3: Hạn hàng về & Ghi chú */}
                 <div className="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
                   <div className="flex items-center gap-1 font-mono text-[10.5px]">
-                    <span className="material-symbols-outlined text-xs text-slate-400">event</span>
+                    <span className="material-symbols-outlined text-xs text-slate-500">event</span>
                     <span>Dự kiến: {p.expectedDate ? p.expectedDate.split('-').reverse().join('/') : '—'}</span>
                   </div>
                   {p.coStatus && (
@@ -2821,7 +2821,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                     {colItems.map((p: any) => (
                       <div key={p.id} className="p-2.5 rounded border border-slate-200 bg-white">
                         <div className="flex items-center justify-between gap-2 mb-1">
-                          <span className="text-[10px] font-bold text-slate-400 font-mono">{p.stt || '—'}</span>
+                          <span className="text-[10px] font-bold text-slate-500 font-mono">{p.stt || '—'}</span>
                           <span className="text-[10px] font-bold text-primary">{p.contractVolume || 0} {p.unit || ''}</span>
                         </div>
                         <div className="text-xs font-semibold text-slate-800 line-clamp-2 mb-1">{p.jobContent || '—'}</div>
@@ -2838,7 +2838,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
             {data.filter((p: any) => !p.isSectionHeader).map((p: any) => (
               <div key={p.id} className="p-3 rounded-none border border-slate-200 bg-white">
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="text-[11px] font-bold text-slate-400 font-mono">{p.stt || '—'}</span>
+                  <span className="text-[11px] font-bold text-slate-500 font-mono">{p.stt || '—'}</span>
                   <span className="text-[11px] font-bold text-primary">{p.contractVolume || 0} {p.unit || ''}</span>
                 </div>
                 <div className="text-xs font-bold text-slate-800 line-clamp-2 mb-2">{p.jobContent || '—'}</div>
@@ -3016,7 +3016,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
           </thead>
           <tbody className="divide-y divide-slate-200 font-medium text-slate-700">
             {groupedData.length === 0 ? (
-              <tr><td colSpan={colSpanCount + 2} className="p-8 text-center text-slate-400 whitespace-nowrap">{TEXT.empty}</td></tr>
+              <tr><td colSpan={colSpanCount + 2} className="p-8 text-center text-slate-500 whitespace-nowrap">{TEXT.empty}</td></tr>
             ) : (
               (() => {
                 const uncollapsedRows = groupedData.filter(plan => plan.isSec || !collapsedSections.has(plan._sectionKey || ''));
@@ -3091,7 +3091,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                   let rowBg = 'bg-white';
                   let stickyBg = 'bg-white';
                   let fontStyle = 'font-medium text-slate-800 text-[11px] sm:text-[12px] leading-snug';
-                  let sttStyle = 'font-bold text-slate-400 text-[10.5px] sm:text-xs';
+                  let sttStyle = 'font-bold text-slate-500 text-[10.5px] sm:text-xs';
                   
                   if (depth === 1) {
                     rowBg = 'bg-white';
@@ -3100,10 +3100,10 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                     sttStyle = 'font-bold text-slate-600 text-[10.5px] sm:text-xs';
                   } else if (depth === 2) {
                     fontStyle = 'font-medium text-slate-800 text-[11px] sm:text-[12px] leading-snug';
-                    sttStyle = 'font-semibold text-slate-400 text-[10px] sm:text-[11px]';
+                    sttStyle = 'font-semibold text-slate-500 text-[10px] sm:text-[11px]';
                   } else if (depth >= 3) {
                     fontStyle = 'font-normal text-slate-700 text-[10.5px] sm:text-[11.5px] leading-snug';
-                    sttStyle = 'font-medium text-slate-400 text-[9.5px] sm:text-[10.5px]';
+                    sttStyle = 'font-medium text-slate-500 text-[9.5px] sm:text-[10.5px]';
                   }
                   
                   const rowClass = `group transition-colors border-b border-slate-50 ${rowBg} hover:bg-slate-100`;
@@ -3171,7 +3171,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                             ) : (
                               <div className="flex items-center gap-0.5 sm:gap-1 w-full min-w-0 overflow-hidden" style={{ paddingLeft }}>
                                 {depth > 1 && (
-                                  <span className="material-symbols-outlined flex-shrink-0 text-slate-400 text-[11px] sm:text-[12px]">
+                                  <span className="material-symbols-outlined flex-shrink-0 text-slate-500 text-[11px] sm:text-[12px]">
                                     subdirectory_arrow_right
                                   </span>
                                 )}

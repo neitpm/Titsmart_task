@@ -143,7 +143,7 @@ const ModelBlock: React.FC<ModelBlockProps> = ({
       </span>
       {total > 1 && (
         <button type="button" onClick={() => onRemoveModel(index)}
-          className="rounded p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-500 transition">
+          className="rounded p-0.5 text-slate-500 hover:bg-rose-50 hover:text-rose-500 transition">
           <span className="material-symbols-outlined text-base">delete</span>
         </button>
       )}
@@ -486,13 +486,13 @@ export const DocumentCertificateTab: React.FC<DocumentCertificateTabProps> = ({
   const renderDocsCell = (item: ProjectMaterialPlan) => {
     const models = decodeModels(item.issueContent);
     const allEmpty = models.every(m => !hasAnyDoc(m));
-    if (allEmpty) return <span className="text-[11px] text-slate-400 italic">Chưa có</span>;
+    if (allEmpty) return <span className="text-[11px] text-slate-500 italic">Chưa có</span>;
     return (
       <div className="space-y-2">
         {models.map((m, i) => !hasAnyDoc(m) ? null : (
           <div key={i} className={i > 0 ? 'pt-2 border-t border-slate-100' : ''}>
             {models.length > 1 && m.model && (
-              <p className="text-[10px] font-extrabold text-slate-400 uppercase mb-0.5">{m.model}</p>
+              <p className="text-[10px] font-extrabold text-slate-500 uppercase mb-0.5">{m.model}</p>
             )}
             <div className="space-y-1">
               {m.docs.map((d, j) => (
@@ -510,7 +510,7 @@ export const DocumentCertificateTab: React.FC<DocumentCertificateTabProps> = ({
   const renderFilesCell = (item: ProjectMaterialPlan) => {
     const models = decodeModels(item.issueContent);
     const hasAnyFile = models.some(m => m.docs.some(d => d.fileUrls && d.fileUrls.length > 0));
-    if (!hasAnyFile) return <span className="text-[11px] text-slate-400 italic text-center block">-</span>;
+    if (!hasAnyFile) return <span className="text-[11px] text-slate-500 italic text-center block">-</span>;
     
     return (
       <div className="space-y-2">
@@ -521,7 +521,7 @@ export const DocumentCertificateTab: React.FC<DocumentCertificateTabProps> = ({
           return (
             <div key={i} className={i > 0 ? 'pt-2 border-t border-slate-100' : ''}>
               {models.length > 1 && m.model && (
-                <p className="text-[10px] font-extrabold text-slate-400 uppercase mb-0.5">{m.model}</p>
+                <p className="text-[10px] font-extrabold text-slate-500 uppercase mb-0.5">{m.model}</p>
               )}
               <div className="space-y-1">
                 {m.docs.map((d, j) => {
@@ -604,7 +604,7 @@ export const DocumentCertificateTab: React.FC<DocumentCertificateTabProps> = ({
 
         <div className="flex items-center">
           <div className="relative">
-            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[18px]">search</span>
+            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-[18px]">search</span>
             <input
               type="text"
               placeholder="Tìm thiết bị, nội dung..."
@@ -639,7 +639,7 @@ export const DocumentCertificateTab: React.FC<DocumentCertificateTabProps> = ({
           <tbody className="divide-y divide-slate-100 bg-white text-xs text-slate-700">
             {rows.map((item, index) => (
               <tr key={item.id} onDoubleClick={() => openEdit(item)} onTouchEnd={doubleTapTouch(() => openEdit(item))} className="group align-top hover:bg-slate-50/60 cursor-pointer">
-                <td className="sticky left-0 z-10 w-10 min-w-[40px] bg-white group-hover:bg-slate-50/60 border-r border-slate-100 px-2 py-2.5 text-center font-mono font-bold text-slate-400">{index + 1}</td>
+                <td className="sticky left-0 z-10 w-10 min-w-[40px] bg-white group-hover:bg-slate-50/60 border-r border-slate-100 px-2 py-2.5 text-center font-mono font-bold text-slate-500">{index + 1}</td>
                 <td className="sticky left-[40px] z-10 bg-white group-hover:bg-slate-50/60 border-r border-slate-100 px-2 py-2.5 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] font-bold text-slate-900">
                   <div className="w-[165px] line-clamp-3 break-words leading-snug" title={item.jobContent}>{item.jobContent}</div>
                 </td>
@@ -663,7 +663,7 @@ export const DocumentCertificateTab: React.FC<DocumentCertificateTabProps> = ({
             ))}
             {rows.length === 0 && (
               <tr><td colSpan={8} className="p-14 text-center">
-                <div className="flex flex-col items-center gap-3 text-slate-400">
+                <div className="flex flex-col items-center gap-3 text-slate-500">
                   <span className="material-symbols-outlined text-4xl">description</span>
                   <p className="text-sm font-medium">Chưa có dữ liệu chứng từ</p>
                   <p className="text-xs">Nhấn <strong className="text-primary">+ Thêm mới</strong> để bắt đầu</p>

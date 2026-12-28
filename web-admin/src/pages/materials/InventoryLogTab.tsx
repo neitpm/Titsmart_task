@@ -73,7 +73,7 @@ export const InventoryLogTab: React.FC<InventoryLogTabProps> = ({ rows, kind }) 
                 <div className="mt-1 grid grid-cols-[8rem_1fr] gap-x-3 gap-y-1 text-[11px] font-normal text-slate-500">
                   <span className="font-mono truncate" title={tx.materialCode}>{tx.materialCode || '-'}</span>
                   <span className="truncate" title={tx.specs || ''}>{tx.specs || '-'}</span>
-                  {isImport && <span className="text-slate-400">Danh mục</span>}
+                  {isImport && <span className="text-slate-500">Danh mục</span>}
                   {isImport && <span className="truncate" title={tx.category || ''}>{tx.category || '-'}</span>}
                 </div>
               </td>

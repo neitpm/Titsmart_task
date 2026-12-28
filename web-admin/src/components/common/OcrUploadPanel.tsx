@@ -186,7 +186,7 @@ export const OcrUploadPanel: React.FC<OcrUploadPanelProps> = ({ onExtracted, com
             {previewUrl ? (
               <img src={previewUrl} alt="Phụ lục đã chọn" className={`${compact ? 'h-16 w-20' : 'h-24 w-32'} rounded-md object-cover`} />
             ) : (
-              <div className={`${compact ? 'h-16 w-20' : 'h-24 w-32'} flex items-center justify-center rounded-md bg-slate-100 text-slate-400`}>
+              <div className={`${compact ? 'h-16 w-20' : 'h-24 w-32'} flex items-center justify-center rounded-md bg-slate-100 text-slate-500`}>
                 <span className="material-symbols-outlined text-3xl">description</span>
               </div>
             )}
@@ -208,7 +208,7 @@ export const OcrUploadPanel: React.FC<OcrUploadPanelProps> = ({ onExtracted, com
           </div>
         ) : (
           <div className="flex items-center justify-center gap-2 py-4 text-center font-semibold text-slate-500">
-            <span className="material-symbols-outlined text-lg text-slate-400">drive_folder_upload</span>
+            <span className="material-symbols-outlined text-lg text-slate-500">drive_folder_upload</span>
             Kéo thả phụ lục vào đây hoặc bấm Chọn phụ lục
           </div>
         )}
@@ -231,7 +231,7 @@ export const OcrUploadPanel: React.FC<OcrUploadPanelProps> = ({ onExtracted, com
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {previewRows.map((row) => (
               <div key={row.label} className="rounded-md border border-slate-100 bg-slate-50 px-3 py-2">
-                <p className="text-[10px] font-bold uppercase text-slate-400">{row.label}</p>
+                <p className="text-[10px] font-bold uppercase text-slate-500">{row.label}</p>
                 <p className="mt-1 line-clamp-2 font-semibold text-slate-800">{row.value}</p>
               </div>
             ))}

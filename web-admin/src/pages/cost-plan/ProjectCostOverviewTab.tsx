@@ -79,16 +79,14 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
           className="bg-white border border-slate-200 rounded-none p-3.5 shadow-2xs flex flex-col justify-between h-[110px] cursor-pointer active:scale-98 transition-all"
         >
           <div className="flex items-center justify-between">
-            <div className="w-8 h-8 rounded-full bg-blue-50 text-primary flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-lg">account_balance_wallet</span>
-            </div>
-            <span className="text-[10px] font-bold text-slate-400">Thực tế</span>
+            <span className="text-[10px] font-bold uppercase text-slate-600">Thực tế</span>
+            <span className="material-symbols-outlined text-[16px] text-slate-500">account_balance_wallet</span>
           </div>
           <div>
-            <div className="text-base font-extrabold text-slate-900 truncate" title={formatCurrency(totalActualCost)}>
+            <div className="font-display text-base font-extrabold text-slate-900 tabular-nums truncate" title={formatCurrency(totalActualCost)}>
               {formatCurrency(totalActualCost)}
             </div>
-            <div className="text-[10.5px] font-medium text-slate-500 mt-0.5 truncate">Tổng chi phí thực tế</div>
+            <div className="text-[10.5px] font-medium text-slate-600 mt-0.5 truncate">Tổng chi phí thực tế</div>
           </div>
         </div>
 
@@ -98,16 +96,14 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
           className="bg-white border border-slate-200 rounded-none p-3.5 shadow-2xs flex flex-col justify-between h-[110px] cursor-pointer active:scale-98 transition-all"
         >
           <div className="flex items-center justify-between">
-            <div className="w-8 h-8 rounded-full bg-purple-50 text-purple-700 flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-lg">shopping_cart</span>
-            </div>
-            <span className="text-[10px] font-bold text-purple-600">Vật tư</span>
+            <span className="text-[10px] font-bold uppercase text-[#002060]">Vật tư</span>
+            <span className="material-symbols-outlined text-[16px] text-slate-500">shopping_cart</span>
           </div>
           <div>
-            <div className="text-base font-extrabold text-slate-900 truncate" title={formatCurrency(totalMaterialCost)}>
+            <div className="font-display text-base font-extrabold text-slate-900 tabular-nums truncate" title={formatCurrency(totalMaterialCost)}>
               {formatCurrency(totalMaterialCost)}
             </div>
-            <div className="text-[10.5px] font-medium text-slate-500 mt-0.5 truncate">HĐ Mua sắm vật tư</div>
+            <div className="text-[10.5px] font-medium text-slate-600 mt-0.5 truncate">HĐ Mua sắm vật tư</div>
           </div>
         </div>
 
@@ -117,16 +113,14 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
           className="bg-white border border-slate-200 rounded-none p-3.5 shadow-2xs flex flex-col justify-between h-[110px] cursor-pointer active:scale-98 transition-all"
         >
           <div className="flex items-center justify-between">
-            <div className="w-8 h-8 rounded-full bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-lg">receipt_long</span>
-            </div>
-            <span className="text-[10px] font-bold text-amber-600">Sổ CP</span>
+            <span className="text-[10px] font-bold uppercase text-amber-700">Sổ CP</span>
+            <span className="material-symbols-outlined text-[16px] text-slate-500">receipt_long</span>
           </div>
           <div>
-            <div className="text-base font-extrabold text-slate-900 truncate" title={formatCurrency(totalExpenseCost + totalLaborCost)}>
+            <div className="font-display text-base font-extrabold text-slate-900 tabular-nums truncate" title={formatCurrency(totalExpenseCost + totalLaborCost)}>
               {formatCurrency(totalExpenseCost + totalLaborCost)}
             </div>
-            <div className="text-[10.5px] font-medium text-slate-500 mt-0.5 truncate">Lương & Chi phí khác</div>
+            <div className="text-[10.5px] font-medium text-slate-600 mt-0.5 truncate">Lương & Chi phí khác</div>
           </div>
         </div>
 
@@ -136,16 +130,14 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
           className="bg-white border border-slate-200 rounded-none p-3.5 shadow-2xs flex flex-col justify-between h-[110px] cursor-pointer active:scale-98 transition-all"
         >
           <div className="flex items-center justify-between">
-            <div className="w-8 h-8 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-lg">inventory_2</span>
-            </div>
-            <span className="text-[10px] font-bold text-emerald-600">Tiến độ</span>
+            <span className="text-[10px] font-bold uppercase text-emerald-700">Tiến độ</span>
+            <span className="material-symbols-outlined text-[16px] text-slate-500">inventory_2</span>
           </div>
           <div>
-            <div className="text-base font-extrabold text-slate-900 truncate">
+            <div className="font-display text-base font-extrabold text-slate-900 tabular-nums truncate">
               {completedMaterials} / {totalMaterials}
             </div>
-            <div className="text-[10.5px] font-medium text-slate-500 mt-0.5 truncate">Hạng mục đã có hàng</div>
+            <div className="text-[10.5px] font-medium text-slate-600 mt-0.5 truncate">Hạng mục đã có hàng</div>
           </div>
         </div>
       </div>
@@ -175,7 +167,7 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
             </PieChart>
           </ResponsiveContainer>
           <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-            <span className="text-[10px] font-bold text-slate-400 uppercase">Tổng chi</span>
+            <span className="text-[10px] font-bold text-slate-500 uppercase">Tổng chi</span>
             <span className="text-xs font-black text-slate-900">{formatCurrency(totalActualCost)}</span>
           </div>
         </div>

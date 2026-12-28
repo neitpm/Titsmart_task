@@ -113,7 +113,7 @@ export const PayrollSlipViewModal: React.FC<PayrollSlipViewModalProps> = ({
                 <p className="text-xs font-bold text-primary">
                   Tháng {payrollItem.month} / Năm {payrollItem.year}
                 </p>
-                <p className="text-[10px] text-slate-400 mt-0.5">Mã số: {payrollItem.id}</p>
+                <p className="text-[10px] text-slate-500 mt-0.5">Mã số: {payrollItem.id}</p>
               </div>
             </div>
 
@@ -301,7 +301,7 @@ export const PayrollSlipViewModal: React.FC<PayrollSlipViewModalProps> = ({
                 <div className="flex flex-col items-center justify-between min-h-[160px] p-2 bg-slate-50/50 rounded-none border border-slate-100">
                   <div>
                     <h5 className="text-xs font-bold text-slate-800 uppercase">NGƯỜI LAO ĐỘNG</h5>
-                    <p className="text-[10px] text-slate-400 italic">(Ký, ghi rõ họ tên)</p>
+                    <p className="text-[10px] text-slate-500 italic">(Ký, ghi rõ họ tên)</p>
                   </div>
 
                   <div className="my-2 flex flex-col items-center justify-center min-h-[70px]">
@@ -341,7 +341,7 @@ export const PayrollSlipViewModal: React.FC<PayrollSlipViewModalProps> = ({
                 <div className="flex flex-col items-center justify-between min-h-[160px] p-2 bg-slate-50/50 rounded-none border border-slate-100">
                   <div>
                     <h5 className="text-xs font-bold text-slate-800 uppercase">NGƯỜI LẬP BIỂU / KẾ TOÁN</h5>
-                    <p className="text-[10px] text-slate-400 italic">(Ký, họ tên)</p>
+                    <p className="text-[10px] text-slate-500 italic">(Ký, họ tên)</p>
                   </div>
 
                   <div className="my-2 flex flex-col items-center justify-center min-h-[70px]">
@@ -358,7 +358,7 @@ export const PayrollSlipViewModal: React.FC<PayrollSlipViewModalProps> = ({
                 <div className="flex flex-col items-center justify-between min-h-[160px] p-2 bg-slate-50/50 rounded-none border border-slate-100">
                   <div>
                     <h5 className="text-xs font-bold text-slate-800 uppercase">GIÁM ĐỐC DUYỆT</h5>
-                    <p className="text-[10px] text-slate-400 italic">(Ký, đóng dấu)</p>
+                    <p className="text-[10px] text-slate-500 italic">(Ký, đóng dấu)</p>
                   </div>
 
                   <div className="my-2 flex flex-col items-center justify-center min-h-[70px]">

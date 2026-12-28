@@ -725,7 +725,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
             <tbody className="divide-y divide-slate-100">
               {requests.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-8 text-center text-slate-400 italic">
+                  <td colSpan={9} className="py-8 text-center text-slate-500 italic">
                     Chưa có yêu cầu mua hàng nào được tạo.
                   </td>
                 </tr>
@@ -759,7 +759,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                       onClick={() => setDetailReq(req)}
                       className="hover:bg-slate-50/80 transition-colors cursor-pointer"
                     >
-                      <td className="py-2 px-2.5 text-center font-mono font-bold text-slate-400">{idx + 1}</td>
+                      <td className="py-2 px-2.5 text-center font-mono font-bold text-slate-500">{idx + 1}</td>
                       <td className="py-2 px-2.5 font-mono font-bold text-primary">
                         <button
                           type="button"
@@ -796,11 +796,11 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                       </td>
                       <td className="py-2 px-2.5 whitespace-nowrap">
                         <div className="font-semibold text-slate-700">{req.creatorName}</div>
-                        <div className="text-[10px] text-slate-400">{formatDate(req.createdAt)}</div>
+                        <div className="text-[10px] text-slate-500">{formatDate(req.createdAt)}</div>
                       </td>
                       <td className="py-2 px-2.5 text-[11px] whitespace-nowrap">
-                        <div><span className="text-slate-400">KT:</span> <b>{req.checkerName || '-'}</b></div>
-                        <div><span className="text-slate-400">Duyệt:</span> <b>{req.reviewerName || '-'}</b></div>
+                        <div><span className="text-slate-500">KT:</span> <b>{req.checkerName || '-'}</b></div>
+                        <div><span className="text-slate-500">Duyệt:</span> <b>{req.reviewerName || '-'}</b></div>
                       </td>
                       <td className="py-2 px-2.5 text-center font-semibold text-slate-700">
                         {req.neededDate ? formatDate(req.neededDate) : '-'}
@@ -964,7 +964,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                           ? 'text-[#002060] font-extrabold underline underline-offset-4'
                           : passed
                           ? 'text-emerald-700'
-                          : 'text-slate-400'
+                          : 'text-slate-500'
                       }`}>
                         {labels[step]}
                       </span>
@@ -1060,23 +1060,23 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 bg-slate-50 border border-slate-200 rounded-none text-xs">
               <div>
-                <div className="text-slate-400 text-[10px] font-bold uppercase">Dự án</div>
+                <div className="text-slate-500 text-[10px] font-bold uppercase">Dự án</div>
                 <div className="font-bold text-slate-800 mt-0.5">
                   {useRealtimeStore.getState().projects.find(p => p.code === detailReq.projectCode || p.id === detailReq.projectCode)?.name || detailReq.projectName || detailReq.projectCode}
                 </div>
               </div>
               <div>
-                <div className="text-slate-400 text-[10px] font-bold uppercase">Người lập</div>
+                <div className="text-slate-500 text-[10px] font-bold uppercase">Người lập</div>
                 <div className="font-semibold text-slate-800 mt-0.5">{detailReq.creatorName}</div>
               </div>
               <div>
-                <div className="text-slate-400 text-[10px] font-bold uppercase">KT / Duyệt</div>
+                <div className="text-slate-500 text-[10px] font-bold uppercase">KT / Duyệt</div>
                 <div className="text-slate-700 mt-0.5">
                   KT: <b>{detailReq.checkerName || '-'}</b> • Duyệt: <b>{detailReq.reviewerName || '-'}</b>
                 </div>
               </div>
               <div>
-                <div className="text-slate-400 text-[10px] font-bold uppercase">Hạn cần</div>
+                <div className="text-slate-500 text-[10px] font-bold uppercase">Hạn cần</div>
                 <div className="font-semibold text-slate-800 mt-0.5">
                   {detailReq.neededDate ? formatDate(detailReq.neededDate) : '-'}
                 </div>
@@ -1261,7 +1261,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                     className="mt-0.5 rounded border-slate-300 text-[#002060] focus:ring-[#002060] cursor-pointer"
                                   />
                                 )}
-                                <span className="font-mono text-xs font-bold text-slate-400 shrink-0">#{(it as any).stt || i + 1}</span>
+                                <span className="font-mono text-xs font-bold text-slate-500 shrink-0">#{(it as any).stt || i + 1}</span>
                                 <h4 className="text-[13.5px] font-bold text-slate-900 leading-snug">
                                   {it.name}
                                 </h4>
@@ -1295,7 +1295,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                               <span>KL Mua: <b className="text-[#002060] font-bold">{Number((it as any).actualVolume ?? it.quantity ?? 0).toLocaleString('vi-VN')}</b></span>
                               {(it as any).expectedDate && (
                                 <span className="inline-flex items-center gap-0.5 text-slate-500">
-                                  <span className="material-symbols-outlined text-[13px] text-slate-400">calendar_today</span>
+                                  <span className="material-symbols-outlined text-[13px] text-slate-500">calendar_today</span>
                                   <span>{formatDate((it as any).expectedDate)}</span>
                                 </span>
                               )}
@@ -1623,7 +1623,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                               </div>
                             );
                           })() : (
-                            <span className="text-slate-400">-</span>
+                            <span className="text-slate-500">-</span>
                           )}
                         </td>
                         <td className="py-2 px-2.5 text-center" onClick={(e) => e.stopPropagation()}>
@@ -1912,7 +1912,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                             [{getPurchaseStatusMeta(log.prevStatus).label} → {getPurchaseStatusMeta(log.nextStatus).label}]
                           </span>
                         )}
-                        {log.note && <span className="text-slate-400 italic"> ({log.note})</span>}
+                        {log.note && <span className="text-slate-500 italic"> ({log.note})</span>}
                         {log.attachmentUrl && (
                           <a
                             href={log.attachmentUrl}
@@ -1925,7 +1925,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                           </a>
                         )}
                       </div>
-                      <span className="text-slate-400 whitespace-nowrap font-mono">
+                      <span className="text-slate-500 whitespace-nowrap font-mono">
                         {log.timestamp ? formatDate(log.timestamp) : ''}
                       </span>
                     </div>

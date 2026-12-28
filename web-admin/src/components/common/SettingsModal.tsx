@@ -629,7 +629,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               <span className="material-symbols-outlined text-lg text-slate-600">lock_reset</span>
               <span className="text-xs font-bold text-slate-800">Đổi mật khẩu</span>
             </div>
-            <span className="material-symbols-outlined text-slate-400 text-base">chevron_right</span>
+            <span className="material-symbols-outlined text-slate-500 text-base">chevron_right</span>
           </button>
 
           {/* Row 6: Logout */}
@@ -649,7 +649,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
 
           {/* Version info */}
           <div className="text-center pt-1">
-            <span className="text-[11px] font-mono text-slate-400 font-medium">
+            <span className="text-[11px] font-mono text-slate-500 font-medium">
               Phiên bản v{import.meta.env.VITE_APP_VERSION || '1.0.0'}
             </span>
           </div>

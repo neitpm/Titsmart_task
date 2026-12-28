@@ -214,7 +214,7 @@ export const Modal: React.FC<ModalProps> = ({
         >
           {/* Modal Header */}
           <div className="px-4 py-2.5 bg-slate-100/90 border-b border-slate-200 border-l-4 border-l-[#002060] flex justify-between items-center select-none shrink-0">
-            <h3 className="text-xs sm:text-sm font-extrabold uppercase tracking-tight text-slate-900 flex items-center gap-1.5 min-w-0 flex-1 truncate pr-2">
+            <h3 className="font-display text-xs sm:text-sm font-extrabold uppercase tracking-tight text-slate-900 flex items-center gap-1.5 min-w-0 flex-1 truncate pr-2">
               {icon && <span className="material-symbols-outlined text-[17px] text-[#002060]">{icon}</span>}
               <span className="truncate">{title}</span>
             </h3>

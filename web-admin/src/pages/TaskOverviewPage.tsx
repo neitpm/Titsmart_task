@@ -380,7 +380,7 @@ export const TaskOverviewPage: React.FC = () => {
           <span className="page-title text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0">
             Công việc
           </span>
-          <span className="hidden md:inline material-symbols-outlined text-slate-400 text-[13px] shrink-0 select-none">
+          <span className="hidden md:inline material-symbols-outlined text-slate-500 text-[13px] shrink-0 select-none">
             arrow_forward_ios
           </span>
           <h1 className="hidden md:inline text-sm md:text-base font-bold text-slate-700 shrink-0">
@@ -421,7 +421,7 @@ export const TaskOverviewPage: React.FC = () => {
                 onChange={(e) => setCustomFrom(e.target.value)}
                 className="px-2 py-1 border border-slate-200 rounded bg-white text-xs"
               />
-              <span className="text-slate-400">→</span>
+              <span className="text-slate-500">→</span>
               <input
                 type="date"
                 value={customTo}
@@ -594,7 +594,7 @@ export const TaskOverviewPage: React.FC = () => {
                   </button>
                 </div>
                 {myActionTasks.length === 0 ? (
-                  <div className="p-6 text-center text-xs text-slate-400">Chưa có dữ liệu phù hợp</div>
+                  <div className="p-6 text-center text-xs text-slate-500">Chưa có dữ liệu phù hợp</div>
                 ) : (
                   <>
                   {/* Mobile Flat List */}
@@ -703,14 +703,14 @@ export const TaskOverviewPage: React.FC = () => {
                   </button>
                 </div>
                 {next7DaysPlan.length === 0 ? (
-                  <div className="p-6 text-center text-xs text-slate-400">Chưa có dữ liệu phù hợp</div>
+                  <div className="p-6 text-center text-xs text-slate-500">Chưa có dữ liệu phù hợp</div>
                 ) : (
                   <div className="divide-y divide-slate-100 max-h-[340px] overflow-y-auto custom-scrollbar">
                     {next7DaysPlan.map((day) => (
                       <div key={day.dateStr} className="p-3 space-y-1.5">
                         <div className="text-[11px] font-bold text-[#002060] flex items-center justify-between">
                           <span>{day.label}</span>
-                          <span className="text-slate-400 font-semibold">{day.items.length} việc</span>
+                          <span className="text-slate-500 font-semibold">{day.items.length} việc</span>
                         </div>
                         <div className="space-y-1">
                           {day.items.slice(0, 4).map((t) => (
@@ -748,7 +748,7 @@ export const TaskOverviewPage: React.FC = () => {
                 </h2>
               </div>
               {projectProgressRows.length === 0 ? (
-                <div className="p-6 text-center text-xs text-slate-400">Chưa có dữ liệu phù hợp</div>
+                <div className="p-6 text-center text-xs text-slate-500">Chưa có dữ liệu phù hợp</div>
               ) : (
                 <>
                 {/* Mobile Flat List View */}
@@ -805,7 +805,7 @@ export const TaskOverviewPage: React.FC = () => {
                           <td className="py-2 px-3 font-semibold text-slate-800">{row.name}</td>
                           <td className="py-2 px-3 text-right tabular-nums font-semibold">{row.total}</td>
                           <td className="py-2 px-3 text-right tabular-nums text-[#002060]">{row.inProgress}</td>
-                          <td className={`py-2 px-3 text-right tabular-nums font-bold ${row.overdue > 0 ? 'text-rose-600' : 'text-slate-400'}`}>
+                          <td className={`py-2 px-3 text-right tabular-nums font-bold ${row.overdue > 0 ? 'text-rose-600' : 'text-slate-500'}`}>
                             {row.overdue}
                           </td>
                           <td className="py-2 px-3 text-right tabular-nums text-indigo-700">{row.waitingReview}</td>
@@ -885,7 +885,7 @@ export const TaskOverviewPage: React.FC = () => {
                     </h2>
                   </div>
                   {statusDistribution.total === 0 ? (
-                    <div className="text-xs text-slate-400 py-2">Chưa có dữ liệu phù hợp</div>
+                    <div className="text-xs text-slate-500 py-2">Chưa có dữ liệu phù hợp</div>
                   ) : (
                     <div className="space-y-2">
                       <div className="h-2.5 w-full bg-slate-100 rounded overflow-hidden flex">

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { TelemetryRingGauge, BentoPanel } from '../dashboard/TelemetryRingGauge';
 import {
   ResponsiveContainer,
   AreaChart,
@@ -872,7 +873,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
               onChange={(e) => setCustomFrom(e.target.value)}
               className="flex-1 px-2 py-1 border border-slate-200 rounded bg-white text-xs"
             />
-            <span className="text-slate-400">→</span>
+            <span className="text-slate-500">→</span>
             <input
               type="date"
               value={customTo}
@@ -971,7 +972,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
                 onChange={(e) => setCustomFrom(e.target.value)}
                 className="border border-slate-200 rounded px-2 py-1 text-xs bg-white"
               />
-              <span className="text-slate-400">–</span>
+              <span className="text-slate-500">–</span>
               <input
                 type="date"
                 value={customTo}
@@ -1048,6 +1049,38 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
         </div>
       ) : (
         <>
+          <div className="p-2 bg-[#F4F6F9]">
+            <BentoPanel title="Chỉ số Điều hành Công & Lương (MES)" subtitle="Có mặt – Đúng giờ – Đi muộn – Tổng lượt" bodyClassName="p-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <TelemetryRingGauge
+                  label="Tỷ lệ có mặt"
+                  valuePct={engineers.length > 0 ? Math.min(100, Math.round((attendanceMetrics.presentEmployees / engineers.length) * 100)) : 0}
+                  color="#0284C7"
+                  subLabel={`${attendanceMetrics.presentEmployees} nhân sự`}
+                />
+                <TelemetryRingGauge
+                  label="Đúng giờ"
+                  valuePct={attendanceMetrics.totalLogEntries > 0 ? Math.max(0, Math.min(100, Math.round(((attendanceMetrics.totalLogEntries - attendanceMetrics.lateCount) / attendanceMetrics.totalLogEntries) * 100))) : 100}
+                  color="#059669"
+                  subLabel={`${Math.max(0, attendanceMetrics.totalLogEntries - attendanceMetrics.lateCount)} lượt`}
+                />
+                <TelemetryRingGauge
+                  label="Đi muộn"
+                  valuePct={attendanceMetrics.totalLogEntries > 0 ? Math.min(100, Math.round((attendanceMetrics.lateCount / attendanceMetrics.totalLogEntries) * 100)) : 0}
+                  centerText={String(attendanceMetrics.lateCount)}
+                  color="#EA580C"
+                  subLabel="lượt trễ ca"
+                />
+                <TelemetryRingGauge
+                  label="Tổng lượt công"
+                  valuePct={100}
+                  centerText={String(attendanceMetrics.totalLogEntries)}
+                  color="#002060"
+                  subLabel="trong kỳ lọc"
+                />
+              </div>
+            </BentoPanel>
+          </div>
           {/* 2. Hàng "Tình hình chấm công" */}
           <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 bg-white">
             <button
@@ -1065,7 +1098,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
               <div className="text-lg font-bold text-[#002060] tabular-nums leading-tight mt-0.5">
                 {attendanceMetrics.presentEmployees}
               </div>
-              <div className="text-[10px] text-slate-400 tabular-nums">
+              <div className="text-[10px] text-slate-500 tabular-nums">
                 {attendanceMetrics.totalLogEntries} lượt chấm công
               </div>
             </button>
@@ -1089,7 +1122,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
               >
                 {attendanceMetrics.lateCount}
               </div>
-              <div className="text-[10px] text-slate-400">lượt trễ ca</div>
+              <div className="text-[10px] text-slate-500">lượt trễ ca</div>
             </button>
 
             <button
@@ -1105,7 +1138,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
               >
                 {attendanceMetrics.noCheckoutCount}
               </div>
-              <div className="text-[10px] text-slate-400">lượt thiếu giờ ra</div>
+              <div className="text-[10px] text-slate-500">lượt thiếu giờ ra</div>
             </button>
 
             <button
@@ -1121,7 +1154,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
               >
                 {attendanceMetrics.absentCount}
               </div>
-              <div className="text-[10px] text-slate-400">
+              <div className="text-[10px] text-slate-500">
                 {filterProject !== 'ALL' ? 'Không áp dụng lọc dự án' : 'ngày công chưa đơn'}
               </div>
             </button>
@@ -1143,10 +1176,10 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
                   <div className="text-sm font-bold text-slate-800 tabular-nums leading-tight mt-1">
                     {attendanceMetrics.officeCount} / {attendanceMetrics.fieldCount} / {attendanceMetrics.remoteCount}
                   </div>
-                  <div className="text-[10px] text-slate-400">theo lượt check-in</div>
+                  <div className="text-[10px] text-slate-500">theo lượt check-in</div>
                 </>
               ) : (
-                <div className="text-xs font-medium text-slate-400 mt-1.5">Chưa có dữ liệu phân loại</div>
+                <div className="text-xs font-medium text-slate-500 mt-1.5">Chưa có dữ liệu phân loại</div>
               )}
             </button>
 
@@ -1163,7 +1196,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
               >
                 {attendanceMetrics.pendingAdjustmentsCount}
               </div>
-              <div className="text-[10px] text-slate-400">yêu cầu chờ xử lý</div>
+              <div className="text-[10px] text-slate-500">yêu cầu chờ xử lý</div>
             </button>
           </section>
 
@@ -1213,7 +1246,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
             </div>
 
             {filteredActionQueue.length === 0 ? (
-              <div className="p-5 text-center text-xs text-slate-400">
+              <div className="p-5 text-center text-xs text-slate-500">
                 Không có vấn đề chấm công hoặc đơn từ cần xử lý trong kỳ
               </div>
             ) : (
@@ -1255,7 +1288,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
                           }`}>
                             {row.issueType}
                           </span>
-                          <span className="text-[11px] text-slate-400 shrink-0">• {row.shiftName}</span>
+                          <span className="text-[11px] text-slate-500 shrink-0">• {row.shiftName}</span>
                         </div>
 
                         <button
@@ -1356,7 +1389,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
                 </div>
               </div>
               {!dailyTrendChart.hasEnoughHistory ? (
-                <div className="py-6 text-center text-xs text-slate-400">
+                <div className="py-6 text-center text-xs text-slate-500">
                   Chưa đủ dữ liệu lịch sử chấm công
                 </div>
               ) : (
@@ -1393,7 +1426,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
                 <div className="text-[10px] text-slate-500">Theo trường hình thức của log chấm công</div>
               </div>
               {workLocationBreakdown.length === 0 ? (
-                <div className="py-6 text-center text-xs text-slate-400">
+                <div className="py-6 text-center text-xs text-slate-500">
                   Chưa có dữ liệu chấm công trong kỳ
                 </div>
               ) : (
@@ -1437,7 +1470,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
                 <div className="text-[10px] text-slate-500">Tổng hợp theo số ngày nghỉ phát sinh trong kỳ</div>
               </div>
               {leaveByTypeBreakdown.rows.length === 0 ? (
-                <div className="py-6 text-center text-xs text-slate-400">
+                <div className="py-6 text-center text-xs text-slate-500">
                   Chưa có phát sinh nghỉ phép trong kỳ
                 </div>
               ) : (
@@ -1502,7 +1535,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
             ) : payrollError ? (
               <div className="p-5 text-center text-xs text-rose-600">{payrollError}</div>
             ) : scopedPayrolls.length === 0 ? (
-              <div className="p-5 text-center text-xs text-slate-400">
+              <div className="p-5 text-center text-xs text-slate-500">
                 Chưa có bảng lương hoặc kỳ lương được lập cho tháng {payrollTargetMonthYear.month}/{payrollTargetMonthYear.year}
               </div>
             ) : (

@@ -196,7 +196,7 @@ export const ProjectDetailPage: React.FC = () => {
             </Link>
             {activeTab && !(activeTab.path.includes('/documents') && displaySubTitle) && (
               <>
-                <span className="material-symbols-outlined text-slate-400 text-[14px] shrink-0">arrow_forward_ios</span>
+                <span className="material-symbols-outlined text-slate-500 text-[14px] shrink-0">arrow_forward_ios</span>
                 <a href={activeTab.path} onClick={(e) => handleTabClick(e, activeTab.path)} className="text-[15px] font-bold text-slate-700 hover:text-primary transition-colors shrink-0 cursor-pointer">
                   {activeTab.label}
                 </a>
@@ -204,7 +204,7 @@ export const ProjectDetailPage: React.FC = () => {
             )}
             {displaySubTitle && (
               <>
-                <span className="material-symbols-outlined text-slate-400 text-[12px] shrink-0">arrow_forward_ios</span>
+                <span className="material-symbols-outlined text-slate-500 text-[12px] shrink-0">arrow_forward_ios</span>
                 <span className="text-[14px] font-medium text-slate-600 truncate">{displaySubTitle}</span>
               </>
             )}
@@ -263,7 +263,7 @@ export const ProjectDetailPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsNavSheetOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer shrink-0"
+                className="p-1 text-slate-500 hover:text-slate-600 cursor-pointer shrink-0"
               >
                 <span className="material-symbols-outlined text-lg">close</span>
               </button>
@@ -430,7 +430,7 @@ export const ProjectDetailPage: React.FC = () => {
                         }`}
                       >
                         <div className="flex items-center gap-2.5">
-                          <span className={`material-symbols-outlined text-lg ${isGroupActive ? 'text-[#002060]' : 'text-slate-400'}`}>
+                          <span className={`material-symbols-outlined text-lg ${isGroupActive ? 'text-[#002060]' : 'text-slate-500'}`}>
                             {group.icon}
                           </span>
                           <span>{group.label}</span>
@@ -462,7 +462,7 @@ export const ProjectDetailPage: React.FC = () => {
                                 }`}
                               >
                                 <div className="flex items-center gap-2">
-                                  <span className={`material-symbols-outlined text-base ${isSubActive ? 'text-[#002060]' : 'text-slate-400'}`}>
+                                  <span className={`material-symbols-outlined text-base ${isSubActive ? 'text-[#002060]' : 'text-slate-500'}`}>
                                     {sub.icon}
                                   </span>
                                   <span>{sub.label}</span>

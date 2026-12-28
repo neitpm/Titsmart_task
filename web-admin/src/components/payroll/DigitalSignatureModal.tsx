@@ -240,7 +240,7 @@ export const DigitalSignatureModal: React.FC<DigitalSignatureModalProps> = ({
             <div className="bg-white p-2.5 rounded border border-slate-200">
               <span className="text-slate-500 block text-[11px]">Công thực tế / Chuẩn:</span>
               <span className="font-bold text-slate-800 text-sm">
-                {payrollItem.actualWorkingDays} <span className="text-xs text-slate-400 font-normal">/ {payrollItem.standardWorkingDays} công</span>
+                {payrollItem.actualWorkingDays} <span className="text-xs text-slate-500 font-normal">/ {payrollItem.standardWorkingDays} công</span>
               </span>
             </div>
             <div className="bg-white p-2.5 rounded border border-slate-200">
@@ -333,7 +333,7 @@ export const DigitalSignatureModal: React.FC<DigitalSignatureModalProps> = ({
               <div className="text-[11px] text-slate-500 mt-2 font-medium">
                 Xác thực số hóa tài khoản: <span className="font-bold text-slate-700">{payrollItem.userCode || payrollItem.userId}</span>
               </div>
-              <div className="text-[10px] text-slate-400 mt-0.5">
+              <div className="text-[10px] text-slate-500 mt-0.5">
                 Thời gian: {new Date().toLocaleString('vi-VN')}
               </div>
             </div>

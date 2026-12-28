@@ -1018,7 +1018,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
           </div>
           <div className="divide-y divide-slate-200 max-h-52 overflow-y-auto">
             {checklist.length === 0 ? (
-              <div className="p-3 text-center text-slate-400 text-[11px]">Chưa có mục chứng từ nào. Bấm "+ Thêm mục chứng từ" để thêm.</div>
+              <div className="p-3 text-center text-slate-500 text-[11px]">Chưa có mục chứng từ nào. Bấm "+ Thêm mục chứng từ" để thêm.</div>
             ) : (
               checklist.map((item, idx) => (
                 <div key={item.id || idx} className="flex items-center gap-2 px-3 py-1.5 bg-white">
@@ -1048,7 +1048,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setChecklist((prev) => prev.filter((_, i) => i !== idx))}
-                    className="shrink-0 w-6 h-6 flex items-center justify-center rounded border border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-200 cursor-pointer"
+                    className="shrink-0 w-6 h-6 flex items-center justify-center rounded border border-slate-200 text-slate-500 hover:text-rose-600 hover:border-rose-200 cursor-pointer"
                     title="Xóa mục"
                   >
                     ✕

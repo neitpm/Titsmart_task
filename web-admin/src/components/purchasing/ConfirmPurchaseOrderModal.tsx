@@ -320,12 +320,12 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
                       />
                     </div>
 
-                    <div className="w-9 pt-5 text-center font-mono text-xs font-bold text-slate-400 shrink-0">
+                    <div className="w-9 pt-5 text-center font-mono text-xs font-bold text-slate-500 shrink-0">
                       #{idx + 1}
                     </div>
 
                     <div className="flex-1 min-w-[220px]">
-                      <div className="text-[10px] font-bold uppercase tracking-wide text-slate-400 mb-0.5">
+                      <div className="text-[10px] font-bold uppercase tracking-wide text-slate-500 mb-0.5">
                         Tên vật tư / Thiết bị
                       </div>
                       <div className="text-xs font-semibold text-slate-800 leading-snug break-words">
@@ -427,7 +427,7 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
                           }}
                           className="w-full border border-slate-300 rounded px-2 py-1.5 pr-9 text-right text-xs font-semibold tabular-nums bg-white focus:ring-1 focus:ring-primary outline-none disabled:bg-slate-100"
                         />
-                        <span className="absolute right-5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400 pointer-events-none">%</span>
+                        <span className="absolute right-5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-500 pointer-events-none">%</span>
                         <button
                           type="button"
                           disabled={!canOrder || !isSelected}
@@ -443,7 +443,7 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
                             }
                             setOpenVatRowId((prev) => (prev === item.id ? null : item.id));
                           }}
-                          className="absolute right-0.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer disabled:cursor-not-allowed"
+                          className="absolute right-0.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-600 cursor-pointer disabled:cursor-not-allowed"
                           tabIndex={-1}
                         >
                           <span className="material-symbols-outlined text-[15px]">expand_more</span>
@@ -583,7 +583,7 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
                               openDocMenu(e.currentTarget.parentElement);
                               setOpenDocTypeRowId((prev) => (prev === item.id ? null : item.id));
                             }}
-                            className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer disabled:cursor-not-allowed"
+                            className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-600 cursor-pointer disabled:cursor-not-allowed"
                             tabIndex={-1}
                           >
                             <span className="material-symbols-outlined text-[16px]">expand_more</span>

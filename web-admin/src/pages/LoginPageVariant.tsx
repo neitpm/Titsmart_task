@@ -56,20 +56,16 @@ export const LoginPageVariant: React.FC<{ onSwitchStyle?: () => void }> = ({ onS
 
 
   return (
-    <div className="h-screen w-full flex items-center justify-center relative overflow-hidden bg-slate-50">
-      <div className="absolute inset-0 bg-gradient-to-br from-blue-50 via-slate-50 to-blue-100/60"></div>
-      <div className="absolute -top-28 -left-28 w-96 h-96 rounded-full bg-primary/5"></div>
-      <div className="absolute -bottom-32 -right-24 w-[420px] h-[420px] rounded-full bg-blue-200/20"></div>
-      <div className="absolute top-24 right-1/3 w-40 h-40 rounded-full border border-primary/5"></div>
-
+    <div className="h-screen w-full flex items-center justify-center relative overflow-hidden bg-[#F4F6F9]">
       <div className="relative w-full max-w-[420px] px-6 py-8 overflow-y-auto max-h-full">
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-[0_8px_30px_rgba(15,23,42,0.08)] overflow-hidden">
-          <div className="px-8 pt-8 pb-6 text-center border-b border-slate-100 bg-gradient-to-b from-blue-50/70 to-white">
-            <div className="mx-auto w-16 h-16 rounded-2xl bg-white border border-slate-200 shadow-sm flex items-center justify-center overflow-hidden p-2">
+        <div className="bg-white rounded-none border border-slate-300 overflow-hidden">
+          <div className="h-1.5 w-full bg-[#002060]" />
+          <div className="px-8 pt-7 pb-5 text-center border-b border-slate-200 bg-white">
+            <div className="mx-auto w-14 h-14 rounded-none bg-white border border-slate-200 flex items-center justify-center overflow-hidden p-2">
               <img src={companyLogo} alt={companyName} className="w-full h-full object-contain" />
             </div>
-            <h1 className="mt-3 text-lg font-extrabold text-primary leading-tight">{companyName}</h1>
-            <p className="text-[11px] text-slate-500 font-medium mt-0.5">{companySlogan}</p>
+            <h1 className="mt-3 font-display text-lg font-extrabold text-[#002060] leading-tight">{companyName}</h1>
+            <p className="text-[11px] text-slate-600 font-medium mt-0.5">{companySlogan}</p>
           </div>
 
           <div className="px-8 py-7">
@@ -80,7 +76,7 @@ export const LoginPageVariant: React.FC<{ onSwitchStyle?: () => void }> = ({ onS
               <div>
                 <label className="block text-[11px] font-extrabold text-slate-500 uppercase tracking-wider mb-1.5">Tên đăng nhập</label>
                 <div className="relative">
-                  <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg">person</span>
+                  <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-lg">person</span>
                   <input
                     type="text"
                     value={username}
@@ -95,7 +91,7 @@ export const LoginPageVariant: React.FC<{ onSwitchStyle?: () => void }> = ({ onS
               <div>
                 <label className="block text-[11px] font-extrabold text-slate-500 uppercase tracking-wider mb-1.5">Mật khẩu</label>
                 <div className="relative">
-                  <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg">key</span>
+                  <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-lg">key</span>
                   <input
                     type={showPassword ? 'text' : 'password'}
                     value={password}
@@ -107,7 +103,7 @@ export const LoginPageVariant: React.FC<{ onSwitchStyle?: () => void }> = ({ onS
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-primary transition-colors"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-primary transition-colors"
                     title={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
                   >
                     <span className="material-symbols-outlined text-lg">{showPassword ? 'visibility_off' : 'visibility'}</span>
@@ -164,7 +160,7 @@ export const LoginPageVariant: React.FC<{ onSwitchStyle?: () => void }> = ({ onS
           </div>
 
           <div className="px-8 py-4 border-t border-slate-100 bg-slate-50/60 text-center">
-            <p className="text-[11px] text-slate-400">© {new Date().getFullYear()} {companyName} {companySlogan ? `- ${companySlogan}` : 'Project Manager'}</p>
+            <p className="text-[11px] text-slate-500">© {new Date().getFullYear()} {companyName} {companySlogan ? `- ${companySlogan}` : 'Project Manager'}</p>
           </div>
         </div>
 

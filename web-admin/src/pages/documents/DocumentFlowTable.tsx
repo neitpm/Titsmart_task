@@ -390,7 +390,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
         <div className="absolute left-3 top-full mt-1 z-40 w-[520px] max-w-[95vw] bg-white border border-slate-200 rounded-md p-3 space-y-3 text-xs">
           <div className="flex items-center justify-between border-b border-slate-100 pb-2">
             <span className="font-bold text-slate-800">Bộ lọc hồ sơ</span>
-            <button type="button" onClick={() => setShowFilterPopover(false)} className="text-slate-400 hover:text-slate-600 cursor-pointer">
+            <button type="button" onClick={() => setShowFilterPopover(false)} className="text-slate-500 hover:text-slate-600 cursor-pointer">
               <span className="material-symbols-outlined text-[16px]">close</span>
             </button>
           </div>
@@ -412,7 +412,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
             <div className="col-span-2">
               <label className="block font-semibold text-slate-600 mb-1">Khoảng ngày</label>
               <div className="flex items-center gap-1.5 border border-slate-300 rounded px-2 h-8 bg-white">
-                <span className="text-slate-400 text-[11px]">Từ</span>
+                <span className="text-slate-500 text-[11px]">Từ</span>
                 <input
                   type="date"
                   value={filterDateFrom}
@@ -420,7 +420,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                   className="bg-transparent border-none outline-none text-xs flex-1 text-slate-700 cursor-pointer"
                 />
                 <span className="text-slate-300">|</span>
-                <span className="text-slate-400 text-[11px]">Đến</span>
+                <span className="text-slate-500 text-[11px]">Đến</span>
                 <input
                   type="date"
                   value={filterDateTo}
@@ -458,7 +458,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
         {/* MOBILE DOCUMENT ROW CARDS (Flush Zero-Margin Redesign with Full Actions) */}
         <div className="md:hidden w-full bg-white divide-y divide-slate-200 pb-[calc(80px+env(safe-area-inset-bottom,0px))] custom-scrollbar">
           {filteredDocs.length === 0 ? (
-            <div className="py-12 px-4 text-center text-slate-400 bg-white">
+            <div className="py-12 px-4 text-center text-slate-500 bg-white">
               <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
                 folder_open
               </span>
@@ -508,19 +508,19 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                   {/* Row 2: Metadata (Code, Partner, Project) */}
                   <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-1.5 text-[11px] text-slate-600">
                     <span className="inline-flex items-center gap-1 shrink-0">
-                      <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">tag</span>
+                      <span className="material-symbols-outlined text-[14px] text-slate-500 shrink-0">tag</span>
                       <span>Mã: <b className="text-[#002060] font-mono font-bold">{doc.contractNo || doc.code || '—'}</b></span>
                     </span>
 
                     {doc.company && (
                       <span className="inline-flex items-center gap-1 shrink-0">
-                        <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">business</span>
+                        <span className="material-symbols-outlined text-[14px] text-slate-500 shrink-0">business</span>
                         <span className="truncate max-w-[150px]">{doc.company}</span>
                       </span>
                     )}
 
                     <span className="inline-flex items-center gap-1 min-w-0">
-                      <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">folder</span>
+                      <span className="material-symbols-outlined text-[14px] text-slate-500 shrink-0">folder</span>
                       <span className="truncate">{String(doc.subType || doc.projectCode || 'Dự án').replace(/^\|+\s*/, '').trim() || 'Dự án'}</span>
                     </span>
                   </div>
@@ -544,7 +544,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                       </span>
                     )}
                     <span className="inline-flex items-center gap-1 shrink-0 ml-auto text-[10.5px] text-slate-500">
-                      <span className="material-symbols-outlined text-[13px] text-slate-400">calendar_today</span>
+                      <span className="material-symbols-outlined text-[13px] text-slate-500">calendar_today</span>
                       <span>{formatDateDisplay(doc.dueDate || doc.expectedDate || doc.sendDate)}</span>
                     </span>
                   </div>
@@ -629,7 +629,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                       {colDocs.map(doc => (
                         <div key={doc.id} onClick={() => onViewDetail?.(doc)} className="p-2.5 rounded border border-slate-200 hover:border-primary bg-white cursor-pointer transition-colors">
                           <div className="flex items-center justify-between gap-2 mb-1">
-                            <span className="text-[10px] font-bold text-slate-400 font-sans tabular-nums">{doc.docNumber || doc.docCode || '—'}</span>
+                            <span className="text-[10px] font-bold text-slate-500 font-sans tabular-nums">{doc.docNumber || doc.docCode || '—'}</span>
                             <span className="text-[10px] font-bold text-slate-700 font-sans tabular-nums">{formatCurrency(doc.totalValue || 0)}</span>
                           </div>
                           <div className="text-xs font-semibold text-slate-800 line-clamp-2 mb-1">{doc.docName || 'Chưa có tên'}</div>
@@ -646,7 +646,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
               {filteredDocs.map(doc => (
                 <div key={doc.id} onClick={() => onViewDetail?.(doc)} className="p-3 rounded-none border border-slate-200 bg-white hover:border-primary cursor-pointer transition-colors">
                   <div className="flex items-center justify-between gap-2 mb-1">
-                    <span className="text-[11px] font-bold text-slate-400 font-sans tabular-nums">{doc.docNumber || doc.docCode || '—'}</span>
+                    <span className="text-[11px] font-bold text-slate-500 font-sans tabular-nums">{doc.docNumber || doc.docCode || '—'}</span>
                     <span className="text-[11px] font-bold text-primary font-sans tabular-nums">{formatCurrency(doc.totalValue || 0)}</span>
                   </div>
                   <div className="text-xs font-bold text-slate-800 line-clamp-2 mb-2">{doc.docName || 'Chưa có tên'}</div>
@@ -744,7 +744,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
             <tbody className="divide-y divide-slate-100">
               {filteredDocs.length === 0 ? (
                 <tr>
-                  <td colSpan={18} className="py-12 text-center text-slate-400">
+                  <td colSpan={18} className="py-12 text-center text-slate-500">
                     <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
                       folder_open
                     </span>
@@ -779,7 +779,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                       }`}
                     >
                       {/* # STT */}
-                      <td className="p-2.5 text-center text-slate-400 font-sans tabular-nums">
+                      <td className="p-2.5 text-center text-slate-500 font-sans tabular-nums">
                         {idx + 1}
                       </td>
 
@@ -809,7 +809,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                       <td className="p-2.5 font-semibold text-slate-900 max-w-[260px] truncate" title={doc.contractName}>
                         {doc.contractName}
                         {doc.notes && (
-                          <div className="text-[10px] text-slate-400 font-normal truncate" title={doc.notes}>
+                          <div className="text-[10px] text-slate-500 font-normal truncate" title={doc.notes}>
                             {doc.notes}
                           </div>
                         )}
@@ -819,7 +819,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                       <td className="p-2.5 font-medium text-slate-700 max-w-[220px] truncate" title={doc.company}>
                         {doc.company || '-'}
                         {doc.receiverName && (
-                          <div className="text-[10px] text-slate-400">LH: {doc.receiverName}</div>
+                          <div className="text-[10px] text-slate-500">LH: {doc.receiverName}</div>
                         )}
                       </td>
 
@@ -843,7 +843,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                       {/* Thuế & Tiền VAT */}
                       <td className="p-2.5 text-right font-sans tabular-nums whitespace-nowrap text-slate-600 text-[11px]">
                         <div>{formatCurrency(vatAmount)}</div>
-                        <div className="text-[10px] text-slate-400">({vatRate}%)</div>
+                        <div className="text-[10px] text-slate-500">({vatRate}%)</div>
                       </td>
 
                       {/* Tổng tiền sau VAT / DT Dự toán */}
@@ -877,7 +877,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                       </td>
 
                       {/* Còn phải trả / Còn phải thu */}
-                      <td className={`p-2.5 text-right font-sans tabular-nums whitespace-nowrap font-bold ${remain > 0 ? 'text-amber-800' : 'text-slate-400'}`}>
+                      <td className={`p-2.5 text-right font-sans tabular-nums whitespace-nowrap font-bold ${remain > 0 ? 'text-amber-800' : 'text-slate-500'}`}>
                         <div>{formatCurrency(remain)}</div>
                         {doc.isSettled && (
                           <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -931,7 +931,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                             className="inline-flex items-center gap-1 px-2.5 py-1 bg-white border border-slate-200 hover:border-slate-300 rounded text-[11px] font-semibold text-slate-700 cursor-pointer whitespace-nowrap"
                           >
                             <span>Thao tác</span>
-                            <span className="material-symbols-outlined text-[14px] text-slate-400">expand_more</span>
+                            <span className="material-symbols-outlined text-[14px] text-slate-500">expand_more</span>
                           </button>
                           {openActionMenuDocId === doc.id && (
                             <div

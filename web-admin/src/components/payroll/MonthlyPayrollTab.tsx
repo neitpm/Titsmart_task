@@ -274,7 +274,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                 className="bg-white border border-slate-200 hover:border-slate-300 rounded px-2 py-0.5 font-bold text-primary flex items-center gap-1 cursor-pointer text-xs"
               >
                 <span>Tháng {selectedMonth}</span>
-                <span className="material-symbols-outlined text-[14px] text-slate-400">expand_more</span>
+                <span className="material-symbols-outlined text-[14px] text-slate-500">expand_more</span>
               </button>
               {openMonthMenu && (
                 <div className="absolute left-0 top-full mt-1 w-28 max-h-60 overflow-y-auto bg-white border border-slate-200 rounded z-40 py-1">
@@ -302,7 +302,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                 className="bg-white border border-slate-200 hover:border-slate-300 rounded px-2 py-0.5 font-bold text-slate-800 flex items-center gap-1 cursor-pointer text-xs"
               >
                 <span>Năm {selectedYear}</span>
-                <span className="material-symbols-outlined text-[14px] text-slate-400">expand_more</span>
+                <span className="material-symbols-outlined text-[14px] text-slate-500">expand_more</span>
               </button>
               {openYearMenu && (
                 <div className="absolute left-0 top-full mt-1 w-28 bg-white border border-slate-200 rounded z-40 py-1">
@@ -560,7 +560,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
             <div className="bg-white p-3.5 flex flex-col justify-between">
               <div className="flex items-center justify-between text-slate-500 mb-1">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">Ngày công thực tế</span>
-                <span className="material-symbols-outlined text-slate-400 text-[18px]">event_available</span>
+                <span className="material-symbols-outlined text-slate-500 text-[18px]">event_available</span>
               </div>
               <div className="flex items-baseline gap-1.5 my-0.5">
                 <span className="text-2xl font-black text-slate-900">{myPayrollItem.actualWorkingDays}</span>
@@ -577,7 +577,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
             <div className="bg-white p-3.5 rounded-none border border-slate-200 shadow-2xs flex flex-col justify-between">
               <div className="flex items-center justify-between text-slate-500 mb-1">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">Công trường / Đi ngoài</span>
-                <span className="material-symbols-outlined text-slate-400 text-[18px]">engineering</span>
+                <span className="material-symbols-outlined text-slate-500 text-[18px]">engineering</span>
               </div>
               <div className="flex items-baseline gap-1.5 my-0.5">
                 <span className="text-2xl font-black text-slate-900">{myPayrollItem.fieldWorkDays}</span>
@@ -592,7 +592,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
             <div className="bg-white p-3.5 rounded-none border border-slate-200 shadow-2xs flex flex-col justify-between">
               <div className="flex items-center justify-between text-slate-500 mb-1">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">Giờ làm thêm (OT)</span>
-                <span className="material-symbols-outlined text-slate-400 text-[18px]">schedule</span>
+                <span className="material-symbols-outlined text-slate-500 text-[18px]">schedule</span>
               </div>
               <div className="flex items-baseline gap-1.5 my-0.5">
                 <span className="text-2xl font-black text-slate-900">
@@ -705,7 +705,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                           }`}
                         >
                           <td className="p-2 text-center font-semibold text-slate-800">{d.dayNumber}</td>
-                          <td className={`p-2 text-center font-medium ${d.isSunday ? 'text-slate-400' : 'text-slate-600'}`}>
+                          <td className={`p-2 text-center font-medium ${d.isSunday ? 'text-slate-500' : 'text-slate-600'}`}>
                             {d.dayOfWeek}
                           </td>
                           <td className="p-2 text-center text-slate-700 font-mono text-[11px]">
@@ -874,7 +874,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
             <div className="bg-white px-3 py-2.5">
               <span className="text-[11px] font-semibold text-slate-500 uppercase block">Tổng số nhân sự</span>
               <span className="text-[22px] font-bold tabular-nums text-[#0F172A] leading-tight block mt-0.5">{adminStats.total}</span>
-              <span className="text-[11px] text-slate-400 block mt-0.5">Tháng {selectedMonth}/{selectedYear}</span>
+              <span className="text-[11px] text-slate-500 block mt-0.5">Tháng {selectedMonth}/{selectedYear}</span>
             </div>
 
             <div className="bg-white px-3 py-2.5">
@@ -888,13 +888,13 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
             <div className="bg-white px-3 py-2.5">
               <span className="text-[11px] font-semibold text-slate-500 uppercase block">Chờ ký xác nhận</span>
               <span className="text-[22px] font-bold tabular-nums text-[#0F172A] leading-tight block mt-0.5">{adminStats.pending}</span>
-              <span className="text-[11px] text-slate-400 block mt-0.5">Chưa thực hiện ký</span>
+              <span className="text-[11px] text-slate-500 block mt-0.5">Chưa thực hiện ký</span>
             </div>
 
             <div className="bg-white px-3 py-2.5">
               <span className="text-[11px] font-semibold text-slate-500 uppercase block">Có khiếu nại / phản hồi</span>
               <span className={`text-[22px] font-bold tabular-nums leading-tight block mt-0.5 ${adminStats.disputed > 0 ? 'text-[#DC2626]' : 'text-[#0F172A]'}`}>{adminStats.disputed}</span>
-              <span className={`text-[11px] font-medium block mt-0.5 ${adminStats.disputed > 0 ? 'text-[#DC2626]' : 'text-slate-400'}`}>Cần kế toán đối soát</span>
+              <span className={`text-[11px] font-medium block mt-0.5 ${adminStats.disputed > 0 ? 'text-[#DC2626]' : 'text-slate-500'}`}>Cần kế toán đối soát</span>
             </div>
           </div>
 
@@ -961,7 +961,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
           {/* Mobile Admin Payroll Cards View (Flush Edge-to-Edge) */}
           <div className="md:hidden w-full bg-white divide-y divide-slate-200 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))]">
             {filteredAdminPayroll.length === 0 ? (
-              <div className="py-12 px-4 text-center text-slate-400 bg-white">
+              <div className="py-12 px-4 text-center text-slate-500 bg-white">
                 <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
                   group_off
                 </span>
@@ -1068,7 +1068,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                       <td className="py-2 px-3 font-bold text-slate-900">{item.userName}</td>
                       <td className="py-2 px-3 text-slate-600">{item.userTitle || 'Kỹ sư'}</td>
                       <td className="py-2 px-3 text-right font-bold text-slate-800 tabular-nums">
-                        {item.actualWorkingDays} <span className="text-[10px] text-slate-400">/{item.standardWorkingDays}</span>
+                        {item.actualWorkingDays} <span className="text-[10px] text-slate-500">/{item.standardWorkingDays}</span>
                       </td>
                       <td className="py-2 px-3 text-right font-bold text-amber-700 tabular-nums">{item.fieldWorkDays}</td>
                       <td className="py-2 px-3 text-right text-slate-700 font-medium tabular-nums">
@@ -1118,7 +1118,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                   ))}
                   {filteredAdminPayroll.length === 0 && (
                     <tr>
-                      <td colSpan={11} className="p-8 text-center text-slate-400 text-xs">
+                      <td colSpan={11} className="p-8 text-center text-slate-500 text-xs">
                         Không tìm thấy nhân viên nào phù hợp với bộ lọc.
                       </td>
                     </tr>

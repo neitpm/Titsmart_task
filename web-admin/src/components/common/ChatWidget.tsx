@@ -625,7 +625,7 @@ export const ChatWidget: React.FC = () => {
   const renderMessageList = (containerRef: React.RefObject<HTMLDivElement>, isCompactEmpty = false) => (
     <div ref={containerRef} onScroll={handleMessagesScroll} className="flex-1 p-3 overflow-y-auto space-y-3 bg-slate-50/50 custom-scrollbar">
       {currentMessages.length === 0 ? (
-        <div className="h-full flex flex-col items-center justify-center text-slate-400 text-[12px]">
+        <div className="h-full flex flex-col items-center justify-center text-slate-500 text-[12px]">
           <span className={`material-symbols-outlined ${isCompactEmpty ? 'text-[32px] mb-1' : 'text-[40px] mb-2 text-slate-300'}`}>chat_bubble_outline</span>
           <span className={isCompactEmpty ? '' : 'font-semibold'}>Chưa có tin nhắn nào.</span>
         </div>
@@ -644,7 +644,7 @@ export const ChatWidget: React.FC = () => {
                 </div>
               )}
               <div className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
-                <div className="flex items-center gap-1.5 text-[10px] text-slate-400 mb-0.5">
+                <div className="flex items-center gap-1.5 text-[10px] text-slate-500 mb-0.5">
                   {!isMe && <span className="font-semibold text-slate-600">{msg.senderName}</span>}
                   <span>{formatMessageTime(msg.createdAt)}</span>
                 </div>
@@ -685,7 +685,7 @@ export const ChatWidget: React.FC = () => {
                             <p className="font-semibold text-[12px] truncate leading-tight">
                               {msg.fileName || 'Tệp đính kèm'}
                             </p>
-                            <span className={`text-[10px] ${isMe ? 'text-blue-200' : 'text-slate-400'}`}>Nhấn để tải về / xem</span>
+                            <span className={`text-[10px] ${isMe ? 'text-blue-200' : 'text-slate-500'}`}>Nhấn để tải về / xem</span>
                           </div>
                           <span className="material-symbols-outlined text-[18px] opacity-75 shrink-0">download</span>
                         </a>
@@ -798,7 +798,7 @@ export const ChatWidget: React.FC = () => {
                   {(eng.name || '?').charAt(0).toUpperCase()}
                 </span>
                 <span className="font-semibold text-slate-800 truncate">{eng.name}</span>
-                {eng.position && <span className="text-[10px] text-slate-400 truncate ml-auto">{eng.position}</span>}
+                {eng.position && <span className="text-[10px] text-slate-500 truncate ml-auto">{eng.position}</span>}
               </button>
             ))}
           </div>
@@ -810,7 +810,7 @@ export const ChatWidget: React.FC = () => {
           type="button"
           onClick={() => setShowAttachMenu(!showAttachMenu)}
           disabled={isUploading}
-          className={`p-1.5 rounded transition-colors ${showAttachMenu ? 'text-blue-900 bg-blue-100' : 'text-slate-400 hover:text-blue-900 hover:bg-slate-100'}`}
+          className={`p-1.5 rounded transition-colors ${showAttachMenu ? 'text-blue-900 bg-blue-100' : 'text-slate-500 hover:text-blue-900 hover:bg-slate-100'}`}
           title="Đính kèm ảnh / máy ảnh / tài liệu"
         >
           <span className="material-symbols-outlined text-[20px]">attach_file</span>
@@ -910,7 +910,7 @@ export const ChatWidget: React.FC = () => {
       {!isColleaguesCollapsed && (
         <>
           {otherUsers.length === 0 && (
-            <div className="px-4 py-4 text-[12px] text-slate-400 text-center">Chưa có đồng nghiệp nào.</div>
+            <div className="px-4 py-4 text-[12px] text-slate-500 text-center">Chưa có đồng nghiệp nào.</div>
           )}
           {otherUsers.map(u => {
             const isSelected = selectedTarget?.type === 'user' && (selectedTarget.id === u.id || (selectedTarget as any).username === u.username);
@@ -996,7 +996,7 @@ export const ChatWidget: React.FC = () => {
                 {renderMessageComposer(true)}
               </>
             ) : (
-              <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-slate-400 text-[13px]">
+              <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-slate-500 text-[13px]">
                 <span className="material-symbols-outlined text-[48px] text-slate-300 mb-3">forum</span>
                 <span className="font-semibold text-slate-600 mb-1">Chào {currentUser.name}!</span>
                 <span>Chọn một cuộc hội thoại để bắt đầu.</span>
@@ -1044,7 +1044,7 @@ export const ChatWidget: React.FC = () => {
                     {renderMessageComposer(false)}
                   </>
                 ) : (
-                  <div className="h-full flex flex-col items-center justify-center p-4 text-center text-slate-400 text-[12px]">
+                  <div className="h-full flex flex-col items-center justify-center p-4 text-center text-slate-500 text-[12px]">
                     <span className="material-symbols-outlined text-[40px] text-slate-300 mb-2">forum</span>
                     <span className="font-semibold text-slate-600 mb-1">Chào {currentUser.name}!</span>
                     <span>Chọn một hội thoại để bắt đầu.</span>

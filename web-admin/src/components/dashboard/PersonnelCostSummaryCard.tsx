@@ -244,7 +244,7 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
       <div className="px-3 py-1.5 border-b border-slate-100 bg-slate-50/50 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-2 flex-1 min-w-[180px] max-w-sm">
           <div className="relative w-full">
-            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[15px]">
+            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-[15px]">
               search
             </span>
             <input
@@ -281,7 +281,7 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
       {/* MOBILE LIST CARD VIEW (Master Spec Redesign) */}
       <div className="md:hidden divide-y divide-slate-100 bg-white">
         {filteredList.length === 0 ? (
-          <div className="py-8 text-center text-slate-400 text-xs italic">
+          <div className="py-8 text-center text-slate-500 text-xs italic">
             Không tìm thấy nhân sự phù hợp
           </div>
         ) : (
@@ -307,7 +307,7 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
                   </div>
 
                   <div className="text-right shrink-0">
-                    <span className="text-[10px] text-slate-400 uppercase font-bold block">Tồn quỹ</span>
+                    <span className="text-[10px] text-slate-500 uppercase font-bold block">Tồn quỹ</span>
                     <span className={`font-mono text-xs font-bold ${isNegative ? 'text-rose-600' : 'text-emerald-700'}`}>
                       {money(item.balance)} đ
                     </span>
@@ -384,7 +384,7 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
           <tbody className="divide-y divide-slate-100 text-slate-700">
             {filteredList.length === 0 ? (
               <tr>
-                <td colSpan={8} className="py-8 text-center text-slate-400 italic">
+                <td colSpan={8} className="py-8 text-center text-slate-500 italic">
                   Không tìm thấy nhân sự phù hợp điều kiện lọc.
                 </td>
               </tr>
@@ -410,12 +410,12 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
                       }`}
                       onClick={() => setExpandedSpender(isExpanded ? null : item.name)}
                     >
-                      <td className="py-2 px-3 text-center text-slate-400 text-[11px] font-mono">
+                      <td className="py-2 px-3 text-center text-slate-500 text-[11px] font-mono">
                         {rowNumber}
                       </td>
                       <td className="py-2 px-3 font-bold text-slate-900">
                         <div className="flex items-center gap-2">
-                          <span className="text-slate-400 text-xs font-mono">
+                          <span className="text-slate-500 text-xs font-mono">
                             {isExpanded ? '▼' : '▶'}
                           </span>
                           <span>{item.name}</span>
@@ -425,7 +425,7 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
                         <span className={`inline-block px-2 py-0.5 rounded text-[11px] font-bold ${
                           projectList.length > 0
                             ? 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                            : 'text-slate-400'
+                            : 'text-slate-500'
                         }`}>
                           {projectList.length} dự án {isExpanded ? '(thu gọn)' : '(xem chi tiết)'}
                         </span>
@@ -485,7 +485,7 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
                               <tbody className="divide-y divide-slate-100">
                                 {projEntries.length === 0 ? (
                                   <tr>
-                                    <td colSpan={6} className="py-3 text-center text-slate-400 italic">
+                                    <td colSpan={6} className="py-3 text-center text-slate-500 italic">
                                       Chưa phát sinh dự án
                                     </td>
                                   </tr>
@@ -498,12 +498,12 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
 
                                     return (
                                       <tr key={pCode} className="hover:bg-blue-50/30 transition-colors">
-                                        <td className="py-2 px-3 text-center text-slate-400 text-[11px]">
+                                        <td className="py-2 px-3 text-center text-slate-500 text-[11px]">
                                           {pIdx + 1}
                                         </td>
                                         <td className="py-2 px-3">
                                           <div className="font-bold text-slate-900">{pName}</div>
-                                          <div className="text-[10px] text-slate-400 font-mono">{pCode}</div>
+                                          <div className="text-[10px] text-slate-500 font-mono">{pCode}</div>
                                         </td>
                                         <td className="py-2 px-3 text-center text-slate-600 text-[11px]">
                                           <span className="inline-block px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">
@@ -582,31 +582,24 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
 
         return (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-            <div className="bg-white rounded-lg shadow-xl border border-slate-200 w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[85vh]">
+            <div className="bg-white rounded-none shadow-xl border border-slate-300 w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[85vh]">
               {/* Modal Header */}
-              <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-md bg-slate-200 text-slate-800 flex items-center justify-center">
-                    <span className="material-symbols-outlined text-[18px]">
-                      {item.name === 'DỰ ÁN' ? 'apartment' : 'person'}
+              <div className="px-5 py-3 bg-slate-100/90 border-b border-slate-200 border-l-4 border-l-[#002060] flex items-center justify-between">
+                <div>
+                  <h3 className="font-display font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-2">
+                    <span>Phân bổ chi phí: {item.name}</span>
+                    <span className="text-xs px-2 py-0.5 rounded-none font-bold bg-blue-50 border border-blue-200 text-[#002060]">
+                      {projEntries.length} dự án
                     </span>
-                  </div>
-                  <div>
-                    <h3 className="font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-2">
-                      <span>Phân bổ chi phí: {item.name}</span>
-                      <span className="text-xs px-2 py-0.5 rounded font-bold bg-blue-100 text-blue-800">
-                        {projEntries.length} dự án
-                      </span>
-                    </h3>
-                    <p className="text-slate-500 text-xs">
-                      Chi tiết quỹ nhận, chi tiêu và số dư tồn quỹ theo từng dự án
-                    </p>
-                  </div>
+                  </h3>
+                  <p className="text-slate-600 text-xs">
+                    Chi tiết quỹ nhận, chi tiêu và số dư tồn quỹ theo từng dự án
+                  </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setSelectedSpenderDetail(null)}
-                  className="w-8 h-8 rounded-md flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors"
+                  className="w-8 h-8 rounded-md flex items-center justify-center text-slate-500 hover:text-slate-700 hover:bg-slate-200/60 transition-colors"
                 >
                   <span className="material-symbols-outlined text-[20px]">close</span>
                 </button>
@@ -652,10 +645,10 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
 
                       return (
                         <tr key={pCode} className="hover:bg-slate-50/80 transition-colors">
-                          <td className="py-2.5 text-center text-slate-400 font-medium">{pIdx + 1}</td>
+                          <td className="py-2.5 text-center text-slate-500 font-medium">{pIdx + 1}</td>
                           <td className="py-2.5">
                             <div className="font-bold text-slate-900 leading-tight">{pName}</div>
-                            <div className="text-[10px] text-slate-400 font-mono mt-0.5">{pCode}</div>
+                            <div className="text-[10px] text-slate-500 font-mono mt-0.5">{pCode}</div>
                           </td>
                           <td className="py-2.5 text-right font-semibold text-slate-700">
                             {money(details.fund)} đ

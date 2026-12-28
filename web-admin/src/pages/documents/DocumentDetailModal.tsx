@@ -555,15 +555,15 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
             {/* 0. THÔNG TIN ĐỐI TÁC & ĐỊA CHỈ */}
             <div className="bg-white border-b border-slate-200 grid grid-cols-1 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 text-xs">
               <div className="px-3 py-2 min-w-0">
-                <div className="text-[10px] font-semibold uppercase text-slate-400">Đối tác / Đơn vị</div>
+                <div className="text-[10px] font-semibold uppercase text-slate-500">Đối tác / Đơn vị</div>
                 <div className="font-bold text-slate-800 truncate mt-0.5">{documentData.company || '---'}</div>
               </div>
               <div className="px-3 py-2 min-w-0 sm:col-span-2">
-                <div className="text-[10px] font-semibold uppercase text-slate-400">Địa chỉ</div>
+                <div className="text-[10px] font-semibold uppercase text-slate-500">Địa chỉ</div>
                 <div className="font-medium text-slate-700 break-words mt-0.5">{documentData.address || '---'}</div>
               </div>
               <div className="px-3 py-2 min-w-0">
-                <div className="text-[10px] font-semibold uppercase text-slate-400">Liên hệ / SĐT</div>
+                <div className="text-[10px] font-semibold uppercase text-slate-500">Liên hệ / SĐT</div>
                 <div className="font-medium text-slate-700 truncate mt-0.5">
                   {documentData.receiverName || '---'}{documentData.phone ? ` • ${documentData.phone}` : ''}
                 </div>
@@ -968,7 +968,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
 
             {/* DANH SÁCH CÁC ĐỢT CHI TIỀN */}
             {installments.length === 0 ? (
-              <div className="py-8 text-center text-slate-400 bg-white border border-slate-200 rounded-none">
+              <div className="py-8 text-center text-slate-500 bg-white border border-slate-200 rounded-none">
                 <span className="material-symbols-outlined text-3xl block mb-1 text-slate-300">credit_card_off</span>
                 Chưa có đợt thanh toán nào được ghi nhận. Bấm nút "Tạo đợt thanh toán mới" để nhập.
               </div>
@@ -992,7 +992,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
 
                       <div className="flex items-center gap-3">
                         <div className="text-right">
-                          <span className="text-[10px] text-slate-400 block">Số tiền</span>
+                          <span className="text-[10px] text-slate-500 block">Số tiền</span>
                           <span className="font-sans tabular-nums font-bold text-sm text-emerald-800">
                             {formatCurrency(inst.amount)}
                           </span>
@@ -1120,7 +1120,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                           const next = checklist.filter((_, i) => i !== idx);
                           await onUpdate({ checklist: next });
                         }}
-                        className="px-1 text-[10px] text-slate-400 hover:text-rose-600 cursor-pointer"
+                        className="px-1 text-[10px] text-slate-500 hover:text-rose-600 cursor-pointer"
                         title="Xóa mục"
                       >
                         ✕
@@ -1143,7 +1143,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                       </div>
                     )}
                     {item.checkedBy && (
-                      <div className="text-[10px] text-slate-400 mt-0.5">
+                      <div className="text-[10px] text-slate-500 mt-0.5">
                         Kiểm tra bởi: {item.checkedBy} lúc {formatDateDisplay(item.checkedAt)}
                       </div>
                     )}
@@ -1241,7 +1241,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
             </div>
 
             {versions.length === 0 ? (
-              <div className="py-8 text-center text-slate-400 bg-white border border-slate-200 rounded-none">
+              <div className="py-8 text-center text-slate-500 bg-white border border-slate-200 rounded-none">
                 <span className="material-symbols-outlined text-3xl block mb-1 text-slate-300">history_toggle_off</span>
                 Hồ sơ đang ở phiên bản khởi tạo (V1). Mọi thay đổi về phê duyệt, đợt chi sẽ tự động tạo mốc V2, V3...
               </div>
@@ -1253,7 +1253,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                         <span className="font-bold text-slate-900 text-xs">
                           Phiên bản V{vIdx + 2}: {ver.title}
                         </span>
-                        <span className="text-[11px] text-slate-400 font-sans tabular-nums">
+                        <span className="text-[11px] text-slate-500 font-sans tabular-nums">
                           {formatDateDisplay(ver.timestamp)}
                         </span>
                       </div>
@@ -1272,7 +1272,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                               <span className="font-sans tabular-nums text-rose-700 line-through">
                                 {typeof ch.before === 'number' ? formatCurrency(ch.before) : String(ch.before ?? '-')}
                               </span>
-                              <span className="text-slate-400">→</span>
+                              <span className="text-slate-500">→</span>
                               <span className="font-sans tabular-nums font-bold text-emerald-700">
                                 {typeof ch.after === 'number' ? formatCurrency(ch.after) : String(ch.after ?? '-')}
                               </span>

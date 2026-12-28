@@ -495,7 +495,7 @@ export const OfficeCostsPage: React.FC = () => {
           {/* Mobile Search + Action Row */}
           <div className="md:hidden flex items-center gap-2 p-2.5 bg-white border-b border-slate-200">
             <div className="relative flex-1 min-w-0">
-              <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">search</span>
+              <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs">search</span>
               <input
                 type="text"
                 placeholder="Tìm kiếm..."
@@ -632,7 +632,7 @@ export const OfficeCostsPage: React.FC = () => {
                               });
                             }}
                             title="Xóa chi phí"
-                            className="text-slate-400 hover:text-rose-500 p-1 transition-colors"
+                            className="text-slate-500 hover:text-rose-500 p-1 transition-colors"
                           >
                             <span className="material-symbols-outlined text-[16px] block">delete</span>
                           </button>

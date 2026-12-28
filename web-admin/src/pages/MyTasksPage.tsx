@@ -543,7 +543,7 @@ export const MyTasksPage: React.FC = () => {
           <span className="page-title text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-[#002060] pl-2 shrink-0">
             Công việc
           </span>
-          <span className="material-symbols-outlined text-slate-400 text-[13px] shrink-0 select-none">
+          <span className="material-symbols-outlined text-slate-500 text-[13px] shrink-0 select-none">
             arrow_forward_ios
           </span>
           <h1 className="text-sm md:text-base font-bold text-slate-700 shrink-0 truncate">
@@ -670,7 +670,7 @@ export const MyTasksPage: React.FC = () => {
 
           {/* Search box */}
           <div className="relative w-full sm:w-60 md:w-72 lg:w-80 shrink-0">
-            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">search</span>
+            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-sm">search</span>
             <input
               type="text"
               placeholder="Tìm công việc, người giao..."
@@ -682,7 +682,7 @@ export const MyTasksPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-600 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[14px]">close</span>
               </button>
@@ -763,7 +763,7 @@ export const MyTasksPage: React.FC = () => {
       {/* MOBILE SUB-TOOLBAR FILTERS */}
       <div className="md:hidden w-full bg-white border-b border-slate-200 px-3 py-2 flex items-center gap-2 shrink-0">
         <div className="relative flex-1 min-w-0">
-          <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[16px]">
+          <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-[16px]">
             search
           </span>
           <input
@@ -794,7 +794,7 @@ export const MyTasksPage: React.FC = () => {
         <div className="w-full h-full overflow-y-auto overflow-x-hidden custom-scrollbar bg-white p-0 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] md:pb-0 space-y-2">
           {displayedTasks.length === 0 ? (
             <div className="py-16 text-center text-slate-500 font-medium bg-white rounded-none border border-dashed border-slate-300 flex flex-col items-center justify-center gap-2">
-              <span className="material-symbols-outlined text-4xl text-slate-400">
+              <span className="material-symbols-outlined text-4xl text-slate-500">
                 {statusFilter === 'completed' ? 'task_alt' : statusFilter === 'pending' ? 'pending_actions' : 'assignment_late'}
               </span>
               <p className="text-sm font-bold text-slate-700">
@@ -808,7 +808,7 @@ export const MyTasksPage: React.FC = () => {
                   ? 'Không có công việc nào bị trễ hạn.'
                   : 'Không tìm thấy công việc nào phù hợp.'}
               </p>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-500">
                 {assignmentScope === 'following'
                   ? (category === 'direct'
                     ? 'Các công việc phát sinh bạn được thêm vào theo dõi sẽ hiển thị tại đây.'
@@ -830,7 +830,7 @@ export const MyTasksPage: React.FC = () => {
                     className="flex items-center justify-between bg-white hover:bg-slate-50 border border-slate-200 px-3 py-2 rounded-none shadow-xs cursor-pointer select-none transition-all group w-full"
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className={`material-symbols-outlined text-slate-400 group-hover:text-primary text-xl transition-transform duration-200 shrink-0 ${isCollapsed ? '' : 'rotate-90'}`}>
+                      <span className={`material-symbols-outlined text-slate-500 group-hover:text-primary text-xl transition-transform duration-200 shrink-0 ${isCollapsed ? '' : 'rotate-90'}`}>
                         chevron_right
                       </span>
                       <span className="material-symbols-outlined text-primary text-[18px] shrink-0">
@@ -887,10 +887,10 @@ export const MyTasksPage: React.FC = () => {
                             const assignerLabel = (t.assignerName ? String(t.assignerName).split('|')[0].trim() : '') || rawAssignerFromNote || assignerFromId || 'Quản lý';
                             return (
                               <tr key={t.id} className="hover:bg-slate-50/80 transition-colors">
-                                <td className="py-2 px-3 text-center text-slate-400 font-mono">{idx + 1}</td>
+                                <td className="py-2 px-3 text-center text-slate-500 font-mono">{idx + 1}</td>
                                 <td className="py-2 px-3">
                                   <div className="font-bold text-slate-800 line-clamp-2">{t.name}</div>
-                                  {t.category && <div className="text-[10px] text-slate-400 uppercase mt-0.5">{t.category}</div>}
+                                  {t.category && <div className="text-[10px] text-slate-500 uppercase mt-0.5">{t.category}</div>}
                                 </td>
                                 <td className="py-2 px-3 text-slate-600 truncate max-w-[140px]">{assignerLabel}</td>
                                 <td className="py-2 px-3 font-medium text-slate-700 truncate max-w-[140px]">{assigneeLabel}</td>
@@ -993,13 +993,13 @@ export const MyTasksPage: React.FC = () => {
                             {/* Row 2: Metadata Left-Aligned (Person, Due Date, Progress %) */}
                             <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-1.5 text-[11px] text-slate-600">
                               <span className="inline-flex items-center gap-1 shrink-0">
-                                <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">person</span>
+                                <span className="material-symbols-outlined text-[14px] text-slate-500 shrink-0">person</span>
                                 <span>{formatAssigneeDisplayName(t.assignedEngineerName, 'Chưa giao')}</span>
                               </span>
 
                               {t.dueDate && (
                                 <span className="inline-flex items-center gap-1 shrink-0">
-                                  <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">calendar_today</span>
+                                  <span className="material-symbols-outlined text-[14px] text-slate-500 shrink-0">calendar_today</span>
                                   <span>Hạn: {new Date(t.dueDate).toLocaleDateString('vi-VN')}</span>
                                 </span>
                               )}
@@ -1124,7 +1124,7 @@ export const MyTasksPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsMobileFilterSheetOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-600"
+                className="p-1 text-slate-500 hover:text-slate-600"
               >
                 <span className="material-symbols-outlined text-lg">close</span>
               </button>

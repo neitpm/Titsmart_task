@@ -413,7 +413,7 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
                           </>
                         );
                       })()}
-                      <span className="text-[11px] text-slate-400 font-mono">{formattedTime}</span>
+                      <span className="text-[11px] text-slate-500 font-mono">{formattedTime}</span>
                     </div>
 
                     <div className={`p-3 rounded-none max-w-[92%] text-xs leading-relaxed shadow-2xs ${
@@ -457,7 +457,7 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
                                 <p className="font-semibold text-[11px] truncate leading-tight">
                                   {msg.fileName || 'Tệp đính kèm'}
                                 </p>
-                                <span className={`text-[10px] ${isMsgFromMe ? 'text-blue-200' : 'text-slate-400'}`}>Nhấn để tải về / xem</span>
+                                <span className={`text-[10px] ${isMsgFromMe ? 'text-blue-200' : 'text-slate-500'}`}>Nhấn để tải về / xem</span>
                               </div>
                               <span className="material-symbols-outlined text-[16px] opacity-75 shrink-0">download</span>
                             </a>
@@ -547,7 +547,7 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
                     ? 'Phản hồi hướng dẫn / Ghi chú:'
                     : 'Ghi chú / Trao đổi thêm:'}
               </label>
-              <span className="text-[10px] text-slate-400 font-medium italic">
+              <span className="text-[10px] text-slate-500 font-medium italic">
                 Enter để gửi, Shift + Enter xuống dòng
               </span>
             </div>

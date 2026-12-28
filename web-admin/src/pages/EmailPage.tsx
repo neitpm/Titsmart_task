@@ -153,11 +153,11 @@ export const EmailPage: React.FC = () => {
                 <span className="material-symbols-outlined text-[16px] text-amber-500 shrink-0">description</span>
                 <span className="font-semibold truncate max-w-[200px]">{att.name || `Tệp ${idx + 1}`}</span>
                 {typeof att.size === 'number' && att.size > 0 && (
-                  <span className="text-[10px] text-slate-400 shrink-0">
+                  <span className="text-[10px] text-slate-500 shrink-0">
                     ({att.size >= 1024 * 1024 ? `${(att.size / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(att.size / 1024))} KB`})
                   </span>
                 )}
-                <span className="material-symbols-outlined text-[15px] text-slate-400 shrink-0">open_in_new</span>
+                <span className="material-symbols-outlined text-[15px] text-slate-500 shrink-0">open_in_new</span>
               </button>
             ))}
           </div>
@@ -510,7 +510,7 @@ export const EmailPage: React.FC = () => {
         {!selectedEmail && (
           <div className="w-full px-3 py-2 bg-white border-b border-slate-200 space-y-2 shrink-0">
             <div className="relative w-full">
-              <span className="material-symbols-outlined text-sm text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2">
+              <span className="material-symbols-outlined text-sm text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2">
                 search
               </span>
               <input
@@ -576,7 +576,7 @@ export const EmailPage: React.FC = () => {
                     <span className="font-semibold text-slate-800">CC:</span> {selectedEmail.cc_emails.join(', ')}
                   </div>
                 )}
-                <div className="text-[11px] text-slate-400 font-mono">
+                <div className="text-[11px] text-slate-500 font-mono">
                   {new Date(selectedEmail.sent_at).toLocaleString('vi-VN')}
                 </div>
               </div>
@@ -631,9 +631,9 @@ export const EmailPage: React.FC = () => {
           /* Mobile Email List View (Flush Zero-Margin) */
           <div className="flex-1 flex flex-col min-h-0 bg-white">
             <div className="flex-1 overflow-y-auto divide-y divide-slate-200 bg-white custom-scrollbar pb-[calc(80px+env(safe-area-inset-bottom,0px))]">
-              {loading && <div className="p-8 text-center text-xs text-slate-400">Đang tải thư...</div>}
+              {loading && <div className="p-8 text-center text-xs text-slate-500">Đang tải thư...</div>}
               {!loading && filteredEmails.length === 0 && (
-                <div className="p-12 text-center text-slate-400 text-xs italic">
+                <div className="p-12 text-center text-slate-500 text-xs italic">
                   Chưa có thư nào trong mục này.
                 </div>
               )}
@@ -658,7 +658,7 @@ export const EmailPage: React.FC = () => {
                             {senderName}
                           </h4>
                         </div>
-                        <span className="text-[10px] font-mono text-slate-400 shrink-0">
+                        <span className="text-[10px] font-mono text-slate-500 shrink-0">
                           {new Date(em.sent_at).toLocaleDateString('vi-VN')}
                         </span>
                       </div>
@@ -686,7 +686,7 @@ export const EmailPage: React.FC = () => {
           <div className="flex items-center gap-2.5">
             <div className="w-1 h-5 bg-[#002060] rounded" />
             <h1 className="text-sm font-black text-slate-900 uppercase tracking-tight">HỘP THƯ EMAIL</h1>
-            <span className="text-xs text-slate-400">|</span>
+            <span className="text-xs text-slate-500">|</span>
             {accounts.length > 0 ? (
               <div className="flex items-center gap-1.5 relative">
                 <button
@@ -695,7 +695,7 @@ export const EmailPage: React.FC = () => {
                   className="px-2.5 py-1 bg-white border border-slate-200 hover:border-slate-300 rounded text-xs font-semibold text-slate-700 flex items-center gap-1.5 cursor-pointer"
                 >
                   <span className="truncate max-w-[220px]">{account?.email}</span>
-                  <span className="material-symbols-outlined text-[15px] text-slate-400">expand_more</span>
+                  <span className="material-symbols-outlined text-[15px] text-slate-500">expand_more</span>
                 </button>
                 {isAccountMenuOpen && (
                   <>
@@ -822,7 +822,7 @@ export const EmailPage: React.FC = () => {
         <div className="w-80 bg-white border-r border-slate-200 flex flex-col min-h-0 shrink-0">
           <div className="p-2.5 border-b border-slate-200 space-y-2">
             <div className="relative">
-              <span className="material-symbols-outlined text-[16px] text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2">search</span>
+              <span className="material-symbols-outlined text-[16px] text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2">search</span>
               <input
                 type="text"
                 value={searchQuery}
@@ -849,9 +849,9 @@ export const EmailPage: React.FC = () => {
             </div>
           </div>
           <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
-            {loading && <div className="p-4 text-center text-xs text-slate-400">Đang tải...</div>}
+            {loading && <div className="p-4 text-center text-xs text-slate-500">Đang tải...</div>}
             {!loading && filteredEmails.length === 0 && (
-              <div className="p-6 text-center text-xs text-slate-400">Chưa có thư nào trong mục này.</div>
+              <div className="p-6 text-center text-xs text-slate-500">Chưa có thư nào trong mục này.</div>
             )}
             {!loading &&
               paginatedEmails.map((em) => {
@@ -868,12 +868,12 @@ export const EmailPage: React.FC = () => {
                       <span className="text-xs font-bold text-slate-800 truncate">
                         {activeFolder === 'sent' ? `Đến: ${em.to_emails.join(', ')}` : em.from_name || em.from_email}
                       </span>
-                      <span className="text-[10px] text-slate-400 shrink-0">
+                      <span className="text-[10px] text-slate-500 shrink-0">
                         {new Date(em.sent_at).toLocaleDateString('vi-VN')}
                       </span>
                     </div>
                     <div className="text-xs font-semibold text-slate-700 truncate">{em.subject || '(Không có tiêu đề)'}</div>
-                    <div className="text-[11px] text-slate-400 truncate mt-0.5">{em.body_text}</div>
+                    <div className="text-[11px] text-slate-500 truncate mt-0.5">{em.body_text}</div>
                   </div>
                 );
               })}
@@ -884,7 +884,7 @@ export const EmailPage: React.FC = () => {
         {/* Col 3: Detail */}
         <div className="flex-1 bg-white flex flex-col min-w-0 overflow-y-auto p-5">
           {!selectedEmail ? (
-            <div className="flex-1 flex flex-col items-center justify-center text-slate-400 text-xs">
+            <div className="flex-1 flex flex-col items-center justify-center text-slate-500 text-xs">
               <span className="material-symbols-outlined text-[40px] mb-2 text-slate-300">mark_email_read</span>
               Chọn một thư để xem nội dung chi tiết
             </div>
@@ -945,7 +945,7 @@ export const EmailPage: React.FC = () => {
                       <span className="font-semibold text-slate-800">CC:</span> {selectedEmail.cc_emails.join(', ')}
                     </div>
                   )}
-                  <div className="text-[11px] text-slate-400">
+                  <div className="text-[11px] text-slate-500">
                     {new Date(selectedEmail.sent_at).toLocaleString('vi-VN')}
                   </div>
                 </div>
@@ -966,7 +966,7 @@ export const EmailPage: React.FC = () => {
                 <div className="w-1 h-4 bg-[#002060] rounded" />
                 <span className="text-xs font-black text-slate-900 uppercase tracking-wide">Soạn Email mới</span>
               </div>
-              <button type="button" onClick={() => setIsComposeOpen(false)} className="text-slate-400 hover:text-slate-700 cursor-pointer">
+              <button type="button" onClick={() => setIsComposeOpen(false)} className="text-slate-500 hover:text-slate-700 cursor-pointer">
                 <span className="material-symbols-outlined text-[18px]">close</span>
               </button>
             </div>
@@ -1048,7 +1048,7 @@ export const EmailPage: React.FC = () => {
                 <div className="w-1 h-4 bg-[#002060] rounded" />
                 <span className="text-xs font-black text-slate-900 uppercase tracking-wide">Cấu hình Gmail</span>
               </div>
-              <button type="button" onClick={() => setIsSettingsOpen(false)} className="text-slate-400 hover:text-slate-700 cursor-pointer">
+              <button type="button" onClick={() => setIsSettingsOpen(false)} className="text-slate-500 hover:text-slate-700 cursor-pointer">
                 <span className="material-symbols-outlined text-[18px]">close</span>
               </button>
             </div>
@@ -1093,7 +1093,7 @@ export const EmailPage: React.FC = () => {
               </div>
               <div className="relative flex py-1 items-center">
                 <div className="flex-grow border-t border-slate-200" />
-                <span className="shrink mx-2 text-[10px] font-semibold text-slate-400 uppercase">Hoặc kết nối Email công ty (IMAP/SMTP)</span>
+                <span className="shrink mx-2 text-[10px] font-semibold text-slate-500 uppercase">Hoặc kết nối Email công ty (IMAP/SMTP)</span>
                 <div className="flex-grow border-t border-slate-200" />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

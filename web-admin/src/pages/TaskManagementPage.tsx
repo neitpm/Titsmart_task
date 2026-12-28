@@ -2718,7 +2718,7 @@ const hasSyncedRef = useRef(false);
                     <div className="flex-1 min-w-0">
                       <div className="flex justify-between items-start gap-2 mb-0.5">
                         <span className="font-bold text-slate-800 truncate">{notification.title}</span>
-                        <span className="text-[10px] text-slate-400 font-mono flex-shrink-0">{notification.timestamp}</span>
+                        <span className="text-[10px] text-slate-500 font-mono flex-shrink-0">{notification.timestamp}</span>
                       </div>
                       <p className="text-slate-600 leading-tight">{notification.message}</p>
                     </div>
@@ -2760,7 +2760,7 @@ const hasSyncedRef = useRef(false);
             </button>
           )}
           <div className="min-w-0 flex-1 flex items-center gap-2 flex-wrap sm:flex-nowrap">
-            <h2 className="page-title text-base lg:text-lg font-extrabold text-slate-900 border-l-4 border-primary pl-2 whitespace-nowrap flex-shrink-0">Quản lý tiến độ công việc <span className="text-[10px] text-slate-400 font-mono font-normal tracking-normal lowercase ml-1">v1.1.88</span></h2>
+            <h2 className="page-title text-base lg:text-lg font-extrabold text-slate-900 border-l-4 border-primary pl-2 whitespace-nowrap flex-shrink-0">Quản lý tiến độ công việc <span className="text-[10px] text-slate-500 font-mono font-normal tracking-normal lowercase ml-1">v1.1.88</span></h2>
             {selectedProjectFromUrl && (
               <div className="inline-flex min-w-0 items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-bold text-slate-700">
                 <span className="truncate">Dự án: {currentProject?.name || selectedProjectFromUrl}</span>
@@ -2776,7 +2776,7 @@ const hasSyncedRef = useRef(false);
         {/* Mobile Filter Row (Search + Buttons) */}
         <div className="flex md:hidden items-center justify-between gap-2 text-xs">
           <div className="relative flex-1 min-w-[140px]">
-            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">
+            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-sm">
               search
             </span>
             <input
@@ -2977,7 +2977,7 @@ const hasSyncedRef = useRef(false);
                           <div className="col-span-2">
                             <label className="block text-[11px] font-bold text-slate-500 mb-1">Thời gian</label>
                             <div className="flex items-center gap-1.5 border border-slate-200 rounded-none px-2 h-8 bg-white">
-                              <span className="text-slate-400 text-[11px] shrink-0">Từ</span>
+                              <span className="text-slate-500 text-[11px] shrink-0">Từ</span>
                               <input
                                 type="date"
                                 value={filterDateFrom}
@@ -2985,7 +2985,7 @@ const hasSyncedRef = useRef(false);
                                 className="bg-transparent border-none outline-none text-xs flex-1 text-slate-700 cursor-pointer"
                               />
                               <span className="text-slate-300">|</span>
-                              <span className="text-slate-400 text-[11px] shrink-0">Đến</span>
+                              <span className="text-slate-500 text-[11px] shrink-0">Đến</span>
                               <input
                                 type="date"
                                 value={filterDateTo}
@@ -3003,7 +3003,7 @@ const hasSyncedRef = useRef(false);
             </div>
 
             <div className="relative w-48 ml-1">
-              <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">
+              <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-sm">
                 search
               </span>
               <input
@@ -3067,7 +3067,7 @@ const hasSyncedRef = useRef(false);
                 <span className="text-xs font-semibold">Đang tải dữ liệu...</span>
               </div>
             ) : (
-              <div className="py-12 text-center text-slate-400 bg-white rounded-none border border-slate-200 shadow-2xs">
+              <div className="py-12 text-center text-slate-500 bg-white rounded-none border border-slate-200 shadow-2xs">
                 <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
                   task_alt
                 </span>
@@ -3172,11 +3172,11 @@ const hasSyncedRef = useRef(false);
                   {/* Row 4: Assignee & Date Range */}
                   <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
                     <div className="flex items-center gap-1 truncate max-w-[160px]">
-                      <span className="material-symbols-outlined text-sm text-slate-400">person</span>
+                      <span className="material-symbols-outlined text-sm text-slate-500">person</span>
                       <span className="truncate font-semibold text-slate-700">{t.assignedEngineerName || 'Chưa giao'}</span>
                     </div>
                     <div className="flex items-center gap-1 font-mono text-[10.5px] shrink-0">
-                      <span className="material-symbols-outlined text-xs text-slate-400">calendar_today</span>
+                      <span className="material-symbols-outlined text-xs text-slate-500">calendar_today</span>
                       <span>
                         {t.startDate ? t.startDate.split('-').reverse().slice(0, 2).join('/') : '—'}
                         {t.dueDate ? ` → ${t.dueDate.split('-').reverse().slice(0, 2).join('/')}` : ''}
@@ -3196,10 +3196,10 @@ const hasSyncedRef = useRef(false);
             <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-2xl z-10 border-t border-slate-200">
               <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                 <div className="min-w-0 flex-1 pr-2">
-                  <span className="font-mono text-xs font-bold text-slate-400 block">{sliderTask.stt}</span>
+                  <span className="font-mono text-xs font-bold text-slate-500 block">{sliderTask.stt}</span>
                   <h4 className="text-xs font-bold text-slate-900 truncate">{sliderTask.name}</h4>
                 </div>
-                <button type="button" onClick={() => setSliderTask(null)} className="p-1 text-slate-400 hover:text-slate-600">
+                <button type="button" onClick={() => setSliderTask(null)} className="p-1 text-slate-500 hover:text-slate-600">
                   <span className="material-symbols-outlined text-lg">close</span>
                 </button>
               </div>
@@ -3318,7 +3318,7 @@ const hasSyncedRef = useRef(false);
                           className="p-2.5 rounded border border-slate-200 hover:border-primary bg-white cursor-pointer transition-colors"
                         >
                           <div className="flex items-center justify-between gap-2 mb-1">
-                            <span className="text-[10px] font-bold text-slate-400 font-mono">{t.stt || '—'}</span>
+                            <span className="text-[10px] font-bold text-slate-500 font-mono">{t.stt || '—'}</span>
                             <span className="text-[10px] font-bold text-primary">{Math.round((t.progress || 0) * 100)}%</span>
                           </div>
                           <div className="text-xs font-semibold text-slate-800 line-clamp-2 mb-1.5">{t.name}</div>
@@ -3339,7 +3339,7 @@ const hasSyncedRef = useRef(false);
                   className="p-3 rounded-none border border-slate-200 bg-white hover:border-primary cursor-pointer transition-colors"
                 >
                   <div className="flex items-center justify-between gap-2 mb-1">
-                    <span className="text-[11px] font-bold text-slate-400 font-mono">{t.stt || '—'}</span>
+                    <span className="text-[11px] font-bold text-slate-500 font-mono">{t.stt || '—'}</span>
                     <span className="text-[11px] font-bold text-primary">{Math.round((t.progress || 0) * 100)}%</span>
                   </div>
                   <div className="text-xs font-bold text-slate-800 line-clamp-2 mb-2">{t.name}</div>
@@ -3407,7 +3407,7 @@ const hasSyncedRef = useRef(false);
                     </td>
                   </tr>
                 ) : (
-                  <tr><td colSpan={8} className="p-8 text-center text-slate-400 whitespace-nowrap">Không có hạng mục nào phù hợp với bộ lọc đã chọn</td></tr>
+                  <tr><td colSpan={8} className="p-8 text-center text-slate-500 whitespace-nowrap">Không có hạng mục nào phù hợp với bộ lọc đã chọn</td></tr>
                 )
               ) : (
                 (() => {
@@ -3462,7 +3462,7 @@ const hasSyncedRef = useRef(false);
                                 </button>
                               )}
                               <button onClick={(e) => { e.stopPropagation(); handleAddSubtask(t); }} className="p-0.5 rounded text-blue-400 hover:text-blue-700 hover:bg-blue-100 transition-all inline-flex items-center" title="Thêm mục con"><span className="material-symbols-outlined text-[14px]">add_circle</span></button>
-                              <button onClick={(e) => { e.stopPropagation(); confirmDeleteTask(t); }} className="p-0.5 rounded text-slate-400 hover:text-red-600 hover:bg-red-100 transition-all inline-flex items-center" title="Xoá"><span className="material-symbols-outlined text-[14px]">delete</span></button>
+                              <button onClick={(e) => { e.stopPropagation(); confirmDeleteTask(t); }} className="p-0.5 rounded text-slate-500 hover:text-red-600 hover:bg-red-100 transition-all inline-flex items-center" title="Xoá"><span className="material-symbols-outlined text-[14px]">delete</span></button>
                             </div>
                           </div>
                         </td>
@@ -3480,7 +3480,7 @@ const hasSyncedRef = useRef(false);
                   let rowBg = 'bg-white';
                   let stickyBg = 'bg-white';
                   let fontStyle = "font-medium text-slate-800 text-[12px] leading-snug";
-                  let sttStyle = "font-bold text-slate-400 text-xs";
+                  let sttStyle = "font-bold text-slate-500 text-xs";
                   
                   if (depth === 1) {
                     rowBg = "bg-white";
@@ -3489,10 +3489,10 @@ const hasSyncedRef = useRef(false);
                     sttStyle = "font-bold text-slate-600 text-xs";
                   } else if (depth === 2) {
                     fontStyle = "font-medium text-slate-800 text-[12px] leading-snug";
-                    sttStyle = "font-semibold text-slate-400 text-[11px]";
+                    sttStyle = "font-semibold text-slate-500 text-[11px]";
                   } else if (depth >= 3) {
                     fontStyle = "font-normal text-slate-700 text-[11.5px] leading-snug";
-                    sttStyle = "font-medium text-slate-400 text-[11px]";
+                    sttStyle = "font-medium text-slate-500 text-[11px]";
                   }
                   
                   if (cleanIssue(t.issue)) {
@@ -3578,11 +3578,11 @@ const hasSyncedRef = useRef(false);
                         ) : (
                           <div style={{ paddingLeft }} className="flex flex-col gap-0.5">
                             <div className="flex items-center gap-1 min-w-0 w-full">
-                              {depth > 1 && <span className="material-symbols-outlined text-[12px] text-slate-400 flex-shrink-0">subdirectory_arrow_right</span>}
+                              {depth > 1 && <span className="material-symbols-outlined text-[12px] text-slate-500 flex-shrink-0">subdirectory_arrow_right</span>}
                               <span onClick={() => startEditing(t.id, 'name', t.name)} className="flex-1 min-w-0 cursor-pointer hover:underline hover:text-blue-600 block break-words leading-snug">{t.name}</span>
                               <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex md:hidden md:group-hover:flex items-center gap-0.5 bg-white/95 group-hover:bg-slate-100/95 pl-2 py-0.5 shadow-[-6px_0_10px_-2px_rgba(241,245,249,0.9)] z-20">
-                                <button onClick={(e) => { e.stopPropagation(); handleAddSubtask(t); }} className="p-0.5 rounded text-slate-400 hover:text-blue-600 hover:bg-slate-200 transition-all inline-flex items-center" title="Thêm mục con"><span className="material-symbols-outlined text-[13px]">add_circle</span></button>
-                                <button onClick={(e) => { e.stopPropagation(); confirmDeleteTask(t); }} className="p-0.5 rounded text-slate-400 hover:text-red-600 hover:bg-red-100 transition-all inline-flex items-center" title="Xoá"><span className="material-symbols-outlined text-[13px]">delete</span></button>
+                                <button onClick={(e) => { e.stopPropagation(); handleAddSubtask(t); }} className="p-0.5 rounded text-slate-500 hover:text-blue-600 hover:bg-slate-200 transition-all inline-flex items-center" title="Thêm mục con"><span className="material-symbols-outlined text-[13px]">add_circle</span></button>
+                                <button onClick={(e) => { e.stopPropagation(); confirmDeleteTask(t); }} className="p-0.5 rounded text-slate-500 hover:text-red-600 hover:bg-red-100 transition-all inline-flex items-center" title="Xoá"><span className="material-symbols-outlined text-[13px]">delete</span></button>
                               </div>
                             </div>
                             {(() => {
@@ -3715,7 +3715,7 @@ const hasSyncedRef = useRef(false);
                                   <button
                                     type="button"
                                     onClick={(e) => { e.stopPropagation(); openAssignModal(t); }}
-                                    className="p-0.5 rounded hover:bg-slate-200 text-slate-400 hover:text-primary transition-colors cursor-pointer shrink-0"
+                                    className="p-0.5 rounded hover:bg-slate-200 text-slate-500 hover:text-primary transition-colors cursor-pointer shrink-0"
                                     title="Đổi người phụ trách / Phân công lại"
                                   >
                                     <span className="material-symbols-outlined text-[13px]">edit</span>
@@ -3738,7 +3738,7 @@ const hasSyncedRef = useRef(false);
                                     e.stopPropagation();
                                     if (hasPermission(authStore.user, 'ASSIGN_TASKS')) openAssignModal(t);
                                   }}
-                                  className="text-[10px] text-slate-400 font-medium hover:text-primary transition-colors cursor-pointer"
+                                  className="text-[10px] text-slate-500 font-medium hover:text-primary transition-colors cursor-pointer"
                                   title="Giao việc cho nhân viên"
                                 >
                                   + Giao việc
@@ -4027,11 +4027,11 @@ const hasSyncedRef = useRef(false);
                         : 'Chọn tất cả'}
                     </button>
                   )}
-                  <span className="text-[10px] text-slate-400 font-normal">(Bắt buộc)</span>
+                  <span className="text-[10px] text-slate-500 font-normal">(Bắt buộc)</span>
                 </div>
               </div>
               <div className="relative mb-1.5">
-                <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[15px]">search</span>
+                <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-[15px]">search</span>
                 <input
                   type="text"
                   value={assignEngineerSearch}
@@ -4043,7 +4043,7 @@ const hasSyncedRef = useRef(false);
                   <button
                     type="button"
                     onClick={() => setAssignEngineerSearch('')}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-600 cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[14px]">close</span>
                   </button>
@@ -4114,11 +4114,11 @@ const hasSyncedRef = useRef(false);
                         : 'Chọn tất cả'}
                     </button>
                   )}
-                  <span className="text-[10px] text-slate-400 font-normal">(Tùy chọn)</span>
+                  <span className="text-[10px] text-slate-500 font-normal">(Tùy chọn)</span>
                 </div>
               </div>
               <div className="relative mb-1.5">
-                <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[15px]">search</span>
+                <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-[15px]">search</span>
                 <input
                   type="text"
                   value={assignEngineerSearch}
@@ -4130,7 +4130,7 @@ const hasSyncedRef = useRef(false);
                   <button
                     type="button"
                     onClick={() => setAssignEngineerSearch('')}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-600 cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[14px]">close</span>
                   </button>
@@ -4176,7 +4176,7 @@ const hasSyncedRef = useRef(false);
           <div className="flex flex-col gap-1.5">
             <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
               <span>Hạn hoàn thành (Deadline)</span>
-              <span className="text-[10px] font-normal text-slate-400">(Tùy chọn)</span>
+              <span className="text-[10px] font-normal text-slate-500">(Tùy chọn)</span>
             </label>
             <div className="relative flex items-center">
               <input
@@ -4189,7 +4189,7 @@ const hasSyncedRef = useRef(false);
                 <button
                   type="button"
                   onClick={() => setAssignDueDate('')}
-                  className="absolute right-3 text-slate-400 hover:text-slate-600 cursor-pointer p-1"
+                  className="absolute right-3 text-slate-500 hover:text-slate-600 cursor-pointer p-1"
                   title="Xóa hạn hoàn thành"
                 >
                   <span className="material-symbols-outlined text-[16px]">close</span>
@@ -4559,7 +4559,7 @@ const hasSyncedRef = useRef(false);
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
                   <span>2. Hạn hoàn thành (Deadline)</span>
-                  <span className="text-[10px] font-normal text-slate-400">(Tùy chọn)</span>
+                  <span className="text-[10px] font-normal text-slate-500">(Tùy chọn)</span>
                 </label>
                 <div className="relative flex items-center">
                   <input
@@ -4572,7 +4572,7 @@ const hasSyncedRef = useRef(false);
                     <button
                       type="button"
                       onClick={() => setAssignDueDate('')}
-                      className="absolute right-3 text-slate-400 hover:text-slate-600 cursor-pointer p-1"
+                      className="absolute right-3 text-slate-500 hover:text-slate-600 cursor-pointer p-1"
                       title="Xóa hạn hoàn thành"
                     >
                       <span className="material-symbols-outlined text-[16px]">close</span>
@@ -4794,7 +4794,7 @@ const hasSyncedRef = useRef(false);
                     <button
                       type="button"
                       onClick={() => setEditDueDate('')}
-                      className="absolute right-2 text-slate-400 hover:text-slate-600 cursor-pointer p-1"
+                      className="absolute right-2 text-slate-500 hover:text-slate-600 cursor-pointer p-1"
                       title="Xóa hạn hoàn thành"
                     >
                       <span className="material-symbols-outlined text-[14px]">close</span>
@@ -4873,7 +4873,7 @@ const hasSyncedRef = useRef(false);
                                 />
                                 <div className="flex-1 min-w-0 flex items-center justify-between">
                                   <span className="text-xs font-bold text-slate-700 truncate">{eng.name}</span>
-                                  <span className="text-[10px] text-slate-400">{eng.title || 'Nhân viên'}</span>
+                                  <span className="text-[10px] text-slate-500">{eng.title || 'Nhân viên'}</span>
                                 </div>
                               </label>
                             );
@@ -5127,7 +5127,7 @@ const hasSyncedRef = useRef(false);
                             <button
                               type="button"
                               onClick={() => setDueDate('')}
-                              className="absolute right-2 text-slate-400 hover:text-slate-600 cursor-pointer p-1"
+                              className="absolute right-2 text-slate-500 hover:text-slate-600 cursor-pointer p-1"
                               title="Xóa hạn hoàn thành"
                             >
                               <span className="material-symbols-outlined text-[14px]">close</span>

@@ -47,7 +47,7 @@ export function StatusKanbanBoard<T>({
           {/* Danh sách thẻ */}
           <div className="p-2.5 space-y-2.5 overflow-y-auto flex-1 min-h-[140px]">
             {col.items.length === 0 ? (
-              <div className="h-28 flex flex-col items-center justify-center text-slate-400 text-xs border border-dashed border-slate-200 rounded-lg">
+              <div className="h-28 flex flex-col items-center justify-center text-slate-500 text-xs border border-dashed border-slate-200 rounded-lg">
                 <span className="material-symbols-outlined text-xl mb-1 opacity-40">inbox</span>
                 <span>{emptyText}</span>
               </div>

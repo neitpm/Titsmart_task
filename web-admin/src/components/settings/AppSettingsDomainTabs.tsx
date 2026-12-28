@@ -339,7 +339,7 @@ export const AppSettingsDomainTabs: React.FC<DomainTabsProps> = ({
                   <button
                     type="button"
                     onClick={() => handleRemoveExpenseCat(idx)}
-                    className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                    className="text-slate-500 hover:text-rose-600 cursor-pointer"
                     title="Xóa danh mục"
                   >
                     <span className="material-symbols-outlined text-sm">delete</span>
@@ -544,7 +544,7 @@ export const AppSettingsDomainTabs: React.FC<DomainTabsProps> = ({
                 <button
                   type="button"
                   onClick={() => handleRemoveProjectType(idx)}
-                  className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                  className="text-slate-500 hover:text-rose-600 cursor-pointer"
                   title="Xóa loại dự án"
                 >
                   <span className="material-symbols-outlined text-sm">delete</span>

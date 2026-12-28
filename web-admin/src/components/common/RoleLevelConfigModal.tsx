@@ -264,14 +264,14 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
                           e.stopPropagation();
                           handleDelete(lvl);
                         }}
-                        className="opacity-100 md:opacity-0 md:group-hover:opacity-100 p-1 text-slate-400 hover:text-red-600 rounded transition-opacity"
+                        className="opacity-100 md:opacity-0 md:group-hover:opacity-100 p-1 text-slate-500 hover:text-red-600 rounded transition-opacity"
                         title="Xóa cấp này"
                       >
                         <span className="material-symbols-outlined text-sm">delete</span>
                       </button>
                     )}
                   </div>
-                  <div className="mt-1 pl-3.5 text-[10px] text-slate-400 font-mono">
+                  <div className="mt-1 pl-3.5 text-[10px] text-slate-500 font-mono">
                     {lvl.permissions.length} quyền được gán
                   </div>
                 </div>
@@ -478,7 +478,7 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
                         >
                           <div className="flex items-center justify-between border-b border-slate-200/70 pb-1 mb-1">
                             <span className="text-[11px] font-bold text-slate-700 uppercase">{grp.title}</span>
-                            <span className="text-[10px] font-mono text-slate-400">
+                            <span className="text-[10px] font-mono text-slate-500">
                               {activeInGroup.length}/{grp.items.length}
                             </span>
                           </div>
@@ -488,7 +488,7 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
                               <div
                                 key={item.key}
                                 className={`flex items-center gap-1.5 text-xs py-0.5 ${
-                                  has ? 'text-slate-800 font-semibold' : 'text-slate-400 line-through'
+                                  has ? 'text-slate-800 font-semibold' : 'text-slate-500 line-through'
                                 }`}
                               >
                                 <span className={`material-symbols-outlined text-xs ${has ? 'text-emerald-600' : 'text-slate-300'}`}>

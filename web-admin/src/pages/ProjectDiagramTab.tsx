@@ -231,10 +231,10 @@ export const ProjectDiagramTab: React.FC = () => {
                       <div className="flex items-center gap-1 shrink-0">
                         {hasPermission(user, 'MANAGE_PROJECT_DIAGRAM') && (
                           <>
-                            <button onClick={(e) => { e.stopPropagation(); handleOpenEditModal(idx); }} className="text-slate-400 hover:text-primary p-1.5 rounded-none hover:bg-slate-100 transition-colors" title="Đổi tên">
+                            <button onClick={(e) => { e.stopPropagation(); handleOpenEditModal(idx); }} className="text-slate-500 hover:text-primary p-1.5 rounded-none hover:bg-slate-100 transition-colors" title="Đổi tên">
                               <span className="material-symbols-outlined text-[18px] block">edit</span>
                             </button>
-                            <button onClick={(e) => { e.stopPropagation(); handleDelete(idx); }} className="text-slate-400 hover:text-rose-500 p-1.5 rounded-none hover:bg-rose-50 transition-colors" title="Xóa tài liệu">
+                            <button onClick={(e) => { e.stopPropagation(); handleDelete(idx); }} className="text-slate-500 hover:text-rose-500 p-1.5 rounded-none hover:bg-rose-50 transition-colors" title="Xóa tài liệu">
                               <span className="material-symbols-outlined text-[18px] block">delete</span>
                             </button>
                           </>
@@ -252,7 +252,7 @@ export const ProjectDiagramTab: React.FC = () => {
                             <div className="flex flex-col items-center justify-center gap-2 p-4 text-center text-slate-500 w-full h-full bg-slate-50/80 rounded border border-slate-200/80 hover:bg-slate-100/80 transition-colors">
                               <span className="material-symbols-outlined text-5xl text-rose-500">picture_as_pdf</span>
                               <span className="text-xs font-bold text-slate-700 max-w-[90%] truncate">{name}</span>
-                              <span className="text-[11px] text-slate-400 bg-white px-2 py-0.5 rounded border border-slate-200 shadow-2xs">Nhấn để xem PDF</span>
+                              <span className="text-[11px] text-slate-500 bg-white px-2 py-0.5 rounded border border-slate-200 shadow-2xs">Nhấn để xem PDF</span>
                             </div>
                           )}
                         </div>
@@ -263,10 +263,10 @@ export const ProjectDiagramTab: React.FC = () => {
               })}
             </div>
           ) : (
-            <div className="p-16 flex-1 flex flex-col items-center justify-center text-slate-400 bg-slate-50/50">
+            <div className="p-16 flex-1 flex flex-col items-center justify-center text-slate-500 bg-slate-50/50">
               <span className="material-symbols-outlined text-6xl mb-4 text-slate-300">photo_library</span>
               <p className="font-medium text-slate-500 text-lg">Chưa có tài liệu thư viện nào</p>
-              <p className="text-sm text-slate-400 mt-2">Hãy bấm vào nút Tải lên Thư viện để thêm mới</p>
+              <p className="text-sm text-slate-500 mt-2">Hãy bấm vào nút Tải lên Thư viện để thêm mới</p>
             </div>
           )}
 

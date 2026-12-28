@@ -1498,7 +1498,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
                   <div className="flex-1 min-w-0 pointer-events-none">
                     <h4 className="font-bold text-xs text-slate-800 group-hover:text-blue-600 transition-colors flex items-center justify-between">
                       <span>{n.title}</span>
-                      <span className="material-symbols-outlined text-sm text-slate-400 group-hover:text-blue-600 transition-colors">chevron_right</span>
+                      <span className="material-symbols-outlined text-sm text-slate-500 group-hover:text-blue-600 transition-colors">chevron_right</span>
                     </h4>
                     <p className="text-xs text-slate-600 mt-1 leading-relaxed">{n.message}</p>
                   </div>
@@ -1642,7 +1642,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
 
             const isOverdue = notification.title.includes('quá hạn');
             const iconName = isOverdue ? 'warning' : (notification.icon || 'notifications');
-            const iconColorClass = isOverdue ? 'text-amber-700' : (!notification.read ? 'text-primary' : 'text-slate-400');
+            const iconColorClass = isOverdue ? 'text-amber-700' : (!notification.read ? 'text-primary' : 'text-slate-500');
 
             return (
               <div
@@ -1658,7 +1658,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
                     <span className={`font-bold truncate ${!notification.read ? 'text-slate-900' : 'text-slate-700'}`}>
                       {notification.title.replace(/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]/gu, '').trim()}
                     </span>
-                    <span className="text-[10px] text-slate-400 font-mono flex-shrink-0">{dateStr}</span>
+                    <span className="text-[10px] text-slate-500 font-mono flex-shrink-0">{dateStr}</span>
                   </div>
                   <p className={`leading-tight text-[11.5px] ${!notification.read ? 'text-slate-700' : 'text-slate-500'}`}>{notification.message}</p>
                 </div>
@@ -1669,7 +1669,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
                   <button
                     type="button"
                     onClick={(e) => handleDismissNotification(e, notification.id)}
-                    className="opacity-100 md:opacity-0 md:group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-all cursor-pointer"
+                    className="opacity-100 md:opacity-0 md:group-hover:opacity-100 p-1 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded transition-all cursor-pointer"
                     title="Xóa thông báo này"
                   >
                     <span className="material-symbols-outlined text-[15px] block">close</span>

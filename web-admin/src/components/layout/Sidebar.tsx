@@ -733,7 +733,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                     </h3>
                   </div>
                   {group.collapsible !== false && (
-                    <span className="material-symbols-outlined text-[14px] text-slate-400 shrink-0">
+                    <span className="material-symbols-outlined text-[14px] text-slate-500 shrink-0">
                       {collapsedGroups[group.title] ? 'expand_more' : 'expand_less'}
                     </span>
                   )}
@@ -860,7 +860,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                                     }`}
                                   >
                                     <div className="flex items-center gap-1.5 leading-tight">
-                                      <span className={`material-symbols-outlined text-[14px] shrink-0 ${active || isGrandChildActive ? 'text-primary' : 'text-slate-400'}`}>
+                                      <span className={`material-symbols-outlined text-[14px] shrink-0 ${active || isGrandChildActive ? 'text-primary' : 'text-slate-500'}`}>
                                         {child.icon}
                                       </span>
                                       <span className="whitespace-nowrap">{child.label}</span>
@@ -885,7 +885,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                                               : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-medium'
                                           }`}
                                         >
-                                          <span className={`material-symbols-outlined text-[13px] shrink-0 ${gcActive ? 'text-primary' : 'text-slate-400'}`}>
+                                          <span className={`material-symbols-outlined text-[13px] shrink-0 ${gcActive ? 'text-primary' : 'text-slate-500'}`}>
                                             {grandChild.icon}
                                           </span>
                                           <span className="whitespace-normal break-words leading-tight flex-1">{grandChild.label}</span>
@@ -913,7 +913,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                                     : 'border-l-transparent bg-transparent text-slate-600 hover:bg-slate-100/70 hover:text-slate-900 font-medium'
                                 }`}
                               >
-                                <span className={`material-symbols-outlined text-[14px] shrink-0 ${active ? 'text-[#002060]' : 'text-slate-400'}`}>
+                                <span className={`material-symbols-outlined text-[14px] shrink-0 ${active ? 'text-[#002060]' : 'text-slate-500'}`}>
                                   {child.icon}
                                 </span>
                                   <span className="truncate whitespace-nowrap leading-tight flex-1">{child.label}</span>
@@ -958,7 +958,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                 <span className="block text-[10px] text-slate-500 truncate" title={user?.title}>{user?.title || (isSystemAdminUser ? 'Quản trị hệ thống' : 'Nhân viên')}</span>
               </div>
               {isExpanded && (
-                <span className="material-symbols-outlined text-base text-slate-400 hover:text-primary shrink-0 mr-1">
+                <span className="material-symbols-outlined text-base text-slate-500 hover:text-primary shrink-0 mr-1">
                   settings
                 </span>
               )}
@@ -987,7 +987,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                   <div className={`font-extrabold text-primary tracking-tight leading-none truncate ${nameFontSizeClass}`}>
                     {activeCompanyName}
                   </div>
-                  <div className={`font-bold text-slate-400 tracking-[0.12em] uppercase truncate mt-0.5 ${sloganFontSizeClass}`}>
+                  <div className={`font-bold text-slate-500 tracking-[0.12em] uppercase truncate mt-0.5 ${sloganFontSizeClass}`}>
                     {activeCompanySlogan}
                   </div>
                 </div>
@@ -995,7 +995,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
               <button
                 type="button"
                 onClick={() => setIsMobileDrawerOpen(false)}
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
               >
                 <span className="material-symbols-outlined text-lg">close</span>
               </button>
@@ -1006,7 +1006,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
               {navGroups.map((group, idx) => (
                 <div key={group.title || idx} className="space-y-1">
                   {group.title && (
-                    <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider px-2 pt-1 pb-0.5">
+                    <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-2 pt-1 pb-0.5">
                       {group.title}
                     </div>
                   )}
@@ -1049,7 +1049,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                             <button
                               type="button"
                               onClick={() => toggleSubMenu(item.label)}
-                              className="p-1.5 text-slate-400 hover:text-slate-700 cursor-pointer"
+                              className="p-1.5 text-slate-500 hover:text-slate-700 cursor-pointer"
                             >
                               <span className={`material-symbols-outlined text-sm transition-transform duration-200 ${isSubOpen ? 'rotate-180' : ''}`}>
                                 expand_more
@@ -1080,7 +1080,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                                       : 'border-l-transparent bg-transparent text-slate-600 hover:bg-slate-100/70 hover:text-slate-900 font-medium'
                                   }`}
                                 >
-                                  <span className={`material-symbols-outlined text-[15px] shrink-0 ${active ? 'text-[#002060]' : 'text-slate-400'}`}>
+                                  <span className={`material-symbols-outlined text-[15px] shrink-0 ${active ? 'text-[#002060]' : 'text-slate-500'}`}>
                                     {child.icon}
                                   </span>
                                   <span className="truncate whitespace-nowrap flex-1">{child.label}</span>
