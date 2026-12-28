@@ -425,6 +425,8 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
       icon="folder_managed"
       size="2xl"
       noPadding
+      mobileSheet
+      zIndexClass="z-[10050]"
       requireConfirmOnClose={false}
       headerContent={
         <div className="hidden md:flex items-center gap-1 text-xs ml-4">
@@ -613,18 +615,17 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
 
             {/* 1. KHỐI BẢNG CỐ ĐỊNH ĐỐI CHIẾU NGHĨA VỤ TIỀN */}
             <div className="bg-white border-b border-slate-200 rounded-none overflow-hidden">
-              <div className="bg-slate-50 px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-blue-700 text-lg">account_balance</span>
-                  <span className="font-bold text-slate-800 text-xs">BẢNG ĐỐI CHIẾU GIÁ TRỊ & NGHĨA VỤ TIỀN</span>
-                </div>
+              <div className="bg-slate-50 px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2">
+                <span className="border-l-4 border-[#002060] pl-2 text-xs font-extrabold uppercase text-slate-900">
+                  ĐỐI CHIẾU GIÁ TRỊ HỒ SƠ
+                </span>
                 <button
                   type="button"
                   onClick={() => setIsEditingApproval(!isEditingApproval)}
-                  className="text-xs px-2.5 py-1 text-primary border border-primary/30 hover:bg-blue-50 rounded font-semibold flex items-center gap-1 cursor-pointer"
+                  className="h-8 px-2.5 text-xs text-primary border border-primary/30 hover:bg-blue-50 rounded font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <span className="material-symbols-outlined text-[14px]">tune</span>
-                  <span>{isEditingApproval ? 'Đóng điều chỉnh' : 'Cập nhật duyệt / Quyết toán'}</span>
+                  <span>{isEditingApproval ? 'Đóng điều chỉnh' : 'Cập nhật / Quyết toán'}</span>
                 </button>
               </div>
 
@@ -686,12 +687,12 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
 
               {/* BẢNG CHỈ TIÊU CHI TIẾT */}
               <div className="overflow-x-auto table-scrollbar custom-scrollbar w-full">
-                <table className="w-full text-xs text-left min-w-[550px]">
+                <table className="w-full text-xs text-left">
                 <thead className="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
                   <tr>
                     <th className="py-2 px-3.5">Chỉ tiêu tài chính</th>
-                    <th className="py-2 px-3.5 text-right">Giá trị (VNĐ)</th>
-                    <th className="py-2 px-3.5">Ý nghĩa đối soát & phân loại</th>
+                    <th className="py-2 px-3.5 text-right whitespace-nowrap">Giá trị (VNĐ)</th>
+                    <th className="hidden md:table-cell py-2 px-3.5">Ý nghĩa đối soát & phân loại</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -700,10 +701,10 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                     <td className="py-2.5 px-3.5 font-bold text-slate-900">
                       1. {documentData.flowType === 'output' ? 'Doanh thu dự toán / Hợp đồng ban đầu (V1)' : 'Giá trị đề nghị / hợp đồng ban đầu (V1)'}
                     </td>
-                    <td className="py-2.5 px-3.5 text-right font-sans tabular-nums font-bold text-slate-900">
+                    <td className="py-2.5 px-3.5 text-right font-sans tabular-nums font-bold text-slate-900 whitespace-nowrap">
                       {formatCurrency(initialProposedAmount)}
                     </td>
-                    <td className="py-2.5 px-3.5 text-slate-500">
+                    <td className="hidden md:table-cell py-2.5 px-3.5 text-slate-500">
                       Số tiền đề nghị ban đầu (Cố định, không bị ghi đè khi duyệt giảm)
                     </td>
                   </tr>
@@ -713,10 +714,10 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                       <td className="py-2 px-3.5 font-bold text-emerald-900">
                         ↳ Doanh thu thực tế {documentData.isSettled ? '(Đã chốt xong HĐ)' : ''}
                       </td>
-                      <td className="py-2 px-3.5 text-right font-sans tabular-nums font-bold text-emerald-800">
+                      <td className="py-2 px-3.5 text-right font-sans tabular-nums font-bold text-emerald-800 whitespace-nowrap">
                         {formatCurrency(documentData.actualRevenue ?? confirmedInstallmentPaid)}
                       </td>
-                      <td className="py-2 px-3.5 text-emerald-800">
+                      <td className="hidden md:table-cell py-2 px-3.5 text-emerald-800">
                         {documentData.isSettled
                           ? 'Hợp đồng đã chốt quyết toán xong — công nợ còn lại = 0 đ'
                           : 'Giá trị doanh thu thực tế ghi nhận'}
@@ -729,10 +730,10 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                     <td className="py-2 px-3.5 font-semibold text-blue-900 pl-6">
                       ↳ Được duyệt thanh toán
                     </td>
-                    <td className="py-2 px-3.5 text-right font-sans tabular-nums font-bold text-blue-900">
+                    <td className="py-2 px-3.5 text-right font-sans tabular-nums font-bold text-blue-900 whitespace-nowrap">
                       {formatCurrency(approvedAmount)}
                     </td>
-                    <td className="py-2 px-3.5 text-blue-800">
+                    <td className="hidden md:table-cell py-2 px-3.5 text-blue-800">
                       Mức tối đa được phép chi trả / thu theo phê duyệt
                     </td>
                   </tr>
@@ -742,10 +743,10 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                     <td className="py-2 px-3.5 font-semibold text-rose-800 pl-6">
                       ↳ Chưa được duyệt (Cắt giảm / Giữ lại)
                     </td>
-                    <td className="py-2 px-3.5 text-right font-sans tabular-nums font-bold text-rose-700">
+                    <td className="py-2 px-3.5 text-right font-sans tabular-nums font-bold text-rose-700 whitespace-nowrap">
                       {formatCurrency(unapprovedAmount)}
                     </td>
-                    <td className="py-2 px-3.5 text-rose-700">
+                    <td className="hidden md:table-cell py-2 px-3.5 text-rose-700">
                       Phần không được duyệt hoặc cần lập đề nghị bổ sung riêng
                     </td>
                   </tr>
@@ -755,10 +756,10 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                     <td className="py-2.5 px-3.5 font-bold text-emerald-900">
                       2. Tiền đã thanh toán & ký xác nhận chính thức
                     </td>
-                    <td className="py-2.5 px-3.5 text-right font-sans tabular-nums font-bold text-emerald-800">
+                    <td className="py-2.5 px-3.5 text-right font-sans tabular-nums font-bold text-emerald-800 whitespace-nowrap">
                       {formatCurrency(confirmedInstallmentPaid)}
                     </td>
-                    <td className="py-2.5 px-3.5 text-emerald-800">
+                    <td className="hidden md:table-cell py-2.5 px-3.5 text-emerald-800">
                       Đã ký nhận đủ tiền • <b>Được cộng chính thức vào chi phí/doanh thu thực tế</b>
                     </td>
                   </tr>
@@ -770,10 +771,10 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                         <span className="material-symbols-outlined text-[15px] text-amber-600">hourglass_top</span>
                         <span>↳ Tiền đã chuyển – Đang chờ bên nhận ký xác nhận</span>
                       </td>
-                      <td className="py-2 px-3.5 text-right font-sans tabular-nums font-bold text-amber-800">
+                      <td className="py-2 px-3.5 text-right font-sans tabular-nums font-bold text-amber-800 whitespace-nowrap">
                         {formatCurrency(pendingConfirmationAmount)}
                       </td>
-                      <td className="py-2 px-3.5 text-amber-800 font-medium italic">
+                      <td className="hidden md:table-cell py-2 px-3.5 text-amber-800 font-medium italic">
                         Tiền đã xuất khỏi quỹ nhưng tạm giữ chờ chữ ký biên nhận để hoàn tất thủ tục
                       </td>
                     </tr>
@@ -784,10 +785,10 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                     <td className="py-2 px-3.5 font-bold text-amber-900 pl-6">
                       ↳ Còn được thanh toán theo mức duyệt
                     </td>
-                    <td className="py-2 px-3.5 text-right font-sans tabular-nums font-bold text-amber-900">
+                    <td className="py-2 px-3.5 text-right font-sans tabular-nums font-bold text-amber-900 whitespace-nowrap">
                       {formatCurrency(remainingPayableUnderApproval)}
                     </td>
-                    <td className="py-2 px-3.5 text-amber-800">
+                    <td className="hidden md:table-cell py-2 px-3.5 text-amber-800">
                       Hạn mức còn lại được chi tiếp trong phần Lãnh đạo đã phê duyệt
                     </td>
                   </tr>
@@ -797,10 +798,10 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                     <td className="py-2.5 px-3.5 font-bold text-slate-800">
                       3. Đã quyết toán thực tế
                     </td>
-                    <td className="py-2.5 px-3.5 text-right font-sans tabular-nums font-bold text-slate-800">
+                    <td className="py-2.5 px-3.5 text-right font-sans tabular-nums font-bold text-slate-800 whitespace-nowrap">
                       {formatCurrency(settledAmount)}
                     </td>
-                    <td className="py-2.5 px-3.5 text-slate-500">
+                    <td className="hidden md:table-cell py-2.5 px-3.5 text-slate-500">
                       Đã có đầy đủ hóa đơn chứng từ nghiệm thu quyết toán
                     </td>
                   </tr>
@@ -810,10 +811,10 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                     <td className="py-2 px-3.5 font-semibold text-slate-700 pl-6">
                       ↳ Còn phải quyết toán / Hoàn ứng
                     </td>
-                    <td className="py-2 px-3.5 text-right font-sans tabular-nums font-bold text-slate-700">
+                    <td className="py-2 px-3.5 text-right font-sans tabular-nums font-bold text-slate-700 whitespace-nowrap">
                       {formatCurrency(pendingSettlementAmount)}
                     </td>
-                    <td className="py-2 px-3.5 text-slate-600">
+                    <td className="hidden md:table-cell py-2 px-3.5 text-slate-600">
                       Tiền tạm ứng đã xuất nhưng chưa nộp đủ chứng từ quyết toán
                     </td>
                   </tr>
@@ -835,14 +836,14 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                     documentData.signatureStatus === 'DA_KY'
                       ? 'bg-emerald-100 text-emerald-800'
                       : (documentData.signatureStatus === 'DANG_DOI_SOAT'
-                        ? 'bg-rose-100 text-rose-800 animate-pulse'
+                        ? 'bg-rose-100 text-rose-800'
                         : 'bg-amber-100 text-amber-800')
                   }`}>
-                    {documentData.signatureStatus === 'DA_KY' ? '✓ Đã ký nhận' : (documentData.signatureStatus === 'DANG_DOI_SOAT' ? '⚠️ Đang đối soát' : '⏳ Chờ ký xác nhận')}
+                    {documentData.signatureStatus === 'DA_KY' ? 'Đã ký nhận' : (documentData.signatureStatus === 'DANG_DOI_SOAT' ? 'Đang đối soát' : 'Chờ ký xác nhận')}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-500 leading-relaxed">
-                  Nguyên tắc: Hồ sơ không được đánh dấu hoàn tất chỉ vì đã chuyển tiền. Cần biên lai hoặc xác nhận của bên nhận để đóng hồ sơ.
+                <p className="text-[11px] text-slate-600 leading-relaxed">
+                  Cần biên lai hoặc xác nhận của bên nhận để đóng hồ sơ.
                 </p>
               </div>
 
