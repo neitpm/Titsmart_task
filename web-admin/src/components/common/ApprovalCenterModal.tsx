@@ -1899,6 +1899,8 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       title="Trung tâm Phê duyệt"
       size="2xl"
       noPadding
+      mobileSheet
+      zIndexClass="z-[10050]"
       headerContent={
         <div className="hidden md:flex items-center justify-between gap-2 flex-1 min-w-0 ml-4">
           <div className="flex items-center gap-1 text-xs shrink-0">
@@ -2001,12 +2003,63 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       }
     >
       <div className="space-y-0">
+        {/* Mobile: Tab chuyển Cần duyệt / Đã xử lý */}
+        <div className="md:hidden px-3 pt-2 bg-white border-b border-slate-200 grid grid-cols-2 gap-1.5 pb-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab('pending')}
+            className={`h-8 rounded-md text-xs font-bold border transition-colors ${
+              activeTab === 'pending'
+                ? 'bg-[#002060] text-white border-[#002060]'
+                : 'bg-slate-50 text-slate-600 border-slate-200'
+            }`}
+          >
+            Cần duyệt ({pendingItems.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('done')}
+            className={`h-8 rounded-md text-xs font-bold border transition-colors ${
+              activeTab === 'done'
+                ? 'bg-[#002060] text-white border-[#002060]'
+                : 'bg-slate-50 text-slate-600 border-slate-200'
+            }`}
+          >
+            Đã xử lý ({doneItems.length})
+          </button>
+        </div>
         {activeTab === 'pending' && (queueCounts.check > 0 || queueCounts.approve > 0 || queueCounts.order > 0 || queueCounts.receive > 0 || queueCounts.reconcile > 0) && (
-          <div className="px-3 bg-white border-b border-slate-200 flex flex-wrap items-center gap-3 text-xs">
+          <>
+          {/* Mobile: CustomSelect chọn hàng đợi (0 cuộn ngang) */}
+          <div className="md:hidden px-3 py-2 bg-white border-b border-slate-200">
+            <CustomSelect
+              value={queueFilter}
+              onChange={(e) => setQueueFilter(e.target.value as any)}
+              className="w-full text-xs font-bold text-[#002060]"
+            >
+              <option value="ALL">Tất cả ({pendingItems.length})</option>
+              {([
+                ['check', 'Kiểm tra', queueCounts.check],
+                ['approve', 'Phê duyệt', queueCounts.approve],
+                ['order', 'Đặt hàng', queueCounts.order],
+                ['receive', 'Nhận hàng', queueCounts.receive],
+                ['reconcile', 'Đối soát', queueCounts.reconcile],
+              ] as const)
+                .filter(([, , cnt]) => cnt > 0)
+                .map(([key, label, cnt]) => (
+                  <option key={key} value={key}>
+                    {label} ({cnt})
+                  </option>
+                ))}
+            </CustomSelect>
+          </div>
+
+          {/* Desktop: Tab bar phẳng (0 cuộn ngang) */}
+          <div className="hidden md:flex px-3 bg-white border-b border-slate-200 flex-wrap items-center gap-4 text-xs">
             <button
               type="button"
               onClick={() => setQueueFilter('ALL')}
-              className={`py-1.5 border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+              className={`py-2 border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
                 queueFilter === 'ALL'
                   ? 'border-[#002060] text-[#002060] font-bold'
                   : 'border-transparent text-slate-500 hover:text-slate-800 font-medium'
@@ -2015,11 +2068,11 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
               Tất cả ({pendingItems.length})
             </button>
             {([
-              ['check', 'Cần tôi kiểm tra', queueCounts.check],
-              ['approve', 'Cần tôi phê duyệt', queueCounts.approve],
-              ['order', 'Cần tôi đặt hàng', queueCounts.order],
-              ['receive', 'Cần tôi xác nhận nhận hàng', queueCounts.receive],
-              ['reconcile', 'Cần tôi đối soát / chứng từ', queueCounts.reconcile],
+              ['check', 'Kiểm tra', queueCounts.check],
+              ['approve', 'Phê duyệt', queueCounts.approve],
+              ['order', 'Đặt hàng', queueCounts.order],
+              ['receive', 'Nhận hàng', queueCounts.receive],
+              ['reconcile', 'Đối soát', queueCounts.reconcile],
             ] as const)
               .filter(([, , cnt]) => cnt > 0)
               .map(([key, label, cnt]) => (
@@ -2027,7 +2080,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                   key={key}
                   type="button"
                   onClick={() => setQueueFilter(key)}
-                  className={`py-1.5 border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`py-2 border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
                     queueFilter === key
                       ? 'border-[#002060] text-[#002060] font-bold'
                       : 'border-transparent text-slate-500 hover:text-slate-800 font-medium'
@@ -2037,6 +2090,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                 </button>
               ))}
           </div>
+          </>
         )}
         {/* BẢNG DANH SÁCH (DESKTOP) */}
         <div className="hidden md:block border-b border-slate-200 overflow-x-auto max-h-[65vh] min-h-[360px]">
@@ -2221,8 +2275,8 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
           </table>
         </div>
 
-        {/* DANH SÁCH THẺ DI ĐỘNG (MOBILE CARDS - Master Spec Redesign) */}
-        <div className="md:hidden flex-1 overflow-y-auto w-full bg-white divide-y divide-slate-200 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] custom-scrollbar">
+        {/* DANH SÁCH THẺ DI ĐỘNG (MOBILE CARDS - 3 tầng chuẩn ERP) */}
+        <div className="md:hidden flex-1 overflow-y-auto w-full bg-white divide-y divide-slate-200 pb-[calc(2.5rem+env(safe-area-inset-bottom,0px))] custom-scrollbar">
           {loading && displayedItems.length === 0 ? (
             <div className="p-8 text-center text-slate-500 text-xs">Đang tải danh sách cần duyệt...</div>
           ) : displayedItems.length === 0 ? (
@@ -2231,186 +2285,187 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
               <span>{activeTab === 'pending' ? 'Không có yêu cầu nào đang chờ bạn duyệt.' : 'Chưa có lịch sử xử lý.'}</span>
             </div>
           ) : (
-            displayedItems.map((item) => (
-              <div key={item.id} className="w-full px-3 py-3 bg-white active:bg-slate-50 transition-colors relative">
-                {/* Row 1: Code + Category Badge + Status Badge */}
+            displayedItems.map((item) => {
+              const rawAmt = Number((item as any).amount ?? item.raw?.amount ?? item.raw?.totalAmount ?? 0);
+              return (
+              <div key={item.id} className="w-full px-3.5 py-3 bg-white active:bg-slate-50 transition-colors relative">
+                {/* Dòng 1: [Mã phiếu] [Loại] · Số tiền đậm bên phải */}
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 min-w-0 flex-1">
                     <span className="font-mono text-xs font-bold text-[#002060] shrink-0">{item.code}</span>
-                    <span className="px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold bg-blue-50 text-[#002060] border border-blue-200 shrink-0">
+                    <span className="px-1.5 py-0.5 rounded-sm text-[10px] font-bold bg-blue-50 text-[#002060] border border-blue-200 shrink-0">
                       {item.categoryLabel}
                     </span>
                   </div>
-                  <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${getApprovalStatusBadgeClass(item.statusLabel, item.isPending)}`}>
-                    {item.statusLabel}
-                  </span>
-                </div>
-
-                {/* Row 2: Title */}
-                <h4 className="text-[13.5px] font-bold text-slate-900 leading-snug line-clamp-2 mt-1">
-                  {item.title}
-                </h4>
-
-                {/* Row 3: Meta Info (NO EMOJIS) */}
-                <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-1.5 text-[11px] text-slate-600">
-                  <span className="inline-flex items-center gap-1 shrink-0">
-                    <span className="material-symbols-outlined text-[14px] text-slate-500 shrink-0">folder</span>
-                    <span className="truncate max-w-[150px]">{item.project}</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1 shrink-0">
-                    <span className="material-symbols-outlined text-[14px] text-slate-500 shrink-0">person</span>
-                    <span>{item.requester}</span>
-                  </span>
-                  {item.neededDate && (
-                    <span className="inline-flex items-center gap-1 shrink-0 font-mono text-[10.5px] text-slate-500">
-                      <span className="material-symbols-outlined text-[14px] text-slate-500 shrink-0">event</span>
-                      <span>{item.neededDate}</span>
+                  {rawAmt > 0 ? (
+                    <span className="font-mono text-xs font-extrabold text-slate-900 tabular-nums shrink-0">
+                      {rawAmt.toLocaleString('vi-VN')} đ
+                    </span>
+                  ) : (
+                    <span className={`px-1.5 py-0.5 rounded-sm text-[10px] font-bold border shrink-0 ${getApprovalStatusBadgeClass(item.statusLabel, item.isPending)}`}>
+                      {item.statusLabel}
                     </span>
                   )}
                 </div>
 
-                {/* Row 4: Action Buttons */}
-                <div className="flex items-center flex-wrap gap-2 mt-2.5">
-                  {/* Button Chi tiết */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (item.category === 'PURCHASE') {
-                        const matchReq = purchaseRequests.find((r) => r.id === item.raw?.id || r.code === item.code);
-                        if (matchReq) setDetailPurchaseReq(matchReq);
-                      } else if (item.category === 'FUND') {
-                        const matchFund = fundRequests.find((r) => r.id === item.raw?.id || r.code === item.code);
-                        if (matchFund) setSharedFundReq(matchFund);
-                      } else if (item.category === 'PAYMENT') {
-                        setDetailPaymentItem(item);
-                      } else if (item.category === 'LEAVE' || item.category === 'ADJUSTMENT') {
-                        navigateToAttendanceItem(item);
-                      } else if (item.category === 'ASSET') {
-                        onClose();
-                        navigate('/settings?tab=domain&domainTab=assets');
-                      }
-                    }}
-                    className="h-8 px-2.5 rounded-md border border-slate-200 bg-white text-slate-700 text-xs font-semibold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
-                  >
-                    <span className="material-symbols-outlined text-sm">
-                      {(item.category === 'ADJUSTMENT' || item.category === 'LEAVE' || item.category === 'ASSET') ? 'open_in_new' : 'visibility'}
+                {/* Dòng 2: Nội dung ngắn gọn + Badge trạng thái */}
+                <div className="flex items-start justify-between gap-2 mt-1.5">
+                  <h4 className="text-[13px] font-bold text-slate-900 leading-snug line-clamp-2 flex-1">
+                    {item.title}
+                  </h4>
+                  {rawAmt > 0 && (
+                    <span className={`px-1.5 py-0.5 rounded-sm text-[10px] font-bold border shrink-0 mt-0.5 ${getApprovalStatusBadgeClass(item.statusLabel, item.isPending)}`}>
+                      {item.statusLabel}
                     </span>
-                    <span>
-                      {(item.category === 'ADJUSTMENT' || item.category === 'LEAVE' || item.category === 'ASSET') ? 'Đi tới mục' : 'Chi tiết'}
-                    </span>
-                  </button>
-
-                  {/* Actions for Pending items */}
-                  {activeTab === 'pending' && item.category !== 'ADJUSTMENT' && item.category !== 'LEAVE' && item.category !== 'ASSET' && (
-                    (() => {
-                      if (item.category === 'PURCHASE') {
-                        const pr = item.raw;
-                        const st = String(pr?.status || '');
-                        if (st === 'APPROVED') {
-                          return (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setDetailPurchaseReq(pr);
-                              }}
-                              className="h-8 px-3 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
-                            >
-                              <span className="material-symbols-outlined text-sm">shopping_cart</span>
-                              <span>Đặt hàng</span>
-                            </button>
-                          );
-                        }
-                        if (st === 'ORDERED' || st === 'PARTIAL_RECEIVED') {
-                          const readyToReceive = canReceivePurchase(pr, user);
-                          return (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setDetailPurchaseReq(pr);
-                              }}
-                              className={`h-8 px-3 rounded-md text-white text-xs font-bold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs ${
-                                readyToReceive
-                                  ? 'bg-teal-600 hover:bg-teal-700'
-                                  : 'bg-emerald-600 hover:bg-emerald-700'
-                              }`}
-                            >
-                              <span className="material-symbols-outlined text-sm">
-                                {readyToReceive ? 'inventory' : 'payments'}
-                              </span>
-                              <span>
-                                {readyToReceive
-                                  ? 'Nhận hàng'
-                                  : pr.paymentStatus === 'PENDING_ACCOUNTANT'
-                                  ? 'Chờ KT chi tiền'
-                                  : 'Thanh toán'}
-                              </span>
-                            </button>
-                          );
-                        }
-                        if (st === 'PENDING_CHECK' || st === 'PENDING' || !st) {
-                          return (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setDetailPurchaseReq(pr);
-                              }}
-                              className="h-8 px-3 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
-                            >
-                              <span className="material-symbols-outlined text-sm">fact_check</span>
-                              <span>Kiểm tra</span>
-                            </button>
-                          );
-                        }
-                      }
-
-                      return (
-                        <>
-                          <button
-                            type="button"
-                            disabled={processingId === item.id}
-                            onClick={() => handleAction(item, true)}
-                            className="h-8 px-3 rounded-md bg-[#002060] text-white text-xs font-bold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs disabled:opacity-50"
-                          >
-                            <span className="material-symbols-outlined text-sm">check</span>
-                            <span>
-                              {item.statusLabel === 'Chờ kiểm tra'
-                                ? 'Xác nhận KT'
-                                : item.statusLabel === 'Chờ chuyển khoản'
-                                ? 'Xác nhận CK'
-                                : 'Duyệt'}
-                            </span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setQuestionModalItem(item);
-                              setQuestionNote('');
-                            }}
-                            className="h-8 px-2.5 rounded-md border border-amber-200 bg-amber-50 text-amber-800 text-xs font-semibold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
-                          >
-                            <span className="material-symbols-outlined text-sm">help_outline</span>
-                            <span>Thắc mắc</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setRejectModalItem(item);
-                              setRejectReason('');
-                            }}
-                            className="h-8 px-2.5 rounded-md border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold inline-flex items-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
-                          >
-                            <span className="material-symbols-outlined text-sm">close</span>
-                            <span>Từ chối</span>
-                          </button>
-                        </>
-                      );
-                    })()
                   )}
                 </div>
+
+                {/* Dòng 3: Dự án · Người gửi · Ngày (1 dòng gọn) */}
+                <div className="mt-1.5 text-[11px] text-slate-600 truncate">
+                  <span>{item.project}</span>
+                  <span> · {item.requester}</span>
+                  {item.neededDate && <span className="font-mono text-[10.5px] text-slate-500"> · {item.neededDate}</span>}
+                </div>
+
+                {/* Cụm nút hành động 2x2 cân đối (không rớt nút lẻ) */}
+                {(() => {
+                  const detailBtn = (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (item.category === 'PURCHASE') {
+                          const matchReq = purchaseRequests.find((r) => r.id === item.raw?.id || r.code === item.code);
+                          if (matchReq) setDetailPurchaseReq(matchReq);
+                        } else if (item.category === 'FUND') {
+                          const matchFund = fundRequests.find((r) => r.id === item.raw?.id || r.code === item.code);
+                          if (matchFund) setSharedFundReq(matchFund);
+                        } else if (item.category === 'PAYMENT') {
+                          setDetailPaymentItem(item);
+                        } else if (item.category === 'LEAVE' || item.category === 'ADJUSTMENT') {
+                          navigateToAttendanceItem(item);
+                        } else if (item.category === 'ASSET') {
+                          onClose();
+                          navigate('/settings?tab=domain&domainTab=assets');
+                        }
+                      }}
+                      className="h-9 w-full px-3 rounded-md border border-slate-200 bg-white text-slate-700 text-xs font-semibold inline-flex items-center justify-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
+                    >
+                      <span className="material-symbols-outlined text-sm">
+                        {(item.category === 'ADJUSTMENT' || item.category === 'LEAVE' || item.category === 'ASSET') ? 'open_in_new' : 'visibility'}
+                      </span>
+                      <span>
+                        {(item.category === 'ADJUSTMENT' || item.category === 'LEAVE' || item.category === 'ASSET') ? 'Đi tới mục' : 'Chi tiết'}
+                      </span>
+                    </button>
+                  );
+
+                  const isPendingAction = activeTab === 'pending' && item.category !== 'ADJUSTMENT' && item.category !== 'LEAVE' && item.category !== 'ASSET';
+                  if (!isPendingAction) {
+                    return <div className="mt-2.5">{detailBtn}</div>;
+                  }
+
+                  if (item.category === 'PURCHASE') {
+                    const pr = item.raw;
+                    const st = String(pr?.status || '');
+                    let primaryLabel = 'Kiểm tra';
+                    let primaryCls = 'bg-emerald-600 hover:bg-emerald-700';
+                    let primaryIcon = 'fact_check';
+                    if (st === 'APPROVED') {
+                      primaryLabel = 'Đặt hàng';
+                      primaryCls = 'bg-indigo-600 hover:bg-indigo-700';
+                      primaryIcon = 'shopping_cart';
+                    } else if (st === 'ORDERED' || st === 'PARTIAL_RECEIVED') {
+                      const readyToReceive = canReceivePurchase(pr, user);
+                      primaryLabel = readyToReceive
+                        ? 'Nhận hàng'
+                        : pr.paymentStatus === 'PENDING_ACCOUNTANT'
+                        ? 'Chờ KT chi tiền'
+                        : 'Thanh toán';
+                      primaryCls = readyToReceive ? 'bg-teal-600 hover:bg-teal-700' : 'bg-emerald-600 hover:bg-emerald-700';
+                      primaryIcon = readyToReceive ? 'inventory' : 'payments';
+                    } else if (
+                      st === 'RECEIVED' ||
+                      st === 'COMPLETED' ||
+                      String(item.statusLabel || '').toLowerCase().includes('đã nhận đủ') ||
+                      String(item.statusLabel || '').toLowerCase().includes('đối soát')
+                    ) {
+                      primaryLabel = 'Đối soát';
+                      primaryCls = 'bg-blue-600 hover:bg-blue-700';
+                      primaryIcon = 'fact_check';
+                    }
+                    return (
+                      <div className="grid grid-cols-2 gap-2 mt-2.5">
+                        {detailBtn}
+                        <button
+                          type="button"
+                          onClick={() => setDetailPurchaseReq(pr)}
+                          className={`h-9 w-full px-3 rounded-md text-white text-xs font-bold inline-flex items-center justify-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs ${primaryCls}`}
+                        >
+                          <span className="material-symbols-outlined text-sm">{primaryIcon}</span>
+                          <span>{primaryLabel}</span>
+                        </button>
+                      </div>
+                    );
+                  }
+
+                  const stLower = String(item.statusLabel || '').toLowerCase();
+                  const actionLabel =
+                    stLower.includes('kiểm tra')
+                      ? 'Xác nhận KT'
+                      : stLower.includes('chuyển khoản')
+                        ? 'Xác nhận CK'
+                        : stLower.includes('nhận tiền')
+                          ? 'Đã nhận tiền'
+                          : stLower.includes('nhận hàng')
+                            ? 'Nhận hàng'
+                            : stLower.includes('đối soát')
+                              ? 'Đối soát'
+                              : 'Phê duyệt';
+
+                  return (
+                    <div className="space-y-1.5 mt-2.5">
+                      <div className="grid grid-cols-2 gap-2">
+                        {detailBtn}
+                        <button
+                          type="button"
+                          disabled={processingId === item.id}
+                          onClick={() => handleAction(item, true)}
+                          className="h-9 w-full px-3 rounded-md bg-[#002060] text-white text-xs font-bold inline-flex items-center justify-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs disabled:opacity-50"
+                        >
+                          <span className="material-symbols-outlined text-sm">check</span>
+                          <span>{actionLabel}</span>
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setQuestionModalItem(item);
+                            setQuestionNote('');
+                          }}
+                          className="h-9 w-full px-2.5 rounded-md border border-amber-200 bg-amber-50 text-amber-800 text-xs font-semibold inline-flex items-center justify-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
+                        >
+                          <span className="material-symbols-outlined text-sm">help_outline</span>
+                          <span>Thắc mắc</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRejectModalItem(item);
+                            setRejectReason('');
+                          }}
+                          className="h-9 w-full px-2.5 rounded-md border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold inline-flex items-center justify-center gap-1 active:opacity-90 transition-all cursor-pointer shadow-2xs"
+                        >
+                          <span className="material-symbols-outlined text-sm">close</span>
+                          <span>Từ chối</span>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
-            ))
+              );
+            })
           )}
         </div>
       </div>
