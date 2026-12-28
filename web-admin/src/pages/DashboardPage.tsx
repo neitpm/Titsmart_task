@@ -103,6 +103,7 @@ export const DashboardPage: React.FC = () => {
     const raw = searchParams.get('projects');
     return raw ? raw.split(',').map((s) => s.trim()).filter(Boolean) : [];
   });
+  const [selectedPm, setSelectedPm] = useState<string>(() => searchParams.get('pm') || 'ALL');
   const [periodPreset, setPeriodPreset] = useState<DashboardPeriodPreset>(() => {
     const p = String(searchParams.get('period') || 'ALL').toUpperCase();
     return (['ALL', '7D', 'MONTH', 'QUARTER', 'YEAR', 'CUSTOM'].includes(p) ? p : 'ALL') as DashboardPeriodPreset;
@@ -125,7 +126,13 @@ export const DashboardPage: React.FC = () => {
   const [chartsInView, setChartsInView] = useState(true);
   const [tablesInView, setTablesInView] = useState(true);
   const [perfTick, setPerfTick] = useState(0);
-  const [alertFilter, setAlertFilter] = useState<'ALL' | 'TASK' | 'DOC' | 'MATERIAL' | 'FINANCE'>('ALL');
+  const [alertFilter, setAlertFilter] = useState<'ALL' | 'FINANCE' | 'APPROVAL' | 'TASK' | 'DOC' | 'MATERIAL'>('ALL');
+  const [pendingApprovalsData, setPendingApprovalsData] = useState<{
+    fundRequests: any[];
+    paymentRequests: any[];
+    purchaseRequests: any[];
+    leaves: any[];
+  }>({ fundRequests: [], paymentRequests: [], purchaseRequests: [], leaves: [] });
   const [showAllAlerts, setShowAllAlerts] = useState(false);
   const [isAttendanceModalOpen, setIsAttendanceModalOpen] = useState(false);
   const [bottomDetailTab, setBottomDetailTab] = useState<'PERSONNEL' | 'CHARTS'>('PERSONNEL');
@@ -152,11 +159,13 @@ export const DashboardPage: React.FC = () => {
   );
   const filterCacheKey = useMemo(() => buildDashboardCacheKey(dashboardFilterParams), [dashboardFilterParams]);
 
-  // Đồng bộ bộ lọc lên URL (?projects=...&period=...)
+  // Đồng bộ bộ lọc lên URL (?projects=...&pm=...&period=...)
   useEffect(() => {
     const next = new URLSearchParams(searchParams);
     if (selectedProjects.length > 0) next.set('projects', selectedProjects.join(','));
     else next.delete('projects');
+    if (selectedPm !== 'ALL') next.set('pm', selectedPm);
+    else next.delete('pm');
     if (periodPreset !== 'ALL') next.set('period', periodPreset);
     else next.delete('period');
     if (periodPreset === 'CUSTOM' && customFromDate) next.set('from', customFromDate);
@@ -166,7 +175,7 @@ export const DashboardPage: React.FC = () => {
     if (next.toString() !== searchParams.toString()) {
       setSearchParams(next, { replace: true });
     }
-  }, [selectedProjects, periodPreset, customFromDate, customToDate, searchParams, setSearchParams]);
+  }, [selectedProjects, selectedPm, periodPreset, customFromDate, customToDate, searchParams, setSearchParams]);
 
   const periodExpenses = useMemo(
     () =>
@@ -256,6 +265,28 @@ export const DashboardPage: React.FC = () => {
       if (tasks.length === 0) void fetchTasks();
       if (materials.length === 0) void fetchMaterials();
       if (fieldLogs.length === 0) void fetchFieldLogs();
+
+      // Tải nền nhẹ danh sách phiếu chờ duyệt (Quỹ, YCTT, Mua hàng, Nghỉ phép) cho cảnh báo treo >= 48h & dự báo dòng tiền
+      void Promise.allSettled([
+        (api as any).fundRequests?.getAll?.(1, 100) ?? Promise.resolve([]),
+        (api as any).paymentRequests?.getAll?.(1, 100) ?? Promise.resolve([]),
+        (api.purchaseRequests.getAll as any)(1, 100),
+        (api as any).leaves?.getAll?.() ?? Promise.resolve([]),
+      ]).then(([fundRes, payRes, purRes, leaveRes]) => {
+        const unwrap = (r: PromiseSettledResult<any>) => {
+          if (r.status !== 'fulfilled' || !r.value) return [];
+          if (Array.isArray(r.value)) return r.value;
+          if (Array.isArray(r.value.items)) return r.value.items;
+          if (Array.isArray(r.value.data)) return r.value.data;
+          return [];
+        };
+        setPendingApprovalsData({
+          fundRequests: unwrap(fundRes),
+          paymentRequests: unwrap(payRes),
+          purchaseRequests: unwrap(purRes),
+          leaves: unwrap(leaveRes),
+        });
+      });
     }, 100);
     return () => clearTimeout(timer);
   }, []);
@@ -495,10 +526,28 @@ export const DashboardPage: React.FC = () => {
     });
   }, [projects, tasks, materialPlans, purchasingPlans, expenses, laborPayrolls]);
 
+  const pmOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    enhancedProjects.forEach((p) => {
+      const name = String(p.managerName || '').trim();
+      const key = String(p.managerId || name).trim();
+      if (key && name && !map.has(key)) map.set(key, name);
+    });
+    return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
+  }, [enhancedProjects]);
+
   const displayEnhancedProjects = useMemo(() => {
-    if (selectedProjects.length === 0) return enhancedProjects;
-    return enhancedProjects.filter(p => selectedProjects.includes(p.code));
-  }, [enhancedProjects, selectedProjects]);
+    let list = enhancedProjects;
+    if (selectedPm !== 'ALL') {
+      list = list.filter(
+        (p) => String(p.managerId || '').trim() === selectedPm || String(p.managerName || '').trim() === selectedPm
+      );
+    }
+    if (selectedProjects.length > 0) {
+      list = list.filter((p) => selectedProjects.includes(p.code));
+    }
+    return list;
+  }, [enhancedProjects, selectedPm, selectedProjects]);
 
   const targetCodes = useMemo(() => displayEnhancedProjects.map(p => p.code), [displayEnhancedProjects]);
 
@@ -965,10 +1014,170 @@ export const DashboardPage: React.FC = () => {
     return alerts;
   }, [projectHealthRows, periodExpenses, selectedProjects]);
 
+  const approval48hAlerts = useMemo(() => {
+    const nowMs = Date.now();
+    const thresholdMs = 48 * 3600 * 1000;
+    const hasFilter = selectedPm !== 'ALL' || selectedProjects.length > 0;
+    const targetSet = new Set(targetCodes.map((c) => String(c || '').trim()));
+    const alerts: any[] = [];
+
+    const fmtAge = (ageMs: number) => {
+      const days = Math.floor(ageMs / 86400000);
+      return days >= 1 ? `Treo ${days} ngày` : `Treo ${Math.floor(ageMs / 3600000)}h`;
+    };
+
+    const matchProject = (pCode?: string) => {
+      if (!hasFilter) return true;
+      const code = String(pCode || '').trim();
+      return Boolean(code && targetSet.has(code));
+    };
+
+    (pendingApprovalsData.fundRequests || []).forEach((fr: any) => {
+      if (!['PENDING_CHECK', 'CHECKED_WAITING_APPROVAL', 'APPROVED_WAITING_ACCOUNTING', 'ACCOUNTING_PROCESSING'].includes(fr.status)) return;
+      if (!matchProject(fr.projectCode)) return;
+      const ts = new Date(fr.updatedAt || fr.createdAt || '').getTime();
+      if (!Number.isFinite(ts)) return;
+      const ageMs = nowMs - ts;
+      if (ageMs < thresholdMs) return;
+      alerts.push({
+        id: `appr-fund-${fr.id}`,
+        kind: 'APPROVAL',
+        subKind: 'FUND',
+        projectCode: fr.projectCode || '',
+        title: `Cấp quỹ ${fr.code || ''} (${fr.creatorName || fr.purpose || 'Chưa rõ'})`.trim(),
+        project: fr.projectName || fr.projectCode || 'Cấp quỹ',
+        ref_date: fr.status === 'PENDING_CHECK' ? 'Chờ KT' : fr.status === 'CHECKED_WAITING_APPROVAL' ? 'Chờ duyệt' : 'Chờ KT chi',
+        reason: fmtAge(ageMs),
+        ageMs,
+      });
+    });
+
+    (pendingApprovalsData.paymentRequests || []).forEach((py: any) => {
+      if (!['PENDING_ACCOUNTANT_APPROVAL', 'PENDING_DELEGATE_APPROVAL', 'PENDING_APPROVAL'].includes(py.status)) return;
+      if (!matchProject(py.projectCode)) return;
+      const ts = new Date(py.updatedAt || py.createdAt || '').getTime();
+      if (!Number.isFinite(ts)) return;
+      const ageMs = nowMs - ts;
+      if (ageMs < thresholdMs) return;
+      alerts.push({
+        id: `appr-pay-${py.id}`,
+        kind: 'APPROVAL',
+        subKind: 'PAYMENT',
+        projectCode: py.projectCode || '',
+        title: `YCTT ${py.code || ''} (${py.creatorName || py.content || 'Thanh toán'})`.trim(),
+        project: py.projectName || py.projectCode || 'Công ty',
+        ref_date: py.status === 'PENDING_ACCOUNTANT_APPROVAL' ? 'Chờ KT duyệt' : 'Chờ duyệt',
+        reason: fmtAge(ageMs),
+        ageMs,
+      });
+    });
+
+    (pendingApprovalsData.purchaseRequests || []).forEach((pr: any) => {
+      const isWaiting =
+        ['PENDING_TECH_CHECK', 'PENDING_APPROVAL'].includes(pr.status) ||
+        pr.paymentStatus === 'PENDING_ACCOUNTANT';
+      if (!isWaiting) return;
+      if (!matchProject(pr.projectCode)) return;
+      const ts = new Date(pr.updatedAt || pr.createdAt || '').getTime();
+      if (!Number.isFinite(ts)) return;
+      const ageMs = nowMs - ts;
+      if (ageMs < thresholdMs) return;
+      alerts.push({
+        id: `appr-pur-${pr.id}`,
+        kind: 'APPROVAL',
+        subKind: 'PURCHASE',
+        projectCode: pr.projectCode || '',
+        title: `Mua hàng ${pr.code || ''} (${pr.creatorName || pr.title || 'YCMH'})`.trim(),
+        project: pr.projectName || pr.projectCode || 'Dự án',
+        ref_date: pr.paymentStatus === 'PENDING_ACCOUNTANT' ? 'Chờ KT TT' : pr.status === 'PENDING_TECH_CHECK' ? 'Chờ KT' : 'Chờ duyệt',
+        reason: fmtAge(ageMs),
+        ageMs,
+      });
+    });
+
+    (pendingApprovalsData.leaves || []).forEach((lv: any) => {
+      if (!['PENDING', 'PENDING_STEP_1', 'PENDING_STEP_2'].includes(lv.status)) return;
+      if (hasFilter && lv.projectCode && !matchProject(lv.projectCode)) return;
+      const ts = new Date(lv.updatedAt || lv.createdAt || '').getTime();
+      if (!Number.isFinite(ts)) return;
+      const ageMs = nowMs - ts;
+      if (ageMs < thresholdMs) return;
+      alerts.push({
+        id: `appr-leave-${lv.id}`,
+        kind: 'APPROVAL',
+        subKind: 'LEAVE',
+        projectCode: lv.projectCode || '',
+        title: `Nghỉ phép (${lv.employeeName || lv.userName || 'Nhân sự'})`.trim(),
+        project: lv.reason || 'Đơn xin nghỉ phép',
+        ref_date: 'Chờ duyệt phép',
+        reason: fmtAge(ageMs),
+        ageMs,
+      });
+    });
+
+    return alerts.sort((a, b) => (b.ageMs || 0) - (a.ageMs || 0));
+  }, [pendingApprovalsData, targetCodes, selectedPm, selectedProjects]);
+
   const combinedRiskAlerts = useMemo(
-    () => [...financialRiskAlerts, ...(overviewData?.riskAlerts || [])],
-    [financialRiskAlerts, overviewData?.riskAlerts]
+    () => [...financialRiskAlerts, ...approval48hAlerts, ...(overviewData?.riskAlerts || [])],
+    [financialRiskAlerts, approval48hAlerts, overviewData?.riskAlerts]
   );
+
+  const cashflowForecast30d = useMemo(() => {
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const end30d = todayStart + 30 * 86400000;
+    const hasFilter = selectedPm !== 'ALL' || selectedProjects.length > 0;
+    const targetSet = new Set(targetCodes.map((c) => String(c || '').trim()));
+    const matchProject = (pCode?: string) => {
+      if (!hasFilter) return true;
+      const code = String(pCode || '').trim();
+      return Boolean(code && targetSet.has(code));
+    };
+
+    const weeks = [
+      { key: 'W1', label: 'Tuần 1 (1–7 ngày tới)', minDay: 0, maxDay: 7, inflow: 0, outflow: 0 },
+      { key: 'W2', label: 'Tuần 2 (8–14 ngày tới)', minDay: 8, maxDay: 14, inflow: 0, outflow: 0 },
+      { key: 'W3', label: 'Tuần 3 (15–21 ngày tới)', minDay: 15, maxDay: 21, inflow: 0, outflow: 0 },
+      { key: 'W4', label: 'Tuần 4 (22–30 ngày tới)', minDay: 22, maxDay: 30, inflow: 0, outflow: 0 },
+    ];
+
+    const resolveWeekIdx = (dateStr?: string | null): number => {
+      if (!dateStr) return -1;
+      const clean = String(dateStr).slice(0, 10);
+      const ms = new Date(`${clean}T00:00:00`).getTime();
+      if (!Number.isFinite(ms) || ms < todayStart || ms > end30d) return -1;
+      const diffDays = Math.floor((ms - todayStart) / 86400000);
+      return weeks.findIndex((w) => diffDays >= w.minDay && diffDays <= w.maxDay);
+    };
+
+    (documentTracks || []).forEach((d: any) => {
+      if (d.isSettled) return;
+      const pCode = d.projectCode || d.projectId;
+      if (!matchProject(pCode)) return;
+      const idx = resolveWeekIdx(d.dueDate);
+      if (idx < 0) return;
+      const remaining = Math.max(0, Number(d.totalAmount || 0) - Number(d.paidAmount || 0));
+      if (remaining <= 0) return;
+      if (d.flowType === 'output') weeks[idx].inflow += remaining;
+      else if (d.flowType === 'input') weeks[idx].outflow += remaining;
+    });
+
+    (pendingApprovalsData.paymentRequests || []).forEach((py: any) => {
+      const st = String(py.status || '').toUpperCase();
+      if (['PAID', 'REJECTED', 'CANCELLED'].includes(st)) return;
+      if (!matchProject(py.projectCode)) return;
+      const idx = resolveWeekIdx(py.dueDate);
+      if (idx < 0) return;
+      const amt = Math.max(0, Number(py.totalAmount || py.amount || 0));
+      if (amt > 0) weeks[idx].outflow += amt;
+    });
+
+    const totalInflow30d = weeks.reduce((s, w) => s + w.inflow, 0);
+    const totalOutflow30d = weeks.reduce((s, w) => s + w.outflow, 0);
+    const netForecast30d = totalInflow30d - totalOutflow30d;
+    return { weeks, totalInflow30d, totalOutflow30d, netForecast30d };
+  }, [documentTracks, pendingApprovalsData.paymentRequests, targetCodes, selectedPm, selectedProjects]);
 
   const healthPagination = useTableDisplay(
     filteredSortedHealthRows,
@@ -1109,7 +1318,7 @@ export const DashboardPage: React.FC = () => {
       wsRisk.getRow(1).font = { bold: true };
       combinedRiskAlerts.forEach((a: any) => {
         wsRisk.addRow({
-          kind: a.kind === 'TASK' ? 'Công việc' : a.kind === 'DOC' ? 'Hồ sơ' : a.kind === 'FINANCE' ? 'Tài chính' : 'Kho vật tư',
+          kind: a.kind === 'TASK' ? 'Công việc' : a.kind === 'DOC' ? 'Hồ sơ' : a.kind === 'FINANCE' ? 'Tài chính' : a.kind === 'APPROVAL' ? 'Duyệt treo' : 'Kho vật tư',
           title: a.title,
           project: a.project || '-',
           refDate: a.ref_date || '-',
@@ -1192,6 +1401,16 @@ export const DashboardPage: React.FC = () => {
                 />
               </div>
             )}
+            <CustomSelect
+              value={selectedPm}
+              onChange={(e) => setSelectedPm(String(e.target.value || 'ALL'))}
+              className="h-[32px] min-w-[140px] max-w-[185px] px-2.5 bg-white border border-slate-300 rounded-none text-xs font-bold text-slate-700"
+            >
+              <option value="ALL">Tất cả PM</option>
+              {pmOptions.map((pm) => (
+                <option key={pm.id} value={pm.id}>{pm.name}</option>
+              ))}
+            </CustomSelect>
             <div className="flex items-center gap-1">
               <button 
                 type="button"
@@ -1934,33 +2153,41 @@ export const DashboardPage: React.FC = () => {
           const counts = {
             ALL: allAlerts.length,
             FINANCE: allAlerts.filter((a) => a.kind === 'FINANCE').length,
+            APPROVAL: allAlerts.filter((a) => a.kind === 'APPROVAL').length,
             TASK: allAlerts.filter((a) => a.kind === 'TASK').length,
             DOC: allAlerts.filter((a) => a.kind === 'DOC').length,
-            MATERIAL: allAlerts.filter((a) => a.kind !== 'TASK' && a.kind !== 'DOC' && a.kind !== 'FINANCE').length,
+            MATERIAL: allAlerts.filter((a) => a.kind !== 'TASK' && a.kind !== 'DOC' && a.kind !== 'FINANCE' && a.kind !== 'APPROVAL').length,
           };
           const filteredAlerts = (() => {
             if (alertFilter === 'ALL') {
-              // Cân đối tab Tất cả: lấy tối đa 3 cảnh báo Tài chính nặng nhất + toàn bộ Việc/Hồ sơ/Kho
+              // Cân đối tab Tất cả: lấy tối đa 3 cảnh báo Tài chính + tối đa 3 Duyệt treo + toàn bộ Việc/Hồ sơ/Kho
               const topFinance = allAlerts.filter((a) => a.kind === 'FINANCE').slice(0, 3);
-              const others = allAlerts.filter((a) => a.kind !== 'FINANCE');
-              return [...topFinance, ...others];
+              const topApproval = allAlerts.filter((a) => a.kind === 'APPROVAL').slice(0, 3);
+              const others = allAlerts.filter((a) => a.kind !== 'FINANCE' && a.kind !== 'APPROVAL');
+              return [...topFinance, ...topApproval, ...others];
             }
             if (alertFilter === 'FINANCE') return allAlerts.filter((a) => a.kind === 'FINANCE');
+            if (alertFilter === 'APPROVAL') return allAlerts.filter((a) => a.kind === 'APPROVAL');
             if (alertFilter === 'TASK') return allAlerts.filter((a) => a.kind === 'TASK');
             if (alertFilter === 'DOC') return allAlerts.filter((a) => a.kind === 'DOC');
-            return allAlerts.filter((a) => a.kind !== 'TASK' && a.kind !== 'DOC' && a.kind !== 'FINANCE');
+            return allAlerts.filter((a) => a.kind !== 'TASK' && a.kind !== 'DOC' && a.kind !== 'FINANCE' && a.kind !== 'APPROVAL');
           })();
           const visibleAlerts = showAllAlerts ? filteredAlerts : filteredAlerts.slice(0, 10);
 
           const getAlertMeta = (alert: any) => {
             const isFinance = alert.kind === 'FINANCE';
+            const isApproval = alert.kind === 'APPROVAL';
             const isTask = alert.kind === 'TASK';
             const isDoc = alert.kind === 'DOC';
             const typeLabel = isFinance
               ? alert.subKind === 'FUND' ? 'Âm quỹ' : 'Âm lãi'
+              : isApproval
+              ? 'Duyệt treo'
               : isTask ? 'Công việc' : isDoc ? 'Hồ sơ' : 'Kho VT';
             const typeBadgeCls = isFinance
               ? 'text-rose-700'
+              : isApproval
+              ? 'text-amber-700'
               : isTask
               ? 'text-indigo-700'
               : isDoc
@@ -1975,9 +2202,11 @@ export const DashboardPage: React.FC = () => {
                 overdueDays = Math.floor((todayMs - refMs) / 86400000);
               }
             }
-            const isMaterial = !isTask && !isDoc && !isFinance;
+            const isMaterial = !isTask && !isDoc && !isFinance && !isApproval;
             const borderLeftCls = isFinance
               ? 'border-l-2 border-l-rose-600'
+              : isApproval
+              ? 'border-l-2 border-l-amber-600'
               : isMaterial
               ? 'border-l-2 border-l-amber-500'
               : overdueDays > 0
@@ -1991,12 +2220,16 @@ export const DashboardPage: React.FC = () => {
                 } else {
                   document.getElementById('personnel-cost-summary')?.scrollIntoView({ behavior: 'smooth' });
                 }
+              } else if (isApproval) {
+                if (alert.subKind === 'LEAVE') navigate('/attendance?tab=leave');
+                else if (alert.projectCode) navigate(`/projects/${encodeURIComponent(alert.projectCode)}/cost-plan?tab=PAYMENT_REQUEST`);
+                else navigate('/projects');
               } else if (isTask) navigate('/tasks-overview');
               else if (isDoc) navigate('/document-tracking');
               else navigate('/materials?tab=overview');
             };
 
-            return { typeLabel, typeBadgeCls, overdueDays, isMaterial, isFinance, borderLeftCls, navigateTarget };
+            return { typeLabel, typeBadgeCls, overdueDays, isMaterial, isFinance, isApproval, borderLeftCls, navigateTarget };
           };
 
           const riskAlertsCard = (
@@ -2014,6 +2247,7 @@ export const DashboardPage: React.FC = () => {
                   {([
                     { key: 'ALL', label: 'Tất cả', count: counts.ALL },
                     { key: 'FINANCE', label: 'Tài chính', count: counts.FINANCE },
+                    { key: 'APPROVAL', label: 'Duyệt treo', count: counts.APPROVAL },
                     { key: 'TASK', label: 'Việc', count: counts.TASK },
                     { key: 'DOC', label: 'Hồ sơ', count: counts.DOC },
                     { key: 'MATERIAL', label: 'Kho', count: counts.MATERIAL },
@@ -2084,6 +2318,79 @@ export const DashboardPage: React.FC = () => {
                       {showAllAlerts ? 'Thu gọn' : `Xem thêm (${filteredAlerts.length - 10})`}
                     </button>
                   )}
+                </div>
+              )}
+            </div>
+          );
+
+          const cashflowForecastCard = (
+            <div className="bg-white border border-slate-300/80 rounded-none flex flex-col min-w-0">
+              <div className="px-4 py-2.5 border-b border-slate-200 border-l-4 border-l-[#002060] bg-slate-100/90 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-xs font-extrabold text-slate-900 uppercase tracking-tight">
+                  Dự báo Dòng tiền 30 ngày tới
+                </h2>
+                <span className="text-[11px] font-medium text-slate-500">
+                  Hồ sơ đầu ra/vào + YCTT đến hạn
+                </span>
+              </div>
+              {cashflowForecast30d.totalInflow30d === 0 && cashflowForecast30d.totalOutflow30d === 0 ? (
+                <div className="px-4 py-5 text-center text-xs text-slate-400">
+                  Chưa có khoản thu/chi đến hạn trong 30 ngày tới
+                </div>
+              ) : (
+                <div className="p-3 space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div className="border border-slate-200 bg-slate-50/70 px-3 py-2 rounded-none">
+                      <div className="text-[10.5px] font-bold uppercase text-slate-500">Thu dự kiến 30N</div>
+                      <div className="text-sm font-extrabold text-emerald-700 tabular-nums mt-0.5">
+                        {formatCurrency(cashflowForecast30d.totalInflow30d)}
+                      </div>
+                    </div>
+                    <div className="border border-slate-200 bg-slate-50/70 px-3 py-2 rounded-none">
+                      <div className="text-[10.5px] font-bold uppercase text-slate-500">Chi dự kiến 30N</div>
+                      <div className="text-sm font-extrabold text-rose-600 tabular-nums mt-0.5">
+                        {formatCurrency(cashflowForecast30d.totalOutflow30d)}
+                      </div>
+                    </div>
+                    <div className="border border-slate-200 bg-slate-50/70 px-3 py-2 rounded-none">
+                      <div className="text-[10.5px] font-bold uppercase text-slate-500">Cân đối ròng</div>
+                      <div className={`text-sm font-extrabold tabular-nums mt-0.5 ${cashflowForecast30d.netForecast30d >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                        {formatCurrency(cashflowForecast30d.netForecast30d)}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="overflow-x-auto border border-slate-200">
+                    <table className="w-full text-xs border-collapse">
+                      <thead>
+                        <tr className="bg-slate-100 border-b border-slate-200 text-[10.5px] uppercase font-bold text-slate-600">
+                          <th className="py-1.5 px-3 text-left">Kỳ dự báo</th>
+                          <th className="py-1.5 px-3 text-right">Thu dự kiến</th>
+                          <th className="py-1.5 px-3 text-right">Chi dự kiến</th>
+                          <th className="py-1.5 px-3 text-right">Chênh lệch</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {cashflowForecast30d.weeks.map((w) => {
+                          const net = w.inflow - w.outflow;
+                          const isDeficit = w.outflow > w.inflow;
+                          return (
+                            <tr key={w.key} className={isDeficit ? 'bg-rose-50/40' : 'hover:bg-slate-50'}>
+                              <td className="py-1.5 px-3 font-semibold text-slate-800 whitespace-nowrap">{w.label}</td>
+                              <td className="py-1.5 px-3 text-right tabular-nums font-medium text-emerald-700 whitespace-nowrap">
+                                {formatCurrency(w.inflow)}
+                              </td>
+                              <td className="py-1.5 px-3 text-right tabular-nums font-medium text-rose-600 whitespace-nowrap">
+                                {formatCurrency(w.outflow)}
+                              </td>
+                              <td className={`py-1.5 px-3 text-right tabular-nums font-bold whitespace-nowrap ${net >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                                {formatCurrency(net)}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               )}
             </div>
@@ -2382,6 +2689,8 @@ export const DashboardPage: React.FC = () => {
                 </div>
               </div>
 
+              {cashflowForecastCard}
+
               {/* Tầng 3: BẢNG TỔNG HỢP DỰ ÁN (Toàn chiều rộng, header dính, lọc gạch chân) */}
               <div id="project-health-table" ref={tablesSectionRef} className="bg-white border border-slate-300/80 rounded-none">
                 {/* Header bảng */}
@@ -2624,6 +2933,7 @@ export const DashboardPage: React.FC = () => {
             {/* ======================================================== */}
             <div className="md:hidden space-y-3">
               {riskAlertsCard}
+              {cashflowForecastCard}
               <ExecutiveChartsSection
                 projects={displayEnhancedProjects}
                 tasks={tasks}
