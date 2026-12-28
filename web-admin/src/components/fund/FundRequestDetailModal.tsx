@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Modal } from '../common/Modal';
 import { CustomSelect } from '../common/CustomSelect';
+import { BeforeAfterDiffCard, ApprovalWorkflowStepper } from '../common/EnterpriseModalBlocks';
+import { useUIStore } from '../../services/uiStore';
 import { uploadAttachment } from '../../utils/fileUploadHelper';
 import { numberToVietnameseWords } from '../../utils/currencyToWords';
 import {
@@ -309,6 +311,29 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
       zIndexClass="z-[10060]"
     >
       <div className="p-4 space-y-3 text-xs">
+        {useUIStore.getState().modalLayoutMode === 'enterprise' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5">
+            <div className="lg:col-span-6">
+              <BeforeAfterDiffCard
+                beforeLabel="Số tiền đề xuất"
+                beforeValue={`${Number(req.amount || 0).toLocaleString('vi-VN')} đ`}
+                beforeSub={req.purpose || 'Cấp quỹ dự án'}
+                afterLabel="Thực chuyển / Duyệt cấp"
+                afterValue={`${Number((req as any).actualTransferredAmount ?? (req as any).transferredAmount ?? req.amount ?? 0).toLocaleString('vi-VN')} đ`}
+                afterSub={getFundStatusMeta(req.status).label}
+                tone="blue"
+              />
+            </div>
+            <div className="lg:col-span-6">
+              <ApprovalWorkflowStepper
+                steps={TIMELINE_STEPS.map((s, idx) => ({
+                  label: s.label,
+                  state: curStepIdx > idx ? 'done' : req.status === s.key ? 'current' : 'pending',
+                }))}
+              />
+            </div>
+          </div>
+        )}
         {/* Timeline trạng thái chuẩn */}
         <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-white border border-slate-200 rounded text-[11px]">
           <div className="flex flex-wrap items-center gap-1.5">

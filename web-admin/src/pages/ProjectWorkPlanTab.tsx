@@ -269,7 +269,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
   const assigneeChartData = useMemo(() => {
     const map: Record<string, { name: string; total: number; done: number; inProgress: number }> = {};
     filteredTasks.forEach((t) => {
-      const name = t.assignedEngineerName || 'Chưa giao';
+      const name = formatCleanAssignee(t.assignedEngineerName);
       if (!map[name]) map[name] = { name, total: 0, done: 0, inProgress: 0 };
       map[name].total += 1;
       if (t.isDone) map[name].done += 1;
@@ -1425,7 +1425,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
                                 ? 'bg-amber-50 text-amber-900 border-amber-200 font-semibold'
                                 : 'bg-blue-50 text-blue-800 border-blue-200 hover:bg-blue-100'
                             }`}
-                            title={`${task.name} (${task.assignedEngineerName || 'Chưa giao'})`}
+                            title={`${task.name} (${formatCleanAssignee(task.assignedEngineerName)})`}
                           >
                             <span className="truncate flex-1">{task.name}</span>
                             <span
@@ -1514,7 +1514,7 @@ export const ProjectWorkPlanTab: React.FC = () => {
                             </span>
                           </div>
                           <div className="flex items-center justify-between text-[10px] text-slate-500 pt-1 border-t border-slate-100">
-                            <span className="truncate">{task.assignedEngineerName || 'Chưa giao'}</span>
+                            <span className="truncate">{formatCleanAssignee(task.assignedEngineerName)}</span>
                             <span className={`font-bold ${task.isOverdue ? 'text-rose-600' : 'text-slate-600'}`}>
                               {formatDateVN(task.dueYMD)}
                             </span>
@@ -1569,8 +1569,8 @@ export const ProjectWorkPlanTab: React.FC = () => {
                       {/* Tên công việc */}
                       <td className="py-2 px-3">
                         <div className="font-semibold text-slate-800 leading-snug">{task.name}</div>
-                        {task.notes && (
-                          <div className="text-[10px] text-slate-500 mt-0.5 line-clamp-1">{task.notes}</div>
+                        {getCleanWorkPlanNote(task.notes) && (
+                          <div className="text-[10px] text-slate-500 mt-0.5 line-clamp-1">{getCleanWorkPlanNote(task.notes)}</div>
                         )}
                       </td>
 
@@ -1578,9 +1578,9 @@ export const ProjectWorkPlanTab: React.FC = () => {
                       <td className="py-2 px-3 text-slate-700 whitespace-nowrap">
                         <div className="flex items-center gap-1.5">
                           <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-600 font-bold text-[9px] flex items-center justify-center shrink-0">
-                            {task.assignedEngineerName ? task.assignedEngineerName.charAt(0).toUpperCase() : '?'}
+                            {formatCleanAssignee(task.assignedEngineerName).charAt(0).toUpperCase()}
                           </span>
-                          <span className="truncate">{task.assignedEngineerName || 'Chưa giao'}</span>
+                          <span className="truncate">{formatCleanAssignee(task.assignedEngineerName)}</span>
                         </div>
                       </td>
 

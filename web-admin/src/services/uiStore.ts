@@ -8,6 +8,10 @@ interface UIStoreState {
   setDashboardLayoutMode: (val: 'classic' | 'operational') => void;
   costOverviewLayoutMode: 'classic' | 'modern';
   setCostOverviewLayoutMode: (val: 'classic' | 'modern') => void;
+  personalOverviewLayoutMode: 'classic' | 'modern';
+  setPersonalOverviewLayoutMode: (val: 'classic' | 'modern') => void;
+  modalLayoutMode: 'classic' | 'enterprise';
+  setModalLayoutMode: (val: 'classic' | 'enterprise') => void;
   sidebarHoverToExpand: boolean;
   sidebarShowToggleButton: boolean;
   isSidebarExpanded: boolean;
@@ -74,6 +78,10 @@ export const useUIStore = create<UIStoreState>()(
       setDashboardLayoutMode: (val: 'classic' | 'operational') => set({ dashboardLayoutMode: val }),
       costOverviewLayoutMode: 'classic',
       setCostOverviewLayoutMode: (val: 'classic' | 'modern') => set({ costOverviewLayoutMode: val }),
+      personalOverviewLayoutMode: 'classic',
+      setPersonalOverviewLayoutMode: (val: 'classic' | 'modern') => set({ personalOverviewLayoutMode: val }),
+      modalLayoutMode: 'classic',
+      setModalLayoutMode: (val: 'classic' | 'enterprise') => set({ modalLayoutMode: val }),
       sidebarShowToggleButton: true,
       isSidebarExpanded: false,
       isSidebarHovered: false,
@@ -209,6 +217,8 @@ export const useUIStore = create<UIStoreState>()(
         appViewMode: state.appViewMode,
         dashboardLayoutMode: state.dashboardLayoutMode,
         costOverviewLayoutMode: state.costOverviewLayoutMode,
+        personalOverviewLayoutMode: state.personalOverviewLayoutMode,
+        modalLayoutMode: state.modalLayoutMode,
         enableTableColumnResize: state.enableTableColumnResize,
         tableColumnWidths: state.tableColumnWidths,
         showTableHorizontalScrollbar: state.showTableHorizontalScrollbar,

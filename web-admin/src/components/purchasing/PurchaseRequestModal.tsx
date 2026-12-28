@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Modal } from '../common/Modal';
 import { CustomSelect } from '../common/CustomSelect';
+import { StatusTransitionPill } from '../common/EnterpriseModalBlocks';
+import { useUIStore } from '../../services/uiStore';
 import { PurchaseRequest, PurchaseRequestItem, ProjectMaterialPlan, Engineer } from '../../types';
 import { isHighestLevelPerson, isTechnicalAdminUser, getHighestRankLeader } from '../../utils/taskPermission';
 
@@ -164,6 +166,24 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Lập Yêu cầu Mua hàng (Đa cấp)" size="xl" icon="shopping_cart">
       <form onSubmit={handleSubmit} className="p-4 space-y-4">
+        {useUIStore.getState().modalLayoutMode === 'enterprise' && (
+          <div className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+            <StatusTransitionPill
+              fromLabel="Nháp (Draft)"
+              toLabel="Gửi phê duyệt (Submitted)"
+              tone="blue"
+            />
+            <span
+              className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${
+                priority === 'urgent'
+                  ? 'bg-rose-50 text-rose-700 border-rose-200'
+                  : 'bg-slate-100 text-slate-600 border-slate-200'
+              }`}
+            >
+              Mức độ: {priority === 'urgent' ? 'Khẩn cấp' : 'Bình thường'}
+            </span>
+          </div>
+        )}
         {/* Banner thông tin dự án */}
         <div className="p-3 bg-blue-50/70 border border-blue-200 rounded-none flex items-center justify-between text-xs text-blue-900">
           <div>

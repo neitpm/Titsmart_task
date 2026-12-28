@@ -15,7 +15,7 @@ export const MyTasksPage: React.FC = () => {
   const normalizeTaskProgress = (raw: any): number => {
     const val = Number(raw || 0);
     if (!Number.isFinite(val) || val <= 0) return 0;
-    const pct = val < 1 ? val * 100 : val;
+    const pct = val <= 1 ? val * 100 : val;
     return Math.round(Math.min(100, Math.max(0, pct)));
   };
   const navigate = useNavigate();

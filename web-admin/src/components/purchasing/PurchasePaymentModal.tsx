@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Modal } from '../common/Modal';
 import { CustomSelect } from '../common/CustomSelect';
+import { BeforeAfterDiffCard, StatusTransitionPill } from '../common/EnterpriseModalBlocks';
+import { useUIStore } from '../../services/uiStore';
 import { PurchaseRequest } from '../../types';
 import { getUserRankLevel, isTechnicalAdminUser } from '../../utils/taskPermission';
 import {
@@ -142,6 +144,24 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
       zIndexClass={zIndexClass}
     >
       <form onSubmit={handleSubmit} className="p-4 space-y-3 text-xs">
+        {useUIStore.getState().modalLayoutMode === 'enterprise' && (
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <StatusTransitionPill fromLabel="Chưa thanh toán" toLabel="Xác nhận thanh toán" tone="emerald" />
+              <span className="text-[11px] font-mono text-slate-500">{purchaseRequest.code}</span>
+            </div>
+            <BeforeAfterDiffCard
+              title="Đối chiếu thanh toán (Payment Breakdown)"
+              beforeLabel="Còn phải trả trước đợt này"
+              beforeValue={`${computedRemaining.toLocaleString('vi-VN')} đ`}
+              beforeSub={`Đã TT: ${alreadyPaid.toLocaleString('vi-VN')} đ`}
+              afterLabel="Đề nghị chi đợt này"
+              afterValue={`${Number(parsedAmount || 0).toLocaleString('vi-VN')} đ`}
+              afterSub={`Còn lại sau chi: ${Math.max(0, computedRemaining - Number(parsedAmount || 0)).toLocaleString('vi-VN')} đ`}
+              tone="blue"
+            />
+          </div>
+        )}
         {itemName && (
           <div className="px-3 py-2 rounded-none bg-blue-50 border border-blue-200 text-[#002060] font-semibold flex items-center gap-2">
             <span className="material-symbols-outlined text-[16px] shrink-0">inventory_2</span>

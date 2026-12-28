@@ -1,6 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import { Modal } from '@/components/common/Modal';
 import { CustomSelect } from '@/components/common/CustomSelect';
+import { BeforeAfterDiffCard, StatusTransitionPill } from '@/components/common/EnterpriseModalBlocks';
+import { useUIStore } from '@/services/uiStore';
 import { FileUpload } from '@/components/common/FileUpload';
 import { uploadAttachment } from '@/utils/fileUploadHelper';
 import {
@@ -552,6 +554,45 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
         {/* ==================== TAB 1: TỔNG QUAN & ĐỐI CHIẾU NGHĨA VỤ TIỀN ==================== */}
         {activeTab === 'overview' && (
           <div className="space-y-0">
+            {useUIStore.getState().modalLayoutMode === 'enterprise' && (
+              <div className="p-3 bg-slate-50/70 border-b border-slate-200 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <StatusTransitionPill
+                    fromLabel={
+                      (documentData as any).flowType === 'OUT'
+                        ? 'Hồ sơ Đầu ra'
+                        : (documentData as any).flowType === 'IN'
+                          ? 'Hồ sơ Đầu vào'
+                          : 'Hồ sơ & Hợp đồng'
+                    }
+                    toLabel={documentData.isSettled ? 'Đã chốt xong HĐ' : documentData.status || 'Đang theo dõi'}
+                    tone={documentData.isSettled ? 'emerald' : 'blue'}
+                  />
+                  <span className="text-[11px] font-mono text-slate-500">{documentData.contractNo}</span>
+                </div>
+                <BeforeAfterDiffCard
+                  title="Đối chiếu Giá trị Hợp đồng & Thực tế"
+                  beforeLabel="Giá trị Dự toán / Hợp đồng"
+                  beforeValue={formatCurrency(documentData.totalAmount || 0)}
+                  beforeSub={`Giá trị duyệt: ${formatCurrency(documentData.approvedAmount ?? documentData.totalAmount ?? 0)}`}
+                  afterLabel={documentData.isSettled ? 'Doanh thu Thực tế (Đã chốt)' : 'Đã thanh toán'}
+                  afterValue={formatCurrency(
+                    documentData.isSettled
+                      ? Number(documentData.actualRevenue ?? documentData.paidAmount ?? 0)
+                      : Number(documentData.paidAmount || 0)
+                  )}
+                  afterSub={`Còn lại: ${formatCurrency(
+                    Math.max(
+                      0,
+                      (documentData.isSettled
+                        ? Number(documentData.actualRevenue ?? documentData.totalAmount ?? 0)
+                        : Number(documentData.totalAmount || 0)) - Number(documentData.paidAmount || 0)
+                    )
+                  )}`}
+                  tone="emerald"
+                />
+              </div>
+            )}
             {/* 0. THÔNG TIN ĐỐI TÁC & ĐỊA CHỈ */}
             <div className="bg-white border-b border-slate-200 grid grid-cols-1 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 text-xs">
               <div className="px-3 py-2 min-w-0">

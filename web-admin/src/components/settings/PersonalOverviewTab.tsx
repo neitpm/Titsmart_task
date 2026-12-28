@@ -4,6 +4,7 @@ import type { AuthUser } from '../../services/authStore';
 import { useDepartmentStore } from '../../services/departmentStore';
 import { useRealtimeStore } from '../../services/realtimeStore';
 import { useUIStore } from '../../services/uiStore';
+import { getTaskEffectiveProgress } from '../../types';
 import type { ActivityLog, Engineer, Project, Task } from '../../types';
 
 interface PersonalOverviewTabProps {
@@ -126,6 +127,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
   const notifications = useRealtimeStore((s) => s.notifications || []);
 
   const sidebarHoverToExpand = useUIStore((s) => s.sidebarHoverToExpand);
+  const personalOverviewLayoutMode = useUIStore((s) => s.personalOverviewLayoutMode);
   const appViewMode = useUIStore((s) => s.appViewMode);
   const tablePaginationMode = useUIStore((s) => s.tablePaginationMode);
   const tablePageSize = useUIStore((s) => s.tablePageSize);
@@ -253,6 +255,488 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
   }, [user, currentEngineer]);
 
   const isInactive = Boolean(currentEngineer?.isLocked || currentEngineer?.isActive === false);
+
+  // Modern layout metrics
+  const monthlyAttendanceDays = useMemo(() => {
+    const now = new Date();
+    const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const days = new Set<string>();
+    personalAttendance.forEach((item: any) => {
+      const d = toDayStr(item.checkInTime || item.check_in_time || item.date);
+      if (d && d.startsWith(ym)) days.add(d);
+    });
+    return days.size;
+  }, [personalAttendance]);
+
+  const remainingLeaveDays = useMemo(() => {
+    const totalAnnual = Number((currentEngineer as any)?.annualLeaveDays ?? 12);
+    const nowYear = String(new Date().getFullYear());
+    const used = personalLeaves.reduce((sum: number, l: any) => {
+      const st = String(l.status || '').toUpperCase();
+      const start = toDayStr(l.startDate || l.start_date || l.date);
+      if ((st === 'APPROVED' || st === 'COMPLETED') && (!start || start.startsWith(nowYear))) {
+        return sum + Number(l.days || l.totalDays || 1);
+      }
+      return sum;
+    }, 0);
+    return Math.max(0, totalAnnual - used);
+  }, [currentEngineer, personalLeaves]);
+
+  const latestPayroll = useMemo(() => {
+    if (!personalPayroll || personalPayroll.length === 0) return null;
+    return [...personalPayroll].sort((a: any, b: any) => {
+      const ya = Number(a.year || 0) * 100 + Number(a.month || 0);
+      const yb = Number(b.year || 0) * 100 + Number(b.month || 0);
+      return yb - ya;
+    })[0];
+  }, [personalPayroll]);
+
+  const combinedRequests = useMemo(() => {
+    const leaves = personalLeaves.map((l: any, idx: number) => ({
+      id: l.id || `leave-${idx}`,
+      title: `Xin nghỉ phép (${Number(l.days || l.totalDays || 1)} ngày)`,
+      sub: toDayStr(l.startDate || l.start_date || l.createdAt || l.created_at),
+      status: String(l.status || 'PENDING').toUpperCase(),
+      targetTab: 'leave' as const,
+    }));
+    const adjs = personalAdjustments.map((a: any, idx: number) => ({
+      id: a.id || `adj-${idx}`,
+      title: a.reason || a.type || 'Giải trình chấm công',
+      sub: toDayStr(a.date || a.workDate || a.createdAt || a.created_at),
+      status: String(a.status || 'PENDING').toUpperCase(),
+      targetTab: 'attendance' as const,
+    }));
+    return [...leaves, ...adjs].slice(0, 6);
+  }, [personalLeaves, personalAdjustments]);
+
+  if (personalOverviewLayoutMode === 'modern') {
+    const empCode = (currentEngineer as any)?.employeeCode || user?.username || 'NV';
+    const empTitle = user?.title || currentEngineer?.title || user?.role || 'Nhân sự';
+    const empEmail = user?.email || currentEngineer?.email || 'Chưa cập nhật email';
+    const empPhone = user?.phone || currentEngineer?.phone || 'Chưa cập nhật SĐT';
+    const monthlyTargetDays = 26;
+    const attendancePct = Math.min(100, Math.round((monthlyAttendanceDays / monthlyTargetDays) * 100));
+    const latestNetPay = Number(latestPayroll?.totalNetPay || latestPayroll?.netPay || latestPayroll?.net_pay || 0);
+    const latestPeriod = latestPayroll ? `Tháng ${latestPayroll.month || '-'}/${latestPayroll.year || '-'}` : 'Chưa có kỳ lương';
+
+    return (
+      <div className="p-3 md:p-5 space-y-4 bg-[#F8FAFC] text-slate-800 min-w-0 overflow-x-hidden">
+        {/* TOP ACTION BAR + HERO CARD */}
+        <div className="bg-white border border-slate-200 rounded-xl p-4 md:p-5 shadow-2xs space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-3.5">
+            <div>
+              <h2 className="text-base md:text-lg font-extrabold text-slate-900">Cài đặt cá nhân</h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Quản lý thông tin, chấm công, hợp đồng và gửi yêu cầu hành chính
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onSelectPersonalTab('leave')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[15px]">add</span>
+                Gửi yêu cầu mới
+              </button>
+              <button
+                type="button"
+                onClick={onChangePassword}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+              >
+                Đổi mật khẩu
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="w-14 h-14 rounded-full bg-blue-50 text-[#002060] flex items-center justify-center font-bold text-xl border border-slate-200 overflow-hidden shrink-0">
+                {currentEngineer?.avatar ? (
+                  <img src={currentEngineer.avatar} alt={user?.name || 'Avatar'} className="w-full h-full object-cover" />
+                ) : (
+                  (user?.name || user?.username || 'U').charAt(0).toUpperCase()
+                )}
+              </div>
+              <div className="min-w-0 space-y-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-base font-bold text-slate-900 truncate">{user?.name || user?.username || '-'}</span>
+                  <span
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                      isInactive
+                        ? 'bg-rose-50 text-rose-700 border-rose-200'
+                        : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    }`}
+                  >
+                    <span className={`w-1.5 h-1.5 rounded-full ${isInactive ? 'bg-rose-500' : 'bg-emerald-500'}`} />
+                    {isInactive ? 'Đang khóa' : 'Đang hoạt động'}
+                  </span>
+                </div>
+                <div className="text-xs text-slate-500 truncate">
+                  Mã NV: <span className="font-mono text-slate-700">{empCode}</span> · {empTitle} · {departmentLabel}
+                </div>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+                  <span className="inline-flex items-center gap-1">
+                    <span className="material-symbols-outlined text-[14px] text-slate-400">mail</span>
+                    {empEmail}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="material-symbols-outlined text-[14px] text-slate-400">call</span>
+                    {empPhone}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-3 sm:gap-6 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100 shrink-0">
+              <div
+                onClick={() => onSelectPersonalTab('attendance')}
+                className="cursor-pointer hover:opacity-80"
+              >
+                <div className="text-[11px] text-slate-500">Công trong tháng</div>
+                <div className="text-base md:text-lg font-extrabold text-slate-900 font-mono tabular-nums mt-0.5">
+                  {monthlyAttendanceDays} ngày
+                </div>
+              </div>
+              <div
+                onClick={() => onSelectPersonalTab('leave')}
+                className="cursor-pointer hover:opacity-80"
+              >
+                <div className="text-[11px] text-slate-500">Phép năm còn lại</div>
+                <div className="text-base md:text-lg font-extrabold text-slate-900 font-mono tabular-nums mt-0.5">
+                  {remainingLeaveDays} ngày
+                </div>
+              </div>
+              <div
+                onClick={() => onSelectPersonalTab('projects')}
+                className="cursor-pointer hover:opacity-80"
+              >
+                <div className="text-[11px] text-slate-500">Dự án phụ trách</div>
+                <div className="text-base md:text-lg font-extrabold text-slate-900 font-mono tabular-nums mt-0.5">
+                  {personalProjects.length}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* MAIN 2-COLUMN WORKSPACE */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 min-w-0">
+          {/* LEFT COLUMN (8/12) */}
+          <div className="lg:col-span-8 min-w-0 space-y-4">
+            {/* 1. Tóm tắt công việc & Dự án */}
+            <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs space-y-3 min-w-0 overflow-hidden">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-slate-900 truncate">Tóm tắt công việc &amp; Dự án</h3>
+                <button
+                  type="button"
+                  onClick={() => onSelectPersonalTab('projects')}
+                  className="text-xs font-semibold text-blue-600 hover:underline cursor-pointer shrink-0"
+                >
+                  Xem tất cả ({personalTasks.length})
+                </button>
+              </div>
+
+              {personalTasks.length === 0 && personalProjects.length === 0 ? (
+                <div className="text-xs text-slate-400 py-4 text-center">Chưa có công việc hoặc dự án được phân công.</div>
+              ) : (
+                <>
+                  {/* Desktop Table */}
+                  <div className="hidden md:block overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead className="text-slate-500 border-b border-slate-100">
+                        <tr>
+                          <th className="py-2 pr-3 font-medium">Công việc / Dự án</th>
+                          <th className="py-2 px-2 font-medium whitespace-nowrap">Trạng thái</th>
+                          <th className="py-2 px-2 font-medium whitespace-nowrap">Tiến độ</th>
+                          <th className="py-2 pl-2 text-right font-medium whitespace-nowrap">Hạn hoàn thành</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {personalTasks.slice(0, 5).map((task) => {
+                          const pct = Math.min(100, Math.max(0, Math.round(getTaskEffectiveProgress(task) * 100)));
+                          const isDone = task.isDone || task.status === 'Hoàn thành' || pct >= 100;
+                          return (
+                            <tr
+                              key={task.id}
+                              onClick={() => navigate(`/projects/${task.projectCode || ''}/tasks`)}
+                              className="hover:bg-slate-50 cursor-pointer transition-colors"
+                            >
+                              <td className="py-2.5 pr-3 font-semibold text-slate-800 max-w-[240px] truncate" title={task.name}>
+                                {task.name}
+                              </td>
+                              <td className="py-2.5 px-2 whitespace-nowrap">
+                                <span
+                                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                                    isDone ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-blue-700'
+                                  }`}
+                                >
+                                  {isDone ? 'Hoàn thành' : task.status || 'Đang làm'}
+                                </span>
+                              </td>
+                              <td className="py-2.5 px-2">
+                                <div className="flex items-center gap-2 min-w-[90px]">
+                                  <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                    <div className="h-full bg-blue-600 rounded-full" style={{ width: `${pct}%` }} />
+                                  </div>
+                                  <span className="font-mono text-[11px] text-slate-600 w-8 text-right">{pct}%</span>
+                                </div>
+                              </td>
+                              <td className="py-2.5 pl-2 text-right font-mono text-slate-500 whitespace-nowrap">
+                                {toDayStr(task.dueDate) || '—'}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Mobile Cards */}
+                  <div className="md:hidden divide-y divide-slate-100">
+                    {personalTasks.slice(0, 5).map((task) => {
+                      const pct = Math.min(100, Math.max(0, Math.round(getTaskEffectiveProgress(task) * 100)));
+                      const isDone = task.isDone || task.status === 'Hoàn thành' || pct >= 100;
+                      return (
+                        <div
+                          key={task.id}
+                          onClick={() => navigate(`/projects/${task.projectCode || ''}/tasks`)}
+                          className="py-2.5 space-y-1.5 active:bg-slate-50"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="text-xs font-semibold text-slate-800 line-clamp-2">{task.name}</span>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ${
+                                isDone ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-blue-700'
+                              }`}
+                            >
+                              {isDone ? 'Hoàn thành' : task.status || 'Đang làm'}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2 text-[11px] text-slate-500">
+                            <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                              <div className="h-full bg-blue-600 rounded-full" style={{ width: `${pct}%` }} />
+                            </div>
+                            <span className="font-mono font-semibold text-slate-700">{pct}%</span>
+                            <span className="font-mono">{toDayStr(task.dueDate) || '—'}</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* 2. Chấm công & Phép năm */}
+            <div
+              onClick={() => onSelectPersonalTab('attendance')}
+              className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs space-y-3 cursor-pointer hover:border-blue-300 transition-colors"
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-slate-900">Chấm công &amp; Phép năm (Tháng này)</h3>
+                <span className="text-xs font-semibold text-slate-500">{todayAttendanceStatus.label}</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                <div className="sm:col-span-3">
+                  <div className="text-[11px] text-slate-500">Công trong tháng</div>
+                  <div className="text-base font-extrabold text-slate-900 font-mono">{monthlyAttendanceDays} ngày</div>
+                </div>
+                <div className="sm:col-span-2">
+                  <div className="text-[11px] text-slate-500">Phép còn lại</div>
+                  <div className="text-base font-extrabold text-slate-900 font-mono">{remainingLeaveDays} ngày</div>
+                </div>
+                <div className="sm:col-span-2">
+                  <div className="text-[11px] text-slate-500">Chờ duyệt</div>
+                  <div className="text-base font-extrabold text-slate-900 font-mono">
+                    {pendingLeavesCount + pendingAdjustmentsCount}
+                  </div>
+                </div>
+                <div className="sm:col-span-5 space-y-1">
+                  <div className="flex justify-between text-[11px] text-slate-500">
+                    <span>Tiến độ ngày công tháng</span>
+                    <span className="font-mono font-bold text-slate-700">{attendancePct}%</span>
+                  </div>
+                  <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                    <div className="h-full bg-blue-600 rounded-full transition-all" style={{ width: `${attendancePct}%` }} />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* 3. Thông tin hợp đồng & Phiếu lương mới nhất */}
+            <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs space-y-3">
+              <h3 className="text-sm font-bold text-slate-900">Thông tin hợp đồng &amp; Phiếu lương mới nhất</h3>
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 flex-1">
+                  <div>
+                    <div className="text-[11px] text-slate-500">Hợp đồng</div>
+                    <div className="text-xs font-bold text-slate-900 mt-0.5 font-mono">
+                      {(currentEngineer as any)?.contractCode || 'HĐLĐ'}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[11px] text-slate-500">Ngày vào làm</div>
+                    <div className="text-xs font-bold text-slate-900 mt-0.5 font-mono">
+                      {toDayStr(currentEngineer?.joinDate) || '—'}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[11px] text-slate-500">Phiếu lương mới nhất</div>
+                    <div className="text-xs font-bold text-slate-900 mt-0.5">{latestPeriod}</div>
+                  </div>
+                  <div>
+                    <div className="text-[11px] text-slate-500">Thực nhận (Net)</div>
+                    <div className="text-xs font-extrabold text-emerald-700 mt-0.5 font-mono">
+                      {latestNetPay > 0 ? formatCurrency(latestNetPay) : '—'}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onSelectPersonalTab('payroll')}
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 self-start sm:self-center cursor-pointer"
+                >
+                  Xem thêm
+                </button>
+              </div>
+            </div>
+
+            {/* 4. Nhật ký hoạt động gần đây */}
+            <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-slate-900">Nhật ký hoạt động gần đây</h3>
+                <button
+                  type="button"
+                  onClick={() => onSelectPersonalTab('journal')}
+                  className="text-xs font-semibold text-blue-600 hover:underline cursor-pointer"
+                >
+                  Xem nhật ký
+                </button>
+              </div>
+              {personalActivityLogs.length === 0 ? (
+                <div className="text-xs text-slate-400 py-3">Chưa có hoạt động nào được ghi nhận gần đây.</div>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {personalActivityLogs.slice(0, 4).map((log, idx) => (
+                    <div key={log.id || idx} className="py-2 flex items-start gap-3 text-xs">
+                      <span className="font-mono text-[11px] text-slate-400 whitespace-nowrap">
+                        {formatDateTimeVN(log.timestamp)}
+                      </span>
+                      <span className="text-slate-700 font-medium line-clamp-1">
+                        {formatActivityAction(log.action, log.project)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* RIGHT COLUMN (4/12): YÊU CẦU & THỦ TỤC */}
+          <div className="lg:col-span-4 min-w-0 space-y-4">
+            <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs space-y-4 min-w-0 overflow-hidden">
+              <div className="text-xs font-bold uppercase tracking-wider text-slate-500">YÊU CẦU &amp; THỦ TỤC</div>
+
+              {/* Tạo yêu cầu nhanh */}
+              <div className="space-y-2">
+                <div className="text-xs font-bold text-slate-800">Tạo yêu cầu nhanh</div>
+                <div className="space-y-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onSelectPersonalTab('leave')}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 hover:border-blue-300 hover:bg-blue-50/30 flex items-center justify-between text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2">
+                      <span className="material-symbols-outlined text-[16px] text-slate-500">event_busy</span>
+                      Đăng ký xin nghỉ phép
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-slate-100 text-[10px] font-bold text-slate-600">
+                      Còn {remainingLeaveDays} ngày
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onSelectPersonalTab('attendance')}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 hover:border-blue-300 hover:bg-blue-50/30 flex items-center gap-2 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[16px] text-slate-500">schedule</span>
+                    Đăng ký làm thêm giờ (OT)
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onSelectPersonalTab('attendance')}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 hover:border-blue-300 hover:bg-blue-50/30 flex items-center gap-2 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[16px] text-slate-500">fact_check</span>
+                    Giải trình chấm công / Quên quẹt thẻ
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => navigate('/cost-plan?tab=PAYMENT_REQUEST')}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 hover:border-blue-300 hover:bg-blue-50/30 flex items-center gap-2 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[16px] text-slate-500">payments</span>
+                    Yêu cầu tạm ứng / Thanh toán
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={onEditProfile}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 hover:border-blue-300 hover:bg-blue-50/30 flex items-center gap-2 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[16px] text-slate-500">badge</span>
+                    Cập nhật thay đổi thông tin hồ sơ
+                  </button>
+                </div>
+              </div>
+
+              {/* Danh sách yêu cầu đang chờ duyệt */}
+              <div className="space-y-2 pt-2 border-t border-slate-100">
+                <div className="text-xs font-bold text-slate-800">Danh sách yêu cầu gần đây</div>
+                {combinedRequests.length === 0 ? (
+                  <div className="text-xs text-slate-400 py-2">Không có yêu cầu nào đang chờ duyệt.</div>
+                ) : (
+                  <div className="divide-y divide-slate-100">
+                    {combinedRequests.map((req) => {
+                      const isApproved = req.status === 'APPROVED' || req.status === 'COMPLETED';
+                      const isRejected = req.status === 'REJECTED';
+                      return (
+                        <div
+                          key={req.id}
+                          onClick={() => onSelectPersonalTab(req.targetTab)}
+                          className="py-2 flex items-center justify-between gap-2 cursor-pointer hover:bg-slate-50 px-1 rounded"
+                        >
+                          <div className="min-w-0">
+                            <div className="text-xs font-semibold text-slate-800 truncate">{req.title}</div>
+                            {req.sub && <div className="text-[11px] font-mono text-slate-400">{req.sub}</div>}
+                          </div>
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 border ${
+                              isApproved
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : isRejected
+                                  ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                  : 'bg-amber-50 text-amber-700 border-amber-200'
+                            }`}
+                          >
+                            {isApproved ? 'Đã duyệt' : isRejected ? 'Từ chối' : 'Chờ duyệt'}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white border-b border-slate-200 divide-y divide-slate-200 text-slate-800">

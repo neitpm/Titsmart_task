@@ -80,6 +80,10 @@ export const AppSettingsPersonalTabs: React.FC<PersonalTabsProps> = ({
     setDashboardLayoutMode,
     costOverviewLayoutMode,
     setCostOverviewLayoutMode,
+    personalOverviewLayoutMode,
+    setPersonalOverviewLayoutMode,
+    modalLayoutMode,
+    setModalLayoutMode,
     enableTableColumnResize,
     setEnableTableColumnResize,
     resetTableColumnWidths,
@@ -188,6 +192,80 @@ export const AppSettingsPersonalTabs: React.FC<PersonalTabsProps> = ({
                   }`}
                 >
                   Giao diện mới
+                </button>
+              </div>
+            }
+          />
+          <FlatSettingRow
+            icon="person"
+            title="Giao diện Cài đặt cá nhân (Tổng quan)"
+            description={
+              personalOverviewLayoutMode === 'modern'
+                ? 'Đang dùng Giao diện Cá nhân mới (Hero card 3 KPI, tóm tắt công việc, hợp đồng-lương & tạo yêu cầu nhanh).'
+                : 'Đang dùng Giao diện Truyền thống (Bố cục danh sách phẳng theo từng mục).'
+            }
+            control={
+              <div className="flex items-center bg-slate-100 p-0.5 rounded border border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPersonalOverviewLayoutMode('classic');
+                    triggerToast('Đã chuyển Cài đặt cá nhân sang Giao diện Truyền thống (Cũ)', 'success');
+                  }}
+                  className={`px-2.5 py-1 text-xs font-bold rounded-sm cursor-pointer ${
+                    personalOverviewLayoutMode === 'classic' ? 'bg-white text-[#002060] border border-slate-200' : 'text-slate-600'
+                  }`}
+                >
+                  Truyền thống
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPersonalOverviewLayoutMode('modern');
+                    triggerToast('Đã chuyển Cài đặt cá nhân sang Giao diện Mới', 'success');
+                  }}
+                  className={`px-2.5 py-1 text-xs font-bold rounded-sm cursor-pointer ${
+                    personalOverviewLayoutMode === 'modern' ? 'bg-white text-[#002060] border border-slate-200' : 'text-slate-600'
+                  }`}
+                >
+                  Giao diện mới
+                </button>
+              </div>
+            }
+          />
+          <FlatSettingRow
+            icon="view_quilt"
+            title="Giao diện Modal Mua hàng & Tài chính"
+            description={
+              modalLayoutMode === 'enterprise'
+                ? 'Đang dùng Giao diện Enterprise mới (Status transition pill, Before/After diff summary & Approval stepper).'
+                : 'Đang dùng Giao diện Truyền thống (Bố cục modal chuẩn hiện hành).'
+            }
+            control={
+              <div className="flex items-center bg-slate-100 p-0.5 rounded border border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setModalLayoutMode('classic');
+                    triggerToast('Đã chuyển Modal Mua hàng & Tài chính sang Giao diện Truyền thống', 'success');
+                  }}
+                  className={`px-2.5 py-1 text-xs font-bold rounded-sm cursor-pointer ${
+                    modalLayoutMode === 'classic' ? 'bg-white text-[#002060] border border-slate-200' : 'text-slate-600'
+                  }`}
+                >
+                  Truyền thống
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setModalLayoutMode('enterprise');
+                    triggerToast('Đã chuyển Modal Mua hàng & Tài chính sang Giao diện Enterprise mới', 'success');
+                  }}
+                  className={`px-2.5 py-1 text-xs font-bold rounded-sm cursor-pointer ${
+                    modalLayoutMode === 'enterprise' ? 'bg-white text-[#002060] border border-slate-200' : 'text-slate-600'
+                  }`}
+                >
+                  Enterprise mới
                 </button>
               </div>
             }

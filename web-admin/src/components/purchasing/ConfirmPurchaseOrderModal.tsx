@@ -2,6 +2,8 @@ import React, { useState, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Modal } from '../common/Modal';
 import { CustomSelect } from '../common/CustomSelect';
+import { BeforeAfterDiffCard, StatusTransitionPill, ApprovalWorkflowStepper } from '../common/EnterpriseModalBlocks';
+import { useUIStore } from '../../services/uiStore';
 import { PurchaseRequest, PurchaseRequestItem } from '../../types';
 import { uploadAttachment } from '../../utils/fileUploadHelper';
 import { useRealtimeStore } from '../../services/realtimeStore';
@@ -237,6 +239,46 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
       zIndexClass="z-[10040]"
     >
       <form onSubmit={handleSubmit} className="p-3 space-y-2.5">
+        {useUIStore.getState().modalLayoutMode === 'enterprise' && (
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+              <StatusTransitionPill fromLabel="Chờ đặt hàng" toLabel="Đã đặt hàng (PO)" tone="emerald" />
+              <span className="text-[11px] font-mono text-slate-500">{request.code}</span>
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5">
+              <div className="lg:col-span-7">
+                {(() => {
+                  const origTotal = (request.items || []).reduce(
+                    (s, it: any) => s + (Number(it.totalAmount || 0) || Number(it.unitPrice || 0) * Number(it.requestedQty || 0)),
+                    0
+                  );
+                  const confirmedTotal =
+                    Object.values(itemTotalAmounts).reduce((s, v) => s + (Number(v) || 0), 0) || origTotal;
+                  return (
+                    <BeforeAfterDiffCard
+                      beforeLabel="Tổng đề xuất ban đầu"
+                      beforeValue={`${origTotal.toLocaleString('vi-VN')} đ`}
+                      beforeSub={`${request.items?.length || 0} hạng mục`}
+                      afterLabel="Giá trị xác nhận đặt hàng"
+                      afterValue={`${confirmedTotal.toLocaleString('vi-VN')} đ`}
+                      afterSub="Theo khối lượng thực đặt"
+                      tone="emerald"
+                    />
+                  );
+                })()}
+              </div>
+              <div className="lg:col-span-5">
+                <ApprovalWorkflowStepper
+                  steps={[
+                    { label: 'Kiểm tra KT', actor: request.checkerName, state: 'done' },
+                    { label: 'Phê duyệt', actor: request.reviewerName, state: 'done' },
+                    { label: 'Đặt hàng NCC', actor: 'Đang xác nhận', state: 'current' },
+                  ]}
+                />
+              </div>
+            </div>
+          </div>
+        )}
         {/* Banner thông tin đơn yêu cầu */}
         <div className="px-2.5 py-1.5 bg-indigo-50/70 border border-indigo-200 rounded-none flex flex-wrap items-center justify-between gap-2 text-[11px] text-indigo-950">
           <div>

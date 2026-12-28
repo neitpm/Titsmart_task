@@ -3173,7 +3173,13 @@ const hasSyncedRef = useRef(false);
                   <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
                     <div className="flex items-center gap-1 truncate max-w-[160px]">
                       <span className="material-symbols-outlined text-sm text-slate-500">person</span>
-                      <span className="truncate font-semibold text-slate-700">{t.assignedEngineerName || 'Chưa giao'}</span>
+                      <span className="truncate font-semibold text-slate-700">
+                        {String(t.assignedEngineerName || '')
+                          .split(',')
+                          .map((p) => p.split('|')[0].trim())
+                          .filter(Boolean)
+                          .join(', ') || 'Chưa giao'}
+                      </span>
                     </div>
                     <div className="flex items-center gap-1 font-mono text-[10.5px] shrink-0">
                       <span className="material-symbols-outlined text-xs text-slate-500">calendar_today</span>
