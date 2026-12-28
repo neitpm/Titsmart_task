@@ -120,12 +120,14 @@ export const AppSettingsPersonalTabs: React.FC<PersonalTabsProps> = ({
             icon="style"
             title="Phong cách giao diện hệ thống"
             description={
-              appThemeMode === 'modern'
-                ? 'Đang dùng Hiện đại (Điều hành): KPI trực quan, thanh tiến độ, khối đối chiếu & thẻ Mobile gọn.'
-                : 'Đang dùng Chuẩn (Kỹ thuật): Giao diện gốc mật độ dữ liệu cao, 5 trụ cột MES.'
+              appThemeMode === 'ops_erp'
+                ? 'Đang dùng Công Trường ERP: Top Module Switcher, nền lưới kỹ thuật, bảng màu #932616 / #2D4A6E.'
+                : appThemeMode === 'modern'
+                  ? 'Đang dùng Hiện đại (Điều hành): KPI trực quan, thanh tiến độ, khối đối chiếu & thẻ Mobile gọn.'
+                  : 'Đang dùng Chuẩn (Kỹ thuật): Giao diện gốc mật độ dữ liệu cao, 5 trụ cột MES.'
             }
             control={
-              <div className="flex items-center bg-slate-100 p-0.5 rounded border border-slate-200">
+              <div className="flex flex-wrap items-center gap-0.5 bg-slate-100 p-0.5 rounded border border-slate-200">
                 <button
                   type="button"
                   onClick={() => {
@@ -149,6 +151,18 @@ export const AppSettingsPersonalTabs: React.FC<PersonalTabsProps> = ({
                   }`}
                 >
                   Hiện đại (Điều hành)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAppThemeMode('ops_erp');
+                    triggerToast('Đã chuyển sang giao diện Công Trường ERP', 'success');
+                  }}
+                  className={`px-2.5 py-1 text-xs font-bold rounded-sm cursor-pointer ${
+                    appThemeMode === 'ops_erp' ? 'bg-[#932616] text-white border border-[#932616]' : 'text-slate-600'
+                  }`}
+                >
+                  Công Trường ERP
                 </button>
               </div>
             }

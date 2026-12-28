@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import ReactDOM from 'react-dom';
+import { useUIStore } from '../../services/uiStore';
 
 export const MODAL_Z_INDEX = {
   BASE: 'z-[10000]',     // Modal chính (cao hơn nút nổi z-[9990] & chuông z-[9999])
@@ -49,6 +50,7 @@ export const Modal: React.FC<ModalProps> = ({
   mobileSheet = false,
   noPadding = false,
 }) => {
+  const isOpsErp = useUIStore((s) => s.appThemeMode) === 'ops_erp';
   const [isMaximized, setIsMaximized] = useState<boolean>(defaultMaximized);
   const [showExitConfirm, setShowExitConfirm] = useState<boolean>(false);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -210,12 +212,20 @@ export const Modal: React.FC<ModalProps> = ({
         <div
           onClick={(e) => e.stopPropagation()}
           onMouseDown={(e) => e.stopPropagation()}
-          className={`bg-white ${mobileSheet ? 'rounded-t-xl sm:rounded-none max-h-[92dvh]' : 'rounded-none max-h-[90vh]'} shadow-lg border border-slate-300 w-full ${sizeClass} overflow-hidden flex flex-col transition-colors duration-150`}
+          className={`bg-white ${
+            isOpsErp
+              ? `${mobileSheet ? 'rounded-t-xl sm:rounded-xl max-h-[92dvh]' : 'rounded-xl max-h-[90vh]'} border border-[#D4D4D8]`
+              : `${mobileSheet ? 'rounded-t-xl sm:rounded-none max-h-[92dvh]' : 'rounded-none max-h-[90vh]'} border border-slate-300`
+          } shadow-lg w-full ${sizeClass} overflow-hidden flex flex-col transition-colors duration-150`}
         >
           {/* Modal Header */}
-          <div className="px-4 py-2.5 bg-slate-100/90 border-b border-slate-200 border-l-4 border-l-[#002060] flex justify-between items-center select-none shrink-0">
-            <h3 className="font-display text-xs sm:text-sm font-extrabold uppercase tracking-tight text-slate-900 flex items-center gap-1.5 min-w-0 flex-1 truncate pr-2">
-              {icon && <span className="material-symbols-outlined text-[17px] text-[#002060]">{icon}</span>}
+          <div className={
+            isOpsErp
+              ? 'px-4 py-3 bg-white border-b border-[#D4D4D8] flex justify-between items-center select-none shrink-0'
+              : 'px-4 py-2.5 bg-slate-100/90 border-b border-slate-200 border-l-4 border-l-[#002060] flex justify-between items-center select-none shrink-0'
+          }>
+            <h3 className={`${isOpsErp ? 'font-headline text-sm font-bold text-[#18181B]' : 'font-display text-xs sm:text-sm font-extrabold uppercase tracking-tight text-slate-900'} flex items-center gap-1.5 min-w-0 flex-1 truncate pr-2`}>
+              {icon && <span className={`material-symbols-outlined text-[17px] ${isOpsErp ? 'text-[#932616]' : 'text-[#002060]'}`}>{icon}</span>}
               <span className="truncate">{title}</span>
             </h3>
             {headerContent}
@@ -236,7 +246,11 @@ export const Modal: React.FC<ModalProps> = ({
 
           {/* Modal Footer */}
           {footer && (
-            <div className="px-4 py-2.5 bg-slate-50/80 border-t border-slate-200 flex items-center justify-end gap-2 shrink-0 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] sm:pb-2.5">
+            <div className={`px-4 py-2.5 ${
+              isOpsErp
+                ? 'bg-[#F9FAFB] border-t border-[#D4D4D8] [&>button:last-child]:bg-[#932616] [&>button:last-child]:hover:bg-[#7A1E11] [&>button:last-child]:text-white'
+                : 'bg-slate-50/80 border-t border-slate-200'
+            } flex items-center justify-end gap-2 shrink-0 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] sm:pb-2.5`}>
               {footer}
             </div>
           )}
@@ -246,7 +260,7 @@ export const Modal: React.FC<ModalProps> = ({
       {/* Exit confirmation dialog overlay when clicking X */}
       {showExitConfirm && (
         <div data-app-exit="true" className="fixed inset-0 z-[10000000] flex items-center justify-center bg-black/60 p-4 animate-fadeIn">
-          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-none p-5 shadow-lg max-w-sm w-full border border-slate-300 text-center space-y-4">
+          <div onClick={(e) => e.stopPropagation()} className={`bg-white ${isOpsErp ? 'rounded-xl border-[#D4D4D8]' : 'rounded-none border-slate-300'} p-5 shadow-lg max-w-sm w-full border text-center space-y-4`}>
             <span className="material-symbols-outlined text-2xl text-slate-500">help_outline</span>
             <div>
               <h4 className="font-bold text-base text-slate-900">Xác nhận thoát</h4>
@@ -258,14 +272,14 @@ export const Modal: React.FC<ModalProps> = ({
               <button
                 type="button"
                 onClick={handleCancelExit}
-                className="h-9 px-4 rounded-none text-xs font-semibold border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 transition-colors duration-150 flex-1 cursor-pointer"
+                className={`h-9 px-4 ${isOpsErp ? 'rounded-lg border-[#D4D4D8]' : 'rounded-none border-slate-300'} text-xs font-semibold border text-slate-700 bg-white hover:bg-slate-50 transition-colors duration-150 flex-1 cursor-pointer`}
               >
                 Hủy
               </button>
               <button
                 type="button"
                 onClick={handleConfirmExit}
-                className="h-9 px-4 rounded-none text-xs font-semibold bg-[#002060] hover:bg-[#00184A] text-white transition-colors duration-150 flex-1 cursor-pointer"
+                className={`h-9 px-4 ${isOpsErp ? 'rounded-lg bg-[#932616] hover:bg-[#7A1E11]' : 'rounded-none bg-[#002060] hover:bg-[#00184A]'} text-xs font-semibold text-white transition-colors duration-150 flex-1 cursor-pointer`}
               >
                 Đồng ý
               </button>

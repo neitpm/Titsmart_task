@@ -65,6 +65,11 @@ export const App: React.FC = () => {
   const companySlogan = useUIStore((s) => s.companySlogan) || 'Project Manager';
   const fetchBrandingFromCloud = useUIStore((s) => s.fetchBrandingFromCloud);
   const showTableHorizontalScrollbar = useUIStore((s) => s.showTableHorizontalScrollbar);
+  const appThemeMode = useUIStore((s) => s.appThemeMode);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-ui-theme', appThemeMode || 'classic');
+  }, [appThemeMode]);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-horizontal-scrollbar', showTableHorizontalScrollbar ? 'always' : 'auto');

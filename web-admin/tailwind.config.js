@@ -71,7 +71,27 @@ export default {
         "secondary-fixed-dim": "#ffb690",
         "on-secondary": "#ffffff",
         "surface-tint": "#4059aa",
-        "on-surface": "#0b1c30"
+        "on-surface": "#0b1c30",
+        "light-primary": "#932616",
+        "light-on-primary": "#FFFFFF",
+        "light-primary-container": "#FFEDE9",
+        "light-on-primary-container": "#660700",
+        "light-secondary": "#2D4A6E",
+        "light-on-secondary": "#FFFFFF",
+        "light-secondary-container": "#EAF1FF",
+        "light-on-secondary-container": "#113154",
+        "light-tertiary": "#00566A",
+        "light-tertiary-container": "#DCF5FF",
+        "light-surface": "#F3F4F6",
+        "light-surface-container-lowest": "#FFFFFF",
+        "light-surface-container-low": "#F9FAFB",
+        "light-surface-container": "#ECEEF2",
+        "light-on-surface": "#18181B",
+        "light-on-surface-variant": "#52525B",
+        "light-outline-variant": "#D4D4D8",
+        "success": "#15803D",
+        "warning": "#B45309",
+        "light-error": "#BA1A1A"
       },
       borderRadius: {
         "none": "0px",
@@ -101,7 +121,9 @@ export default {
         "body-md": ["Inter", "sans-serif"],
         "data-mono": ["JetBrains Mono", "monospace"],
         "headline-lg": ["Be Vietnam Pro", "sans-serif"],
-        "label-caps": ["Inter", "sans-serif"]
+        "label-caps": ["Inter", "sans-serif"],
+        "headline": ["Red Hat Display", "sans-serif"],
+        "body": ["Reddit Sans", "sans-serif"]
       },
       fontSize: {
         "title-md": ["18px", { lineHeight: "24px", fontWeight: "600" }],

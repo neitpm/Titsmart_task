@@ -4,8 +4,8 @@ import { api } from './apiSupabase';
 
 interface UIStoreState {
   appViewMode: 'grid' | 'compact_grid' | 'table' | 'table_detailed' | 'kanban';
-  appThemeMode: 'classic' | 'modern';
-  setAppThemeMode: (val: 'classic' | 'modern') => void;
+  appThemeMode: 'classic' | 'modern' | 'ops_erp';
+  setAppThemeMode: (val: 'classic' | 'modern' | 'ops_erp') => void;
   dashboardLayoutMode: 'classic' | 'operational';
   setDashboardLayoutMode: (val: 'classic' | 'operational') => void;
   costOverviewLayoutMode: 'classic' | 'modern';
@@ -77,14 +77,18 @@ export const useUIStore = create<UIStoreState>()(
     (set, get) => ({
       sidebarHoverToExpand: false,
       appThemeMode: 'classic',
-      setAppThemeMode: (val: 'classic' | 'modern') =>
+      setAppThemeMode: (val: 'classic' | 'modern' | 'ops_erp') => {
+        if (typeof document !== 'undefined') {
+          document.documentElement.setAttribute('data-ui-theme', val);
+        }
         set({
           appThemeMode: val,
-          dashboardLayoutMode: val === 'modern' ? 'operational' : 'classic',
-          costOverviewLayoutMode: val === 'modern' ? 'modern' : 'classic',
-          personalOverviewLayoutMode: val === 'modern' ? 'modern' : 'classic',
-          modalLayoutMode: val === 'modern' ? 'enterprise' : 'classic',
-        }),
+          dashboardLayoutMode: val === 'classic' ? 'classic' : 'operational',
+          costOverviewLayoutMode: val === 'classic' ? 'classic' : 'modern',
+          personalOverviewLayoutMode: val === 'classic' ? 'classic' : 'modern',
+          modalLayoutMode: val === 'classic' ? 'classic' : 'enterprise',
+        });
+      },
       dashboardLayoutMode: 'classic',
       setDashboardLayoutMode: (val: 'classic' | 'operational') => set({ dashboardLayoutMode: val }),
       costOverviewLayoutMode: 'classic',
@@ -235,6 +239,11 @@ export const useUIStore = create<UIStoreState>()(
         tableColumnWidths: state.tableColumnWidths,
         showTableHorizontalScrollbar: state.showTableHorizontalScrollbar,
       }),
+      onRehydrateStorage: () => (state) => {
+        if (state && typeof document !== 'undefined') {
+          document.documentElement.setAttribute('data-ui-theme', state.appThemeMode || 'classic');
+        }
+      },
     }
   )
 );

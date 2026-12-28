@@ -41,6 +41,35 @@
   }
 }
 
+/* Công Trường ERP (ops_erp) Theme Tokens & Technical Grid */
+html[data-ui-theme="ops_erp"] body {
+  background-color: #F3F4F6;
+  color: #18181B;
+  font-family: 'Reddit Sans', sans-serif;
+  background-image:
+    linear-gradient(to right, rgba(212, 212, 216, 0.28) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(212, 212, 216, 0.28) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+html[data-ui-theme="ops_erp"] h1,
+html[data-ui-theme="ops_erp"] h2,
+html[data-ui-theme="ops_erp"] .page-title {
+  font-family: 'Red Hat Display', sans-serif;
+}
+
+html[data-ui-theme="ops_erp"] .font-mono {
+  font-family: 'Reddit Mono', monospace;
+}
+
+.erp-grid-bg {
+  background-color: #F3F4F6;
+  background-image:
+    linear-gradient(to right, rgba(212, 212, 216, 0.28) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(212, 212, 216, 0.28) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
 /* Custom Scrollbar Styling */
 ::-webkit-scrollbar {
   width: 6px;

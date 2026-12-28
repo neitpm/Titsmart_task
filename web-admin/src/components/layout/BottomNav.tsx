@@ -1,8 +1,11 @@
 import React from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAuthStore, isSystemAdmin, isDirector, hasPermission } from '../../services/authStore';
+import { useUIStore } from '../../services/uiStore';
 
 export const BottomNav: React.FC = () => {
+  const appThemeMode = useUIStore((s) => s.appThemeMode);
+  const isOpsErp = appThemeMode === 'ops_erp';
   const location = useLocation();
   const user = useAuthStore(state => state.user);
   const isSystemAdminUser = isSystemAdmin(user);
@@ -20,7 +23,7 @@ export const BottomNav: React.FC = () => {
   ];
 
   return (
-    <div className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 z-50 flex justify-around items-center px-1 pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-4px_12px_rgba(0,0,0,0.05)] h-[calc(64px+env(safe-area-inset-bottom,0px))]">
+    <div className={`md:hidden fixed bottom-0 left-0 right-0 bg-white border-t ${isOpsErp ? 'border-[#D4D4D8]' : 'border-slate-200'} z-50 flex justify-around items-center px-1 pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-4px_12px_rgba(0,0,0,0.05)] h-[calc(64px+env(safe-area-inset-bottom,0px))]`}>
       {navItems.map((item) => {
         const isActive = item.exact
           ? location.pathname === item.path
@@ -30,14 +33,26 @@ export const BottomNav: React.FC = () => {
           <NavLink
             key={item.label}
             to={item.path}
-            className={`flex flex-col items-center justify-center flex-1 min-h-[44px] h-full select-none transition-colors ${isActive ? 'text-[#002060]' : 'text-slate-500 hover:text-slate-900'}`}
+            className={`flex flex-col items-center justify-center flex-1 min-h-[44px] h-full select-none transition-colors ${
+              isActive ? (isOpsErp ? 'text-[#932616]' : 'text-[#002060]') : 'text-slate-500 hover:text-slate-900'
+            }`}
           >
-            <div className={`flex items-center justify-center w-9 h-7 rounded-none mb-0.5 transition-colors ${isActive ? 'bg-blue-50 border-t-2 border-[#002060]' : 'bg-transparent'}`}>
+            <div
+              className={`flex items-center justify-center w-9 h-7 mb-0.5 transition-colors ${
+                isOpsErp
+                  ? isActive
+                    ? 'rounded-lg bg-[#FFEDE9] text-[#660700]'
+                    : 'rounded-lg bg-transparent'
+                  : isActive
+                    ? 'rounded-none bg-blue-50 border-t-2 border-[#002060]'
+                    : 'rounded-none bg-transparent'
+              }`}
+            >
               <span className={`material-symbols-outlined text-[22px] ${isActive ? 'font-bold' : ''}`}>
                 {item.icon}
               </span>
             </div>
-            <span className={`text-[10px] font-medium leading-none ${isActive ? 'font-bold text-[#002060]' : 'text-slate-500'}`}>
+            <span className={`text-[10px] font-medium leading-none ${isActive ? (isOpsErp ? 'font-bold text-[#932616]' : 'font-bold text-[#002060]') : 'text-slate-500'}`}>
               {item.label}
             </span>
           </NavLink>
