@@ -18,6 +18,7 @@ export const ProjectDetailPage: React.FC = () => {
     if (location.pathname.includes('/cost-plan')) {
       const sp = new URLSearchParams(location.search);
       const tab = sp.get('tab');
+      if (tab === 'OVERVIEW') return 'Tổng quan chi phí';
       if (tab === 'PROFIT' || tab === 'FINANCIAL_PERFORMANCE') return 'Hiệu quả tài chính';
       if (tab === 'TECH') return 'Đặt hàng';
       if (tab === 'DOCS') return 'Chứng từ';
@@ -301,6 +302,12 @@ export const ProjectDetailPage: React.FC = () => {
                     req: 'VIEW_FINANCE',
                     isActive: () => location.pathname.includes('/cost-plan'),
                     children: [
+                      {
+                        label: 'Tổng quan chi phí',
+                        tab: 'OVERVIEW',
+                        icon: 'dashboard',
+                        path: `/projects/${project.code || project.id}/cost-plan?tab=OVERVIEW`,
+                      },
                       {
                         label: 'Hiệu quả tài chính',
                         tab: 'PROFIT',

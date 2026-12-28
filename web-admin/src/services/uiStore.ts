@@ -6,6 +6,8 @@ interface UIStoreState {
   appViewMode: 'grid' | 'compact_grid' | 'table' | 'table_detailed' | 'kanban';
   dashboardLayoutMode: 'classic' | 'operational';
   setDashboardLayoutMode: (val: 'classic' | 'operational') => void;
+  costOverviewLayoutMode: 'classic' | 'modern';
+  setCostOverviewLayoutMode: (val: 'classic' | 'modern') => void;
   sidebarHoverToExpand: boolean;
   sidebarShowToggleButton: boolean;
   isSidebarExpanded: boolean;
@@ -70,6 +72,8 @@ export const useUIStore = create<UIStoreState>()(
       sidebarHoverToExpand: false,
       dashboardLayoutMode: 'classic',
       setDashboardLayoutMode: (val: 'classic' | 'operational') => set({ dashboardLayoutMode: val }),
+      costOverviewLayoutMode: 'classic',
+      setCostOverviewLayoutMode: (val: 'classic' | 'modern') => set({ costOverviewLayoutMode: val }),
       sidebarShowToggleButton: true,
       isSidebarExpanded: false,
       isSidebarHovered: false,
@@ -204,6 +208,7 @@ export const useUIStore = create<UIStoreState>()(
         tablePageSize: state.tablePageSize,
         appViewMode: state.appViewMode,
         dashboardLayoutMode: state.dashboardLayoutMode,
+        costOverviewLayoutMode: state.costOverviewLayoutMode,
         enableTableColumnResize: state.enableTableColumnResize,
         tableColumnWidths: state.tableColumnWidths,
         showTableHorizontalScrollbar: state.showTableHorizontalScrollbar,

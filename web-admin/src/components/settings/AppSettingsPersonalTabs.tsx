@@ -78,6 +78,8 @@ export const AppSettingsPersonalTabs: React.FC<PersonalTabsProps> = ({
     setAppViewMode,
     dashboardLayoutMode,
     setDashboardLayoutMode,
+    costOverviewLayoutMode,
+    setCostOverviewLayoutMode,
     enableTableColumnResize,
     setEnableTableColumnResize,
     resetTableColumnWidths,
@@ -149,6 +151,43 @@ export const AppSettingsPersonalTabs: React.FC<PersonalTabsProps> = ({
                   }`}
                 >
                   Điều hành mới
+                </button>
+              </div>
+            }
+          />
+          <FlatSettingRow
+            icon="account_balance_wallet"
+            title="Giao diện Tổng quan chi phí dự án"
+            description={
+              costOverviewLayoutMode === 'modern'
+                ? 'Đang dùng Giao diện Chi phí mới (4 KPI ngân sách, thanh giải ngân 3 đoạn & bảng chi tiết theo giai đoạn).'
+                : 'Đang dùng Giao diện Truyền thống (4 thẻ KPI, biểu đồ tròn cơ cấu & bảng tổng hợp).'
+            }
+            control={
+              <div className="flex items-center bg-slate-100 p-0.5 rounded border border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCostOverviewLayoutMode('classic');
+                    triggerToast('Đã chuyển Tổng quan chi phí sang Giao diện Truyền thống (Cũ)', 'success');
+                  }}
+                  className={`px-2.5 py-1 text-xs font-bold rounded-sm cursor-pointer ${
+                    costOverviewLayoutMode === 'classic' ? 'bg-white text-[#002060] border border-slate-200' : 'text-slate-600'
+                  }`}
+                >
+                  Truyền thống
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCostOverviewLayoutMode('modern');
+                    triggerToast('Đã chuyển Tổng quan chi phí sang Giao diện Mới', 'success');
+                  }}
+                  className={`px-2.5 py-1 text-xs font-bold rounded-sm cursor-pointer ${
+                    costOverviewLayoutMode === 'modern' ? 'bg-white text-[#002060] border border-slate-200' : 'text-slate-600'
+                  }`}
+                >
+                  Giao diện mới
                 </button>
               </div>
             }

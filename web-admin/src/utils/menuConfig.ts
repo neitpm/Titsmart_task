@@ -203,6 +203,16 @@ export function getSystemMenuConfig(user: any, isAdmin: boolean): MenuItemConfig
       isActive: (pathname) => pathname.includes('/cost-plan'),
       children: [
         {
+          id: 'cp_overview',
+          label: 'Tổng quan chi phí',
+          icon: 'dashboard',
+          path: '/cost-plan?tab=OVERVIEW',
+          isActive: (pathname, search) => {
+            const sp = new URLSearchParams(search);
+            return pathname.includes('/cost-plan') && sp.get('tab') === 'OVERVIEW';
+          },
+        },
+        {
           id: 'cp_order',
           label: 'Đặt hàng',
           icon: 'list_alt',

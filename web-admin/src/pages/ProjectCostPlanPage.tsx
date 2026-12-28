@@ -1828,7 +1828,8 @@ export const ProjectCostPlanPage: React.FC = () => {
 
   useEffect(() => {
     if (outletContext?.setSubTitle) {
-      if (activeTab === 'TECH') outletContext.setSubTitle('Đặt hàng');
+      if (activeTab === 'OVERVIEW') outletContext.setSubTitle('Tổng quan chi phí');
+      else if (activeTab === 'TECH') outletContext.setSubTitle('Đặt hàng');
       else if (activeTab === 'DOCS') outletContext.setSubTitle('Chứng từ');
       else if (activeTab === 'FINANCE') outletContext.setSubTitle('Thanh toán');
       else if (activeTab === 'EXPENSE') outletContext.setSubTitle('Chi phí');

@@ -156,6 +156,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
   const navGroups = React.useMemo(() => {
     if (currentProject) {
       const costPlanSubItems = [
+        {
+          label: 'Tổng quan chi phí',
+          path: `/projects/${currentProject.id}/cost-plan?tab=OVERVIEW`,
+          icon: 'dashboard',
+          isActive: (pathname: string, search: string) => {
+            if (!pathname.includes('/cost-plan')) return false;
+            const sp = new URLSearchParams(search);
+            return sp.get('tab') === 'OVERVIEW';
+          }
+        },
         ...(user?.role !== 'engineer' ? [
           {
             label: 'Hiệu quả tài chính',
