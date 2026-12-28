@@ -4,6 +4,8 @@ import { useDepartmentStore } from '../../services/departmentStore';
 import { useAuthStore } from '../../services/authStore';
 import { Modal } from '../common/Modal';
 import { CustomSelect } from '../common/CustomSelect';
+import { BeforeAfterDiffCard } from '../common/EnterpriseModalBlocks';
+import { useUIStore } from '../../services/uiStore';
 
 interface DepartmentTransferModalProps {
   isOpen: boolean;
@@ -98,6 +100,18 @@ export const DepartmentTransferModal: React.FC<DepartmentTransferModalProps> = (
       requireConfirmOnClose={false}
     >
       <form onSubmit={handleSubmit} className="space-y-3.5 p-1 text-xs">
+        {useUIStore.getState().modalLayoutMode === 'enterprise' && (
+          <BeforeAfterDiffCard
+            title="Xem trước điều chuyển phòng ban"
+            beforeLabel="Phòng ban hiện tại"
+            beforeValue={currentDept?.name || engineer.departmentName || (engineer as any).department || 'Chưa phân phòng'}
+            beforeSub={engineer.name}
+            afterLabel="Phòng ban tiếp nhận"
+            afterValue={activeDepartments.find((d) => d.id === toDepartmentId)?.name || 'Chưa chọn'}
+            afterSub={engineer.title || engineer.role || 'Kỹ sư'}
+            tone="blue"
+          />
+        )}
         {error && (
           <div className="p-2 rounded bg-rose-50 border border-rose-200 text-rose-700 font-bold flex items-center gap-1.5">
             <span className="material-symbols-outlined text-sm">error</span>

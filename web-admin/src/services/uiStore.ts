@@ -4,6 +4,8 @@ import { api } from './apiSupabase';
 
 interface UIStoreState {
   appViewMode: 'grid' | 'compact_grid' | 'table' | 'table_detailed' | 'kanban';
+  appThemeMode: 'classic' | 'modern';
+  setAppThemeMode: (val: 'classic' | 'modern') => void;
   dashboardLayoutMode: 'classic' | 'operational';
   setDashboardLayoutMode: (val: 'classic' | 'operational') => void;
   costOverviewLayoutMode: 'classic' | 'modern';
@@ -74,6 +76,15 @@ export const useUIStore = create<UIStoreState>()(
   persist(
     (set, get) => ({
       sidebarHoverToExpand: false,
+      appThemeMode: 'classic',
+      setAppThemeMode: (val: 'classic' | 'modern') =>
+        set({
+          appThemeMode: val,
+          dashboardLayoutMode: val === 'modern' ? 'operational' : 'classic',
+          costOverviewLayoutMode: val === 'modern' ? 'modern' : 'classic',
+          personalOverviewLayoutMode: val === 'modern' ? 'modern' : 'classic',
+          modalLayoutMode: val === 'modern' ? 'enterprise' : 'classic',
+        }),
       dashboardLayoutMode: 'classic',
       setDashboardLayoutMode: (val: 'classic' | 'operational') => set({ dashboardLayoutMode: val }),
       costOverviewLayoutMode: 'classic',
@@ -215,6 +226,7 @@ export const useUIStore = create<UIStoreState>()(
         tablePaginationMode: state.tablePaginationMode,
         tablePageSize: state.tablePageSize,
         appViewMode: state.appViewMode,
+        appThemeMode: state.appThemeMode,
         dashboardLayoutMode: state.dashboardLayoutMode,
         costOverviewLayoutMode: state.costOverviewLayoutMode,
         personalOverviewLayoutMode: state.personalOverviewLayoutMode,

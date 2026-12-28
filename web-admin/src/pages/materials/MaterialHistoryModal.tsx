@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { Modal } from '../../components/common/Modal';
+import { StatusTransitionPill } from '../../components/common/EnterpriseModalBlocks';
+import { useUIStore } from '../../services/uiStore';
 import { Material, InventoryTransaction } from '../../types';
 import { formatNumber } from './inventoryUtils';
 import { useRealtimeStore } from '../../services/realtimeStore';
@@ -100,6 +102,12 @@ export const MaterialHistoryModal: React.FC<MaterialHistoryModalProps> = ({
       size="xl"
     >
       <div className="space-y-4 text-xs">
+        {useUIStore.getState().modalLayoutMode === 'enterprise' && (
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/80">
+            <StatusTransitionPill fromLabel={`Mã VT: ${material.code}`} toLabel="Lịch sử giao dịch" tone="blue" />
+            <span className="text-[11px] font-mono text-slate-600">{transactions.length} giao dịch</span>
+          </div>
+        )}
         {/* Header Summary Cards */}
         <div className="grid grid-cols-4 gap-3 bg-slate-50 border border-slate-200 rounded-none p-3">
           <div className="bg-white p-2.5 rounded-none border border-slate-100 shadow-sm">

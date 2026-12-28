@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshCw, Edit3, Phone, Mail, ChevronDown } from 'lucide-react';
 import { Modal, MODAL_Z_INDEX } from '../common/Modal';
+import { useUIStore } from '../../services/uiStore';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../services/authStore';
 import type { Project, Task, ProjectExpense, InventoryTransaction } from '../../types';
@@ -182,6 +183,26 @@ export const PersonnelOverviewModal: React.FC<PersonnelOverviewModalProps> = ({
       }
     >
       <div className="flex flex-col flex-1 min-h-0">
+        {useUIStore.getState().modalLayoutMode === 'enterprise' && profileData && (
+          <div className="px-3 md:px-4 py-2 bg-slate-50/70 border-b border-slate-200 grid grid-cols-4 gap-2 text-center shrink-0">
+            <div className="bg-white border border-slate-200 rounded-lg py-1.5 px-2">
+              <div className="text-[10px] text-slate-500">Chấm công</div>
+              <div className="text-xs font-extrabold text-slate-900 font-mono">{profileData.attendanceLogs.length}</div>
+            </div>
+            <div className="bg-white border border-slate-200 rounded-lg py-1.5 px-2">
+              <div className="text-[10px] text-slate-500">Dự án</div>
+              <div className="text-xs font-extrabold text-slate-900 font-mono">{profileData.projects.length}</div>
+            </div>
+            <div className="bg-white border border-slate-200 rounded-lg py-1.5 px-2">
+              <div className="text-[10px] text-slate-500">Công việc</div>
+              <div className="text-xs font-extrabold text-slate-900 font-mono">{profileData.tasks.length}</div>
+            </div>
+            <div className="bg-white border border-slate-200 rounded-lg py-1.5 px-2">
+              <div className="text-[10px] text-slate-500">Hiện trường</div>
+              <div className="text-xs font-extrabold text-slate-900 font-mono">{profileData.fieldLogs.length}</div>
+            </div>
+          </div>
+        )}
         {/* Compact Contact & Mobile Edit Strip */}
         <div className="px-3 md:px-4 py-2 border-b border-slate-200 bg-white shrink-0">
           <div className="flex items-center justify-between gap-2 text-[11px] text-slate-600">

@@ -4,6 +4,8 @@ import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import { Modal } from '../common/Modal';
 import { CustomSelect } from '../common/CustomSelect';
+import { StatusTransitionPill } from '../common/EnterpriseModalBlocks';
+import { useUIStore } from '../../services/uiStore';
 import { useRealtimeStore } from '../../services/realtimeStore';
 import { pushToUsers } from '../../services/notificationDispatchService';
 import { Material, Project } from '../../types';
@@ -578,6 +580,12 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
     >
       {mode === 'edit' ? (
         <div className="p-4 space-y-4 text-xs">
+          {useUIStore.getState().modalLayoutMode === 'enterprise' && (
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/80">
+              <StatusTransitionPill fromLabel="Lập phiếu xuất" toLabel="Duyệt & Xuất kho" tone="blue" />
+              <span className="text-[11px] font-mono text-slate-600">{slipNo}</span>
+            </div>
+          )}
           {/* Thông tin chung */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 bg-slate-50 border border-slate-200 rounded-none">
             <div>

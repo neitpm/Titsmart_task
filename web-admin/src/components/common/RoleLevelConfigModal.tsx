@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { Modal } from './Modal';
+import { StatusTransitionPill } from './EnterpriseModalBlocks';
+import { useUIStore } from '../../services/uiStore';
 import { useRoleLevelStore, CustomRoleLevel } from '../../services/roleLevelStore';
 import { useAuthStore } from '../../services/authStore';
 import { Permission } from '../../types';
@@ -209,6 +211,11 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
       icon="settings_accessibility"
     >
       <div className="flex flex-col md:flex-row h-[560px] max-h-[75vh] -m-1">
+        {useUIStore.getState().modalLayoutMode === 'enterprise' && (
+          <div className="md:hidden px-3 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <StatusTransitionPill fromLabel="Phân quyền" toLabel={isCreating ? 'Tạo cấp mới' : 'Chỉnh sửa'} tone="blue" />
+          </div>
+        )}
         {/* Left column: List of Levels */}
         <div className="w-full md:w-64 border-r border-slate-200 flex flex-col bg-slate-50 shrink-0">
           <div className="p-3 border-b border-slate-200 flex items-center justify-between">

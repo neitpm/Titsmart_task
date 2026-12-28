@@ -2,6 +2,8 @@ import React, { useEffect, useMemo } from 'react';
 import { Engineer } from '../../types';
 import { useDepartmentStore } from '../../services/departmentStore';
 import { Modal } from '../common/Modal';
+import { StatusTransitionPill } from '../common/EnterpriseModalBlocks';
+import { useUIStore } from '../../services/uiStore';
 
 interface DepartmentHistoryModalProps {
   isOpen: boolean;
@@ -49,6 +51,12 @@ export const DepartmentHistoryModal: React.FC<DepartmentHistoryModalProps> = ({
       requireConfirmOnClose={false}
     >
       <div className="flex flex-col max-h-[65vh] bg-white rounded-none overflow-hidden text-xs">
+        {useUIStore.getState().modalLayoutMode === 'enterprise' && (
+          <div className="px-3 py-2 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
+            <StatusTransitionPill fromLabel="Phòng ban cũ" toLabel="Phòng ban mới" tone="blue" />
+            <span className="text-[11px] font-mono text-slate-500">{records.length} lượt</span>
+          </div>
+        )}
         <div className="p-2.5 bg-slate-50 border-b border-slate-200 text-slate-600 flex items-center justify-between font-medium">
           <span>Tổng số lượt điều chuyển: <strong>{records.length}</strong></span>
           <span className="italic text-[11px] text-slate-500">Lưu vết minh bạch theo quy trình nhân sự</span>

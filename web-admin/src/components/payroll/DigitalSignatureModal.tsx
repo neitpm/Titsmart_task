@@ -1,5 +1,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { Modal } from '../common/Modal';
+import { StatusTransitionPill } from '../common/EnterpriseModalBlocks';
+import { useUIStore } from '../../services/uiStore';
 import { MonthlyPayrollItem } from '../../types';
 import { api } from '../../services/apiSupabase';
 import { formatVND } from '../../utils/payrollCalculator';
@@ -221,6 +223,19 @@ export const DigitalSignatureModal: React.FC<DigitalSignatureModalProps> = ({
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="KÝ XÁC NHẬN BẢNG CÔNG & BẢNG LƯƠNG" size="md">
       <div className="space-y-4">
+        {useUIStore.getState().modalLayoutMode === 'enterprise' && (
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70">
+            <StatusTransitionPill
+              fromLabel={payrollItem.signatureStatus === 'signed' ? 'Đã ký số' : 'Chờ ký xác nhận'}
+              toLabel="Xác thực chữ ký"
+              tone="emerald"
+            />
+            <span className="text-[11px] font-mono text-slate-500 inline-flex items-center gap-1">
+              <span className="material-symbols-outlined text-[13px] text-emerald-600">verified_user</span>
+              SHA-256
+            </span>
+          </div>
+        )}
         {/* Tóm tắt thông tin tháng ký */}
         <div className="bg-slate-50 border border-slate-200 rounded-none p-3">
           <div className="flex items-center justify-between border-b border-slate-200 pb-2 mb-2">

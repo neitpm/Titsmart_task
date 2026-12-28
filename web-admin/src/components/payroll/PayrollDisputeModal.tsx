@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { Modal } from '../common/Modal';
+import { StatusTransitionPill } from '../common/EnterpriseModalBlocks';
+import { useUIStore } from '../../services/uiStore';
 import { MonthlyPayrollItem } from '../../types';
 import { api } from '../../services/apiSupabase';
 
@@ -50,6 +52,16 @@ export const PayrollDisputeModal: React.FC<PayrollDisputeModalProps> = ({
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="PHẢN HỒI / THẮC MẮC BẢNG CÔNG & LƯƠNG" size="md">
       <div className="space-y-4">
+        {useUIStore.getState().modalLayoutMode === 'enterprise' && (
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70">
+            <StatusTransitionPill
+              fromLabel={`Kỳ ${payrollItem.month}/${payrollItem.year}`}
+              toLabel="Gửi thắc mắc Kế toán"
+              tone="amber"
+            />
+            <span className="text-[11px] font-semibold text-slate-600">{payrollItem.userName}</span>
+          </div>
+        )}
         <div className="p-3 bg-amber-50 border border-amber-200 rounded-none text-xs text-amber-900">
           <p className="font-bold flex items-center gap-1 text-amber-800">
             <span className="material-symbols-outlined text-[16px]">info</span>

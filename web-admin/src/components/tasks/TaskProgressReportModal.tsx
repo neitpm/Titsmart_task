@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Task } from '../../types';
 import { Modal } from '../common/Modal';
+import { StatusTransitionPill } from '../common/EnterpriseModalBlocks';
+import { useUIStore } from '../../services/uiStore';
 import { useAuthStore } from '../../services/authStore';
 import {
   fetchTaskProgressReports,
@@ -247,9 +249,20 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
       icon="trending_up"
       size="md"
       noPadding
+      mobileSheet={useUIStore.getState().modalLayoutMode === 'enterprise'}
       zIndexClass="z-[100000]"
     >
       <div className="flex flex-col max-h-[80dvh]">
+        {useUIStore.getState().modalLayoutMode === 'enterprise' && (
+          <div className="px-4 py-2 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+            <StatusTransitionPill
+              fromLabel={task.status || 'Đang thực hiện'}
+              toLabel={`${newPct}%`}
+              tone="blue"
+            />
+            <span className="text-[11px] font-mono text-slate-500">{task.projectCode || ''}</span>
+          </div>
+        )}
         {/* Thanh Tab căn trái gọn */}
         <div className="px-4 border-b border-slate-200 bg-white flex items-center gap-5 shrink-0">
           <button

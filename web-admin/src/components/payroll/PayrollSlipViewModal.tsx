@@ -6,6 +6,7 @@ import { formatVND } from '../../utils/payrollCalculator';
 import { DigitalSignatureModal } from './DigitalSignatureModal';
 import { PayrollDisputeModal } from './PayrollDisputeModal';
 import { useUIStore } from '../../services/uiStore';
+import { BeforeAfterDiffCard } from '../common/EnterpriseModalBlocks';
 
 interface PayrollSlipViewModalProps {
   isOpen: boolean;
@@ -42,6 +43,20 @@ export const PayrollSlipViewModal: React.FC<PayrollSlipViewModalProps> = ({
     <>
       <Modal isOpen={isOpen} onClose={onClose} title="PHIẾU LƯƠNG & BẢNG CHẤM CÔNG THÁNG" size="xl">
         <div className="space-y-4 print:space-y-2">
+          {useUIStore.getState().modalLayoutMode === 'enterprise' && (
+            <div className="no-print">
+              <BeforeAfterDiffCard
+                title={`Tóm tắt Phiếu lương Tháng ${payrollItem.month}/${payrollItem.year}`}
+                beforeLabel="Tổng thu nhập (Gross)"
+                beforeValue={formatVND(payrollItem.grossIncome ?? 0)}
+                beforeSub={`${payrollItem.actualWorkingDays || 0} / ${payrollItem.standardWorkingDays || 26} công`}
+                afterLabel="Thực lĩnh (Net Payable)"
+                afterValue={formatVND(payrollItem.netSalary || 0)}
+                afterSub={isSigned ? 'Đã ký xác nhận' : isDisputed ? 'Đang có khiếu nại' : 'Chờ xác nhận'}
+                tone={isSigned ? 'emerald' : isDisputed ? 'amber' : 'blue'}
+              />
+            </div>
+          )}
           {/* Print Styles helper */}
           <div className="flex items-center justify-between no-print border-b border-slate-200 pb-2.5">
             <div className="flex items-center gap-2">
