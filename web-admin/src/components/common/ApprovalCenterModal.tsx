@@ -324,7 +324,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       openFundRequestModal(e?.detail?.fundRequest);
     };
     window.addEventListener('open-fund-request-review', handler);
-    return () => window.removeEventListener('open-fund-request-review', handler);
+    return () => {
+      window.removeEventListener('open-fund-request-review', handler);
+    };
   }, []);
 
   const [leaves, setLeaves] = useState<any[]>([]);
@@ -3938,8 +3940,16 @@ export const ApprovalCenterButton: React.FC = () => {
       }
       setIsOpen(true);
     };
+    const openCenter = () => {
+      setStandaloneFundReq(null);
+      setIsOpen(true);
+    };
     window.addEventListener('open-fund-request-review', handler);
-    return () => window.removeEventListener('open-fund-request-review', handler);
+    window.addEventListener('open-approval-center', openCenter);
+    return () => {
+      window.removeEventListener('open-fund-request-review', handler);
+      window.removeEventListener('open-approval-center', openCenter);
+    };
   }, []);
   const [pos, setPos] = useState<{ x: number; y: number } | null>(() => {
     try {

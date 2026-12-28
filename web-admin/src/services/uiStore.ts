@@ -4,6 +4,8 @@ import { api } from './apiSupabase';
 
 interface UIStoreState {
   appViewMode: 'grid' | 'compact_grid' | 'table' | 'table_detailed' | 'kanban';
+  dashboardLayoutMode: 'classic' | 'operational';
+  setDashboardLayoutMode: (val: 'classic' | 'operational') => void;
   sidebarHoverToExpand: boolean;
   sidebarShowToggleButton: boolean;
   isSidebarExpanded: boolean;
@@ -66,6 +68,8 @@ export const useUIStore = create<UIStoreState>()(
   persist(
     (set, get) => ({
       sidebarHoverToExpand: false,
+      dashboardLayoutMode: 'classic',
+      setDashboardLayoutMode: (val: 'classic' | 'operational') => set({ dashboardLayoutMode: val }),
       sidebarShowToggleButton: true,
       isSidebarExpanded: false,
       isSidebarHovered: false,
@@ -199,6 +203,7 @@ export const useUIStore = create<UIStoreState>()(
         tablePaginationMode: state.tablePaginationMode,
         tablePageSize: state.tablePageSize,
         appViewMode: state.appViewMode,
+        dashboardLayoutMode: state.dashboardLayoutMode,
         enableTableColumnResize: state.enableTableColumnResize,
         tableColumnWidths: state.tableColumnWidths,
         showTableHorizontalScrollbar: state.showTableHorizontalScrollbar,

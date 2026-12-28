@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useRealtimeStore } from '../services/realtimeStore';
 import { supabase, isCloudSupabase } from '../lib/supabase';
 import { useAuthStore } from '../services/authStore';
+import { useUIStore } from '../services/uiStore';
 import { api } from '../services/apiSupabase';
 import { isUserMemberOfProject } from '../utils/projectMemberUtils';
 import { isTaskSectionHeaderItem, isTaskActuallyDone, getTaskEffectiveProgress } from '../types';
@@ -100,6 +101,7 @@ export const DashboardPage: React.FC = () => {
   const fetchFieldLogs = useRealtimeStore(s => s.fetchFieldLogs);
 
   const user = useAuthStore(s => s.user);
+  const dashboardLayoutMode = useUIStore(s => s.dashboardLayoutMode);
   const [selectedProjects, setSelectedProjects] = useState<string[]>(() => {
     const raw = searchParams.get('projects');
     return raw ? raw.split(',').map((s) => s.trim()).filter(Boolean) : [];
@@ -1710,8 +1712,108 @@ export const DashboardPage: React.FC = () => {
 
             {/* KPI Cards Content */}
             {mobileKpiTab === 'overview' && (
+              dashboardLayoutMode === 'operational' ? (
+              <div className="space-y-3">
+                {/* 3 Compact KPI Cards (Mockup style) */}
+                <div className="grid grid-cols-3 gap-2">
+                  <div onClick={() => navigate('/projects')} className="bg-white border border-slate-200 rounded-xl p-2.5 flex flex-col justify-between cursor-pointer active:scale-98 transition-all">
+                    <div className="text-[10px] font-semibold text-slate-600 truncate">Tiến độ tổng</div>
+                    <div className="font-display text-lg font-extrabold tabular-nums text-slate-900 mt-1">{avgProjectProgress}%</div>
+                    <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-1.5">
+                      <div className="h-full bg-[#2563EB] rounded-full" style={{ width: `${avgProjectProgress}%` }} />
+                    </div>
+                  </div>
+                  <div onClick={() => navigate('/my-tasks')} className="bg-white border border-slate-200 rounded-xl p-2.5 flex flex-col justify-between cursor-pointer active:scale-98 transition-all">
+                    <div className="text-[10px] font-semibold text-slate-600 truncate">Công việc</div>
+                    <div className="font-display text-lg font-extrabold tabular-nums text-slate-900 mt-1">
+                      {topMetrics.completedTasksCount}/{topMetrics.totalTasksCount}
+                    </div>
+                    <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-1.5">
+                      <div className="h-full bg-[#2563EB] rounded-full" style={{ width: `${topMetrics.taskPercent}%` }} />
+                    </div>
+                  </div>
+                  <div onClick={() => navigate('/cost-plan?tab=EXPENSE')} className="bg-white border border-slate-200 rounded-xl p-2.5 flex flex-col justify-between cursor-pointer active:scale-98 transition-all">
+                    <div className="text-[10px] font-semibold text-slate-600 truncate">Chi phí</div>
+                    <div className="font-display text-base font-extrabold tabular-nums text-slate-900 mt-1 truncate">
+                      {(() => {
+                      const v = Number(topMetrics.totalActualCost || 0);
+                      const abs = Math.abs(v);
+                      if (abs >= 1e9) return `${(v / 1e9).toFixed(2)} tỷ`;
+                      if (abs >= 1e6) return `${(v / 1e6).toFixed(1)} tr`;
+                      return formatMoneyMobile(v);
+                    })()}
+                    </div>
+                    <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-1.5">
+                      <div className="h-full bg-[#2563EB] rounded-full" style={{ width: `${Math.min(100, topMetrics.costPercent || 0)}%` }} />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Nhiệm vụ ưu tiên */}
+                <div className="bg-white border border-slate-200 rounded-xl p-3 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-display text-xs font-extrabold text-slate-900">Nhiệm vụ ưu tiên</h3>
+                    <button type="button" onClick={() => navigate('/my-tasks')} className="text-[11px] font-semibold text-[#2563EB]">
+                      Xem tất cả →
+                    </button>
+                  </div>
+                  <div className="divide-y divide-slate-100">
+                    {tasks
+                      .filter((t) => !isTaskSectionHeaderItem(t) && (targetCodes.length === 0 || targetCodes.includes(t.projectCode)))
+                      .slice(0, 4)
+                      .map((t) => {
+                        const done = isTaskActuallyDone(t);
+                        const prog = getTaskEffectiveProgress(t);
+                        const statusText = done ? 'Hoàn thành' : prog > 0 ? 'Đang làm' : 'Chờ xử lý';
+                        const statusCls = done
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : prog > 0
+                          ? 'bg-blue-50 text-[#2563EB] border-blue-200'
+                          : 'bg-amber-50 text-amber-700 border-amber-200';
+                        return (
+                          <div
+                            key={t.id}
+                            onClick={() => navigate(`/projects/${encodeURIComponent(t.projectCode)}/tasks`)}
+                            className="py-2 first:pt-0 last:pb-0 flex items-center justify-between gap-2 cursor-pointer"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="text-xs font-semibold text-slate-900 truncate">{t.name}</div>
+                              <span className={`inline-block mt-1 px-2 py-0.5 rounded-full border text-[10px] font-bold ${statusCls}`}>
+                                {statusText}
+                              </span>
+                            </div>
+                            <div className="text-right shrink-0">
+                              <div className="text-[10.5px] font-medium text-slate-600 tabular-nums">
+                                {t.dueDate ? String(t.dueDate).slice(0, 10) : '—'}
+                              </div>
+                              <div className="text-[10px] text-slate-500 truncate max-w-[90px]">
+                                {String(t.assignedEngineerName || '').split('|')[0] || 'Chưa giao'}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    {tasks.filter((t) => !isTaskSectionHeaderItem(t) && (targetCodes.length === 0 || targetCodes.includes(t.projectCode))).length === 0 && (
+                      <div className="py-3 text-center text-xs text-slate-500">Chưa có nhiệm vụ ưu tiên</div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Báo cáo tiến độ nhanh */}
+                <div className="bg-white border border-slate-200 rounded-xl p-3 space-y-2">
+                  <div className="font-display text-xs font-extrabold text-slate-900">Báo cáo tiến độ nhanh</div>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/field-logs')}
+                    className="w-full py-2 px-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg flex items-center justify-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[16px] text-[#2563EB]">photo_camera</span>
+                    <span>Camera &amp; GPS status check-in</span>
+                  </button>
+                </div>
+              </div>
+              ) : (
               <div className="grid grid-cols-2 gap-2.5">
-                {/* 1. Tổng dự án */}
                 <div onClick={() => navigate('/projects')} className="bg-white border border-slate-200 border-l-3 border-l-[#2563EB] rounded-lg p-3 shadow-2xs flex flex-col justify-between cursor-pointer active:scale-98 transition-all min-h-[82px]">
                   <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider truncate">Tổng dự án</div>
                   <div className="text-xl font-extrabold tabular-nums text-slate-900 leading-none">{topMetrics.totalProjects}</div>
@@ -1719,8 +1821,6 @@ export const DashboardPage: React.FC = () => {
                     <span className="text-slate-800 font-bold">{topMetrics.activeProjects}</span> đang làm • <span className="text-emerald-700 font-bold">{topMetrics.completedProjects}</span> xong
                   </div>
                 </div>
-
-                {/* 2. Doanh thu thực tế */}
                 <div onClick={() => navigate('/cost-plan')} className="bg-white border border-slate-200 border-l-3 border-l-[#6366F1] rounded-lg p-3 shadow-2xs flex flex-col justify-between cursor-pointer active:scale-98 transition-all min-h-[82px]">
                   <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider truncate">Doanh thu thực tế</div>
                   <div className="text-base font-extrabold tabular-nums text-slate-900 leading-none truncate">{formatMoneyMobile(financialOverview.totalActualRev)}</div>
@@ -1728,8 +1828,6 @@ export const DashboardPage: React.FC = () => {
                     Dự toán: <span className="text-slate-700 font-bold">{formatMoneyMobile(financialOverview.totalEstimatedRev)}</span>
                   </div>
                 </div>
-
-                {/* 3. Lợi nhuận tạm tính */}
                 <div onClick={() => navigate('/cost-plan')} className="bg-white border border-slate-200 border-l-3 border-l-[#10B981] rounded-lg p-3 shadow-2xs flex flex-col justify-between cursor-pointer active:scale-98 transition-all min-h-[82px]">
                   <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider truncate">Lợi nhuận tạm tính</div>
                   <div className={`text-base font-extrabold tabular-nums leading-none truncate ${financialOverview.totalEstimatedProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>{formatMoneyMobile(financialOverview.totalEstimatedProfit)}</div>
@@ -1737,8 +1835,6 @@ export const DashboardPage: React.FC = () => {
                     Biên lãi: <span className="font-bold text-slate-800">{financialOverview.profitMargin}%</span>
                   </div>
                 </div>
-
-                {/* 4. Đã chi / Tồn quỹ */}
                 <div onClick={() => navigate('/cost-plan?tab=EXPENSE')} className="bg-white border border-slate-200 border-l-3 border-l-[#F59E0B] rounded-lg p-3 shadow-2xs flex flex-col justify-between cursor-pointer active:scale-98 transition-all min-h-[82px]">
                   <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider truncate">Đã chi / Tồn quỹ</div>
                   <div className="text-base font-extrabold tabular-nums text-slate-900 leading-none truncate">{formatMoneyMobile(topMetrics.totalExpenseSpent)}</div>
@@ -1746,8 +1842,6 @@ export const DashboardPage: React.FC = () => {
                     Tồn: <span className={`font-bold ${topMetrics.totalExpenseBalance >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>{formatMoneyMobile(topMetrics.totalExpenseBalance)}</span>
                   </div>
                 </div>
-
-                {/* 5. Chấm công hôm nay */}
                 <div onClick={() => setIsAttendanceModalOpen(true)} className="bg-white border border-slate-200 border-l-3 border-l-[#0EA5E9] rounded-lg p-3 shadow-2xs flex flex-col justify-between cursor-pointer active:scale-98 transition-all min-h-[82px]">
                   <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider truncate">Chấm công hôm nay</div>
                   <div className="text-xl font-extrabold tabular-nums text-slate-900 leading-none">
@@ -1757,8 +1851,6 @@ export const DashboardPage: React.FC = () => {
                     <span className="text-slate-800 font-bold">{topMetrics.activeEngineers > 0 ? Math.round((topMetrics.attendanceTodayCount / topMetrics.activeEngineers) * 100) : 0}%</span> điểm danh
                   </div>
                 </div>
-
-                {/* 6. Hồ sơ pháp lý */}
                 <div onClick={() => navigate('/document-tracking')} className="bg-white border border-slate-200 border-l-3 border-l-[#F43F5E] rounded-lg p-3 shadow-2xs flex flex-col justify-between cursor-pointer active:scale-98 transition-all min-h-[82px]">
                   <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider truncate">Hồ sơ pháp lý</div>
                   <div className="text-xl font-extrabold tabular-nums text-slate-900 leading-none">{topMetrics.totalDocs}</div>
@@ -1766,8 +1858,6 @@ export const DashboardPage: React.FC = () => {
                     <span className="text-emerald-700 font-bold">{topMetrics.completedDocs}</span> đã hoàn thành
                   </div>
                 </div>
-
-                {/* 7. Kho & Vật tư */}
                 <div onClick={() => navigate('/materials')} className="bg-white border border-slate-200 border-l-3 border-l-[#8B5CF6] rounded-lg p-3 shadow-2xs flex flex-col justify-between cursor-pointer active:scale-98 transition-all min-h-[82px]">
                   <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider truncate">Kho & Vật tư</div>
                   <div className="text-xl font-extrabold tabular-nums text-slate-900 leading-none">{scopedInventoryCounts.materialsCount}</div>
@@ -1775,8 +1865,6 @@ export const DashboardPage: React.FC = () => {
                     <span className="text-slate-800 font-bold">{scopedInventoryCounts.purchasingCount}</span> đơn thu mua
                   </div>
                 </div>
-
-                {/* 8. Nhân sự */}
                 <div onClick={() => navigate('/personnel')} className="bg-white border border-slate-200 border-l-3 border-l-[#14B8A6] rounded-lg p-3 shadow-2xs flex flex-col justify-between cursor-pointer active:scale-98 transition-all min-h-[82px]">
                   <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider truncate">Nhân sự</div>
                   <div className="text-xl font-extrabold tabular-nums text-slate-900 leading-none">{engineers.length}</div>
@@ -1785,6 +1873,7 @@ export const DashboardPage: React.FC = () => {
                   </div>
                 </div>
               </div>
+              )
             )}
 
             {mobileKpiTab === 'tasks' && (
@@ -2688,13 +2777,252 @@ export const DashboardPage: React.FC = () => {
             </BentoPanel>
           );
 
+          const operationalTasks = tasks
+            .filter((t) => !isTaskSectionHeaderItem(t) && (targetCodes.length === 0 || targetCodes.includes(t.projectCode)))
+            .slice(0, 10);
+
+          const pendingApprovalPreview = [
+            ...(pendingApprovalsData.fundRequests || []).filter((f: any) => ['PENDING_CHECK', 'CHECKED_WAITING_APPROVAL', 'APPROVED_WAITING_ACCOUNTING', 'ACCOUNTING_PROCESSING'].includes(f.status)).map((f: any) => ({
+              id: `f-${f.id}`,
+              title: `Yêu cầu cấp quỹ ${f.code || ''}`.trim(),
+              sub: `${f.creatorName || 'Nhân sự'} · ${formatCurrency(Number(f.amount || 0))}`,
+            })),
+            ...(pendingApprovalsData.paymentRequests || []).filter((p: any) => ['PENDING_ACCOUNTANT_APPROVAL', 'PENDING_DELEGATE_APPROVAL', 'PENDING_APPROVAL'].includes(p.status)).map((p: any) => ({
+              id: `p-${p.id}`,
+              title: `Yêu cầu thanh toán ${p.code || ''}`.trim(),
+              sub: `${p.creatorName || 'Nhân sự'} · ${formatCurrency(Number(p.totalAmount || p.amount || 0))}`,
+            })),
+            ...(pendingApprovalsData.purchaseRequests || []).filter((pr: any) => ['PENDING_TECH_CHECK', 'PENDING_APPROVAL'].includes(pr.status)).map((pr: any) => ({
+              id: `pr-${pr.id}`,
+              title: `Yêu cầu mua hàng ${pr.code || ''}`.trim(),
+              sub: pr.projectName || pr.projectCode || 'Dự án',
+            })),
+          ].slice(0, 4);
+
+          const operationalHeroDesktop = (
+            <div className="space-y-3">
+              {/* Row 1: 4 Clean KPI Cards (Mockup style) */}
+              <div className="grid grid-cols-4 gap-3">
+                <div onClick={() => navigate('/projects')} className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between cursor-pointer hover:border-slate-300 transition-colors">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-slate-600">Tổng ngân sách (HĐ)</span>
+                    <span className="material-symbols-outlined text-[18px] text-slate-500">monetization_on</span>
+                  </div>
+                  <div className="font-display text-2xl font-extrabold text-slate-900 tabular-nums mt-2 truncate">
+                    {formatCurrency(
+                      pnlSummary.totalEstimatedRev > 0
+                        ? pnlSummary.totalEstimatedRev
+                        : (topMetrics.totalContractValue || pnlSummary.totalRev)
+                    )}
+                  </div>
+                  <div className="text-[11px] font-medium text-emerald-700 mt-1.5">
+                    {topMetrics.activeProjects}/{topMetrics.totalProjects} dự án đang triển khai
+                  </div>
+                </div>
+
+                <div onClick={() => document.getElementById('project-health-table')?.scrollIntoView({ behavior: 'smooth' })} className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between cursor-pointer hover:border-slate-300 transition-colors">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-slate-600">Tiến độ dự án</span>
+                    <span className="material-symbols-outlined text-[18px] text-slate-500">bar_chart</span>
+                  </div>
+                  <div className="font-display text-2xl font-extrabold text-slate-900 tabular-nums mt-2">
+                    {avgProjectProgress}%
+                  </div>
+                  <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-2">
+                    <div className="h-full bg-[#2563EB] rounded-full" style={{ width: `${avgProjectProgress}%` }} />
+                  </div>
+                  <div className="text-[11px] font-medium text-slate-600 mt-1 tabular-nums">
+                    {topMetrics.completedTasksCount}/{topMetrics.totalTasksCount} công việc hoàn thành
+                  </div>
+                </div>
+
+                <div onClick={() => setIsAttendanceModalOpen(true)} className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between cursor-pointer hover:border-slate-300 transition-colors">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-slate-600">Nhân sự hiện trường</span>
+                    <span className="material-symbols-outlined text-[18px] text-slate-500">group</span>
+                  </div>
+                  <div className="font-display text-2xl font-extrabold text-slate-900 tabular-nums mt-2">
+                    {topMetrics.attendanceTodayCount} / {topMetrics.activeEngineers}
+                  </div>
+                  <div className="text-[11px] font-medium text-slate-600 mt-1.5">
+                    Đang hoạt động hôm nay
+                  </div>
+                </div>
+
+                <div onClick={() => document.getElementById('profit-summary-table')?.scrollIntoView({ behavior: 'smooth' })} className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between cursor-pointer hover:border-slate-300 transition-colors">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-slate-600">Chi phí đã chi</span>
+                    <span className="material-symbols-outlined text-[18px] text-slate-500">account_balance_wallet</span>
+                  </div>
+                  <div className="font-display text-2xl font-extrabold text-slate-900 tabular-nums mt-2 truncate">
+                    {formatCurrency(topMetrics.totalActualCost)}
+                  </div>
+                  <div className="text-[11px] font-medium text-slate-600 mt-1.5 tabular-nums">
+                    {topMetrics.costPercent}% ngân sách đã sử dụng
+                  </div>
+                </div>
+              </div>
+
+              {/* Row 2: Task Tree / List View (Left 8 cols) + Cost Breakdown & Notifications (Right 4 cols) */}
+              <div className="grid grid-cols-12 gap-3 items-start">
+                <div className="col-span-8 bg-white border border-slate-200 rounded-xl overflow-hidden">
+                  <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
+                    <div>
+                      <h2 className="font-display text-sm font-bold text-slate-900">Tiến độ công việc &amp; Hạng mục</h2>
+                      <div className="text-[11px] text-slate-500">Task Tree / List view</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/tasks-overview')}
+                      className="px-2.5 py-1 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer flex items-center gap-1"
+                    >
+                      <span className="material-symbols-outlined text-[14px]">view_list</span>
+                      <span>Xem tất cả</span>
+                    </button>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs border-collapse">
+                      <thead>
+                        <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-600">
+                          <th className="py-2 px-3 text-left">Công việc</th>
+                          <th className="py-2 px-2 text-left">Trạng thái</th>
+                          <th className="py-2 px-2 text-left">Ưu tiên</th>
+                          <th className="py-2 px-2 text-left">Tiến độ</th>
+                          <th className="py-2 px-2 text-left">Phụ trách</th>
+                          <th className="py-2 px-3 text-right">Ngày hạn</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {operationalTasks.length === 0 ? (
+                          <tr>
+                            <td colSpan={6} className="py-8 text-center text-slate-500">Chưa có công việc trong phạm vi lọc</td>
+                          </tr>
+                        ) : (
+                          operationalTasks.map((t) => {
+                            const done = isTaskActuallyDone(t);
+                            const prog = Math.max(0, Math.min(100, Math.round(getTaskEffectiveProgress(t) * 100)));
+                            const statusText = done ? 'Hoàn thành' : prog > 0 ? 'Đang làm' : 'Chờ duyệt';
+                            const statusCls = done
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : prog > 0
+                              ? 'bg-blue-50 text-[#2563EB]'
+                              : 'bg-amber-50 text-amber-700';
+                            const dotCls = done ? 'bg-emerald-600' : prog > 0 ? 'bg-[#2563EB]' : 'bg-amber-500';
+                            const prio = String((t as any).priority || 'Cao');
+                            const prioCls = prio.toLowerCase().includes('high') || prio.toLowerCase().includes('cao')
+                              ? 'bg-rose-50 text-rose-700'
+                              : 'bg-slate-100 text-slate-700';
+                            const assignee = String(t.assignedEngineerName || '').split('|')[0].trim() || 'Chưa giao';
+                            return (
+                              <tr
+                                key={t.id}
+                                onClick={() => navigate(`/projects/${encodeURIComponent(t.projectCode)}/tasks`)}
+                                className="hover:bg-slate-50 cursor-pointer"
+                              >
+                                <td className="py-2 px-3 font-medium text-slate-900 max-w-[240px] truncate">{t.name}</td>
+                                <td className="py-2 px-2 whitespace-nowrap">
+                                  <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold ${statusCls}`}>
+                                    <span className={`w-1.5 h-1.5 rounded-full ${dotCls}`} />
+                                    {statusText}
+                                  </span>
+                                </td>
+                                <td className="py-2 px-2 whitespace-nowrap">
+                                  <span className={`px-2 py-0.5 rounded text-[10.5px] font-semibold ${prioCls}`}>{prio}</span>
+                                </td>
+                                <td className="py-2 px-2 whitespace-nowrap">
+                                  <div className="flex items-center gap-1.5">
+                                    <div className="w-16 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                      <div className={`h-full rounded-full ${done ? 'bg-emerald-600' : prog > 0 ? 'bg-[#2563EB]' : 'bg-amber-500'}`} style={{ width: `${prog}%` }} />
+                                    </div>
+                                    <span className="text-[11px] font-mono text-slate-600 tabular-nums">{prog}%</span>
+                                  </div>
+                                </td>
+                                <td className="py-2 px-2 text-slate-700 max-w-[120px] truncate">{assignee}</td>
+                                <td className="py-2 px-3 text-right font-mono text-[11px] text-slate-600 tabular-nums whitespace-nowrap">
+                                  {t.dueDate ? String(t.dueDate).slice(0, 10) : '—'}
+                                </td>
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div className="col-span-4 space-y-3">
+                  {/* Phân bổ chi phí dự án */}
+                  <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+                    <div className="font-display text-sm font-bold text-slate-900">Phân bổ chi phí dự án</div>
+                    <div className="space-y-2 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="flex items-center gap-2 text-slate-600"><span className="w-2 h-2 rounded-full bg-[#2563EB]" />Doanh thu thực tế</span>
+                        <span className="font-mono font-bold text-slate-900 tabular-nums">{formatCurrency(pnlSummary.totalRev)}</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="flex items-center gap-2 text-slate-600"><span className="w-2 h-2 rounded-full bg-slate-500" />Nhân sự hiện trường</span>
+                        <span className="font-mono font-bold text-slate-900 tabular-nums">{topMetrics.attendanceTodayCount} / {topMetrics.activeEngineers}</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="flex items-center gap-2 text-slate-600"><span className="w-2 h-2 rounded-full bg-amber-500" />Chi phí đã chi</span>
+                        <span className="font-mono font-bold text-slate-900 tabular-nums">{formatCurrency(pnlSummary.totalCost)}</span>
+                      </div>
+                      <div className="pt-2 border-t border-slate-200 flex items-center justify-between font-bold">
+                        <span className="text-slate-900">Lợi nhuận ròng</span>
+                        <span className={`font-mono tabular-nums ${pnlSummary.totalProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                          {formatCurrency(pnlSummary.totalProfit)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Thông báo & Phê duyệt */}
+                  <div className="bg-white border border-slate-200 rounded-xl p-4 pr-14 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <div className="font-display text-sm font-bold text-slate-900">Thông báo &amp; Phê duyệt</div>
+                      <button
+                        type="button"
+                        onClick={() => window.dispatchEvent(new CustomEvent('open-approval-center'))}
+                        className="text-[11px] font-semibold text-[#2563EB] hover:underline cursor-pointer"
+                      >
+                        Mở trung tâm
+                      </button>
+                    </div>
+                    <div className="divide-y divide-slate-100">
+                      {pendingApprovalPreview.length === 0 ? (
+                        <div className="py-4 text-center text-xs text-slate-500">Không có phiếu đang chờ phê duyệt</div>
+                      ) : (
+                        pendingApprovalPreview.map((item) => (
+                          <div key={item.id} className="py-2 first:pt-0 last:pb-0 flex items-center justify-between gap-2">
+                            <div className="min-w-0 flex-1">
+                              <div className="text-xs font-semibold text-slate-900 truncate">{item.title}</div>
+                              <div className="text-[11px] text-slate-500 truncate">{item.sub}</div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => window.dispatchEvent(new CustomEvent('open-approval-center'))}
+                              className="px-2.5 py-1 border border-slate-200 rounded-lg text-[11px] font-semibold text-slate-700 hover:bg-slate-50 shrink-0 cursor-pointer"
+                            >
+                              Phê duyệt
+                            </button>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+
           return (
           <div className="space-y-0 md:space-y-4 pb-24 w-full min-w-0">
 
             {/* ======================================================== */}
             {/* DESKTOP VIEW (Gom hết lại — Nổi bật — Không màu AI) */}
             {/* ======================================================== */}
-            <div className="hidden md:block space-y-2">
+            <div className="hidden md:block space-y-3">
+              {dashboardLayoutMode === 'operational' && operationalHeroDesktop}
               {mesTelemetryStrip}
               {/* Tầng 2A: Hàng biểu đồ chính 6/6 (Tiến độ & Tài chính Lãi/Lỗ) */}
               <div ref={chartsSectionRef}>

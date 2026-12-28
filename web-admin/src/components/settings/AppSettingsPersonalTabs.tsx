@@ -76,6 +76,8 @@ export const AppSettingsPersonalTabs: React.FC<PersonalTabsProps> = ({
     setTablePageSize,
     appViewMode,
     setAppViewMode,
+    dashboardLayoutMode,
+    setDashboardLayoutMode,
     enableTableColumnResize,
     setEnableTableColumnResize,
     resetTableColumnWidths,
@@ -114,6 +116,43 @@ export const AppSettingsPersonalTabs: React.FC<PersonalTabsProps> = ({
 
         <SettingsGroupTitle title="Thanh điều hướng & cỡ chữ" />
         <div className="divide-y divide-slate-100 border-b border-slate-200">
+          <FlatSettingRow
+            icon="dashboard"
+            title="Giao diện Tổng quan chung"
+            description={
+              dashboardLayoutMode === 'operational'
+                ? 'Đang dùng Giao diện Điều hành mới (4 KPI, cây công việc, phân bổ chi phí & Mobile check-in).'
+                : 'Đang dùng Giao diện Truyền thống (5 trụ cột MES, biểu đồ điều hành & bảng tổng hợp).'
+            }
+            control={
+              <div className="flex items-center bg-slate-100 p-0.5 rounded border border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDashboardLayoutMode('classic');
+                    triggerToast('Đã chuyển Tổng quan sang Giao diện Truyền thống (Cũ)', 'success');
+                  }}
+                  className={`px-2.5 py-1 text-xs font-bold rounded-sm cursor-pointer ${
+                    dashboardLayoutMode === 'classic' ? 'bg-white text-[#002060] border border-slate-200' : 'text-slate-600'
+                  }`}
+                >
+                  Truyền thống
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDashboardLayoutMode('operational');
+                    triggerToast('Đã chuyển Tổng quan sang Giao diện Điều hành (Mới)', 'success');
+                  }}
+                  className={`px-2.5 py-1 text-xs font-bold rounded-sm cursor-pointer ${
+                    dashboardLayoutMode === 'operational' ? 'bg-white text-[#002060] border border-slate-200' : 'text-slate-600'
+                  }`}
+                >
+                  Điều hành mới
+                </button>
+              </div>
+            }
+          />
           <FlatSettingRow
             icon="side_navigation"
             title="Chế độ thanh điều hướng (Desktop)"
