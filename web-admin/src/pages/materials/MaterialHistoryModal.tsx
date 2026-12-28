@@ -105,7 +105,9 @@ export const MaterialHistoryModal: React.FC<MaterialHistoryModalProps> = ({
         {useUIStore.getState().modalLayoutMode === 'enterprise' && (
           <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/80">
             <StatusTransitionPill fromLabel={`Mã VT: ${material.code}`} toLabel="Lịch sử giao dịch" tone="blue" />
-            <span className="text-[11px] font-mono text-slate-600">{transactions.length} giao dịch</span>
+            <span className="text-[11px] font-mono text-slate-600">
+              {transactions.length} giao dịch · Tồn đầu: {formatNumber(material.initialStock || 0)} {material.unit}
+            </span>
           </div>
         )}
         {/* Header Summary Cards */}

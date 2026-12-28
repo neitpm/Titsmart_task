@@ -81,7 +81,11 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({ isOpen, material, 
               toLabel={material ? 'Cập nhật' : 'Thêm mới'}
               tone="blue"
             />
-            {material?.code && <span className="font-mono text-[11px] text-slate-600">{material.code}</span>}
+            {material?.code && (
+              <span className="font-mono text-[11px] text-slate-600">
+                {material.code} · {unit || material.unit}
+              </span>
+            )}
           </div>
         )}
         {material && (

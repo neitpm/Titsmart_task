@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { Modal } from '../common/Modal';
+import { StatusTransitionPill } from '../common/EnterpriseModalBlocks';
+import { useUIStore } from '../../services/uiStore';
 import { 
   AttendanceConfig, 
   AttendanceMode, 
@@ -21,6 +23,7 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
   config,
   onSave
 }) => {
+  const modalLayoutMode = useUIStore((s) => s.modalLayoutMode);
   const [activeTab, setActiveTab] = useState<'mode' | 'shifts'>('mode');
   const [formConfig, setFormConfig] = useState<AttendanceConfig>(config);
   const [isSaving, setIsSaving] = useState(false);
@@ -54,6 +57,24 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
       icon="tune"
     >
       <div className="space-y-4">
+        {modalLayoutMode === 'enterprise' && (
+          <div className="px-3 py-2 bg-slate-50/80 border border-slate-200 flex items-center justify-between flex-wrap gap-2">
+            <StatusTransitionPill
+              fromLabel="Chấm công"
+              toLabel={
+                formConfig.mode === 'time'
+                  ? 'Theo thời gian'
+                  : formConfig.mode === 'shift'
+                  ? 'Theo ca làm việc'
+                  : 'Kết hợp linh hoạt'
+              }
+              tone="blue"
+            />
+            <span className="text-[11px] font-mono text-slate-500">
+              {formConfig.shifts?.filter(s => s.isActive).length || 0} ca hoạt động · {formConfig.gpsRequirement === 'strict' ? 'Bắt buộc GPS' : formConfig.gpsRequirement === 'record_only' ? 'Ghi nhận GPS' : 'Không yêu cầu GPS'}
+            </span>
+          </div>
+        )}
         {/* Navigation Tabs */}
         <div className="flex border-b border-slate-200 gap-2">
           <button

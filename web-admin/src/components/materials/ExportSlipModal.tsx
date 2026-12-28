@@ -583,7 +583,9 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
           {useUIStore.getState().modalLayoutMode === 'enterprise' && (
             <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/80">
               <StatusTransitionPill fromLabel="Lập phiếu xuất" toLabel="Duyệt & Xuất kho" tone="blue" />
-              <span className="text-[11px] font-mono text-slate-600">{slipNo}</span>
+              <span className="text-[11px] font-mono text-slate-600">
+                {slipNo}{receiverName ? ` · Nhận: ${receiverName}` : ''}
+              </span>
             </div>
           )}
           {/* Thông tin chung */}

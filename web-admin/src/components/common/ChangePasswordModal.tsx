@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { useAuthStore } from '../../services/authStore';
+import { useUIStore } from '../../services/uiStore';
+import { StatusTransitionPill } from './EnterpriseModalBlocks';
 import { Modal, MODAL_Z_INDEX } from './Modal';
 
 interface ChangePasswordModalProps {
@@ -14,6 +16,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
   onSuccess,
 }) => {
   const { user, changePassword } = useAuthStore();
+  const modalLayoutMode = useUIStore((s) => s.modalLayoutMode);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -123,9 +126,16 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
         </>
       }
     >
-      <div className="text-[11px] text-slate-500 mb-3">
-        Tài khoản: <strong className="text-slate-700">{user?.username || user?.email || 'Người dùng'}</strong>
-      </div>
+      {modalLayoutMode === 'enterprise' ? (
+        <div className="px-3 py-2 mb-3 bg-slate-50/80 border border-slate-200 flex items-center justify-between flex-wrap gap-2">
+          <StatusTransitionPill fromLabel="Bảo mật" toLabel="Đổi mật khẩu" tone="blue" />
+          <span className="text-[11px] font-mono text-slate-500">{user?.username || user?.email || 'Tài khoản'}</span>
+        </div>
+      ) : (
+        <div className="text-[11px] text-slate-500 mb-3">
+          Tài khoản: <strong className="text-slate-700">{user?.username || user?.email || 'Người dùng'}</strong>
+        </div>
+      )}
       <form id="change-password-form" onSubmit={handleSubmit} className="space-y-4">
           
           {/* Error message banner */}
@@ -194,6 +204,31 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                 </span>
               </button>
             </div>
+            {modalLayoutMode === 'enterprise' && newPassword.length > 0 && (() => {
+              const score =
+                (newPassword.length >= 6 ? 1 : 0) +
+                (newPassword.length >= 10 ? 1 : 0) +
+                (/[A-Z]/.test(newPassword) && /[a-z]/.test(newPassword) ? 1 : 0) +
+                (/[0-9]/.test(newPassword) || /[^A-Za-z0-9]/.test(newPassword) ? 1 : 0);
+              const meta =
+                score <= 1
+                  ? { label: 'Yếu', color: 'text-rose-600', bar: 'bg-rose-500 w-1/4' }
+                  : score === 2
+                  ? { label: 'Trung bình', color: 'text-amber-600', bar: 'bg-amber-500 w-2/4' }
+                  : score === 3
+                  ? { label: 'Mạnh', color: 'text-blue-600', bar: 'bg-blue-600 w-3/4' }
+                  : { label: 'Rất mạnh', color: 'text-emerald-600', bar: 'bg-emerald-500 w-full' };
+              return (
+                <div className="mt-1.5 space-y-1">
+                  <div className="text-[11px] font-semibold text-slate-500">
+                    Độ mạnh: <span className={`font-bold ${meta.color}`}>{meta.label}</span>
+                  </div>
+                  <div className="h-1 w-full bg-slate-200 overflow-hidden">
+                    <div className={`h-full transition-all ${meta.bar}`} />
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
           {/* Field 3: Confirm New Password */}

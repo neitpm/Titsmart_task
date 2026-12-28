@@ -3446,15 +3446,15 @@ export const MaterialTrackingPage: React.FC = () => {
                           </td>
                           <td className="p-2.5 whitespace-nowrap">
                             {isImp ? (
-                              <span className="px-2 py-0.5 rounded border text-[10px] font-bold bg-emerald-50 text-emerald-700 border-emerald-200">
+                              <span className="text-xs font-bold text-emerald-700">
                                 Nhập kho
                               </span>
                             ) : isAssetTx ? (
-                              <span className="px-2 py-0.5 rounded border text-[10px] font-bold bg-indigo-50 text-indigo-700 border-indigo-200">
+                              <span className="text-xs font-bold text-indigo-700">
                                 Xuất công cụ dụng cụ (Thu hồi)
                               </span>
                             ) : (
-                              <span className="px-2 py-0.5 rounded border text-[10px] font-bold bg-amber-50 text-amber-700 border-amber-200">
+                              <span className="text-xs font-bold text-amber-700">
                                 Xuất vật tư (Tiêu hao)
                               </span>
                             )}

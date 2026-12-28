@@ -20,12 +20,12 @@ interface TaskProgressReportModalProps {
 }
 
 const PACE_BADGE_STYLE: Record<TaskPaceStatus, { label: string; cls: string }> = {
-  completed: { label: 'Hoàn thành', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  on_track: { label: 'Đúng tiến độ', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  at_risk: { label: 'Nguy cơ trễ', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
-  behind: { label: 'Chậm tiến độ', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
-  overdue: { label: 'Quá hạn', cls: 'bg-rose-100 text-rose-800 border-rose-300' },
-  no_schedule: { label: 'Chưa có hạn', cls: 'bg-slate-100 text-slate-600 border-slate-200' },
+  completed: { label: 'Hoàn thành', cls: 'text-emerald-700' },
+  on_track: { label: 'Đúng tiến độ', cls: 'text-emerald-700' },
+  at_risk: { label: 'Nguy cơ trễ', cls: 'text-amber-700' },
+  behind: { label: 'Chậm tiến độ', cls: 'text-rose-700' },
+  overdue: { label: 'Quá hạn', cls: 'text-rose-700' },
+  no_schedule: { label: 'Chưa có hạn', cls: 'text-slate-600' },
 };
 
 const COUNT_UNITS = new Set(['công việc', 'việc', 'lần', 'gói', 'hạng mục']);
@@ -38,7 +38,7 @@ export const TaskPaceBadge: React.FC<{ task: Partial<Task> & { completedVolume?:
   const meta = PACE_BADGE_STYLE[pace.paceStatus];
   return (
     <span
-      className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[11px] font-bold whitespace-nowrap ${meta.cls}`}
+      className={`inline-flex items-center text-[11px] font-bold whitespace-nowrap ${meta.cls}`}
       title={pace.warningMessage || meta.label}
     >
       {meta.label}
@@ -260,7 +260,9 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
               toLabel={`${newPct}%`}
               tone="blue"
             />
-            <span className="text-[11px] font-mono text-slate-500">{task.projectCode || ''}</span>
+            <span className="text-[11px] font-mono text-slate-500 truncate max-w-[160px]">
+              {String(task.assignedEngineerName || '').split('|')[0].trim() || task.projectCode || ''}
+            </span>
           </div>
         )}
         {/* Thanh Tab căn trái gọn */}
@@ -352,10 +354,10 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
 
                 {preview.paceAfterReport.warningMessage && (
                   <div
-                    className={`px-2.5 py-1.5 rounded-none border text-xs font-semibold flex items-center gap-1.5 ${
+                    className={`py-1 text-xs font-semibold flex items-center gap-1.5 ${
                       preview.paceAfterReport.paceStatus === 'behind' || preview.paceAfterReport.paceStatus === 'overdue'
-                        ? 'bg-rose-50 text-rose-700 border-rose-200'
-                        : 'bg-amber-50 text-amber-800 border-amber-200'
+                        ? 'text-rose-700'
+                        : 'text-amber-700'
                     }`}
                   >
                     <span className="material-symbols-outlined text-[15px] shrink-0">warning</span>

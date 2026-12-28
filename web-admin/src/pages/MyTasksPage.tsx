@@ -839,7 +839,7 @@ export const MyTasksPage: React.FC = () => {
                       <h2 className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-primary transition-colors truncate" title={group.projectName}>
                         {group.projectName}
                       </h2>
-                      <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
+                      <span className="text-[11px] font-semibold text-slate-500 shrink-0">
                         {group.tasks.length} công việc
                       </span>
                     </div>
@@ -1057,7 +1057,7 @@ export const MyTasksPage: React.FC = () => {
                               </button>
 
                               {isFollowerOnly && (
-                                <span className="px-2 py-0.5 rounded-sm bg-slate-100 text-slate-600 border border-slate-200 text-[10.5px] font-semibold inline-flex items-center gap-1 shrink-0">
+                                <span className="text-[11px] font-semibold text-slate-600 inline-flex items-center gap-1 shrink-0">
                                   <span className="material-symbols-outlined text-[12px]">visibility</span>
                                   <span>Theo dõi</span>
                                 </span>
@@ -1065,14 +1065,14 @@ export const MyTasksPage: React.FC = () => {
 
                               <TaskPaceBadge task={t} />
 
-                              <span className={`px-2 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${
+                              <span className={`text-[11px] font-bold shrink-0 ${
                                 isCompleted
-                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                  ? 'text-emerald-700'
                                   : isDoing
-                                  ? 'bg-blue-50 text-[#002060] border-blue-200'
+                                  ? 'text-[#002060]'
                                   : isOverdue
-                                  ? 'bg-rose-50 text-rose-700 border-rose-200'
-                                  : 'bg-amber-50 text-amber-700 border-amber-200'
+                                  ? 'text-rose-700'
+                                  : 'text-amber-700'
                               }`}>
                                 {isOverdue && !isCompleted ? 'Trễ hạn' : (t.status === 'Chưa làm' ? 'Chờ nhận' : (t.status || 'Chờ nhận'))}
                               </span>

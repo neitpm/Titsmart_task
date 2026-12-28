@@ -5,6 +5,7 @@ import { useAuthStore } from '../../services/authStore';
 import { broadcastRealtimeSync } from '../../services/realtimeStore';
 import { deleteStorageFiles, uploadAttachment } from '../../utils/fileUploadHelper';
 import { Modal } from './Modal';
+import { StatusTransitionPill } from './EnterpriseModalBlocks';
 import { ChangePasswordModal } from './ChangePasswordModal';
 import { RoleLevelConfigModal } from './RoleLevelConfigModal';
 import { Toast } from './Toast';
@@ -31,6 +32,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
   };
 
   const {
+    modalLayoutMode,
     sidebarHoverToExpand,
     sidebarShowToggleButton,
     showNotificationBell,
@@ -247,6 +249,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
         requireConfirmOnClose={false}
       >
         <div className="p-4 space-y-3 relative">
+          {modalLayoutMode === 'enterprise' && (
+            <div className="px-3 py-2 bg-slate-50/80 border border-slate-200 flex items-center justify-between flex-wrap gap-2">
+              <StatusTransitionPill fromLabel="Hệ thống" toLabel={isAdmin ? 'Cấu hình Admin' : 'Cài đặt cá nhân'} tone="blue" />
+              <span className="text-[11px] font-mono text-slate-500">{user?.name || user?.username || ''}</span>
+            </div>
+          )}
           {/* Blocking Overlay khi đang lưu cài đặt */}
           {isSaving && (
             <div className="absolute inset-0 bg-white/80 rounded-none z-50 flex flex-col items-center justify-center gap-3 animate-in fade-in duration-200 select-none">
