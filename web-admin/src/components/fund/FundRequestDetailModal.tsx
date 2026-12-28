@@ -312,25 +312,34 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
     >
       <div className="p-4 space-y-3 text-xs">
         {useUIStore.getState().modalLayoutMode === 'enterprise' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5">
-            <div className="lg:col-span-6">
-              <BeforeAfterDiffCard
-                beforeLabel="Số tiền đề xuất"
-                beforeValue={`${Number(req.amount || 0).toLocaleString('vi-VN')} đ`}
-                beforeSub={req.purpose || 'Cấp quỹ dự án'}
-                afterLabel="Thực chuyển / Duyệt cấp"
-                afterValue={`${Number((req as any).actualTransferredAmount ?? (req as any).transferredAmount ?? req.amount ?? 0).toLocaleString('vi-VN')} đ`}
-                afterSub={getFundStatusMeta(req.status).label}
-                tone="blue"
-              />
+          <div className="space-y-2 min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50/70 text-[11px] text-slate-600 min-w-0">
+              <span>
+                Người lập: <strong className="text-slate-900">{req.creatorName}</strong> · Dự án:{' '}
+                <strong className="text-slate-900">{req.projectName || req.projectCode}</strong>
+              </span>
+              <span className="font-mono text-slate-500">{req.code}</span>
             </div>
-            <div className="lg:col-span-6">
-              <ApprovalWorkflowStepper
-                steps={TIMELINE_STEPS.map((s, idx) => ({
-                  label: s.label,
-                  state: curStepIdx > idx ? 'done' : req.status === s.key ? 'current' : 'pending',
-                }))}
-              />
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 min-w-0">
+              <div className="lg:col-span-6 min-w-0">
+                <BeforeAfterDiffCard
+                  beforeLabel="Số tiền đề xuất"
+                  beforeValue={`${Number(req.amount || 0).toLocaleString('vi-VN')} đ`}
+                  beforeSub={req.purpose || 'Cấp quỹ dự án'}
+                  afterLabel="Thực chuyển / Duyệt cấp"
+                  afterValue={`${Number((req as any).actualTransferredAmount ?? (req as any).transferredAmount ?? req.amount ?? 0).toLocaleString('vi-VN')} đ`}
+                  afterSub={getFundStatusMeta(req.status).label}
+                  tone="blue"
+                />
+              </div>
+              <div className="lg:col-span-6 min-w-0">
+                <ApprovalWorkflowStepper
+                  steps={TIMELINE_STEPS.map((s, idx) => ({
+                    label: s.label,
+                    state: curStepIdx > idx ? 'done' : req.status === s.key ? 'current' : 'pending',
+                  }))}
+                />
+              </div>
             </div>
           </div>
         )}

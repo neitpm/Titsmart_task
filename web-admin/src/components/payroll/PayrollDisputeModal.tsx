@@ -59,7 +59,9 @@ export const PayrollDisputeModal: React.FC<PayrollDisputeModalProps> = ({
               toLabel="Gửi thắc mắc Kế toán"
               tone="amber"
             />
-            <span className="text-[11px] font-semibold text-slate-600">{payrollItem.userName}</span>
+            <span className="text-[11px] font-semibold text-slate-600">
+              {payrollItem.userName} · Công {payrollItem.actualWorkingDays}/{payrollItem.standardWorkingDays}
+            </span>
           </div>
         )}
         <div className="p-3 bg-amber-50 border border-amber-200 rounded-none text-xs text-amber-900">

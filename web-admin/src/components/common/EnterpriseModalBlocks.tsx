@@ -56,7 +56,7 @@ export const BeforeAfterDiffCard: React.FC<{
         : 'bg-blue-50/70 border-blue-200';
 
   return (
-    <div className="border border-slate-200 rounded-xl bg-white p-3 space-y-2">
+    <div className="border border-slate-200 rounded-xl bg-white p-3 space-y-2 min-w-0 overflow-hidden">
       <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wide">{title}</div>
       <div className="grid grid-cols-1 sm:grid-cols-11 gap-2 items-center">
         <div className="sm:col-span-5 rounded-lg border border-slate-200 bg-slate-50/70 p-2.5">
@@ -92,9 +92,9 @@ export const ApprovalWorkflowStepper: React.FC<{
   steps: WorkflowStepNode[];
 }> = ({ title = 'Luồng phê duyệt (Approval Workflow)', steps }) => {
   return (
-    <div className="border border-slate-200 rounded-xl bg-white p-3 space-y-2.5">
+    <div className="border border-slate-200 rounded-xl bg-white p-3 space-y-2.5 min-w-0 overflow-hidden">
       <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wide">{title}</div>
-      <div className="flex items-center gap-2 overflow-x-auto pb-1">
+      <div className="flex flex-wrap items-center gap-2 pb-1">
         {steps.map((step, idx) => (
           <React.Fragment key={step.label + idx}>
             <div className="flex items-center gap-2 shrink-0">

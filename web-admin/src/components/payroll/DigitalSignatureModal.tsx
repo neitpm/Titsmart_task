@@ -232,7 +232,7 @@ export const DigitalSignatureModal: React.FC<DigitalSignatureModalProps> = ({
             />
             <span className="text-[11px] font-mono text-slate-500 inline-flex items-center gap-1">
               <span className="material-symbols-outlined text-[13px] text-emerald-600">verified_user</span>
-              SHA-256
+              {payrollItem.userName} · SHA-256
             </span>
           </div>
         )}
