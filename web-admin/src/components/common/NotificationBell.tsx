@@ -1,6 +1,7 @@
 import { openExternalUrl } from '../../utils/nativeFileUtils';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Modal } from './Modal';
 import { useRealtimeStore, generateTaskDueNotifications } from '../../services/realtimeStore';
 import { useAuthStore, isSystemAdmin, isDirector } from '../../services/authStore';
 import { useUIStore } from '../../services/uiStore';
@@ -586,6 +587,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
   
   const [showPopover, setShowPopover] = useState(false);
   const [showCenterModal, setShowCenterModal] = useState(false);
+  const [alertTab, setAlertTab] = useState<'ALL' | 'OVERDUE' | 'UPCOMING'>('ALL');
   const [categoryTab, setCategoryTab] = useState<'notifications' | 'alerts'>('notifications');
   const [activeTab, setActiveTab] = useState<'unread' | 'all'>('unread');
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -1445,36 +1447,129 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
     };
   }, [showPopover]);
 
+  const parseSystemAlertMessage = (rawMsg: string) => {
+    const msg = String(rawMsg || '').trim();
+    const projMatch = msg.match(/^\[([^\]]+)\]\s*/);
+    const projectCode = projMatch ? projMatch[1].trim() : '';
+    const rest = projMatch ? msg.slice(projMatch[0].length) : msg;
+
+    const allProjects = useRealtimeStore.getState().projects || [];
+    const matchedProj = projectCode
+      ? allProjects.find((p) => p.code === projectCode || p.id === projectCode)
+      : undefined;
+    const projectName =
+      matchedProj?.name ||
+      (projectCode.toUpperCase() === 'COMPANY' ? 'Công ty' : projectCode ? 'Dự án' : '');
+
+    const taskMatch = rest.match(/(?:Công việc|Hồ sơ|Đơn hàng|Phiếu)\s+"([^"]+)"/i);
+    const taskName = taskMatch ? taskMatch[1].trim() : '';
+
+    const overdueMatch = rest.match(/đã quá hạn\s+(\d+\s*(?:ngày|giờ))/i);
+    const upcomingMatch = rest.match(/Còn\s+(\d+\s*(?:ngày|giờ))/i);
+    const timeBadge = overdueMatch
+      ? `Quá ${overdueMatch[1]}`
+      : upcomingMatch
+        ? `Còn ${upcomingMatch[1]}`
+        : '';
+
+    const dateMatch = rest.match(/Hạn:\s*(\d{4})-(\d{2})-(\d{2})/i);
+    const dueDate = dateMatch ? `${dateMatch[3]}/${dateMatch[2]}/${dateMatch[1]}` : '';
+
+    return { projectName, taskName, timeBadge, dueDate, fallback: rest };
+  };
+
   const renderCenterModal = () => {
-    if (!showCenterModal) return null;
-    if (hasInitialScanDone && centerModalNotifications.length === 0) return null;
+    const isCenterModalOpen = showCenterModal && (!hasInitialScanDone || centerModalNotifications.length > 0);
+    if (!isCenterModalOpen) return null;
+
+    const overdueAlerts = centerModalNotifications.filter((n) =>
+      String(n.title || '').toLowerCase().includes('quá hạn')
+    );
+    const upcomingAlerts = centerModalNotifications.filter(
+      (n) => !String(n.title || '').toLowerCase().includes('quá hạn')
+    );
+    const visibleAlerts =
+      alertTab === 'OVERDUE'
+        ? overdueAlerts
+        : alertTab === 'UPCOMING'
+          ? upcomingAlerts
+          : centerModalNotifications;
+
     return (
-      <div 
-        className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/50 animate-fadeIn pointer-events-auto"
-        onClick={closeCenterModal}
+      <Modal
+        isOpen={isCenterModalOpen}
+        onClose={closeCenterModal}
+        title={`Cảnh báo hệ thống (${centerModalNotifications.length})`}
+        icon="warning"
+        size="md"
+        mobileSheet
+        noPadding
+        zIndexClass="z-[10200]"
+        footer={
+          <div className="w-full flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                closeCenterModal();
+                navigate('/my-tasks');
+              }}
+              className="text-xs font-bold text-[#002060] hover:underline cursor-pointer inline-flex items-center gap-1"
+            >
+              <span>Mở Việc của tôi</span>
+              <span aria-hidden="true">→</span>
+            </button>
+            <button
+              type="button"
+              onClick={closeCenterModal}
+              className="bg-[#002060] hover:bg-[#00184A] text-white font-bold text-xs h-9 px-4 rounded-none transition-colors cursor-pointer"
+            >
+              Đã hiểu
+            </button>
+          </div>
+        }
       >
-        <div 
-          className="bg-white rounded-none shadow-2xl w-full max-w-[calc(100vw-24px)] sm:max-w-lg overflow-hidden border border-outline-variant flex flex-col max-h-[85vh] sm:max-h-[80vh] pointer-events-auto"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="px-3 py-1.5 bg-surface-container-low border-b border-outline-variant flex justify-between items-center select-none shrink-0">
-            <h3 className="text-sm font-bold text-amber-700 flex items-center gap-1.5 truncate">
-              <span className="material-symbols-outlined text-[17px] text-amber-600">warning</span>
-              <span className="truncate">Cảnh báo hệ thống</span>
-            </h3>
-            <div className="flex items-center gap-1">
+        <div className="flex flex-col bg-white">
+          {/* Dải tab lọc nhanh 1 dòng */}
+          {hasInitialScanDone && (
+            <div className="flex items-center gap-4 px-4 border-b border-slate-200 bg-slate-50 text-xs overflow-x-auto no-scrollbar">
               <button
                 type="button"
-                onClick={closeCenterModal}
-                title="Đóng"
-                className="p-1 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors cursor-pointer"
+                onClick={() => setAlertTab('ALL')}
+                className={`py-2 border-b-2 whitespace-nowrap cursor-pointer transition-colors ${
+                  alertTab === 'ALL'
+                    ? 'border-[#002060] text-[#002060] font-bold'
+                    : 'border-transparent text-slate-600 hover:text-slate-900 font-medium'
+                }`}
               >
-                <span className="material-symbols-outlined text-[20px] block pointer-events-none">close</span>
+                Tất cả ({centerModalNotifications.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setAlertTab('OVERDUE')}
+                className={`py-2 border-b-2 whitespace-nowrap cursor-pointer transition-colors ${
+                  alertTab === 'OVERDUE'
+                    ? 'border-rose-600 text-rose-700 font-bold'
+                    : `border-transparent ${overdueAlerts.length > 0 ? 'text-rose-600 font-semibold' : 'text-slate-500 font-medium'} hover:text-rose-700`
+                }`}
+              >
+                Quá hạn ({overdueAlerts.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setAlertTab('UPCOMING')}
+                className={`py-2 border-b-2 whitespace-nowrap cursor-pointer transition-colors ${
+                  alertTab === 'UPCOMING'
+                    ? 'border-[#002060] text-[#002060] font-bold'
+                    : 'border-transparent text-slate-600 hover:text-slate-900 font-medium'
+                }`}
+              >
+                Sắp đến hạn ({upcomingAlerts.length})
               </button>
             </div>
-          </div>
-          
-          <div className="p-4 overflow-y-auto space-y-3 bg-slate-50 flex-1">
+          )}
+
+          {/* Danh sách phẳng duy nhất */}
+          <div className="divide-y divide-slate-200 bg-white max-h-[60vh] overflow-y-auto custom-scrollbar">
             {!hasInitialScanDone ? (
               <div className="py-10 flex items-center justify-center gap-2.5 text-xs text-slate-500">
                 <span
@@ -1483,41 +1578,79 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
                 />
                 <span className="font-semibold">Đang tải dữ liệu cảnh báo...</span>
               </div>
+            ) : visibleAlerts.length === 0 ? (
+              <div className="py-10 px-4 text-center text-xs text-slate-500">
+                Không có cảnh báo nào trong mục này.
+              </div>
             ) : (
-              centerModalNotifications.map(n => (
-                <div
-                  key={n.id}
-                  onClick={() => handleNotificationClick(n)}
-                  className="p-3 bg-white rounded-none border border-slate-200 shadow-2xs flex items-start gap-3 cursor-pointer hover:border-blue-300 hover: transition-all group"
-                >
-                  <div className={`p-2 rounded-none shrink-0 ${n.title.includes('quá hạn') ? 'bg-red-50 text-red-600' : 'bg-blue-50 text-blue-600'}`}>
-                    <span className="material-symbols-outlined text-xl pointer-events-none">
-                      {n.title.includes('quá hạn') ? 'warning' : 'event_available'}
-                    </span>
+              visibleAlerts.map((n) => {
+                const isOverdue = String(n.title || '').toLowerCase().includes('quá hạn');
+                const parsed = parseSystemAlertMessage(n.message);
+                return (
+                  <div
+                    key={n.id}
+                    onClick={() => handleNotificationClick(n)}
+                    className={`px-4 py-2.5 hover:bg-slate-50 cursor-pointer border-l-2 transition-colors ${
+                      isOverdue ? 'border-l-rose-600' : 'border-l-amber-500'
+                    }`}
+                  >
+                    {parsed.taskName ? (
+                      <div className="space-y-1">
+                        {/* Dòng 1: Nhãn trạng thái + Tên công việc · timeBadge */}
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                            <span
+                              className={`text-[11px] font-bold shrink-0 ${
+                                isOverdue ? 'text-rose-700' : 'text-amber-700'
+                              }`}
+                            >
+                              {isOverdue ? 'Quá hạn' : 'Sắp hạn'}
+                            </span>
+                            <span className="text-slate-300">·</span>
+                            <span className="text-xs font-semibold text-slate-900 truncate">
+                              {parsed.taskName}
+                            </span>
+                          </div>
+                          {parsed.timeBadge && (
+                            <span
+                              className={`text-[11px] font-bold tabular-nums shrink-0 ${
+                                isOverdue ? 'text-rose-600' : 'text-amber-700'
+                              }`}
+                            >
+                              {parsed.timeBadge}
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Dòng 2: Mã dự án · Ngày hạn */}
+                        <div className="flex items-center justify-between gap-2 text-[11px] text-slate-600">
+                          <span className="truncate">{parsed.projectName || n.title}</span>
+                          {parsed.dueDate && (
+                            <span className="font-mono tabular-nums shrink-0">Hạn: {parsed.dueDate}</span>
+                          )}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-0.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className={`text-[11px] font-bold ${
+                              isOverdue ? 'text-rose-700' : 'text-amber-700'
+                            }`}
+                          >
+                            {n.title}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-700 line-clamp-2">{parsed.fallback}</p>
+                      </div>
+                    )}
                   </div>
-                  <div className="flex-1 min-w-0 pointer-events-none">
-                    <h4 className="font-bold text-xs text-slate-800 group-hover:text-blue-600 transition-colors flex items-center justify-between">
-                      <span>{n.title}</span>
-                      <span className="material-symbols-outlined text-sm text-slate-500 group-hover:text-blue-600 transition-colors">chevron_right</span>
-                    </h4>
-                    <p className="text-xs text-slate-600 mt-1 leading-relaxed">{n.message}</p>
-                  </div>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
-
-          <div className="p-3 bg-white border-t border-slate-200 flex justify-end">
-            <button
-              type="button"
-              onClick={closeCenterModal}
-              className="px-5 py-1.5 bg-primary hover:opacity-90 active:scale-95 text-white font-bold text-xs rounded-none transition-all shadow-xs cursor-pointer"
-            >
-              Đã hiểu
-            </button>
-          </div>
         </div>
-      </div>
+      </Modal>
     );
   };
 
