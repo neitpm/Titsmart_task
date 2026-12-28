@@ -33,7 +33,7 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
   itemId,
   itemName,
   currentUser,
-  zIndexClass = 'z-[10050]',
+  zIndexClass = 'z-[10080]',
   onCompleted,
 }) => {
   const totalOrderAmt = (purchaseRequest.items || []).reduce(

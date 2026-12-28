@@ -935,7 +935,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
         <Modal
           isOpen={!!detailReq}
           noPadding
-          zIndexClass="z-[10020]"
+          zIndexClass="z-[10060]"
           onClose={() => {
             setDetailReq(null);
             if (initialDetailReq) onClose();
@@ -1967,7 +1967,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
           {previewDoc && (
         <Modal
           isOpen={!!previewDoc}
-          zIndexClass={MODAL_Z_INDEX.NESTED}
+          zIndexClass="z-[10070]"
           onClose={() => setPreviewDoc(null)}
           title={previewDoc.title}
           size="2xl"
@@ -2010,7 +2010,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
       {previewDoc && (
         <Modal
           isOpen={!!previewDoc}
-          zIndexClass={MODAL_Z_INDEX.NESTED}
+          zIndexClass="z-[10070]"
           onClose={() => setPreviewDoc(null)}
           title={previewDoc.title}
           size="2xl"
@@ -2044,7 +2044,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
       {rejectItemTarget && detailReq && (
         <Modal
           isOpen={true}
-          zIndexClass={MODAL_Z_INDEX.NESTED}
+          zIndexClass="z-[10070]"
           onClose={() => setRejectItemTarget(null)}
           title="Lý do từ chối"
           size="sm"

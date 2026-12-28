@@ -3703,7 +3703,7 @@ export const ProjectCostPlanPage: React.FC = () => {
 
                     <th className="px-2 py-1.5 w-[70px]">Ngày</th>
                     <th className="px-2 py-1.5 min-w-[90px]">Người PT</th>
-                    <th className="px-2 py-1.5 min-w-[80px]">Người lập</th>
+                    <th className="px-2 py-1.5 min-w-[115px] whitespace-nowrap">Người lập</th>
                     <th className="px-2 py-1.5 min-w-[180px]">Nội dung / Diễn giải</th>
                     <th className="px-2 py-1.5 w-10 text-left">ĐVT</th>
                     <th className="px-2 py-1.5 w-10 text-right">SL</th>
@@ -3732,8 +3732,8 @@ export const ProjectCostPlanPage: React.FC = () => {
                             <td className="px-2 py-1.5 font-semibold text-slate-800" title={exp.spenderName}>
                               <div className="line-clamp-2">{exp.spenderName || '-'}</div>
                             </td>
-                            <td className="px-2 py-1.5 text-slate-600 text-[11px]" title={exp.createdByName || exp.updatedBy || 'Chính chủ'}>
-                              <div className="line-clamp-1">{exp.createdByName || exp.updatedBy || '-'}</div>
+                            <td className="px-2 py-1.5 text-slate-600 text-[11px] whitespace-nowrap" title={exp.createdByName || exp.updatedBy || 'Chính chủ'}>
+                              {exp.createdByName || exp.updatedBy || '-'}
                             </td>
                             <td className="px-2 py-1.5">
                               <div className="font-bold text-slate-900 line-clamp-1" title={exp.content}>{exp.content}</div>
@@ -3822,8 +3822,8 @@ export const ProjectCostPlanPage: React.FC = () => {
                             <td className="px-2 py-1.5 font-bold text-blue-800" title={lab.workerName}>
                               <div className="line-clamp-2">{lab.workerName || '-'}</div>
                             </td>
-                            <td className="px-2 py-1.5 text-slate-600 text-[11px]" title={lab.updatedBy || 'Chính chủ'}>
-                              <div className="line-clamp-1">{lab.updatedBy || '-'}</div>
+                            <td className="px-2 py-1.5 text-slate-600 text-[11px] whitespace-nowrap" title={lab.updatedBy || 'Chính chủ'}>
+                              {lab.updatedBy || '-'}
                             </td>
                             <td className="px-2 py-1.5">
                               <div className="font-bold text-blue-900 line-clamp-1" title={lab.content}>{lab.content}</div>

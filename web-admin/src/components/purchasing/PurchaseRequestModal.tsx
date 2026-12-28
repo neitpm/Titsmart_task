@@ -180,7 +180,7 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
                   : 'bg-slate-100 text-slate-600 border-slate-200'
               }`}
             >
-              Mức độ: {priority === 'urgent' ? 'Khẩn cấp' : 'Bình thường'}
+              Mức độ: {priority === 'urgent' ? 'Khẩn cấp' : 'Bình thường'} · {selectedItems.length} mục
             </span>
           </div>
         )}

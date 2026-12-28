@@ -236,7 +236,7 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
       title={`Xác nhận Đặt hàng & Khối lượng thực mua [${request.code}]`}
       size="full"
       icon="local_shipping"
-      zIndexClass="z-[10040]"
+      zIndexClass="z-[10070]"
     >
       <form onSubmit={handleSubmit} className="p-3 space-y-2.5">
         {useUIStore.getState().modalLayoutMode === 'enterprise' && (

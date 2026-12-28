@@ -130,13 +130,15 @@ export const ConfirmGoodsReceiptModal: React.FC<ConfirmGoodsReceiptModalProps> =
       onClose={onClose}
       title={`Xác nhận đã nhận hàng & Nhập kho [${request.code}]`}
       size="2xl"
-      zIndexClass="z-[10040]"
+      zIndexClass="z-[10070]"
     >
       <form onSubmit={handleSubmit} className="space-y-3">
         {useUIStore.getState().modalLayoutMode === 'enterprise' && (
           <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/80 text-xs">
             <StatusTransitionPill fromLabel="Đang giao hàng" toLabel="Xác nhận nhập kho" tone="emerald" />
-            <span className="font-mono text-[11px] text-slate-600">{request.code}</span>
+            <span className="font-mono text-[11px] text-slate-600">
+              {request.code} · {items.filter(i => i.selected).length}/{items.length} mục nhận
+            </span>
           </div>
         )}
         <div className="bg-slate-50 border border-slate-200 rounded px-3 py-2 text-xs text-slate-700 flex flex-wrap gap-4 justify-between items-center">
