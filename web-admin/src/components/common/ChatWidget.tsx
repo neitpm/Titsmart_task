@@ -648,7 +648,7 @@ export const ChatWidget: React.FC = () => {
                   {!isMe && <span className="font-semibold text-slate-600">{msg.senderName}</span>}
                   <span>{formatMessageTime(msg.createdAt)}</span>
                 </div>
-                <div className={`max-w-[85%] rounded-xl text-[13px] leading-relaxed shadow-xs transition-all ${
+                <div className={`max-w-[85%] rounded-none text-[13px] leading-relaxed shadow-xs transition-all ${
                   msg.fileUrl && msg.fileType === 'image' && !msg.content
                     ? 'p-1 bg-transparent border-0'
                     : isMe
@@ -663,7 +663,7 @@ export const ChatWidget: React.FC = () => {
                           src={msg.fileUrl}
                           alt={msg.fileName || 'Ảnh đính kèm'}
                           onClick={() => setPreviewImage(msg.fileUrl || null)}
-                          className="max-w-full max-h-[220px] rounded-lg object-contain border border-slate-200/80 bg-slate-50 cursor-pointer hover:opacity-95 transition-opacity shadow-xs"
+                          className="max-w-full max-h-[220px] rounded-none object-contain border border-slate-200/80 bg-slate-50 cursor-pointer hover:opacity-95 transition-opacity shadow-xs"
                         />
                       ) : (
                         <a
@@ -672,7 +672,7 @@ export const ChatWidget: React.FC = () => {
                           target="_blank"
                           rel="noreferrer"
                           onClick={openLinkNativeAware}
-                          className={`flex items-center gap-2 p-2 rounded-lg border transition-all ${isMe ? 'bg-blue-800/80 hover:bg-blue-800 border-blue-700 text-white' : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-800'}`}
+                          className={`flex items-center gap-2 p-2 rounded-none border transition-all ${isMe ? 'bg-blue-800/80 hover:bg-blue-800 border-blue-700 text-white' : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-800'}`}
                         >
                           <span className="material-symbols-outlined text-[24px] text-amber-400 shrink-0">
                             {msg.fileName?.endsWith('.pdf') ? 'picture_as_pdf' :
@@ -704,7 +704,7 @@ export const ChatWidget: React.FC = () => {
   const renderMessageComposer = (isMobileLayout = false) => (
     <form onSubmit={handleSend} className="p-2 border-t border-slate-100 bg-white flex flex-col gap-1 shrink-0 relative">
       {(sendError || uploadError) && (
-        <div className="flex items-center justify-between gap-2 bg-rose-50 px-2.5 py-1.5 rounded-lg text-[11px] text-rose-700 border border-rose-200">
+        <div className="flex items-center justify-between gap-2 bg-rose-50 px-2.5 py-1.5 rounded-none text-[11px] text-rose-700 border border-rose-200">
           <span className="truncate font-medium">{sendError || uploadError}</span>
           <button
             type="button"
@@ -719,7 +719,7 @@ export const ChatWidget: React.FC = () => {
         </div>
       )}
       {selectedFile && (
-        <div className="flex items-center justify-between bg-blue-50 px-2.5 py-1.5 rounded-lg text-[11px] text-blue-900 border border-blue-100">
+        <div className="flex items-center justify-between bg-blue-50 px-2.5 py-1.5 rounded-none text-[11px] text-blue-900 border border-blue-100">
           <div className="flex items-center gap-1.5 min-w-0">
             <span className="material-symbols-outlined text-[16px] text-blue-700 shrink-0">
               {selectedFile.type === 'image' ? 'image' : 'attach_file'}
@@ -733,14 +733,14 @@ export const ChatWidget: React.FC = () => {
       {showAttachMenu && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setShowAttachMenu(false)} />
-          <div className="absolute bottom-14 left-2 z-50 bg-white rounded-xl shadow-2xl border border-slate-200 p-2 flex flex-col gap-1 min-w-[180px] animate-in fade-in slide-in-from-bottom-2 duration-150">
+          <div className="absolute bottom-14 left-2 z-50 bg-white rounded-none shadow-2xl border border-slate-200 p-2 flex flex-col gap-1 min-w-[180px] animate-in fade-in slide-in-from-bottom-2 duration-150">
             <button
               type="button"
               onClick={() => {
                 setShowAttachMenu(false);
                 cameraInputRef.current?.click();
               }}
-              className="flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-lg transition-colors text-left"
+              className="flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-none transition-colors text-left"
             >
               <span className="material-symbols-outlined text-emerald-600 text-[20px]">photo_camera</span>
               <span>Chụp ảnh mới</span>
@@ -751,7 +751,7 @@ export const ChatWidget: React.FC = () => {
                 setShowAttachMenu(false);
                 imageInputRef.current?.click();
               }}
-              className="flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-lg transition-colors text-left"
+              className="flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-none transition-colors text-left"
             >
               <span className="material-symbols-outlined text-blue-600 text-[20px]">image</span>
               <span>Thư viện ảnh</span>
@@ -762,7 +762,7 @@ export const ChatWidget: React.FC = () => {
                 setShowAttachMenu(false);
                 fileInputRef.current?.click();
               }}
-              className="flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-lg transition-colors text-left"
+              className="flex items-center gap-2.5 px-3 py-2 text-[13px] font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-none transition-colors text-left"
             >
               <span className="material-symbols-outlined text-amber-500 text-[20px]">folder_open</span>
               <span>Tệp tài liệu</span>
@@ -779,7 +779,7 @@ export const ChatWidget: React.FC = () => {
         ).slice(0, 8);
         if (candidates.length === 0) return null;
         return (
-          <div className="absolute bottom-full left-2 right-2 mb-1 z-50 bg-white rounded-lg shadow-xl border border-slate-200 max-h-48 overflow-y-auto py-1">
+          <div className="absolute bottom-full left-2 right-2 mb-1 z-50 bg-white rounded-none shadow-xl border border-slate-200 max-h-48 overflow-y-auto py-1">
             {candidates.map(eng => (
               <button
                 key={eng.id}
@@ -960,13 +960,13 @@ export const ChatWidget: React.FC = () => {
         <div className="sm:hidden fixed inset-0 z-[9999] flex flex-col bg-white pointer-events-auto"
           style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
           {/* Header */}
-          <div className="bg-blue-900 text-white px-4 flex items-center justify-between shadow-md shrink-0"
+          <div className="bg-blue-900 text-white px-4 flex items-center justify-between shrink-0"
             style={{ paddingTop: 'calc(env(safe-area-inset-top, 12px) + 10px)', paddingBottom: '12px' }}>
             <div className="flex items-center gap-2">
               {mobileView === 'messages' && (
                 <button
                   onClick={() => setMobileView('contacts')}
-                  className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-white/20 transition-colors mr-1"
+                  className="w-8 h-8 rounded-none flex items-center justify-center hover:bg-white/20 transition-colors mr-1"
                 >
                   <span className="material-symbols-outlined text-[20px]">arrow_back</span>
                 </button>
@@ -980,7 +980,7 @@ export const ChatWidget: React.FC = () => {
             </div>
             <button
               onClick={handleClose}
-              className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-white/20 transition-colors"
+              className="w-8 h-8 rounded-none flex items-center justify-center hover:bg-white/20 transition-colors"
             >
               <span className="material-symbols-outlined text-[20px]">close</span>
             </button>
@@ -1009,16 +1009,16 @@ export const ChatWidget: React.FC = () => {
       {/* ===== DESKTOP: Floating panel ===== */}
       <div className="hidden sm:flex fixed bottom-5 right-5 z-[9999] flex-col items-end pointer-events-auto">
         {isOpen && (
-          <div className="w-[660px] max-w-[calc(100vw-40px)] h-[580px] bg-white rounded-xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden mb-3 animate-in fade-in slide-in-from-bottom-5 duration-200">
+          <div className="w-[660px] max-w-[calc(100vw-40px)] h-[580px] bg-white rounded-none shadow-2xl border border-slate-200 flex flex-col overflow-hidden mb-3 animate-in fade-in slide-in-from-bottom-5 duration-200">
             {/* Header */}
-            <div className="bg-blue-900 text-white px-4 py-3 flex items-center justify-between shadow-md shrink-0">
+            <div className="bg-blue-900 text-white px-4 py-3 flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2">
                 <span className="material-symbols-outlined text-[20px]">forum</span>
                 <span className="font-bold text-[15px]">Nội bộ Titsmart</span>
               </div>
               <button
                 onClick={handleClose}
-                className="w-7 h-7 rounded-lg flex items-center justify-center hover:bg-white/20 transition-colors"
+                className="w-7 h-7 rounded-none flex items-center justify-center hover:bg-white/20 transition-colors"
               >
                 <span className="material-symbols-outlined text-[18px]">close</span>
               </button>
@@ -1077,7 +1077,7 @@ export const ChatWidget: React.FC = () => {
             <img
               src={previewImage}
               alt="Preview"
-              className="max-w-full max-h-[85vh] object-contain rounded-lg shadow-2xl border border-white/20"
+              className="max-w-full max-h-[85vh] object-contain rounded-none shadow-2xl border border-white/20"
               onClick={e => e.stopPropagation()}
             />
           </div>
@@ -1118,11 +1118,11 @@ export const ChatWidget: React.FC = () => {
               setPosition(null);
             }}
             title="Nội bộ Titsmart (Nhấn giữ & kéo để di chuyển, nhấp đúp để đặt lại vị trí)"
-            className="w-11 h-11 sm:w-12 sm:h-12 rounded-full sm:rounded-xl bg-blue-900 text-white shadow-xl flex items-center justify-center hover:bg-blue-800 hover:scale-105 active:scale-95 transition-all duration-200 cursor-grab active:cursor-grabbing relative overflow-visible border-2 border-white/20"
+            className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-blue-900 text-white shadow-xl flex items-center justify-center hover:bg-blue-800 hover:scale-105 active:scale-95 transition-all duration-200 cursor-grab active:cursor-grabbing relative overflow-visible border-2 border-white/20"
           >
             <span className="material-symbols-outlined text-[20px] sm:text-[22px] pointer-events-none">chat</span>
             {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] sm:min-w-[20px] sm:h-[20px] px-1 rounded-full bg-red-500 text-white text-[9px] sm:text-[10px] font-bold leading-none flex items-center justify-center border-2 border-white pointer-events-none z-20 shadow-md">
+              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] sm:min-w-[20px] sm:h-[20px] px-1 rounded-full bg-red-500 text-white text-[9px] sm:text-[10px] font-bold leading-none flex items-center justify-center border-2 border-white pointer-events-none z-20">
                 {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             )}

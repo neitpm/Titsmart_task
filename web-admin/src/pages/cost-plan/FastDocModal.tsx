@@ -98,7 +98,7 @@ export const FastDocModal: React.FC<FastDocModalProps> = ({ title, docType, init
             <button
               type="button"
               onClick={onDelete}
-              className="rounded-lg px-3.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 transition flex items-center gap-1 mr-auto cursor-pointer"
+              className="rounded-none px-3.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 transition flex items-center gap-1 mr-auto cursor-pointer"
             >
               <span className="material-symbols-outlined text-sm">delete</span>
               Xóa chứng từ
@@ -107,7 +107,7 @@ export const FastDocModal: React.FC<FastDocModalProps> = ({ title, docType, init
           <button
             type="button"
             onClick={onClose}
-            className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+            className="px-3.5 py-2 rounded-none border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
           >
             Hủy
           </button>
@@ -115,7 +115,7 @@ export const FastDocModal: React.FC<FastDocModalProps> = ({ title, docType, init
             type="submit"
             form="fast-doc-form"
             disabled={isUploading || !text.trim()}
-            className="px-4 py-2 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            className="px-4 py-2 rounded-none bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             {isUploading ? 'Đang tải...' : 'Lưu cập nhật'}
           </button>

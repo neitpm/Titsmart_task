@@ -105,7 +105,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
             type="button"
             onClick={handleClose}
             disabled={loading}
-            className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold disabled:opacity-50 cursor-pointer"
+            className="px-3.5 py-2 rounded-none border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold disabled:opacity-50 cursor-pointer"
           >
             Hủy
           </button>
@@ -113,7 +113,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
             type="submit"
             form="change-password-form"
             disabled={loading || Boolean(successMessage)}
-            className="px-4 py-2 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+            className="px-4 py-2 rounded-none bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
           >
             {loading && (
               <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
@@ -130,7 +130,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
           
           {/* Error message banner */}
           {errorMessage && (
-            <div className="p-3 bg-rose-50 border border-rose-200/80 rounded-xl flex items-start gap-2.5 text-xs text-rose-700 font-medium animate-in fade-in">
+            <div className="p-3 bg-rose-50 border border-rose-200/80 rounded-none flex items-start gap-2.5 text-xs text-rose-700 font-medium animate-in fade-in">
               <span className="material-symbols-outlined text-rose-500 text-base shrink-0 mt-0.5">error</span>
               <span className="leading-snug">{errorMessage}</span>
             </div>
@@ -138,7 +138,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
 
           {/* Success message banner */}
           {successMessage && (
-            <div className="p-3 bg-emerald-50 border border-emerald-200/80 rounded-xl flex items-center gap-2.5 text-xs text-emerald-700 font-bold animate-in fade-in">
+            <div className="p-3 bg-emerald-50 border border-emerald-200/80 rounded-none flex items-center gap-2.5 text-xs text-emerald-700 font-bold animate-in fade-in">
               <span className="material-symbols-outlined text-emerald-600 text-lg shrink-0">check_circle</span>
               <span>{successMessage}</span>
             </div>
@@ -156,7 +156,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 placeholder="Nhập mật khẩu đang sử dụng"
                 disabled={loading || Boolean(successMessage)}
-                className="w-full pl-3.5 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all disabled:opacity-60"
+                className="w-full pl-3.5 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-none text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all disabled:opacity-60"
               />
               <button
                 type="button"
@@ -182,7 +182,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="Tối thiểu 6 ký tự"
                 disabled={loading || Boolean(successMessage)}
-                className="w-full pl-3.5 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all disabled:opacity-60"
+                className="w-full pl-3.5 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-none text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all disabled:opacity-60"
               />
               <button
                 type="button"
@@ -208,7 +208,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Nhập lại mật khẩu mới"
                 disabled={loading || Boolean(successMessage)}
-                className="w-full pl-3.5 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all disabled:opacity-60"
+                className="w-full pl-3.5 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-none text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all disabled:opacity-60"
               />
               <button
                 type="button"

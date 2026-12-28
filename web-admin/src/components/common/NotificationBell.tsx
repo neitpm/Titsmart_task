@@ -1454,7 +1454,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
         onClick={closeCenterModal}
       >
         <div 
-          className="bg-white rounded-lg shadow-2xl w-full max-w-[calc(100vw-24px)] sm:max-w-lg overflow-hidden border border-outline-variant flex flex-col max-h-[85vh] sm:max-h-[80vh] pointer-events-auto"
+          className="bg-white rounded-none shadow-2xl w-full max-w-[calc(100vw-24px)] sm:max-w-lg overflow-hidden border border-outline-variant flex flex-col max-h-[85vh] sm:max-h-[80vh] pointer-events-auto"
           onClick={(e) => e.stopPropagation()}
         >
           <div className="px-3 py-1.5 bg-surface-container-low border-b border-outline-variant flex justify-between items-center select-none shrink-0">
@@ -1488,9 +1488,9 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
                 <div
                   key={n.id}
                   onClick={() => handleNotificationClick(n)}
-                  className="p-3 bg-white rounded-lg border border-slate-200 shadow-2xs flex items-start gap-3 cursor-pointer hover:border-blue-300 hover:shadow-md transition-all group"
+                  className="p-3 bg-white rounded-none border border-slate-200 shadow-2xs flex items-start gap-3 cursor-pointer hover:border-blue-300 hover: transition-all group"
                 >
-                  <div className={`p-2 rounded-lg shrink-0 ${n.title.includes('quá hạn') ? 'bg-red-50 text-red-600' : 'bg-blue-50 text-blue-600'}`}>
+                  <div className={`p-2 rounded-none shrink-0 ${n.title.includes('quá hạn') ? 'bg-red-50 text-red-600' : 'bg-blue-50 text-blue-600'}`}>
                     <span className="material-symbols-outlined text-xl pointer-events-none">
                       {n.title.includes('quá hạn') ? 'warning' : 'event_available'}
                     </span>
@@ -1511,7 +1511,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
             <button
               type="button"
               onClick={closeCenterModal}
-              className="px-5 py-1.5 bg-primary hover:opacity-90 active:scale-95 text-white font-bold text-xs rounded-lg transition-all shadow-xs cursor-pointer"
+              className="px-5 py-1.5 bg-primary hover:opacity-90 active:scale-95 text-white font-bold text-xs rounded-none transition-all shadow-xs cursor-pointer"
             >
               Đã hiểu
             </button>
@@ -1699,7 +1699,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
         <button
           onClick={handleBellClick}
           title="Thông báo hệ thống"
-          className={`flex items-center rounded-xl transition-all overflow-hidden whitespace-normal h-10 hover:bg-slate-100 relative ${
+          className={`flex items-center rounded-none transition-all overflow-hidden whitespace-normal h-10 hover:bg-slate-100 relative ${
             isExpanded ? 'w-full px-2.5 py-2 gap-2.5 h-auto' : 'w-10 justify-center gap-0'
           } ${showPopover ? 'bg-blue-50 text-primary' : 'text-slate-700'}`}
         >
@@ -1727,7 +1727,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
         </button>
 
         {showPopover && (
-          <div className="fixed left-[12px] sm:left-[60px] md:left-[175px] bottom-4 sm:bottom-6 bg-white rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.18)] border border-slate-200 overflow-hidden z-[9999] w-[calc(100vw-24px)] sm:w-[350px] max-w-[350px] animate-in fade-in slide-in-from-left-2 duration-150 flex flex-col">
+          <div className="fixed left-[12px] sm:left-[60px] md:left-[175px] bottom-4 sm:bottom-6 bg-white rounded-none shadow-[0_12px_40px_rgba(0,0,0,0.18)] border border-slate-200 overflow-hidden z-[9999] w-[calc(100vw-24px)] sm:w-[350px] max-w-[350px] animate-in fade-in slide-in-from-left-2 duration-150 flex flex-col">
             {renderPopoverContent()}
           </div>
         )}
@@ -1773,7 +1773,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
             setPosition(null);
           }}
           title="Thông báo hệ thống (Nhấn giữ & kéo để di chuyển, nhấp đúp để đặt lại vị trí)"
-          className={`w-[36px] h-[36px] rounded-lg flex items-center justify-center transition-all relative border shadow-xs cursor-grab active:cursor-grabbing touch-none select-none
+          className={`w-[36px] h-[36px] rounded-none flex items-center justify-center transition-all relative border shadow-xs cursor-grab active:cursor-grabbing touch-none select-none
             ${showPopover ? 'bg-blue-50 border-blue-200 text-primary' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-800'}`}
         >
           <span className="material-symbols-outlined text-[20px] pointer-events-none">notifications</span>
@@ -1788,7 +1788,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
       {showPopover && (
         <div
           style={floatingPopoverStyle}
-          className="bg-white rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.18)] border border-slate-200 overflow-hidden w-[calc(100vw-24px)] sm:w-[380px] max-w-[380px] flex flex-col pointer-events-auto animate-in fade-in zoom-in-95 duration-150"
+          className="bg-white rounded-none shadow-[0_12px_40px_rgba(0,0,0,0.18)] border border-slate-200 overflow-hidden w-[calc(100vw-24px)] sm:w-[380px] max-w-[380px] flex flex-col pointer-events-auto animate-in fade-in zoom-in-95 duration-150"
         >
           {renderPopoverContent()}
         </div>

@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ResponsiveContainer,
-  BarChart,
-  Bar,
+  AreaChart,
+  Area,
   CartesianGrid,
   XAxis,
   YAxis,
@@ -1349,12 +1349,11 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
           {/* 4. Biểu đồ dữ liệu thật */}
           <section className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 bg-white">
             {/* A. Có mặt - Vắng - Đi muộn */}
-            <div className="p-3 flex flex-col">
-              <div className="mb-2">
-                <div className="text-[11px] font-bold text-[#002060] uppercase tracking-wider">
+            <div className="p-2.5 flex flex-col">
+              <div className="mb-1.5 border-l-[3px] border-l-[#002060] pl-2">
+                <div className="text-[11px] font-bold text-slate-900 uppercase tracking-tight">
                   A. Có mặt – Vắng – Đi muộn
                 </div>
-                <div className="text-[10px] text-slate-500">Số nhân sự/lượt theo ngày làm việc trong kỳ</div>
               </div>
               {!dailyTrendChart.hasEnoughHistory ? (
                 <div className="py-6 text-center text-xs text-slate-400">
@@ -1363,23 +1362,23 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
               ) : (
                 <div className="h-[190px] w-full">
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={dailyTrendChart.rows} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+                    <AreaChart data={dailyTrendChart.rows} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
                       <XAxis dataKey="label" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
                       <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
                       <Tooltip
                         contentStyle={{
-                          borderRadius: '4px',
-                          border: '1px solid #e2e8f0',
+                          borderRadius: '0px',
+                          border: '1px solid #cbd5e1',
                           boxShadow: 'none',
                           fontSize: '11px',
                         }}
                       />
                       <Legend wrapperStyle={{ fontSize: '10px' }} />
-                      <Bar isAnimationActive={false} dataKey="present" name="Có mặt" stackId="a" fill={NAVY} maxBarSize={24} />
-                      <Bar isAnimationActive={false} dataKey="late" name="Đi muộn" stackId="a" fill="#d97706" maxBarSize={24} />
-                      <Bar isAnimationActive={false} dataKey="absent" name="Vắng chưa đơn" stackId="a" fill="#dc2626" maxBarSize={24} />
-                    </BarChart>
+                      <Area isAnimationActive={false} type="monotone" dataKey="present" name="Có mặt" stroke={NAVY} fill={NAVY} fillOpacity={0.12} strokeWidth={2} />
+                      <Area isAnimationActive={false} type="monotone" dataKey="late" name="Đi muộn" stroke="#d97706" fill="#d97706" fillOpacity={0.12} strokeWidth={2} />
+                      <Area isAnimationActive={false} type="monotone" dataKey="absent" name="Vắng chưa đơn" stroke="#dc2626" fill="#dc2626" fillOpacity={0.12} strokeWidth={2} />
+                    </AreaChart>
                   </ResponsiveContainer>
                 </div>
               )}

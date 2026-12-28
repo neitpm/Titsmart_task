@@ -11,7 +11,7 @@ interface MaterialModalProps {
   onSave: (material: Material | null, payload: Omit<Material, 'id'>) => void;
 }
 
-const inputClass = 'w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white';
+const inputClass = 'w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white';
 
 export const MaterialModal: React.FC<MaterialModalProps> = ({ isOpen, material, onClose, onSave }) => {
   const [code, setCode] = useState('');
@@ -73,7 +73,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({ isOpen, material, 
     <Modal isOpen={isOpen} onClose={onClose} title={material ? 'Cập nhật thông tin vật tư' : 'Thêm vật tư mới'}>
       <form onSubmit={handleSubmit} className="space-y-3 text-xs">
         {material && (
-          <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
+          <div className="bg-slate-50 border border-slate-200 rounded-none p-3">
             <div className="font-bold text-slate-900">{material.name}</div>
             <div className="text-[11px] text-slate-500 mt-1">{material.code}</div>
           </div>
@@ -96,8 +96,8 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({ isOpen, material, 
         <Field label="Nguồn/NCC mặc định"><input value={supplier} onChange={(event) => setSupplier(event.target.value)} className={inputClass} /></Field>
         <Field label="Ghi Chú"><input value={notes} onChange={(event) => setNotes(event.target.value)} className={inputClass} /></Field>
         <div className="pt-3 flex justify-end gap-2 border-t border-slate-100">
-          <button type="button" onClick={onClose} className="px-4 py-1.5 border border-slate-200 rounded-lg font-semibold text-slate-600 hover:bg-slate-100">Hủy</button>
-          <button type="submit" className="px-5 py-1.5 bg-primary text-white rounded-lg font-bold hover:opacity-90">Lưu</button>
+          <button type="button" onClick={onClose} className="px-4 py-1.5 border border-slate-200 rounded-none font-semibold text-slate-600 hover:bg-slate-100">Hủy</button>
+          <button type="submit" className="px-5 py-1.5 bg-primary text-white rounded-none font-bold hover:opacity-90">Lưu</button>
         </div>
       </form>
     </Modal>

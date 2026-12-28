@@ -130,7 +130,7 @@ const renderActionText = (text: string, fullDetail: boolean = false) => {
       return (
         <div className="flex flex-col gap-2">
           <div>{renderedMain}</div>
-          <div className="text-xs text-slate-600 bg-white p-3 rounded-lg border border-slate-200 italic shadow-sm whitespace-pre-wrap">
+          <div className="text-xs text-slate-600 bg-white p-3 rounded-none border border-slate-200 italic shadow-sm whitespace-pre-wrap">
             {cleanDetail}
           </div>
         </div>
@@ -263,13 +263,13 @@ export const ActivityLogPage: React.FC = () => {
             <MobileMenuTrigger />
             <h1 className="page-title text-base md:text-lg font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0">Nhật ký hoạt động</h1>
           </div>
-          <span className="flex items-center justify-center px-2 py-0.5 rounded-lg bg-blue-50 text-primary text-[11px] font-bold border border-blue-100 whitespace-nowrap md:hidden">
+          <span className="flex items-center justify-center px-2 py-0.5 rounded-none bg-blue-50 text-primary text-[11px] font-bold border border-blue-100 whitespace-nowrap md:hidden">
             {filteredLogs.length} thao tác
           </span>
         </div>
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full md:w-auto justify-end">
-          <span className="hidden md:flex items-center justify-center px-3 h-8 rounded-lg bg-blue-50 text-primary text-xs font-bold border border-blue-100 whitespace-nowrap">
+          <span className="hidden md:flex items-center justify-center px-3 h-8 rounded-none bg-blue-50 text-primary text-xs font-bold border border-blue-100 whitespace-nowrap">
             {filteredLogs.length} thao tác
           </span>
           
@@ -280,14 +280,14 @@ export const ActivityLogPage: React.FC = () => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tìm hành động, nhân sự..."
-              className="w-full pl-8 pr-2 h-8 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:ring-1 focus:ring-primary focus:bg-white focus:outline-none transition-all"
+              className="w-full pl-8 pr-2 h-8 bg-slate-50 border border-slate-200 rounded-none text-xs focus:ring-1 focus:ring-primary focus:bg-white focus:outline-none transition-all"
             />
           </div>
 
           <select
             value={moduleFilter}
             onChange={(e) => setModuleFilter(e.target.value as ActivityModule)}
-            className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-primary"
+            className="h-8 rounded-none border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-primary"
             title="Lọc theo phân hệ"
           >
             <option value="all">Tất cả phân hệ</option>
@@ -301,7 +301,7 @@ export const ActivityLogPage: React.FC = () => {
           </select>
 
           <div className="flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto">
-            <div className="flex-1 sm:flex-none flex items-center justify-between bg-white border border-slate-200 rounded-lg px-2 h-8 focus-within:ring-1 focus-within:ring-primary transition-all">
+            <div className="flex-1 sm:flex-none flex items-center justify-between bg-white border border-slate-200 rounded-none px-2 h-8 focus-within:ring-1 focus-within:ring-primary transition-all">
               <span className="text-[11px] font-bold text-slate-400 mr-1 shrink-0">Từ</span>
               <input
                 type="date"
@@ -324,7 +324,7 @@ export const ActivityLogPage: React.FC = () => {
                 type="button"
                 onClick={clearFilters}
                 title="Xóa lọc"
-                className="flex items-center justify-center gap-1 px-2.5 h-8 border border-slate-200 bg-white rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-xs transition-colors shrink-0"
+                className="flex items-center justify-center gap-1 px-2.5 h-8 border border-slate-200 bg-white rounded-none text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-xs transition-colors shrink-0"
               >
                 <span className="material-symbols-outlined text-sm">filter_alt_off</span>
                 <span className="hidden sm:inline">Xóa lọc</span>
@@ -346,7 +346,7 @@ export const ActivityLogPage: React.FC = () => {
       {/* MOBILE ACTIVITY LOG LIST (Master Spec Redesign) */}
       <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-2 space-y-3 pb-16 md:pb-0 custom-scrollbar">
         {/* Top Search & Filter Bar */}
-        <div className="bg-white border border-slate-200 rounded-xl p-2.5 shadow-2xs space-y-2">
+        <div className="bg-white border border-slate-200 rounded-none p-2.5 shadow-2xs space-y-2">
           <div className="relative">
             <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">search</span>
             <input
@@ -354,7 +354,7 @@ export const ActivityLogPage: React.FC = () => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tìm hành động, nhân sự, dự án..."
-              className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-3 py-1.5 text-xs font-medium focus:outline-none focus:border-primary focus:bg-white transition-all h-8"
+              className="w-full bg-slate-50 border border-slate-200 rounded-none pl-8 pr-3 py-1.5 text-xs font-medium focus:outline-none focus:border-primary focus:bg-white transition-all h-8"
             />
           </div>
 
@@ -399,7 +399,7 @@ export const ActivityLogPage: React.FC = () => {
         </div>
 
         {filteredLogs.length === 0 ? (
-          <div className="py-12 text-center text-slate-400 bg-white rounded-xl border border-slate-200 shadow-2xs">
+          <div className="py-12 text-center text-slate-400 bg-white rounded-none border border-slate-200 shadow-2xs">
             <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
               history_toggle_off
             </span>
@@ -433,7 +433,7 @@ export const ActivityLogPage: React.FC = () => {
                     <div
                       key={log.id}
                       onClick={() => setSelectedLog(log)}
-                      className={`bg-white border border-slate-200 rounded-xl p-3 shadow-2xs space-y-1.5 active:scale-98 transition-all cursor-pointer relative ${borderAccent}`}
+                      className={`bg-white border border-slate-200 rounded-none p-3 shadow-2xs space-y-1.5 active:scale-98 transition-all cursor-pointer relative ${borderAccent}`}
                     >
                       {/* Row 1: Avatar + Name + Time */}
                       <div className="flex items-center justify-between">
@@ -597,7 +597,7 @@ export const ActivityLogPage: React.FC = () => {
             )}
             <div className="flex flex-col gap-2">
               <span className="text-slate-500 font-bold text-[10px] uppercase tracking-wider">Thao tác / Nội dung chi tiết</span>
-              <div className="mt-1 p-4 bg-slate-50 rounded-lg border border-slate-200 text-slate-700 font-medium leading-relaxed">
+              <div className="mt-1 p-4 bg-slate-50 rounded-none border border-slate-200 text-slate-700 font-medium leading-relaxed">
                 {renderActionText(selectedLog.action, true)}
               </div>
             </div>
@@ -612,14 +612,14 @@ export const ActivityLogPage: React.FC = () => {
                       setSelectedLog(null);
                       navigate(target, { state: { reset: Date.now() } });
                     }}
-                    className="px-4 py-2 bg-primary hover:bg-primary-dark text-white font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer text-xs"
+                    className="px-4 py-2 bg-primary hover:bg-primary-dark text-white font-bold rounded-none transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer text-xs"
                   >
                     <span className="material-symbols-outlined text-[16px]">open_in_new</span>
                     Đi đến mục này
                   </button>
                 );
               })()}
-              <button onClick={() => setSelectedLog(null)} className="px-5 py-2 bg-slate-100 border border-slate-200 hover:bg-slate-200 text-slate-700 font-bold rounded-lg transition-colors cursor-pointer text-xs">
+              <button onClick={() => setSelectedLog(null)} className="px-5 py-2 bg-slate-100 border border-slate-200 hover:bg-slate-200 text-slate-700 font-bold rounded-none transition-colors cursor-pointer text-xs">
                 Đóng
               </button>
             </div>

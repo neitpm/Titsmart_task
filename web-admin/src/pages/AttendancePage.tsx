@@ -2006,7 +2006,7 @@ export const AttendancePage: React.FC = () => {
           {/* Desktop-only Right controls (My/All switcher + Action Button) pushed to far right */}
           <div className="flex items-center gap-1.5 lg:gap-2 shrink-0 ml-auto">
           {canViewAll && (mainTab !== 'attendance' || attendanceSubTab === 'logs') && (
-            <div className="inline-flex items-center gap-0.5 bg-slate-100 rounded-lg p-0.5 border border-slate-200 text-xs shrink-0">
+            <div className="inline-flex items-center gap-0.5 bg-slate-100 rounded-none p-0.5 border border-slate-200 text-xs shrink-0">
               <button
                 onClick={() => setTab('my')}
                 className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${tab === 'my' ? 'bg-white text-slate-900 shadow-xs font-bold ring-1 ring-slate-200/80' : 'text-slate-600 hover:text-slate-900'}`}
@@ -2026,7 +2026,7 @@ export const AttendancePage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowConfigModal(true)}
-                    className="flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs rounded-lg border border-indigo-200 transition-colors shrink-0 h-8 cursor-pointer shadow-xs active:scale-95"
+                    className="flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs rounded-none border border-indigo-200 transition-colors shrink-0 h-8 cursor-pointer shadow-xs active:scale-95"
                     title="Cài đặt hình thức chấm công (Theo ca / GPS / Thời gian)"
                   >
                     <span className="material-symbols-outlined text-[16px]">tune</span>
@@ -2054,7 +2054,7 @@ export const AttendancePage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setShowLogsFilterPopover((prev) => !prev)}
-                          className={`h-8 px-2.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                          className={`h-8 px-2.5 rounded-none text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
                             activeCount > 0 || showLogsFilterPopover
                               ? 'bg-blue-50 text-[#002060]'
                               : 'bg-transparent text-slate-600 hover:bg-slate-100'
@@ -2074,7 +2074,7 @@ export const AttendancePage: React.FC = () => {
                         )}
 
                         {showLogsFilterPopover && (
-                          <div className="absolute right-0 top-full mt-1.5 w-[330px] bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-[100] space-y-3">
+                          <div className="absolute right-0 top-full mt-1.5 w-[330px] bg-white border border-slate-200 rounded-none shadow-xl p-3.5 z-[100] space-y-3">
                             <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                               <span className="text-xs font-extrabold text-slate-800">Bộ lọc nhật ký</span>
                               {activeCount > 0 && (
@@ -2101,7 +2101,7 @@ export const AttendancePage: React.FC = () => {
                                   value={filterUser}
                                   onChange={(e) => setFilterUser(e.target.value)}
                                   searchable={true}
-                                  className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                                  className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
                                 >
                                   <option value="">Tất cả nhân viên</option>
                                   {engineers.map((eng) => (
@@ -2116,7 +2116,7 @@ export const AttendancePage: React.FC = () => {
                               <CustomSelect
                                 value={filterLogType}
                                 onChange={(e) => setFilterLogType(e.target.value)}
-                                className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                                className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
                               >
                                 <option value="all">Tất cả hình thức</option>
                                 <option value="Theo giờ">Theo giờ</option>
@@ -2130,7 +2130,7 @@ export const AttendancePage: React.FC = () => {
                                 value={filterLogProject}
                                 onChange={(e) => setFilterLogProject(e.target.value)}
                                 searchable={true}
-                                className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                                className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
                               >
                                 <option value="all">Tất cả dự án</option>
                                 {uniqueLogProjects.map((pName) => (
@@ -2141,7 +2141,7 @@ export const AttendancePage: React.FC = () => {
 
                             <div>
                               <label className="block text-[11px] font-bold text-slate-500 mb-1">Khoảng ngày</label>
-                              <div className="flex items-center gap-1 border border-slate-200 rounded-lg px-2 h-8 bg-white">
+                              <div className="flex items-center gap-1 border border-slate-200 rounded-none px-2 h-8 bg-white">
                                 <span className="text-slate-400 text-[11px] shrink-0">Từ</span>
                                 <input
                                   type="date"
@@ -2189,7 +2189,7 @@ export const AttendancePage: React.FC = () => {
                     placeholder="Tìm kiếm..."
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}
-                    className="pl-7 pr-6 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:ring-1 focus:ring-primary focus:outline-none h-8 w-24 md:w-28 lg:w-36 transition-colors"
+                    className="pl-7 pr-6 py-1 bg-slate-50 border border-slate-200 rounded-none text-xs focus:ring-1 focus:ring-primary focus:outline-none h-8 w-24 md:w-28 lg:w-36 transition-colors"
                   />
                   {searchQuery && (
                     <button
@@ -2217,7 +2217,7 @@ export const AttendancePage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowConfigModal(true)}
-                    className="flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs rounded-lg border border-indigo-200 transition-colors shrink-0 h-8 cursor-pointer shadow-xs active:scale-95"
+                    className="flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs rounded-none border border-indigo-200 transition-colors shrink-0 h-8 cursor-pointer shadow-xs active:scale-95"
                     title="Cài đặt hình thức chấm công (Theo ca / GPS / Thời gian)"
                   >
                     <span className="material-symbols-outlined text-[16px]">tune</span>
@@ -2245,7 +2245,7 @@ export const AttendancePage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setShowLeaveFilterPopover((prev) => !prev)}
-                        className={`h-8 px-2.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                        className={`h-8 px-2.5 rounded-none text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
                           activeCount > 0 || showLeaveFilterPopover
                             ? 'bg-blue-50 text-[#002060]'
                             : 'bg-transparent text-slate-600 hover:bg-slate-100'
@@ -2265,7 +2265,7 @@ export const AttendancePage: React.FC = () => {
                       )}
 
                       {showLeaveFilterPopover && (
-                        <div className="absolute right-0 top-full mt-1.5 w-[330px] bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-[100] space-y-3">
+                        <div className="absolute right-0 top-full mt-1.5 w-[330px] bg-white border border-slate-200 rounded-none shadow-xl p-3.5 z-[100] space-y-3">
                           <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                             <span className="text-xs font-extrabold text-slate-800">Bộ lọc xin nghỉ</span>
                             {activeCount > 0 && (
@@ -2292,7 +2292,7 @@ export const AttendancePage: React.FC = () => {
                                 value={filterUser}
                                 onChange={(e) => setFilterUser(e.target.value)}
                                 searchable={true}
-                                className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                                className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
                               >
                                 <option value="">Tất cả nhân viên</option>
                                 {engineers.map((eng) => (
@@ -2307,7 +2307,7 @@ export const AttendancePage: React.FC = () => {
                             <CustomSelect
                               value={filterLeaveType}
                               onChange={(e) => setFilterLeaveType(e.target.value)}
-                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
                             >
                               <option value="all">Tất cả loại nghỉ</option>
                               <option value="annual">Nghỉ phép năm</option>
@@ -2322,7 +2322,7 @@ export const AttendancePage: React.FC = () => {
                             <CustomSelect
                               value={filterLeaveStatus}
                               onChange={(e) => setFilterLeaveStatus(e.target.value)}
-                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
                             >
                               <option value="all">Tất cả trạng thái</option>
                               <option value="pending">Chờ duyệt</option>
@@ -2333,7 +2333,7 @@ export const AttendancePage: React.FC = () => {
 
                           <div>
                             <label className="block text-[11px] font-bold text-slate-500 mb-1">Khoảng ngày</label>
-                            <div className="flex items-center gap-1 border border-slate-200 rounded-lg px-2 h-8 bg-white">
+                            <div className="flex items-center gap-1 border border-slate-200 rounded-none px-2 h-8 bg-white">
                               <span className="text-slate-400 text-[11px] shrink-0">Từ</span>
                               <input
                                 type="date"
@@ -2366,7 +2366,7 @@ export const AttendancePage: React.FC = () => {
                   placeholder="Tìm kiếm nghỉ phép..."
                   value={leaveSearchQuery}
                   onChange={e => setLeaveSearchQuery(e.target.value)}
-                  className="pl-7 pr-6 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:ring-1 focus:ring-primary focus:outline-none h-8 w-24 md:w-28 lg:w-40 transition-colors"
+                  className="pl-7 pr-6 py-1 bg-slate-50 border border-slate-200 rounded-none text-xs focus:ring-1 focus:ring-primary focus:outline-none h-8 w-24 md:w-28 lg:w-40 transition-colors"
                 />
                 {leaveSearchQuery && (
                   <button
@@ -2390,7 +2390,7 @@ export const AttendancePage: React.FC = () => {
               )}
               <button
                 onClick={() => { const todayStr = new Date().toISOString().slice(0, 10); setEditingLeave(null); setLeaveReason(''); setLeaveStartDate(todayStr); setLeaveEndDate(todayStr); setModalError(null); setShowLeaveModal(true); }}
-                className="flex items-center justify-center gap-1.5 px-3.5 py-1 bg-primary hover:bg-blue-800 text-white font-bold text-xs sm:text-sm rounded-lg shadow-sm transition-colors shrink-0 cursor-pointer active:scale-95 h-8"
+                className="flex items-center justify-center gap-1.5 px-3.5 py-1 bg-primary hover:bg-blue-800 text-white font-bold text-xs sm:text-sm rounded-none shadow-sm transition-colors shrink-0 cursor-pointer active:scale-95 h-8"
                 title="Tạo đơn xin nghỉ"
               >
                 <span className="material-symbols-outlined text-[18px]">add</span>
@@ -2415,7 +2415,7 @@ export const AttendancePage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setShowAdjFilterPopover((prev) => !prev)}
-                          className={`h-8 px-2.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                          className={`h-8 px-2.5 rounded-none text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
                             activeCount > 0 || showAdjFilterPopover
                               ? 'bg-blue-50 text-[#002060]'
                               : 'bg-transparent text-slate-600 hover:bg-slate-100'
@@ -2435,7 +2435,7 @@ export const AttendancePage: React.FC = () => {
                         )}
 
                         {showAdjFilterPopover && (
-                          <div className="absolute right-0 top-full mt-1.5 w-[330px] bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-[100] space-y-3">
+                          <div className="absolute right-0 top-full mt-1.5 w-[330px] bg-white border border-slate-200 rounded-none shadow-xl p-3.5 z-[100] space-y-3">
                             <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                               <span className="text-xs font-extrabold text-slate-800">Bộ lọc bù công</span>
                               {activeCount > 0 && (
@@ -2462,7 +2462,7 @@ export const AttendancePage: React.FC = () => {
                                   value={filterUser}
                                   onChange={(e) => setFilterUser(e.target.value)}
                                   searchable={true}
-                                  className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                                  className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
                                 >
                                   <option value="">Tất cả nhân viên</option>
                                   {engineers.map((eng) => (
@@ -2477,7 +2477,7 @@ export const AttendancePage: React.FC = () => {
                               <CustomSelect
                                 value={adjTypeFilter}
                                 onChange={(e) => setAdjTypeFilter(e.target.value)}
-                                className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                                className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
                               >
                                 <option value="">Tất cả loại bù</option>
                                 <option value="Bù vào ca">Bù vào ca</option>
@@ -2491,7 +2491,7 @@ export const AttendancePage: React.FC = () => {
                               <CustomSelect
                                 value={filterAdjStatus}
                                 onChange={(e) => setFilterAdjStatus(e.target.value)}
-                                className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                                className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
                               >
                                 <option value="all">Tất cả trạng thái</option>
                                 <option value="pending">Chờ duyệt</option>
@@ -2502,7 +2502,7 @@ export const AttendancePage: React.FC = () => {
 
                             <div>
                               <label className="block text-[11px] font-bold text-slate-500 mb-1">Khoảng ngày</label>
-                              <div className="flex items-center gap-1 border border-slate-200 rounded-lg px-2 h-8 bg-white">
+                              <div className="flex items-center gap-1 border border-slate-200 rounded-none px-2 h-8 bg-white">
                                 <span className="text-slate-400 text-[11px] shrink-0">Từ</span>
                                 <input
                                   type="date"
@@ -2534,7 +2534,7 @@ export const AttendancePage: React.FC = () => {
                     placeholder="Tìm kiếm..."
                     value={adjSearchQuery}
                     onChange={e => setAdjSearchQuery(e.target.value)}
-                    className="pl-7 pr-6 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:ring-1 focus:ring-primary focus:outline-none h-8 w-20 md:w-24 lg:w-32 transition-colors"
+                    className="pl-7 pr-6 py-1 bg-slate-50 border border-slate-200 rounded-none text-xs focus:ring-1 focus:ring-primary focus:outline-none h-8 w-20 md:w-24 lg:w-32 transition-colors"
                   />
                   {adjSearchQuery && (
                     <button type="button" onClick={() => setAdjSearchQuery('')} className="absolute right-2 text-slate-400 hover:text-slate-600 cursor-pointer">
@@ -2556,7 +2556,7 @@ export const AttendancePage: React.FC = () => {
 
               <button
                 onClick={() => { setEditingAdj(null); setAdjReason(''); setModalError(null); setShowAdjModal(true); }}
-                className="flex items-center justify-center gap-1.5 px-3 py-1 bg-primary hover:bg-blue-800 text-white font-bold text-xs rounded-lg shadow-sm transition-colors shrink-0 cursor-pointer active:scale-95 h-8 whitespace-nowrap"
+                className="flex items-center justify-center gap-1.5 px-3 py-1 bg-primary hover:bg-blue-800 text-white font-bold text-xs rounded-none shadow-sm transition-colors shrink-0 cursor-pointer active:scale-95 h-8 whitespace-nowrap"
                 title="Tạo yêu cầu chấm công bù"
               >
                 <span className="material-symbols-outlined text-[18px]">add</span>
@@ -2937,7 +2937,7 @@ export const AttendancePage: React.FC = () => {
                         <CustomSelect
                           value={leaveSelectedUser}
                           onChange={e => setLeaveSelectedUser(e.target.value)}
-                          className="px-2 py-0.5 border border-slate-200 rounded-lg text-xs font-bold bg-slate-50 outline-none h-7"
+                          className="px-2 py-0.5 border border-slate-200 rounded-none text-xs font-bold bg-slate-50 outline-none h-7"
                         >
                           <option value="me">{user?.name} (Cá nhân)</option>
                           {engineers.map(e => (
@@ -2949,22 +2949,22 @@ export const AttendancePage: React.FC = () => {
                   </div>
 
                   <div className="flex items-center gap-2 flex-wrap">
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200/80">
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200/80">
                       <span className="text-[10px] text-slate-500 font-semibold uppercase">Lũy kế:</span>
                       <span>{myLeaveBalance.totalAccruedToDate} / 12</span>
                     </div>
 
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200">
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200">
                       <span className="text-[10px] text-emerald-600 font-semibold uppercase">Đã dùng:</span>
                       <span>{myLeaveBalance.totalPaidLeaveUsed} ngày</span>
                     </div>
 
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800 text-xs font-bold border border-blue-200">
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none bg-blue-50 text-blue-800 text-xs font-bold border border-blue-200">
                       <span className="text-[10px] text-blue-600 font-semibold uppercase">Khả dụng:</span>
                       <span>{myLeaveBalance.currentRemainingLeave} ngày</span>
                     </div>
 
-                    <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold border ${
+                    <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none text-xs font-bold border ${
                       myLeaveBalance.totalUnpaidLeave > 0
                         ? 'bg-rose-50 text-rose-800 border-rose-300'
                         : 'bg-slate-50 text-slate-500 border-slate-200'
@@ -3045,7 +3045,7 @@ export const AttendancePage: React.FC = () => {
                           </div>
                         </div>
 
-                        <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-100 text-xs space-y-1.5">
+                        <div className="bg-slate-50 p-2.5 rounded-none border border-slate-100 text-xs space-y-1.5">
                           <div className="flex items-center justify-between text-slate-600">
                             <span className="font-semibold text-slate-500">Loại nghỉ:</span>
                             <span className="font-bold text-slate-800">{l.leaveType}</span>
@@ -3114,14 +3114,14 @@ export const AttendancePage: React.FC = () => {
                             <>
                               <button
                                 onClick={() => { setReviewLeave(l); setReviewStep(1); setReviewAction('APPROVE'); setReviewNote(''); }}
-                                className="px-3 py-1.5 bg-blue-50 text-primary hover:bg-blue-100 rounded-lg text-xs font-bold border border-blue-200 active:scale-95 transition-all shadow-2xs cursor-pointer"
+                                className="px-3 py-1.5 bg-blue-50 text-primary hover:bg-blue-100 rounded-none text-xs font-bold border border-blue-200 active:scale-95 transition-all shadow-2xs cursor-pointer"
                                 title="Quản lý duyệt"
                               >
                                 Duyệt
                               </button>
                               <button
                                 onClick={() => { setReviewLeave(l); setReviewStep(1); setReviewAction('REJECT'); setReviewNote(''); }}
-                                className="px-3 py-1.5 bg-rose-50 text-rose-700 hover:bg-rose-100 rounded-lg text-xs font-bold border border-rose-200 active:scale-95 transition-all shadow-2xs cursor-pointer"
+                                className="px-3 py-1.5 bg-rose-50 text-rose-700 hover:bg-rose-100 rounded-none text-xs font-bold border border-rose-200 active:scale-95 transition-all shadow-2xs cursor-pointer"
                                 title="Quản lý không duyệt"
                               >
                                 Không duyệt
@@ -3132,14 +3132,14 @@ export const AttendancePage: React.FC = () => {
                             <>
                               <button
                                 onClick={() => { setReviewLeave(l); setReviewStep(2); setReviewAction('APPROVE'); setReviewNote(''); }}
-                                className="px-3 py-1.5 bg-primary text-white hover:bg-blue-800 rounded-lg text-xs font-bold shadow-2xs active:scale-95 transition-all cursor-pointer"
+                                className="px-3 py-1.5 bg-primary text-white hover:bg-blue-800 rounded-none text-xs font-bold shadow-2xs active:scale-95 transition-all cursor-pointer"
                                 title="Lãnh đạo duyệt"
                               >
                                 Duyệt
                               </button>
                               <button
                                 onClick={() => { setReviewLeave(l); setReviewStep(2); setReviewAction('REJECT'); setReviewNote(''); }}
-                                className="px-3 py-1.5 bg-rose-50 text-rose-700 hover:bg-rose-100 rounded-lg text-xs font-bold border border-rose-200 active:scale-95 transition-all shadow-2xs cursor-pointer"
+                                className="px-3 py-1.5 bg-rose-50 text-rose-700 hover:bg-rose-100 rounded-none text-xs font-bold border border-rose-200 active:scale-95 transition-all shadow-2xs cursor-pointer"
                                 title="Lãnh đạo không duyệt"
                               >
                                 Không duyệt
@@ -3430,7 +3430,7 @@ export const AttendancePage: React.FC = () => {
                           {adj.status === 'REJECTED' && <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-50 text-red-800 border border-red-200">Từ chối</span>}
                         </div>
 
-                        <div className="text-xs text-slate-600 space-y-1 bg-slate-50 p-2.5 rounded-lg border border-slate-100">
+                        <div className="text-xs text-slate-600 space-y-1 bg-slate-50 p-2.5 rounded-none border border-slate-100">
                           <p><strong className="text-slate-700">Ngày tạo:</strong> <span className="text-blue-600 font-semibold">{formatDateTime(adj.createdAt)}</span></p>
                           <p><strong className="text-slate-700">Ngày bù:</strong> {formatDate(adj.adjustmentDate)}</p>
                           {adj.checkInTime && <p><strong className="text-slate-700">Giờ vào:</strong> {formatTime(adj.checkInTime)}</p>}
@@ -3583,7 +3583,7 @@ export const AttendancePage: React.FC = () => {
       <Modal isOpen={showAdjModal} onClose={() => { setShowAdjModal(false); setEditingAdj(null); }} title={editingAdj ? 'Chỉnh sửa yêu cầu bù công' : 'Tạo yêu cầu chấm công bù'} icon={editingAdj ? 'edit_note' : 'edit_calendar'} size="lg">
         <div className="space-y-4 py-2">
           {modalError && (
-            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center gap-2">
+            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-none flex items-center gap-2">
               <span className="material-symbols-outlined text-[18px] text-rose-600 shrink-0">error</span>
               <span className="font-semibold">{modalError}</span>
             </div>
@@ -3592,7 +3592,7 @@ export const AttendancePage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">Loại chấm công bù</label>
-              <CustomSelect value={adjType} onChange={e => setAdjType(e.target.value as AttendanceAdjustmentType)} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white">
+              <CustomSelect value={adjType} onChange={e => setAdjType(e.target.value as AttendanceAdjustmentType)} className="w-full px-3 py-2 border border-slate-200 rounded-none text-sm bg-white">
                 <option value="Bù vào ca">Bù vào ca (Quên check-in đầu ca)</option>
                 <option value="Bù ra ca">Bù ra ca (Quên check-out cuối ca)</option>
                 <option value="Bù cả ngày">Bù cả ngày (Cả ngày đi công tác / không check-in)</option>
@@ -3600,27 +3600,27 @@ export const AttendancePage: React.FC = () => {
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">Ngày cần bù</label>
-              <input type="date" value={adjDate} onChange={e => setAdjDate(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white outline-none focus:ring-2 focus:ring-primary" />
+              <input type="date" value={adjDate} onChange={e => setAdjDate(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-none text-sm bg-white outline-none focus:ring-2 focus:ring-primary" />
             </div>
           </div>
 
           {(adjType === 'Bù vào ca' || adjType === 'Bù cả ngày') && (
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">Giờ vào ca (yêu cầu bổ sung)</label>
-              <input type="time" value={adjInTime} onChange={e => setAdjInTime(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white outline-none focus:ring-2 focus:ring-primary" />
+              <input type="time" value={adjInTime} onChange={e => setAdjInTime(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-none text-sm bg-white outline-none focus:ring-2 focus:ring-primary" />
             </div>
           )}
 
           {(adjType === 'Bù ra ca' || adjType === 'Bù cả ngày') && (
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">Giờ ra ca (yêu cầu bổ sung)</label>
-              <input type="time" value={adjOutTime} onChange={e => setAdjOutTime(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white outline-none focus:ring-2 focus:ring-primary" />
+              <input type="time" value={adjOutTime} onChange={e => setAdjOutTime(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-none text-sm bg-white outline-none focus:ring-2 focus:ring-primary" />
             </div>
           )}
 
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">Dự án làm việc (tùy chọn)</label>
-            <CustomSelect value={adjProject} onChange={e => setAdjProject(e.target.value)} searchable={true} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white">
+            <CustomSelect value={adjProject} onChange={e => setAdjProject(e.target.value)} searchable={true} className="w-full px-3 py-2 border border-slate-200 rounded-none text-sm bg-white">
               <option value="">-- Không thuộc dự án cụ thể --</option>
               {projects.map(p => (
                 <option key={p.id} value={p.id}>{p.name}</option>
@@ -3630,13 +3630,13 @@ export const AttendancePage: React.FC = () => {
 
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">Lý do giải trình <span className="text-red-500">*</span></label>
-            <textarea rows={3} value={adjReason} onChange={e => setAdjReason(e.target.value)} placeholder="Nhập lý do cụ thể (vd: đi công tác công trường, điện thoại hỏng, làm việc ngoài cơ quan...)" className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-primary outline-none resize-none" />
+            <textarea rows={3} value={adjReason} onChange={e => setAdjReason(e.target.value)} placeholder="Nhập lý do cụ thể (vd: đi công tác công trường, điện thoại hỏng, làm việc ngoài cơ quan...)" className="w-full px-3 py-2 border border-slate-200 rounded-none text-sm focus:ring-2 focus:ring-primary outline-none resize-none" />
           </div>
 
           {/* Gom Quản lý trực tiếp duyệt & Người theo dõi lên cùng 1 hàng giống đơn xin nghỉ */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1 border-t border-slate-100">
             {/* Ô Quản lý trực tiếp duyệt (Bước 1 - Tùy chọn) */}
-            <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80 space-y-2 flex flex-col justify-between">
+            <div className="bg-slate-50 p-3 rounded-none border border-slate-200/80 space-y-2 flex flex-col justify-between">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">
                   <span className="flex items-center gap-1.5 text-slate-800">
@@ -3652,7 +3652,7 @@ export const AttendancePage: React.FC = () => {
                     if (modalError) setModalError(null);
                   }}
                   searchable={true}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs bg-white font-medium"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-none text-xs bg-white font-medium"
                 >
                   <option value="">-- Để trống (Chuyển thẳng lên người có cấp bậc cao nhất duyệt) --</option>
                   {step1Reviewers.map(r => (
@@ -3666,7 +3666,7 @@ export const AttendancePage: React.FC = () => {
             </div>
 
             {/* Ô Người theo dõi (Follow / CC) */}
-            <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80 space-y-2">
+            <div className="bg-slate-50 p-3 rounded-none border border-slate-200/80 space-y-2">
               <label className="block text-xs font-bold text-slate-700 flex items-center justify-between">
                 <span className="flex items-center gap-1.5 text-slate-800">
                   <span className="material-symbols-outlined text-[16px] text-primary">visibility</span>
@@ -3685,7 +3685,7 @@ export const AttendancePage: React.FC = () => {
                     }
                   }}
                   searchable={true}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs bg-white font-medium"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-none text-xs bg-white font-medium"
                 >
                   <option value="">+ Chọn người theo dõi / thông báo...</option>
                   {engineers
@@ -3705,7 +3705,7 @@ export const AttendancePage: React.FC = () => {
                       return (
                         <span
                           key={fid}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-50/90 text-primary border border-blue-200/80 rounded-lg text-xs font-semibold animate-in fade-in"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-50/90 text-primary border border-blue-200/80 rounded-none text-xs font-semibold animate-in fade-in"
                         >
                           <span className="material-symbols-outlined text-[13px]">person</span>
                           <span>{eng?.name || fid}</span>
@@ -3727,8 +3727,8 @@ export const AttendancePage: React.FC = () => {
           </div>
 
           <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
-            <button onClick={() => { setShowAdjModal(false); setEditingAdj(null); }} className="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-lg hover:bg-slate-200 text-sm">Hủy</button>
-            <button onClick={handleCreateAdjustment} disabled={isSubmitting || !adjReason.trim()} className="px-5 py-2 bg-primary text-white font-bold rounded-lg text-sm hover:bg-blue-800 disabled:opacity-50 shadow-xs">{editingAdj ? 'Lưu thay đổi' : 'Gửi yêu cầu bù công'}</button>
+            <button onClick={() => { setShowAdjModal(false); setEditingAdj(null); }} className="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-none hover:bg-slate-200 text-sm">Hủy</button>
+            <button onClick={handleCreateAdjustment} disabled={isSubmitting || !adjReason.trim()} className="px-5 py-2 bg-primary text-white font-bold rounded-none text-sm hover:bg-blue-800 disabled:opacity-50 shadow-xs">{editingAdj ? 'Lưu thay đổi' : 'Gửi yêu cầu bù công'}</button>
           </div>
         </div>
       </Modal>
@@ -3737,7 +3737,7 @@ export const AttendancePage: React.FC = () => {
       <Modal isOpen={!!reviewAdj} onClose={() => setReviewAdj(null)} title={reviewAdjStep === 1 ? 'Xét duyệt bù công (Quản lý)' : 'Phê duyệt bù công (Ban Giám Đốc)'} icon="rate_review" size="md">
         {reviewAdj && (
           <div className="space-y-4 py-2">
-            <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs space-y-1.5">
+            <div className="bg-slate-50 p-3 rounded-none border border-slate-200 text-xs space-y-1.5">
               <p><span className="font-bold text-slate-700">Nhân viên:</span> <strong className="text-slate-900">{reviewAdj.userName}</strong></p>
               <p><span className="font-bold text-slate-700">Loại bù:</span> {reviewAdj.adjustmentType}</p>
               <p><span className="font-bold text-slate-700">Ngày tạo đơn:</span> <span className="text-blue-600 font-semibold">{formatDateTime(reviewAdj.createdAt)}</span></p>
@@ -3755,7 +3755,7 @@ export const AttendancePage: React.FC = () => {
                 });
                 if (matchingLeave) {
                   return (
-                    <div className="mt-2 p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-start gap-1.5 font-medium">
+                    <div className="mt-2 p-2 rounded-none bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-start gap-1.5 font-medium">
                       <span className="material-symbols-outlined text-[15px] text-emerald-600 mt-0.5 shrink-0">check_circle</span>
                       <span>
                         Ngày này nhân sự từng xin <strong>{matchingLeave.leaveType}</strong>. Sau khi duyệt hoàn tất, hệ thống sẽ <strong>tự động hoàn trả lại ngày nghỉ phép</strong> vào Quỹ phép năm.
@@ -3768,11 +3768,11 @@ export const AttendancePage: React.FC = () => {
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">Ý kiến / Ghi chú duyệt</label>
-              <textarea rows={2} value={reviewAdjNote} onChange={e => setReviewAdjNote(e.target.value)} placeholder="Nhập ghi chú ý kiến phê duyệt..." className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-primary outline-none resize-none" />
+              <textarea rows={2} value={reviewAdjNote} onChange={e => setReviewAdjNote(e.target.value)} placeholder="Nhập ghi chú ý kiến phê duyệt..." className="w-full px-3 py-2 border border-slate-200 rounded-none text-sm focus:ring-2 focus:ring-primary outline-none resize-none" />
             </div>
             <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-200">
-              <button onClick={() => handleReviewAdjustment('REJECTED')} disabled={isSubmitting} className="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-lg text-sm hover:bg-slate-200">Từ chối</button>
-              <button onClick={() => handleReviewAdjustment('APPROVED')} disabled={isSubmitting} className="px-5 py-2 bg-primary text-white font-bold rounded-lg text-sm hover:bg-blue-800 shadow-sm">Duyệt</button>
+              <button onClick={() => handleReviewAdjustment('REJECTED')} disabled={isSubmitting} className="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-none text-sm hover:bg-slate-200">Từ chối</button>
+              <button onClick={() => handleReviewAdjustment('APPROVED')} disabled={isSubmitting} className="px-5 py-2 bg-primary text-white font-bold rounded-none text-sm hover:bg-blue-800 shadow-sm">Duyệt</button>
             </div>
           </div>
         )}
@@ -3792,7 +3792,7 @@ export const AttendancePage: React.FC = () => {
       <Modal isOpen={showLeaveModal} onClose={() => { setShowLeaveModal(false); setEditingLeave(null); }} title={editingLeave ? 'Chỉnh sửa đơn xin nghỉ' : 'Tạo đơn xin nghỉ phép'} icon={editingLeave ? 'edit_note' : 'event_busy'} size="lg">
         <div className="space-y-4 py-2">
           {modalError && (
-            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center gap-2 animate-in fade-in">
+            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-none flex items-center gap-2 animate-in fade-in">
               <span className="material-symbols-outlined text-[18px] text-rose-600 shrink-0">error</span>
               <span className="font-semibold">{modalError}</span>
             </div>
@@ -3802,7 +3802,7 @@ export const AttendancePage: React.FC = () => {
             <CustomSelect
               value={leaveType}
               onChange={e => setLeaveType(e.target.value as LeaveType)}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white"
+              className="w-full px-3 py-2 border border-slate-200 rounded-none text-sm bg-white"
             >
               <option value="Nghỉ phép năm">Nghỉ phép năm</option>
               <option value="Nghỉ bệnh">Nghỉ bệnh</option>
@@ -3812,10 +3812,10 @@ export const AttendancePage: React.FC = () => {
             </CustomSelect>
           </div>
           {/* Chế độ thời gian nghỉ: Nghỉ theo ngày hoặc Nghỉ nửa ngày (1 buổi) */}
-          <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-2.5">
+          <div className="bg-slate-50 p-2.5 rounded-none border border-slate-200 space-y-2.5">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1.5">Thời lượng xin nghỉ</label>
-              <div className="grid grid-cols-2 gap-2 bg-slate-200/70 p-1 rounded-lg">
+              <div className="grid grid-cols-2 gap-2 bg-slate-200/70 p-1 rounded-none">
                 <button
                   type="button"
                   onClick={() => {
@@ -3861,7 +3861,7 @@ export const AttendancePage: React.FC = () => {
                       setLeaveStartDate(e.target.value);
                       setLeaveEndDate(e.target.value);
                     }}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white font-medium"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-none text-sm bg-white font-medium"
                   />
                 </div>
                 <div>
@@ -3870,7 +3870,7 @@ export const AttendancePage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setLeaveSession('MORNING')}
-                      className={`px-3 py-2 rounded-lg text-xs font-bold border transition-all cursor-pointer flex items-center justify-center gap-2 ${
+                      className={`px-3 py-2 rounded-none text-xs font-bold border transition-all cursor-pointer flex items-center justify-center gap-2 ${
                         leaveSession === 'MORNING'
                           ? 'bg-amber-500 text-white border-amber-500 shadow-sm'
                           : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
@@ -3882,7 +3882,7 @@ export const AttendancePage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setLeaveSession('AFTERNOON')}
-                      className={`px-3 py-2 rounded-lg text-xs font-bold border transition-all cursor-pointer flex items-center justify-center gap-2 ${
+                      className={`px-3 py-2 rounded-none text-xs font-bold border transition-all cursor-pointer flex items-center justify-center gap-2 ${
                         leaveSession === 'AFTERNOON'
                           ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
                           : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
@@ -3906,7 +3906,7 @@ export const AttendancePage: React.FC = () => {
                         setLeaveStartDate(e.target.value);
                         if (e.target.value > leaveEndDate) setLeaveEndDate(e.target.value);
                       }}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-none text-sm bg-white"
                     />
                   </div>
                   <div>
@@ -3918,7 +3918,7 @@ export const AttendancePage: React.FC = () => {
                         setLeaveEndDate(e.target.value);
                         if (e.target.value < leaveStartDate) setLeaveStartDate(e.target.value);
                       }}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-none text-sm bg-white"
                     />
                   </div>
                 </div>
@@ -3929,7 +3929,7 @@ export const AttendancePage: React.FC = () => {
           {/* Gom Quản lý trực tiếp duyệt & Người theo dõi lên cùng 1 hàng */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {/* Ô Quản lý trực tiếp duyệt (Bước 1 - Tùy chọn) */}
-            <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80 space-y-2 flex flex-col justify-between">
+            <div className="bg-slate-50 p-3 rounded-none border border-slate-200/80 space-y-2 flex flex-col justify-between">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">
                   <span className="flex items-center gap-1.5 text-slate-800">
@@ -3945,7 +3945,7 @@ export const AttendancePage: React.FC = () => {
                     if (modalError) setModalError(null);
                   }}
                   searchable={true}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs bg-white font-medium"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-none text-xs bg-white font-medium"
                 >
                   <option value="">-- Để trống (Chuyển thẳng lên người có cấp bậc cao nhất duyệt) --</option>
                   {step1Reviewers.map(r => (
@@ -3959,7 +3959,7 @@ export const AttendancePage: React.FC = () => {
             </div>
 
             {/* Ô Người theo dõi (Follow / CC) */}
-            <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80 space-y-2">
+            <div className="bg-slate-50 p-3 rounded-none border border-slate-200/80 space-y-2">
               <label className="block text-xs font-bold text-slate-700 flex items-center justify-between">
                 <span className="flex items-center gap-1.5 text-slate-800">
                   <span className="material-symbols-outlined text-[16px] text-primary">visibility</span>
@@ -3978,7 +3978,7 @@ export const AttendancePage: React.FC = () => {
                     }
                   }}
                   searchable={true}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs bg-white font-medium"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-none text-xs bg-white font-medium"
                 >
                   <option value="">+ Chọn người theo dõi / thông báo...</option>
                   {engineers
@@ -3998,7 +3998,7 @@ export const AttendancePage: React.FC = () => {
                       return (
                         <span
                           key={fid}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-50/90 text-primary border border-blue-200/80 rounded-lg text-xs font-semibold animate-in fade-in"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-50/90 text-primary border border-blue-200/80 rounded-none text-xs font-semibold animate-in fade-in"
                         >
                           <span className="material-symbols-outlined text-[13px]">person</span>
                           <span>{eng?.name || fid}</span>
@@ -4026,20 +4026,20 @@ export const AttendancePage: React.FC = () => {
               value={leaveReason}
               onChange={e => setLeaveReason(e.target.value)}
               placeholder="Nhập lý do cụ thể..."
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-primary outline-none resize-none"
+              className="w-full px-3 py-2 border border-slate-200 rounded-none text-sm focus:ring-2 focus:ring-primary outline-none resize-none"
             />
           </div>
           <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
             <button
               onClick={() => { setShowLeaveModal(false); setEditingLeave(null); }}
-              className="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-lg text-sm hover:bg-slate-200"
+              className="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-none text-sm hover:bg-slate-200"
             >
               Hủy
             </button>
             <button
               onClick={handleCreateLeave}
               disabled={isSubmitting || !leaveReason.trim()}
-              className="px-5 py-2 bg-primary text-white font-bold rounded-lg text-sm hover:bg-blue-800 disabled:opacity-50"
+              className="px-5 py-2 bg-primary text-white font-bold rounded-none text-sm hover:bg-blue-800 disabled:opacity-50"
             >
               {editingLeave ? 'Lưu thay đổi' : 'Gửi đơn xin nghỉ'}
             </button>
@@ -4061,7 +4061,7 @@ export const AttendancePage: React.FC = () => {
       >
         {reviewLeave && (
           <div className="space-y-4 py-2">
-            <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs space-y-1.5">
+            <div className="bg-slate-50 p-3 rounded-none border border-slate-200 text-xs space-y-1.5">
               <p><span className="font-bold text-slate-700">Nhân viên làm đơn:</span> <strong className="text-slate-900">{reviewLeave.userName}</strong></p>
               <p><span className="font-bold text-slate-700">Loại nghỉ:</span> {reviewLeave.leaveType}</p>
               <p><span className="font-bold text-slate-700">Thời gian nghỉ:</span> {formatDate(reviewLeave.startDate)} → {formatDate(reviewLeave.endDate)} ({reviewLeave.totalDays} ngày{reviewLeave.session === 'MORNING' ? ' - Buổi sáng' : reviewLeave.session === 'AFTERNOON' ? ' - Buổi chiều' : ''})</p>
@@ -4077,7 +4077,7 @@ export const AttendancePage: React.FC = () => {
             </div>
 
             {/* Chuyển đổi trạng thái xử lý Duyệt / Không duyệt trong Modal */}
-            <div className="flex items-center gap-2 bg-slate-100 p-1 rounded-lg border border-slate-200">
+            <div className="flex items-center gap-2 bg-slate-100 p-1 rounded-none border border-slate-200">
               <button
                 type="button"
                 onClick={() => setReviewAction('APPROVE')}
@@ -4123,7 +4123,7 @@ export const AttendancePage: React.FC = () => {
                     ? 'Nhập lý do không duyệt (bình luận sẽ được gửi thông báo trực tiếp đến nhân viên)...'
                     : (reviewStep === 1 ? 'Ghi chú ý kiến của quản lý trực tiếp...' : 'Ghi chú phê duyệt của Lãnh đạo...')
                 }
-                className={`w-full px-3 py-2 border rounded-lg text-sm outline-none resize-none transition-all ${
+                className={`w-full px-3 py-2 border rounded-none text-sm outline-none resize-none transition-all ${
                   reviewAction === 'REJECT'
                     ? 'border-rose-300 focus:ring-2 focus:ring-rose-400 bg-rose-50/20'
                     : 'border-slate-200 focus:ring-2 focus:ring-primary'
@@ -4136,7 +4136,7 @@ export const AttendancePage: React.FC = () => {
                 type="button"
                 onClick={() => setReviewLeave(null)}
                 disabled={isSubmitting}
-                className="px-4 py-2 bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold rounded-lg text-sm transition-all disabled:opacity-50 cursor-pointer"
+                className="px-4 py-2 bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold rounded-none text-sm transition-all disabled:opacity-50 cursor-pointer"
               >
                 Hủy
               </button>
@@ -4151,7 +4151,7 @@ export const AttendancePage: React.FC = () => {
                     handleReviewLeave('REJECTED');
                   }}
                   disabled={isSubmitting}
-                  className="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-lg text-sm shadow-sm transition-all disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+                  className="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-none text-sm shadow-sm transition-all disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
                 >
                   <span className="material-symbols-outlined text-[16px]">cancel</span>
                   <span>Xác nhận không duyệt</span>
@@ -4161,7 +4161,7 @@ export const AttendancePage: React.FC = () => {
                   type="button"
                   onClick={() => handleReviewLeave('APPROVED')}
                   disabled={isSubmitting}
-                  className="px-5 py-2 bg-primary hover:bg-blue-800 text-white font-bold rounded-lg text-sm shadow-sm transition-all disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+                  className="px-5 py-2 bg-primary hover:bg-blue-800 text-white font-bold rounded-none text-sm shadow-sm transition-all disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
                 >
                   <span className="material-symbols-outlined text-[16px]">check_circle</span>
                   <span>Xác nhận duyệt</span>
@@ -4176,11 +4176,11 @@ export const AttendancePage: React.FC = () => {
       <Modal isOpen={!!viewImage} onClose={() => setViewImage(null)} title="Ảnh hiện trường" icon="image" size="lg">
         {viewImage && (
           <div className="flex flex-col gap-4">
-            <div className="bg-slate-100 rounded-lg overflow-hidden border border-slate-200 flex items-center justify-center min-h-[300px]">
+            <div className="bg-slate-100 rounded-none overflow-hidden border border-slate-200 flex items-center justify-center min-h-[300px]">
               <img src={viewImage} alt="Attendance" className="max-w-full max-h-[70vh] object-contain" />
             </div>
             <div className="flex justify-end border-t border-slate-100 pt-3">
-              <button onClick={() => setViewImage(null)} className="px-5 py-2 bg-slate-100 text-slate-700 font-bold rounded-lg hover:bg-slate-200 transition-colors text-sm">
+              <button onClick={() => setViewImage(null)} className="px-5 py-2 bg-slate-100 text-slate-700 font-bold rounded-none hover:bg-slate-200 transition-colors text-sm">
                 Đóng
               </button>
             </div>
@@ -4204,7 +4204,7 @@ export const AttendancePage: React.FC = () => {
               value={selectedProject}
               onChange={e => setSelectedProject(e.target.value)}
               searchable={true}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:outline-none bg-white font-medium"
+              className="w-full px-3 py-2 border border-slate-200 rounded-none text-sm focus:ring-2 focus:ring-primary focus:outline-none bg-white font-medium"
             >
               <option value="">-- Chọn dự án / công trình --</option>
               {projects.map(p => (
@@ -4233,7 +4233,7 @@ export const AttendancePage: React.FC = () => {
               </div>
 
               {isGpsScanning ? (
-                <div className="p-3 bg-blue-50/70 border border-blue-200 rounded-lg flex items-center gap-3">
+                <div className="p-3 bg-blue-50/70 border border-blue-200 rounded-none flex items-center gap-3">
                   <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent shrink-0" />
                   <span className="text-xs text-blue-800 font-medium">Đang xác định tọa độ GPS của thiết bị...</span>
                 </div>
@@ -4241,7 +4241,7 @@ export const AttendancePage: React.FC = () => {
                 const currentSelectedProj = projects.find(p => p.id === selectedProject || p.code === selectedProject);
                 if (!currentSelectedProj) {
                   return (
-                    <div className="p-3 rounded-lg border border-slate-200 bg-slate-50 text-slate-600 text-xs flex items-center justify-between">
+                    <div className="p-3 rounded-none border border-slate-200 bg-slate-50 text-slate-600 text-xs flex items-center justify-between">
                       <span>Vui lòng chọn Dự án ở trên để đối chiếu khoảng cách GPS.</span>
                       <span className="text-[11px] font-bold text-slate-500">
                         {gpsData.lat.toFixed(5)}, {gpsData.lng.toFixed(5)}
@@ -4262,7 +4262,7 @@ export const AttendancePage: React.FC = () => {
                   : true; // Nếu dự án chưa có tọa độ, cho phép lưu vết thực địa
 
                 return (
-                  <div className={`p-3 rounded-lg border ${
+                  <div className={`p-3 rounded-none border ${
                     distanceToTarget !== null
                       ? (isWithinRadius
                           ? 'bg-emerald-50/80 border-emerald-300 text-emerald-950'
@@ -4307,7 +4307,7 @@ export const AttendancePage: React.FC = () => {
                   </div>
                 );
               })() : gpsError ? (
-                <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900 flex flex-col gap-2">
+                <div className="p-3 bg-amber-50 border border-amber-200 rounded-none text-xs text-amber-900 flex flex-col gap-2">
                   <div className="flex items-start gap-2">
                     <span className="material-symbols-outlined text-[20px] shrink-0 text-amber-600">location_off</span>
                     <div className="flex-1 min-w-0">
@@ -4350,7 +4350,7 @@ export const AttendancePage: React.FC = () => {
             </label>
             <div className="flex items-start gap-3 flex-wrap">
               {checkInImage ? (
-                <div className="relative w-24 h-24 rounded-xl overflow-hidden border border-slate-200 shadow-xs group">
+                <div className="relative w-24 h-24 rounded-none overflow-hidden border border-slate-200 shadow-xs group">
                   <img src={checkInImage} alt="preview" className="w-full h-full object-cover" />
                   <button
                     type="button"
@@ -4366,7 +4366,7 @@ export const AttendancePage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowAttachMenu(!showAttachMenu)}
-                    className={`h-full w-full flex flex-col items-center justify-center rounded-xl border-2 border-dashed transition cursor-pointer ${
+                    className={`h-full w-full flex flex-col items-center justify-center rounded-none border-2 border-dashed transition cursor-pointer ${
                       showAttachMenu
                         ? 'border-primary bg-blue-50 text-primary'
                         : 'border-slate-300 text-slate-500 hover:border-primary hover:bg-slate-50 hover:text-primary'
@@ -4380,14 +4380,14 @@ export const AttendancePage: React.FC = () => {
                   {showAttachMenu && (
                     <>
                       <div className="fixed inset-0 z-40" onClick={() => setShowAttachMenu(false)} />
-                      <div className="absolute left-0 top-full mt-1.5 z-50 bg-white rounded-xl shadow-2xl border border-slate-200 p-1.5 flex flex-col gap-1 min-w-[190px] animate-in fade-in zoom-in-95 duration-150">
+                      <div className="absolute left-0 top-full mt-1.5 z-50 bg-white rounded-none shadow-2xl border border-slate-200 p-1.5 flex flex-col gap-1 min-w-[190px] animate-in fade-in zoom-in-95 duration-150">
                         <button
                           type="button"
                           onClick={() => {
                             setShowAttachMenu(false);
                             cameraInputRef.current?.click();
                           }}
-                          className="flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-900 rounded-lg transition-colors text-left cursor-pointer"
+                          className="flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-900 rounded-none transition-colors text-left cursor-pointer"
                         >
                           <span className="material-symbols-outlined text-emerald-600 text-lg">photo_camera</span>
                           <span>Chụp ảnh mới</span>
@@ -4398,7 +4398,7 @@ export const AttendancePage: React.FC = () => {
                             setShowAttachMenu(false);
                             fileInputRef.current?.click();
                           }}
-                          className="flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-lg transition-colors text-left cursor-pointer"
+                          className="flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-none transition-colors text-left cursor-pointer"
                         >
                           <span className="material-symbols-outlined text-blue-600 text-lg">image</span>
                           <span>Chọn từ thư viện / File</span>
@@ -4428,19 +4428,19 @@ export const AttendancePage: React.FC = () => {
               value={notes}
               onChange={e => setNotes(e.target.value)}
               placeholder="Nhập ghi chú công việc..."
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:outline-none resize-none"
+              className="w-full px-3 py-2 border border-slate-200 rounded-none text-sm focus:ring-2 focus:ring-primary focus:outline-none resize-none"
             />
           </div>
         </div>
         <div className="flex justify-end gap-2 pt-4 border-t border-slate-200 mt-2">
           <button onClick={() => setShowCheckInModal(false)}
-            className="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-lg hover:bg-slate-200 transition-colors text-sm cursor-pointer">
+            className="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-none hover:bg-slate-200 transition-colors text-sm cursor-pointer">
             Hủy
           </button>
           <button 
             onClick={handleCheckIn} 
             disabled={isSubmitting || isGpsScanning}
-            className="flex items-center gap-2 px-5 py-2 bg-[#002060] hover:bg-blue-800 text-white font-bold rounded-lg disabled:opacity-50 transition-colors text-sm cursor-pointer shadow-sm active:scale-95"
+            className="flex items-center gap-2 px-5 py-2 bg-[#002060] hover:bg-blue-800 text-white font-bold rounded-none disabled:opacity-50 transition-colors text-sm cursor-pointer shadow-sm active:scale-95"
           >
             {isSubmitting ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : <span className="material-symbols-outlined text-lg">fingerprint</span>}
             Xác nhận Chấm công
@@ -4515,7 +4515,7 @@ export const AttendancePage: React.FC = () => {
                       setMainTab(st.main as any);
                       if (st.main === 'attendance') setAttendanceSubTab(st.key as any);
                     }}
-                    className={`py-2 px-2.5 rounded-lg text-xs font-bold border text-center transition-all cursor-pointer ${
+                    className={`py-2 px-2.5 rounded-none text-xs font-bold border text-center transition-all cursor-pointer ${
                       (st.main === 'leave' && mainTab === 'leave') ||
                       (st.main === 'adjustment' && mainTab === 'adjustment') ||
                       (mainTab === 'attendance' && attendanceSubTab === st.key)
@@ -4536,7 +4536,7 @@ export const AttendancePage: React.FC = () => {
                 <CustomSelect
                   value={filterUser}
                   onChange={(e) => setFilterUser(e.target.value)}
-                  className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-xl cursor-pointer"
+                  className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-none cursor-pointer"
                 >
                   <option value="">Tất cả Nhân sự ({engineers.length})</option>
                   {engineers.map((eng) => (
@@ -4552,7 +4552,7 @@ export const AttendancePage: React.FC = () => {
               <CustomSelect
                 value={selectedProject}
                 onChange={(e) => setSelectedProject(e.target.value)}
-                className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-xl cursor-pointer"
+                className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-none cursor-pointer"
               >
                 <option value="">Tất cả Dự án ({projects.length})</option>
                 {projects.map((p) => (
@@ -4562,21 +4562,21 @@ export const AttendancePage: React.FC = () => {
             </div>
 
             {/* Filter 3: Dải ngày */}
-            <div className="space-y-1.5 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+            <div className="space-y-1.5 bg-slate-50 p-2.5 rounded-none border border-slate-200">
               <label className="text-xs font-bold text-slate-600 block">Khoảng thời gian chấm công</label>
               <div className="flex items-center gap-2">
                 <input
                   type="date"
                   value={filterDateFrom}
                   onChange={(e) => setFilterDateFrom(e.target.value)}
-                  className="flex-1 bg-white border border-slate-200 rounded-lg p-2 text-xs font-semibold text-slate-800"
+                  className="flex-1 bg-white border border-slate-200 rounded-none p-2 text-xs font-semibold text-slate-800"
                 />
                 <span className="text-slate-400 font-bold">→</span>
                 <input
                   type="date"
                   value={filterDateTo}
                   onChange={(e) => setFilterDateTo(e.target.value)}
-                  className="flex-1 bg-white border border-slate-200 rounded-lg p-2 text-xs font-semibold text-slate-800"
+                  className="flex-1 bg-white border border-slate-200 rounded-none p-2 text-xs font-semibold text-slate-800"
                 />
               </div>
             </div>
@@ -4593,14 +4593,14 @@ export const AttendancePage: React.FC = () => {
                   setSearchQuery('');
                   setIsAttendanceFilterSheetOpen(false);
                 }}
-                className="flex-1 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 font-bold text-xs cursor-pointer"
+                className="flex-1 py-2.5 rounded-none border border-slate-200 bg-slate-50 text-slate-600 font-bold text-xs cursor-pointer"
               >
                 Xóa bộ lọc
               </button>
               <button
                 type="button"
                 onClick={() => setIsAttendanceFilterSheetOpen(false)}
-                className="flex-1 py-2.5 rounded-xl bg-[#002060] text-white font-bold text-xs shadow-2xs cursor-pointer"
+                className="flex-1 py-2.5 rounded-none bg-[#002060] text-white font-bold text-xs shadow-2xs cursor-pointer"
               >
                 Áp dụng
               </button>

@@ -277,7 +277,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                 <span className="material-symbols-outlined text-[14px] text-slate-400">expand_more</span>
               </button>
               {openMonthMenu && (
-                <div className="absolute left-0 top-full mt-1 w-28 max-h-60 overflow-y-auto bg-white border border-slate-200 rounded shadow-lg z-40 py-1">
+                <div className="absolute left-0 top-full mt-1 w-28 max-h-60 overflow-y-auto bg-white border border-slate-200 rounded z-40 py-1">
                   {Array.from({ length: 12 }, (_, i) => i + 1).map(m => (
                     <button
                       key={m}
@@ -305,7 +305,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                 <span className="material-symbols-outlined text-[14px] text-slate-400">expand_more</span>
               </button>
               {openYearMenu && (
-                <div className="absolute left-0 top-full mt-1 w-28 bg-white border border-slate-200 rounded shadow-lg z-40 py-1">
+                <div className="absolute left-0 top-full mt-1 w-28 bg-white border border-slate-200 rounded z-40 py-1">
                   {[2024, 2025, 2026, 2027].map(y => (
                     <button
                       key={y}
@@ -357,7 +357,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
 
         {/* Chuyển đổi giữa Chế độ cá nhân & Chế độ xem toàn bộ nhân sự */}
         {hasViewAllPermission && (
-          <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-[10px]">
+          <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-0.5 rounded-none border border-slate-200 text-[10px]">
             <button
               type="button"
               onClick={() => { setViewScope('my'); setSelectedEmployeeId('me'); }}
@@ -482,7 +482,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                       e.stopPropagation();
                       setShowActionMenu(v => !v);
                     }}
-                    className="flex items-center justify-center gap-1 bg-primary text-white px-2.5 sm:px-3 h-8 rounded-lg text-xs font-bold hover:bg-primary-dark active:scale-95 transition-all shadow-xs whitespace-nowrap cursor-pointer shrink-0 no-drag-region electron-no-drag"
+                    className="flex items-center justify-center gap-1 bg-primary text-white px-2.5 sm:px-3 h-8 rounded-none text-xs font-bold hover:bg-primary-dark active:scale-95 transition-all shadow-xs whitespace-nowrap cursor-pointer shrink-0 no-drag-region electron-no-drag"
                   >
                     <span>Chức năng</span>
                     <span className="material-symbols-outlined text-[14px]">expand_more</span>
@@ -490,7 +490,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                   {showActionMenu && (
                     <div
                       onMouseDown={(e) => e.stopPropagation()}
-                      className="absolute right-0 top-full mt-1.5 z-[99999] w-52 rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl animate-in fade-in zoom-in duration-100 no-drag-region electron-no-drag"
+                      className="absolute right-0 top-full mt-1.5 z-[99999] w-52 rounded-none border border-slate-200 bg-white p-1.5 shadow-2xl animate-in fade-in zoom-in duration-100 no-drag-region electron-no-drag"
                     >
                       {onCheckIn && (
                         <button
@@ -500,7 +500,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                             setShowActionMenu(false);
                             onCheckIn();
                           }}
-                          className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-primary hover:bg-blue-50 cursor-pointer transition-colors"
+                          className="w-full flex items-center gap-2 rounded-none px-3 py-2 text-left text-xs font-bold text-primary hover:bg-blue-50 cursor-pointer transition-colors"
                         >
                           <span className="material-symbols-outlined text-[18px] text-primary">fingerprint</span>
                           <span>Chấm công</span>
@@ -513,7 +513,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                           setShowActionMenu(false);
                           setViewingSlipItem(myPayrollItem);
                         }}
-                        className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer transition-colors"
+                        className="w-full flex items-center gap-2 rounded-none px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer transition-colors"
                       >
                         <span className="material-symbols-outlined text-[18px] text-slate-600">print</span>
                         <span>Xem & In phiếu A4</span>
@@ -527,7 +527,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                               setShowActionMenu(false);
                               setDisputingItem(myPayrollItem);
                             }}
-                            className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors"
+                            className="w-full flex items-center gap-2 rounded-none px-3 py-2 text-left text-xs font-bold text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors"
                           >
                             <span className="material-symbols-outlined text-[18px] text-amber-600">chat_bubble_outline</span>
                             <span>Phản hồi</span>
@@ -539,7 +539,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                               setShowActionMenu(false);
                               setSigningItem(myPayrollItem);
                             }}
-                            className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-indigo-700 hover:bg-indigo-50 cursor-pointer transition-colors border-t border-slate-100 mt-1 pt-1.5"
+                            className="w-full flex items-center gap-2 rounded-none px-3 py-2 text-left text-xs font-bold text-indigo-700 hover:bg-indigo-50 cursor-pointer transition-colors border-t border-slate-100 mt-1 pt-1.5"
                           >
                             <span className="material-symbols-outlined text-[18px] text-indigo-600">draw</span>
                             <span>Ký xác nhận</span>
@@ -574,7 +574,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
             </div>
 
             {/* 2. Công trường & Đi ngoài */}
-            <div className="bg-white p-3.5 rounded-lg border border-slate-200 shadow-2xs flex flex-col justify-between">
+            <div className="bg-white p-3.5 rounded-none border border-slate-200 shadow-2xs flex flex-col justify-between">
               <div className="flex items-center justify-between text-slate-500 mb-1">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">Công trường / Đi ngoài</span>
                 <span className="material-symbols-outlined text-slate-400 text-[18px]">engineering</span>
@@ -589,7 +589,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
             </div>
 
             {/* 3. Tăng ca OT */}
-            <div className="bg-white p-3.5 rounded-lg border border-slate-200 shadow-2xs flex flex-col justify-between">
+            <div className="bg-white p-3.5 rounded-none border border-slate-200 shadow-2xs flex flex-col justify-between">
               <div className="flex items-center justify-between text-slate-500 mb-1">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">Giờ làm thêm (OT)</span>
                 <span className="material-symbols-outlined text-slate-400 text-[18px]">schedule</span>
@@ -606,7 +606,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
             </div>
 
             {/* 4. Thực lĩnh (Net Salary) - Nổi bật sang trọng theo chuẩn tài chính */}
-            <div className="bg-blue-50/60 p-3.5 rounded-lg border border-blue-200/90 shadow-2xs flex flex-col justify-between">
+            <div className="bg-blue-50/60 p-3.5 rounded-none border border-blue-200/90 shadow-2xs flex flex-col justify-between">
               <div className="flex items-center justify-between text-blue-900 mb-1">
                 <span className="text-[11px] font-extrabold uppercase tracking-wider text-blue-900">Thực lĩnh tháng</span>
                 <span className="material-symbols-outlined text-primary text-[18px]">payments</span>
@@ -834,7 +834,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
 
               {/* KHUNG CHỮ KÝ ĐÃ KÝ */}
               {myPayrollItem.signatureStatus === 'signed' && (
-                <div className="bg-white rounded-lg border border-emerald-300 p-3.5 shadow-xs flex items-center justify-between">
+                <div className="bg-white rounded-none border border-emerald-300 p-3.5 shadow-xs flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     {myPayrollItem.signatureImage && (
                       <img

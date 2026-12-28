@@ -106,7 +106,7 @@ export const DepartmentTransferModal: React.FC<DepartmentTransferModalProps> = (
         )}
 
         {/* Thông tin nhân sự & phòng ban hiện tại */}
-        <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5">
+        <div className="p-3 rounded-none bg-slate-50 border border-slate-200 space-y-1.5">
           <div className="flex items-center justify-between">
             <span className="text-slate-500 font-medium">Nhân sự:</span>
             <span className="font-bold text-slate-900 text-sm">{engineer.name}</span>

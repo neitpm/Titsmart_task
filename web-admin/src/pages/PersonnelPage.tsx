@@ -995,7 +995,7 @@ export const PersonnelPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setShowPersonnelFilterPopover((prev) => !prev)}
-                        className={`h-8 px-2.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                        className={`h-8 px-2.5 rounded-none text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
                           activeCount > 0 || showPersonnelFilterPopover
                             ? 'bg-blue-50 text-[#002060]'
                             : 'bg-transparent text-slate-600 hover:bg-slate-100'
@@ -1015,7 +1015,7 @@ export const PersonnelPage: React.FC = () => {
                       )}
 
                       {showPersonnelFilterPopover && (
-                        <div className="absolute right-0 top-full mt-1.5 w-[310px] bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-[100] space-y-3">
+                        <div className="absolute right-0 top-full mt-1.5 w-[310px] bg-white border border-slate-200 rounded-none shadow-xl p-3.5 z-[100] space-y-3">
                           <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                             <span className="text-xs font-extrabold text-slate-800">Bộ lọc nhân sự</span>
                             {activeCount > 0 && (
@@ -1039,7 +1039,7 @@ export const PersonnelPage: React.FC = () => {
                               value={selectedDepartmentFilter}
                               onChange={(e) => setSelectedDepartmentFilter(e.target.value)}
                               searchable={true}
-                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
                             >
                               <option value="all">-- Tất cả phòng ban ({engineers.length}) --</option>
                               {departments.map((dept) => {
@@ -1064,7 +1064,7 @@ export const PersonnelPage: React.FC = () => {
                               value={filterRole}
                               onChange={(e) => setFilterRole(e.target.value)}
                               searchable={true}
-                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
                             >
                               <option value="all">-- Tất cả chức danh --</option>
                               {uniqueRoles.map((r) => (
@@ -1078,7 +1078,7 @@ export const PersonnelPage: React.FC = () => {
                             <CustomSelect
                               value={filterPersonStatus}
                               onChange={(e) => setFilterPersonStatus(e.target.value)}
-                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
                             >
                               <option value="all">Tất cả trạng thái</option>
                               <option value="active">Đang hoạt động</option>
@@ -1101,14 +1101,14 @@ export const PersonnelPage: React.FC = () => {
                   placeholder="Tìm nhân sự..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white transition-all h-8 md:h-[34px]"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-none pl-8 pr-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white transition-all h-8 md:h-[34px]"
                 />
               </div>
             )}
 
             {activeTab !== 'overview' && (
               <>
-                <span className="h-8 md:h-[34px] px-2.5 md:px-3 rounded-lg flex items-center bg-blue-50 text-primary text-xs font-bold border border-blue-100 shrink-0 order-2">
+                <span className="h-8 md:h-[34px] px-2.5 md:px-3 rounded-none flex items-center bg-blue-50 text-primary text-xs font-bold border border-blue-100 shrink-0 order-2">
                   {activeTab === 'department'
                     ? `${departments.length} phòng ban`
                     : `${engineers.filter(e => e.role !== 'Quản trị viên' && e.username !== 'admin').length} nhân sự`
@@ -1133,7 +1133,7 @@ export const PersonnelPage: React.FC = () => {
                   type="button"
                   onClick={() => setShowAllDeptHistory(true)}
                   title="Lịch sử điều chuyển phòng ban"
-                  className="order-4 h-8 md:h-[34px] px-2.5 md:px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 shadow-2xs shrink-0 cursor-pointer"
+                  className="order-4 h-8 md:h-[34px] px-2.5 md:px-3 rounded-none border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 shadow-2xs shrink-0 cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[15px] text-primary">history</span>
                   <span className="hidden md:inline">Lịch sử điều chuyển</span>
@@ -1146,7 +1146,7 @@ export const PersonnelPage: React.FC = () => {
               <button
                 onClick={openCreateModal}
                 title="Thêm nhân sự"
-                className="order-4 bg-primary text-white h-8 md:h-[34px] w-8 md:w-auto px-2 md:px-3.5 rounded-lg text-xs font-bold hover:opacity-90 flex items-center justify-center gap-1.5 shadow-xs shrink-0 cursor-pointer"
+                className="order-4 bg-primary text-white h-8 md:h-[34px] w-8 md:w-auto px-2 md:px-3.5 rounded-none text-xs font-bold hover:opacity-90 flex items-center justify-center gap-1.5 shadow-xs shrink-0 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[14px]">add</span>
                 <span className="hidden md:inline">Thêm nhân sự</span>
@@ -1199,7 +1199,7 @@ export const PersonnelPage: React.FC = () => {
                 placeholder="Tìm tên, mã, SĐT, email..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-2 h-8 text-[11px] font-medium focus:outline-none focus:border-primary focus:bg-white transition-all"
+                className="w-full bg-slate-50 border border-slate-200 rounded-none pl-8 pr-2 h-8 text-[11px] font-medium focus:outline-none focus:border-primary focus:bg-white transition-all"
               />
             </div>
 
@@ -1207,7 +1207,7 @@ export const PersonnelPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsPersonnelFilterSheetOpen(true)}
-              className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer active:scale-95 transition-all shadow-2xs relative"
+              className="h-8 px-2.5 rounded-none border border-slate-200 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer active:scale-95 transition-all shadow-2xs relative"
               title="Bộ lọc nhân sự"
             >
               <span className="material-symbols-outlined text-sm">tune</span>
@@ -1228,7 +1228,7 @@ export const PersonnelPage: React.FC = () => {
               <button
                 onClick={openCreateModal}
                 title="Thêm nhân sự"
-                className="h-8 w-8 bg-[#002060] text-white rounded-lg text-xs font-bold flex items-center justify-center shadow-2xs shrink-0 active:scale-95 cursor-pointer"
+                className="h-8 w-8 bg-[#002060] text-white rounded-none text-xs font-bold flex items-center justify-center shadow-2xs shrink-0 active:scale-95 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[18px]">add</span>
               </button>
@@ -1418,7 +1418,7 @@ export const PersonnelPage: React.FC = () => {
                     <div
                       key={person.id}
                       onClick={() => setViewingOverviewPerson(person)}
-                      className={`p-4 rounded-xl border bg-white shadow-2xs hover:shadow-md transition-all flex flex-col justify-between cursor-pointer hover:border-primary/50 group ${
+                      className={`p-4 rounded-none border bg-white shadow-2xs hover: transition-all flex flex-col justify-between cursor-pointer hover:border-primary/50 group ${
                         person.locked ? 'border-red-200 bg-red-50/20' : 'border-slate-200'
                       }`}
                     >
@@ -1517,7 +1517,7 @@ export const PersonnelPage: React.FC = () => {
                     <div
                       key={person.id}
                       onClick={() => setViewingOverviewPerson(person)}
-                      className={`p-2.5 rounded-lg border bg-white shadow-2xs hover:shadow-xs transition-all flex items-center gap-2.5 cursor-pointer hover:border-primary/50 group ${
+                      className={`p-2.5 rounded-none border bg-white shadow-2xs hover:shadow-xs transition-all flex items-center gap-2.5 cursor-pointer hover:border-primary/50 group ${
                         person.locked ? 'border-red-200 bg-red-50/10' : 'border-slate-200'
                       }`}
                     >
@@ -1796,7 +1796,7 @@ export const PersonnelPage: React.FC = () => {
                     return (
                       <div
                         onClick={() => setViewingOverviewPerson(person)}
-                        className="p-3 rounded-lg border bg-white shadow-2xs hover:shadow-xs transition-all cursor-pointer hover:border-primary/50 group"
+                        className="p-3 rounded-none border bg-white shadow-2xs hover:shadow-xs transition-all cursor-pointer hover:border-primary/50 group"
                       >
                         <div className="flex items-center gap-2.5 mb-2">
                           <div className="h-8 w-8 shrink-0 overflow-hidden rounded-full border border-slate-200 bg-slate-100 flex items-center justify-center">
@@ -1850,31 +1850,31 @@ export const PersonnelPage: React.FC = () => {
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="text-[13px] font-bold text-slate-700">Họ tên <span className="text-red-500">*</span></label>
-              <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Nhập họ tên" className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:outline-none" required />
+              <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Nhập họ tên" className="w-full px-3 py-2 border border-slate-200 rounded-none text-sm focus:ring-2 focus:ring-primary focus:outline-none" required />
             </div>
             <div className="space-y-1">
               <label className="text-[13px] font-bold text-slate-700">Số CCCD</label>
-              <input value={identityNumber} onChange={(event) => setIdentityNumber(event.target.value)} placeholder="Nhập số CCCD" className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:outline-none" />
+              <input value={identityNumber} onChange={(event) => setIdentityNumber(event.target.value)} placeholder="Nhập số CCCD" className="w-full px-3 py-2 border border-slate-200 rounded-none text-sm focus:ring-2 focus:ring-primary focus:outline-none" />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="text-[13px] font-bold text-slate-700">Email liên hệ <span className="text-red-500">*</span></label>
-              <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="email@titsmart.vn" className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:outline-none" required />
+              <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="email@titsmart.vn" className="w-full px-3 py-2 border border-slate-200 rounded-none text-sm focus:ring-2 focus:ring-primary focus:outline-none" required />
             </div>
             <div className="space-y-1">
               <label className="text-[13px] font-bold text-slate-700">Số điện thoại</label>
-              <input value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="Nhập SĐT" className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:outline-none" />
+              <input value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="Nhập SĐT" className="w-full px-3 py-2 border border-slate-200 rounded-none text-sm focus:ring-2 focus:ring-primary focus:outline-none" />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="text-[13px] font-bold text-slate-700">Ngày vào công ty</label>
-              <input type="date" value={joinDate} onChange={(event) => setJoinDate(event.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:outline-none" />
+              <input type="date" value={joinDate} onChange={(event) => setJoinDate(event.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-none text-sm focus:ring-2 focus:ring-primary focus:outline-none" />
             </div>
             <div className="space-y-1">
               <label className="text-[13px] font-bold text-slate-700">Địa chỉ</label>
-              <input value={address} onChange={(event) => setAddress(event.target.value)} placeholder="Nhập địa chỉ hiện tại" className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:outline-none" />
+              <input value={address} onChange={(event) => setAddress(event.target.value)} placeholder="Nhập địa chỉ hiện tại" className="w-full px-3 py-2 border border-slate-200 rounded-none text-sm focus:ring-2 focus:ring-primary focus:outline-none" />
             </div>
           </div>
 
@@ -1882,11 +1882,11 @@ export const PersonnelPage: React.FC = () => {
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="text-[13px] font-bold text-slate-700">Tên người thân</label>
-              <input value={emergencyContactName} onChange={(event) => setEmergencyContactName(event.target.value)} placeholder="Họ tên người liên hệ" className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:outline-none" />
+              <input value={emergencyContactName} onChange={(event) => setEmergencyContactName(event.target.value)} placeholder="Họ tên người liên hệ" className="w-full px-3 py-2 border border-slate-200 rounded-none text-sm focus:ring-2 focus:ring-primary focus:outline-none" />
             </div>
             <div className="space-y-1">
               <label className="text-[13px] font-bold text-slate-700">SĐT người thân khẩn cấp</label>
-              <input value={emergencyPhone} onChange={(event) => setEmergencyPhone(event.target.value)} placeholder="Dùng khi không liên lạc được" className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:outline-none" />
+              <input value={emergencyPhone} onChange={(event) => setEmergencyPhone(event.target.value)} placeholder="Dùng khi không liên lạc được" className="w-full px-3 py-2 border border-slate-200 rounded-none text-sm focus:ring-2 focus:ring-primary focus:outline-none" />
             </div>
           </div>
           
@@ -1915,7 +1915,7 @@ export const PersonnelPage: React.FC = () => {
               </div>
               <div className="space-y-1">
                 <label className="text-[13px] font-bold text-slate-700">Vai trò / Chức danh</label>
-                <input value={role} onChange={(event) => setRole(event.target.value)} placeholder="Nhập chức danh (VD: Kỹ sư, Chuyên viên...)" className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:outline-none" />
+                <input value={role} onChange={(event) => setRole(event.target.value)} placeholder="Nhập chức danh (VD: Kỹ sư, Chuyên viên...)" className="w-full px-3 py-2 border border-slate-200 rounded-none text-sm focus:ring-2 focus:ring-primary focus:outline-none" />
               </div>
             </div>
 
@@ -1923,11 +1923,11 @@ export const PersonnelPage: React.FC = () => {
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <label className="text-[13px] font-bold text-slate-700">Tên đăng nhập</label>
-                <input value={username} onChange={(event) => setUsername(event.target.value)} placeholder="Nhập tên đăng nhập" className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:outline-none" />
+                <input value={username} onChange={(event) => setUsername(event.target.value)} placeholder="Nhập tên đăng nhập" className="w-full px-3 py-2 border border-slate-200 rounded-none text-sm focus:ring-2 focus:ring-primary focus:outline-none" />
               </div>
               <div className="space-y-1">
                 <label className="text-[13px] font-bold text-slate-700">Mật khẩu {editingPersonId && <span className="text-slate-400 font-normal text-[11px]">(Bỏ trống nếu không đổi)</span>}</label>
-                <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder={editingPersonId ? "••••••••" : "Nhập mật khẩu"} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-primary focus:outline-none" />
+                <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder={editingPersonId ? "••••••••" : "Nhập mật khẩu"} className="w-full px-3 py-2 border border-slate-200 rounded-none text-sm focus:ring-2 focus:ring-primary focus:outline-none" />
               </div>
             </div>
 
@@ -1940,7 +1940,7 @@ export const PersonnelPage: React.FC = () => {
                 
               </div>
               
-              <div className="space-y-1.5 bg-slate-50 border border-slate-200 rounded-lg p-2.5 max-h-48 overflow-y-auto custom-scrollbar">
+              <div className="space-y-1.5 bg-slate-50 border border-slate-200 rounded-none p-2.5 max-h-48 overflow-y-auto custom-scrollbar">
                 {roleLevels.filter(lvl => lvl.id !== 'admin_sys' && !lvl.name.toLowerCase().includes('admin')).map((lvl) => {
                   const isChecked = selectedLevel === lvl.id;
 
@@ -1995,11 +1995,11 @@ export const PersonnelPage: React.FC = () => {
                   {!personVal.canSubmit && (
                     <span className="text-[11px] text-[#DC2626] mr-auto">{personVal.summaryText}</span>
                   )}
-                  <button type="button" onClick={closeForm} className="px-5 py-2 bg-slate-100 text-slate-700 rounded-lg font-bold text-sm hover:bg-slate-200 transition-colors">Hủy</button>
+                  <button type="button" onClick={closeForm} className="px-5 py-2 bg-slate-100 text-slate-700 rounded-none font-bold text-sm hover:bg-slate-200 transition-colors">Hủy</button>
                   <button
                     type="submit"
                     disabled={submitting || projects.length === 0 || !personVal.canSubmit}
-                    className="bg-primary text-white px-5 py-2 rounded-lg text-sm font-bold hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm transition-all"
+                    className="bg-primary text-white px-5 py-2 rounded-none text-sm font-bold hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm transition-all"
                   >
                     {submitting ? 'Đang xử lý...' : (editingPersonId ? 'Lưu thay đổi' : 'Thêm nhân sự')}
                   </button>
@@ -2050,7 +2050,7 @@ export const PersonnelPage: React.FC = () => {
     )}
   </div>
   <div>
-    <div className={`max-h-48 overflow-y-auto border rounded-lg p-2 space-y-1.5 bg-slate-50 custom-scrollbar ${selectedProjectCodes.length === 0 ? 'border-red-300' : 'border-slate-200'}`}>
+    <div className={`max-h-48 overflow-y-auto border rounded-none p-2 space-y-1.5 bg-slate-50 custom-scrollbar ${selectedProjectCodes.length === 0 ? 'border-red-300' : 'border-slate-200'}`}>
       <label key="COMPANY" className="flex items-center gap-2 text-sm p-1.5 hover:bg-slate-100 rounded cursor-pointer transition-colors border-b border-slate-200/60 pb-2 mb-1">
         <input type="checkbox" checked={selectedProjectCodes.includes('COMPANY')} onChange={() => toggleProjectCode('COMPANY')} className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary" />
         <span className="font-bold text-primary">Kho Tổng (Kho Công Ty)</span>
@@ -2175,12 +2175,12 @@ export const PersonnelPage: React.FC = () => {
             <p className="mb-3 text-sm font-medium text-slate-700">
               Bạn chắc chắn muốn xóa nhân sự <strong>"{deletingPerson.name}"</strong>?
             </p>
-            <p className="mb-6 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2.5">
+            <p className="mb-6 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-none p-2.5">
               Lưu ý: Nếu nhân sự đã tham gia dự án hoặc công việc, bạn nên ưu tiên <strong>Khóa tài khoản</strong> thay vì Xóa để giữ nguyên lịch sử dữ liệu.
             </p>
             <div className="flex justify-end gap-3 border-t pt-4">
               <button onClick={() => setDeletingPerson(null)} className="h-[40px] px-5 border border-slate-300 text-slate-700 bg-white rounded hover:bg-slate-50 transition-colors font-medium">Hủy</button>
-              <button onClick={() => { const { id, name } = deletingPerson; setDeletingPerson(null); handleDeletePerson(id, name); }} className="h-[40px] px-5 bg-[#e53935] text-white rounded hover:bg-red-700 transition-colors font-bold shadow-md">Xóa</button>
+              <button onClick={() => { const { id, name } = deletingPerson; setDeletingPerson(null); handleDeletePerson(id, name); }} className="h-[40px] px-5 bg-[#e53935] text-white rounded hover:bg-red-700 transition-colors font-bold">Xóa</button>
             </div>
           </div>
         </Modal>
@@ -2212,7 +2212,7 @@ export const PersonnelPage: React.FC = () => {
                 value={projectModalSearch}
                 onChange={(e) => setProjectModalSearch(e.target.value)}
                 placeholder="Tìm kiếm dự án..."
-                className="w-full pl-8 pr-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-1 focus:ring-primary focus:outline-none bg-slate-50 focus:bg-white transition-all"
+                className="w-full pl-8 pr-3 py-2 border border-slate-200 rounded-none text-xs focus:ring-1 focus:ring-primary focus:outline-none bg-slate-50 focus:bg-white transition-all"
               />
             </div>
           )}
@@ -2229,7 +2229,7 @@ export const PersonnelPage: React.FC = () => {
                 return (
                   <div
                     key={p.code || idx}
-                    className="flex items-center justify-between gap-3 p-2.5 rounded-xl border border-slate-200/80 bg-white hover:bg-blue-50/40 hover:border-blue-300 transition-all shadow-2xs"
+                    className="flex items-center justify-between gap-3 p-2.5 rounded-none border border-slate-200/80 bg-white hover:bg-blue-50/40 hover:border-blue-300 transition-all shadow-2xs"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span className="w-6 h-6 rounded-md bg-slate-100 text-slate-600 font-extrabold text-[11px] flex items-center justify-center shrink-0">
@@ -2253,7 +2253,7 @@ export const PersonnelPage: React.FC = () => {
                           setViewingProjectsPerson(null);
                           window.location.href = `#/projects/${matchedProject.id}/overview`;
                         }}
-                        className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-primary hover:text-white text-primary border border-blue-200 text-[11px] font-bold whitespace-nowrap shrink-0 active:scale-95 transition-all shadow-2xs flex items-center gap-1 cursor-pointer"
+                        className="px-2.5 py-1 rounded-none bg-blue-50 hover:bg-primary hover:text-white text-primary border border-blue-200 text-[11px] font-bold whitespace-nowrap shrink-0 active:scale-95 transition-all shadow-2xs flex items-center gap-1 cursor-pointer"
                         title="Đi đến dự án này"
                       >
                         <span>Mở</span>
@@ -2272,7 +2272,7 @@ export const PersonnelPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setViewingProjectsPerson(null)}
-              className="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-xs font-bold hover:bg-slate-200 active:scale-95 transition-all cursor-pointer"
+              className="px-4 py-2 bg-slate-100 text-slate-700 rounded-none text-xs font-bold hover:bg-slate-200 active:scale-95 transition-all cursor-pointer"
             >
               Đóng
             </button>
@@ -2319,7 +2319,7 @@ export const PersonnelPage: React.FC = () => {
           return (
             <div className="space-y-4 text-slate-800 p-1">
               {/* Info Header */}
-              <div className="flex flex-wrap items-center justify-between gap-3 bg-blue-50/70 border border-blue-100 rounded-xl p-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-blue-50/70 border border-blue-100 rounded-none p-3">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-primary/10 text-primary font-black flex items-center justify-center text-sm border border-primary/20 shrink-0">
                     {viewingKpiPerson.name?.charAt(0)?.toUpperCase() || 'N'}
@@ -2344,7 +2344,7 @@ export const PersonnelPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleExportIndividualKpi(viewingKpiPerson, kpi)}
-                    className="px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 shadow-2xs cursor-pointer"
+                    className="px-3 py-1.5 rounded-none border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 shadow-2xs cursor-pointer"
                     title="Xuất file Excel báo cáo KPI"
                   >
                     <span className="material-symbols-outlined text-[16px]">file_download</span>
@@ -2358,7 +2358,7 @@ export const PersonnelPage: React.FC = () => {
                 {/* Tabs trạng thái + Bộ lọc thời gian */}
                 <div className="flex flex-wrap items-center gap-2 overflow-x-auto custom-scrollbar">
                   {/* Bộ lọc khoảng ngày */}
-                  <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs shrink-0">
+                  <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-none px-2 py-1 text-xs shrink-0">
                     <span className="text-slate-500 font-bold text-[11px]">Ngày:</span>
                     <div className="flex items-center gap-1 text-[11px]">
                       <input
@@ -2384,7 +2384,7 @@ export const PersonnelPage: React.FC = () => {
                   </div>
 
                   {/* Tabs phân loại trạng thái: Tất cả (n) | Đang làm (n) | Đã xong (n) | Chưa xong (n) | Quá hạn (n) */}
-                  <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200 shrink-0">
+                  <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-none border border-slate-200 shrink-0">
                     {[
                       { id: 'all', label: `Tất cả (${kpi.totalCount})` },
                       { id: 'in_progress', label: `Đang làm (${kpi.inProgressCount})` },
@@ -2416,13 +2416,13 @@ export const PersonnelPage: React.FC = () => {
                     value={kpiSearch}
                     onChange={(e) => setKpiSearch(e.target.value)}
                     placeholder="Tìm việc, dự án..."
-                    className="w-full pl-8 pr-2.5 py-1.5 border border-slate-200 rounded-lg text-xs focus:ring-1 focus:ring-primary focus:bg-white bg-slate-50 transition-all focus:outline-none"
+                    className="w-full pl-8 pr-2.5 py-1.5 border border-slate-200 rounded-none text-xs focus:ring-1 focus:ring-primary focus:bg-white bg-slate-50 transition-all focus:outline-none"
                   />
                 </div>
               </div>
 
               {/* Task Table */}
-              <div className="border border-slate-200 rounded-xl overflow-hidden shadow-2xs max-h-[42vh] overflow-y-auto overflow-x-auto custom-scrollbar">
+              <div className="border border-slate-200 rounded-none overflow-hidden shadow-2xs max-h-[42vh] overflow-y-auto overflow-x-auto custom-scrollbar">
                 <table className="w-full text-left text-xs border-collapse min-w-[820px]">
                   <thead className="bg-slate-50 text-slate-500 font-bold uppercase text-[10px] sticky top-0 border-b border-slate-200 shadow-xs z-10">
                     <tr>
@@ -2522,7 +2522,7 @@ export const PersonnelPage: React.FC = () => {
                                   const pId = targetProj ? targetProj.id : t.projectCode;
                                   window.location.href = `#/projects/${encodeURIComponent(pId)}/tasks?taskId=${encodeURIComponent(t.id)}&highlight=${encodeURIComponent(t.name)}`;
                                 }}
-                                className="inline-flex items-center justify-center p-1 rounded-lg bg-blue-50 hover:bg-primary hover:text-white text-primary border border-blue-200 transition-all active:scale-95 shadow-2xs cursor-pointer"
+                                className="inline-flex items-center justify-center p-1 rounded-none bg-blue-50 hover:bg-primary hover:text-white text-primary border border-blue-200 transition-all active:scale-95 shadow-2xs cursor-pointer"
                                 title="Mở chi tiết trên tab công việc"
                               >
                                 <span className="material-symbols-outlined text-[15px]">open_in_new</span>
@@ -2541,7 +2541,7 @@ export const PersonnelPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setViewingKpiPerson(null)}
-                  className="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-xs font-bold hover:bg-slate-200 active:scale-95 transition-all cursor-pointer"
+                  className="px-4 py-2 bg-slate-100 text-slate-700 rounded-none text-xs font-bold hover:bg-slate-200 active:scale-95 transition-all cursor-pointer"
                 >
                   Đóng
                 </button>
@@ -2559,7 +2559,7 @@ export const PersonnelPage: React.FC = () => {
         title={`Giao việc nhanh cho: ${assigningToPerson?.name || ''}`}
       >
         <form onSubmit={handleSaveQuickTask} className="space-y-3 p-1 text-xs">
-          <div className="p-3 bg-blue-50 border border-blue-100 rounded-xl text-slate-800">
+          <div className="p-3 bg-blue-50 border border-blue-100 rounded-none text-slate-800">
             <div className="flex items-center gap-2">
               <span className="font-bold text-slate-500">Người nhận việc:</span>
               <span className="font-extrabold text-primary text-sm">{assigningToPerson?.name}</span>
@@ -2577,7 +2577,7 @@ export const PersonnelPage: React.FC = () => {
             <CustomSelect
               value={quickTaskProject}
               onChange={(e) => setQuickTaskProject(e.target.value)}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white font-semibold"
+              className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white font-semibold"
             >
               <option value="COMPANY">Nội bộ Công ty / Văn phòng</option>
               {projects.map(p => (
@@ -2598,7 +2598,7 @@ export const PersonnelPage: React.FC = () => {
               placeholder="VD: Kiểm tra bản vẽ thi công tầng 2, Lắp đặt tủ nguồn..."
               value={quickTaskName}
               onChange={(e) => setQuickTaskName(e.target.value)}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white text-xs font-medium"
+              className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white text-xs font-medium"
             />
           </div>
 
@@ -2609,7 +2609,7 @@ export const PersonnelPage: React.FC = () => {
                 type="date"
                 value={quickTaskDueDate}
                 onChange={(e) => setQuickTaskDueDate(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white text-xs"
+                className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white text-xs"
               />
             </div>
 
@@ -2618,7 +2618,7 @@ export const PersonnelPage: React.FC = () => {
               <CustomSelect
                 value={quickTaskPriority}
                 onChange={(e) => setQuickTaskPriority(e.target.value as any)}
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white text-xs"
+                className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white text-xs"
               >
                 <option value="Low">Thấp</option>
                 <option value="Medium">Bình thường</option>
@@ -2634,7 +2634,7 @@ export const PersonnelPage: React.FC = () => {
               placeholder="Nhập nội dung mô tả chi tiết, hướng dẫn thực hiện..."
               value={quickTaskNotes}
               onChange={(e) => setQuickTaskNotes(e.target.value)}
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white text-xs"
+              className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white text-xs"
             />
           </div>
 
@@ -2651,14 +2651,14 @@ export const PersonnelPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsQuickAssignModalOpen(false)}
-                  className="px-4 py-2 border border-slate-200 rounded-lg font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                  className="px-4 py-2 border border-slate-200 rounded-none font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
                 >
                   Hủy
                 </button>
                 <button
                   type="submit"
                   disabled={savingQuickTask || !quickVal.canSubmit}
-                  className="px-5 py-2 bg-primary hover:bg-primary-dark text-white rounded-lg font-bold flex items-center gap-1.5 shadow-xs transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                  className="px-5 py-2 bg-primary hover:bg-primary-dark text-white rounded-none font-bold flex items-center gap-1.5 shadow-xs transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[16px]">send</span>
                   <span>{savingQuickTask ? 'Đang giao việc...' : 'Xác nhận giao việc'}</span>
@@ -2742,7 +2742,7 @@ export const PersonnelPage: React.FC = () => {
                 value={selectedDepartmentFilter}
                 onChange={(e) => setSelectedDepartmentFilter(e.target.value)}
                 searchable={true}
-                className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-xl cursor-pointer"
+                className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-none cursor-pointer"
               >
                 <option value="all">Toàn bộ Phòng ban ({engineers.length})</option>
                 {departments.map((dept) => {
@@ -2774,7 +2774,7 @@ export const PersonnelPage: React.FC = () => {
                     key={st.key}
                     type="button"
                     onClick={() => setFilter(st.key as any)}
-                    className={`py-2 px-2.5 rounded-lg text-xs font-bold border text-center transition-all cursor-pointer ${
+                    className={`py-2 px-2.5 rounded-none text-xs font-bold border text-center transition-all cursor-pointer ${
                       filter === st.key
                         ? 'bg-[#002060] text-white border-[#002060] shadow-2xs'
                         : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
@@ -2796,14 +2796,14 @@ export const PersonnelPage: React.FC = () => {
                   setSearchTerm('');
                   setIsPersonnelFilterSheetOpen(false);
                 }}
-                className="flex-1 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 font-bold text-xs cursor-pointer"
+                className="flex-1 py-2.5 rounded-none border border-slate-200 bg-slate-50 text-slate-600 font-bold text-xs cursor-pointer"
               >
                 Xóa bộ lọc
               </button>
               <button
                 type="button"
                 onClick={() => setIsPersonnelFilterSheetOpen(false)}
-                className="flex-1 py-2.5 rounded-xl bg-[#002060] text-white font-bold text-xs shadow-2xs cursor-pointer"
+                className="flex-1 py-2.5 rounded-none bg-[#002060] text-white font-bold text-xs shadow-2xs cursor-pointer"
               >
                 Áp dụng
               </button>

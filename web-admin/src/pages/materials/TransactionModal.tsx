@@ -13,7 +13,7 @@ interface TransactionModalProps {
   onSave: (transaction: Omit<InventoryTransaction, 'id' | 'createdAt'>) => void;
 }
 
-const inputClass = 'w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white';
+const inputClass = 'w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white';
 
 export const TransactionModal: React.FC<TransactionModalProps> = ({ isOpen, type, materials, defaultMaterialId, onClose, onSave }) => {
   const [materialId, setMaterialId] = useState('');
@@ -72,7 +72,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({ isOpen, type
           </CustomSelect>
         </Field>
         {selectedMaterial && (
-          <div className="grid grid-cols-3 gap-2 bg-slate-50 border border-slate-200 rounded-lg p-3 text-[11px] text-slate-600">
+          <div className="grid grid-cols-3 gap-2 bg-slate-50 border border-slate-200 rounded-none p-3 text-[11px] text-slate-600">
             <div><b>Danh m?c:</b> {selectedMaterial.category || '-'}</div>
             <div><b>Quy c�ch:</b> {selectedMaterial.specs || selectedMaterial.englishName || '-'}</div>
             <div><b>�VT:</b> {selectedMaterial.unit || '-'}</div>
@@ -86,8 +86,8 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({ isOpen, type
         {type === 'EXPORT' && <Field label="Ngu?i Nh?n V?t Tu"><input value={receiverName} onChange={(event) => setReceiverName(event.target.value)} className={inputClass} /></Field>}
         <Field label="Ghi Ch�"><input value={notes} onChange={(event) => setNotes(event.target.value)} className={inputClass} /></Field>
         <div className="pt-3 flex justify-end gap-2 border-t border-slate-100">
-          <button type="button" onClick={onClose} className="px-4 py-1.5 border border-slate-200 rounded-lg font-semibold text-slate-600 hover:bg-slate-100">H?y</button>
-          <button type="submit" className={`px-5 py-1.5 text-white rounded-lg font-bold hover:opacity-90 ${type === 'IMPORT' ? 'bg-emerald-600' : 'bg-amber-500'}`}>Luu {type === 'IMPORT' ? 'Nh?p Kho' : 'Xu?t Kho'}</button>
+          <button type="button" onClick={onClose} className="px-4 py-1.5 border border-slate-200 rounded-none font-semibold text-slate-600 hover:bg-slate-100">H?y</button>
+          <button type="submit" className={`px-5 py-1.5 text-white rounded-none font-bold hover:opacity-90 ${type === 'IMPORT' ? 'bg-emerald-600' : 'bg-amber-500'}`}>Luu {type === 'IMPORT' ? 'Nh?p Kho' : 'Xu?t Kho'}</button>
         </div>
       </form>
     </Modal>

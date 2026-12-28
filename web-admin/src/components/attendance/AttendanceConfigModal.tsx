@@ -92,7 +92,7 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div
                   onClick={() => setFormConfig({ ...formConfig, mode: 'time' })}
-                  className={`p-3.5 rounded-xl border-2 cursor-pointer transition-all ${
+                  className={`p-3.5 rounded-none border-2 cursor-pointer transition-all ${
                     formConfig.mode === 'time'
                       ? 'border-primary bg-blue-50/70 shadow-xs'
                       : 'border-slate-200 hover:border-slate-300 bg-white'
@@ -109,7 +109,7 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
 
                 <div
                   onClick={() => setFormConfig({ ...formConfig, mode: 'shift' })}
-                  className={`p-3.5 rounded-xl border-2 cursor-pointer transition-all ${
+                  className={`p-3.5 rounded-none border-2 cursor-pointer transition-all ${
                     formConfig.mode === 'shift'
                       ? 'border-primary bg-blue-50/70 shadow-xs'
                       : 'border-slate-200 hover:border-slate-300 bg-white'
@@ -126,7 +126,7 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
 
                 <div
                   onClick={() => setFormConfig({ ...formConfig, mode: 'hybrid' })}
-                  className={`p-3.5 rounded-xl border-2 cursor-pointer transition-all ${
+                  className={`p-3.5 rounded-none border-2 cursor-pointer transition-all ${
                     formConfig.mode === 'hybrid'
                       ? 'border-primary bg-blue-50/70 shadow-xs'
                       : 'border-slate-200 hover:border-slate-300 bg-white'
@@ -150,7 +150,7 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div
                   onClick={() => setFormConfig({ ...formConfig, gpsRequirement: 'none' })}
-                  className={`p-3.5 rounded-xl border-2 cursor-pointer transition-all ${
+                  className={`p-3.5 rounded-none border-2 cursor-pointer transition-all ${
                     formConfig.gpsRequirement === 'none'
                       ? 'border-primary bg-blue-50/70 shadow-xs'
                       : 'border-slate-200 hover:border-slate-300 bg-white'
@@ -167,7 +167,7 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
 
                 <div
                   onClick={() => setFormConfig({ ...formConfig, gpsRequirement: 'record_only' })}
-                  className={`p-3.5 rounded-xl border-2 cursor-pointer transition-all ${
+                  className={`p-3.5 rounded-none border-2 cursor-pointer transition-all ${
                     formConfig.gpsRequirement === 'record_only'
                       ? 'border-primary bg-blue-50/70 shadow-xs'
                       : 'border-slate-200 hover:border-slate-300 bg-white'
@@ -184,7 +184,7 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
 
                 <div
                   onClick={() => setFormConfig({ ...formConfig, gpsRequirement: 'strict' })}
-                  className={`p-3.5 rounded-xl border-2 cursor-pointer transition-all ${
+                  className={`p-3.5 rounded-none border-2 cursor-pointer transition-all ${
                     formConfig.gpsRequirement === 'strict'
                       ? 'border-primary bg-blue-50/70 shadow-xs'
                       : 'border-slate-200 hover:border-slate-300 bg-white'
@@ -260,14 +260,14 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
                   });
                   setShowShiftModal(true);
                 }}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-primary hover:bg-blue-800 text-white rounded-lg text-xs font-bold cursor-pointer transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-primary hover:bg-blue-800 text-white rounded-none text-xs font-bold cursor-pointer transition-colors"
               >
                 <span className="material-symbols-outlined text-[16px]">add</span>
                 Thêm ca mới
               </button>
             </div>
 
-            <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden bg-white">
+            <div className="divide-y divide-slate-100 border border-slate-200 rounded-none overflow-hidden bg-white">
               {(formConfig.shifts || []).length === 0 ? (
                 <div className="p-6 text-center text-xs text-slate-400">Chưa có ca làm việc nào. Bấm nút Thêm ca mới để tạo.</div>
               ) : (
@@ -342,7 +342,7 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-lg hover:bg-slate-200 text-xs sm:text-sm cursor-pointer"
+            className="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-none hover:bg-slate-200 text-xs sm:text-sm cursor-pointer"
           >
             Đóng
           </button>
@@ -350,7 +350,7 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
             type="button"
             onClick={handleSave}
             disabled={isSaving}
-            className="flex items-center gap-2 px-5 py-2 bg-primary hover:bg-blue-800 text-white font-bold rounded-lg disabled:opacity-50 text-xs sm:text-sm cursor-pointer shadow-sm"
+            className="flex items-center gap-2 px-5 py-2 bg-primary hover:bg-blue-800 text-white font-bold rounded-none disabled:opacity-50 text-xs sm:text-sm cursor-pointer shadow-sm"
           >
             {isSaving && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />}
             Lưu cài đặt
@@ -375,7 +375,7 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
                 value={editingShift.name}
                 onChange={(e) => setEditingShift({ ...editingShift, name: e.target.value })}
                 placeholder="Ví dụ: Ca hành chính, Ca sáng..."
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold focus:border-primary focus:outline-none"
+                className="w-full px-3 py-2 border border-slate-300 rounded-none text-xs font-semibold focus:border-primary focus:outline-none"
               />
             </div>
 
@@ -386,7 +386,7 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
                   type="time"
                   value={editingShift.startTime}
                   onChange={(e) => setEditingShift({ ...editingShift, startTime: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold focus:border-primary focus:outline-none"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-none text-xs font-semibold focus:border-primary focus:outline-none"
                 />
               </div>
               <div>
@@ -395,7 +395,7 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
                   type="time"
                   value={editingShift.endTime}
                   onChange={(e) => setEditingShift({ ...editingShift, endTime: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold focus:border-primary focus:outline-none"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-none text-xs font-semibold focus:border-primary focus:outline-none"
                 />
               </div>
             </div>
@@ -409,7 +409,7 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
                   max="120"
                   value={editingShift.lateGraceMinutes}
                   onChange={(e) => setEditingShift({ ...editingShift, lateGraceMinutes: Number(e.target.value) })}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold focus:border-primary focus:outline-none"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-none text-xs font-semibold focus:border-primary focus:outline-none"
                 />
               </div>
               <div>
@@ -421,7 +421,7 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
                   max="3"
                   value={editingShift.workWeight}
                   onChange={(e) => setEditingShift({ ...editingShift, workWeight: Number(e.target.value) })}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold focus:border-primary focus:outline-none"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-none text-xs font-semibold focus:border-primary focus:outline-none"
                 />
               </div>
             </div>
@@ -433,7 +433,7 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
                 value={editingShift.description || ''}
                 onChange={(e) => setEditingShift({ ...editingShift, description: e.target.value })}
                 placeholder="Nghỉ trưa 12:00 - 13:30..."
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:border-primary focus:outline-none"
+                className="w-full px-3 py-2 border border-slate-300 rounded-none text-xs focus:border-primary focus:outline-none"
               />
             </div>
 
@@ -441,7 +441,7 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
               <button
                 type="button"
                 onClick={() => setShowShiftModal(false)}
-                className="px-3.5 py-1.5 bg-slate-100 text-slate-700 font-bold rounded-lg text-xs cursor-pointer"
+                className="px-3.5 py-1.5 bg-slate-100 text-slate-700 font-bold rounded-none text-xs cursor-pointer"
               >
                 Hủy
               </button>
@@ -463,7 +463,7 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
                   setFormConfig({ ...formConfig, shifts: updated });
                   setShowShiftModal(false);
                 }}
-                className="px-4 py-1.5 bg-primary text-white font-bold rounded-lg text-xs cursor-pointer shadow-xs"
+                className="px-4 py-1.5 bg-primary text-white font-bold rounded-none text-xs cursor-pointer shadow-xs"
               >
                 Xác nhận
               </button>

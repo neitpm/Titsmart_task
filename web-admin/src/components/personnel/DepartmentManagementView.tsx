@@ -239,7 +239,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
   };
 
   return (
-    <div className={`flex flex-col flex-1 w-full bg-slate-50 ${isInline ? 'h-full' : 'h-[75vh] max-h-[750px] rounded-lg border border-slate-200'}`}>
+    <div className={`flex flex-col flex-1 w-full bg-slate-50 ${isInline ? 'h-full' : 'h-[75vh] max-h-[750px] rounded-none border border-slate-200'}`}>
       {/* MOBILE COMPACT SINGLE-ROW TOOLBAR */}
       <div className="md:hidden px-2.5 py-1.5 bg-white border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
         <div className="relative flex-1 min-w-0">
@@ -259,7 +259,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
         <button
           type="button"
           onClick={() => setIsDeptFilterSheetOpen(true)}
-          className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer active:scale-95 transition-all shadow-2xs relative"
+          className="h-8 px-2.5 rounded-none border border-slate-200 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer active:scale-95 transition-all shadow-2xs relative"
           title="Bộ lọc phòng ban"
         >
           <span className="material-symbols-outlined text-sm">tune</span>
@@ -297,7 +297,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                   <button
                     type="button"
                     onClick={() => setShowFilterPopover((prev) => !prev)}
-                    className={`h-8 px-2.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                    className={`h-8 px-2.5 rounded-none text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
                       activeCount > 0 || showFilterPopover
                         ? 'bg-blue-50 text-[#002060]'
                         : 'bg-transparent text-slate-600 hover:bg-slate-100'
@@ -317,7 +317,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                   )}
 
                   {showFilterPopover && (
-                    <div className="absolute left-0 top-full mt-1.5 w-[290px] bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-[100] space-y-3">
+                    <div className="absolute left-0 top-full mt-1.5 w-[290px] bg-white border border-slate-200 rounded-none shadow-xl p-3.5 z-[100] space-y-3">
                       <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                         <span className="text-xs font-extrabold text-slate-800">Bộ lọc phòng ban</span>
                         {activeCount > 0 && (
@@ -340,7 +340,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                         <CustomSelect
                           value={statusFilter}
                           onChange={(e) => setStatusFilter(e.target.value as any)}
-                          className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                          className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
                         >
                           <option value="ALL">Tất cả ({departments.length})</option>
                           <option value="ACTIVE">Hoạt động ({departments.filter(d => d.status === 'ACTIVE').length})</option>
@@ -354,7 +354,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                           value={managerFilter}
                           onChange={(e) => setManagerFilter(e.target.value)}
                           searchable={true}
-                          className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                          className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
                         >
                           <option value="ALL">-- Tất cả trưởng phòng --</option>
                           <option value="UNASSIGNED">Chưa bổ nhiệm</option>
@@ -371,7 +371,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                         <CustomSelect
                           value={memberCountFilter}
                           onChange={(e) => setMemberCountFilter(e.target.value as any)}
-                          className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                          className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
                         >
                           <option value="ALL">Tất cả</option>
                           <option value="HAS_MEMBERS">Có nhân sự (&gt; 0)</option>
@@ -393,7 +393,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
               placeholder="Tìm mã, tên phòng, trưởng phòng..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:border-primary focus:bg-white outline-none transition-colors"
+              className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-none focus:border-primary focus:bg-white outline-none transition-colors"
             />
           </div>
 
@@ -418,7 +418,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
           <button
             type="button"
             onClick={handleOpenCreate}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-primary hover:bg-blue-700 text-white rounded-lg text-xs font-bold transition-all shadow-xs cursor-pointer shrink-0"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-primary hover:bg-blue-700 text-white rounded-none text-xs font-bold transition-all shadow-xs cursor-pointer shrink-0"
           >
             <span className="material-symbols-outlined text-[16px]">add</span>
             <span>Thêm phòng ban</span>
@@ -511,7 +511,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
       {/* DESKTOP VIEW MODES */}
       <div className="hidden md:block flex-1 overflow-y-auto custom-scrollbar bg-slate-50/50">
         {filteredDepartments.length === 0 ? (
-          <div className="py-16 text-center text-slate-400 italic bg-white rounded-xl border border-slate-200">
+          <div className="py-16 text-center text-slate-400 italic bg-white rounded-none border border-slate-200">
             Không tìm thấy phòng ban nào phù hợp với bộ lọc
           </div>
         ) : (
@@ -525,12 +525,12 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                   return (
                     <div
                       key={dept.id}
-                      className="p-4 rounded-xl border border-slate-200 bg-white shadow-2xs hover:shadow-md transition-all flex flex-col justify-between group"
+                      className="p-4 rounded-none border border-slate-200 bg-white shadow-2xs hover: transition-all flex flex-col justify-between group"
                     >
                       <div>
                         <div className="flex items-start justify-between gap-2 mb-2.5">
                           <div className="flex items-center gap-2.5">
-                            <div className="w-10 h-10 rounded-lg bg-blue-50 border border-blue-100 flex items-center justify-center text-primary shrink-0">
+                            <div className="w-10 h-10 rounded-none bg-blue-50 border border-blue-100 flex items-center justify-center text-primary shrink-0">
                               <span className="material-symbols-outlined text-xl">corporate_fare</span>
                             </div>
                             <div className="min-w-0">
@@ -620,7 +620,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                     <div
                       key={dept.id}
                       onClick={() => setViewingMembersDept(dept)}
-                      className="p-2.5 rounded-lg border border-slate-200 bg-white shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between cursor-pointer hover:border-primary/50 group"
+                      className="p-2.5 rounded-none border border-slate-200 bg-white shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between cursor-pointer hover:border-primary/50 group"
                     >
                       <div className="flex items-start gap-2">
                         <div className="w-7 h-7 rounded bg-blue-50 text-primary flex items-center justify-center shrink-0">
@@ -831,7 +831,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                   });
 
                   return (
-                    <div key={dept.id} className="bg-slate-100/80 rounded-xl p-3 border border-slate-200 flex flex-col h-[520px]">
+                    <div key={dept.id} className="bg-slate-100/80 rounded-none p-3 border border-slate-200 flex flex-col h-[520px]">
                       <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-200">
                         <div className="flex items-center gap-1.5 min-w-0">
                           <span className="material-symbols-outlined text-primary text-base">corporate_fare</span>
@@ -849,7 +849,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                           </div>
                         ) : (
                           members.map((m) => (
-                            <div key={m.id} className="p-2.5 rounded-lg bg-white border border-slate-200 shadow-2xs hover:shadow-xs transition-all">
+                            <div key={m.id} className="p-2.5 rounded-none bg-white border border-slate-200 shadow-2xs hover:shadow-xs transition-all">
                               <div className="flex items-center gap-2 order-4">
                                 <div className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 shrink-0 overflow-hidden">
                                   {(m as any).avatar ? <img src={(m as any).avatar} alt="" className="w-full h-full object-cover" /> : <span className="material-symbols-outlined text-sm">person</span>}
@@ -1018,7 +1018,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
           zIndexClass="z-[10030]"
           requireConfirmOnClose={false}
         >
-          <div className="flex flex-col max-h-[60vh] bg-white rounded-lg overflow-hidden">
+          <div className="flex flex-col max-h-[60vh] bg-white rounded-none overflow-hidden">
             <div className="p-2.5 bg-slate-50 border-b border-slate-200 text-xs text-slate-600 flex items-center justify-between">
               <span>Trưởng phòng: <strong>{viewingMembersDept.managerName || 'Chưa bổ nhiệm'}</strong></span>
               {onSelectDepartmentFilter && (
@@ -1106,7 +1106,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                     key={st.key}
                     type="button"
                     onClick={() => setStatusFilter(st.key as any)}
-                    className={`py-2 px-2 rounded-lg text-xs font-bold border text-center transition-all cursor-pointer ${
+                    className={`py-2 px-2 rounded-none text-xs font-bold border text-center transition-all cursor-pointer ${
                       statusFilter === st.key
                         ? 'bg-[#002060] text-white border-[#002060] shadow-2xs'
                         : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
@@ -1125,7 +1125,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                 value={managerFilter}
                 onChange={(e) => setManagerFilter(e.target.value)}
                 searchable={true}
-                className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-xl cursor-pointer"
+                className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-none cursor-pointer"
               >
                 <option value="ALL">-- Tất cả trưởng phòng --</option>
                 <option value="UNASSIGNED">Chưa bổ nhiệm</option>
@@ -1145,14 +1145,14 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                   setSearchQuery('');
                   setIsDeptFilterSheetOpen(false);
                 }}
-                className="flex-1 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 font-bold text-xs cursor-pointer"
+                className="flex-1 py-2.5 rounded-none border border-slate-200 bg-slate-50 text-slate-600 font-bold text-xs cursor-pointer"
               >
                 Xóa bộ lọc
               </button>
               <button
                 type="button"
                 onClick={() => setIsDeptFilterSheetOpen(false)}
-                className="flex-1 py-2.5 rounded-xl bg-[#002060] text-white font-bold text-xs shadow-2xs cursor-pointer"
+                className="flex-1 py-2.5 rounded-none bg-[#002060] text-white font-bold text-xs shadow-2xs cursor-pointer"
               >
                 Áp dụng
               </button>

@@ -52,7 +52,7 @@ export const GlobalUploadModal: React.FC = () => {
         }
       }}
     >
-      <div className="bg-white border border-slate-200 rounded-xl shadow-2xl w-full max-w-sm p-5 flex flex-col items-center text-center gap-3">
+      <div className="bg-white border border-slate-200 rounded-none shadow-2xl w-full max-w-sm p-5 flex flex-col items-center text-center gap-3">
         <div className="flex items-center justify-center gap-2.5 w-full min-w-0">
           <svg
             className="w-5 h-5 text-[#002060] animate-spin shrink-0"

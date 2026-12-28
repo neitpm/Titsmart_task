@@ -166,7 +166,7 @@ export const ProjectDetailPage: React.FC = () => {
         <div className="flex items-center gap-2 min-w-0 flex-1">
           <Link
             to="/projects"
-            className="md:hidden inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors shrink-0"
+            className="md:hidden inline-flex items-center justify-center w-8 h-8 rounded-none bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors shrink-0"
             title="Quay lại tất cả dự án"
           >
             <span className="material-symbols-outlined text-base">arrow_back</span>
@@ -484,7 +484,7 @@ export const ProjectDetailPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsNavSheetOpen(false)}
-                className="w-full py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 font-bold text-xs cursor-pointer"
+                className="w-full py-2.5 rounded-none border border-slate-200 bg-slate-50 text-slate-600 font-bold text-xs cursor-pointer"
               >
                 Đóng
               </button>

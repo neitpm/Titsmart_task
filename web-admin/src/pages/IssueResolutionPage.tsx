@@ -165,7 +165,7 @@ export const IssueResolutionPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setIsReportModalOpen(true)}
-          className="px-3 py-1.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs cursor-pointer shrink-0"
+          className="px-3 py-1.5 rounded-none bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs cursor-pointer shrink-0"
         >
           <span className="material-symbols-outlined text-[16px]">add</span>
           <span>+ Tạo sự cố</span>
@@ -175,7 +175,7 @@ export const IssueResolutionPage: React.FC = () => {
       {/* MOBILE ISSUE RESOLUTION SCREEN (Master Spec Redesign) */}
       <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-2 space-y-2.5 pb-20 custom-scrollbar">
         {/* Filter Chips */}
-        <div className="bg-white border border-slate-200 rounded-xl p-2.5 shadow-2xs space-y-2">
+        <div className="bg-white border border-slate-200 rounded-none p-2.5 shadow-2xs space-y-2">
           <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar">
             <button
               type="button"
@@ -217,7 +217,7 @@ export const IssueResolutionPage: React.FC = () => {
         </div>
 
         {filteredIssues.length === 0 ? (
-          <div className="py-12 text-center text-slate-400 bg-white rounded-xl border border-slate-200 shadow-2xs">
+          <div className="py-12 text-center text-slate-400 bg-white rounded-none border border-slate-200 shadow-2xs">
             <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
               report_problem
             </span>
@@ -235,7 +235,7 @@ export const IssueResolutionPage: React.FC = () => {
                   setSelectedIssueId(issue.id);
                   setIsMobileDetailOpen(true);
                 }}
-                className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs space-y-2 active:scale-98 transition-all cursor-pointer relative"
+                className="bg-white border border-slate-200 rounded-none p-3.5 shadow-2xs space-y-2 active:scale-98 transition-all cursor-pointer relative"
               >
                 {/* Row 1: Code & Title */}
                 <div className="flex items-start justify-between gap-2">
@@ -251,7 +251,7 @@ export const IssueResolutionPage: React.FC = () => {
                 </div>
 
                 {/* Row 2: Location & ReportedBy */}
-                <div className="flex items-center justify-between text-[11px] text-slate-600 bg-slate-50 p-1.5 rounded-lg border border-slate-100 font-mono">
+                <div className="flex items-center justify-between text-[11px] text-slate-600 bg-slate-50 p-1.5 rounded-none border border-slate-100 font-mono">
                   <span>{cleanText(issue.location) || 'Công trình'}</span>
                   <span>👤 {cleanText(issue.reportedBy) || 'Kỹ sư'}</span>
                 </div>
@@ -272,7 +272,7 @@ export const IssueResolutionPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setIsReportModalOpen(true)}
-          className="w-12 h-12 rounded-2xl bg-rose-600 text-white shadow-xl flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
+          className="w-12 h-12 rounded-none bg-rose-600 text-white shadow-xl flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
           title="Báo cáo sự cố mới"
         >
           <span className="material-symbols-outlined text-2xl">report_gmailerrorred</span>
@@ -296,10 +296,10 @@ export const IssueResolutionPage: React.FC = () => {
 
             {/* Photo & Description */}
             <div className="space-y-2">
-              <div className="h-44 w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+              <div className="h-44 w-full rounded-none overflow-hidden border border-slate-200 bg-slate-100">
                 <IssuePhoto src={selectedIssue.photoUrl} title={selectedIssue.title} className="w-full h-full object-cover" />
               </div>
-              <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100 text-xs text-slate-700 italic">
+              <div className="bg-slate-50 p-2.5 rounded-none border border-slate-100 text-xs text-slate-700 italic">
                 "{cleanText(selectedIssue.description)}"
               </div>
             </div>
@@ -313,7 +313,7 @@ export const IssueResolutionPage: React.FC = () => {
                     updateIssueStatus(selectedIssue.id, 'PROCESSING');
                     setIsMobileDetailOpen(false);
                   }}
-                  className="flex-1 py-2 bg-amber-50 border border-amber-200 text-amber-800 font-bold text-xs rounded-xl active:scale-95 transition-all"
+                  className="flex-1 py-2 bg-amber-50 border border-amber-200 text-amber-800 font-bold text-xs rounded-none active:scale-95 transition-all"
                 >
                   Đang xử lý
                 </button>
@@ -325,7 +325,7 @@ export const IssueResolutionPage: React.FC = () => {
                     handleResolveTicket();
                     setIsMobileDetailOpen(false);
                   }}
-                  className="flex-1 py-2 bg-emerald-600 text-white font-bold text-xs rounded-xl shadow-2xs active:scale-95 transition-all"
+                  className="flex-1 py-2 bg-emerald-600 text-white font-bold text-xs rounded-none shadow-2xs active:scale-95 transition-all"
                 >
                   Đã giải quyết
                 </button>
@@ -333,7 +333,7 @@ export const IssueResolutionPage: React.FC = () => {
             </div>
 
             {/* Directive Form */}
-            <form onSubmit={handleSendDirective} className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+            <form onSubmit={handleSendDirective} className="bg-slate-50 border border-slate-200 rounded-none p-3 space-y-2">
               <span className="text-xs font-bold text-primary block">Phát chỉ đạo xử lý</span>
               <textarea
                 required
@@ -341,9 +341,9 @@ export const IssueResolutionPage: React.FC = () => {
                 value={directiveText}
                 onChange={(e) => setDirectiveText(e.target.value)}
                 placeholder="Nhập nội dung chỉ đạo..."
-                className="w-full p-2 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-primary"
+                className="w-full p-2 bg-white border border-slate-200 rounded-none text-xs focus:outline-none focus:border-primary"
               />
-              <button type="submit" className="w-full py-2 bg-primary text-white font-bold text-xs rounded-lg shadow-2xs">
+              <button type="submit" className="w-full py-2 bg-primary text-white font-bold text-xs rounded-none shadow-2xs">
                 Gửi chỉ đạo
               </button>
             </form>
@@ -360,7 +360,7 @@ export const IssueResolutionPage: React.FC = () => {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Tìm sự cố, địa điểm..."
-            className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-primary focus:outline-none bg-white"
+            className="w-full px-3 py-2 border border-slate-200 rounded-none text-xs focus:ring-2 focus:ring-primary focus:outline-none bg-white"
           />
           <div className="flex gap-2">
             <CustomSelect value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className="flex-1 border border-slate-200 px-2 py-1.5 rounded-md text-[11px] font-bold text-slate-700 focus:outline-none bg-white">
@@ -390,7 +390,7 @@ export const IssueResolutionPage: React.FC = () => {
                 } ${isSelected ? 'bg-blue-50/60' : 'bg-white'}`}
               >
                 <div className="flex gap-3">
-                  <IssuePhoto src={issue.photoUrl} title={issue.title} className="w-14 h-14 rounded-lg object-cover flex-shrink-0 border border-slate-200" />
+                  <IssuePhoto src={issue.photoUrl} title={issue.title} className="w-14 h-14 rounded-none object-cover flex-shrink-0 border border-slate-200" />
                   <div className="flex-1 min-w-0">
                     <h4 className="font-bold text-xs text-slate-900 truncate">{cleanText(issue.title)}</h4>
                     <span className="text-[10px] text-slate-400 font-mono block mt-0.5">{cleanText(issue.reportedTime)}</span>
@@ -409,25 +409,25 @@ export const IssueResolutionPage: React.FC = () => {
       {selectedIssue ? (
         <section className="flex-1 bg-slate-50 flex flex-col overflow-y-auto custom-scrollbar p-4">
           <div className="max-w-4xl mx-auto w-full space-y-4">
-            <div className="bg-white border border-slate-200 p-5 rounded-xl flex justify-between items-center shadow-xs">
+            <div className="bg-white border border-slate-200 p-5 rounded-none flex justify-between items-center shadow-xs">
               <div>
                 <span className="px-2 py-0.5 bg-slate-100 font-mono text-[11px] font-bold text-slate-600 rounded">{selectedIssue.incidentCode}</span>
                 <h2 className="text-lg font-extrabold text-slate-900 mt-1">{cleanText(selectedIssue.title)}</h2>
                 <span className="text-xs text-slate-500">{cleanText(selectedIssue.location)}</span>
               </div>
               {selectedIssue.status !== 'RESOLVED' && (
-                <button onClick={handleResolveTicket} className="bg-primary text-white px-4 py-2 rounded-lg text-[13px] font-bold hover:opacity-90 transition-all shadow-xs">
+                <button onClick={handleResolveTicket} className="bg-primary text-white px-4 py-2 rounded-none text-[13px] font-bold hover:opacity-90 transition-all shadow-xs">
                   Hoàn thành xử lý
                 </button>
               )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="bg-white border border-slate-200 p-2 rounded-xl h-64 overflow-hidden shadow-xs">
-                <IssuePhoto src={selectedIssue.photoUrl} title={selectedIssue.title} className="w-full h-full object-cover rounded-lg" iconClassName="text-4xl" />
+              <div className="bg-white border border-slate-200 p-2 rounded-none h-64 overflow-hidden shadow-xs">
+                <IssuePhoto src={selectedIssue.photoUrl} title={selectedIssue.title} className="w-full h-full object-cover rounded-none" iconClassName="text-4xl" />
               </div>
 
-              <div className="bg-white border border-slate-200 p-4 rounded-xl shadow-xs flex flex-col justify-between">
+              <div className="bg-white border border-slate-200 p-4 rounded-none shadow-xs flex flex-col justify-between">
                 <div>
                   <span className="text-[11px] font-bold text-slate-400 uppercase">Mô tả sự cố từ hiện trường</span>
                   <p className="text-xs text-slate-700 leading-relaxed italic mt-2">"{cleanText(selectedIssue.description)}"</p>
@@ -438,7 +438,7 @@ export const IssueResolutionPage: React.FC = () => {
               </div>
             </div>
 
-            <form onSubmit={handleSendDirective} className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs space-y-3">
+            <form onSubmit={handleSendDirective} className="bg-white border border-slate-200 rounded-none p-4 shadow-xs space-y-3">
               <span className="text-[13px] font-bold text-primary block">Chỉ đạo xử lý của Ban Quản lý</span>
               <textarea
                 required
@@ -446,7 +446,7 @@ export const IssueResolutionPage: React.FC = () => {
                 value={directiveText}
                 onChange={(event) => setDirectiveText(event.target.value)}
                 placeholder="Nhập nội dung chỉ đạo thi công/bảo trì trực tiếp..."
-                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-primary focus:bg-white focus:outline-none"
+                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-none text-xs focus:ring-2 focus:ring-primary focus:bg-white focus:outline-none"
               />
 
               <div className="flex items-center justify-between pt-1">
@@ -455,11 +455,11 @@ export const IssueResolutionPage: React.FC = () => {
                   <span>Gửi thông báo Push tới Mobile App Kỹ sư</span>
                 </label>
 
-                <button type="submit" className="bg-primary text-white px-4 py-1.5 rounded-lg text-[13px] font-bold hover:opacity-90 shadow-xs">Gửi chỉ đạo</button>
+                <button type="submit" className="bg-primary text-white px-4 py-1.5 rounded-none text-[13px] font-bold hover:opacity-90 shadow-xs">Gửi chỉ đạo</button>
               </div>
             </form>
 
-            <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs space-y-3">
+            <div className="bg-white border border-slate-200 rounded-none p-4 shadow-xs space-y-3">
               <span className="text-[13px] font-bold text-slate-700 block">Nhật ký xử lý</span>
               <div className="space-y-3 text-xs">
                 {selectedIssue.timelineLogs.map((log) => (
@@ -526,7 +526,7 @@ export const IssueResolutionPage: React.FC = () => {
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
               placeholder="VD: Thiếu vật tư đầu nối tủ điện tầng 2..."
-              className="w-full h-9 px-3 rounded-lg border border-slate-200 text-xs focus:border-[#002060] focus:outline-none"
+              className="w-full h-9 px-3 rounded-none border border-slate-200 text-xs focus:border-[#002060] focus:outline-none"
             />
           </div>
 
@@ -537,7 +537,7 @@ export const IssueResolutionPage: React.FC = () => {
               value={newLocation}
               onChange={(e) => setNewLocation(e.target.value)}
               placeholder="VD: Trạm biến áp / Khu A..."
-              className="w-full h-9 px-3 rounded-lg border border-slate-200 text-xs focus:border-[#002060] focus:outline-none"
+              className="w-full h-9 px-3 rounded-none border border-slate-200 text-xs focus:border-[#002060] focus:outline-none"
             />
           </div>
 
@@ -548,7 +548,7 @@ export const IssueResolutionPage: React.FC = () => {
               value={newDesc}
               onChange={(e) => setNewDesc(e.target.value)}
               placeholder="Mô tả nguyên nhân, ảnh hưởng và đề xuất xử lý..."
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs focus:border-[#002060] focus:outline-none"
+              className="w-full px-3 py-2 rounded-none border border-slate-200 text-xs focus:border-[#002060] focus:outline-none"
             />
           </div>
 
@@ -556,14 +556,14 @@ export const IssueResolutionPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsReportModalOpen(false)}
-              className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+              className="px-3.5 py-2 rounded-none border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
             >
               Đóng
             </button>
             <button
               type="submit"
               disabled={isSubmittingIssue}
-              className="px-4 py-2 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-xs disabled:opacity-60 cursor-pointer"
+              className="px-4 py-2 rounded-none bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-xs disabled:opacity-60 cursor-pointer"
             >
               {isSubmittingIssue ? 'Đang lưu...' : 'Tạo sự cố'}
             </button>

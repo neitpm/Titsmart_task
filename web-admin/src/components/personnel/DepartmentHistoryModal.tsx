@@ -48,7 +48,7 @@ export const DepartmentHistoryModal: React.FC<DepartmentHistoryModalProps> = ({
       zIndexClass="z-[10020]"
       requireConfirmOnClose={false}
     >
-      <div className="flex flex-col max-h-[65vh] bg-white rounded-lg overflow-hidden text-xs">
+      <div className="flex flex-col max-h-[65vh] bg-white rounded-none overflow-hidden text-xs">
         <div className="p-2.5 bg-slate-50 border-b border-slate-200 text-slate-600 flex items-center justify-between font-medium">
           <span>Tổng số lượt điều chuyển: <strong>{records.length}</strong></span>
           <span className="italic text-[11px] text-slate-400">Lưu vết minh bạch theo quy trình nhân sự</span>

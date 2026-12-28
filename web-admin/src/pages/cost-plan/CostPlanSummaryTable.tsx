@@ -209,7 +209,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
 
         {/* NÚT ĐIỀU HƯỚNG / CHUYỂN CHẾ ĐỘ XEM */}
         <div className="flex items-center gap-1.5 text-xs">
-          <div className="inline-flex items-center rounded-lg border border-slate-200/90 bg-slate-100/80 p-0.5 gap-0.5">
+          <div className="inline-flex items-center rounded-none border border-slate-200/90 bg-slate-100/80 p-0.5 gap-0.5">
             <button
               type="button"
               onClick={() => setViewMode('grid')}
@@ -291,7 +291,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
           <button
             type="button"
             onClick={() => setShowPersonalModal(true)}
-            className="px-2.5 py-1 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 text-[11px] font-bold flex items-center gap-1 shadow-2xs cursor-pointer transition-all"
+            className="px-2.5 py-1 rounded-none border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 text-[11px] font-bold flex items-center gap-1 shadow-2xs cursor-pointer transition-all"
             title="Mở toàn màn hình bảng tổng hợp theo nhân sự"
           >
             <span className="material-symbols-outlined text-[14px]">open_in_full</span>
@@ -310,7 +310,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
         />
       )}
       {viewMode === 'cards' && (
-        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-2xs">
+        <div className="bg-white border border-slate-200 rounded-none overflow-hidden shadow-2xs">
           <div className="px-3 py-2 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
             <div className="text-xs font-bold text-[#002060] flex items-center gap-1.5">
               <span className="material-symbols-outlined text-[15px]">receipt_long</span>
@@ -320,7 +320,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
               <select
                 value={fundStatusFilter}
                 onChange={(e) => setFundStatusFilter(e.target.value)}
-                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#002060] cursor-pointer"
+                className="rounded-none border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#002060] cursor-pointer"
               >
                 <option value="ALL">Tất cả trạng thái</option>
                 <option value="Chờ kiểm tra">Chờ kiểm tra</option>
@@ -338,13 +338,13 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                   value={fundSearch}
                   onChange={(e) => setFundSearch(e.target.value)}
                   placeholder="Tìm mã, nội dung, người gửi..."
-                  className="pl-7 pr-2.5 py-1 w-48 rounded-lg border border-slate-200 bg-white text-[11px] text-slate-700 focus:outline-none focus:border-[#002060]"
+                  className="pl-7 pr-2.5 py-1 w-48 rounded-none border border-slate-200 bg-white text-[11px] text-slate-700 focus:outline-none focus:border-[#002060]"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new CustomEvent('fund-request-updated', { detail: { requestId: '' } }))}
-                className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 inline-flex items-center gap-1 cursor-pointer"
+                className="px-2.5 py-1 rounded-none border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 inline-flex items-center gap-1 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[14px]">refresh</span>
                 <span>Làm mới</span>
@@ -491,7 +491,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
 
       {/* 3. CHẾ ĐỘ BẢNG DASHBOARD TỔNG THỂ TỪNG NHÂN SỰ (HIỂN THỊ TRỰC TIẾP KHÔNG CẦN BẤM MODAL) */}
       {viewMode === 'grid' && (
-        <div className="border border-slate-200/90 rounded-xl overflow-hidden bg-white shadow-2xs">
+        <div className="border border-slate-200/90 rounded-none overflow-hidden bg-white shadow-2xs">
           <div className="overflow-x-auto table-scrollbar custom-scrollbar">
             <table className="w-full text-left border-collapse min-w-[700px] text-xs">
               <thead>
@@ -634,7 +634,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
       {/* MODAL TỔNG HỢP CHI TIẾT TẤT CẢ NHÂN SỰ (FULL DIALOG KHI CẦN XEM TOÀN MÀN HÌNH) */}
       <Modal isOpen={showPersonalModal} onClose={() => setShowPersonalModal(false)} title="DASHBOARD CHI PHÍ & TỒN QUỸ THEO TỪNG NHÂN SỰ" size="xl">
         <div className="space-y-4 p-1 md:p-3 max-h-[75vh] overflow-y-auto custom-scrollbar">
-          <div className="flex flex-wrap items-center justify-between gap-2 bg-blue-50/60 p-3 rounded-xl border border-blue-100 text-xs text-slate-700">
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-blue-50/60 p-3 rounded-none border border-blue-100 text-xs text-slate-700">
             <div className="flex items-center gap-2">
               <span className="material-symbols-outlined text-blue-600 text-base">info</span>
               <span>Bảng tổng hợp phản ánh số tiền được cấp (Quỹ nhận), số tiền đã chi tiêu và số dư tồn quỹ của từng nhân sự phụ trách.</span>
@@ -647,7 +647,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
           {spenderNames.length === 0 ? (
             <div className="text-slate-400 italic py-8 text-center">Chưa có dữ liệu giao dịch chi phí của nhân sự nào.</div>
           ) : (
-            <div className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-xs">
+            <div className="border border-slate-200 rounded-none overflow-hidden bg-white shadow-xs">
               <table className="w-full text-left border-collapse min-w-[650px] text-xs">
                 <thead>
                   <tr className="bg-slate-100/80 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-tight">
@@ -779,7 +779,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
       {/* MODAL THÊM / NẠP QUỸ CÔNG TRÌNH */}
       <Modal isOpen={showAddFundModal} onClose={() => setShowAddFundModal(false)} title="THÊM / NẠP QUỸ CÔNG TRÌNH" size="md">
         <form onSubmit={handleSaveFundModal} className="p-4 space-y-4">
-          <div className="bg-blue-50/60 p-3.5 rounded-xl border border-blue-100 space-y-2 text-xs">
+          <div className="bg-blue-50/60 p-3.5 rounded-none border border-blue-100 space-y-2 text-xs">
             <div className="flex justify-between items-center text-slate-600">
               <span className="font-medium">Quỹ ban đầu / hiện tại:</span>
               <span className="font-bold text-slate-800 text-sm">{money(summary.totalProjectFund)} VNĐ</span>
@@ -813,7 +813,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                 required
                 value={fundDateInput}
                 onChange={(e) => setFundDateInput(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 font-semibold bg-white"
+                className="w-full px-3 py-2 border border-slate-300 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 font-semibold bg-white"
               />
             </div>
             <div>
@@ -827,7 +827,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                 value={fundAmountInput}
                 onChange={(e) => setFundAmountInput(e.target.value)}
                 placeholder="Ví dụ: 5000000"
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 font-semibold"
+                className="w-full px-3 py-2 border border-slate-300 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 font-semibold"
                 autoFocus
               />
             </div>
@@ -837,13 +837,13 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
             <button
               type="button"
               onClick={() => setShowAddFundModal(false)}
-              className="px-4 py-1.5 border border-slate-200 rounded-lg font-semibold text-slate-600 hover:bg-slate-100 text-xs transition-colors"
+              className="px-4 py-1.5 border border-slate-200 rounded-none font-semibold text-slate-600 hover:bg-slate-100 text-xs transition-colors"
             >
               Hủy
             </button>
             <button
               type="submit"
-              className="px-5 py-1.5 bg-primary text-white rounded-lg font-bold text-xs hover:opacity-90 transition-opacity shadow-xs"
+              className="px-5 py-1.5 bg-primary text-white rounded-none font-bold text-xs hover:opacity-90 transition-opacity shadow-xs"
             >
               Lưu Quỹ
             </button>
@@ -854,7 +854,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
       {/* MODAL CHUYỂN QUỸ */}
       <Modal isOpen={showTransferFundModal} onClose={() => setShowTransferFundModal(false)} title="CHUYỂN QUỸ DỰ ÁN" size="md">
         <form onSubmit={handleSaveTransferModal} className="p-4 space-y-4">
-          <div className="bg-amber-50/70 p-3.5 rounded-xl border border-amber-200 space-y-1.5 text-xs text-amber-900">
+          <div className="bg-amber-50/70 p-3.5 rounded-none border border-amber-200 space-y-1.5 text-xs text-amber-900">
             <div className="flex justify-between items-center font-bold">
               <span>Dự án nguồn:</span>
               <span className="text-primary font-black">{currentProjectCode || 'Dự án hiện tại'}</span>
@@ -880,7 +880,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                 required
                 value={transferToProject}
                 onChange={(e) => setTransferToProject(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold focus:ring-2 focus:ring-primary focus:outline-none bg-white"
+                className="w-full px-3 py-2 border border-slate-300 rounded-none text-xs font-semibold focus:ring-2 focus:ring-primary focus:outline-none bg-white"
               >
                 <option value="">-- Chọn dự án đích --</option>
                 {projects.filter(p => p.code !== currentProjectCode).map(p => (
@@ -898,7 +898,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                   value={transferToSpender}
                   onChange={(e) => setTransferToSpender(e.target.value)}
                   searchable
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold bg-white"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-none text-xs font-semibold bg-white"
                 >
                   <option value="">{transferFromSpender === 'DỰ ÁN' ? '-- Mặc định: DỰ ÁN --' : `-- Mặc định: ${transferFromSpender} --`}</option>
                   <option value="DỰ ÁN">DỰ ÁN</option>
@@ -920,7 +920,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                   required
                   value={transferDateInput}
                   onChange={(e) => setTransferDateInput(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold focus:ring-2 focus:ring-primary focus:outline-none bg-white"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-none text-xs font-semibold focus:ring-2 focus:ring-primary focus:outline-none bg-white"
                 />
               </div>
             </div>
@@ -935,7 +935,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                 value={transferAmountInput}
                 onChange={(e) => setTransferAmountInput(e.target.value)}
                 placeholder="Ví dụ: 5000000"
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-bold text-amber-700 focus:ring-2 focus:ring-primary focus:outline-none bg-white"
+                className="w-full px-3 py-2 border border-slate-300 rounded-none text-sm font-bold text-amber-700 focus:ring-2 focus:ring-primary focus:outline-none bg-white"
                 autoFocus
               />
             </div>
@@ -947,7 +947,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                 value={transferNotesInput}
                 onChange={(e) => setTransferNotesInput(e.target.value)}
                 placeholder="Ví dụ: Tạm ứng quỹ thi công..."
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-primary focus:outline-none bg-white"
+                className="w-full px-3 py-2 border border-slate-300 rounded-none text-xs focus:ring-2 focus:ring-primary focus:outline-none bg-white"
               />
             </div>
           </div>
@@ -956,14 +956,14 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
             <button
               type="button"
               onClick={() => setShowTransferFundModal(false)}
-              className="px-4 py-1.5 border border-slate-200 rounded-lg font-semibold text-slate-600 hover:bg-slate-100 text-xs transition-colors"
+              className="px-4 py-1.5 border border-slate-200 rounded-none font-semibold text-slate-600 hover:bg-slate-100 text-xs transition-colors"
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={transferSubmitting}
-              className="px-5 py-1.5 bg-amber-600 text-white rounded-lg font-bold text-xs hover:bg-amber-700 transition-colors shadow-xs flex items-center gap-1 disabled:opacity-50"
+              className="px-5 py-1.5 bg-amber-600 text-white rounded-none font-bold text-xs hover:bg-amber-700 transition-colors shadow-xs flex items-center gap-1 disabled:opacity-50"
             >
               <span className="material-symbols-outlined text-[16px]">swap_horiz</span>
               {transferSubmitting ? 'Đang chuyển...' : 'Thực hiện chuyển quỹ'}

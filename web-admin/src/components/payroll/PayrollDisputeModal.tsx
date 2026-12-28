@@ -50,7 +50,7 @@ export const PayrollDisputeModal: React.FC<PayrollDisputeModalProps> = ({
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="PHẢN HỒI / THẮC MẮC BẢNG CÔNG & LƯƠNG" size="md">
       <div className="space-y-4">
-        <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900">
+        <div className="p-3 bg-amber-50 border border-amber-200 rounded-none text-xs text-amber-900">
           <p className="font-bold flex items-center gap-1 text-amber-800">
             <span className="material-symbols-outlined text-[16px]">info</span>
             Gửi thắc mắc đến Kế toán & Ban Giám đốc:

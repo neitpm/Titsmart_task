@@ -216,7 +216,7 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
             <button
               type="button"
               onClick={handleStartCreate}
-              className="flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-white bg-primary hover:bg-blue-800 rounded-lg shadow-xs transition-colors"
+              className="flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-white bg-primary hover:bg-blue-800 rounded-none shadow-xs transition-colors"
             >
               <span className="material-symbols-outlined text-sm">add</span>
               <span>Thêm cấp</span>
@@ -236,7 +236,7 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
                     }
                     setActiveLevelId(lvl.id);
                   }}
-                  className={`group relative p-2.5 rounded-xl border text-left cursor-pointer transition-all ${
+                  className={`group relative p-2.5 rounded-none border text-left cursor-pointer transition-all ${
                     isActive
                       ? 'bg-white border-primary/40 shadow-xs ring-1 ring-primary/20'
                       : 'bg-white/60 hover:bg-white border-slate-200/80 hover:border-slate-300'
@@ -302,14 +302,14 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
                   <button
                     type="button"
                     onClick={handleCancelForm}
-                    className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-200 rounded-lg transition-colors"
+                    className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-200 rounded-none transition-colors"
                   >
                     Hủy
                   </button>
                   <button
                     type="submit"
                     disabled={saving || !formName.trim()}
-                    className="px-4 py-1.5 text-xs font-bold text-white bg-primary hover:bg-blue-800 rounded-lg shadow-xs transition-colors disabled:opacity-50"
+                    className="px-4 py-1.5 text-xs font-bold text-white bg-primary hover:bg-blue-800 rounded-none shadow-xs transition-colors disabled:opacity-50"
                   >
                     {saving ? 'Đang lưu...' : 'Lưu cấp quyền'}
                   </button>
@@ -327,7 +327,7 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
                       value={formName}
                       onChange={(e) => setFormName(e.target.value)}
                       placeholder="VD: Cấp 4 - Kế toán trưởng..."
-                      className="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-xs font-bold text-slate-800 focus:ring-2 focus:ring-primary focus:outline-none"
+                      className="w-full px-3 py-1.5 border border-slate-200 rounded-none text-xs font-bold text-slate-800 focus:ring-2 focus:ring-primary focus:outline-none"
                       required
                     />
                   </div>
@@ -340,7 +340,7 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
                       value={formDefaultRole}
                       onChange={(e) => setFormDefaultRole(e.target.value)}
                       placeholder="VD: Kế toán, Quản lý kho, Chỉ huy trưởng..."
-                      className="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-primary focus:outline-none"
+                      className="w-full px-3 py-1.5 border border-slate-200 rounded-none text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-primary focus:outline-none"
                     />
                   </div>
                 </div>
@@ -354,7 +354,7 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
                     value={formDescription}
                     onChange={(e) => setFormDescription(e.target.value)}
                     placeholder="VD: Phụ trách thu chi, duyệt kế hoạch thanh toán, quản lý hóa đơn..."
-                    className="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-xs text-slate-700 focus:ring-2 focus:ring-primary focus:outline-none"
+                    className="w-full px-3 py-1.5 border border-slate-200 rounded-none text-xs text-slate-700 focus:ring-2 focus:ring-primary focus:outline-none"
                   />
                 </div>
 
@@ -382,7 +382,7 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
 
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                     {ALL_PERMISSION_GROUPS.map((grp) => (
-                      <div key={grp.title} className="p-2.5 rounded-xl border border-slate-200/80 bg-slate-50/50 space-y-1.5">
+                      <div key={grp.title} className="p-2.5 rounded-none border border-slate-200/80 bg-slate-50/50 space-y-1.5">
                         <div className="text-[11px] font-bold text-slate-600 uppercase border-b border-slate-200 pb-1">
                           {grp.title}
                         </div>
@@ -433,7 +433,7 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
                     <button
                       type="button"
                       onClick={() => handleStartEdit(currentLevel)}
-                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg shadow-2xs transition-colors"
+                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-none shadow-2xs transition-colors"
                     >
                       <span className="material-symbols-outlined text-sm text-primary">edit</span>
                       <span>Chỉnh sửa cấp</span>
@@ -445,7 +445,7 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
                           onSelectLevel(currentLevel);
                           onClose();
                         }}
-                        className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-primary hover:bg-blue-800 rounded-lg shadow-xs transition-colors"
+                        className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-primary hover:bg-blue-800 rounded-none shadow-xs transition-colors"
                       >
                         <span className="material-symbols-outlined text-sm">check</span>
                         <span>Áp dụng vào Form</span>
@@ -472,7 +472,7 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
                       return (
                         <div
                           key={grp.title}
-                          className={`p-2.5 rounded-xl border ${
+                          className={`p-2.5 rounded-none border ${
                             activeInGroup.length > 0 ? 'border-blue-100 bg-blue-50/30' : 'border-slate-100 bg-slate-50/30 opacity-60'
                           } space-y-1`}
                         >

@@ -356,7 +356,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
               <button
                 type="button"
                 onClick={() => setShowFilterPopover((v) => !v)}
-                className={`h-8 px-2.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                className={`h-8 px-2.5 rounded-none text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
                   hasActiveFilter || showFilterPopover
                     ? 'bg-blue-50 text-[#002060]'
                     : 'bg-transparent text-slate-600 hover:bg-slate-100'
@@ -387,7 +387,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
           />
         </div>
       {showFilterPopover && (
-        <div className="absolute left-3 top-full mt-1 z-40 w-[520px] max-w-[95vw] bg-white border border-slate-200 rounded-md shadow-lg p-3 space-y-3 text-xs">
+        <div className="absolute left-3 top-full mt-1 z-40 w-[520px] max-w-[95vw] bg-white border border-slate-200 rounded-md p-3 space-y-3 text-xs">
           <div className="flex items-center justify-between border-b border-slate-100 pb-2">
             <span className="font-bold text-slate-800">Bộ lọc hồ sơ</span>
             <button type="button" onClick={() => setShowFilterPopover(false)} className="text-slate-400 hover:text-slate-600 cursor-pointer">
@@ -620,7 +620,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
               ].map(col => {
                 const colDocs = filteredDocs.filter(col.match);
                 return (
-                  <div key={col.key} className="bg-white rounded-lg border border-slate-200 flex flex-col max-h-[70vh]">
+                  <div key={col.key} className="bg-white rounded-none border border-slate-200 flex flex-col max-h-[70vh]">
                     <div className="px-3 py-2 border-b border-slate-100 flex items-center justify-between bg-slate-50 rounded-t-lg">
                       <span className="text-xs font-bold text-slate-700">{col.title}</span>
                       <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">{colDocs.length}</span>
@@ -644,7 +644,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
           ) : (appViewMode === 'grid' || appViewMode === 'compact_grid') ? (
             <div className={`p-3 grid gap-3 ${appViewMode === 'compact_grid' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'}`}>
               {filteredDocs.map(doc => (
-                <div key={doc.id} onClick={() => onViewDetail?.(doc)} className="p-3 rounded-lg border border-slate-200 bg-white hover:border-primary cursor-pointer transition-colors">
+                <div key={doc.id} onClick={() => onViewDetail?.(doc)} className="p-3 rounded-none border border-slate-200 bg-white hover:border-primary cursor-pointer transition-colors">
                   <div className="flex items-center justify-between gap-2 mb-1">
                     <span className="text-[11px] font-bold text-slate-400 font-sans tabular-nums">{doc.docNumber || doc.docCode || '—'}</span>
                     <span className="text-[11px] font-bold text-primary font-sans tabular-nums">{formatCurrency(doc.totalValue || 0)}</span>
@@ -936,7 +936,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                           {openActionMenuDocId === doc.id && (
                             <div
                               onClick={(e) => e.stopPropagation()}
-                              className={`absolute right-0 ${openMenuUpward ? 'bottom-full mb-1' : 'top-full mt-1'} z-50 w-44 bg-white rounded shadow-lg border border-slate-200 py-1 text-left`}
+                              className={`absolute right-0 ${openMenuUpward ? 'bottom-full mb-1' : 'top-full mt-1'} z-50 w-44 bg-white rounded border border-slate-200 py-1 text-left`}
                             >
                               <button
                                 type="button"

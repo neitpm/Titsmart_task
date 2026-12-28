@@ -523,7 +523,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
                 </span>
               </button>
               {isAccountActionOpen && (
-                <div className="absolute right-0 z-30 mt-1 w-48 border border-slate-200 bg-white p-1 shadow-md">
+                <div className="absolute right-0 z-30 mt-1 w-48 border border-slate-200 bg-white p-1">
                   <button
                     type="button"
                     onClick={() => {

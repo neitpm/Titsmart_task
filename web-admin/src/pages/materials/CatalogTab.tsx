@@ -33,9 +33,9 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({ materials, onEdit, onDel
   return (
     <div>
       <div className="flex items-center gap-2 p-4 border-b border-slate-100 bg-white">
-        <input value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Tìm vật tư..." className="px-3 py-1.5 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-primary focus:outline-none bg-white" />
+        <input value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Tìm vật tư..." className="px-3 py-1.5 border border-slate-200 rounded-none text-xs focus:ring-2 focus:ring-primary focus:outline-none bg-white" />
         {(searchTerm || Object.values(columnFilters).some(v => v)) && (
-          <button type="button" onClick={() => { setSearchTerm(''); clearColumnFilters(); }} className="px-2 py-1.5 border border-slate-200 rounded-lg text-[11px] font-bold text-slate-500 hover:bg-slate-50">Xóa lọc</button>
+          <button type="button" onClick={() => { setSearchTerm(''); clearColumnFilters(); }} className="px-2 py-1.5 border border-slate-200 rounded-none text-[11px] font-bold text-slate-500 hover:bg-slate-50">Xóa lọc</button>
         )}
       </div>
       <div className="overflow-x-auto table-scrollbar custom-scrollbar">
@@ -87,11 +87,11 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({ materials, onEdit, onDel
             <td className="px-2 py-3 text-center" onClick={(event) => event.stopPropagation()}>
               <div className="flex items-center justify-center gap-1.5">
                 {onHistory && (
-                  <button type="button" onClick={() => onHistory(material)} className="inline-flex items-center justify-center w-7 h-7 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors" title="Xem lịch sử nhập/xuất">
+                  <button type="button" onClick={() => onHistory(material)} className="inline-flex items-center justify-center w-7 h-7 rounded-none border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors" title="Xem lịch sử nhập/xuất">
                     <span className="material-symbols-outlined text-[15px]">history</span>
                   </button>
                 )}
-                <button type="button" onClick={() => onDelete(material)} className="inline-flex items-center justify-center w-7 h-7 rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700 transition-colors" title="Xóa vật tư">
+                <button type="button" onClick={() => onDelete(material)} className="inline-flex items-center justify-center w-7 h-7 rounded-none border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700 transition-colors" title="Xóa vật tư">
                   <span className="material-symbols-outlined text-base">delete</span>
                 </button>
               </div>

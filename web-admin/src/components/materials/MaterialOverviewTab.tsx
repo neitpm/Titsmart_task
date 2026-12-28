@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import {
   ResponsiveContainer,
-  BarChart,
-  Bar,
+  AreaChart,
+  Area,
   CartesianGrid,
   XAxis,
   YAxis,
@@ -681,15 +681,15 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
               ) : (
                 <div className="h-[190px] w-full cursor-pointer" onClick={() => onSelectTab('TRANSACTIONS')}>
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={txTimeSeries.rows} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+                    <AreaChart data={txTimeSeries.rows} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
                       <XAxis dataKey="label" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
                       <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                      <Tooltip contentStyle={{ borderRadius: '4px', border: '1px solid #e2e8f0', boxShadow: 'none', fontSize: '11px' }} />
+                      <Tooltip contentStyle={{ borderRadius: '0px', border: '1px solid #cbd5e1', boxShadow: 'none', fontSize: '11px' }} />
                       <Legend verticalAlign="top" align="right" height={20} iconSize={9} wrapperStyle={{ fontSize: '10px' }} />
-                      <Bar isAnimationActive={false} dataKey="Nhập" fill={EMERALD} maxBarSize={16} />
-                      <Bar isAnimationActive={false} dataKey="Xuất" fill={AMBER} maxBarSize={16} />
-                    </BarChart>
+                      <Area isAnimationActive={false} type="monotone" dataKey="Nhập" stroke={EMERALD} fill={EMERALD} fillOpacity={0.14} strokeWidth={2} />
+                      <Area isAnimationActive={false} type="monotone" dataKey="Xuất" stroke={AMBER} fill={AMBER} fillOpacity={0.12} strokeWidth={2} />
+                    </AreaChart>
                   </ResponsiveContainer>
                 </div>
               )}

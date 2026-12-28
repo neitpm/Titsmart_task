@@ -73,7 +73,7 @@ export const EmployeePeriodToolbar: React.FC<EmployeePeriodToolbarProps> = ({
               <button
                 type="button"
                 onClick={() => setIsFilterSheetOpen((prev) => !prev)}
-                className={`h-[32px] px-2.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                className={`h-[32px] px-2.5 rounded-none text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
                   activeCount > 0 || isFilterSheetOpen
                     ? 'bg-blue-50 text-[#002060]'
                     : 'bg-transparent text-slate-600 hover:bg-slate-100'
@@ -93,7 +93,7 @@ export const EmployeePeriodToolbar: React.FC<EmployeePeriodToolbarProps> = ({
               )}
 
               {isFilterSheetOpen && (
-                <div className="absolute right-0 top-full mt-1.5 w-[310px] bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-[100] space-y-3">
+                <div className="absolute right-0 top-full mt-1.5 w-[310px] bg-white border border-slate-200 rounded-none shadow-xl p-3.5 z-[100] space-y-3">
                   <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                     <span className="text-xs font-extrabold text-slate-800">Bộ lọc công việc</span>
                     {activeCount > 0 && (
@@ -165,7 +165,7 @@ export const EmployeePeriodToolbar: React.FC<EmployeePeriodToolbarProps> = ({
 
                   <div>
                     <label className="block text-[11px] font-bold text-slate-500 mb-1">Khoảng ngày</label>
-                    <div className="flex items-center bg-white border border-slate-200 rounded-lg px-2 h-8 gap-1.5">
+                    <div className="flex items-center bg-white border border-slate-200 rounded-none px-2 h-8 gap-1.5">
                       <span className="text-slate-400 text-[11px]">Từ</span>
                       <input
                         type="date"
@@ -215,7 +215,7 @@ export const EmployeePeriodToolbar: React.FC<EmployeePeriodToolbarProps> = ({
 
       {/* 3. Bộ lọc Trạng thái: Tất cả | Đang làm | Đã hoàn thành (nếu bật showStatusFilter) (Desktop Only) */}
       {showStatusFilter && onStatusFilterChange && (
-        <div className="hidden md:flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 shrink-0 gap-0.5">
+        <div className="hidden md:flex items-center bg-slate-100 p-0.5 rounded-none border border-slate-200 shrink-0 gap-0.5">
           <button
             type="button"
             onClick={() => onStatusFilterChange('all')}
@@ -289,7 +289,7 @@ export const EmployeePeriodToolbar: React.FC<EmployeePeriodToolbarProps> = ({
                     key={p.id}
                     type="button"
                     onClick={() => onPeriodChange(p.id as TimePeriodType)}
-                    className={`py-2 px-3 rounded-lg text-xs font-bold border text-center transition-all cursor-pointer ${
+                    className={`py-2 px-3 rounded-none text-xs font-bold border text-center transition-all cursor-pointer ${
                       periodType === p.id
                         ? 'bg-[#002060] text-white border-[#002060] shadow-2xs'
                         : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
@@ -303,21 +303,21 @@ export const EmployeePeriodToolbar: React.FC<EmployeePeriodToolbarProps> = ({
 
             {/* Custom Date Range */}
             {periodType === 'custom' && onCustomRangeChange && (
-              <div className="space-y-1.5 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+              <div className="space-y-1.5 bg-slate-50 p-2.5 rounded-none border border-slate-200">
                 <label className="text-xs font-bold text-slate-600 block">Dải ngày tùy chọn</label>
                 <div className="flex items-center gap-2">
                   <input
                     type="date"
                     value={customStartDate}
                     onChange={(e) => onCustomRangeChange(e.target.value, customEndDate)}
-                    className="flex-1 bg-white border border-slate-200 rounded-lg p-2 text-xs font-semibold text-slate-800"
+                    className="flex-1 bg-white border border-slate-200 rounded-none p-2 text-xs font-semibold text-slate-800"
                   />
                   <span className="text-slate-400 font-bold">→</span>
                   <input
                     type="date"
                     value={customEndDate}
                     onChange={(e) => onCustomRangeChange(customStartDate, e.target.value)}
-                    className="flex-1 bg-white border border-slate-200 rounded-lg p-2 text-xs font-semibold text-slate-800"
+                    className="flex-1 bg-white border border-slate-200 rounded-none p-2 text-xs font-semibold text-slate-800"
                   />
                 </div>
               </div>
@@ -337,7 +337,7 @@ export const EmployeePeriodToolbar: React.FC<EmployeePeriodToolbarProps> = ({
                       key={st.id}
                       type="button"
                       onClick={() => onStatusFilterChange(st.id as any)}
-                      className={`py-2 px-2 rounded-lg text-xs font-bold border text-center transition-all cursor-pointer ${
+                      className={`py-2 px-2 rounded-none text-xs font-bold border text-center transition-all cursor-pointer ${
                         statusFilter === st.id
                           ? 'bg-[#002060] text-white border-[#002060] shadow-2xs'
                           : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
@@ -359,14 +359,14 @@ export const EmployeePeriodToolbar: React.FC<EmployeePeriodToolbarProps> = ({
                   if (onStatusFilterChange) onStatusFilterChange('all');
                   setIsFilterSheetOpen(false);
                 }}
-                className="flex-1 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 font-bold text-xs"
+                className="flex-1 py-2.5 rounded-none border border-slate-200 bg-slate-50 text-slate-600 font-bold text-xs"
               >
                 Xóa bộ lọc
               </button>
               <button
                 type="button"
                 onClick={() => setIsFilterSheetOpen(false)}
-                className="flex-1 py-2.5 rounded-xl bg-[#002060] text-white font-bold text-xs shadow-2xs"
+                className="flex-1 py-2.5 rounded-none bg-[#002060] text-white font-bold text-xs shadow-2xs"
               >
                 Áp dụng
               </button>

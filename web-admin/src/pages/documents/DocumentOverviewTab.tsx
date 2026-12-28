@@ -1098,7 +1098,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
                       </div>
 
                       {/* Row 3: Financial Metrics Grid */}
-                      <div className="grid grid-cols-3 gap-1 mt-2 text-[11px] font-mono bg-slate-50 p-2 rounded-lg border border-slate-100 tabular-nums">
+                      <div className="grid grid-cols-3 gap-1 mt-2 text-[11px] font-mono bg-slate-50 p-2 rounded-none border border-slate-100 tabular-nums">
                         <div>
                           <span className="text-slate-400 text-[10px] block">{d.flowType === 'output' ? 'Phải thu' : 'Phải trả'}</span>
                           <b className="text-slate-800 font-bold">{formatCurrency(approved)}</b>

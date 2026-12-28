@@ -44,10 +44,10 @@ export const FloatingSpeedDial: React.FC<FloatingSpeedDialProps> = ({ onOpenChat
             <button
               type="button"
               onClick={triggerChat}
-              className="flex items-center gap-2 px-3 py-2 rounded-2xl bg-white text-slate-800 shadow-xl border border-slate-200 font-bold text-xs hover:bg-slate-50 active:scale-95 transition-all cursor-pointer group"
+              className="flex items-center gap-2 px-3 py-2 rounded-none bg-white text-slate-800 shadow-xl border border-slate-200 font-bold text-xs hover:bg-slate-50 active:scale-95 transition-all cursor-pointer group"
             >
               <span className="text-slate-700 group-hover:text-primary transition-colors">Chat nội bộ</span>
-              <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center relative shrink-0 shadow-sm">
+              <div className="w-9 h-9 rounded-none bg-blue-600 text-white flex items-center justify-center relative shrink-0 shadow-sm">
                 <span className="material-symbols-outlined text-[18px]">chat</span>
                 {unreadChatCount > 0 && (
                   <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center border-2 border-white">
@@ -62,10 +62,10 @@ export const FloatingSpeedDial: React.FC<FloatingSpeedDialProps> = ({ onOpenChat
               <button
                 type="button"
                 onClick={triggerApproval}
-                className="flex items-center gap-2 px-3 py-2 rounded-2xl bg-white text-slate-800 shadow-xl border border-slate-200 font-bold text-xs hover:bg-slate-50 active:scale-95 transition-all cursor-pointer group"
+                className="flex items-center gap-2 px-3 py-2 rounded-none bg-white text-slate-800 shadow-xl border border-slate-200 font-bold text-xs hover:bg-slate-50 active:scale-95 transition-all cursor-pointer group"
               >
                 <span className="text-slate-700 group-hover:text-primary transition-colors">Trung tâm Phê duyệt</span>
-                <div className="w-9 h-9 rounded-xl bg-[#002060] text-white flex items-center justify-center relative shrink-0 shadow-sm">
+                <div className="w-9 h-9 rounded-none bg-[#002060] text-white flex items-center justify-center relative shrink-0 shadow-sm">
                   <span className="material-symbols-outlined text-[18px]">fact_check</span>
                   {pendingApprovalCount > 0 && (
                     <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center border-2 border-white">
@@ -82,7 +82,7 @@ export const FloatingSpeedDial: React.FC<FloatingSpeedDialProps> = ({ onOpenChat
         <button
           type="button"
           onClick={() => setIsExpanded((prev) => !prev)}
-          className={`w-12 h-12 rounded-2xl bg-[#002060] text-white shadow-xl flex items-center justify-center hover:bg-blue-900 active:scale-90 transition-all duration-200 cursor-pointer relative border-2 border-white/20 ${
+          className={`w-12 h-12 rounded-none bg-[#002060] text-white shadow-xl flex items-center justify-center hover:bg-blue-900 active:scale-90 transition-all duration-200 cursor-pointer relative border-2 border-white/20 ${
             isExpanded ? 'rotate-45 bg-slate-800' : ''
           }`}
           title="Menu tiện ích thao tác nhanh"

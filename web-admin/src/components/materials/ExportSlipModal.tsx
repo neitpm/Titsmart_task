@@ -579,7 +579,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
       {mode === 'edit' ? (
         <div className="p-4 space-y-4 text-xs">
           {/* Thông tin chung */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 bg-slate-50 border border-slate-200 rounded-lg">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 bg-slate-50 border border-slate-200 rounded-none">
             <div>
               <label className="block font-bold text-slate-700 mb-1">Họ và tên người nhận hàng</label>
               <div className="space-y-1">
@@ -678,7 +678,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                 + Thêm dòng
               </button>
             </div>
-            <div className="border border-slate-200 rounded-lg overflow-x-auto">
+            <div className="border border-slate-200 rounded-none overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
                   <tr>
@@ -813,7 +813,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
                 + Thêm dòng
               </button>
             </div>
-            <div className="border border-slate-200 rounded-lg overflow-x-auto">
+            <div className="border border-slate-200 rounded-none overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
                   <tr>
@@ -931,7 +931,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-1.5 rounded-lg border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 cursor-pointer"
+              className="px-4 py-1.5 rounded-none border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 cursor-pointer"
             >
               Hủy
             </button>
@@ -939,7 +939,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
               type="button"
               disabled={!canSubmitSlip || submitting}
               onClick={handleSaveAndPrint}
-              className="px-4 py-1.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-4 py-1.5 rounded-none bg-[#002060] hover:bg-blue-900 text-white font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {submitting ? 'Đang xuất kho...' : 'Xác nhận xuất kho & In'}
             </button>
@@ -1091,7 +1091,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
             <button
               type="button"
               onClick={() => setMode('edit')}
-              className="px-4 py-1.5 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+              className="px-4 py-1.5 rounded-none border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
             >
               Quay lại sửa
             </button>
@@ -1099,14 +1099,14 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
               <button
                 type="button"
                 onClick={() => setShowExportMenu((prev) => !prev)}
-                className="px-4 py-1.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-1.5 rounded-none bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[15px]">save</span>
                 Lưu
                 <span className="material-symbols-outlined text-[15px]">expand_more</span>
               </button>
               {showExportMenu && (
-                <div className="absolute right-0 bottom-full mb-1.5 w-40 bg-white border border-slate-200 rounded-lg shadow-lg py-1 z-50">
+                <div className="absolute right-0 bottom-full mb-1.5 w-40 bg-white border border-slate-200 rounded-none py-1 z-50">
                   <button
                     type="button"
                     disabled={submitting}
@@ -1264,7 +1264,7 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
               <button
                 type="button"
                 onClick={() => setAlertMessage(null)}
-                className="px-4 py-1.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold cursor-pointer"
+                className="px-4 py-1.5 rounded-none bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold cursor-pointer"
               >
                 Đã hiểu
               </button>

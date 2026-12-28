@@ -2691,7 +2691,7 @@ const hasSyncedRef = useRef(false);
       <div className="relative flex-shrink-0">
         <button
           onClick={() => setShowNotifPopover(!showNotifPopover)}
-          className="w-9 h-9 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-50 hover:text-primary transition-colors relative border border-slate-200"
+          className="w-9 h-9 rounded-none flex items-center justify-center text-slate-500 hover:bg-slate-50 hover:text-primary transition-colors relative border border-slate-200"
         >
           <span className="material-symbols-outlined text-[20px]">notifications</span>
           {unreadCount > 0 && (
@@ -2699,7 +2699,7 @@ const hasSyncedRef = useRef(false);
           )}
         </button>
         {showNotifPopover && (
-          <div className="absolute top-full right-0 mt-2 w-72 bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden z-50">
+          <div className="absolute top-full right-0 mt-2 w-72 bg-white rounded-none shadow-xl border border-slate-200 overflow-hidden z-50">
             <div className="px-4 py-3 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
               <h3 className="font-bold text-sm text-slate-800">Thông báo</h3>
               <button onClick={clearNotifications} className="text-[11px] text-primary font-bold hover:underline">Xóa tất cả</button>
@@ -2752,7 +2752,7 @@ const hasSyncedRef = useRef(false);
             <button
               type="button"
               onClick={() => navigate('/projects')}
-              className="relative z-50 inline-flex h-[34px] w-[34px] flex-shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-xs transition-all hover:bg-slate-100 active:scale-95 mr-2 no-drag-region electron-no-drag cursor-pointer" style={{ WebkitAppRegion: "no-drag" } as any}
+              className="relative z-50 inline-flex h-[34px] w-[34px] flex-shrink-0 items-center justify-center rounded-none border border-slate-200 bg-white text-slate-700 shadow-xs transition-all hover:bg-slate-100 active:scale-95 mr-2 no-drag-region electron-no-drag cursor-pointer" style={{ WebkitAppRegion: "no-drag" } as any}
               title="Quay lại tất cả dự án"
               aria-label="Quay lại tất cả dự án"
             >
@@ -2784,7 +2784,7 @@ const hasSyncedRef = useRef(false);
               placeholder="Lọc theo tên công việc..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-7 pr-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:ring-1 focus:ring-primary focus:bg-white focus:outline-none h-8"
+              className="w-full pl-7 pr-2 py-1 bg-slate-50 border border-slate-200 rounded-none text-xs focus:ring-1 focus:ring-primary focus:bg-white focus:outline-none h-8"
             />
           </div>
 
@@ -2854,7 +2854,7 @@ const hasSyncedRef = useRef(false);
                     <button
                       type="button"
                       onClick={() => setShowFilterPopover((prev) => !prev)}
-                      className={`h-7 px-2.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                      className={`h-7 px-2.5 rounded-none text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
                         activeCount > 0 || showFilterPopover
                           ? 'bg-blue-50 text-[#002060]'
                           : 'bg-transparent text-slate-600 hover:bg-slate-100'
@@ -2874,7 +2874,7 @@ const hasSyncedRef = useRef(false);
                     )}
 
                     {showFilterPopover && (
-                      <div className="absolute left-0 top-full mt-1.5 w-[440px] max-w-[95vw] bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-[100] space-y-3">
+                      <div className="absolute left-0 top-full mt-1.5 w-[440px] max-w-[95vw] bg-white border border-slate-200 rounded-none shadow-xl p-3.5 z-[100] space-y-3">
                         <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                           <span className="text-xs font-extrabold text-slate-800">Bộ lọc tiến độ</span>
                           {activeCount > 0 && (
@@ -2904,7 +2904,7 @@ const hasSyncedRef = useRef(false);
                               onChange={(e) => setSelectedTaskId(e.target.value)}
                               disabled={taskOptionsForProject.length === 0}
                               searchable={true}
-                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
                             >
                               <option value="all">
                                 {effectiveProjectCode === 'all' ? 'Tất cả công việc' : 'Tất cả công việc trong dự án'}
@@ -2923,7 +2923,7 @@ const hasSyncedRef = useRef(false);
                               value={filterSection}
                               onChange={(e) => setFilterSection(e.target.value)}
                               searchable={true}
-                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
                             >
                               <option value="all">Tất cả</option>
                               {columnSections.map((value) => (
@@ -2937,7 +2937,7 @@ const hasSyncedRef = useRef(false);
                             <CustomSelect
                               value={filterUnit}
                               onChange={(e) => setFilterUnit(e.target.value)}
-                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
                             >
                               <option value="all">Tất cả</option>
                               {columnUnits.map((value) => (
@@ -2951,7 +2951,7 @@ const hasSyncedRef = useRef(false);
                             <CustomSelect
                               value={filterPurchase}
                               onChange={(e) => setFilterPurchase(e.target.value)}
-                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
                             >
                               <option value="all">Tất cả</option>
                               {columnPurchaseStatuses.map((value) => (
@@ -2965,7 +2965,7 @@ const hasSyncedRef = useRef(false);
                             <CustomSelect
                               value={filterConstr}
                               onChange={(e) => setFilterConstr(e.target.value)}
-                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
                             >
                               <option value="all">Tất cả</option>
                               {columnConstrStatuses.map((value) => (
@@ -2976,7 +2976,7 @@ const hasSyncedRef = useRef(false);
 
                           <div className="col-span-2">
                             <label className="block text-[11px] font-bold text-slate-500 mb-1">Thời gian</label>
-                            <div className="flex items-center gap-1.5 border border-slate-200 rounded-lg px-2 h-8 bg-white">
+                            <div className="flex items-center gap-1.5 border border-slate-200 rounded-none px-2 h-8 bg-white">
                               <span className="text-slate-400 text-[11px] shrink-0">Từ</span>
                               <input
                                 type="date"
@@ -3011,7 +3011,7 @@ const hasSyncedRef = useRef(false);
                 placeholder="Lọc theo tên công việc..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-7 pr-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:ring-1 focus:ring-primary focus:bg-white focus:outline-none h-7"
+                className="w-full pl-7 pr-2 py-1 bg-slate-50 border border-slate-200 rounded-none text-xs focus:ring-1 focus:ring-primary focus:bg-white focus:outline-none h-7"
               />
             </div>
           </div>
@@ -3059,7 +3059,7 @@ const hasSyncedRef = useRef(false);
         <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 space-y-2 p-2 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:pb-0 custom-scrollbar">
           {groupedTasks.length === 0 ? (
             isFetchingTasks ? (
-              <div className="py-12 flex items-center justify-center gap-2.5 text-slate-500 bg-white rounded-xl border border-slate-200 shadow-2xs">
+              <div className="py-12 flex items-center justify-center gap-2.5 text-slate-500 bg-white rounded-none border border-slate-200 shadow-2xs">
                 <span
                   style={{ borderRadius: '9999px' }}
                   className="w-5 h-5 border-2 border-[#002060] border-t-transparent rounded-full animate-spin shrink-0"
@@ -3067,7 +3067,7 @@ const hasSyncedRef = useRef(false);
                 <span className="text-xs font-semibold">Đang tải dữ liệu...</span>
               </div>
             ) : (
-              <div className="py-12 text-center text-slate-400 bg-white rounded-xl border border-slate-200 shadow-2xs">
+              <div className="py-12 text-center text-slate-400 bg-white rounded-none border border-slate-200 shadow-2xs">
                 <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
                   task_alt
                 </span>
@@ -3084,7 +3084,7 @@ const hasSyncedRef = useRef(false);
                   <div
                     key={t.id}
                     onClick={() => toggleSection(t._sectionKey || '')}
-                    className="h-9 px-3 bg-[#F1F5F9] border border-slate-200 rounded-lg flex items-center justify-between font-bold text-xs text-primary cursor-pointer active:bg-slate-200 transition-colors select-none mt-2 first:mt-0"
+                    className="h-9 px-3 bg-[#F1F5F9] border border-slate-200 rounded-none flex items-center justify-between font-bold text-xs text-primary cursor-pointer active:bg-slate-200 transition-colors select-none mt-2 first:mt-0"
                   >
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span className={`material-symbols-outlined text-base transition-transform duration-200 ${isCollapsed ? '-rotate-90' : ''}`}>
@@ -3107,7 +3107,7 @@ const hasSyncedRef = useRef(false);
                 <div
                   key={t.id}
                   onClick={() => handleOpenEditModal(t)}
-                  className="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs space-y-2 active:scale-98 transition-all cursor-pointer relative"
+                  className="bg-white border border-slate-200 rounded-none p-3 shadow-2xs space-y-2 active:scale-98 transition-all cursor-pointer relative"
                 >
                   {/* Row 1: STT + Tên hạng mục + % Progress Badge */}
                   <div className="flex items-start justify-between gap-2">
@@ -3141,7 +3141,7 @@ const hasSyncedRef = useRef(false);
                   </div>
 
                   {/* Row 2: Khối lượng & ĐVT */}
-                  <div className="flex items-center gap-3 text-[11px] font-medium text-slate-600 font-mono bg-slate-50 p-1.5 rounded-lg border border-slate-100">
+                  <div className="flex items-center gap-3 text-[11px] font-medium text-slate-600 font-mono bg-slate-50 p-1.5 rounded-none border border-slate-100">
                     <span>KL: <b>{t.volume ? t.volume.toLocaleString('vi-VN') : '-'}</b></span>
                     <span>•</span>
                     <span>ĐVT: <b>{t.unit || '-'}</b></span>
@@ -3215,7 +3215,7 @@ const hasSyncedRef = useRef(false);
                       max="100"
                       value={sliderProgressVal}
                       onChange={(e) => setSliderProgressVal(Math.min(100, Math.max(0, Number(e.target.value) || 0)))}
-                      className="w-16 h-8 border border-slate-200 rounded-lg text-center font-mono font-bold text-sm text-primary focus:outline-none focus:border-primary"
+                      className="w-16 h-8 border border-slate-200 rounded-none text-center font-mono font-bold text-sm text-primary focus:outline-none focus:border-primary"
                     />
                     <span className="font-bold text-xs text-slate-600">%</span>
                   </div>
@@ -3227,7 +3227,7 @@ const hasSyncedRef = useRef(false);
                   max="100"
                   value={sliderProgressVal}
                   onChange={(e) => setSliderProgressVal(Number(e.target.value))}
-                  className="w-full accent-primary h-2 bg-slate-200 rounded-lg cursor-pointer"
+                  className="w-full accent-primary h-2 bg-slate-200 rounded-none cursor-pointer"
                 />
 
                 {/* Quick Preset Buttons */}
@@ -3237,7 +3237,7 @@ const hasSyncedRef = useRef(false);
                       key={v}
                       type="button"
                       onClick={() => setSliderProgressVal(v)}
-                      className={`py-1.5 rounded-lg text-xs font-bold font-mono transition-colors cursor-pointer ${
+                      className={`py-1.5 rounded-none text-xs font-bold font-mono transition-colors cursor-pointer ${
                         sliderProgressVal === v
                           ? 'bg-primary text-white shadow-2xs'
                           : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -3254,7 +3254,7 @@ const hasSyncedRef = useRef(false);
                 <button
                   type="button"
                   onClick={() => setSliderTask(null)}
-                  className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-50 cursor-pointer"
+                  className="flex-1 py-2.5 rounded-none border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-50 cursor-pointer"
                 >
                   Hủy
                 </button>
@@ -3273,7 +3273,7 @@ const hasSyncedRef = useRef(false);
                     }
                     setSliderTask(null);
                   }}
-                  className="flex-1 py-2.5 rounded-xl bg-primary text-white font-bold text-xs shadow-2xs cursor-pointer active:scale-95"
+                  className="flex-1 py-2.5 rounded-none bg-primary text-white font-bold text-xs shadow-2xs cursor-pointer active:scale-95"
                 >
                   Lưu thay đổi
                 </button>
@@ -3305,7 +3305,7 @@ const hasSyncedRef = useRef(false);
               ].map(col => {
                 const colTasks = groupedTasks.filter(t => !t.isSectionHeader && col.match(t));
                 return (
-                  <div key={col.key} className="bg-white rounded-lg border border-slate-200 flex flex-col max-h-[70vh]">
+                  <div key={col.key} className="bg-white rounded-none border border-slate-200 flex flex-col max-h-[70vh]">
                     <div className="px-3 py-2 border-b border-slate-100 flex items-center justify-between bg-slate-50 rounded-t-lg">
                       <span className="text-xs font-bold text-slate-700">{col.title}</span>
                       <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">{colTasks.length}</span>
@@ -3336,7 +3336,7 @@ const hasSyncedRef = useRef(false);
                 <div
                   key={t.id}
                   onClick={() => setDiscussionTask(t)}
-                  className="p-3 rounded-lg border border-slate-200 bg-white hover:border-primary cursor-pointer transition-colors"
+                  className="p-3 rounded-none border border-slate-200 bg-white hover:border-primary cursor-pointer transition-colors"
                 >
                   <div className="flex items-center justify-between gap-2 mb-1">
                     <span className="text-[11px] font-bold text-slate-400 font-mono">{t.stt || '—'}</span>
@@ -3941,7 +3941,7 @@ const hasSyncedRef = useRef(false);
                 type="button"
                 disabled={taskPage <= 1}
                 onClick={() => setTaskPage(1)}
-                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs"
+                className="rounded-none border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs"
               >
                 Đầu
               </button>
@@ -3949,7 +3949,7 @@ const hasSyncedRef = useRef(false);
                 type="button"
                 disabled={taskPage <= 1}
                 onClick={() => setTaskPage(p => Math.max(1, p - 1))}
-                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs"
+                className="rounded-none border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs"
               >
                 Trước
               </button>
@@ -3960,7 +3960,7 @@ const hasSyncedRef = useRef(false);
                 type="button"
                 disabled={taskPage >= totalPages}
                 onClick={() => setTaskPage(p => Math.min(totalPages, p + 1))}
-                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs"
+                className="rounded-none border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs"
               >
                 Sau
               </button>
@@ -3968,7 +3968,7 @@ const hasSyncedRef = useRef(false);
                 type="button"
                 disabled={taskPage >= totalPages}
                 onClick={() => setTaskPage(totalPages)}
-                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs"
+                className="rounded-none border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs"
               >
                 Cuối
               </button>
@@ -4049,7 +4049,7 @@ const hasSyncedRef = useRef(false);
                   </button>
                 )}
               </div>
-              <div className="h-48 overflow-y-auto border border-slate-200 rounded-lg p-2 space-y-1 bg-slate-50">
+              <div className="h-48 overflow-y-auto border border-slate-200 rounded-none p-2 space-y-1 bg-slate-50">
                 {assigningTaskEngineers.length === 0 ? (
                   <div className="p-3 text-center text-xs text-slate-500 font-medium">
                     Dự án này chưa có thành viên nào được phân công. Vui lòng vào trang Quản lý dự án để thêm thành viên.
@@ -4136,7 +4136,7 @@ const hasSyncedRef = useRef(false);
                   </button>
                 )}
               </div>
-              <div className="h-48 overflow-y-auto border border-slate-200 rounded-lg p-2 space-y-1 bg-slate-50">
+              <div className="h-48 overflow-y-auto border border-slate-200 rounded-none p-2 space-y-1 bg-slate-50">
                 {assigningTaskEngineers.length === 0 ? (
                   <div className="p-3 text-center text-xs text-slate-500 font-medium">
                     Không có nhân sự khả dụng.
@@ -4183,7 +4183,7 @@ const hasSyncedRef = useRef(false);
                 type="date"
                 value={assignDueDate}
                 onChange={(e) => setAssignDueDate(e.target.value)}
-                className="w-full h-[36px] px-3 border border-slate-300 rounded-lg text-xs bg-white focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary font-medium text-slate-700 cursor-pointer"
+                className="w-full h-[36px] px-3 border border-slate-300 rounded-none text-xs bg-white focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary font-medium text-slate-700 cursor-pointer"
               />
               {assignDueDate && (
                 <button
@@ -4208,7 +4208,7 @@ const hasSyncedRef = useRef(false);
               <button
                 type="button"
                 onClick={() => setAssignShowAttachMenu(prev => !prev)}
-                className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-primary bg-primary/10 hover:bg-primary/20 rounded-lg transition-colors cursor-pointer"
+                className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-primary bg-primary/10 hover:bg-primary/20 rounded-none transition-colors cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[15px]">attach_file</span>
                 <span>Đính kèm</span>
@@ -4217,7 +4217,7 @@ const hasSyncedRef = useRef(false);
 
             {/* Thẻ xem trước File đang đính kèm */}
             {assignSelectedFile && (
-              <div className="flex items-center justify-between bg-blue-50 px-2.5 py-1.5 rounded-lg text-[11px] text-blue-900 border border-blue-100">
+              <div className="flex items-center justify-between bg-blue-50 px-2.5 py-1.5 rounded-none text-[11px] text-blue-900 border border-blue-100">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <span className="material-symbols-outlined text-[16px] text-blue-700 shrink-0">
                     {assignSelectedFile.type === 'image' ? 'image' : 'attach_file'}
@@ -4232,14 +4232,14 @@ const hasSyncedRef = useRef(false);
             {assignShowAttachMenu && (
               <>
                 <div className="fixed inset-0 z-40" onClick={() => setAssignShowAttachMenu(false)} />
-                <div className="absolute right-0 top-7 z-50 bg-white rounded-xl shadow-2xl border border-slate-200 p-1.5 flex flex-col gap-1 min-w-[170px] animate-in fade-in zoom-in-95 duration-150">
+                <div className="absolute right-0 top-7 z-50 bg-white rounded-none shadow-2xl border border-slate-200 p-1.5 flex flex-col gap-1 min-w-[170px] animate-in fade-in zoom-in-95 duration-150">
                   <button
                     type="button"
                     onClick={() => {
                       setAssignShowAttachMenu(false);
                       assignCameraInputRef.current?.click();
                     }}
-                    className="flex items-center gap-2.5 px-3 py-2 text-[12px] font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-lg transition-colors text-left cursor-pointer"
+                    className="flex items-center gap-2.5 px-3 py-2 text-[12px] font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-none transition-colors text-left cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-emerald-600 text-[18px]">photo_camera</span>
                     <span>Chụp ảnh mới</span>
@@ -4250,7 +4250,7 @@ const hasSyncedRef = useRef(false);
                       setAssignShowAttachMenu(false);
                       assignImageInputRef.current?.click();
                     }}
-                    className="flex items-center gap-2.5 px-3 py-2 text-[12px] font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-lg transition-colors text-left cursor-pointer"
+                    className="flex items-center gap-2.5 px-3 py-2 text-[12px] font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-none transition-colors text-left cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-blue-600 text-[18px]">image</span>
                     <span>Thư viện ảnh</span>
@@ -4261,7 +4261,7 @@ const hasSyncedRef = useRef(false);
                       setAssignShowAttachMenu(false);
                       assignFileInputRef.current?.click();
                     }}
-                    className="flex items-center gap-2.5 px-3 py-2 text-[12px] font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-lg transition-colors text-left cursor-pointer"
+                    className="flex items-center gap-2.5 px-3 py-2 text-[12px] font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-none transition-colors text-left cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-amber-500 text-[18px]">folder_open</span>
                     <span>Tệp tài liệu</span>
@@ -4281,7 +4281,7 @@ const hasSyncedRef = useRef(false);
               onPaste={handleAssignPaste}
               rows={3}
               placeholder="Nhập yêu cầu, lưu ý hoặc tiêu chuẩn kỹ thuật gửi cho nhân viên..."
-              className="w-full p-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-primary focus:outline-none bg-white resize-none"
+              className="w-full p-2 border border-slate-200 rounded-none text-xs focus:ring-2 focus:ring-primary focus:outline-none bg-white resize-none"
             />
           </div>
 
@@ -4318,7 +4318,7 @@ const hasSyncedRef = useRef(false);
                   setAssignShowAttachMenu(false);
                   triggerToast('Đã hủy phân công công việc thành công!', 'info');
                 }}
-                className="px-3 py-2 text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
+                className="px-3 py-2 text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 rounded-none transition-colors flex items-center gap-1 cursor-pointer"
                 title="Xóa thông tin phân công người nhận việc và người theo dõi"
               >
                 <span className="material-symbols-outlined text-[15px]">person_remove</span>
@@ -4340,14 +4340,14 @@ const hasSyncedRef = useRef(false);
                     setAssignShowAttachMenu(false);
                     setDiscussionTask(task);
                   }}
-                  className="px-3 py-2 text-xs font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-300 rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
+                  className="px-3 py-2 text-xs font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-300 rounded-none transition-colors flex items-center gap-1 cursor-pointer"
                   title="Mở hộp thoại Trao đổi & Hướng dẫn công việc"
                 >
                   <span className="material-symbols-outlined text-[15px]">chat</span>
                   <span>Mở luồng trao đổi</span>
                 </button>
               )}
-              <button onClick={() => { setAssigningTask(null); setAssigningUserIds([]); setAssigningFollowerIds([]); setAssignNote(''); setAssignSelectedFile(null); setAssignShowAttachMenu(false); }} className="px-4 py-2 text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer">Hủy</button>
+              <button onClick={() => { setAssigningTask(null); setAssigningUserIds([]); setAssigningFollowerIds([]); setAssignNote(''); setAssignSelectedFile(null); setAssignShowAttachMenu(false); }} className="px-4 py-2 text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-none transition-colors cursor-pointer">Hủy</button>
               <button 
                 onClick={async () => {
                   if (!assigningTask) return;
@@ -4441,7 +4441,7 @@ const hasSyncedRef = useRef(false);
                     'success'
                   );
                 }}
-                className="px-4 py-2 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-lg shadow-sm transition-all cursor-pointer"
+                className="px-4 py-2 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-none shadow-sm transition-all cursor-pointer"
               >
                 {(() => {
                   const isTaskDone = assigningTask && (assigningTask.status === 'Hoàn thành' || (assigningTask.progress ?? 0) >= 1 || assigningTask.constrStatus === 'Đã hoàn thành' || assigningTask.isDone);
@@ -4481,7 +4481,7 @@ const hasSyncedRef = useRef(false);
 
           return (
             <div className="space-y-4">
-              <div className="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-900 flex flex-col gap-1">
+              <div className="bg-blue-50 border border-blue-200 rounded-none p-3 text-xs text-blue-900 flex flex-col gap-1">
                 <div className="font-bold text-sm flex items-center gap-1.5">
                   <span className="material-symbols-outlined text-primary text-base">assignment_ind</span>
                   <span>Đầu mục: {bulkAssignSection.sectionName}</span>
@@ -4525,7 +4525,7 @@ const hasSyncedRef = useRef(false);
                     </div>
                   )}
                 </div>
-                <div className="max-h-52 overflow-y-auto border border-slate-200 rounded-lg p-2 space-y-1 bg-slate-50">
+                <div className="max-h-52 overflow-y-auto border border-slate-200 rounded-none p-2 space-y-1 bg-slate-50">
                   {targetEngs.length === 0 ? (
                     <div className="p-4 text-center text-xs text-slate-500 font-medium">
                       Dự án này chưa có thành viên nào được phân công.
@@ -4566,7 +4566,7 @@ const hasSyncedRef = useRef(false);
                     type="date"
                     value={assignDueDate}
                     onChange={(e) => setAssignDueDate(e.target.value)}
-                    className="w-full h-[36px] px-3 border border-slate-300 rounded-lg text-xs bg-white focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary font-medium text-slate-700 cursor-pointer"
+                    className="w-full h-[36px] px-3 border border-slate-300 rounded-none text-xs bg-white focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary font-medium text-slate-700 cursor-pointer"
                   />
                   {assignDueDate && (
                     <button
@@ -4591,7 +4591,7 @@ const hasSyncedRef = useRef(false);
                   <button
                     type="button"
                     onClick={() => setAssignShowAttachMenu(prev => !prev)}
-                    className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-primary bg-primary/10 hover:bg-primary/20 rounded-lg transition-colors cursor-pointer"
+                    className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-primary bg-primary/10 hover:bg-primary/20 rounded-none transition-colors cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[15px]">attach_file</span>
                     <span>Đính kèm</span>
@@ -4599,7 +4599,7 @@ const hasSyncedRef = useRef(false);
                 </div>
 
                 {assignSelectedFile && (
-                  <div className="flex items-center justify-between bg-blue-50 px-2.5 py-1.5 rounded-lg text-[11px] text-blue-900 border border-blue-100">
+                  <div className="flex items-center justify-between bg-blue-50 px-2.5 py-1.5 rounded-none text-[11px] text-blue-900 border border-blue-100">
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span className="material-symbols-outlined text-[16px] text-blue-700 shrink-0">
                         {assignSelectedFile.type === 'image' ? 'image' : 'attach_file'}
@@ -4613,14 +4613,14 @@ const hasSyncedRef = useRef(false);
                 {assignShowAttachMenu && (
                   <>
                     <div className="fixed inset-0 z-40" onClick={() => setAssignShowAttachMenu(false)} />
-                    <div className="absolute right-0 top-7 z-50 bg-white rounded-xl shadow-2xl border border-slate-200 p-1.5 flex flex-col gap-1 min-w-[170px] animate-in fade-in zoom-in-95 duration-150">
+                    <div className="absolute right-0 top-7 z-50 bg-white rounded-none shadow-2xl border border-slate-200 p-1.5 flex flex-col gap-1 min-w-[170px] animate-in fade-in zoom-in-95 duration-150">
                       <button
                         type="button"
                         onClick={() => {
                           setAssignShowAttachMenu(false);
                           assignCameraInputRef.current?.click();
                         }}
-                        className="flex items-center gap-2.5 px-3 py-2 text-[12px] font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-lg transition-colors text-left cursor-pointer"
+                        className="flex items-center gap-2.5 px-3 py-2 text-[12px] font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-none transition-colors text-left cursor-pointer"
                       >
                         <span className="material-symbols-outlined text-emerald-600 text-[18px]">photo_camera</span>
                         <span>Chụp ảnh mới</span>
@@ -4631,7 +4631,7 @@ const hasSyncedRef = useRef(false);
                           setAssignShowAttachMenu(false);
                           assignImageInputRef.current?.click();
                         }}
-                        className="flex items-center gap-2.5 px-3 py-2 text-[12px] font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-lg transition-colors text-left cursor-pointer"
+                        className="flex items-center gap-2.5 px-3 py-2 text-[12px] font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-none transition-colors text-left cursor-pointer"
                       >
                         <span className="material-symbols-outlined text-blue-600 text-[18px]">image</span>
                         <span>Thư viện ảnh</span>
@@ -4642,7 +4642,7 @@ const hasSyncedRef = useRef(false);
                           setAssignShowAttachMenu(false);
                           assignFileInputRef.current?.click();
                         }}
-                        className="flex items-center gap-2.5 px-3 py-2 text-[12px] font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-lg transition-colors text-left cursor-pointer"
+                        className="flex items-center gap-2.5 px-3 py-2 text-[12px] font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-none transition-colors text-left cursor-pointer"
                       >
                         <span className="material-symbols-outlined text-amber-500 text-[18px]">folder_open</span>
                         <span>Tệp tài liệu</span>
@@ -4657,12 +4657,12 @@ const hasSyncedRef = useRef(false);
                   onPaste={handleAssignPaste}
                   rows={3}
                   placeholder="Nhập yêu cầu, lưu ý hoặc tiêu chuẩn kỹ thuật áp dụng cho tất cả công việc trong đầu mục..."
-                  className="w-full p-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-primary focus:outline-none bg-white resize-none"
+                  className="w-full p-2 border border-slate-200 rounded-none text-xs focus:ring-2 focus:ring-primary focus:outline-none bg-white resize-none"
                 />
               </div>
 
               <div className="flex justify-end gap-2 mt-4 pt-4 border-t border-slate-100">
-                <button onClick={() => { setBulkAssignSection(null); setAssigningUserIds([]); setAssignNote(''); setAssignSelectedFile(null); }} className="px-4 py-2 text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors">Hủy</button>
+                <button onClick={() => { setBulkAssignSection(null); setAssigningUserIds([]); setAssignNote(''); setAssignSelectedFile(null); }} className="px-4 py-2 text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-none transition-colors">Hủy</button>
                 <button
                   disabled={tasksToAssign.length === 0 || assigningUserIds.length === 0}
                   onClick={async () => {
@@ -4733,7 +4733,7 @@ const hasSyncedRef = useRef(false);
                     setAssignSelectedFile(null);
                     triggerToast(`Đã giao hàng loạt thành công ${tasksToAssign.length} công việc cho ${names}!`, 'success');
                   }}
-                  className="px-4 py-2 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-lg shadow-sm transition-all disabled:opacity-50 cursor-pointer"
+                  className="px-4 py-2 text-sm font-bold text-white bg-primary hover:bg-primary/90 rounded-none shadow-sm transition-all disabled:opacity-50 cursor-pointer"
                 >
                   Giao việc hàng loạt ({tasksToAssign.length})
                 </button>
@@ -4751,18 +4751,18 @@ const hasSyncedRef = useRef(false);
       >
         <form onSubmit={async (e) => { e.preventDefault(); if (loading || isSubmittingRef.current) return; isSubmittingRef.current = true; setLoading(true); try { await handleSaveEditTask(e); } finally { isSubmittingRef.current = false; setLoading(false); } }} className="space-y-3 text-xs">
           <div className="grid grid-cols-3 gap-3">
-            <div><label className="block font-bold text-slate-700 mb-1">STT / Mã</label><input type="text" value={editStt} onChange={(e) => setEditStt(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white font-mono font-bold" /></div>
-            <div className="col-span-2"><label className="block font-bold text-slate-700 mb-1">Dự án</label><input type="text" disabled value={editingTask?.projectName || ''} className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-slate-100 font-bold text-slate-500 cursor-not-allowed" /></div>
+            <div><label className="block font-bold text-slate-700 mb-1">STT / Mã</label><input type="text" value={editStt} onChange={(e) => setEditStt(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white font-mono font-bold" /></div>
+            <div className="col-span-2"><label className="block font-bold text-slate-700 mb-1">Dự án</label><input type="text" disabled value={editingTask?.projectName || ''} className="w-full px-3 py-2 border border-slate-200 rounded-none bg-slate-100 font-bold text-slate-500 cursor-not-allowed" /></div>
           </div>
           {editingTask && !editingTask.isSectionHeader && (
             <div className="grid grid-cols-2 gap-3">
-              <div><label className="block font-bold text-slate-700 mb-1">Thuộc Đầu mục cha</label><CustomSelect value={editSectionName} onChange={(e) => setEditSectionName(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-blue-50/50 font-bold text-primary">{uniqueSectionsForProj.map((sec) => (<option key={sec} value={sec}>{truncateText(sec, 55)}</option>))}<option value="__CUSTOM__">+ Nhập Đầu mục cha mới...</option></CustomSelect>{editSectionName === '__CUSTOM__' && (<input type="text" required placeholder="VD: XIII. HỆ THỐNG ĐIỆN CHIẾU SÁNG" value={editCustomSection} onChange={(e) => setEditCustomSection(e.target.value)} className="w-full mt-2 px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white font-bold" />)}</div>
+              <div><label className="block font-bold text-slate-700 mb-1">Thuộc Đầu mục cha</label><CustomSelect value={editSectionName} onChange={(e) => setEditSectionName(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-blue-50/50 font-bold text-primary">{uniqueSectionsForProj.map((sec) => (<option key={sec} value={sec}>{truncateText(sec, 55)}</option>))}<option value="__CUSTOM__">+ Nhập Đầu mục cha mới...</option></CustomSelect>{editSectionName === '__CUSTOM__' && (<input type="text" required placeholder="VD: XIII. HỆ THỐNG ĐIỆN CHIẾU SÁNG" value={editCustomSection} onChange={(e) => setEditCustomSection(e.target.value)} className="w-full mt-2 px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white font-bold" />)}</div>
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Thuộc Hạng mục cha (tuỳ chọn)</label>
                 <CustomSelect
                   value={editParentId}
                   onChange={(e) => setEditParentId(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white font-bold"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white font-bold"
                 >
                   <option value="">-- Không có --</option>
                   {tasks
@@ -4776,10 +4776,10 @@ const hasSyncedRef = useRef(false);
               </div>
             </div>
           )}
-          <div><label className="block font-bold text-slate-700 mb-1">Nội dung Công việc *</label><textarea required rows={4} value={editName} onChange={(e) => setEditName(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white font-bold" /></div>
+          <div><label className="block font-bold text-slate-700 mb-1">Nội dung Công việc *</label><textarea required rows={4} value={editName} onChange={(e) => setEditName(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white font-bold" /></div>
           {editingTask && !editingTask.isSectionHeader && (<>
-            <div className="grid grid-cols-2 gap-3"><div><label className="block font-bold text-slate-700 mb-1">Khối lượng</label><input type="number" step="any" value={editVolume} onChange={(e) => setEditVolume(Number(e.target.value))} className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white font-mono" /></div><div><label className="block font-bold text-slate-700 mb-1">Đơn vị tính (ĐVT)</label><input type="text" value={editUnit} onChange={(e) => setEditUnit(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white font-mono" /></div></div>
-            <div className="grid grid-cols-2 gap-3"><div><label className="block font-bold text-slate-700 mb-1">TT Đặt hàng</label><CustomSelect disabled title="Được đồng bộ tự động từ tab Vật tư" value={editPurchaseStatus} onChange={(e) => setEditPurchaseStatus(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-slate-50 opacity-80">{PURCHASE_STATUS_OPTIONS.map((option) => (<option key={option} value={option}>{option}</option>))}</CustomSelect></div><div><label className="block font-bold text-slate-700 mb-1">Tình trạng thi công</label><CustomSelect disabled title="Được cập nhật tự động theo tiến độ báo cáo và nghiệm thu công việc" value={editConstrStatus} onChange={(e) => setEditConstrStatus(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-slate-50 opacity-80">{CONSTRUCTION_STATUS_OPTIONS.map((option) => (<option key={option} value={option}>{option}</option>))}</CustomSelect></div></div>
+            <div className="grid grid-cols-2 gap-3"><div><label className="block font-bold text-slate-700 mb-1">Khối lượng</label><input type="number" step="any" value={editVolume} onChange={(e) => setEditVolume(Number(e.target.value))} className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white font-mono" /></div><div><label className="block font-bold text-slate-700 mb-1">Đơn vị tính (ĐVT)</label><input type="text" value={editUnit} onChange={(e) => setEditUnit(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white font-mono" /></div></div>
+            <div className="grid grid-cols-2 gap-3"><div><label className="block font-bold text-slate-700 mb-1">TT Đặt hàng</label><CustomSelect disabled title="Được đồng bộ tự động từ tab Vật tư" value={editPurchaseStatus} onChange={(e) => setEditPurchaseStatus(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-slate-50 opacity-80">{PURCHASE_STATUS_OPTIONS.map((option) => (<option key={option} value={option}>{option}</option>))}</CustomSelect></div><div><label className="block font-bold text-slate-700 mb-1">Tình trạng thi công</label><CustomSelect disabled title="Được cập nhật tự động theo tiến độ báo cáo và nghiệm thu công việc" value={editConstrStatus} onChange={(e) => setEditConstrStatus(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-slate-50 opacity-80">{CONSTRUCTION_STATUS_OPTIONS.map((option) => (<option key={option} value={option}>{option}</option>))}</CustomSelect></div></div>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Hạn hoàn thành (Deadline)</label>
@@ -4788,7 +4788,7 @@ const hasSyncedRef = useRef(false);
                     type="date"
                     value={editDueDate}
                     onChange={(e) => setEditDueDate(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white text-xs font-medium cursor-pointer"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white text-xs font-medium cursor-pointer"
                   />
                   {editDueDate && (
                     <button
@@ -4802,7 +4802,7 @@ const hasSyncedRef = useRef(false);
                   )}
                 </div>
               </div>
-              <div><label className="block font-bold text-slate-700 mb-1">Ghi chú</label><input type="text" value={editNotes} onChange={(e) => setEditNotes(e.target.value)} placeholder="Ghi chú thêm cho dòng công việc" className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white" /></div>
+              <div><label className="block font-bold text-slate-700 mb-1">Ghi chú</label><input type="text" value={editNotes} onChange={(e) => setEditNotes(e.target.value)} placeholder="Ghi chú thêm cho dòng công việc" className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white" /></div>
             </div>
             <div className="grid grid-cols-1 gap-3">
               <div>
@@ -4841,7 +4841,7 @@ const hasSyncedRef = useRef(false);
                         </div>
                       </div>
                       
-                      <div className={`max-h-40 overflow-y-auto border border-slate-200 rounded-lg p-2 space-y-1 ${!readiness.ready ? 'bg-slate-100 opacity-70 pointer-events-none' : 'bg-slate-50'}`}>
+                      <div className={`max-h-40 overflow-y-auto border border-slate-200 rounded-none p-2 space-y-1 ${!readiness.ready ? 'bg-slate-100 opacity-70 pointer-events-none' : 'bg-slate-50'}`}>
                         {editingTaskEngineers.length === 0 ? (
                           <div className="p-3 text-center text-xs text-slate-500 font-medium">
                             Dự án này chưa có thành viên nào.
@@ -4893,7 +4893,7 @@ const hasSyncedRef = useRef(false);
             <div className="grid grid-cols-3 gap-3">
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Tiến độ tự tính (%)</label>
-                <div className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-slate-50 font-mono font-bold text-slate-700 flex items-center justify-between">
+                <div className="w-full px-3 py-2 border border-slate-200 rounded-none bg-slate-50 font-mono font-bold text-slate-700 flex items-center justify-between">
                   <span>{calculateAutoProgressPercent(editPurchaseStatus, editConstrStatus)}%</span>
                   <button
                     type="button"
@@ -4918,18 +4918,18 @@ const hasSyncedRef = useRef(false);
                     const val = e.target.value === '' ? '' : Math.max(0, Math.min(100, Number(e.target.value)));
                     setEditProgressCustom(val);
                   }}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white font-mono font-bold text-primary focus:ring-1 focus:ring-primary outline-none"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-none bg-white font-mono font-bold text-primary focus:ring-1 focus:ring-primary outline-none"
                 />
               </div>
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Hoàn thành</label>
-                <div className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-slate-50 font-bold text-slate-800">
+                <div className="w-full px-3 py-2 border border-slate-200 rounded-none bg-slate-50 font-bold text-slate-800">
                   {(editProgressCustom !== '' ? Number(editProgressCustom) >= 100 : calculateAutoProgressRatio(editPurchaseStatus, editConstrStatus) >= 1) ? 'Đã hoàn thành' : 'Chưa hoàn thành'}
                 </div>
               </div>
             </div>
           </>)}
-          <div className="pt-3 flex justify-end gap-2 border-t border-slate-100"><button type="button" onClick={() => setIsEditTaskModalOpen(false)} className="px-4 py-1.5 border border-slate-200 rounded-lg font-semibold text-slate-600 hover:bg-slate-100">Hủy</button><button type="submit" disabled={loading}  className="px-5 py-1.5 bg-primary text-white rounded-lg font-bold hover:opacity-90 disabled:opacity-50">Lưu Thay Đổi</button></div>
+          <div className="pt-3 flex justify-end gap-2 border-t border-slate-100"><button type="button" onClick={() => setIsEditTaskModalOpen(false)} className="px-4 py-1.5 border border-slate-200 rounded-none font-semibold text-slate-600 hover:bg-slate-100">Hủy</button><button type="submit" disabled={loading}  className="px-5 py-1.5 bg-primary text-white rounded-none font-bold hover:opacity-90 disabled:opacity-50">Lưu Thay Đổi</button></div>
         </form>
       </Modal>
 
@@ -4939,7 +4939,7 @@ const hasSyncedRef = useRef(false);
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
               <label className="block font-bold text-slate-700 mb-1">{'Thuộc Dự án'}</label>
-              <div className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-slate-50 font-bold text-slate-700 truncate" title={currentProject?.name || projectCode}>
+              <div className="w-full px-3 py-2 border border-slate-200 rounded-none bg-slate-50 font-bold text-slate-700 truncate" title={currentProject?.name || projectCode}>
                 {currentProject?.name || projectCode}
               </div>
             </div>
@@ -4984,7 +4984,7 @@ const hasSyncedRef = useRef(false);
                         setStt(nextVal);
                       }
                     }}
-                    className="flex-1 px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-blue-50/70 font-bold text-primary truncate"
+                    className="flex-1 px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-blue-50/70 font-bold text-primary truncate"
                   >
                     <option value="default">-- Chọn Đầu mục cha --</option>
                     {uniqueSectionsForProj.map((sec) => (
@@ -5013,7 +5013,7 @@ const hasSyncedRef = useRef(false);
                 <CustomSelect
                   value={parentIdSelect}
                   onChange={(e) => setParentIdSelect(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white font-bold truncate"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white font-bold truncate"
                 >
                   <option value="default">-- Không có --</option>
                   {activeTasksForProj
@@ -5037,7 +5037,7 @@ const hasSyncedRef = useRef(false);
                 placeholder="Nhập STT"
                 value={stt}
                 onChange={(e) => setStt(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white font-mono"
+                className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white font-mono"
               />
             </div>
             <div className="col-span-3">
@@ -5048,7 +5048,7 @@ const hasSyncedRef = useRef(false);
                 placeholder={isSectionHeader ? 'VD: H\u1ec6 TH\u1ed0NG \u0110I\u1ec6N CHI\u1ebeU S\u00c1NG' : 'VD: May bom dien Q=54m3/h; H=30mH2O'}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white font-bold"
+                className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white font-bold"
               />
             </div>
           </div>
@@ -5058,11 +5058,11 @@ const hasSyncedRef = useRef(false);
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">{'Kh\u1ed1i l\u01b0\u1ee3ng'}</label>
-                  <input type="number" step="any" value={volume} onChange={(e) => setVolume(Number(e.target.value))} className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white font-mono" />
+                  <input type="number" step="any" value={volume} onChange={(e) => setVolume(Number(e.target.value))} className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white font-mono" />
                 </div>
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">{'\u0110\u01a1n v\u1ecb t\u00ednh (\u0110VT)'}</label>
-                  <input type="text" placeholder="VD: cai, bo, m..." value={unit} onChange={(e) => setUnit(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white font-mono" />
+                  <input type="text" placeholder="VD: cai, bo, m..." value={unit} onChange={(e) => setUnit(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white font-mono" />
                 </div>
               </div>
 
@@ -5075,7 +5075,7 @@ const hasSyncedRef = useRef(false);
                     onChange={(e) => {
                       setTechSpecStatus(e.target.value);
                     }} 
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white font-medium"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white font-medium"
                   >
                     {TECH_SPEC_STATUS_OPTIONS.map((option) => (<option key={option} value={option}>{option}</option>))}
                   </CustomSelect>
@@ -5087,7 +5087,7 @@ const hasSyncedRef = useRef(false);
                     onChange={(e) => {
                       setPurchaseStatus(e.target.value);
                     }} 
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white font-medium"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white font-medium"
                   >
                     {PURCHASE_STATUS_OPTIONS.map((option) => (<option key={option} value={option}>{option}</option>))}
                   </CustomSelect>
@@ -5108,7 +5108,7 @@ const hasSyncedRef = useRef(false);
                           onChange={(e) => {
                             setEngineerId(e.target.value);
                           }} 
-                          className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white border-slate-200 font-medium"
+                          className="w-full px-3 py-2 border rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white border-slate-200 font-medium"
                         >
                           <option value="">-- Chưa giao --</option>
                           {projectEngineers.map((eng) => (<option key={eng.id} value={eng.id}>{eng.name} ({eng.title})</option>))}
@@ -5121,7 +5121,7 @@ const hasSyncedRef = useRef(false);
                             type="date"
                             value={dueDate}
                             onChange={(e) => setDueDate(e.target.value)}
-                            className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-white text-xs font-medium cursor-pointer"
+                            className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white text-xs font-medium cursor-pointer"
                           />
                           {dueDate && (
                             <button
@@ -5139,7 +5139,7 @@ const hasSyncedRef = useRef(false);
                     <div className="grid grid-cols-2 gap-3 mt-3">
                       <div>
                         <label className="block font-bold text-slate-700 mb-1">Tiến độ tự tính (%)</label>
-                        <div className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-slate-50 font-mono font-bold text-slate-800">
+                        <div className="w-full px-3 py-2 border border-slate-200 rounded-none bg-slate-50 font-mono font-bold text-slate-800">
                           {calculateAutoProgressPercent(purchaseStatus, constrStatus)}%
                         </div>
                       </div>
@@ -5158,16 +5158,16 @@ const hasSyncedRef = useRef(false);
                 value={ocrIssueDraft}
                 onChange={(e) => setOcrIssueDraft(e.target.value)}
                 rows={4}
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none bg-slate-50 text-xs font-mono leading-5"
+                className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-slate-50 text-xs font-mono leading-5"
               />
             </div>
           )}
 
           <div className="pt-3 flex justify-end gap-2 border-t border-slate-100">
-            <button type="button" onClick={() => setIsNewTaskModalOpen(false)} className="px-4 py-1.5 border border-slate-200 rounded-lg font-semibold text-slate-600 hover:bg-slate-100">
+            <button type="button" onClick={() => setIsNewTaskModalOpen(false)} className="px-4 py-1.5 border border-slate-200 rounded-none font-semibold text-slate-600 hover:bg-slate-100">
               Huy
             </button>
-            <button type="submit" disabled={loading}  className="px-5 py-1.5 bg-primary text-white rounded-lg font-bold hover:opacity-90 disabled:opacity-50">
+            <button type="submit" disabled={loading}  className="px-5 py-1.5 bg-primary text-white rounded-none font-bold hover:opacity-90 disabled:opacity-50">
               {isSectionHeader ? 'L\u01b0u \u0110\u1ea7u m\u1ee5c l\u1edbn' : 'L\u01b0u H\u1ea1ng m\u1ee5c nh\u1ecf'}
             </button>
           </div>
@@ -5180,7 +5180,7 @@ const hasSyncedRef = useRef(false);
           <p className="mb-8 text-sm font-medium text-slate-700">Bạn chắc chắn muốn xóa hạng mục "{deleteConfirm.task?.name}"?</p>
           <div className="flex justify-end gap-3 border-t pt-4">
             <button onClick={() => setDeleteConfirm({isOpen: false, task: null})} className="px-4 py-2 border border-slate-300 text-slate-700 bg-white rounded hover:bg-slate-50 transition-colors font-medium">Hủy</button>
-            <button onClick={handleDeleteTask} className="px-4 py-2 bg-[#e53935] text-white rounded hover:bg-red-700 transition-colors font-bold shadow-md">Xóa</button>
+            <button onClick={handleDeleteTask} className="px-4 py-2 bg-[#e53935] text-white rounded hover:bg-red-700 transition-colors font-bold">Xóa</button>
           </div>
         </div>
       </Modal>

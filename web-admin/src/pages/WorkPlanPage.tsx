@@ -1352,7 +1352,7 @@ export const WorkPlanPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setShowDesktopFilterPopover((prev) => !prev)}
-                      className={`h-8 px-2.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                      className={`h-8 px-2.5 rounded-none text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
                         activeCount > 0 || showDesktopFilterPopover
                           ? 'bg-blue-50 text-[#002060]'
                           : 'bg-transparent text-slate-600 hover:bg-slate-100'
@@ -1372,7 +1372,7 @@ export const WorkPlanPage: React.FC = () => {
                     )}
 
                     {showDesktopFilterPopover && (
-                      <div className="absolute left-0 top-full mt-1.5 w-[310px] bg-white border border-slate-200 rounded-xl shadow-xl p-3.5 z-[100] space-y-3">
+                      <div className="absolute left-0 top-full mt-1.5 w-[310px] bg-white border border-slate-200 rounded-none shadow-xl p-3.5 z-[100] space-y-3">
                         <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                           <span className="text-xs font-extrabold text-slate-800">Bộ lọc kế hoạch</span>
                           {activeCount > 0 && (
@@ -1397,7 +1397,7 @@ export const WorkPlanPage: React.FC = () => {
                             onChange={(e) => setSelectedProject(e.target.value)}
                             searchable={true}
                             placeholder="-- Tất cả dự án --"
-                            className="w-full h-8 text-xs bg-white border border-slate-200 rounded-lg font-semibold text-slate-700"
+                            className="w-full h-8 text-xs bg-white border border-slate-200 rounded-none font-semibold text-slate-700"
                           >
                             <option value="all">Tất cả dự án</option>
                             <option value="KE_HOACH_CONG_TY">Kế hoạch chung công ty</option>
@@ -1416,7 +1416,7 @@ export const WorkPlanPage: React.FC = () => {
                             onChange={(e) => setSelectedAssignee(e.target.value)}
                             searchable={true}
                             placeholder="-- Tất cả người phụ trách --"
-                            className="w-full h-8 text-xs bg-white border border-slate-200 rounded-lg font-semibold text-slate-700"
+                            className="w-full h-8 text-xs bg-white border border-slate-200 rounded-none font-semibold text-slate-700"
                           >
                             <option value="all">Tất cả người phụ trách</option>
                             <option value="me">Việc của tôi</option>
@@ -1433,7 +1433,7 @@ export const WorkPlanPage: React.FC = () => {
                           <CustomSelect
                             value={statusFilter}
                             onChange={(e) => setStatusFilter(e.target.value as any)}
-                            className="w-full h-8 text-xs bg-white border border-slate-200 rounded-lg font-semibold text-slate-700"
+                            className="w-full h-8 text-xs bg-white border border-slate-200 rounded-none font-semibold text-slate-700"
                           >
                             <option value="all">Tất cả trạng thái</option>
                             <option value="overdue">Quá hạn</option>
@@ -1931,7 +1931,7 @@ export const WorkPlanPage: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={(e) => handleToggleTaskDone(task, e)}
-                                className={`w-8 h-8 flex items-center justify-center rounded-lg shrink-0 transition-colors ${
+                                className={`w-8 h-8 flex items-center justify-center rounded-none shrink-0 transition-colors ${
                                   task.isDone
                                     ? 'text-emerald-600 bg-emerald-50 hover:bg-emerald-100'
                                     : 'text-slate-400 hover:text-emerald-600 hover:bg-slate-100'
@@ -2756,7 +2756,7 @@ export const WorkPlanPage: React.FC = () => {
                 value={selectedProject}
                 onChange={(e) => setSelectedProject(e.target.value)}
                 searchable={true}
-                className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-xl cursor-pointer"
+                className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-none cursor-pointer"
               >
                 <option value="all">Tất cả dự án ({projects.length})</option>
                 <option value="KE_HOACH_CONG_TY">Kế hoạch chung công ty</option>
@@ -2773,7 +2773,7 @@ export const WorkPlanPage: React.FC = () => {
                 value={selectedAssignee}
                 onChange={(e) => setSelectedAssignee(e.target.value)}
                 searchable={true}
-                className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-xl cursor-pointer"
+                className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-none cursor-pointer"
               >
                 <option value="all">Tất cả phụ trách ({engineers.length})</option>
                 <option value="me">Việc của tôi</option>
@@ -2799,7 +2799,7 @@ export const WorkPlanPage: React.FC = () => {
                     key={st.key}
                     type="button"
                     onClick={() => setStatusFilter(st.key as any)}
-                    className={`py-2 px-2.5 rounded-lg text-xs font-bold border text-center transition-all cursor-pointer ${
+                    className={`py-2 px-2.5 rounded-none text-xs font-bold border text-center transition-all cursor-pointer ${
                       statusFilter === st.key
                         ? 'bg-[#002060] text-white border-[#002060] shadow-2xs'
                         : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
@@ -2822,14 +2822,14 @@ export const WorkPlanPage: React.FC = () => {
                   setSearchKeyword('');
                   setIsWorkPlanFilterSheetOpen(false);
                 }}
-                className="flex-1 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 font-bold text-xs cursor-pointer"
+                className="flex-1 py-2.5 rounded-none border border-slate-200 bg-slate-50 text-slate-600 font-bold text-xs cursor-pointer"
               >
                 Xóa bộ lọc
               </button>
               <button
                 type="button"
                 onClick={() => setIsWorkPlanFilterSheetOpen(false)}
-                className="flex-1 py-2.5 rounded-xl bg-[#002060] text-white font-bold text-xs shadow-2xs cursor-pointer"
+                className="flex-1 py-2.5 rounded-none bg-[#002060] text-white font-bold text-xs shadow-2xs cursor-pointer"
               >
                 Áp dụng
               </button>

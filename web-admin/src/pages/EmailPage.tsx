@@ -147,7 +147,7 @@ export const EmailPage: React.FC = () => {
                 key={`${att.url}-${idx}`}
                 type="button"
                 onClick={() => openExternalUrl(att.url)}
-                className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-200 text-xs text-slate-700 hover:text-[#002060] transition-colors cursor-pointer"
+                className="flex items-center gap-2 px-3 py-1.5 rounded-none border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-200 text-xs text-slate-700 hover:text-[#002060] transition-colors cursor-pointer"
                 title={att.name}
               >
                 <span className="material-symbols-outlined text-[16px] text-amber-500 shrink-0">description</span>
@@ -700,7 +700,7 @@ export const EmailPage: React.FC = () => {
                 {isAccountMenuOpen && (
                   <>
                     <div className="fixed inset-0 z-30" onClick={() => setIsAccountMenuOpen(false)} />
-                    <div className="absolute left-0 top-full mt-1 w-64 bg-white border border-slate-200 rounded shadow-lg z-40 py-1">
+                    <div className="absolute left-0 top-full mt-1 w-64 bg-white border border-slate-200 rounded z-40 py-1">
                       {accounts.map((acc) => {
                         const isCurrent = acc.id === account?.id;
                         return (
@@ -1203,7 +1203,7 @@ export const EmailPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setDeleteConfirmAccount(null)}
-              className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+              className="px-3.5 py-2 rounded-none border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
             >
               Hủy
             </button>
@@ -1216,7 +1216,7 @@ export const EmailPage: React.FC = () => {
                 await deleteEmailAccount(targetId);
                 await loadAccountAndEmails(activeFolder);
               }}
-              className="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs cursor-pointer"
+              className="px-4 py-2 rounded-none bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs cursor-pointer"
             >
               Xóa tài khoản
             </button>
@@ -1241,7 +1241,7 @@ export const EmailPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setErrorModalMsg(null)}
-            className="px-4 py-2 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-xs cursor-pointer"
+            className="px-4 py-2 rounded-none bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-xs cursor-pointer"
           >
             Đóng
           </button>

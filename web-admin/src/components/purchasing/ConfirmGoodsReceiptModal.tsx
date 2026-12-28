@@ -293,7 +293,7 @@ export const ConfirmGoodsReceiptModal: React.FC<ConfirmGoodsReceiptModalProps> =
               required
               value={receivedDate}
               onChange={(e) => setReceivedDate(e.target.value)}
-              className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-teal-500"
+              className="w-full px-3 py-1.5 border border-slate-300 rounded-none text-xs focus:outline-none focus:border-teal-500"
             />
           </div>
           <div>
@@ -303,7 +303,7 @@ export const ConfirmGoodsReceiptModal: React.FC<ConfirmGoodsReceiptModalProps> =
               placeholder="VD: Đã kiểm đếm đủ, nhập kho dự án & kho chung..."
               value={receiverNote}
               onChange={(e) => setReceiverNote(e.target.value)}
-              className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-teal-500"
+              className="w-full px-3 py-1.5 border border-slate-300 rounded-none text-xs focus:outline-none focus:border-teal-500"
             />
           </div>
         </div>
@@ -313,14 +313,14 @@ export const ConfirmGoodsReceiptModal: React.FC<ConfirmGoodsReceiptModalProps> =
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="px-4 py-1.5 rounded-lg border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50 cursor-pointer"
+            className="px-4 py-1.5 rounded-none border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50 cursor-pointer"
           >
             Hủy bỏ
           </button>
           <button
             type="submit"
             disabled={submitting}
-            className="px-4 py-1.5 rounded-lg bg-primary hover:bg-blue-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer disabled:opacity-50"
+            className="px-4 py-1.5 rounded-none bg-primary hover:bg-blue-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer disabled:opacity-50"
           >
             <span className="material-symbols-outlined text-[16px]">inventory_2</span>
             {submitting ? 'Đang nhập kho...' : 'Xác nhận đã nhận hàng & Nhập kho'}

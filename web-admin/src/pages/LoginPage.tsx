@@ -77,14 +77,14 @@ export const LoginPage: React.FC<{ onSwitchStyle?: () => void }> = ({ onSwitchSt
 
         {/* Top 1/3: Logo + TITSMART + Slogan */}
         <div className="flex flex-col items-center justify-center pt-8 pb-4 text-center">
-          <div className="w-16 h-16 rounded-2xl bg-white border border-slate-200 flex items-center justify-center shadow-md overflow-hidden p-2.5 mb-3">
+          <div className="w-16 h-16 rounded-none bg-white border border-slate-200 flex items-center justify-center overflow-hidden p-2.5 mb-3">
             <img src={companyLogo} alt={companyName} className="w-full h-full object-contain" />
           </div>
           <h1 className="text-2xl font-black text-primary tracking-tight">{companyName}</h1>
           <p className="text-slate-400 font-bold text-[10px] tracking-[0.2em] uppercase mt-0.5">{companySlogan}</p>
         </div>
 
-        {/* Middle: Login Form Card (rounded 20dp, shadow-md) */}
+        {/* Middle: Login Form Card (rounded 20dp,) */}
         <div className="bg-white rounded-3xl p-6 shadow-xl border border-slate-100 space-y-4 my-auto">
           <h2 className="text-base font-black text-slate-900 text-center uppercase tracking-wider">Đăng nhập tài khoản</h2>
 
@@ -101,7 +101,7 @@ export const LoginPage: React.FC<{ onSwitchStyle?: () => void }> = ({ onSwitchSt
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="Nhập tên đăng nhập"
-                  className="w-full h-11 pl-10 pr-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:border-primary focus:bg-white transition-all"
+                  className="w-full h-11 pl-10 pr-3 bg-slate-50 border border-slate-200 rounded-none text-xs font-bold text-slate-900 focus:outline-none focus:border-primary focus:bg-white transition-all"
                 />
               </div>
             </div>
@@ -118,7 +118,7 @@ export const LoginPage: React.FC<{ onSwitchStyle?: () => void }> = ({ onSwitchSt
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Nhập mật khẩu"
-                  className="w-full h-11 pl-10 pr-10 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:border-primary focus:bg-white transition-all"
+                  className="w-full h-11 pl-10 pr-10 bg-slate-50 border border-slate-200 rounded-none text-xs font-bold text-slate-900 focus:outline-none focus:border-primary focus:bg-white transition-all"
                 />
                 <button
                   type="button"
@@ -143,7 +143,7 @@ export const LoginPage: React.FC<{ onSwitchStyle?: () => void }> = ({ onSwitchSt
 
             {/* Error Message Alert */}
             {error && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 flex items-center gap-2 text-rose-700 text-xs font-bold animate-shake">
+              <div className="p-3 rounded-none bg-rose-50 border border-rose-200 flex items-center gap-2 text-rose-700 text-xs font-bold animate-shake">
                 <span className="material-symbols-outlined text-base shrink-0">error</span>
                 <span>{error}</span>
               </div>
@@ -153,7 +153,7 @@ export const LoginPage: React.FC<{ onSwitchStyle?: () => void }> = ({ onSwitchSt
             <button
               type="submit"
               disabled={loading || isSuccess}
-              className="w-full h-12 rounded-xl bg-primary hover:bg-blue-900 text-white font-black text-sm shadow-md flex items-center justify-center gap-2 active:scale-98 transition-all cursor-pointer"
+              className="w-full h-12 rounded-none bg-primary hover:bg-blue-900 text-white font-black text-sm flex items-center justify-center gap-2 active:scale-98 transition-all cursor-pointer"
             >
               {loading ? (
                 <>
@@ -178,7 +178,7 @@ export const LoginPage: React.FC<{ onSwitchStyle?: () => void }> = ({ onSwitchSt
                 setPassword('123456');
                 alert('Đã xác thực Sinh trắc học thành công! Đang tự động điền tài khoản.');
               }}
-              className="w-full py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-all"
+              className="w-full py-2.5 rounded-none border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-all"
             >
               <span className="material-symbols-outlined text-base text-primary">fingerprint</span>
               <span>Đăng nhập bằng Face ID / Vân tay</span>
@@ -206,7 +206,7 @@ export const LoginPage: React.FC<{ onSwitchStyle?: () => void }> = ({ onSwitchSt
                   <div>
                     {/* Centered Logo & Header */}
                     <div className="flex flex-col items-start mb-6">
-                      <div className="w-14 h-14 rounded-2xl bg-white border border-slate-200 flex items-center justify-center shadow-sm overflow-hidden mb-4 p-2">
+                      <div className="w-14 h-14 rounded-none bg-white border border-slate-200 flex items-center justify-center shadow-sm overflow-hidden mb-4 p-2">
                         <img src={companyLogo} alt={companyName} className="w-full h-full object-contain" />
                       </div>
                       <h1 className="text-3xl font-extrabold text-primary tracking-tight mb-1">{companyName}</h1>
@@ -234,7 +234,7 @@ export const LoginPage: React.FC<{ onSwitchStyle?: () => void }> = ({ onSwitchSt
                           value={username}
                           onChange={(e) => setUsername(e.target.value)}
                           placeholder="Nhập tên đăng nhập"
-                          className="w-full bg-slate-50/50 border border-slate-200 rounded-xl py-3.5 pl-11 pr-4 text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary focus:bg-white transition-all duration-300"
+                          className="w-full bg-slate-50/50 border border-slate-200 rounded-none py-3.5 pl-11 pr-4 text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary focus:bg-white transition-all duration-300"
                         />
                       </div>
                     </div>
@@ -250,7 +250,7 @@ export const LoginPage: React.FC<{ onSwitchStyle?: () => void }> = ({ onSwitchSt
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           placeholder="Nhập mật khẩu"
-                          className="w-full bg-slate-50/50 border border-slate-200 rounded-xl py-3.5 pl-11 pr-12 text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary focus:bg-white transition-all duration-300"
+                          className="w-full bg-slate-50/50 border border-slate-200 rounded-none py-3.5 pl-11 pr-12 text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary focus:bg-white transition-all duration-300"
                         />
                         <button
                           type="button"
@@ -263,7 +263,7 @@ export const LoginPage: React.FC<{ onSwitchStyle?: () => void }> = ({ onSwitchSt
                     </div>
 
                     {error && (
-                      <div className="animate-in fade-in slide-in-from-top-2 p-3.5 rounded-xl bg-red-50 border border-red-100 flex items-start gap-3">
+                      <div className="animate-in fade-in slide-in-from-top-2 p-3.5 rounded-none bg-red-50 border border-red-100 flex items-start gap-3">
                         <div className="text-red-500 mt-0.5">
                           <Lock size={18} strokeWidth={2.5} />
                         </div>
@@ -274,7 +274,7 @@ export const LoginPage: React.FC<{ onSwitchStyle?: () => void }> = ({ onSwitchSt
                     <button
                       type="submit"
                       disabled={loading}
-                      className="w-full relative group overflow-hidden rounded-xl bg-primary text-white font-bold py-4 mt-2 transition-all duration-300 hover:bg-[#001a54] hover:shadow-[0_8px_25px_-8px_rgba(0,35,111,0.6)] disabled:opacity-70 disabled:cursor-not-allowed"
+                      className="w-full relative group overflow-hidden rounded-none bg-primary text-white font-bold py-4 mt-2 transition-all duration-300 hover:bg-[#001a54] hover:shadow-[0_8px_25px_-8px_rgba(0,35,111,0.6)] disabled:opacity-70 disabled:cursor-not-allowed"
                     >
                       <span className="relative z-10 flex items-center justify-center gap-2 text-[15px]">
                         {loading ? (

@@ -5,7 +5,7 @@ import { useRealtimeStore } from '../services/realtimeStore';
 import { useAuthStore, hasPermission } from '../services/authStore';
 import { isTaskSectionHeaderItem, isTaskActuallyDone, getTaskEffectiveProgress } from '../types';
 import { calculateProjectFinancialPerformance } from '../utils/financialPerformanceUtils';
-import { ResponsiveContainer, BarChart, Bar, LabelList, CartesianGrid, XAxis, YAxis, Tooltip } from 'recharts';
+import { ResponsiveContainer, AreaChart, Area, CartesianGrid, XAxis, YAxis, Tooltip } from 'recharts';
 import { useOverviewViews, OverviewView } from '../utils/overviewViewPrefs';
 import { BarsView, ColumnsView, AltRow } from '../components/project/OverviewViews';
 
@@ -680,15 +680,13 @@ export const ProjectOverviewTab: React.FC = () => {
             <div className="flex flex-col h-full">
               <div className="flex-1 min-h-[190px] px-2 pt-3">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={monthlyExpenseTrendData} margin={{ top: 16, right: 8, left: 0, bottom: 0 }}>
-                    <CartesianGrid vertical={false} stroke="#F1F5F9" />
+                  <AreaChart data={monthlyExpenseTrendData} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
                     <XAxis dataKey="month" tick={{ fontSize: 10, fill: '#64748B' }} axisLine={{ stroke: '#E2E8F0' }} tickLine={false} interval={0} />
                     <YAxis tick={{ fontSize: 10, fill: '#64748B' }} tickFormatter={formatShortCurrency} axisLine={false} tickLine={false} width={56} domain={[0, (max: number) => (max > 0 ? max : 1)]} />
-                    <Tooltip formatter={(val: number) => formatCurrency(val)} wrapperStyle={{ fontSize: '11px' }} />
-                    <Bar dataKey="Chi phí thực chi" fill="#002060" maxBarSize={28} isAnimationActive={false}>
-                      <LabelList dataKey="Chi phí thực chi" position="top" fontSize={10} fill="#334155" formatter={(v: number) => (v ? formatShortCurrency(v) : '')} />
-                    </Bar>
-                  </BarChart>
+                    <Tooltip formatter={(val: number) => formatCurrency(val)} contentStyle={{ borderRadius: '0px', border: '1px solid #cbd5e1', boxShadow: 'none', fontSize: '11px' }} />
+                    <Area type="monotone" dataKey="Chi phí thực chi" stroke="#002060" fill="#002060" fillOpacity={0.14} strokeWidth={2} isAnimationActive={false} />
+                  </AreaChart>
                 </ResponsiveContainer>
               </div>
               <div className="grid grid-cols-2 divide-x divide-slate-200 border-t border-slate-200 text-[11px] tabular-nums">

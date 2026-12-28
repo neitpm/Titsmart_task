@@ -1344,14 +1344,14 @@ export const TaskAssignmentPage: React.FC = () => {
                 value={projectSearch}
                 onChange={(e) => setProjectSearch(e.target.value)}
                 placeholder="Tìm việc dự án..."
-                className="w-full h-[32px] pl-8 pr-3 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                className="w-full h-[32px] pl-8 pr-3 bg-slate-50 border border-slate-200 rounded-none text-xs focus:bg-white focus:ring-2 focus:ring-primary/20 outline-none transition-all"
               />
             </div>
 
             <button
               disabled={selectedTaskIds.length === 0}
               onClick={() => setIsModalOpen(true)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold shadow-xs transition-all whitespace-nowrap shrink-0 ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-none text-xs font-bold shadow-xs transition-all whitespace-nowrap shrink-0 ${
                 selectedTaskIds.length > 0 ? 'bg-primary text-white hover:bg-primary/90 cursor-pointer' : 'bg-slate-200 text-slate-400 cursor-not-allowed'
               }`}
             >
@@ -1396,14 +1396,14 @@ export const TaskAssignmentPage: React.FC = () => {
                 value={directSearch}
                 onChange={(e) => setDirectSearch(e.target.value)}
                 placeholder="Tìm nội dung, người nhận, ghi chú..."
-                className="w-full h-[32px] pl-8 pr-3 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:bg-white focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                className="w-full h-[32px] pl-8 pr-3 bg-slate-50 border border-slate-200 rounded-none text-xs focus:bg-white focus:ring-2 focus:ring-primary/20 outline-none transition-all"
               />
             </div>
 
             <button
               type="button"
               onClick={openCreateDirectModal}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-xs transition-all whitespace-nowrap shrink-0 cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-none bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-xs transition-all whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span className="material-symbols-outlined text-[15px]">add</span>
               <span>Giao việc</span>
@@ -1931,7 +1931,7 @@ export const TaskAssignmentPage: React.FC = () => {
                     type="button"
                     disabled={directTaskPage <= 1}
                     onClick={() => setDirectTaskPage(1)}
-                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs"
+                    className="rounded-none border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs"
                   >
                     Đầu
                   </button>
@@ -1939,7 +1939,7 @@ export const TaskAssignmentPage: React.FC = () => {
                     type="button"
                     disabled={directTaskPage <= 1}
                     onClick={() => setDirectTaskPage(p => Math.max(1, p - 1))}
-                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs"
+                    className="rounded-none border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs"
                   >
                     Trước
                   </button>
@@ -1950,7 +1950,7 @@ export const TaskAssignmentPage: React.FC = () => {
                     type="button"
                     disabled={directTaskPage >= directTotalPages}
                     onClick={() => setDirectTaskPage(p => Math.min(directTotalPages, p + 1))}
-                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs"
+                    className="rounded-none border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs"
                   >
                     Sau
                   </button>
@@ -1958,7 +1958,7 @@ export const TaskAssignmentPage: React.FC = () => {
                     type="button"
                     disabled={directTaskPage >= directTotalPages}
                     onClick={() => setDirectTaskPage(directTotalPages)}
-                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs"
+                    className="rounded-none border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs"
                   >
                     Cuối
                   </button>
@@ -2616,7 +2616,7 @@ export const TaskAssignmentPage: React.FC = () => {
                     type="button"
                     disabled={projectTaskPage <= 1}
                     onClick={() => setProjectTaskPage(1)}
-                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs"
+                    className="rounded-none border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs"
                   >
                     Đầu
                   </button>
@@ -2624,7 +2624,7 @@ export const TaskAssignmentPage: React.FC = () => {
                     type="button"
                     disabled={projectTaskPage <= 1}
                     onClick={() => setProjectTaskPage(p => Math.max(1, p - 1))}
-                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs"
+                    className="rounded-none border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs"
                   >
                     Trước
                   </button>
@@ -2635,7 +2635,7 @@ export const TaskAssignmentPage: React.FC = () => {
                     type="button"
                     disabled={projectTaskPage >= projectTotalPages}
                     onClick={() => setProjectTaskPage(p => Math.min(projectTotalPages, p + 1))}
-                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs"
+                    className="rounded-none border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs"
                   >
                     Sau
                   </button>
@@ -2643,7 +2643,7 @@ export const TaskAssignmentPage: React.FC = () => {
                     type="button"
                     disabled={projectTaskPage >= projectTotalPages}
                     onClick={() => setProjectTaskPage(projectTotalPages)}
-                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs"
+                    className="rounded-none border border-slate-300 bg-white px-2.5 py-1 font-medium hover:bg-slate-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40 shadow-xs"
                   >
                     Cuối
                   </button>
@@ -2684,7 +2684,7 @@ export const TaskAssignmentPage: React.FC = () => {
                   setIsDirectModalOpen(false);
                   setEditingDirectTask(null);
                 }}
-                className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+                className="px-3.5 py-2 rounded-none border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
               >
                 Hủy
               </button>
@@ -2692,7 +2692,7 @@ export const TaskAssignmentPage: React.FC = () => {
                 type="submit"
                 form="direct-task-form"
                 disabled={savingDirectTask || isDirectUploading || !directVal.canSubmit}
-                className="px-4 py-2 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                className="px-4 py-2 rounded-none bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[16px]">{editingDirectTask ? 'save' : 'send'}</span>
                 <span>{savingDirectTask ? 'Đang lưu...' : (editingDirectTask ? 'Lưu thay đổi' : 'Giao việc')}</span>
@@ -2714,7 +2714,7 @@ export const TaskAssignmentPage: React.FC = () => {
                     value={directTaskName}
                     onChange={(e) => setDirectTaskName(e.target.value)}
                     placeholder="VD: Kiểm tra tình trạng vật tư kho, Soạn hợp đồng dịch vụ..."
-                    className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-white font-medium h-[38px]"
+                    className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-none focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-white font-medium h-[38px]"
                   />
                 </div>
 
@@ -2795,7 +2795,7 @@ export const TaskAssignmentPage: React.FC = () => {
                           return (
                             <span
                               key={fid}
-                              className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-50 text-blue-800 border border-blue-200 rounded-lg text-xs font-semibold"
+                              className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-50 text-blue-800 border border-blue-200 rounded-none text-xs font-semibold"
                             >
                               <span>{eng?.name || fid}</span>
                               <button
@@ -2821,7 +2821,7 @@ export const TaskAssignmentPage: React.FC = () => {
                       type="date"
                       value={directDueDate}
                       onChange={(e) => setDirectDueDate(e.target.value)}
-                      className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-white font-medium h-[38px]"
+                      className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-none focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-white font-medium h-[38px]"
                     />
                   </div>
 
@@ -2862,7 +2862,7 @@ export const TaskAssignmentPage: React.FC = () => {
                   </div>
 
                   {directFile && (
-                    <div className="flex items-center justify-between bg-blue-50 px-3 py-1.5 rounded-lg text-xs text-blue-900 border border-blue-200">
+                    <div className="flex items-center justify-between bg-blue-50 px-3 py-1.5 rounded-none text-xs text-blue-900 border border-blue-200">
                       <div className="flex items-center gap-1.5 min-w-0">
                         <span className="material-symbols-outlined text-[16px] text-primary shrink-0">
                           {directFile.type === 'image' ? 'image' : 'attach_file'}
@@ -2876,11 +2876,11 @@ export const TaskAssignmentPage: React.FC = () => {
                   {directShowAttachMenu && (
                     <div className="relative">
                       <div className="fixed inset-0 z-40" onClick={() => setDirectShowAttachMenu(false)} />
-                      <div className="absolute right-0 top-1 z-50 bg-white rounded-xl shadow-lg border border-slate-200 p-1.5 flex flex-col gap-1 min-w-[170px] animate-in fade-in zoom-in-95 duration-150">
+                      <div className="absolute right-0 top-1 z-50 bg-white rounded-none border border-slate-200 p-1.5 flex flex-col gap-1 min-w-[170px] animate-in fade-in zoom-in-95 duration-150">
                         <button
                           type="button"
                           onClick={() => { setDirectShowAttachMenu(false); directCameraInputRef.current?.click(); }}
-                          className="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-primary rounded-lg text-left cursor-pointer"
+                          className="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-primary rounded-none text-left cursor-pointer"
                         >
                           <span className="material-symbols-outlined text-emerald-600 text-[16px]">photo_camera</span>
                           <span>Chụp ảnh mới</span>
@@ -2888,7 +2888,7 @@ export const TaskAssignmentPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => { setDirectShowAttachMenu(false); directImageInputRef.current?.click(); }}
-                          className="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-primary rounded-lg text-left cursor-pointer"
+                          className="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-primary rounded-none text-left cursor-pointer"
                         >
                           <span className="material-symbols-outlined text-blue-600 text-[16px]">image</span>
                           <span>Thư viện ảnh</span>
@@ -2896,7 +2896,7 @@ export const TaskAssignmentPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => { setDirectShowAttachMenu(false); directFileInputRef.current?.click(); }}
-                          className="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-primary rounded-lg text-left cursor-pointer"
+                          className="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-primary rounded-none text-left cursor-pointer"
                         >
                           <span className="material-symbols-outlined text-amber-500 text-[16px]">folder_open</span>
                           <span>Tệp tài liệu</span>
@@ -2915,7 +2915,7 @@ export const TaskAssignmentPage: React.FC = () => {
                     onChange={(e) => setDirectNotes(e.target.value)}
                     onPaste={handleDirectPaste}
                     placeholder="Nhập hướng dẫn, yêu cầu hoặc lưu ý gửi cho nhân sự..."
-                    className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-white resize-none"
+                    className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-none focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-white resize-none"
                   />
                 </div>
 
@@ -2935,14 +2935,14 @@ export const TaskAssignmentPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsModalOpen(false)}
-              className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+              className="px-3.5 py-2 rounded-none border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
             >
               Hủy
             </button>
             <button
               type="button"
               onClick={handleAssign}
-              className="px-4 py-2 rounded-lg bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-2 rounded-none bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer"
             >
               <span className="material-symbols-outlined text-[16px]">check_circle</span>
               Xác nhận giao việc
@@ -2951,7 +2951,7 @@ export const TaskAssignmentPage: React.FC = () => {
         }
       >
         <div className="flex flex-col gap-4">
-              <div className="bg-blue-50 text-blue-800 p-3 rounded-lg text-sm font-medium border border-blue-100 flex items-center gap-2">
+              <div className="bg-blue-50 text-blue-800 p-3 rounded-none text-sm font-medium border border-blue-100 flex items-center gap-2">
                 <span className="material-symbols-outlined text-blue-500">info</span>
                 Bạn đang chọn giao {selectedTaskIds.length} đầu mục công việc.
               </div>
@@ -3001,7 +3001,7 @@ export const TaskAssignmentPage: React.FC = () => {
                     </div>
                   )}
                 </div>
-                <div className="max-h-48 overflow-y-auto border border-slate-200 rounded-lg p-2 space-y-1 bg-slate-50">
+                <div className="max-h-48 overflow-y-auto border border-slate-200 rounded-none p-2 space-y-1 bg-slate-50">
                   {assignableEngineers.length === 0 ? (
                     <div className="p-3 text-center text-xs text-amber-600 font-medium">
                       Dự án này chưa có nhân sự thành viên nào. Vui lòng thêm thành viên trong Quản lý dự án trước khi giao việc.
@@ -3069,7 +3069,7 @@ export const TaskAssignmentPage: React.FC = () => {
                       return (
                         <span
                           key={fid}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-50 text-blue-800 border border-blue-200 rounded-lg text-xs font-semibold"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-50 text-blue-800 border border-blue-200 rounded-none text-xs font-semibold"
                         >
                           <span>{eng?.name || fid}</span>
                           <button
@@ -3095,7 +3095,7 @@ export const TaskAssignmentPage: React.FC = () => {
                     type="date"
                     value={batchDueDate}
                     onChange={(e) => setBatchDueDate(e.target.value)}
-                    className="w-full h-[38px] px-3 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary font-medium text-slate-700 cursor-pointer"
+                    className="w-full h-[38px] px-3 border border-slate-300 rounded-none text-sm bg-white focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary font-medium text-slate-700 cursor-pointer"
                   />
                   {batchDueDate && (
                     <button
@@ -3128,7 +3128,7 @@ export const TaskAssignmentPage: React.FC = () => {
 
                 {/* Thẻ xem trước File đang đính kèm */}
                 {selectedFile && (
-                  <div className="flex items-center justify-between bg-blue-50 px-2.5 py-1.5 rounded-lg text-[11px] text-blue-900 border border-blue-100">
+                  <div className="flex items-center justify-between bg-blue-50 px-2.5 py-1.5 rounded-none text-[11px] text-blue-900 border border-blue-100">
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span className="material-symbols-outlined text-[16px] text-blue-700 shrink-0">
                         {selectedFile.type === 'image' ? 'image' : 'attach_file'}
@@ -3143,14 +3143,14 @@ export const TaskAssignmentPage: React.FC = () => {
                 {showAttachMenu && (
                   <>
                     <div className="fixed inset-0 z-40" onClick={() => setShowAttachMenu(false)} />
-                    <div className="absolute right-0 top-7 z-50 bg-white rounded-xl shadow-lg border border-slate-200 p-1.5 flex flex-col gap-1 min-w-[170px] animate-in fade-in zoom-in-95 duration-150">
+                    <div className="absolute right-0 top-7 z-50 bg-white rounded-none border border-slate-200 p-1.5 flex flex-col gap-1 min-w-[170px] animate-in fade-in zoom-in-95 duration-150">
                       <button
                         type="button"
                         onClick={() => {
                           setShowAttachMenu(false);
                           cameraInputRef.current?.click();
                         }}
-                        className="flex items-center gap-2.5 px-3 py-2 text-[12px] font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-lg transition-colors text-left cursor-pointer"
+                        className="flex items-center gap-2.5 px-3 py-2 text-[12px] font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-none transition-colors text-left cursor-pointer"
                       >
                         <span className="material-symbols-outlined text-emerald-600 text-[18px]">photo_camera</span>
                         <span>Chụp ảnh mới</span>
@@ -3161,7 +3161,7 @@ export const TaskAssignmentPage: React.FC = () => {
                           setShowAttachMenu(false);
                           imageInputRef.current?.click();
                         }}
-                        className="flex items-center gap-2.5 px-3 py-2 text-[12px] font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-lg transition-colors text-left cursor-pointer"
+                        className="flex items-center gap-2.5 px-3 py-2 text-[12px] font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-none transition-colors text-left cursor-pointer"
                       >
                         <span className="material-symbols-outlined text-blue-600 text-[18px]">image</span>
                         <span>Thư viện ảnh</span>
@@ -3172,7 +3172,7 @@ export const TaskAssignmentPage: React.FC = () => {
                           setShowAttachMenu(false);
                           fileInputRef.current?.click();
                         }}
-                        className="flex items-center gap-2.5 px-3 py-2 text-[12px] font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-lg transition-colors text-left cursor-pointer"
+                        className="flex items-center gap-2.5 px-3 py-2 text-[12px] font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-none transition-colors text-left cursor-pointer"
                       >
                         <span className="material-symbols-outlined text-amber-500 text-[18px]">folder_open</span>
                         <span>Tệp tài liệu</span>
@@ -3192,7 +3192,7 @@ export const TaskAssignmentPage: React.FC = () => {
                   onPaste={handlePaste}
                   rows={3}
                   placeholder="Nhập yêu cầu, lưu ý hoặc tiêu chuẩn kỹ thuật gửi cho nhân viên..."
-                  className="border border-slate-300 rounded-lg p-2.5 text-sm bg-white focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary w-full resize-none"
+                  className="border border-slate-300 rounded-none p-2.5 text-sm bg-white focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary w-full resize-none"
                 />
               </div>
         </div>
@@ -3220,7 +3220,7 @@ export const TaskAssignmentPage: React.FC = () => {
             className="absolute inset-0 bg-slate-900/40"
             onClick={() => setIsTaskFilterSheetOpen(false)}
           />
-          <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-lg z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))]">
+          <div className="relative bg-white rounded-t-2xl p-4 space-y-4 z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))]">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
               <div className="flex items-center gap-1.5 font-bold text-sm text-slate-900">
                 <span className="material-symbols-outlined text-primary text-base">tune</span>
@@ -3251,7 +3251,7 @@ export const TaskAssignmentPage: React.FC = () => {
                       key={st.id}
                       type="button"
                       onClick={() => setDirectFilterStatus(st.id as any)}
-                      className={`py-2 px-2.5 rounded-lg text-xs font-bold border text-center transition-all cursor-pointer ${
+                      className={`py-2 px-2.5 rounded-none text-xs font-bold border text-center transition-all cursor-pointer ${
                         directFilterStatus === st.id
                           ? 'bg-[#002060] text-white border-[#002060] shadow-2xs'
                           : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
@@ -3273,7 +3273,7 @@ export const TaskAssignmentPage: React.FC = () => {
                       key={st.id}
                       type="button"
                       onClick={() => setProjectFilterStatus(st.id as any)}
-                      className={`py-2 px-2.5 rounded-lg text-xs font-bold border text-center transition-all cursor-pointer ${
+                      className={`py-2 px-2.5 rounded-none text-xs font-bold border text-center transition-all cursor-pointer ${
                         projectFilterStatus === st.id
                           ? 'bg-[#002060] text-white border-[#002060] shadow-2xs'
                           : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
@@ -3293,7 +3293,7 @@ export const TaskAssignmentPage: React.FC = () => {
                 value={filterProjectCode}
                 onChange={(e) => setFilterProjectCode(e.target.value)}
                 searchable={true}
-                className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-xl cursor-pointer"
+                className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-none cursor-pointer"
               >
                 <option value="all">Toàn bộ Dự án ({projects.length})</option>
                 {projects.map(p => (
@@ -3309,7 +3309,7 @@ export const TaskAssignmentPage: React.FC = () => {
                 value={filterEmployeeId}
                 onChange={(e) => setFilterEmployeeId(e.target.value)}
                 searchable={true}
-                className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-xl cursor-pointer"
+                className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-none cursor-pointer"
               >
                 <option value="all">Tất cả Nhân viên ({engineers.length})</option>
                 {engineers.map(eng => (
@@ -3329,14 +3329,14 @@ export const TaskAssignmentPage: React.FC = () => {
                   setProjectSearch('');
                   setIsTaskFilterSheetOpen(false);
                 }}
-                className="flex-1 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 font-bold text-xs cursor-pointer"
+                className="flex-1 py-2.5 rounded-none border border-slate-200 bg-slate-50 text-slate-600 font-bold text-xs cursor-pointer"
               >
                 Xóa bộ lọc
               </button>
               <button
                 type="button"
                 onClick={() => setIsTaskFilterSheetOpen(false)}
-                className="flex-1 py-2.5 rounded-xl bg-[#002060] text-white font-bold text-xs shadow-2xs cursor-pointer"
+                className="flex-1 py-2.5 rounded-none bg-[#002060] text-white font-bold text-xs shadow-2xs cursor-pointer"
               >
                 Áp dụng
               </button>

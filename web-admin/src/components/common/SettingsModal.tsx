@@ -249,7 +249,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
         <div className="p-4 space-y-3 relative">
           {/* Blocking Overlay khi đang lưu cài đặt */}
           {isSaving && (
-            <div className="absolute inset-0 bg-white/80 rounded-2xl z-50 flex flex-col items-center justify-center gap-3 animate-in fade-in duration-200 select-none">
+            <div className="absolute inset-0 bg-white/80 rounded-none z-50 flex flex-col items-center justify-center gap-3 animate-in fade-in duration-200 select-none">
               <div className="w-10 h-10 border-3 border-primary/20 border-t-primary rounded-full animate-spin"></div>
               <div className="text-center">
                 <p className="text-xs font-extrabold text-slate-800">Đang lưu cài đặt...</p>
@@ -261,7 +261,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
           {/* Section: Nhận diện thương hiệu (Tên công ty & Slogan) - CHỈ ADMIN MỚI NHÌN THẤY */}
           {isAdmin && (
             <>
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+              <div className="p-3.5 rounded-none bg-slate-50 border border-slate-200/80 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span className="material-symbols-outlined text-lg text-primary">branding_watermark</span>
@@ -291,7 +291,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                       value={inputCompanyName}
                       onChange={(e) => setInputCompanyName(e.target.value)}
                       placeholder="Ví dụ: TITSMART..."
-                      className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all disabled:bg-slate-100 disabled:cursor-not-allowed"
+                      className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-none text-xs font-bold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all disabled:bg-slate-100 disabled:cursor-not-allowed"
                     />
                   </div>
 
@@ -300,7 +300,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                       Logo công ty
                     </label>
                     <div className="flex items-center gap-3">
-                      <div className="relative w-11 h-11 rounded-xl bg-white border border-slate-200/90 flex items-center justify-center p-1.5 shadow-2xs shrink-0 overflow-hidden">
+                      <div className="relative w-11 h-11 rounded-none bg-white border border-slate-200/90 flex items-center justify-center p-1.5 shadow-2xs shrink-0 overflow-hidden">
                         <img
                           src={inputCompanyLogo || './logo.png'}
                           alt="Logo Preview"
@@ -320,7 +320,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                           type="button"
                           disabled={isSaving}
                           onClick={() => fileInputRef.current?.click()}
-                          className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                          className="px-2.5 py-1.5 rounded-none border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                         >
                           <span className="material-symbols-outlined text-sm text-primary">upload</span>
                           <span>{inputCompanyLogo ? 'Thay đổi logo' : 'Tải lên logo'}</span>
@@ -333,7 +333,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                               if (inputCompanyLogo) deleteStorageFiles([inputCompanyLogo]);
                               setInputCompanyLogo(null);
                             }}
-                            className="px-2 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold transition-all flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                            className="px-2 py-1.5 rounded-none border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold transition-all flex items-center gap-1 cursor-pointer disabled:opacity-50"
                             title="Dùng lại logo mặc định"
                           >
                             <span className="material-symbols-outlined text-sm">delete</span>
@@ -354,13 +354,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                       value={inputCompanySlogan}
                       onChange={(e) => setInputCompanySlogan(e.target.value)}
                       placeholder="Ví dụ: Project Manager..."
-                      className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all disabled:bg-slate-100 disabled:cursor-not-allowed"
+                      className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-none text-xs font-semibold text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all disabled:bg-slate-100 disabled:cursor-not-allowed"
                     />
                   </div>
 
                   <div className="flex items-center justify-between pt-1">
                     {/* Live Preview nhỏ */}
-                    <div className="flex items-center gap-2 px-2.5 py-1.5 bg-white rounded-lg border border-slate-200/80 min-w-0 max-w-[210px] overflow-hidden shadow-2xs">
+                    <div className="flex items-center gap-2 px-2.5 py-1.5 bg-white rounded-none border border-slate-200/80 min-w-0 max-w-[210px] overflow-hidden shadow-2xs">
                       <img src={inputCompanyLogo || './logo.png'} alt="Logo" className="w-5 h-5 object-contain shrink-0 rounded" />
                       <div className="min-w-0 flex-1 overflow-hidden">
                         <span 
@@ -394,7 +394,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                       type="button"
                       disabled={isSaving}
                       onClick={handleSaveBranding}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-xs cursor-pointer bg-primary text-white hover:bg-blue-800 disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-none text-xs font-bold transition-all shadow-xs cursor-pointer bg-primary text-white hover:bg-blue-800 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {isSaving ? (
                         <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
@@ -412,7 +412,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
           )}
 
           {/* Section: Kiểu hiển thị phân trang & danh sách */}
-          <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+          <div className="p-3 rounded-none bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <span className="material-symbols-outlined text-base text-primary">view_stream</span>
@@ -421,7 +421,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                   <span className="text-[10px] text-slate-500">Tiến độ công việc & các bảng biểu</span>
                 </div>
               </div>
-              <div className="flex items-center bg-slate-200/80 p-0.5 rounded-lg border border-slate-200/60 shrink-0">
+              <div className="flex items-center bg-slate-200/80 p-0.5 rounded-none border border-slate-200/60 shrink-0">
                 <button
                   type="button"
                   onClick={() => setTablePaginationMode('infinite')}
@@ -449,7 +449,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
 
             <div className="flex items-center justify-between pt-1.5 border-t border-slate-200/60">
               <span className="text-[11px] font-semibold text-slate-600">Số dòng nạp mỗi lần:</span>
-              <div className="flex items-center gap-1 bg-slate-200/70 p-0.5 rounded-lg border border-slate-200/60">
+              <div className="flex items-center gap-1 bg-slate-200/70 p-0.5 rounded-none border border-slate-200/60">
                 {[25, 50, 100].map((size) => (
                   <button
                     key={size}
@@ -467,12 +467,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
           </div>
 
           {/* Row 1: Sidebar Mode (Desktop Only) */}
-          <div className="hidden sm:flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+          <div className="hidden sm:flex items-center justify-between gap-3 p-3 rounded-none bg-slate-50 border border-slate-200/80">
             <div className="flex items-center gap-2.5">
               <span className="material-symbols-outlined text-lg text-slate-600">side_navigation</span>
               <span className="text-xs font-bold text-slate-800">Thanh điều hướng</span>
             </div>
-            <div className="flex items-center bg-slate-200/80 p-0.5 rounded-lg border border-slate-200/60 shrink-0">
+            <div className="flex items-center bg-slate-200/80 p-0.5 rounded-none border border-slate-200/60 shrink-0">
               <button
                 type="button"
                 onClick={() => {
@@ -501,12 +501,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
           </div>
 
           {/* Row: Chuông điện thoại khi tắt app (Mobile Push Notification) */}
-          <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+          <div className="flex items-center justify-between gap-3 p-3 rounded-none bg-slate-50 border border-slate-200/80">
             <div className="flex items-center gap-2.5">
               <span className="material-symbols-outlined text-lg text-slate-600">notifications</span>
                 <span className="text-xs font-bold text-slate-800">Chuông điện thoại khi tắt app</span>
             </div>
-            <div className="flex items-center bg-slate-200/80 p-0.5 rounded-lg border border-slate-200/60 shrink-0">
+            <div className="flex items-center bg-slate-200/80 p-0.5 rounded-none border border-slate-200/60 shrink-0">
               <button
                 type="button"
                 onClick={() => handleTogglePushNotifications(true)}
@@ -531,12 +531,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
           </div>
 
           {/* Row 2: Notification Bell */}
-          <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+          <div className="flex items-center justify-between gap-3 p-3 rounded-none bg-slate-50 border border-slate-200/80">
             <div className="flex items-center gap-2.5">
               <span className="material-symbols-outlined text-lg text-slate-600">notifications</span>
               <span className="text-xs font-bold text-slate-800">Nút chuông thông báo</span>
             </div>
-            <div className="flex items-center bg-slate-200/80 p-0.5 rounded-lg border border-slate-200/60 shrink-0">
+            <div className="flex items-center bg-slate-200/80 p-0.5 rounded-none border border-slate-200/60 shrink-0">
               <button
                 type="button"
                 onClick={() => setShowNotificationBell(true)}
@@ -559,12 +559,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
           </div>
 
           {/* Row 3: Auto Notification Popup on startup */}
-          <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+          <div className="flex items-center justify-between gap-3 p-3 rounded-none bg-slate-50 border border-slate-200/80">
             <div className="flex items-center gap-2.5">
               <span className="material-symbols-outlined text-lg text-slate-600">web_stories</span>
               <span className="text-xs font-bold text-slate-800">Thông báo khi mở app</span>
             </div>
-            <div className="flex items-center bg-slate-200/80 p-0.5 rounded-lg border border-slate-200/60 shrink-0">
+            <div className="flex items-center bg-slate-200/80 p-0.5 rounded-none border border-slate-200/60 shrink-0">
               <button
                 type="button"
                 onClick={() => setAutoShowNotificationPopup(true)}
@@ -587,12 +587,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
           </div>
 
           {/* Row 4: Chat Widget Button Toggle */}
-          <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+          <div className="flex items-center justify-between gap-3 p-3 rounded-none bg-slate-50 border border-slate-200/80">
             <div className="flex items-center gap-2.5">
               <span className="material-symbols-outlined text-lg text-slate-600">forum</span>
               <span className="text-xs font-bold text-slate-800">Nút Chat nội bộ</span>
             </div>
-            <div className="flex items-center bg-slate-200/80 p-0.5 rounded-lg border border-slate-200/60 shrink-0">
+            <div className="flex items-center bg-slate-200/80 p-0.5 rounded-none border border-slate-200/60 shrink-0">
               <button
                 type="button"
                 onClick={() => setShowChatWidget(true)}
@@ -623,7 +623,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             onClick={() => {
               setIsChangePasswordOpen(true);
             }}
-            className="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200/80 hover:bg-slate-100 transition-colors"
+            className="w-full flex items-center justify-between p-3 rounded-none bg-slate-50 border border-slate-200/80 hover:bg-slate-100 transition-colors"
           >
             <div className="flex items-center gap-2.5">
               <span className="material-symbols-outlined text-lg text-slate-600">lock_reset</span>
@@ -637,7 +637,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             <button
               type="button"
               onClick={() => setIsConfirmLogoutOpen(true)}
-              className="w-full flex items-center justify-between p-3 rounded-xl bg-red-50/70 border border-red-200/70 hover:bg-red-100/80 text-red-600 transition-colors cursor-pointer"
+              className="w-full flex items-center justify-between p-3 rounded-none bg-red-50/70 border border-red-200/70 hover:bg-red-100/80 text-red-600 transition-colors cursor-pointer"
             >
               <div className="flex items-center gap-2.5">
                 <span className="material-symbols-outlined text-lg">logout</span>
@@ -678,14 +678,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             <button
               type="button"
               onClick={() => setIsConfirmLogoutOpen(false)}
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-none text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
             >
               Hủy bỏ
             </button>
             <button
               type="button"
               onClick={handleLogout}
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-700 text-white transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
+              className="px-4 py-2 rounded-none text-xs font-bold bg-red-600 hover:bg-red-700 text-white transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
             >
               <span className="material-symbols-outlined text-sm">logout</span>
               <span>Đăng xuất</span>

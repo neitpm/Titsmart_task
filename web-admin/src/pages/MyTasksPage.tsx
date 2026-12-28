@@ -555,7 +555,7 @@ export const MyTasksPage: React.FC = () => {
 
         <div className="hidden md:flex items-center gap-2 w-full md:w-auto shrink-0 flex-wrap sm:flex-nowrap">
           {/* Desktop Category Switcher (Dự án / Phát sinh) */}
-          <div className="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200/80 shrink-0">
+          <div className="inline-flex items-center bg-slate-100 p-0.5 rounded-none border border-slate-200/80 shrink-0">
             {[
               { key: 'project' as const, label: 'Dự án', icon: 'folder' },
               { key: 'direct' as const, label: 'Phát sinh', icon: 'flash_on' },
@@ -592,7 +592,7 @@ export const MyTasksPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowDesktopFilterPopover((prev) => !prev)}
-                    className={`h-[34px] px-2.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                    className={`h-[34px] px-2.5 rounded-none text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
                       activeCount > 0 || showDesktopFilterPopover
                         ? 'bg-blue-50 text-[#002060]'
                         : 'bg-transparent text-slate-600 hover:bg-slate-100'
@@ -612,7 +612,7 @@ export const MyTasksPage: React.FC = () => {
                   )}
 
                   {showDesktopFilterPopover && (
-                    <div className="absolute right-0 top-full mt-1.5 w-[290px] bg-white border border-slate-200 rounded-xl shadow-md p-3.5 z-[100] space-y-3">
+                    <div className="absolute right-0 top-full mt-1.5 w-[290px] bg-white border border-slate-200 rounded-none p-3.5 z-[100] space-y-3">
                       <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                         <span className="text-xs font-extrabold text-slate-800">Bộ lọc công việc</span>
                         {activeCount > 0 && (
@@ -676,7 +676,7 @@ export const MyTasksPage: React.FC = () => {
               placeholder="Tìm công việc, người giao..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-7 py-1.5 bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-200 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-primary focus:border-primary transition-all font-medium h-[34px]"
+              className="w-full pl-8 pr-7 py-1.5 bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-200 rounded-none text-xs text-slate-800 placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-primary focus:border-primary transition-all font-medium h-[34px]"
             />
             {searchQuery && (
               <button
@@ -793,7 +793,7 @@ export const MyTasksPage: React.FC = () => {
       <div className="flex-1 w-full max-w-full min-w-0 overflow-y-auto overflow-x-hidden flex flex-col custom-scrollbar">
         <div className="w-full h-full overflow-y-auto overflow-x-hidden custom-scrollbar bg-white p-0 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] md:pb-0 space-y-2">
           {displayedTasks.length === 0 ? (
-            <div className="py-16 text-center text-slate-500 font-medium bg-white rounded-2xl border border-dashed border-slate-300 flex flex-col items-center justify-center gap-2">
+            <div className="py-16 text-center text-slate-500 font-medium bg-white rounded-none border border-dashed border-slate-300 flex flex-col items-center justify-center gap-2">
               <span className="material-symbols-outlined text-4xl text-slate-400">
                 {statusFilter === 'completed' ? 'task_alt' : statusFilter === 'pending' ? 'pending_actions' : 'assignment_late'}
               </span>
@@ -827,7 +827,7 @@ export const MyTasksPage: React.FC = () => {
                   {/* Project Section Accordion Header */}
                   <div 
                     onClick={() => toggleProjectCollapse(group.projectCode)}
-                    className="flex items-center justify-between bg-white hover:bg-slate-50 border border-slate-200 px-3 py-2 rounded-lg shadow-xs cursor-pointer select-none transition-all group w-full"
+                    className="flex items-center justify-between bg-white hover:bg-slate-50 border border-slate-200 px-3 py-2 rounded-none shadow-xs cursor-pointer select-none transition-all group w-full"
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <span className={`material-symbols-outlined text-slate-400 group-hover:text-primary text-xl transition-transform duration-200 shrink-0 ${isCollapsed ? '' : 'rotate-90'}`}>
@@ -1115,7 +1115,7 @@ export const MyTasksPage: React.FC = () => {
             className="absolute inset-0 bg-slate-900/40"
             onClick={() => setIsMobileFilterSheetOpen(false)}
           />
-          <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-lg z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto pb-[calc(6rem+env(safe-area-inset-bottom,0px))]">
+          <div className="relative bg-white rounded-t-2xl p-4 space-y-4 z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto pb-[calc(6rem+env(safe-area-inset-bottom,0px))]">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
               <div className="flex items-center gap-1.5 font-bold text-sm text-slate-900">
                 <span className="material-symbols-outlined text-primary text-base">tune</span>
@@ -1145,7 +1145,7 @@ export const MyTasksPage: React.FC = () => {
                     key={st.key}
                     type="button"
                     onClick={() => setStatusFilter(st.key as any)}
-                    className={`py-2 px-2.5 rounded-lg text-xs font-bold border text-center transition-all cursor-pointer ${
+                    className={`py-2 px-2.5 rounded-none text-xs font-bold border text-center transition-all cursor-pointer ${
                       statusFilter === st.key
                         ? 'bg-[#002060] text-white border-[#002060] shadow-2xs'
                         : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
@@ -1165,7 +1165,7 @@ export const MyTasksPage: React.FC = () => {
                   value={filterProjectCode}
                   onChange={(e) => setFilterProjectCode(e.target.value)}
                   searchable={true}
-                  className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-xl cursor-pointer"
+                  className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-none cursor-pointer"
                 >
                   <option value="all">Toàn bộ Dự án ({myProjects.length})</option>
                   {myProjects.map(p => (
@@ -1185,14 +1185,14 @@ export const MyTasksPage: React.FC = () => {
                   setSearchQuery('');
                   setIsMobileFilterSheetOpen(false);
                 }}
-                className="flex-1 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 font-bold text-xs cursor-pointer"
+                className="flex-1 py-2.5 rounded-none border border-slate-200 bg-slate-50 text-slate-600 font-bold text-xs cursor-pointer"
               >
                 Xóa bộ lọc
               </button>
               <button
                 type="button"
                 onClick={() => setIsMobileFilterSheetOpen(false)}
-                className="flex-1 py-2.5 rounded-xl bg-[#002060] text-white font-bold text-xs shadow-2xs cursor-pointer"
+                className="flex-1 py-2.5 rounded-none bg-[#002060] text-white font-bold text-xs shadow-2xs cursor-pointer"
               >
                 Áp dụng
               </button>

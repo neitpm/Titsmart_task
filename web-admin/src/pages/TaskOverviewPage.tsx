@@ -362,7 +362,7 @@ export const TaskOverviewPage: React.FC = () => {
   if (loadError) {
     return (
       <div className="p-6">
-        <div className="bg-white border border-rose-200 rounded-lg p-6 text-center space-y-2">
+        <div className="bg-white border border-rose-200 rounded-none p-6 text-center space-y-2">
           <span className="material-symbols-outlined text-rose-600 text-2xl">error_outline</span>
           <div className="text-sm font-bold text-slate-800">Không thể tải dữ liệu công việc</div>
           <div className="text-xs text-slate-500">{String(loadError)}</div>
@@ -437,7 +437,7 @@ export const TaskOverviewPage: React.FC = () => {
               value={filterProject}
               onChange={(e) => setFilterProject(e.target.value)}
               searchable
-              className="text-xs py-1.5 px-2.5 !rounded-lg bg-white border border-slate-200"
+              className="text-xs py-1.5 px-2.5 !rounded-none bg-white border border-slate-200"
             >
               <option value="">Tất cả dự án</option>
               {scopedProjects.map((p) => (
@@ -455,7 +455,7 @@ export const TaskOverviewPage: React.FC = () => {
                 value={filterAssignee}
                 onChange={(e) => setFilterAssignee(e.target.value)}
                 searchable
-                className="text-xs py-1.5 px-2.5 !rounded-lg bg-white border border-slate-200"
+                className="text-xs py-1.5 px-2.5 !rounded-none bg-white border border-slate-200"
               >
                 <option value="">Tất cả nhân sự</option>
                 <option value="__UNASSIGNED__">Chưa phân công</option>
@@ -472,7 +472,7 @@ export const TaskOverviewPage: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('/task-assignment?tab=project_tasks')}
-              className="px-3 py-1.5 rounded-lg bg-[#002060] hover:bg-[#00184a] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-1.5 rounded-none bg-[#002060] hover:bg-[#00184a] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <span className="material-symbols-outlined text-[15px]">assignment_add</span>
               <span>Giao việc</span>
