@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Modal, MODAL_Z_INDEX } from '../../components/common/Modal';
+import { StatusTransitionPill } from '../../components/common/EnterpriseModalBlocks';
+import { useUIStore } from '../../services/uiStore';
 import { ImageUpload } from '../../components/common/ImageUpload';
 import { ModelEntry, DocItem } from './DocumentCertificateTab';
 
@@ -123,6 +125,11 @@ export const FastDocModal: React.FC<FastDocModalProps> = ({ title, docType, init
       }
     >
       <form id="fast-doc-form" onSubmit={handleSubmit} className="flex flex-col space-y-4">
+        {useUIStore.getState().modalLayoutMode === 'enterprise' && (
+          <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/80 text-xs">
+            <StatusTransitionPill fromLabel={docType || 'Chứng từ'} toLabel="Lưu chứng từ nhanh" tone="blue" />
+          </div>
+        )}
         <div>
           <ImageUpload
             label="Đính kèm file (ảnh/pdf)"

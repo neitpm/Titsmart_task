@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Modal } from '../common/Modal';
+import { StatusTransitionPill } from '../common/EnterpriseModalBlocks';
+import { useUIStore } from '../../services/uiStore';
 import { PurchaseRequest } from '../../types';
 import { canReceivePurchaseItem } from '../../services/purchaseRequestService';
 import { useRealtimeStore } from '../../services/realtimeStore';
@@ -131,6 +133,12 @@ export const ConfirmGoodsReceiptModal: React.FC<ConfirmGoodsReceiptModalProps> =
       zIndexClass="z-[10040]"
     >
       <form onSubmit={handleSubmit} className="space-y-3">
+        {useUIStore.getState().modalLayoutMode === 'enterprise' && (
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/80 text-xs">
+            <StatusTransitionPill fromLabel="Đang giao hàng" toLabel="Xác nhận nhập kho" tone="emerald" />
+            <span className="font-mono text-[11px] text-slate-600">{request.code}</span>
+          </div>
+        )}
         <div className="bg-slate-50 border border-slate-200 rounded px-3 py-2 text-xs text-slate-700 flex flex-wrap gap-4 justify-between items-center">
           <div>
             <span className="text-slate-500">Dự án:</span>{' '}

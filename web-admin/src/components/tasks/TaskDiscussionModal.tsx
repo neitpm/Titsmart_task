@@ -5,6 +5,8 @@ import { TaskDiscussionItem, parseTaskDiscussions, appendTaskDiscussion } from '
 import { useAuthStore } from '../../services/authStore';
 import { useRealtimeStore } from '../../services/realtimeStore';
 import { Modal } from '../common/Modal';
+import { StatusTransitionPill } from '../common/EnterpriseModalBlocks';
+import { useUIStore } from '../../services/uiStore';
 import { deleteStorageFiles, uploadAttachment } from '../../utils/fileUploadHelper';
 import { isUserTaskAssignee, isUserTaskAssigner, isUserTaskFollower, getTaskDiscussionSenderRole, isDiscussionSenderAssignee, canUserApproveTask } from '../../utils/taskPermission';
 
@@ -286,6 +288,16 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
       requireConfirmOnClose={false}
     >
       <div className="space-y-4 flex flex-col flex-1">
+        {useUIStore.getState().modalLayoutMode === 'enterprise' && (
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/80 text-xs">
+            <StatusTransitionPill
+              fromLabel={task.status || 'Đang thực hiện'}
+              toLabel={`${Math.min(100, Math.round(Number(task.progress || 0) <= 1 && Number(task.progress || 0) > 0 ? Number(task.progress) * 100 : Number(task.progress || 0)))}%`}
+              tone="blue"
+            />
+            {task.dueDate && <span className="font-mono text-[11px] text-slate-500">Hạn: {String(task.dueDate).slice(0, 10)}</span>}
+          </div>
+        )}
         {/* THẺ TÓM TẮT THÔNG TIN CÔNG VIỆC */}
         <div className="bg-surface-container-low/80 border border-outline-variant/60 rounded-none p-4 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">

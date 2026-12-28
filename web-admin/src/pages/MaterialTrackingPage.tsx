@@ -12,6 +12,7 @@ import { isHighestLevelPerson } from '../utils/taskPermission';
 import { supabase } from '../lib/supabase';
 import { useUIStore } from '../services/uiStore';
 import { Modal } from '../components/common/Modal';
+import { StatusTransitionPill } from '../components/common/EnterpriseModalBlocks';
 import { ConfirmModal } from '../components/common/ConfirmModal';
 import { Toast } from '../components/common/Toast';
 import LoadingSpinner from '../components/LoadingSpinner';
@@ -4312,6 +4313,11 @@ export const MaterialTrackingPage: React.FC = () => {
       {/* MODAL TẠO VẬT TƯ MỚI */}
       <Modal isOpen={isPlaceOrderModalOpen} onClose={() => setIsPlaceOrderModalOpen(false)} title="Thêm Vật Tư Mới" zIndexClass="z-[10050]">
         <form onSubmit={handleAddMaterial} className="space-y-3 text-xs">
+          {useUIStore.getState().modalLayoutMode === 'enterprise' && (
+            <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/80">
+              <StatusTransitionPill fromLabel="Danh mục vật tư" toLabel="Thêm mới" tone="blue" />
+            </div>
+          )}
           {!projectId && (
             <div>
               <label className="block font-bold text-slate-700 mb-1">Thuộc dự án *</label>

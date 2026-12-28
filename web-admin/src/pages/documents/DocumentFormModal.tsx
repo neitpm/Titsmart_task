@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Modal } from '@/components/common/Modal';
 import { CustomSelect } from '@/components/common/CustomSelect';
+import { StatusTransitionPill } from '@/components/common/EnterpriseModalBlocks';
+import { useUIStore } from '@/services/uiStore';
 import { FileUpload } from '@/components/common/FileUpload';
 import { DocumentTrack, DocumentChecklistItem } from '@/types';
 import { useRealtimeStore } from '@/services/realtimeStore';
@@ -483,6 +485,18 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={modalTitle} icon={flow === 'input' ? 'upload_file' : (flow === 'output' ? 'download_for_offline' : 'help_outline')} size="xl">
       <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+        {useUIStore.getState().modalLayoutMode === 'enterprise' && (
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/80">
+            <StatusTransitionPill
+              fromLabel={documentData ? 'Cập nhật hồ sơ' : 'Hồ sơ mới'}
+              toLabel="Lưu & Ban hành"
+              tone="blue"
+            />
+            {documentData?.contractNo && (
+              <span className="font-mono text-[11px] text-slate-600">{documentData.contractNo}</span>
+            )}
+          </div>
+        )}
         {/* Cảnh báo trùng lặp nếu có */}
         {duplicateWarning && (
           <div className="p-2.5 rounded bg-amber-50 border border-amber-200 text-amber-800 flex items-center gap-2">

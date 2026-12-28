@@ -1,6 +1,8 @@
 import React, { useState, useMemo, useRef } from 'react';
 import { Modal, MODAL_Z_INDEX } from '../common/Modal';
 import { StandardFilterToolbar } from '../common/StandardFilterToolbar';
+import { StatusTransitionPill } from '../common/EnterpriseModalBlocks';
+import { useUIStore } from '../../services/uiStore';
 import { AuditInfoCell } from '../common/AuditInfoCell';
 import { PurchaseRequest, PurchaseRequestStatus } from '../../types';
 import { isHighestLevelPerson } from '../../utils/taskPermission';
@@ -657,6 +659,13 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
       icon="list_alt"
       headerContent={
         <div className="hidden sm:flex items-center gap-2 text-xs ml-auto">
+          {useUIStore.getState().modalLayoutMode === 'enterprise' && (
+            <StatusTransitionPill
+              fromLabel="YCMH"
+              toLabel={`${filteredRequests.length} phiếu`}
+              tone="blue"
+            />
+          )}
           <StandardFilterToolbar
             popoverAlign="right"
             className="!p-0 !border-0 !shadow-none !bg-transparent"

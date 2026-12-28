@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Modal } from '../../components/common/Modal';
+import { StatusTransitionPill } from '../../components/common/EnterpriseModalBlocks';
+import { useUIStore } from '../../services/uiStore';
 import { Material } from '../../types';
 import { CONSTRUCTION_STATUSES, normalizeConstructionStatus, normalizePurchaseStatus, PURCHASE_STATUSES, generateMaterialCode } from './inventoryUtils';
 import { CustomSelect } from '@/components/common/CustomSelect';
@@ -72,6 +74,16 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({ isOpen, material, 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={material ? 'Cập nhật thông tin vật tư' : 'Thêm vật tư mới'}>
       <form onSubmit={handleSubmit} className="space-y-3 text-xs">
+        {useUIStore.getState().modalLayoutMode === 'enterprise' && (
+          <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/80">
+            <StatusTransitionPill
+              fromLabel="Danh mục vật tư"
+              toLabel={material ? 'Cập nhật' : 'Thêm mới'}
+              tone="blue"
+            />
+            {material?.code && <span className="font-mono text-[11px] text-slate-600">{material.code}</span>}
+          </div>
+        )}
         {material && (
           <div className="bg-slate-50 border border-slate-200 rounded-none p-3">
             <div className="font-bold text-slate-900">{material.name}</div>
