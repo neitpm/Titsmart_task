@@ -28,6 +28,7 @@ import {
 import { isTaskActuallyDone, isTaskSectionHeaderItem } from '../../types';
 import type { Task, Issue, ProjectExpense, LaborPayroll } from '../../types';
 import { Modal } from '../common/Modal';
+import { useUIStore } from '../../services/uiStore';
 
 interface EnhancedProjectLike {
   id: string;
@@ -379,6 +380,12 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
       visiblePanels.includes('WORKLOAD')
   );
   const navigate = useNavigate();
+  const isOpsErp = useUIStore((s) => s.appThemeMode) === 'ops_erp';
+  const primaryColor = isOpsErp ? '#932616' : NAVY;
+  const secondaryColor = isOpsErp ? '#2D4A6E' : NAVY;
+  const successColor = isOpsErp ? '#15803D' : EMERALD;
+  const warningColor = isOpsErp ? '#B45309' : AMBER;
+  const dangerColor = isOpsErp ? '#BA1A1A' : ROSE;
   const [workloadDays, setWorkloadDays] = useState<7 | 14>(14);
   const [financeChartMode, setFinanceChartMode] = useState<'funnel' | 'waterfall' | 'profit'>('funnel');
   const [progressPanelMode, setProgressPanelMode] = useState<'radar' | 'bars'>('radar');
@@ -656,9 +663,9 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
     });
 
     const items = [
-      { name: 'Vật tư', value: materialsCost, color: NAVY, tab: 'PURCHASING' },
-      { name: 'Nhân công', value: laborCost, color: '#0284c7', tab: 'LABOR' },
-      { name: 'Chi phí ngoài', value: externalCost, color: AMBER, tab: 'EXPENSE' },
+      { name: 'Vật tư', value: materialsCost, color: primaryColor, tab: 'PURCHASING' },
+      { name: 'Nhân công', value: laborCost, color: isOpsErp ? '#2D4A6E' : '#0284c7', tab: 'LABOR' },
+      { name: 'Chi phí ngoài', value: externalCost, color: warningColor, tab: 'EXPENSE' },
       { name: 'Quản lý', value: adminCost, color: SLATE_LINE, tab: 'EXPENSE' },
     ].filter((d) => d.value > 0);
 
@@ -1422,9 +1429,9 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
                       contentStyle={{ borderRadius: '0px', border: '1px solid #cbd5e1', boxShadow: 'none', fontSize: '11px' }}
                     />
                     <Legend verticalAlign="top" align="right" height={22} iconSize={9} wrapperStyle={{ fontSize: '10px' }} />
-                    <Area isAnimationActive={false} type="monotone" dataKey="Việc mới" stroke={NAVY} fill={NAVY} fillOpacity={0.1} strokeWidth={2} />
-                    <Area isAnimationActive={false} type="monotone" dataKey="Hoàn thành" stroke={EMERALD} fill={EMERALD} fillOpacity={0.14} strokeWidth={2} />
-                    <Area isAnimationActive={false} type="monotone" dataKey="Quá hạn" stroke={ROSE} fill={ROSE} fillOpacity={0.12} strokeWidth={2} />
+                    <Area isAnimationActive={false} type="monotone" dataKey="Việc mới" stroke={secondaryColor} fill={secondaryColor} fillOpacity={0.1} strokeWidth={2} />
+                    <Area isAnimationActive={false} type="monotone" dataKey="Hoàn thành" stroke={successColor} fill={successColor} fillOpacity={0.14} strokeWidth={2} />
+                    <Area isAnimationActive={false} type="monotone" dataKey="Quá hạn" stroke={dangerColor} fill={dangerColor} fillOpacity={0.12} strokeWidth={2} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>

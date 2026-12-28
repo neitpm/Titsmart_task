@@ -102,6 +102,7 @@ export const DashboardPage: React.FC = () => {
 
   const user = useAuthStore(s => s.user);
   const dashboardLayoutMode = useUIStore(s => s.dashboardLayoutMode);
+  const isOpsErp = useUIStore(s => s.appThemeMode) === 'ops_erp';
   const [selectedProjects, setSelectedProjects] = useState<string[]>(() => {
     const raw = searchParams.get('projects');
     return raw ? raw.split(',').map((s) => s.trim()).filter(Boolean) : [];
@@ -1349,13 +1350,25 @@ export const DashboardPage: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col flex-1 h-full w-full min-w-0 max-w-full bg-[#f4f6f9] overflow-hidden text-slate-800">
+    <div className={`flex flex-col flex-1 h-full w-full min-w-0 max-w-full ${isOpsErp ? 'bg-transparent text-[#18181B]' : 'bg-[#f4f6f9] text-slate-800'} overflow-hidden`}>
       
       {/* HEADER BAR */}
-      <section className="sticky top-0 z-40 border-b border-slate-200 bg-white shadow-sm px-3 md:pr-20 h-12 flex flex-row items-center justify-between gap-2 md:gap-4 shrink-0 relative no-drag-region electron-no-drag" style={{ WebkitAppRegion: 'no-drag' } as any}>
-        <div className="flex items-center gap-1.5 shrink-0">
+      <section className={`sticky top-0 z-40 ${isOpsErp ? 'border border-[#D4D4D8] rounded-xl bg-white px-3 pr-20 md:px-4 md:pr-4 h-12' : 'border-b border-slate-200 bg-white shadow-sm px-3 md:pr-20 h-12'} flex flex-row items-center justify-between gap-2 md:gap-4 shrink-0 relative no-drag-region electron-no-drag`} style={{ WebkitAppRegion: 'no-drag' } as any}>
+        <div className="flex items-center gap-2 shrink-0 min-w-0">
           <MobileMenuTrigger />
-          <h1 className="page-title font-display text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 whitespace-nowrap shrink-0">Tổng quan chung</h1>
+          {isOpsErp ? (
+            <div className="flex items-center gap-2 min-w-0">
+              <h1 className="page-title font-headline text-sm md:text-base font-bold text-[#18181B] whitespace-nowrap truncate">
+                <span className="md:hidden">Điều hành Dự án</span>
+                <span className="hidden md:inline">Trung tâm Điều hành Dự án &amp; Tài chính</span>
+              </h1>
+              <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded bg-[#FFEDE9] text-[#660700] font-mono text-[11px] font-semibold whitespace-nowrap">
+                {topMetrics.activeProjects} công trình đang chạy
+              </span>
+            </div>
+          ) : (
+            <h1 className="page-title font-display text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 whitespace-nowrap shrink-0">Tổng quan chung</h1>
+          )}
         </div>
         
         <div className="hidden md:flex items-center gap-1.5 relative z-50 no-drag-region electron-no-drag w-auto ml-auto" ref={filterRef} style={{ WebkitAppRegion: 'no-drag' } as any}>
@@ -1701,7 +1714,9 @@ export const DashboardPage: React.FC = () => {
                   onClick={() => setMobileKpiTab(mTab.key as any)}
                   className={`flex flex-col items-center justify-center py-2 px-1 gap-0.5 text-[10.5px] leading-tight text-center border-b-2 transition-colors cursor-pointer ${
                     mobileKpiTab === mTab.key
-                      ? 'border-[#002060] text-[#002060] font-bold bg-blue-50/30'
+                      ? isOpsErp
+                        ? 'border-[#932616] text-[#932616] font-bold bg-[#FFEDE9]/50'
+                        : 'border-[#002060] text-[#002060] font-bold bg-blue-50/30'
                       : 'border-transparent text-slate-500 font-semibold hover:text-slate-800'
                   }`}
                 >
@@ -3078,12 +3093,12 @@ export const DashboardPage: React.FC = () => {
             <div className="space-y-3">
               {/* Row 1: 4 Clean KPI Cards (Mockup style) */}
               <div className="grid grid-cols-4 gap-3">
-                <div onClick={() => navigate('/projects')} className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between cursor-pointer hover:border-slate-300 transition-colors">
+                <div onClick={() => navigate('/projects')} className={`bg-white border ${isOpsErp ? 'border-[#D4D4D8] hover:border-[#932616]/40' : 'border-slate-200 hover:border-slate-300'} rounded-xl p-4 flex flex-col justify-between cursor-pointer transition-colors`}>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-slate-600">Tổng ngân sách (HĐ)</span>
-                    <span className="material-symbols-outlined text-[18px] text-slate-500">monetization_on</span>
+                    <span className={`material-symbols-outlined text-[18px] ${isOpsErp ? 'text-[#932616]' : 'text-slate-500'}`}>monetization_on</span>
                   </div>
-                  <div className="font-display text-2xl font-extrabold text-slate-900 tabular-nums mt-2 truncate">
+                  <div className={`${isOpsErp ? 'font-headline' : 'font-display'} text-2xl font-extrabold text-slate-900 tabular-nums mt-2 truncate`}>
                     {formatCurrency(
                       pnlSummary.totalEstimatedRev > 0
                         ? pnlSummary.totalEstimatedRev
@@ -3095,28 +3110,28 @@ export const DashboardPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div onClick={() => document.getElementById('project-health-table')?.scrollIntoView({ behavior: 'smooth' })} className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between cursor-pointer hover:border-slate-300 transition-colors">
+                <div onClick={() => document.getElementById('project-health-table')?.scrollIntoView({ behavior: 'smooth' })} className={`bg-white border ${isOpsErp ? 'border-[#D4D4D8] hover:border-[#932616]/40' : 'border-slate-200 hover:border-slate-300'} rounded-xl p-4 flex flex-col justify-between cursor-pointer transition-colors`}>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-slate-600">Tiến độ dự án</span>
-                    <span className="material-symbols-outlined text-[18px] text-slate-500">bar_chart</span>
+                    <span className={`material-symbols-outlined text-[18px] ${isOpsErp ? 'text-[#2D4A6E]' : 'text-slate-500'}`}>bar_chart</span>
                   </div>
-                  <div className="font-display text-2xl font-extrabold text-slate-900 tabular-nums mt-2">
+                  <div className={`${isOpsErp ? 'font-headline' : 'font-display'} text-2xl font-extrabold text-slate-900 tabular-nums mt-2`}>
                     {avgProjectProgress}%
                   </div>
                   <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-2">
-                    <div className="h-full bg-[#2563EB] rounded-full" style={{ width: `${avgProjectProgress}%` }} />
+                    <div className={`h-full rounded-full ${isOpsErp ? 'bg-[#15803D]' : 'bg-[#2563EB]'}`} style={{ width: `${avgProjectProgress}%` }} />
                   </div>
                   <div className="text-[11px] font-medium text-slate-600 mt-1 tabular-nums">
                     {topMetrics.completedTasksCount}/{topMetrics.totalTasksCount} công việc hoàn thành
                   </div>
                 </div>
 
-                <div onClick={() => setIsAttendanceModalOpen(true)} className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between cursor-pointer hover:border-slate-300 transition-colors">
+                <div onClick={() => setIsAttendanceModalOpen(true)} className={`bg-white border ${isOpsErp ? 'border-[#D4D4D8] hover:border-[#932616]/40' : 'border-slate-200 hover:border-slate-300'} rounded-xl p-4 flex flex-col justify-between cursor-pointer transition-colors`}>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-slate-600">Nhân sự hiện trường</span>
-                    <span className="material-symbols-outlined text-[18px] text-slate-500">group</span>
+                    <span className={`material-symbols-outlined text-[18px] ${isOpsErp ? 'text-[#00566A]' : 'text-slate-500'}`}>group</span>
                   </div>
-                  <div className="font-display text-2xl font-extrabold text-slate-900 tabular-nums mt-2">
+                  <div className={`${isOpsErp ? 'font-headline' : 'font-display'} text-2xl font-extrabold text-slate-900 tabular-nums mt-2`}>
                     {topMetrics.attendanceTodayCount} / {topMetrics.activeEngineers}
                   </div>
                   <div className="text-[11px] font-medium text-slate-600 mt-1.5">
@@ -3124,12 +3139,12 @@ export const DashboardPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div onClick={() => document.getElementById('profit-summary-table')?.scrollIntoView({ behavior: 'smooth' })} className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between cursor-pointer hover:border-slate-300 transition-colors">
+                <div onClick={() => document.getElementById('profit-summary-table')?.scrollIntoView({ behavior: 'smooth' })} className={`bg-white border ${isOpsErp ? 'border-[#D4D4D8] hover:border-[#932616]/40' : 'border-slate-200 hover:border-slate-300'} rounded-xl p-4 flex flex-col justify-between cursor-pointer transition-colors`}>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-slate-600">Chi phí đã chi</span>
-                    <span className="material-symbols-outlined text-[18px] text-slate-500">account_balance_wallet</span>
+                    <span className={`material-symbols-outlined text-[18px] ${isOpsErp ? 'text-[#B45309]' : 'text-slate-500'}`}>account_balance_wallet</span>
                   </div>
-                  <div className="font-display text-2xl font-extrabold text-slate-900 tabular-nums mt-2 truncate">
+                  <div className={`${isOpsErp ? 'font-headline' : 'font-display'} text-2xl font-extrabold text-slate-900 tabular-nums mt-2 truncate`}>
                     {formatCurrency(topMetrics.totalActualCost)}
                   </div>
                   <div className="text-[11px] font-medium text-slate-600 mt-1.5 tabular-nums">
@@ -3227,11 +3242,11 @@ export const DashboardPage: React.FC = () => {
 
                 <div className="col-span-4 space-y-3">
                   {/* Phân bổ chi phí dự án */}
-                  <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
-                    <div className="font-display text-sm font-bold text-slate-900">Phân bổ chi phí dự án</div>
+                  <div className={`bg-white border ${isOpsErp ? 'border-[#D4D4D8]' : 'border-slate-200'} rounded-xl p-4 space-y-3`}>
+                    <div className={`${isOpsErp ? 'font-headline' : 'font-display'} text-sm font-bold text-slate-900`}>Phân bổ chi phí dự án</div>
                     <div className="space-y-2 text-xs">
                       <div className="flex items-center justify-between">
-                        <span className="flex items-center gap-2 text-slate-600"><span className="w-2 h-2 rounded-full bg-[#2563EB]" />Doanh thu thực tế</span>
+                        <span className="flex items-center gap-2 text-slate-600"><span className={`w-2 h-2 rounded-full ${isOpsErp ? 'bg-[#2D4A6E]' : 'bg-[#2563EB]'}`} />Doanh thu thực tế</span>
                         <span className="font-mono font-bold text-slate-900 tabular-nums">{formatCurrency(pnlSummary.totalRev)}</span>
                       </div>
                       <div className="flex items-center justify-between">
@@ -3252,13 +3267,13 @@ export const DashboardPage: React.FC = () => {
                   </div>
 
                   {/* Thông báo & Phê duyệt */}
-                  <div className="bg-white border border-slate-200 rounded-xl p-4 pr-14 space-y-2.5">
+                  <div className={`bg-white border ${isOpsErp ? 'border-[#D4D4D8]' : 'border-slate-200'} rounded-xl p-4 pr-14 space-y-2.5`}>
                     <div className="flex items-center justify-between">
-                      <div className="font-display text-sm font-bold text-slate-900">Thông báo &amp; Phê duyệt</div>
+                      <div className={`${isOpsErp ? 'font-headline' : 'font-display'} text-sm font-bold text-slate-900`}>Thông báo &amp; Phê duyệt</div>
                       <button
                         type="button"
                         onClick={() => window.dispatchEvent(new CustomEvent('open-approval-center'))}
-                        className="text-[11px] font-semibold text-[#2563EB] hover:underline cursor-pointer"
+                        className={`text-[11px] font-semibold ${isOpsErp ? 'text-[#932616]' : 'text-[#2563EB]'} hover:underline cursor-pointer`}
                       >
                         Mở trung tâm
                       </button>
@@ -3276,7 +3291,11 @@ export const DashboardPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => window.dispatchEvent(new CustomEvent('open-approval-center'))}
-                              className="px-2.5 py-1 border border-slate-200 rounded-lg text-[11px] font-semibold text-slate-700 hover:bg-slate-50 shrink-0 cursor-pointer"
+                              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold shrink-0 cursor-pointer ${
+                                isOpsErp
+                                  ? 'bg-[#932616] text-white hover:bg-[#7A1E11] border border-[#932616]'
+                                  : 'border border-slate-200 text-slate-700 hover:bg-slate-50'
+                              }`}
                             >
                               Phê duyệt
                             </button>

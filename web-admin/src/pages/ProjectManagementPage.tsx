@@ -189,6 +189,7 @@ export const ProjectManagementPage: React.FC = () => {
   // Dùng cấu hình kiểu hiển thị chung trong Cài đặt giao diện.
   const viewMode = useUIStore(s => s.appViewMode) as ProjectViewMode;
   const tablePaginationMode = useUIStore(s => s.tablePaginationMode);
+  const isOpsErp = useUIStore(s => s.appThemeMode) === 'ops_erp';
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(24);
   const [projectVisibleLimit, setProjectVisibleLimit] = useState<number>(24);
@@ -1688,9 +1689,9 @@ export const ProjectManagementPage: React.FC = () => {
       )}
 
       {/* DESKTOP FILTER TOOLBAR */}
-      <section className="hidden md:flex border-b border-slate-200 bg-white px-3 py-2 items-center justify-between gap-2 relative z-40 shrink-0 flex-wrap pr-14 sm:pr-16">
+      <section className={`hidden md:flex ${isOpsErp ? 'border border-[#D4D4D8] rounded-xl bg-white px-4 py-2.5 mb-3' : 'border-b border-slate-200 bg-white px-3 py-2 pr-14 sm:pr-16'} items-center justify-between gap-2 relative z-40 shrink-0 flex-wrap`}>
         <div className="flex items-center gap-1.5 min-w-0 shrink-0">
-          <span className="page-title text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0">
+          <span className={`page-title text-sm md:text-base font-extrabold ${isOpsErp ? 'font-headline text-[#18181B]' : 'text-slate-900 border-l-4 border-primary pl-2'} shrink-0`}>
             Tất cả dự án
           </span>
           {(statusFilter === 'active' || statusFilter === 'completed') && (
@@ -1856,7 +1857,7 @@ export const ProjectManagementPage: React.FC = () => {
                   setIsNewProjectModalOpen(true);
                 }}
                 title={TEXT.createProject}
-                className="flex items-center justify-center gap-1 bg-primary text-white px-3 h-[34px] rounded-none text-xs font-bold hover:opacity-90 active:scale-95 shadow-xs whitespace-nowrap shrink-0 cursor-pointer"
+                className={`flex items-center justify-center gap-1 ${isOpsErp ? 'bg-[#932616] hover:bg-[#7A1E11] rounded-lg' : 'bg-primary rounded-none hover:opacity-90'} text-white px-3 h-[34px] text-xs font-bold active:scale-95 shadow-xs whitespace-nowrap shrink-0 cursor-pointer`}
               >
                 <span className="material-symbols-outlined text-[16px]">add</span>
                 <span className="hidden xs:inline">Tạo dự án mới</span>

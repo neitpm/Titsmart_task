@@ -70,6 +70,31 @@ html[data-ui-theme="ops_erp"] .font-mono {
   background-size: 32px 32px;
 }
 
+html[data-ui-theme="ops_erp"] .bg-primary,
+html[data-ui-theme="ops_erp"] .bg-\[\#002060\] {
+  background-color: #932616;
+}
+
+html[data-ui-theme="ops_erp"] .hover\:bg-\[\#00184A\]:hover,
+html[data-ui-theme="ops_erp"] .hover\:bg-primary\/90:hover {
+  background-color: #7A1E11;
+}
+
+html[data-ui-theme="ops_erp"] .text-primary,
+html[data-ui-theme="ops_erp"] .text-\[\#002060\] {
+  color: #932616;
+}
+
+html[data-ui-theme="ops_erp"] .border-primary,
+html[data-ui-theme="ops_erp"] .border-\[\#002060\] {
+  border-color: #932616;
+}
+
+html[data-ui-theme="ops_erp"] .border-l-primary,
+html[data-ui-theme="ops_erp"] .border-l-\[\#002060\] {
+  border-left-color: #932616;
+}
+
 /* Custom Scrollbar Styling */
 ::-webkit-scrollbar {
   width: 6px;

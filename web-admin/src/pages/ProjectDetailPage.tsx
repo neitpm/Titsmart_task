@@ -2,6 +2,7 @@ import React, { useMemo, useState, useEffect } from 'react';
 import { useParams, Link, useLocation, Outlet, Navigate, useNavigate } from 'react-router-dom';
 import { useRealtimeStore } from '../services/realtimeStore';
 import { useAuthStore, hasPermission } from '../services/authStore';
+import { useUIStore } from '../services/uiStore';
 import { TaskManagementPage } from './TaskManagementPage';
 import { ProjectCostPlanPage } from './ProjectCostPlanPage';
 
@@ -10,6 +11,7 @@ export const ProjectDetailPage: React.FC = () => {
   const projects = useRealtimeStore(state => state.projects);
   const location = useLocation();
   const user = useAuthStore(state => state.user);
+  const isOpsErp = useUIStore(state => state.appThemeMode) === 'ops_erp';
   const role = user?.role;
   const [subTitle, setSubTitle] = useState('');
   const navigate = useNavigate();
@@ -192,7 +194,7 @@ export const ProjectDetailPage: React.FC = () => {
 
           {/* Desktop View Header Layout (Standard horizontal layout) */}
           <div className="hidden md:flex items-center gap-2 min-w-0 flex-1">
-            <Link to="/projects" className="page-title text-base md:text-lg font-extrabold text-slate-900 hover:text-primary transition-colors border-l-4 border-primary pl-2 min-w-0 truncate max-w-[240px] lg:max-w-[340px] cursor-pointer">
+            <Link to="/projects" className={`page-title text-base md:text-lg font-extrabold ${isOpsErp ? 'font-headline text-[#18181B] hover:text-[#932616]' : 'text-slate-900 hover:text-primary border-l-4 border-primary pl-2'} transition-colors min-w-0 truncate max-w-[240px] lg:max-w-[340px] cursor-pointer`}>
               {project.name}
             </Link>
             {activeTab && !(activeTab.path.includes('/documents') && displaySubTitle) && (
@@ -224,6 +226,30 @@ export const ProjectDetailPage: React.FC = () => {
 
         <div id="project-header-actions" className="w-full md:w-auto empty:hidden flex flex-wrap items-center gap-2 min-w-0 justify-end"></div>
       </div>
+
+      {/* Horizontal 8-tab bar on Desktop when ops_erp is active (since left Sidebar is hidden) */}
+      {isOpsErp && (
+        <div className="hidden md:flex items-center gap-1 px-4 bg-white border-b border-[#D4D4D8] overflow-x-auto no-scrollbar shrink-0">
+          {tabs.map((tab) => {
+            const isTabActive = location.pathname.startsWith(tab.path);
+            return (
+              <a
+                key={tab.path}
+                href={tab.path}
+                onClick={(e) => handleTabClick(e, tab.path)}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                  isTabActive
+                    ? 'border-[#932616] text-[#932616] font-bold'
+                    : 'border-transparent text-[#52525B] hover:text-[#18181B] font-semibold'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[15px]">{tab.icon}</span>
+                <span>{tab.label}</span>
+              </a>
+            );
+          })}
+        </div>
+      )}
 
       {/* Content wrapper with Lazy Keep-Alive DOM caching */}
       <div className="flex-1 overflow-hidden flex flex-col min-h-0 relative">
