@@ -30,14 +30,14 @@ export const BottomNav: React.FC = () => {
           <NavLink
             key={item.label}
             to={item.path}
-            className={`flex flex-col items-center justify-center flex-1 h-full select-none transition-all duration-200 ${isActive ? 'text-primary' : 'text-slate-500 hover:text-slate-900'}`}
+            className={`flex flex-col items-center justify-center flex-1 min-h-[44px] h-full select-none transition-colors ${isActive ? 'text-[#002060]' : 'text-slate-500 hover:text-slate-900'}`}
           >
-            <div className={`flex items-center justify-center w-9 h-7 rounded-full mb-1 transition-colors ${isActive ? 'bg-blue-100' : 'bg-transparent'}`}>
-              <span className={`material-symbols-outlined text-[24px] ${isActive ? 'font-bold' : ''}`}>
+            <div className={`flex items-center justify-center w-9 h-7 rounded-none mb-0.5 transition-colors ${isActive ? 'bg-blue-50 border-t-2 border-[#002060]' : 'bg-transparent'}`}>
+              <span className={`material-symbols-outlined text-[22px] ${isActive ? 'font-bold' : ''}`}>
                 {item.icon}
               </span>
             </div>
-            <span className={`text-[10px] font-medium leading-none ${isActive ? 'font-bold text-primary' : 'text-slate-500'}`}>
+            <span className={`text-[10px] font-medium leading-none ${isActive ? 'font-bold text-[#002060]' : 'text-slate-500'}`}>
               {item.label}
             </span>
           </NavLink>

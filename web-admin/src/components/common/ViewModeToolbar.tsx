@@ -54,7 +54,7 @@ export const ViewModeToolbar: React.FC<ViewModeToolbarProps> = ({
       <CustomSelect
         value={currentMode}
         onChange={(e) => onModeChange(e.target.value as AppViewMode)}
-        className="h-[34px] min-w-[135px] sm:min-w-[150px] rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700 shadow-2xs outline-none focus:border-primary shrink-0 cursor-pointer"
+        className="h-8 min-w-[135px] sm:min-w-[150px] rounded-none border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 outline-none focus:border-[#002060] shrink-0 cursor-pointer"
         title="Chế độ hiển thị danh sách"
       >
         {supportedModes.map((mode) => (

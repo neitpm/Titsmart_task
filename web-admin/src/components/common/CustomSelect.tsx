@@ -184,13 +184,13 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
   ).join(' ');
 
   const triggerClassName = `relative flex items-center justify-between min-w-0 w-full h-full ${
-    hasPadding ? '' : 'px-3 py-2'
+    hasPadding ? '' : 'px-3 py-1.5'
   } ${hasBg ? '' : 'bg-white'} ${
-    hasBorder ? '' : 'border border-slate-200'
-  } ${hasRounded ? '' : 'rounded-lg'} text-left focus:outline-none transition-all cursor-pointer ${
-    disabled ? 'opacity-50 cursor-not-allowed bg-slate-50' : 'hover:border-primary/50'
+    hasBorder ? '' : 'border border-slate-300'
+  } ${hasRounded ? '' : 'rounded-none'} text-left focus:outline-none transition-colors cursor-pointer ${
+    disabled ? 'opacity-60 cursor-not-allowed bg-slate-100 text-slate-500' : 'hover:border-[#002060]/60'
   } ${
-    isOpen ? 'ring-2 ring-primary/20 border-primary' : ''
+    isOpen ? 'ring-1 ring-[#002060]/20 border-[#002060]' : ''
   } ${innerClassName}`.replace(/focus:ring-[^\s]+/g, '');
 
   const extractText = (node: any): string => {
@@ -221,7 +221,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
       style={dropdownStyle}
       onClick={(e) => e.stopPropagation()}
       onMouseDown={(e) => e.stopPropagation()}
-      className="bg-white rounded-lg shadow-[0_10px_30px_rgba(0,0,0,0.12)] border border-slate-100 py-1 max-h-60 overflow-auto custom-scrollbar text-left"
+      className="bg-white rounded-none shadow-lg border border-slate-300 py-1 max-h-60 overflow-auto custom-scrollbar text-left"
     >
       
       {filteredOptions.length === 0 ? (
@@ -235,7 +235,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
               option.disabled
                 ? 'opacity-50 cursor-not-allowed bg-slate-50/70 text-rose-500'
                 : String(value) === String(option.value)
-                ? 'bg-blue-50 text-primary font-semibold cursor-pointer'
+                ? 'bg-blue-50 text-[#002060] font-semibold cursor-pointer'
                 : 'hover:bg-slate-50 cursor-pointer'
             } ${!option.className && !option.disabled ? 'text-slate-700' : ''}`}
             onMouseDown={(e) => {

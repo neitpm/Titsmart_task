@@ -40,7 +40,7 @@ export const BottomTabBar: React.FC = () => {
   return (
     <nav
       aria-label="Điều hướng chính"
-      className="md:hidden shrink-0 relative z-40 h-14 bg-white border-t border-slate-200 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] flex items-stretch justify-around px-1"
+      className="md:hidden shrink-0 relative z-40 min-h-[56px] bg-white border-t border-slate-200 pb-[env(safe-area-inset-bottom,0px)] flex items-stretch justify-around px-1"
     >
       {BOTTOM_TABS.map((tab) => {
         const active = tab.path ? isActive(tab.key) : false;

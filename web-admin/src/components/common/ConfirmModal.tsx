@@ -29,11 +29,11 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={title} icon={icon} size="md" requireConfirmOnClose={false} zIndexClass={zIndexClass}>
       <div className="py-2 text-slate-600 text-sm">{message}</div>
-      <div className="mt-6 pt-4 border-t border-slate-100 flex justify-end gap-3">
+      <div className="mt-6 pt-4 border-t border-slate-200 flex justify-end gap-2">
         <button
           type="button"
           onClick={onClose}
-          className="px-4 py-2 border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 font-medium rounded-lg transition-colors"
+          className="h-9 px-4 border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 text-xs font-semibold rounded-none transition-colors cursor-pointer"
         >
           {cancelText}
         </button>
@@ -43,10 +43,10 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             onConfirm();
             onClose();
           }}
-          className={`px-4 py-2 font-medium rounded-lg text-white transition-colors ${
+          className={`h-9 px-4 text-xs font-semibold rounded-none text-white transition-colors cursor-pointer ${
             isDestructive
-              ? 'bg-red-600 hover:bg-red-700 shadow-sm shadow-red-200'
-              : 'bg-primary hover:bg-primary/90 shadow-sm shadow-blue-200'
+              ? 'bg-[#DC2626] hover:bg-red-700'
+              : 'bg-[#002060] hover:bg-[#00184A]'
           }`}
         >
           {confirmText}

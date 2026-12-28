@@ -822,12 +822,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                             }
                           }}
                           className={({ isActive }) =>
-                            `flex items-center ${item.label === 'Công việc' ? 'rounded-[2px]' : 'rounded-lg'} text-xs transition-colors overflow-hidden whitespace-nowrap h-10 w-full px-1 gap-2 cursor-pointer select-none ${
+                            `flex items-center rounded-none border-l-[3px] text-xs transition-colors overflow-hidden whitespace-nowrap h-10 w-full px-1 gap-2 cursor-pointer select-none ${
                               isActive || isParentActive
-                                ? item.label === 'Công việc'
-                                  ? 'text-[#002060] bg-blue-50/90 font-semibold'
-                                  : 'text-primary bg-blue-100 font-bold shadow-xs'
-                                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-semibold'
+                                ? 'border-l-[#002060] text-[#002060] bg-blue-50/90 font-bold'
+                                : 'border-l-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-semibold'
                             }`
                           }
                         >
@@ -939,7 +937,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
               type="button"
               onClick={() => navigate('/settings?tab=account')}
               title={!isExpanded ? (isSystemAdminUser ? "Cài đặt & Quản trị" : "Cài đặt & Tài khoản") : undefined}
-              className="flex items-center rounded-lg transition-all overflow-hidden h-10 w-full px-1 gap-2 hover:bg-slate-100 cursor-pointer"
+              className="flex items-center rounded-none transition-colors overflow-hidden h-10 w-full px-1 gap-2 hover:bg-slate-100 cursor-pointer"
             >
               <div className="w-8 h-8 flex-shrink-0 flex items-center justify-center text-slate-500 rounded-full overflow-hidden border border-slate-200 bg-slate-50">
                 {userAvatarUrl && !avatarLoadFailed ? (

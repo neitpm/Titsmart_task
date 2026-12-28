@@ -43,6 +43,16 @@ export default {
         "primary-fixed-dim": "#b6c4ff",
         "on-primary-container": "#90a8ff",
         "primary": "#002060",
+        "primary-hover": "#00184A",
+        "app-bg": "#F4F6F9",
+        "surface-card": "#FFFFFF",
+        "surface-toolbar": "#F1F5F9",
+        "border-subtle": "#E2E8F0",
+        "border-strong": "#CBD5E1",
+        "status-success": "#059669",
+        "status-warning": "#D97706",
+        "status-danger": "#DC2626",
+        "status-info": "#0284C7",
         "background": "#f8f9ff",
         "inverse-primary": "#b6c4ff",
         "surface-dim": "#cbdbf5",
@@ -64,10 +74,13 @@ export default {
         "on-surface": "#0b1c30"
       },
       borderRadius: {
-        "DEFAULT": "0.125rem",
+        "none": "0px",
+        "sm": "0.125rem",
+        "DEFAULT": "0px",
+        "md": "0.125rem",
         "lg": "0.25rem",
         "xl": "0.5rem",
-        "full": "0.75rem"
+        "full": "9999px"
       },
       spacing: {
         "base": "4px",

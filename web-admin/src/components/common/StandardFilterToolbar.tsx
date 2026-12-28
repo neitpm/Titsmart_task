@@ -110,7 +110,7 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
         <button
           type="button"
           onClick={() => setIsFilterSheetOpen(true)}
-          className="h-8 px-3 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer active:scale-95 transition-all shadow-2xs ml-auto"
+          className="h-9 px-3 rounded-none border border-slate-300 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer transition-colors ml-auto"
         >
           <span className="material-symbols-outlined text-sm">tune</span>
           <span>Lọc</span>

@@ -22,16 +22,16 @@ export const FormInput: React.FC<FormInputProps> = ({
   return (
     <div className="w-full space-y-1.5">
       {label && (
-        <label htmlFor={inputId} className="block text-[12px] font-medium text-[#64748B] mb-1.5">
+        <label htmlFor={inputId} className="block text-xs font-semibold text-slate-600 mb-1">
           {label}
         </label>
       )}
       <div className="relative flex items-center w-full">
         <input
           id={inputId}
-          className={`h-[44px] w-full bg-white border ${
-            error ? 'border-[#DC2626]' : 'border-[#CBD5E1] focus:border-[#00236F]'
-          } rounded-[4px] px-3 text-[14px] font-normal text-[#1E293B] placeholder-[#94A3B8] focus:outline-none transition-colors ${
+          className={`h-10 md:h-9 w-full bg-white border ${
+            error ? 'border-[#DC2626]' : 'border-slate-300 focus:border-[#002060]'
+          } rounded-none px-3 text-[14px] md:text-xs font-normal text-slate-900 placeholder-slate-400 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed transition-colors ${
             iconRight ? 'pr-9' : ''
           } ${className}`}
           {...props}
@@ -40,7 +40,7 @@ export const FormInput: React.FC<FormInputProps> = ({
           <button
             type="button"
             onClick={onIconRightClick}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#1E293B] cursor-pointer"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-900 cursor-pointer"
           >
             <span className="material-symbols-outlined text-[18px]">{iconRight}</span>
           </button>
@@ -69,15 +69,15 @@ export const FormTextarea: React.FC<FormTextareaProps> = ({
   return (
     <div className="w-full space-y-1.5">
       {label && (
-        <label htmlFor={textareaId} className="block text-[12px] font-medium text-[#64748B] mb-1.5">
+        <label htmlFor={textareaId} className="block text-xs font-semibold text-slate-600 mb-1">
           {label}
         </label>
       )}
       <textarea
         id={textareaId}
         className={`min-h-[80px] w-full bg-white border ${
-          error ? 'border-[#DC2626]' : 'border-[#CBD5E1] focus:border-[#00236F]'
-        } rounded-[4px] p-3 text-[14px] font-normal text-[#1E293B] placeholder-[#94A3B8] focus:outline-none transition-colors ${className}`}
+          error ? 'border-[#DC2626]' : 'border-slate-300 focus:border-[#002060]'
+        } rounded-none p-2.5 text-[14px] md:text-xs font-normal text-slate-900 placeholder-slate-400 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed transition-colors ${className}`}
         {...props}
       />
       {error && <p className="text-[11px] font-medium text-[#DC2626] mt-1">{error}</p>}
@@ -99,22 +99,22 @@ export const FormButton: React.FC<FormButtonProps> = ({
   className = '',
   ...props
 }) => {
-  let variantClass = 'bg-[#00236F] text-white hover:bg-[#001850]';
+  let variantClass = 'bg-[#002060] text-white hover:bg-[#00184A]';
   if (variant === 'secondary') {
-    variantClass = 'bg-white border border-[#CBD5E1] text-[#0F172A] hover:bg-[#F8FAFC]';
+    variantClass = 'bg-white border border-slate-300 text-slate-900 hover:bg-slate-50';
   } else if (variant === 'danger') {
     variantClass = 'bg-[#DC2626] text-white hover:bg-[#B91C1C]';
   }
 
   if (disabled || isLoading) {
-    variantClass = 'bg-[#E2E8F0] text-[#94A3B8] cursor-not-allowed border-transparent';
+    variantClass = 'bg-slate-200 text-slate-400 cursor-not-allowed border-transparent';
   }
 
   return (
     <button
       type="button"
       disabled={disabled || isLoading}
-      className={`h-[48px] px-4 rounded-[4px] font-semibold text-[14px] flex items-center justify-center gap-2 transition-colors cursor-pointer select-none active:scale-98 ${variantClass} ${className}`}
+      className={`h-10 md:h-9 px-4 rounded-none font-semibold text-[14px] md:text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer select-none ${variantClass} ${className}`}
       {...props}
     >
       {isLoading ? (

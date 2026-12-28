@@ -43,7 +43,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         <button
           type="button"
           onClick={onAction}
-          className="mt-4 h-[44px] px-4 bg-white border border-[#CBD5E1] text-[#0F172A] font-medium text-[13px] rounded-[4px] hover:bg-[#F8FAFC] active:scale-98 transition-all cursor-pointer select-none"
+          className="mt-4 h-9 px-4 bg-white border border-slate-300 text-slate-900 font-medium text-xs rounded-none hover:bg-slate-50 transition-colors cursor-pointer select-none"
         >
           {actionText}
         </button>
