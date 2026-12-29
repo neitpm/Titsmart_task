@@ -2,6 +2,58 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --brand-primary-rgb: 0 32 96;
+  --brand-primary-hover-rgb: 0 24 74;
+  --brand-primary: #002060;
+  --brand-primary-hover: #00184A;
+  --brand-app-bg: #F4F6F9;
+}
+
+html[data-ui-theme="modern"] {
+  --brand-primary-rgb: 13 148 136;
+  --brand-primary-hover-rgb: 15 118 110;
+  --brand-primary: #0D9488;
+  --brand-primary-hover: #0F766E;
+  --brand-app-bg: #EDF7F5;
+}
+
+html[data-ui-theme="modern"] body,
+html[data-ui-theme="modern"] main,
+html[data-ui-theme="modern"] .bg-\[\#F4F6F9\],
+html[data-ui-theme="modern"] .bg-\[\#f4f6f9\] {
+  background-color: #EDF7F5 !important;
+}
+
+html[data-ui-theme="modern"] .bg-slate-50 {
+  background-color: #F4FBF9;
+}
+
+html[data-ui-theme="modern"] .bg-blue-50,
+html[data-ui-theme="modern"] .bg-blue-50\/70,
+html[data-ui-theme="modern"] .bg-blue-50\/90,
+html[data-ui-theme="modern"] .bg-blue-50\/30 {
+  background-color: #F0FDFA !important;
+}
+
+html[data-ui-theme="modern"] .bg-\[\#002060\]:not([data-theme-btn]) {
+  background-color: #0D9488 !important;
+}
+
+html[data-ui-theme="modern"] .hover\:bg-\[\#00184A\]:not([data-theme-btn]):hover,
+html[data-ui-theme="modern"] .hover\:bg-blue-900:not([data-theme-btn]):hover {
+  background-color: #0F766E !important;
+}
+
+html[data-ui-theme="modern"] .text-\[\#002060\]:not([data-theme-btn]) {
+  color: #0D9488 !important;
+}
+
+html[data-ui-theme="modern"] .border-\[\#002060\]:not([data-theme-btn]),
+html[data-ui-theme="modern"] .border-l-\[\#002060\]:not([data-theme-btn]) {
+  border-color: #0D9488 !important;
+}
+
 @layer base {
   h1, h2, .page-title {
     font-family: 'Be Vietnam Pro', sans-serif;

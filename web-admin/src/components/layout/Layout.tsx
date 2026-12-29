@@ -22,13 +22,13 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
   }, [sidebarShowToggleButton, setIsSidebarExpanded]);
 
   return (
-    <div className={`h-[100dvh] w-full ${isOpsErp ? 'erp-grid-bg text-[#18181B] font-body' : 'bg-[#F4F6F9] text-slate-900 font-sans'} flex flex-col overflow-hidden relative`}>
+    <div className={`h-[100dvh] w-full ${isOpsErp ? 'erp-grid-bg text-[#18181B] font-body' : 'bg-app-bg text-slate-900 font-sans'} flex flex-col overflow-hidden relative`}>
       <SidebarContainer />
 
       <div className={`layout-content-wrapper ml-0 ${isOpsErp ? 'md:ml-0' : isSidebarExpanded ? 'md:ml-[185px]' : 'md:ml-[56px]'} flex flex-col h-full flex-1 min-h-0 overflow-hidden transition-all duration-300 ease-in-out relative pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)]`}>
         {isOpsErp && <Header />}
         <RealtimeClock />
-        <main className={`flex-1 flex flex-col w-full max-w-full overflow-hidden min-h-0 ${isOpsErp ? 'bg-[#F3F4F6]' : 'bg-[#F4F6F9]'}`}>
+        <main className={`flex-1 flex flex-col w-full max-w-full overflow-hidden min-h-0 ${isOpsErp ? 'bg-[#F3F4F6]' : 'bg-app-bg'}`}>
           {children}
         </main>
       </div>

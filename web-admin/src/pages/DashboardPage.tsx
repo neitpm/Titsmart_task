@@ -102,7 +102,9 @@ export const DashboardPage: React.FC = () => {
 
   const user = useAuthStore(s => s.user);
   const dashboardLayoutMode = useUIStore(s => s.dashboardLayoutMode);
-  const isOpsErp = useUIStore(s => s.appThemeMode) === 'ops_erp';
+  const appThemeMode = useUIStore(s => s.appThemeMode);
+  const isOpsErp = appThemeMode === 'ops_erp';
+  const isModern = appThemeMode === 'modern';
   const [selectedProjects, setSelectedProjects] = useState<string[]>(() => {
     const raw = searchParams.get('projects');
     return raw ? raw.split(',').map((s) => s.trim()).filter(Boolean) : [];
@@ -3119,7 +3121,7 @@ export const DashboardPage: React.FC = () => {
                     {avgProjectProgress}%
                   </div>
                   <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-2">
-                    <div className={`h-full rounded-full ${isOpsErp ? 'bg-[#15803D]' : 'bg-[#2563EB]'}`} style={{ width: `${avgProjectProgress}%` }} />
+                    <div className={`h-full rounded-full ${isOpsErp ? 'bg-[#15803D]' : isModern ? 'bg-[#0D9488]' : 'bg-[#2563EB]'}`} style={{ width: `${avgProjectProgress}%` }} />
                   </div>
                   <div className="text-[11px] font-medium text-slate-600 mt-1 tabular-nums">
                     {topMetrics.completedTasksCount}/{topMetrics.totalTasksCount} công việc hoàn thành
@@ -3246,7 +3248,7 @@ export const DashboardPage: React.FC = () => {
                     <div className={`${isOpsErp ? 'font-headline' : 'font-display'} text-sm font-bold text-slate-900`}>Phân bổ chi phí dự án</div>
                     <div className="space-y-2 text-xs">
                       <div className="flex items-center justify-between">
-                        <span className="flex items-center gap-2 text-slate-600"><span className={`w-2 h-2 rounded-full ${isOpsErp ? 'bg-[#2D4A6E]' : 'bg-[#2563EB]'}`} />Doanh thu thực tế</span>
+                        <span className="flex items-center gap-2 text-slate-600"><span className={`w-2 h-2 rounded-full ${isOpsErp ? 'bg-[#2D4A6E]' : isModern ? 'bg-[#0D9488]' : 'bg-[#2563EB]'}`} />Doanh thu thực tế</span>
                         <span className="font-mono font-bold text-slate-900 tabular-nums">{formatCurrency(pnlSummary.totalRev)}</span>
                       </div>
                       <div className="flex items-center justify-between">

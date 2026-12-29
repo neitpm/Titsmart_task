@@ -380,9 +380,11 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
       visiblePanels.includes('WORKLOAD')
   );
   const navigate = useNavigate();
-  const isOpsErp = useUIStore((s) => s.appThemeMode) === 'ops_erp';
-  const primaryColor = isOpsErp ? '#932616' : NAVY;
-  const secondaryColor = isOpsErp ? '#2D4A6E' : NAVY;
+  const appThemeMode = useUIStore((s) => s.appThemeMode);
+  const isOpsErp = appThemeMode === 'ops_erp';
+  const isModern = appThemeMode === 'modern';
+  const primaryColor = isOpsErp ? '#932616' : isModern ? '#0D9488' : NAVY;
+  const secondaryColor = isOpsErp ? '#2D4A6E' : isModern ? '#0284C7' : NAVY;
   const successColor = isOpsErp ? '#15803D' : EMERALD;
   const warningColor = isOpsErp ? '#B45309' : AMBER;
   const dangerColor = isOpsErp ? '#BA1A1A' : ROSE;
@@ -664,7 +666,7 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
 
     const items = [
       { name: 'Vật tư', value: materialsCost, color: primaryColor, tab: 'PURCHASING' },
-      { name: 'Nhân công', value: laborCost, color: isOpsErp ? '#2D4A6E' : '#0284c7', tab: 'LABOR' },
+      { name: 'Nhân công', value: laborCost, color: isOpsErp ? '#2D4A6E' : isModern ? '#0284C7' : '#0284c7', tab: 'LABOR' },
       { name: 'Chi phí ngoài', value: externalCost, color: warningColor, tab: 'EXPENSE' },
       { name: 'Quản lý', value: adminCost, color: SLATE_LINE, tab: 'EXPENSE' },
     ].filter((d) => d.value > 0);
@@ -827,9 +829,9 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
                         isAnimationActive={false}
                         name="Thực tế hiện tại"
                         dataKey="actual"
-                        stroke={NAVY}
+                        stroke={primaryColor}
                         strokeWidth={2.2}
-                        fill={NAVY}
+                        fill={primaryColor}
                         fillOpacity={0.22}
                       />
                     </RadarChart>
@@ -860,7 +862,7 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
                     />
                     <Legend verticalAlign="top" align="right" height={22} iconSize={10} wrapperStyle={{ fontSize: '10px' }} />
                     <Line isAnimationActive={false} type="monotone" dataKey="planned" name="Kế hoạch (%)" stroke={SLATE_LINE} strokeDasharray="4 4" strokeWidth={2} dot={{ r: 2.5 }} />
-                    <Line isAnimationActive={false} type="monotone" dataKey="actual" name="Thực tế (%)" stroke={NAVY} strokeWidth={2.5} dot={{ r: 3, fill: NAVY }} />
+                    <Line isAnimationActive={false} type="monotone" dataKey="actual" name="Thực tế (%)" stroke={primaryColor} strokeWidth={2.5} dot={{ r: 3, fill: primaryColor }} />
                   </LineChart>
                 ) : (
                   <BarChart data={planVsActual.projectBars} layout="vertical" margin={{ top: 4, right: 38, left: 4, bottom: 0 }}>
@@ -877,7 +879,7 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
                     )}
                     <Bar isAnimationActive={false} dataKey="actual" name="Thực tế (%)" radius={[0, 3, 3, 0]} barSize={planVsActual.hasPlannedDates ? 8 : 13}>
                       {planVsActual.projectBars.map((entry) => (
-                        <Cell key={entry.id} fill={entry.isDelayed ? '#e11d48' : NAVY} />
+                        <Cell key={entry.id} fill={entry.isDelayed ? '#e11d48' : primaryColor} />
                       ))}
                       <LabelList
                         dataKey="actual"
@@ -1082,7 +1084,7 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
                 const base = Math.max(estRev, rev, cost, 1);
                 const steps = [
                   { label: 'DT Dự toán', val: estRev, pct: estRev > 0 ? 100 : 0, color: '#64748b' },
-                  { label: 'DT Thực tế', val: rev, pct: estRev > 0 ? Math.round((rev / estRev) * 100) : (rev > 0 ? 100 : 0), color: '#002060' },
+                  { label: 'DT Thực tế', val: rev, pct: estRev > 0 ? Math.round((rev / estRev) * 100) : (rev > 0 ? 100 : 0), color: primaryColor },
                   { label: 'Đã thu CĐT', val: collected, pct: rev > 0 ? Math.round((collected / rev) * 100) : 0, color: '#059669' },
                   { label: 'Tồn sau chi', val: netAfterCost, pct: rev > 0 ? Math.round((netAfterCost / rev) * 100) : 0, color: netAfterCost >= 0 ? '#0284c7' : '#dc2626' },
                 ];
@@ -1112,7 +1114,7 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
                 const costItems = costStructure.items;
                 let running = rev;
                 const wfData: Array<{ name: string; base: number; value: number; raw: number; fill: string }> = [
-                  { name: 'Doanh thu', base: 0, value: Math.max(0, rev), raw: rev, fill: NAVY },
+                  { name: 'Doanh thu', base: 0, value: Math.max(0, rev), raw: rev, fill: primaryColor },
                 ];
                 costItems.forEach((it) => {
                   const next = running - it.value;

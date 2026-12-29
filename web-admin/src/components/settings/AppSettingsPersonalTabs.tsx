@@ -130,30 +130,33 @@ export const AppSettingsPersonalTabs: React.FC<PersonalTabsProps> = ({
               <div className="flex flex-wrap items-center gap-0.5 bg-slate-100 p-0.5 rounded border border-slate-200">
                 <button
                   type="button"
+                  data-theme-btn="true"
                   onClick={() => {
                     setAppThemeMode('classic');
                     triggerToast('Đã chuyển sang phong cách Chuẩn (Kỹ thuật)', 'success');
                   }}
                   className={`px-2.5 py-1 text-xs font-bold rounded-sm cursor-pointer ${
-                    appThemeMode === 'classic' ? 'bg-white text-[#002060] border border-slate-200' : 'text-slate-600'
+                    appThemeMode === 'classic' ? 'bg-[#002060] text-white border border-[#002060]' : 'text-slate-600'
                   }`}
                 >
                   Chuẩn (Kỹ thuật)
                 </button>
                 <button
                   type="button"
+                  data-theme-btn="true"
                   onClick={() => {
                     setAppThemeMode('modern');
                     triggerToast('Đã chuyển sang phong cách Hiện đại (Điều hành)', 'success');
                   }}
                   className={`px-2.5 py-1 text-xs font-bold rounded-sm cursor-pointer ${
-                    appThemeMode === 'modern' ? 'bg-white text-[#002060] border border-slate-200' : 'text-slate-600'
+                    appThemeMode === 'modern' ? 'bg-[#0D9488] text-white border border-[#0D9488]' : 'text-slate-600'
                   }`}
                 >
                   Hiện đại (Điều hành)
                 </button>
                 <button
                   type="button"
+                  data-theme-btn="true"
                   onClick={() => {
                     setAppThemeMode('ops_erp');
                     triggerToast('Đã chuyển sang giao diện Công Trường ERP', 'success');

@@ -6,6 +6,7 @@ import { useUIStore } from '../../services/uiStore';
 export const BottomNav: React.FC = () => {
   const appThemeMode = useUIStore((s) => s.appThemeMode);
   const isOpsErp = appThemeMode === 'ops_erp';
+  const isModern = appThemeMode === 'modern';
   const location = useLocation();
   const user = useAuthStore(state => state.user);
   const isSystemAdminUser = isSystemAdmin(user);
@@ -34,7 +35,7 @@ export const BottomNav: React.FC = () => {
             key={item.label}
             to={item.path}
             className={`flex flex-col items-center justify-center flex-1 min-h-[44px] h-full select-none transition-colors ${
-              isActive ? (isOpsErp ? 'text-[#932616]' : 'text-[#002060]') : 'text-slate-500 hover:text-slate-900'
+              isActive ? (isOpsErp ? 'text-[#932616]' : isModern ? 'text-[#0D9488]' : 'text-[#002060]') : 'text-slate-500 hover:text-slate-900'
             }`}
           >
             <div
@@ -43,16 +44,20 @@ export const BottomNav: React.FC = () => {
                   ? isActive
                     ? 'rounded-lg bg-[#FFEDE9] text-[#660700]'
                     : 'rounded-lg bg-transparent'
-                  : isActive
-                    ? 'rounded-none bg-blue-50 border-t-2 border-[#002060]'
-                    : 'rounded-none bg-transparent'
+                  : isModern
+                    ? isActive
+                      ? 'rounded-lg bg-teal-50 text-[#0D9488]'
+                      : 'rounded-lg bg-transparent'
+                    : isActive
+                      ? 'rounded-none bg-blue-50 border-t-2 border-[#002060]'
+                      : 'rounded-none bg-transparent'
               }`}
             >
               <span className={`material-symbols-outlined text-[22px] ${isActive ? 'font-bold' : ''}`}>
                 {item.icon}
               </span>
             </div>
-            <span className={`text-[10px] font-medium leading-none ${isActive ? (isOpsErp ? 'font-bold text-[#932616]' : 'font-bold text-[#002060]') : 'text-slate-500'}`}>
+            <span className={`text-[10px] font-medium leading-none ${isActive ? (isOpsErp ? 'font-bold text-[#932616]' : isModern ? 'font-bold text-[#0D9488]' : 'font-bold text-[#002060]') : 'text-slate-500'}`}>
               {item.label}
             </span>
           </NavLink>

@@ -710,7 +710,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
             </div>
             
             <div className={`min-w-0 flex-1 flex flex-col justify-center ml-2.5 transition-opacity duration-200 overflow-hidden ${isExpanded ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
-              <h1 className={`font-extrabold ${nameFontSizeClass} text-blue-900 leading-tight tracking-tight`} title={activeCompanyName}>
+              <h1 className={`font-extrabold ${nameFontSizeClass} ${appThemeMode === 'modern' ? 'text-[#0D9488]' : 'text-blue-900'} leading-tight tracking-tight`} title={activeCompanyName}>
                 {activeCompanyName}
               </h1>
               <p className={`${sloganFontSizeClass} text-slate-500 font-bold uppercase mt-0.5 leading-none`} title={activeCompanySlogan}>
@@ -835,7 +835,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                           className={({ isActive }) =>
                             `flex items-center rounded-none border-l-[3px] text-xs transition-colors overflow-hidden whitespace-nowrap h-10 w-full px-1 gap-2 cursor-pointer select-none ${
                               isActive || isParentActive
-                                ? 'border-l-[#002060] text-[#002060] bg-blue-50/90 font-bold'
+                                ? appThemeMode === 'modern'
+                                  ? 'border-l-[#0D9488] text-[#0D9488] bg-teal-50 font-bold'
+                                  : 'border-l-[#002060] text-[#002060] bg-blue-50/90 font-bold'
                                 : 'border-l-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-semibold'
                             }`
                           }
@@ -920,11 +922,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                                 }}
                                 className={`flex items-center gap-1.5 px-2 py-1.5 rounded-none text-[11px] leading-tight transition-colors select-none border-l-[3px] ${
                                   active
-                                    ? 'border-l-[#002060] bg-blue-50/70 text-[#002060] font-semibold'
+                                    ? appThemeMode === 'modern'
+                                      ? 'border-l-[#0D9488] bg-teal-50/80 text-[#0D9488] font-semibold'
+                                      : 'border-l-[#002060] bg-blue-50/70 text-[#002060] font-semibold'
                                     : 'border-l-transparent bg-transparent text-slate-600 hover:bg-slate-100/70 hover:text-slate-900 font-medium'
                                 }`}
                               >
-                                <span className={`material-symbols-outlined text-[14px] shrink-0 ${active ? 'text-[#002060]' : 'text-slate-500'}`}>
+                                <span className={`material-symbols-outlined text-[14px] shrink-0 ${active ? (appThemeMode === 'modern' ? 'text-[#0D9488]' : 'text-[#002060]') : 'text-slate-500'}`}>
                                   {child.icon}
                                 </span>
                                   <span className="truncate whitespace-nowrap leading-tight flex-1">{child.label}</span>
