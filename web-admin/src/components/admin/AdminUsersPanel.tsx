@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Engineer, Permission } from '../../types';
+import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../services/authStore';
 import { useRealtimeStore } from '../../services/realtimeStore';
 import { useDepartmentStore } from '../../services/departmentStore';
@@ -223,10 +224,20 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
   const handleToggleLock = async (u: Engineer) => {
     const nextLocked = !(u.isLocked || (u as any).is_locked);
     try {
-      await updateEngineer(u.id, {
-        name: u.name,
-        isLocked: nextLocked,
+      const { error: rpcErr } = await supabase.rpc('set_engineer_lock_status', {
+        p_engineer_id: u.id,
+        p_locked: nextLocked,
       });
+      if (!rpcErr) {
+        await fetchEngineers();
+      } else if (/Could not find the function|does not exist|PGRST202/i.test(String(rpcErr.message || ''))) {
+        await updateEngineer(u.id, {
+          name: u.name,
+          isLocked: nextLocked,
+        });
+      } else {
+        throw new Error(rpcErr.message);
+      }
       onToast(
         nextLocked ? `Đã khóa tài khoản "${u.name}".` : `Đã mở khóa tài khoản "${u.name}".`,
         'info'

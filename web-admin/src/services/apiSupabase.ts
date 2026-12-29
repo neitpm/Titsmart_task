@@ -4204,6 +4204,24 @@ export const api = {
           updatedAt: nowIso,
           updatedBy: signData.signedByName,
         };
+        try {
+          const { data: rpcRes, error: rpcErr } = await supabase.rpc('sign_payroll_confirmation', {
+            p_user_id: String(payrollItemOrId.userId),
+            p_month: Number(payrollItemOrId.month),
+            p_year: Number(payrollItemOrId.year),
+            p_payload: updatedItem,
+          });
+          if (!rpcErr && rpcRes) {
+            return rpcRes as MonthlyPayrollItem;
+          }
+          if (rpcErr && !/Could not find the function|does not exist|PGRST202/i.test(String(rpcErr.message || ''))) {
+            throw new Error(rpcErr.message);
+          }
+        } catch (rpcCatch: any) {
+          if (rpcCatch?.message && !/Could not find the function|does not exist|PGRST202/i.test(String(rpcCatch.message))) {
+            throw rpcCatch;
+          }
+        }
         return await api.payroll.save(updatedItem, signData.signedByName);
       }
 

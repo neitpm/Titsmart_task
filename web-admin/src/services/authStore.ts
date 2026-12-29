@@ -478,30 +478,44 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
     let preEngineer: any = null;
 
     try {
-      if (cleanInput.includes('@')) {
-        // Người dùng nhập trực tiếp email
-        const { data: engRes } = await supabase
-          .from('engineers')
-          .select('*')
-          .ilike('email', cleanInput)
-          .maybeSingle();
-        preEngineer = engRes;
-        resolvedEmail = cleanInput;
-      } else {
-        // Người dùng nhập username -> tra cứu username trong bảng engineers để lấy email thật
-        const { data: engRes } = await supabase
-          .from('engineers')
-          .select('*')
-          .ilike('username', cleanInput)
-          .maybeSingle();
-        preEngineer = engRes;
-
-        if (preEngineer && preEngineer.email && preEngineer.email.trim() !== '') {
-          resolvedEmail = preEngineer.email.trim();
+      const { data: rpcIdentity, error: rpcErr } = await supabase.rpc('resolve_login_identity', {
+        p_identifier: cleanInput,
+      });
+      if (!rpcErr && rpcIdentity) {
+        preEngineer = rpcIdentity;
+        if (cleanInput.includes('@')) {
+          resolvedEmail = cleanInput;
+        } else if (preEngineer.email && String(preEngineer.email).trim() !== '') {
+          resolvedEmail = String(preEngineer.email).trim();
         } else {
-          // Fallback nếu trong DB chưa có cột email hoặc tài khoản admin mặc định
           resolvedEmail = `${cleanInput}@titsmart.vn`;
         }
+      } else if (rpcErr) {
+        // Fallback cho môi trường chưa chạy migration resolve_login_identity
+        if (cleanInput.includes('@')) {
+          const { data: engRes } = await supabase
+            .from('engineers')
+            .select('*')
+            .ilike('email', cleanInput)
+            .maybeSingle();
+          preEngineer = engRes;
+          resolvedEmail = cleanInput;
+        } else {
+          const { data: engRes } = await supabase
+            .from('engineers')
+            .select('*')
+            .ilike('username', cleanInput)
+            .maybeSingle();
+          preEngineer = engRes;
+
+          if (preEngineer && preEngineer.email && preEngineer.email.trim() !== '') {
+            resolvedEmail = preEngineer.email.trim();
+          } else {
+            resolvedEmail = `${cleanInput}@titsmart.vn`;
+          }
+        }
+      } else if (!cleanInput.includes('@')) {
+        resolvedEmail = `${cleanInput}@titsmart.vn`;
       }
     } catch (err) {
       console.warn('Tra cứu engineers trước đăng nhập warning:', err);
@@ -544,7 +558,25 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
 
     // 2.2 FALLBACK ĐĂNG NHẬP THEO BẢNG NHÂN SỰ (ENGINEERS)
     // Nếu Supabase Auth trả về lỗi xác thực nhưng tài khoản tồn tại trong bảng engineers và khớp mật khẩu quản trị viên cấp:
-    if ((authError || !authData?.user) && preEngineer && preEngineer.password && preEngineer.password === password) {
+    let verifiedFallbackEngineer: any = null;
+    if ((authError || !authData?.user) && preEngineer) {
+      if (preEngineer.password && preEngineer.password === password) {
+        verifiedFallbackEngineer = preEngineer;
+      } else if (!preEngineer.password) {
+        try {
+          const { data: fbEng, error: fbErr } = await supabase.rpc('verify_login_fallback', {
+            p_identifier: cleanInput,
+            p_password: password,
+          });
+          if (!fbErr && fbEng) {
+            verifiedFallbackEngineer = fbEng;
+          }
+        } catch {}
+      }
+    }
+
+    if ((authError || !authData?.user) && verifiedFallbackEngineer) {
+      preEngineer = verifiedFallbackEngineer;
       // Cố gắng tạo/đồng bộ phiên Supabase Auth (JWT) để các RPC kiểm tra auth.uid() hoạt động bình thường
       try {
         const targetEmail =
