@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { Department, DepartmentTransferHistory, Engineer } from '../types';
 import { supabase } from '../lib/supabase';
+import { getCurrentCompanyId } from './apiSupabase';
 
 const DEFAULT_DEPARTMENTS: Department[] = [
   {
@@ -116,12 +117,17 @@ export const useDepartmentStore = create<DepartmentState>((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       if (supabase) {
-        const { data, error } = await supabase
+        const companyId = getCurrentCompanyId();
+        let query = supabase
           .from('departments')
           .select('*')
           .order('sort_order', { ascending: true });
+        if (companyId) {
+          query = query.eq('company_id', companyId);
+        }
+        const { data, error } = await query;
 
-        if (!error && Array.isArray(data) && data.length > 0) {
+        if (!error && Array.isArray(data) && (data.length > 0 || companyId !== '00000000-0000-0000-0000-000000000001')) {
           const mapped: Department[] = data.map((d: any) => ({
             id: d.id,
             code: d.code,
@@ -203,6 +209,7 @@ export const useDepartmentStore = create<DepartmentState>((set, get) => ({
 
     try {
       if (supabase) {
+        const companyId = getCurrentCompanyId();
         const { data, error } = await supabase
           .from('departments')
           .insert({
@@ -212,7 +219,8 @@ export const useDepartmentStore = create<DepartmentState>((set, get) => ({
             manager_id: newDept.managerId,
             manager_name: newDept.managerName,
             status: newDept.status,
-            sort_order: newDept.sortOrder
+            sort_order: newDept.sortOrder,
+            ...(companyId ? { company_id: companyId } : {})
           })
           .select()
           .single();

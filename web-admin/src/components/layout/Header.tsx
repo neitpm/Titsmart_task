@@ -1,9 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useUIStore } from '../../services/uiStore';
+import { useUIStore, isModuleAndEntitlementEnabled } from '../../services/uiStore';
 import { useAuthStore, hasPermission, isSystemAdmin } from '../../services/authStore';
 import { useRealtimeStore } from '../../services/realtimeStore';
-import { isModuleEnabledFromConfig } from '../../utils/permissionCatalog';
 
 interface SubMenuItem {
   label: string;
@@ -27,6 +26,8 @@ export const Header: React.FC = () => {
   const companySlogan = useUIStore((s) => s.companySlogan) || 'PROJECT MANAGER';
   const companyLogo = useUIStore((s) => s.companyLogo);
   const navigationConfig = useUIStore((s) => s.navigationConfig);
+  const platformEntitlements = useUIStore((s) => s.platformEntitlements);
+  const platformEntitlementMap = useUIStore((s) => s.platformEntitlementMap);
   const activeCompanyLogo = companyLogo || './logo.png';
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
@@ -79,7 +80,8 @@ export const Header: React.FC = () => {
   }
 
   const isSysAdmin = isSystemAdmin(user);
-  const modOn = (mKey: string, subKey?: string) => isModuleEnabledFromConfig(navigationConfig, mKey, subKey);
+  const modOn = (mKey: string, subKey?: string) =>
+    isModuleAndEntitlementEnabled(navigationConfig, platformEntitlements, platformEntitlementMap, mKey, subKey);
 
   const navGroups: NavGroup[] = isSysAdmin
     ? [
@@ -176,24 +178,25 @@ export const Header: React.FC = () => {
               },
             ]
           : []),
-        {
-          id: 'hr',
-          label: 'Nhân sự',
-          to: '/personnel',
-          icon: 'group',
-          match: (p: string) =>
-            p.startsWith('/personnel') ||
-            p.startsWith('/attendance') ||
-            p.startsWith('/settings') ||
-            p.startsWith('/account') ||
-            p.startsWith('/email'),
-          items: [
-            ...(modOn('hr', 'personnel') ? [{ label: 'Danh sách nhân sự', to: '/personnel', icon: 'groups', req: 'VIEW_PERSONNEL' }] : []),
-            ...(modOn('hr', 'attendance_gps') || modOn('hr', 'payroll') ? [{ label: 'Chấm công & Bảng lương', to: '/attendance', icon: 'fingerprint' }] : []),
-            ...(modOn('collaboration', 'email') ? [{ label: 'Email nội bộ', to: '/email', icon: 'mail' }] : []),
-            { label: 'Cài đặt cá nhân', to: '/settings', icon: 'settings' },
-          ],
-        },
+        ...(modOn('hr') || modOn('collaboration', 'email')
+          ? [
+              {
+                id: 'hr',
+                label: 'Nhân sự',
+                to: modOn('hr', 'personnel') ? '/personnel' : modOn('hr') ? '/attendance' : '/email',
+                icon: 'group',
+                match: (p: string) =>
+                  p.startsWith('/personnel') ||
+                  p.startsWith('/attendance') ||
+                  p.startsWith('/email'),
+                items: [
+                  ...(modOn('hr', 'personnel') ? [{ label: 'Danh sách nhân sự', to: '/personnel', icon: 'groups', req: 'VIEW_PERSONNEL' }] : []),
+                  ...(modOn('hr', 'attendance_gps') || modOn('hr', 'payroll') ? [{ label: 'Chấm công & Bảng lương', to: '/attendance', icon: 'fingerprint' }] : []),
+                  ...(modOn('collaboration', 'email') ? [{ label: 'Email nội bộ', to: '/email', icon: 'mail' }] : []),
+                ],
+              },
+            ]
+          : []),
       ];
 
   const handleSearchSubmit = (e: React.FormEvent) => {

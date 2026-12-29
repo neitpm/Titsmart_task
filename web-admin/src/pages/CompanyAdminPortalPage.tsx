@@ -255,6 +255,9 @@ export const CompanyAdminPortalPage: React.FC = () => {
       if (authError || !result.user?.email) { setLoading(false); return; }
       try {
         const entitlements = await fetchPlatformEntitlements({ email: result.user.email });
+        if (!entitlements) {
+          throw new Error('Không tìm thấy thông tin công ty trên hệ thống.');
+        }
         setData(entitlements);
         const settings = await getCompanySettings(entitlements.companyId);
         setBrand({

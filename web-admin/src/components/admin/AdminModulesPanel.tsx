@@ -14,6 +14,19 @@ export const AdminModulesPanel: React.FC<AdminModulesPanelProps> = ({ onToast })
   const user = useAuthStore((s) => s.user);
   const storeNavConfig = useUIStore((s) => s.navigationConfig);
   const saveNavigationConfigToCloud = useUIStore((s) => s.saveNavigationConfigToCloud);
+  const platformEntitlements = useUIStore((s) => s.platformEntitlements);
+  const platformEntitlementMap = useUIStore((s) => s.platformEntitlementMap);
+  const fetchPlatformEntitlementsFromCloud = useUIStore((s) => s.fetchPlatformEntitlementsFromCloud);
+
+  const isLicensedModule = (modKey: string, isCore?: boolean) => {
+    if (isCore) return true;
+    if (!platformEntitlements) return true;
+    return platformEntitlementMap[modKey] !== false;
+  };
+
+  useEffect(() => {
+    void fetchPlatformEntitlementsFromCloud(user?.companyId, user?.email);
+  }, [fetchPlatformEntitlementsFromCloud, user?.companyId, user?.email]);
 
   const [draftConfig, setDraftConfig] = useState<Record<string, boolean>>(() => ({
     ...getDefaultNavigationConfig(),
@@ -34,7 +47,7 @@ export const AdminModulesPanel: React.FC<AdminModulesPanelProps> = ({ onToast })
   }, [storeNavConfig]);
 
   const toggleModule = (key: string, isCore?: boolean) => {
-    if (isCore) return;
+    if (isCore || !isLicensedModule(key, isCore)) return;
     setDraftConfig((prev) => ({
       ...prev,
       [key]: prev[key] === false,
@@ -42,6 +55,7 @@ export const AdminModulesPanel: React.FC<AdminModulesPanelProps> = ({ onToast })
   };
 
   const toggleSubTab = (moduleKey: string, subKey: string) => {
+    if (!isLicensedModule(moduleKey)) return;
     const composite = `${moduleKey}.${subKey}`;
     setDraftConfig((prev) => ({
       ...prev,
@@ -52,9 +66,11 @@ export const AdminModulesPanel: React.FC<AdminModulesPanelProps> = ({ onToast })
   const handleToggleAll = (enabled: boolean) => {
     const next: Record<string, boolean> = {};
     SYSTEM_MODULE_TREE.forEach((mod) => {
-      next[mod.key] = mod.core ? true : enabled;
+      const licensed = isLicensedModule(mod.key, mod.core);
+      const val = mod.core ? true : licensed ? enabled : false;
+      next[mod.key] = val;
       mod.subTabs?.forEach((sub) => {
-        next[`${mod.key}.${sub.key}`] = mod.core ? true : enabled;
+        next[`${mod.key}.${sub.key}`] = val;
       });
     });
     setDraftConfig(next);
@@ -63,7 +79,16 @@ export const AdminModulesPanel: React.FC<AdminModulesPanelProps> = ({ onToast })
   const handleSave = async () => {
     setSaving(true);
     try {
-      await saveNavigationConfigToCloud(draftConfig, user?.name || user?.username || 'Admin');
+      const sanitized: Record<string, boolean> = { ...draftConfig };
+      SYSTEM_MODULE_TREE.forEach((mod) => {
+        if (!isLicensedModule(mod.key, mod.core)) {
+          sanitized[mod.key] = false;
+          mod.subTabs?.forEach((sub) => {
+            sanitized[`${mod.key}.${sub.key}`] = false;
+          });
+        }
+      });
+      await saveNavigationConfigToCloud(sanitized, user?.name || user?.username || 'Admin');
       onToast('Đã lưu cấu hình Bật/Tắt Module & Tab con cho toàn doanh nghiệp.', 'success');
     } catch (err: any) {
       onToast(err?.message || 'Lỗi khi lưu cấu hình module!', 'error');
@@ -72,7 +97,9 @@ export const AdminModulesPanel: React.FC<AdminModulesPanelProps> = ({ onToast })
     }
   };
 
-  const enabledModuleCount = SYSTEM_MODULE_TREE.filter((m) => draftConfig[m.key] !== false).length;
+  const enabledModuleCount = SYSTEM_MODULE_TREE.filter(
+    (m) => isLicensedModule(m.key, m.core) && draftConfig[m.key] !== false
+  ).length;
 
   return (
     <div className="space-y-4">
@@ -110,15 +137,16 @@ export const AdminModulesPanel: React.FC<AdminModulesPanelProps> = ({ onToast })
       {/* Module list */}
       <div className="bg-white border border-slate-200 divide-y divide-slate-200">
         {SYSTEM_MODULE_TREE.map((mod) => {
-          const isEnabled = draftConfig[mod.key] !== false;
+          const licensed = isLicensedModule(mod.key, mod.core);
+          const isEnabled = licensed && draftConfig[mod.key] !== false;
           const hasSubs = Boolean(mod.subTabs && mod.subTabs.length > 0);
           const isExpanded = Boolean(expandedKeys[mod.key]);
           const enabledSubCount = hasSubs
-            ? mod.subTabs!.filter((s) => draftConfig[`${mod.key}.${s.key}`] !== false).length
+            ? mod.subTabs!.filter((s) => isEnabled && draftConfig[`${mod.key}.${s.key}`] !== false).length
             : 0;
 
           return (
-            <div key={mod.key} className="bg-white">
+            <div key={mod.key} className={licensed ? 'bg-white' : 'bg-slate-50/70 opacity-75'}>
               <div className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/70">
                 <div className="flex items-start gap-3 min-w-0 flex-1">
                   <span className={`material-symbols-outlined text-[20px] mt-0.5 shrink-0 ${isEnabled ? 'text-[#002060]' : 'text-slate-400'}`}>
@@ -132,6 +160,11 @@ export const AdminModulesPanel: React.FC<AdminModulesPanelProps> = ({ onToast })
                       {mod.core && (
                         <span className="px-1.5 py-0.2 border border-slate-200 bg-slate-50 text-[10px] font-semibold text-slate-600">
                           Cốt lõi
+                        </span>
+                      )}
+                      {!licensed && (
+                        <span className="px-1.5 py-0.2 border border-amber-200 bg-amber-50 text-[10px] font-bold text-amber-800">
+                          Chưa đăng ký gói
                         </span>
                       )}
                       {hasSubs && (
@@ -160,13 +193,21 @@ export const AdminModulesPanel: React.FC<AdminModulesPanelProps> = ({ onToast })
 
                   <button
                     type="button"
-                    disabled={mod.core}
+                    disabled={mod.core || !licensed}
                     onClick={() => toggleModule(mod.key, mod.core)}
                     aria-pressed={isEnabled}
                     className={`min-h-[40px] sm:min-h-0 px-1 flex items-center justify-center shrink-0 ${
-                      mod.core ? 'cursor-not-allowed' : 'cursor-pointer'
+                      mod.core || !licensed ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
                     }`}
-                    title={mod.core ? 'Module cốt lõi luôn bật' : isEnabled ? 'Đang bật — nhấn để tắt' : 'Đang tắt — nhấn để bật'}
+                    title={
+                      !licensed
+                        ? 'Module chưa được cấp trong gói thuê bao của công ty'
+                        : mod.core
+                        ? 'Module cốt lõi luôn bật'
+                        : isEnabled
+                        ? 'Đang bật — nhấn để tắt'
+                        : 'Đang tắt — nhấn để bật'
+                    }
                   >
                     <span
                       className={`block w-10 h-5 rounded-full transition-colors relative p-0.5 ${

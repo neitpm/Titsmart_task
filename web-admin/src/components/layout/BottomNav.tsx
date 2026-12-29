@@ -1,12 +1,13 @@
 import React from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAuthStore, isSystemAdmin, isDirector, hasPermission } from '../../services/authStore';
-import { useUIStore } from '../../services/uiStore';
-import { isModuleEnabledFromConfig } from '../../utils/permissionCatalog';
+import { useUIStore, isModuleAndEntitlementEnabled } from '../../services/uiStore';
 
 export const BottomNav: React.FC = () => {
   const appThemeMode = useUIStore((s) => s.appThemeMode);
   const navigationConfig = useUIStore((s) => s.navigationConfig);
+  const platformEntitlements = useUIStore((s) => s.platformEntitlements);
+  const platformEntitlementMap = useUIStore((s) => s.platformEntitlementMap);
   const isOpsErp = appThemeMode === 'ops_erp';
   const isModern = appThemeMode === 'modern';
   const location = useLocation();
@@ -17,7 +18,8 @@ export const BottomNav: React.FC = () => {
 
   const defaultTaskPath = isAdmin ? '/tasks-overview' : '/my-tasks';
 
-  const modOn = (mKey: string, subKey?: string) => isModuleEnabledFromConfig(navigationConfig, mKey, subKey);
+  const modOn = (mKey: string, subKey?: string) =>
+    isModuleAndEntitlementEnabled(navigationConfig, platformEntitlements, platformEntitlementMap, mKey, subKey);
 
   const navItems = isSystemAdminUser
     ? [

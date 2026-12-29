@@ -8,6 +8,11 @@ import {
   fetchCompanyAppSettingsFromCloud,
   saveCompanyAppSettingsToCloud,
 } from './appSettingsService';
+import {
+  evaluateCompanyBlockStatus,
+  fetchPlatformEntitlements,
+  PlatformCompanyEntitlements,
+} from './platformEntitlements';
 
 interface UIStoreState {
   appViewMode: 'grid' | 'compact_grid' | 'table' | 'table_detailed' | 'kanban';
@@ -45,6 +50,18 @@ interface UIStoreState {
   setNavigationConfig: (cfg: Record<string, boolean>) => void;
   fetchNavigationConfigFromCloud: () => Promise<Record<string, boolean>>;
   saveNavigationConfigToCloud: (cfg: Record<string, boolean>, updatedBy?: string) => Promise<Record<string, boolean>>;
+  platformEntitlements: PlatformCompanyEntitlements | null;
+  platformEntitlementMap: Record<string, boolean>;
+  isCompanyBlocked: boolean;
+  companyBlockReason: 'locked' | 'expired' | null;
+  companyBlockInfo: {
+    companyName?: string;
+    companyCode?: string;
+    expiryDate?: string | null;
+  } | null;
+  fetchPlatformEntitlementsFromCloud: (companyId?: string, email?: string) => Promise<PlatformCompanyEntitlements | null>;
+  clearPlatformEntitlements: () => void;
+  resetTenantUIState: () => void;
   tablePaginationMode: 'infinite' | 'pagination';
   tablePageSize: number;
   enableTableColumnResize: boolean;
@@ -130,7 +147,78 @@ export const useUIStore = create<UIStoreState>()(
       defaultAccountantName: '',
       isApplyingBranding: false,
       navigationConfig: getDefaultNavigationConfig(),
+      platformEntitlements: null,
+      platformEntitlementMap: {},
+      isCompanyBlocked: false,
+      companyBlockReason: null,
+      companyBlockInfo: null,
       setNavigationConfig: (cfg) => set({ navigationConfig: { ...getDefaultNavigationConfig(), ...cfg } }),
+      clearPlatformEntitlements: () =>
+        set({
+          platformEntitlements: null,
+          platformEntitlementMap: {},
+          isCompanyBlocked: false,
+          companyBlockReason: null,
+          companyBlockInfo: null,
+        }),
+      resetTenantUIState: () =>
+        set({
+          companyName: 'TITSMART',
+          companySlogan: 'Project Manager',
+          companyLogo: null,
+          companyHotline: '',
+          companyAddress: '',
+          companyEmail: '',
+          navigationConfig: getDefaultNavigationConfig(),
+          platformEntitlements: null,
+          platformEntitlementMap: {},
+          isCompanyBlocked: false,
+          companyBlockReason: null,
+          companyBlockInfo: null,
+        }),
+      fetchPlatformEntitlementsFromCloud: async (companyId, email) => {
+        try {
+          const entitlements = await fetchPlatformEntitlements({ companyId, email });
+          if (!entitlements) {
+            set({
+              platformEntitlements: null,
+              platformEntitlementMap: {},
+              isCompanyBlocked: false,
+              companyBlockReason: null,
+              companyBlockInfo: null,
+            });
+            return null;
+          }
+          const map: Record<string, boolean> = {};
+          entitlements.modules.forEach((m) => {
+            map[m.code] = Boolean(m.isCore || m.isEnabled);
+          });
+          const block = evaluateCompanyBlockStatus(entitlements);
+          set((state) => ({
+            platformEntitlements: entitlements,
+            platformEntitlementMap: map,
+            isCompanyBlocked: block.blocked,
+            companyBlockReason: block.reason,
+            companyBlockInfo: {
+              companyName: block.companyName,
+              companyCode: block.companyCode,
+              expiryDate: block.expiryDate,
+            },
+            companyName:
+              state.companyName === 'TITSMART' && entitlements.company.name
+                ? entitlements.company.name
+                : state.companyName,
+            companySlogan:
+              state.companySlogan === 'Project Manager' && entitlements.company.slogan
+                ? entitlements.company.slogan
+                : state.companySlogan,
+          }));
+          return entitlements;
+        } catch (err) {
+          console.warn('[UIStore] fetchPlatformEntitlementsFromCloud fallback:', err);
+          return get().platformEntitlements;
+        }
+      },
       fetchNavigationConfigFromCloud: async () => {
         try {
           const companyCfg = await fetchCompanyAppSettingsFromCloud();
@@ -300,12 +388,33 @@ export const useUIStore = create<UIStoreState>()(
   )
 );
 
-export const isModuleEnabled = (moduleKey: string, subTabKey?: string): boolean => {
-  const cfg = useUIStore.getState().navigationConfig;
+export const isModuleAndEntitlementEnabled = (
+  cfg: Record<string, boolean> | undefined | null,
+  entitlements: PlatformCompanyEntitlements | null | undefined,
+  entitlementMap: Record<string, boolean> | undefined | null,
+  moduleKey: string,
+  subTabKey?: string
+): boolean => {
+  if (entitlements && entitlementMap && entitlementMap[moduleKey] === false) {
+    return false;
+  }
   return isModuleEnabledFromConfig(cfg, moduleKey, subTabKey);
+};
+
+export const isModuleEnabled = (moduleKey: string, subTabKey?: string): boolean => {
+  const state = useUIStore.getState();
+  return isModuleAndEntitlementEnabled(
+    state.navigationConfig,
+    state.platformEntitlements,
+    state.platformEntitlementMap,
+    moduleKey,
+    subTabKey
+  );
 };
 
 export const useModuleEnabled = (moduleKey: string, subTabKey?: string): boolean => {
   const cfg = useUIStore((s) => s.navigationConfig);
-  return isModuleEnabledFromConfig(cfg, moduleKey, subTabKey);
+  const entitlements = useUIStore((s) => s.platformEntitlements);
+  const entitlementMap = useUIStore((s) => s.platformEntitlementMap);
+  return isModuleAndEntitlementEnabled(cfg, entitlements, entitlementMap, moduleKey, subTabKey);
 };

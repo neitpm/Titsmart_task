@@ -71,7 +71,16 @@ export const isSystemAdmin = (user: AuthUser | null | undefined): boolean => {
   const username = String(user.username || '').toLowerCase();
   const name = String(user.name || '').toLowerCase();
   const role = String(user.role || '').toLowerCase();
-  return username === 'admin' || name === 'admin' || role === 'admin' || role === 'system_admin' || role === 'quản trị viên' || role.includes('quản trị hệ thống');
+  const cRole = String(user.companyRole || (user as any).company_role || '').trim().toLowerCase();
+  return (
+    cRole === 'company_admin' ||
+    username === 'admin' ||
+    name === 'admin' ||
+    role === 'admin' ||
+    role === 'system_admin' ||
+    role === 'quản trị viên' ||
+    role.includes('quản trị hệ thống')
+  );
 };
 
 /**
@@ -433,12 +442,12 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
     if (!current) return;
     try {
       let query = supabase.from('engineers').select('*');
-      if (current.username) {
-        query = query.eq('username', current.username);
+      if (current.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(current.id)) {
+        query = query.eq('id', current.id);
       } else if (current.email) {
         query = query.eq('email', current.email);
-      } else if (current.id) {
-        query = query.eq('id', current.id);
+      } else if (current.username) {
+        query = query.eq('username', current.username);
       }
       const { data: engineerData } = await query.maybeSingle();
       if (engineerData) {
@@ -451,6 +460,17 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
           }
           return;
         }
+        const rawRoleLower = String(engineerData.role || '').trim().toLowerCase();
+        const engCompanyRole = String(engineerData.company_role || engineerData.companyRole || current.companyRole || '').trim().toLowerCase();
+        const mappedRole =
+          engCompanyRole === 'company_admin' || rawRoleLower === 'admin' || rawRoleLower === 'system_admin' || rawRoleLower === 'quản trị viên' || rawRoleLower.includes('quản trị hệ thống')
+            ? 'admin'
+            : rawRoleLower === 'pm' || rawRoleLower === 'quản lý dự án'
+            ? 'pm'
+            : rawRoleLower === 'engineer' || rawRoleLower === 'kỹ sư hiện trường'
+            ? 'engineer'
+            : current.role;
+
         const updatedUser = {
           ...current,
           name: engineerData.name || current.name,
@@ -458,9 +478,9 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
           roleLevel: engineerData.role_level || engineerData.roleLevel || current.roleLevel,
           projectCodes: engineerData.project_codes || engineerData.projectCodes || [],
           permissions: engineerData.permissions || current.permissions,
-          role: engineerData.role === 'Quản trị viên' ? 'admin' :
-                engineerData.role === 'Quản lý dự án' ? 'pm' :
-                engineerData.role === 'Kỹ sư hiện trường' ? 'engineer' : current.role,
+          companyId: engineerData.company_id || engineerData.companyId || current.companyId,
+          companyRole: engineerData.company_role || engineerData.companyRole || current.companyRole,
+          role: mappedRole,
         };
         saveSession(updatedUser);
         set({ user: updatedUser });
@@ -590,6 +610,8 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
             data: {
               name: preEngineer.name || cleanInput,
               username: preEngineer.username || cleanInput,
+              company_id: preEngineer.company_id || preEngineer.companyId || undefined,
+              company_role: preEngineer.company_role || preEngineer.companyRole || 'staff',
             },
           },
         });
@@ -614,14 +636,21 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
             }
           }
         }
+        // Liên kết auth_user_id ngay vào engineers để RLS & get_current_user_company_id() khớp đúng company_id
+        if (authData?.user?.id && preEngineer.id && preEngineer.auth_user_id !== authData.user.id) {
+          await supabase
+            .from('engineers')
+            .update({ auth_user_id: authData.user.id })
+            .eq('id', preEngineer.id);
+        }
       } catch (syncAuthErr) {
         console.warn('[authStore] Fallback Supabase Auth sync warning:', syncAuthErr);
       }
 
-      const isSystemAdmin = cleanInput.toLowerCase() === 'admin' || resolvedEmail.toLowerCase() === 'admin@titsmart.vn';
-      let rawRole = preEngineer?.role || (isSystemAdmin ? 'Quản trị viên' : 'staff');
+      const isSystemAdminFlag = cleanInput.toLowerCase() === 'admin' || resolvedEmail.toLowerCase() === 'admin@titsmart.vn';
+      let rawRole = preEngineer?.role || (isSystemAdminFlag ? 'Quản trị viên' : 'staff');
       let englishRole = rawRole;
-      if (rawRole === 'Quản trị viên' || isSystemAdmin) englishRole = 'admin';
+      if (rawRole === 'Quản trị viên' || isSystemAdminFlag) englishRole = 'admin';
       if (rawRole === 'Quản lý dự án') englishRole = 'pm';
       if (rawRole === 'Kỹ sư hiện trường') englishRole = 'engineer';
       if (rawRole === 'Nhân viên') englishRole = 'staff';
@@ -638,12 +667,31 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
         projectCodes: preEngineer.project_codes || preEngineer.projectCodes || [],
         permissions: preEngineer.permissions || getDefaultPermissions(englishRole),
         companyId: preEngineer.company_id || preEngineer.companyId || '00000000-0000-0000-0000-000000000001',
-        companyRole: preEngineer.company_role || preEngineer.companyRole || (isSystemAdmin ? 'company_admin' : 'staff'),
-        platformRole: preEngineer.platform_role || preEngineer.platformRole || (isSystemAdmin ? 'super_admin' : 'user'),
+        companyRole: preEngineer.company_role || preEngineer.companyRole || (isSystemAdminFlag ? 'company_admin' : 'staff'),
+        platformRole: preEngineer.platform_role || preEngineer.platformRole || (isSystemAdminFlag ? 'super_admin' : 'user'),
       };
 
       saveSession(user);
       set({ user });
+      try {
+        localStorage.removeItem('titsmart_attendance_logs');
+        localStorage.removeItem('titsmart_leave_requests');
+        localStorage.removeItem('titsmart_attendance_adjustments');
+        localStorage.removeItem('buildcore_pro_excel_db_v7');
+        localStorage.removeItem('titsmart_departments');
+        const [{ resetRealtimeStoreMemory }, { useUIStore }, { clearDashboardCaches }] = await Promise.all([
+          import('./realtimeStore'),
+          import('./uiStore'),
+          import('./dashboardService'),
+        ]);
+        resetRealtimeStoreMemory();
+        clearDashboardCaches();
+        const ui = useUIStore.getState();
+        ui.resetTenantUIState();
+        ui.fetchBrandingFromCloud();
+        void ui.fetchNavigationConfigFromCloud();
+        await ui.fetchPlatformEntitlementsFromCloud(user.companyId, user.email);
+      } catch {}
       return { ok: true };
     }
 
@@ -726,15 +774,17 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
     }
 
     const isSystemAdmin = cleanInput.toLowerCase() === 'admin' || resolvedEmail.toLowerCase() === 'admin@titsmart.vn';
-    const provisionedCompanyUser = Boolean(authUser.user_metadata?.company_id);
+    const provisionedCompanyUser = Boolean(authUser.app_metadata?.company_id || authUser.user_metadata?.company_id);
     if (!engineerData && provisionedCompanyUser) {
       engineerData = {
         id: authUid,
         auth_user_id: authUid,
         email: authUser.email || resolvedEmail,
-        username: authUser.user_metadata?.name || resolvedEmail,
-        full_name: authUser.user_metadata?.name || resolvedEmail,
-        role: 'Nhân viên',
+        username: authUser.user_metadata?.username || authUser.user_metadata?.name || resolvedEmail,
+        name: authUser.user_metadata?.name || resolvedEmail,
+        role: authUser.user_metadata?.role || 'Nhân viên',
+        company_id: authUser.app_metadata?.company_id || authUser.user_metadata?.company_id,
+        company_role: authUser.app_metadata?.company_role || 'staff',
         is_active: true,
       };
     }
@@ -787,18 +837,30 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
     saveSession(user);
     set({ user });
 
-    // Xóa sạch cache người dùng cũ để nạp mới hoàn toàn theo tài khoản vừa đăng nhập
+    // Xóa sạch cache người dùng & tenant cũ (cả localStorage lẫn in-memory stores) để tránh nháy dữ liệu Tenant cũ
     try {
       localStorage.removeItem('titsmart_attendance_logs');
       localStorage.removeItem('titsmart_leave_requests');
       localStorage.removeItem('titsmart_attendance_adjustments');
+      localStorage.removeItem('buildcore_pro_excel_db_v7');
+      localStorage.removeItem('titsmart_departments');
       window.dispatchEvent(new CustomEvent('titsmart_user_switched', { detail: { userId: user.id } }));
     } catch {}
 
-    // Tự động làm mới nhận diện thương hiệu công ty (Branding) và danh sách dữ liệu theo tenant
-    import('./uiStore').then(({ useUIStore }) => {
-      useUIStore.getState().fetchBrandingFromCloud();
-    }).catch(() => {});
+    try {
+      const [{ resetRealtimeStoreMemory }, { useUIStore }, { clearDashboardCaches }] = await Promise.all([
+        import('./realtimeStore'),
+        import('./uiStore'),
+        import('./dashboardService'),
+      ]);
+      resetRealtimeStoreMemory();
+      clearDashboardCaches();
+      const ui = useUIStore.getState();
+      ui.resetTenantUIState();
+      ui.fetchBrandingFromCloud();
+      void ui.fetchNavigationConfigFromCloud();
+      await ui.fetchPlatformEntitlementsFromCloud(user.companyId, user.email);
+    } catch {}
 
     return { ok: true };
   },
@@ -809,6 +871,18 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
     } catch (err) {
       console.warn('Logout signOut warning:', err);
     } finally {
+      try {
+        localStorage.removeItem('buildcore_pro_excel_db_v7');
+        localStorage.removeItem('titsmart_departments');
+        const [{ resetRealtimeStoreMemory }, { useUIStore }, { clearDashboardCaches }] = await Promise.all([
+          import('./realtimeStore'),
+          import('./uiStore'),
+          import('./dashboardService'),
+        ]);
+        resetRealtimeStoreMemory();
+        clearDashboardCaches();
+        useUIStore.getState().resetTenantUIState();
+      } catch {}
       saveSession(null);
       set({ user: null });
     }

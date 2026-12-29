@@ -135,6 +135,8 @@ export const AdminConsolePage: React.FC = () => {
     defaultAccountantName,
     saveBrandingToCloud,
     navigationConfig,
+    platformEntitlements,
+    platformEntitlementMap,
     fetchNavigationConfigFromCloud,
   } = useUIStore();
 
@@ -207,6 +209,20 @@ export const AdminConsolePage: React.FC = () => {
       .catch(() => {});
   }, []);
 
+  const businessUsers = useMemo(
+    () => engineers.filter((e) => !isTechnicalAdminUser(e)),
+    [engineers]
+  );
+
+  const permissionGroupsForLegacyTabs = useMemo(
+    () =>
+      ALL_PERMISSION_GROUPS.map((g) => ({
+        title: g.title,
+        items: g.items.map((i) => ({ key: i.key, label: i.label })),
+      })),
+    []
+  );
+
   if (!isSystemAdmin(user)) {
     return (
       <div className="p-8 text-center">
@@ -222,24 +238,14 @@ export const AdminConsolePage: React.FC = () => {
     );
   }
 
-  const businessUsers = useMemo(
-    () => engineers.filter((e) => !isTechnicalAdminUser(e)),
-    [engineers]
-  );
   const activeUsersCount = businessUsers.filter((e) => !e.isLocked && !(e as any).is_locked).length;
   const lockedUsersCount = businessUsers.length - activeUsersCount;
-  const enabledModulesCount = SYSTEM_MODULE_TREE.filter((m) => navigationConfig?.[m.key] !== false).length;
+  const enabledModulesCount = SYSTEM_MODULE_TREE.filter((m) => {
+    if (platformEntitlements && platformEntitlementMap[m.key] === false) return false;
+    return navigationConfig?.[m.key] !== false;
+  }).length;
   const isCompanyConfigured = Boolean(companyName && companyName.trim() !== '' && companyName !== 'TITSMART');
   const isWorkflowConfigured = Boolean(companyAppSettings.defaultAccountantId || companyAppSettings.defaultCheckerId || companyAppSettings.defaultApproverId);
-
-  const permissionGroupsForLegacyTabs = useMemo(
-    () =>
-      ALL_PERMISSION_GROUPS.map((g) => ({
-        title: g.title,
-        items: g.items.map((i) => ({ key: i.key, label: i.label })),
-      })),
-    []
-  );
 
   const handleUpdateCompanyAppSettings = async (
     patch: Partial<CompanyAppSettings>,

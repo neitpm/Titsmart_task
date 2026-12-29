@@ -54,14 +54,14 @@ serve(async (req: Request) => {
     // Tra cứu bản ghi nhân sự duy nhất ứng với auth_user_id của caller (hoặc fallback qua email nếu chưa map auth_user_id)
     let { data: callerEng } = await adminClient
       .from("engineers")
-      .select("id, role, permissions, auth_user_id, is_active, email")
+      .select("id, role, permissions, auth_user_id, is_active, email, company_id, company_role")
       .eq("auth_user_id", callerId)
       .maybeSingle();
 
     if (!callerEng && callerUser.email) {
       const { data: engByEmail } = await adminClient
         .from("engineers")
-        .select("id, role, permissions, auth_user_id, is_active, email")
+        .select("id, role, permissions, auth_user_id, is_active, email, company_id, company_role")
         .ilike("email", callerUser.email)
         .maybeSingle();
 
@@ -93,12 +93,14 @@ serve(async (req: Request) => {
       );
     }
 
-    // Tiêu chuẩn phân quyền: Ban Giám Đốc, Admin, hoặc tài khoản có quyền MANAGE_USERS
+    // Tiêu chuẩn phân quyền: Ban Giám Đốc, Admin, Company Admin hoặc tài khoản có quyền MANAGE_USERS
     const callerPermissions: string[] = Array.isArray(callerEng.permissions) ? callerEng.permissions : [];
     const roleStr = String(callerEng.role || '').toLowerCase();
+    const companyRoleStr = String((callerEng as any).company_role || '').toLowerCase();
     const isDirectorRole = roleStr.includes("giám đốc") || roleStr === "director" || roleStr.includes("lãnh đạo");
-    const isSystemAdminRole = roleStr === "admin" || roleStr === "quản trị viên";
+    const isSystemAdminRole = roleStr === "admin" || roleStr === "quản trị viên" || companyRoleStr === "company_admin";
     const hasManageUsers = isSystemAdminRole || isDirectorRole || callerPermissions.includes("MANAGE_USERS");
+    const callerCompanyId = (callerEng as any).company_id || (callerUser.app_metadata as any)?.company_id || "00000000-0000-0000-0000-000000000001";
 
     if (!hasManageUsers) {
       return new Response(
@@ -138,13 +140,24 @@ serve(async (req: Request) => {
       );
     }
 
-    // 3. IDEMPOTENCY & RECONCILIATION: Kiểm tra bản ghi engineer hiện có
+    // 3. IDEMPOTENCY & RECONCILIATION: Kiểm tra bản ghi engineer hiện có trong cùng công ty
     let targetEngineer: any = null;
     if (engineer_id) {
       const { data } = await adminClient.from("engineers").select("*").eq("id", engineer_id).maybeSingle();
+      if (data && data.company_id && data.company_id !== callerCompanyId) {
+        return new Response(
+          JSON.stringify({ error: "Forbidden: Cannot manage user from another company." }),
+          { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
       targetEngineer = data;
     } else if (cleanUsername) {
-      const { data } = await adminClient.from("engineers").select("*").ilike("username", cleanUsername).maybeSingle();
+      const { data } = await adminClient
+        .from("engineers")
+        .select("*")
+        .eq("company_id", callerCompanyId)
+        .ilike("username", cleanUsername)
+        .maybeSingle();
       targetEngineer = data;
     }
 
@@ -198,16 +211,22 @@ serve(async (req: Request) => {
         });
       }
     } else {
-      // Tạo user mới trong Auth với Admin API
+      // Tạo user mới trong Auth với Admin API (gắn company_id vào app_metadata)
       const initialPassword = password || "123456";
+      const targetCompanyRole = targetEngineer?.company_role || "staff";
       const { data: newAuthData, error: createAuthError } = await adminClient.auth.admin.createUser({
         email: cleanEmail,
         password: initialPassword,
         email_confirm: true,
+        app_metadata: {
+          company_id: callerCompanyId,
+          company_role: targetCompanyRole,
+        },
         user_metadata: {
           username: cleanUsername,
           name: name || targetEngineer?.name || cleanUsername,
           role,
+          company_id: callerCompanyId,
         },
       });
 
@@ -222,13 +241,14 @@ serve(async (req: Request) => {
       authUserId = newAuthData.user.id;
     }
 
-    // 5. CẬP NHẬT HOẶC TẠO MỚI BẢNG ENGINEERS (DUAL-WRITE WITH SYNC_ERROR RESILIENCE)
+    // 5. CẬP NHẬT HOẶC TẠO MỚI BẢNG ENGINEERS & COMPANY_USERS (DUAL-WRITE WITH SYNC_ERROR RESILIENCE)
     try {
       if (targetEngineer) {
         const { error: updateError } = await adminClient
           .from("engineers")
           .update({
             email: cleanEmail,
+            company_id: targetEngineer.company_id || callerCompanyId,
             auth_user_id: authUserId,
             account_status: "ACTIVE",
             is_active: true,
@@ -243,6 +263,9 @@ serve(async (req: Request) => {
         const { data: newEng, error: insertError } = await adminClient
           .from("engineers")
           .insert({
+            company_id: callerCompanyId,
+            company_role: "staff",
+            platform_role: "user",
             name: name || cleanUsername,
             username: cleanUsername,
             email: cleanEmail,
@@ -267,6 +290,20 @@ serve(async (req: Request) => {
 
         if (insertError) throw insertError;
         targetEngineer = newEng;
+      }
+
+      if (targetEngineer?.id) {
+        await adminClient.from("company_users").upsert(
+          {
+            company_id: targetEngineer.company_id || callerCompanyId,
+            user_id: targetEngineer.id,
+            email: cleanEmail,
+            username: cleanUsername,
+            company_role: targetEngineer.company_role || "staff",
+            status: "active",
+          },
+          { onConflict: "company_id,email" }
+        );
       }
     } catch (dbErr: any) {
       // XỬ LÝ LỖI DUAL-WRITE: Đánh dấu SYNC_ERROR, không để treo trạng thái

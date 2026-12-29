@@ -76,9 +76,6 @@ const getCurrentAuditPayload = () => {
 };
 
 export const getCurrentCompanyId = (): string => {
-  if (isCloudSupabase) {
-    return '';
-  }
   try {
     const raw = localStorage.getItem('titsmart_auth_session');
     const user = raw ? JSON.parse(raw) : null;
@@ -306,21 +303,44 @@ const mapArray = (arr: any[]) => arr.map(toCamelCase);
 
 // Supabase REST API mặc định giới hạn tối đa 1000 bản ghi mỗi request.
 // Hàm fetchAllRows dùng range pagination để tải đầy đủ tất cả các bản ghi khi dữ liệu vượt quá 1000.
-// Hỗ trợ multi-tenant: tự động lọc theo company_id nếu không chạy trên Cloud cũ chưa có cột company_id.
+// Hỗ trợ multi-tenant: tự động lọc theo company_id trên cả Cloud Supabase lẫn Local.
 const fetchAllRows = async (table: string, selectCols: string = '*', filter?: { column: string; value: any }): Promise<any[]> => {
   let allRows: any[] = [];
   let from = 0;
   const pageSize = 1000;
-  const companyId = !isCloudSupabase ? getCurrentCompanyId() : null;
+  const knownMissing = missingColsByTable.get(table);
+  let useCompanyFilter = Boolean(getCurrentCompanyId()) && !knownMissing?.has('company_id');
+  const companyId = getCurrentCompanyId();
+
   while (true) {
     let query = supabase.from(table).select(selectCols).range(from, from + pageSize - 1);
     if (filter) {
       query = query.eq(filter.column, filter.value);
     }
-    if (companyId) {
+    if (useCompanyFilter && companyId) {
       query = query.eq('company_id', companyId);
     }
-    const { data, error } = await query;
+    let { data, error } = await query;
+    if (
+      error &&
+      useCompanyFilter &&
+      (error.code === '42703' || error.code === 'PGRST204' || String(error.message || '').toLowerCase().includes('company_id'))
+    ) {
+      let set = missingColsByTable.get(table);
+      if (!set) {
+        set = new Set<string>();
+        missingColsByTable.set(table, set);
+      }
+      set.add('company_id');
+      useCompanyFilter = false;
+      let retryQuery = supabase.from(table).select(selectCols).range(from, from + pageSize - 1);
+      if (filter) {
+        retryQuery = retryQuery.eq(filter.column, filter.value);
+      }
+      const retryRes = await retryQuery;
+      data = retryRes.data;
+      error = retryRes.error;
+    }
     if (error) throw error;
     if (!data || data.length === 0) break;
     allRows = allRows.concat(data);
@@ -504,10 +524,8 @@ export const api = {
       const radiusMeters = data.radiusMeters !== undefined && !isNaN(data.radiusMeters) ? Number(data.radiusMeters) : 500;
       const payload = toSnakeCase(data);
       const localCompanyId = getCurrentCompanyId();
-      if (!isCloudSupabase && !payload.company_id && localCompanyId) {
+      if (!payload.company_id && localCompanyId) {
         payload.company_id = localCompanyId;
-      } else if (isCloudSupabase) {
-        delete payload.company_id;
       }
       delete payload.members;
       delete payload.member_ids;
@@ -556,10 +574,8 @@ export const api = {
       const radiusMeters = data.radiusMeters !== undefined && !isNaN(data.radiusMeters) ? Number(data.radiusMeters) : undefined;
       const payload = toSnakeCase(data);
       const localCompanyId = getCurrentCompanyId();
-      if (!isCloudSupabase && !payload.company_id && localCompanyId) {
+      if (!payload.company_id && localCompanyId) {
         payload.company_id = localCompanyId;
-      } else if (isCloudSupabase) {
-        delete payload.company_id;
       }
       delete payload.members;
       delete payload.member_ids;
@@ -5050,12 +5066,17 @@ export const api = {
   customRoleLevels: {
     get: async (): Promise<any[] | null> => {
       try {
-        const { data, error } = await supabase
+        const companyId = getCurrentCompanyId();
+        let query = supabase
           .from('activity_logs')
           .select('id, action, timestamp')
           .eq('icon', 'ROLE_LEVELS_CONFIG')
           .order('timestamp', { ascending: false })
           .limit(1);
+        if (companyId) {
+          query = query.eq('company_id', companyId);
+        }
+        const { data, error } = await query;
 
         if (error || !data || data.length === 0) return null;
         const row = data[0];
@@ -5069,6 +5090,7 @@ export const api = {
 
     save: async (levels: any[], updatedBy?: string) => {
       try {
+        const companyId = getCurrentCompanyId();
         const payloadData = {
           levels,
           updatedBy: updatedBy || 'Admin',
@@ -5082,6 +5104,9 @@ export const api = {
           action: JSON.stringify(payloadData),
           timestamp: payloadData.updatedAt
         };
+        if (companyId) {
+          payload.company_id = companyId;
+        }
 
         let { error } = await supabase.from('activity_logs').insert(payload);
         if (error) {
@@ -5103,21 +5128,67 @@ export const api = {
 
   branding: {
     get: async (): Promise<{ companyName?: string; companySlogan?: string; companyLogo?: string | null; hotline?: string; address?: string; adminEmail?: string; internalCategories?: any; updatedAt?: string } | null> => {
-      // 1. Kiểm tra cache trong sessionStorage / in-memory để tránh liên tục fetch file branding/config.json từ Supabase Storage gây tốn Egress
+      const companyId = getCurrentCompanyId() || '00000000-0000-0000-0000-000000000001';
+      const cacheKey = `titsmart_branding_cache_${companyId}`;
+
       try {
-        const cached = sessionStorage.getItem('titsmart_branding_cache');
+        const cached = sessionStorage.getItem(cacheKey);
         if (cached) {
           const parsed = JSON.parse(cached);
-          // Cache có hiệu lực trong 10 phút
           if (parsed && parsed.timestamp && Date.now() - parsed.timestamp < 10 * 60 * 1000 && parsed.data) {
             return parsed.data;
           }
         }
       } catch (_) {}
 
-      // 1. Nếu ở môi trường Cloud Supabase (hoặc DB không có bảng multi-tenant companies/company_branding):
-      // Đọc trực tiếp từ public config.json trên Storage (bỏ ?t=Date.now() để trình duyệt và CDN có thể cache hiệu quả)
-      if (isCloudSupabase) {
+      try {
+        if (companyId) {
+          const { data: brandingData, error: brandingError } = await supabase
+            .from('company_branding')
+            .select('company_name, company_slogan, company_logo, hotline, address, email, updated_at')
+            .eq('company_id', companyId)
+            .maybeSingle();
+
+          if (!brandingError && brandingData && (brandingData.company_name || brandingData.company_logo)) {
+            const res = {
+              companyName: brandingData.company_name,
+              companySlogan: brandingData.company_slogan,
+              companyLogo: brandingData.company_logo,
+              hotline: brandingData.hotline,
+              address: brandingData.address,
+              adminEmail: brandingData.email,
+              updatedAt: brandingData.updated_at
+            };
+            try { sessionStorage.setItem(cacheKey, JSON.stringify({ timestamp: Date.now(), data: res })); } catch (_) {}
+            return res;
+          }
+
+          const { data, error } = await supabase
+            .from('companies')
+            .select('name, slogan, logo_url, hotline, address, admin_email, internal_categories, updated_at')
+            .eq('id', companyId)
+            .maybeSingle();
+
+          if (!error && data && (data.name || data.logo_url)) {
+            const res = {
+              companyName: data.name,
+              companySlogan: data.slogan,
+              companyLogo: data.logo_url,
+              hotline: data.hotline,
+              address: data.address,
+              adminEmail: data.admin_email,
+              internalCategories: data.internal_categories || {},
+              updatedAt: data.updated_at
+            };
+            try { sessionStorage.setItem(cacheKey, JSON.stringify({ timestamp: Date.now(), data: res })); } catch (_) {}
+            return res;
+          }
+        }
+      } catch (err) {
+        console.warn('[Branding] Failed to fetch company profile from companies/company_branding table:', err);
+      }
+
+      if (companyId === '00000000-0000-0000-0000-000000000001') {
         try {
           const storageUrl = supabase.storage.from('titsmart-images').getPublicUrl('branding/config.json').data.publicUrl;
           const res = await fetch(storageUrl);
@@ -5134,7 +5205,7 @@ export const api = {
                 updatedAt: cfg.updatedAt
               };
               try {
-                sessionStorage.setItem('titsmart_branding_cache', JSON.stringify({ timestamp: Date.now(), data: result }));
+                sessionStorage.setItem(cacheKey, JSON.stringify({ timestamp: Date.now(), data: result }));
               } catch (_) {}
               return result;
             }
@@ -5142,78 +5213,14 @@ export const api = {
         } catch (e) {
           console.warn('[Branding] Failed to read cloud branding config:', e);
         }
-        return null;
       }
-
-      try {
-        const companyId = getCurrentCompanyId();
-        // 2. Thử lấy từ bảng company_branding theo companyId (Local multi-tenant)
-        if (companyId) {
-          const { data: brandingData, error: brandingError } = await supabase
-            .from('company_branding')
-            .select('company_name, company_slogan, company_logo, hotline, address, email, updated_at')
-            .eq('company_id', companyId)
-            .maybeSingle();
-
-          if (!brandingError && brandingData && (brandingData.company_name || brandingData.company_logo)) {
-            return {
-              companyName: brandingData.company_name,
-              companySlogan: brandingData.company_slogan,
-              companyLogo: brandingData.company_logo,
-              hotline: brandingData.hotline,
-              address: brandingData.address,
-              adminEmail: brandingData.email,
-              updatedAt: brandingData.updated_at
-            };
-          }
-
-          // 3. Thử lấy từ bảng companies theo companyId
-          const { data, error } = await supabase
-            .from('companies')
-            .select('name, slogan, logo_url, hotline, address, admin_email, internal_categories, updated_at')
-            .eq('id', companyId)
-            .maybeSingle();
-
-          if (!error && data && (data.name || data.logo_url)) {
-            return {
-              companyName: data.name,
-              companySlogan: data.slogan,
-              companyLogo: data.logo_url,
-              hotline: data.hotline,
-              address: data.address,
-              adminEmail: data.admin_email,
-              internalCategories: data.internal_categories || {},
-              updatedAt: data.updated_at
-            };
-          }
-        }
-      } catch (err) {
-        console.warn('[Branding] Failed to fetch company profile from companies/company_branding table:', err);
-      }
-
-      // Fallback sang storage config
-      try {
-        const storageUrl = `${supabase.storage.from('titsmart-images').getPublicUrl('branding/config.json').data.publicUrl}?t=${Date.now()}`;
-        const res = await fetch(storageUrl, { cache: 'no-store' });
-        if (res.ok) {
-          const cfg = await res.json();
-          if (cfg && (cfg.companyName || cfg.companySlogan || cfg.companyLogo !== undefined)) {
-            return {
-              companyName: cfg.companyName,
-              companySlogan: cfg.companySlogan,
-              companyLogo: cfg.companyLogo,
-              updatedAt: cfg.updatedAt
-            };
-          }
-        }
-      } catch (e) {}
 
       return null;
     },
 
     save: async (input: { companyName: string; companySlogan: string; companyLogo: string | null; hotline?: string; address?: string; adminEmail?: string; internalCategories?: any; updatedBy?: string }) => {
       try {
-        const companyId = getCurrentCompanyId();
+        const companyId = getCurrentCompanyId() || '00000000-0000-0000-0000-000000000001';
         const payloadData = {
           companyName: input.companyName,
           companySlogan: input.companySlogan,
@@ -5226,36 +5233,41 @@ export const api = {
           updatedAt: new Date().toISOString()
         };
 
-        // 1. Cập nhật trực tiếp vào bảng companies theo đúng companyId hiện tại
         try {
-          const updatePatch: any = {
-            name: input.companyName.trim(),
-            slogan: input.companySlogan.trim(),
-            logo_url: input.companyLogo,
-            updated_at: payloadData.updatedAt
-          };
-          if (input.hotline !== undefined) updatePatch.hotline = input.hotline;
-          if (input.address !== undefined) updatePatch.address = input.address;
-          if (input.adminEmail !== undefined) updatePatch.admin_email = input.adminEmail;
-          if (input.internalCategories !== undefined) updatePatch.internal_categories = input.internalCategories;
-
-          await supabase.from('companies').update(updatePatch).eq('id', companyId);
-        } catch (dbErr) {
-          console.warn('[Branding] Update companies table failed:', dbErr);
-        }
-
-        // 2. Lưu vào Cloud Storage công khai
-        try {
-          await supabase.storage.from('titsmart-images').upload(
-            'branding/config.json',
-            JSON.stringify(payloadData),
-            { contentType: 'application/json', upsert: true }
+          await supabase.from('company_branding').upsert(
+            {
+              company_id: companyId,
+              company_name: input.companyName.trim(),
+              company_slogan: input.companySlogan.trim(),
+              company_logo: input.companyLogo,
+              hotline: input.hotline,
+              address: input.address,
+              email: input.adminEmail,
+              updated_by: input.updatedBy || 'Admin',
+              updated_at: payloadData.updatedAt,
+            },
+            { onConflict: 'company_id' }
           );
-        } catch (stErr) {
-          console.warn('[Branding] Upload to storage failed:', stErr);
+        } catch (dbErr) {
+          console.warn('[Branding] Upsert company_branding table failed:', dbErr);
         }
 
-        // 3. Ghi nhận log nội bộ
+        if (companyId === '00000000-0000-0000-0000-000000000001') {
+          try {
+            await supabase.storage.from('titsmart-images').upload(
+              'branding/config.json',
+              JSON.stringify(payloadData),
+              { contentType: 'application/json', upsert: true }
+            );
+          } catch (stErr) {
+            console.warn('[Branding] Upload to storage failed:', stErr);
+          }
+        }
+
+        try {
+          sessionStorage.setItem(`titsmart_branding_cache_${companyId}`, JSON.stringify({ timestamp: Date.now(), data: payloadData }));
+        } catch (_) {}
+
         try {
           const payload: any = {
             user: input.updatedBy || 'Admin',
@@ -5263,10 +5275,8 @@ export const api = {
             icon: 'BRANDING_CONFIG',
             action: JSON.stringify(payloadData),
             timestamp: payloadData.updatedAt,
+            company_id: companyId,
           };
-          if (companyId) {
-            payload.company_id = companyId;
-          }
           await supabase.from('activity_logs').insert(payload);
         } catch (lErr) {
           // Bỏ qua nếu dính RLS activity_logs

@@ -26,6 +26,7 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
   const createEngineer = useRealtimeStore((s) => s.createEngineer);
   const updateEngineer = useRealtimeStore((s) => s.updateEngineer);
   const deleteEngineer = useRealtimeStore((s) => s.deleteEngineer);
+  const syncEngineerAuth = useRealtimeStore((s) => s.syncEngineerAuth);
   const updateProject = useRealtimeStore((s) => s.updateProject);
   const departments = useDepartmentStore((s) => s.departments || []);
   const levels = useRoleLevelStore((s) => s.levels || []);
@@ -195,11 +196,13 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
         await updateEngineer(editingUser.id, updatePayload);
         onToast(`Đã cập nhật tài khoản "${name.trim()}".`, 'success');
       } else {
-        await createEngineer({
+        const cleanUsername = username.trim();
+        const effectiveEmail = email.trim() || `${cleanUsername.toLowerCase()}@titsmart.vn`;
+        const created = await createEngineer({
           name: name.trim(),
-          username: username.trim(),
+          username: cleanUsername,
           password: password.trim(),
-          email: email.trim(),
+          email: effectiveEmail,
           phone: phone.trim(),
           title: roleTitle.trim(),
           role: roleTitle.trim(),
@@ -211,6 +214,10 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
           projectCodes: dataScope === 'assigned' ? projectCodes : [],
           permissions: finalPerms,
         } as any);
+        // Tự động đồng bộ Auth user + app_metadata.company_id qua Edge Function ngay khi tạo nhân sự
+        if (created?.id) {
+          await syncEngineerAuth(created, password.trim()).catch(() => {});
+        }
         onToast(`Đã tạo tài khoản người dùng "${name.trim()}".`, 'success');
       }
       setModalOpen(false);

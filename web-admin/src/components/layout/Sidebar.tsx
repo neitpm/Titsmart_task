@@ -2,8 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useRealtimeStore } from '../../services/realtimeStore';
 import { useAuthStore, hasPermission, isSystemAdmin, isDirector } from '../../services/authStore';
-import { useUIStore } from '../../services/uiStore';
-import { isModuleEnabledFromConfig } from '../../utils/permissionCatalog';
+import { useUIStore, isModuleAndEntitlementEnabled } from '../../services/uiStore';
 
 import { NotificationBell } from '../common/NotificationBell';
 
@@ -28,6 +27,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
     companySlogan,
     companyLogo,
     navigationConfig,
+    platformEntitlements,
+    platformEntitlementMap,
     setIsSidebarHovered, 
     toggleSidebarExpanded 
   } = useUIStore();
@@ -157,7 +158,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
   };
 
   const navGroups = React.useMemo(() => {
-    const modOn = (mKey: string, subKey?: string) => isModuleEnabledFromConfig(navigationConfig, mKey, subKey);
+    const modOn = (mKey: string, subKey?: string) =>
+      isModuleAndEntitlementEnabled(navigationConfig, platformEntitlements, platformEntitlementMap, mKey, subKey);
 
     // Đối với Admin hệ thống kỹ thuật: Chỉ hiển thị không gian Admin Console (/admin), ẩn toàn bộ nghiệp vụ dự án/kho/chấm công/email
     if (isSystemAdminUser) {
@@ -687,7 +689,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
       collapsible: false,
       items: mainItems.filter(item => !item.req || hasPermission(user, item.req as any))
     }].filter(group => group.items.length > 0);
-  }, [currentProject?.id, currentProject?.name, user, defaultTaskPath, isSystemAdminUser, navigationConfig]);
+  }, [currentProject?.id, currentProject?.name, user, defaultTaskPath, isSystemAdminUser, navigationConfig, platformEntitlements, platformEntitlementMap]);
 
   return (
     <>

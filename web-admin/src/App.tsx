@@ -86,11 +86,16 @@ const SystemAdminGuard: React.FC<{ children: React.ReactElement }> = ({ children
 export const App: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, refreshUser } = useAuthStore();
+  const { user, refreshUser, logout } = useAuthStore();
   const companyName = useUIStore((s) => s.companyName) || 'TITSMART';
   const companySlogan = useUIStore((s) => s.companySlogan) || 'Project Manager';
   const fetchBrandingFromCloud = useUIStore((s) => s.fetchBrandingFromCloud);
   const fetchNavigationConfigFromCloud = useUIStore((s) => s.fetchNavigationConfigFromCloud);
+  const fetchPlatformEntitlementsFromCloud = useUIStore((s) => s.fetchPlatformEntitlementsFromCloud);
+  const clearPlatformEntitlements = useUIStore((s) => s.clearPlatformEntitlements);
+  const isCompanyBlocked = useUIStore((s) => s.isCompanyBlocked);
+  const companyBlockReason = useUIStore((s) => s.companyBlockReason);
+  const companyBlockInfo = useUIStore((s) => s.companyBlockInfo);
   const isChatEnabled = useModuleEnabled('collaboration', 'chat');
   const isNotifEnabled = useModuleEnabled('collaboration', 'notifications');
   const isApprovalEnabled = useModuleEnabled('collaboration', 'approval_center');
@@ -192,7 +197,20 @@ export const App: React.FC = () => {
   useEffect(() => {
     fetchBrandingFromCloud();
     void fetchNavigationConfigFromCloud();
-  }, [fetchBrandingFromCloud, fetchNavigationConfigFromCloud, user?.id]);
+    if (user?.id) {
+      void fetchPlatformEntitlementsFromCloud(user.companyId, user.email);
+    } else {
+      clearPlatformEntitlements();
+    }
+  }, [
+    fetchBrandingFromCloud,
+    fetchNavigationConfigFromCloud,
+    fetchPlatformEntitlementsFromCloud,
+    clearPlatformEntitlements,
+    user?.id,
+    user?.companyId,
+    user?.email,
+  ]);
 
   useEffect(() => {
     document.title = `${companyName} - ${companySlogan}`;
@@ -435,6 +453,54 @@ export const App: React.FC = () => {
 
   return (
     <>
+      {user && isCompanyBlocked && (
+        <div className="fixed inset-0 z-[10500] bg-slate-900/90 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="max-w-lg w-full bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden">
+            <div className="bg-rose-700 px-6 py-5 text-white flex items-center gap-3">
+              <span className="material-symbols-outlined text-3xl">
+                {companyBlockReason === 'expired' ? 'event_busy' : 'lock'}
+              </span>
+              <div>
+                <h2 className="text-base font-extrabold">
+                  {companyBlockReason === 'expired'
+                    ? 'Tạm ngưng dịch vụ — Gói thuê bao đã hết hạn'
+                    : 'Tạm ngưng dịch vụ — Tài khoản doanh nghiệp đang bị khóa'}
+                </h2>
+                <p className="text-xs text-rose-100 mt-0.5">
+                  {companyBlockInfo?.companyName || companyName}
+                  {companyBlockInfo?.companyCode ? ` (${companyBlockInfo.companyCode})` : ''}
+                </p>
+              </div>
+            </div>
+            <div className="p-6 space-y-4 text-xs text-slate-700">
+              <p className="leading-relaxed">
+                {companyBlockReason === 'expired'
+                  ? `Gói thuê bao của doanh nghiệp bạn đã hết hạn${
+                      companyBlockInfo?.expiryDate
+                        ? ` vào ngày ${new Date(companyBlockInfo.expiryDate).toLocaleDateString('vi-VN')}`
+                        : ''
+                    }. Hệ thống tạm thời hạn chế truy cập dữ liệu cho đến khi hoàn tất gia hạn.`
+                  : 'Tài khoản doanh nghiệp hiện đang tạm khóa bởi Quản trị nền tảng (Super Admin).'}
+              </p>
+              <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+                <div className="font-bold text-slate-900">Hướng dẫn xử lý</div>
+                <p className="text-slate-600">
+                  Vui lòng liên hệ bộ phận hỗ trợ TITSMART hoặc Super Admin để gia hạn gói dịch vụ và kích hoạt lại hệ thống.
+                </p>
+              </div>
+              <div className="flex justify-end pt-2">
+                <button
+                  type="button"
+                  onClick={() => void logout().then(() => navigate('/login', { replace: true }))}
+                  className="h-9 px-4 rounded-lg bg-[#002060] hover:bg-[#001644] text-white font-bold cursor-pointer"
+                >
+                  Đăng xuất
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
       <UpdateNotifier />
       <GlobalUploadModal />
       <GlobalNotificationToast />

@@ -158,7 +158,7 @@ export const DashboardPage: React.FC = () => {
 
   const dashboardFilterParams = useMemo(
     () => ({
-      companyId: (user as any)?.companyId || 'default',
+      companyId: (user as any)?.companyId || undefined,
       userId: user?.id,
       role: user?.role,
       projectCodes: selectedProjects,

@@ -107,6 +107,13 @@ export function getCachedDashboardCharts(params: DashboardFilterParams): {
   };
 }
 
+export function clearDashboardCaches() {
+  overviewCache.clear();
+  chartsCache.clear();
+  overviewReqSeq += 1;
+  chartsReqSeq += 1;
+}
+
 export function invalidateDashboardCache(
   scope: 'all' | 'tasks' | 'materials' | 'docs' | 'attendance' | 'finance' = 'all'
 ) {
@@ -132,8 +139,11 @@ async function fetchOverviewFallback(
   const todayStr = getTodayStr();
   const codes = params.projectCodes;
   const hasCodes = codes.length > 0;
+  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const companyId = params.companyId && uuidRegex.test(params.companyId) ? params.companyId : undefined;
 
   let projQuery = supabase.from('projects').select('status, contract_value').limit(200);
+  if (companyId) projQuery = projQuery.eq('company_id', companyId);
   if (hasCodes) projQuery = projQuery.in('code', codes);
   if (signal) projQuery = projQuery.abortSignal(signal);
 
@@ -148,6 +158,11 @@ async function fetchOverviewFallback(
     .order('due_date', { ascending: true })
     .limit(4);
 
+  if (companyId) {
+    taskTotalQ = taskTotalQ.eq('company_id', companyId);
+    taskDoneQ = taskDoneQ.eq('company_id', companyId);
+    taskOverdueQ = taskOverdueQ.eq('company_id', companyId);
+  }
   if (hasCodes) {
     taskTotalQ = taskTotalQ.in('project_code', codes);
     taskDoneQ = taskDoneQ.in('project_code', codes);
@@ -164,6 +179,7 @@ async function fetchOverviewFallback(
     .select('user_id', { count: 'exact', head: true })
     .gte('check_in_time', `${todayStr}T00:00:00`)
     .lte('check_in_time', `${todayStr}T23:59:59`);
+  if (companyId) attTodayQ = attTodayQ.eq('company_id', companyId);
   if (signal) attTodayQ = attTodayQ.abortSignal(signal);
 
   let docOverdueQ = supabase
@@ -172,6 +188,7 @@ async function fetchOverviewFallback(
     .lt('due_date', todayStr)
     .order('due_date', { ascending: true })
     .limit(3);
+  if (companyId) docOverdueQ = docOverdueQ.eq('company_id', companyId);
   if (hasCodes) docOverdueQ = docOverdueQ.in('project_code', codes);
   if (signal) docOverdueQ = docOverdueQ.abortSignal(signal);
 

@@ -47,6 +47,50 @@ const cleanNoteForLog = (val?: any): string => {
     .trim();
 };
 
+const mapEngineerAuthRole = (rawRole?: string, companyRole?: string, fallbackRole?: string): string => {
+  const r = String(rawRole || '').trim();
+  const lower = r.toLowerCase();
+  const cRole = String(companyRole || '').trim().toLowerCase();
+  if (
+    cRole === 'company_admin' ||
+    lower === 'admin' ||
+    lower === 'system_admin' ||
+    lower === 'quản trị viên' ||
+    lower === 'quản trị hệ thống'
+  ) {
+    return 'admin';
+  }
+  if (lower === 'pm' || lower === 'quản lý dự án' || lower === 'project_manager') return 'pm';
+  if (lower === 'engineer' || lower === 'kỹ sư hiện trường' || lower === 'kỹ sư') return 'engineer';
+  if (lower === 'staff' || lower === 'nhân viên') return 'staff';
+  return r || fallbackRole || 'staff';
+};
+
+export const resetRealtimeStoreMemory = () => {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {}
+  if (typeof useRealtimeStore !== 'undefined') {
+    useRealtimeStore.setState({
+      projects: [],
+      tasks: [],
+      materials: [],
+      issues: [],
+      engineers: [],
+      activityLogs: [],
+      notifications: [],
+      inventoryTransactions: [],
+      materialPlans: [],
+      purchasingPlans: [],
+      expenses: [],
+      laborPayrolls: [],
+      documentTracks: [],
+      fieldLogs: [],
+      directMessages: [],
+    });
+  }
+};
+
 const getAuthUser = () => {
   try {
     const raw = localStorage.getItem('titsmart_auth_session');
@@ -933,11 +977,15 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
                   const updatedUser = {
                     ...currentUser,
                     id: matchedEngineer.id || currentUser.id,
+                    companyId: matchedEngineer.companyId || matchedEngineer.company_id || currentUser.companyId,
+                    companyRole: matchedEngineer.companyRole || matchedEngineer.company_role || currentUser.companyRole,
                     projectCodes: matchedEngineer.projectCodes || matchedEngineer.project_codes || [],
                     permissions: matchedEngineer.permissions || currentUser.permissions,
-                    role: matchedEngineer.role === 'Quản trị viên' ? 'admin' :
-                          matchedEngineer.role === 'Quản lý dự án' ? 'pm' :
-                          matchedEngineer.role === 'Kỹ sư hiện trường' ? 'engineer' : currentUser.role,
+                    role: mapEngineerAuthRole(
+                      matchedEngineer.role,
+                      matchedEngineer.companyRole || matchedEngineer.company_role || currentUser.companyRole,
+                      currentUser.role
+                    ),
                     name: matchedEngineer.name || currentUser.name,
                     title: matchedEngineer.title || currentUser.title,
                   };
@@ -1329,11 +1377,15 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
               const updatedUser = {
                 ...currentUser,
                 id: matchedEngineer.id || currentUser.id,
+                companyId: matchedEngineer.companyId || matchedEngineer.company_id || currentUser.companyId,
+                companyRole: matchedEngineer.companyRole || matchedEngineer.company_role || currentUser.companyRole,
                 projectCodes: matchedEngineer.projectCodes || [],
                 permissions: matchedEngineer.permissions || currentUser.permissions,
-                role: matchedEngineer.role === 'Quản trị viên' ? 'admin' :
-                      matchedEngineer.role === 'Quản lý dự án' ? 'pm' :
-                      matchedEngineer.role === 'Kỹ sư hiện trường' ? 'engineer' : 'staff',
+                role: mapEngineerAuthRole(
+                  matchedEngineer.role,
+                  matchedEngineer.companyRole || matchedEngineer.company_role || currentUser.companyRole,
+                  currentUser.role
+                ),
                 name: matchedEngineer.name || currentUser.name,
                 title: matchedEngineer.title || currentUser.title,
               };
