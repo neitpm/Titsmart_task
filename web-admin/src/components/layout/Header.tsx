@@ -5,7 +5,10 @@ import { useAuthStore } from '../../services/authStore';
 
 export const Header: React.FC = () => {
   const appThemeMode = useUIStore((s) => s.appThemeMode);
-  const companyName = useUIStore((s) => s.companyName) || 'CÔNG TRƯỜNG ERP';
+  const companyName = useUIStore((s) => s.companyName) || 'TITSMART';
+  const companySlogan = useUIStore((s) => s.companySlogan) || 'PROJECT MANAGER';
+  const companyLogo = useUIStore((s) => s.companyLogo);
+  const activeCompanyLogo = companyLogo || './logo.png';
   const user = useAuthStore((s) => s.user);
   const location = useLocation();
   const navigate = useNavigate();
@@ -79,15 +82,25 @@ export const Header: React.FC = () => {
           onClick={() => navigate('/dashboard')}
           className="flex items-center gap-2.5 shrink-0 cursor-pointer text-left"
         >
-          <div className="w-9 h-9 rounded-[6px] bg-[#932616] text-white flex items-center justify-center shadow-xs">
-            <span className="material-symbols-outlined text-[20px]">domain</span>
-          </div>
+          {activeCompanyLogo ? (
+            <div className="w-9 h-9 rounded-[6px] bg-white border border-[#D4D4D8] p-1 flex items-center justify-center shrink-0">
+              <img
+                src={activeCompanyLogo}
+                alt={companyName}
+                className="w-full h-full object-contain"
+              />
+            </div>
+          ) : (
+            <div className="w-9 h-9 rounded-[6px] bg-[#932616] text-white flex items-center justify-center shadow-xs shrink-0">
+              <span className="material-symbols-outlined text-[20px]">domain</span>
+            </div>
+          )}
           <div className="leading-tight">
             <div className="font-headline font-bold text-sm text-[#18181B] tracking-tight">
-              {companyName === 'TITSMART' ? 'CÔNG TRƯỜNG ERP' : companyName}
+              {companyName}
             </div>
             <div className="text-[10px] font-mono font-semibold text-[#932616] tracking-wider uppercase">
-              OPS CENTER
+              {companySlogan}
             </div>
           </div>
         </button>
