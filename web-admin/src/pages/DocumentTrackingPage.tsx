@@ -4,6 +4,7 @@ import { useParams, useSearchParams, useOutletContext } from 'react-router-dom';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { createPortal } from 'react-dom';
 import { useRealtimeStore } from '../services/realtimeStore';
+import { useUIStore } from '../services/uiStore';
 import { useAuthStore, hasPermission, isDirector, isSystemAdmin } from '../services/authStore';
 import { Toast } from '../components/common/Toast';
 import { ConfirmModal } from '../components/common/ConfirmModal';
@@ -36,6 +37,7 @@ export const DocumentTrackingPage: React.FC = () => {
   const logActivity = useRealtimeStore(s => s.logActivity);
 
   const { user } = useAuthStore();
+  const isOpsErp = useUIStore(s => s.appThemeMode) === 'ops_erp';
   const { projectId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const outletContext = useOutletContext<any>();
@@ -550,6 +552,34 @@ export const DocumentTrackingPage: React.FC = () => {
           </div>,
           portalNode
         ) : null
+      )}
+
+      {isOpsErp && (
+        <div className="hidden md:flex items-center gap-1 px-4 bg-white border-b border-[#D4D4D8] overflow-x-auto no-scrollbar shrink-0">
+          {([
+            { key: 'overview', label: 'Tổng quan', icon: 'analytics' },
+            { key: 'output', label: 'Đầu ra', icon: 'outbound' },
+            { key: 'input', label: 'Đầu vào', icon: 'move_to_inbox' },
+            { key: 'unclassified', label: 'Chưa phân loại', icon: 'help_outline' },
+          ] as const).map((t) => {
+            const isTabActive = activeMainTab === t.key;
+            return (
+              <button
+                key={t.key}
+                type="button"
+                onClick={() => handleSelectMainTab(t.key)}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                  isTabActive
+                    ? 'border-[#932616] text-[#932616] font-bold'
+                    : 'border-transparent text-[#52525B] hover:text-[#18181B] font-semibold'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[15px]">{t.icon}</span>
+                <span>{t.label}</span>
+              </button>
+            );
+          })}
+        </div>
       )}
 
       {/* MOBILE SINGLE ROW SUB-TOOLBAR (Shown for non-overview tabs) */}

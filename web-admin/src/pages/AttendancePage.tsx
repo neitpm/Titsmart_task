@@ -155,6 +155,7 @@ export const AttendancePage: React.FC = () => {
 
   const [mainTab, setMainTab] = useState<'overview' | 'attendance' | 'leave' | 'adjustment'>('attendance');
   const [attendanceSubTab, setAttendanceSubTab] = useState<'timesheet' | 'logs'>('timesheet');
+  const isOpsErp = useUIStore(s => s.appThemeMode) === 'ops_erp';
   const [highlightLeaveId, setHighlightLeaveId] = useState<string | null>(null);
   const [isHighlightActive, setIsHighlightActive] = useState<boolean>(false);
   const [logs, setLogs] = useState<AttendanceLog[]>(cachedLogs);
@@ -2566,6 +2567,40 @@ export const AttendancePage: React.FC = () => {
           ) : null}
         </div>
       </section>
+      )}
+
+      {isOpsErp && (
+        <div className="hidden md:flex items-center gap-1 px-4 bg-white border-b border-[#D4D4D8] overflow-x-auto no-scrollbar shrink-0">
+          {([
+            { key: 'overview', main: 'overview', label: 'Tổng quan', icon: 'analytics' },
+            { key: 'timesheet', main: 'attendance', sub: 'timesheet', label: 'Bảng chấm công & Lương', icon: 'calendar_month' },
+            { key: 'logs', main: 'attendance', sub: 'logs', label: 'Nhật ký vào/ra', icon: 'fingerprint' },
+            { key: 'leave', main: 'leave', label: 'Xin nghỉ', icon: 'event_busy' },
+            { key: 'adjustment', main: 'adjustment', label: 'Bù công', icon: 'edit_calendar' },
+          ] as const).map((t) => {
+            const isTabActive =
+              mainTab === t.main &&
+              (!('sub' in t) || attendanceSubTab === t.sub);
+            return (
+              <button
+                key={t.key}
+                type="button"
+                onClick={() => {
+                  setMainTab(t.main);
+                  if ('sub' in t && t.sub) setAttendanceSubTab(t.sub);
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                  isTabActive
+                    ? 'border-[#932616] text-[#932616] font-bold'
+                    : 'border-transparent text-[#52525B] hover:text-[#18181B] font-semibold'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[15px]">{t.icon}</span>
+                <span>{t.label}</span>
+              </button>
+            );
+          })}
+        </div>
       )}
 
       {mainTab === 'overview' ? (

@@ -172,6 +172,7 @@ export const PersonnelPage: React.FC = () => {
 
   // Chế độ xem theo chuẩn appViewMode chung và toolbar
   const appViewMode = useUIStore(s => s.appViewMode);
+  const isOpsErp = useUIStore(s => s.appThemeMode) === 'ops_erp';
   const supportedPersonnelModes: AppViewMode[] = ['grid', 'compact_grid', 'table', 'table_detailed', 'kanban'];
   const viewMode = resolveViewMode(appViewMode, supportedPersonnelModes);
 
@@ -1155,6 +1156,38 @@ export const PersonnelPage: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {isOpsErp && (
+        <div className="hidden md:flex items-center gap-1 px-4 bg-white border-b border-[#D4D4D8] overflow-x-auto no-scrollbar shrink-0">
+          {([
+            { key: 'overview', label: 'Tổng quan', icon: 'analytics' },
+            { key: 'department', label: 'Phòng ban', icon: 'corporate_fare' },
+            { key: 'list', label: 'Danh sách nhân sự', icon: 'groups' },
+          ] as const).map((t) => {
+            const isTabActive = activeTab === t.key;
+            return (
+              <button
+                key={t.key}
+                type="button"
+                onClick={() => {
+                  setActiveTab(t.key);
+                  const next = new URLSearchParams(searchParams);
+                  next.set('tab', t.key);
+                  setSearchParams(next, { replace: true });
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                  isTabActive
+                    ? 'border-[#932616] text-[#932616] font-bold'
+                    : 'border-transparent text-[#52525B] hover:text-[#18181B] font-semibold'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[15px]">{t.icon}</span>
+                <span>{t.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* NỘI DUNG THEO TỪNG TAB */}
       {activeTab === 'overview' && (

@@ -30,15 +30,15 @@ export const FlatSettingRow: React.FC<{
   description: string;
   control: React.ReactNode;
 }> = ({ icon, title, description, control }) => (
-  <div className="flex items-center justify-between gap-4 px-4 py-3 bg-white hover:bg-slate-50/60 transition-colors">
+  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4 px-4 py-3 bg-white hover:bg-slate-50/60 transition-colors">
     <div className="flex items-start gap-3 min-w-0">
       <span className="material-symbols-outlined text-[18px] text-slate-500 mt-0.5 shrink-0">{icon}</span>
       <div className="min-w-0">
         <div className="text-xs font-bold text-slate-800">{title}</div>
-        <div className="text-[11px] text-slate-500 mt-0.5 truncate sm:whitespace-normal">{description}</div>
+        <div className="text-[11px] text-slate-500 mt-0.5 break-words">{description}</div>
       </div>
     </div>
-    <div className="shrink-0 flex items-center gap-2">{control}</div>
+    <div className="shrink-0 flex flex-wrap items-center gap-2 pl-7 sm:pl-0">{control}</div>
   </div>
 );
 

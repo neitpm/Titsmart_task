@@ -1,4 +1,5 @@
 import React from 'react';
+import { useUIStore } from '../../services/uiStore';
 
 export const StatusTransitionPill: React.FC<{
   fromLabel: string;
@@ -48,15 +49,20 @@ export const BeforeAfterDiffCard: React.FC<{
   afterSub,
   tone = 'emerald',
 }) => {
+  const isOpsErp = useUIStore((s) => s.appThemeMode) === 'ops_erp';
   const afterCardCls =
     tone === 'emerald'
-      ? 'bg-emerald-50/70 border-emerald-200'
+      ? isOpsErp
+        ? 'bg-[#DCFCE7]/50 border-[#15803D]/30'
+        : 'bg-emerald-50/70 border-emerald-200'
       : tone === 'amber'
         ? 'bg-amber-50/70 border-amber-200'
-        : 'bg-blue-50/70 border-blue-200';
+        : isOpsErp
+          ? 'bg-[#FFEDE9]/50 border-[#932616]/25'
+          : 'bg-blue-50/70 border-blue-200';
 
   return (
-    <div className="border border-slate-200 rounded-xl bg-white p-3 space-y-2 min-w-0 overflow-hidden">
+    <div className={`border ${isOpsErp ? 'border-[#D4D4D8]' : 'border-slate-200'} rounded-xl bg-white p-3 space-y-2 min-w-0 overflow-hidden`}>
       <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wide">{title}</div>
       <div className="grid grid-cols-1 sm:grid-cols-11 gap-2 items-center">
         <div className="sm:col-span-5 rounded-lg border border-slate-200 bg-slate-50/70 p-2.5">

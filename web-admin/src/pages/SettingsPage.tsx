@@ -429,6 +429,7 @@ export const SettingsPage: React.FC = () => {
     tablePaginationMode,
     tablePageSize,
     appViewMode,
+    appThemeMode,
     enableTableColumnResize,
     setEnableTableColumnResize,
     resetTableColumnWidths,
@@ -1122,7 +1123,7 @@ export const SettingsPage: React.FC = () => {
       {/* Main Settings Layout (Shared for both Mobile & Desktop) */}
       <div className="flex flex-col md:flex-row flex-1 overflow-hidden">
         {/* Left Settings Sidebar (Hidden on Mobile) */}
-        <aside className="hidden md:flex w-52 md:w-56 bg-white border-r border-slate-200 p-2 flex-col justify-between shrink-0 overflow-y-auto custom-scrollbar">
+        <aside className={`hidden md:flex w-52 md:w-56 bg-white border-r ${appThemeMode === 'ops_erp' ? 'border-[#D4D4D8]' : 'border-slate-200'} p-2 flex-col justify-between shrink-0 overflow-y-auto custom-scrollbar`}>
           <div className="space-y-2">
             {/* Cá nhân */}
             <div>
@@ -1144,11 +1145,13 @@ export const SettingsPage: React.FC = () => {
                         onClick={() => { setActiveTab('account'); setPersonalTab(key); setIsPersonalMenuOpen(true); }}
                         className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-none text-xs text-left border-l-[3px] transition-colors cursor-pointer ${
                           activeTab === 'account' && personalTab === key
-                            ? 'border-l-[#002060] bg-blue-50/70 text-[#002060] font-semibold'
+                            ? appThemeMode === 'ops_erp'
+                              ? 'border-l-[#932616] bg-[#FFEDE9]/60 text-[#932616] font-semibold'
+                              : 'border-l-[#002060] bg-blue-50/70 text-[#002060] font-semibold'
                             : 'border-l-transparent bg-transparent text-slate-600 hover:bg-slate-100/70 hover:text-slate-900 font-medium'
                         }`}
                       >
-                        <span className={`material-symbols-outlined text-[16px] ${activeTab === 'account' && personalTab === key ? 'text-[#002060]' : 'text-slate-500'}`}>{icon}</span>
+                        <span className={`material-symbols-outlined text-[16px] ${activeTab === 'account' && personalTab === key ? (appThemeMode === 'ops_erp' ? 'text-[#932616]' : 'text-[#002060]') : 'text-slate-500'}`}>{icon}</span>
                         <span className="truncate">{label}</span>
                       </button>
                     </React.Fragment>

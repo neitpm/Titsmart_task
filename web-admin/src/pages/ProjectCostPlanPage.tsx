@@ -250,6 +250,7 @@ export const ProjectCostPlanPage: React.FC = () => {
   const notifications = useRealtimeStore(s => s.notifications);
   const tablePaginationMode = useUIStore(s => s.tablePaginationMode);
   const tablePageSize = useUIStore(s => s.tablePageSize);
+  const isOpsErp = useUIStore(s => s.appThemeMode) === 'ops_erp';
 
   useEffect(() => {
     // Luôn tải lại chi phí / kế toán khi vào trang để đảm bảo dữ liệu mới nhất
@@ -3114,6 +3115,45 @@ export const ProjectCostPlanPage: React.FC = () => {
             </div>
           </div>
         </section>
+      )}
+
+      {isOpsErp && (
+        <div className="hidden md:flex items-center gap-1 px-3 bg-white border border-[#D4D4D8] rounded-md mb-2 overflow-x-auto no-scrollbar shrink-0">
+          {([
+            { key: 'OVERVIEW', label: 'Tổng quan chi phí', icon: 'analytics' },
+            { key: 'TECH', label: 'Đặt hàng', icon: 'shopping_cart' },
+            { key: 'DOCS', label: 'Chứng từ', icon: 'description' },
+            { key: 'FINANCE', label: 'Thanh toán', icon: 'payments' },
+            { key: 'EXPENSE', label: 'Chi phí', icon: 'account_balance_wallet' },
+            { key: 'PROFIT', label: 'Hiệu quả tài chính', icon: 'trending_up' },
+          ] as const).map((t) => {
+            const isTabActive =
+              activeTab === t.key ||
+              (t.key === 'PROFIT' && activeTab === 'FINANCIAL_PERFORMANCE');
+            return (
+              <button
+                key={t.key}
+                type="button"
+                onClick={() => {
+                  setActiveTab(t.key);
+                  setSearchParams((prev) => {
+                    const next = new URLSearchParams(prev);
+                    next.set('tab', t.key);
+                    return next;
+                  });
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                  isTabActive
+                    ? 'border-[#932616] text-[#932616] font-bold'
+                    : 'border-transparent text-[#52525B] hover:text-[#18181B] font-semibold'
+                }`}
+              >
+                <span className="material-symbols-outlined text-[15px]">{t.icon}</span>
+                <span>{t.label}</span>
+              </button>
+            );
+          })}
+        </div>
       )}
 
       {/* TAB CONTENTS */}

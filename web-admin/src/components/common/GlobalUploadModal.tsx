@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import ReactDOM from 'react-dom';
 import { resetUploadLock, useUploadLock } from '../../utils/uploadLockStore';
+import { useUIStore } from '../../services/uiStore';
 
 /**
  * Modal khóa thao tác toàn cục khi hệ thống đang tải tệp/ảnh lên Storage hoặc xử lý OCR.
@@ -8,6 +9,7 @@ import { resetUploadLock, useUploadLock } from '../../utils/uploadLockStore';
  */
 export const GlobalUploadModal: React.FC = () => {
   const { activeCount, totalCount, completedCount, currentFileName } = useUploadLock();
+  const isOpsErp = useUIStore((s) => s.appThemeMode) === 'ops_erp';
   const [showForceClose, setShowForceClose] = useState(false);
 
   useEffect(() => {
@@ -52,10 +54,10 @@ export const GlobalUploadModal: React.FC = () => {
         }
       }}
     >
-      <div className="bg-white border border-slate-200 rounded-none shadow-2xl w-full max-w-sm p-5 flex flex-col items-center text-center gap-3">
+      <div className={`bg-white border ${isOpsErp ? 'border-[#D4D4D8] rounded-xl' : 'border-slate-200 rounded-none'} shadow-2xl w-full max-w-sm p-5 flex flex-col items-center text-center gap-3`}>
         <div className="flex items-center justify-center gap-2.5 w-full min-w-0">
           <svg
-            className="w-5 h-5 text-[#002060] animate-spin shrink-0"
+            className={`w-5 h-5 ${isOpsErp ? 'text-[#932616]' : 'text-[#002060]'} animate-spin shrink-0`}
             viewBox="0 0 24 24"
             fill="none"
             aria-hidden="true"
@@ -75,7 +77,7 @@ export const GlobalUploadModal: React.FC = () => {
               strokeLinecap="round"
             />
           </svg>
-          <div className="text-sm font-bold text-[#002060]">
+          <div className={`text-sm font-bold ${isOpsErp ? 'text-[#932616] font-headline' : 'text-[#002060]'}`}>
             Đang tải tệp lên hệ thống...
           </div>
         </div>

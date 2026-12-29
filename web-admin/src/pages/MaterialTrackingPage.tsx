@@ -96,6 +96,7 @@ const constructionBadgeClass = (status: string) => {
 
 export const MaterialTrackingPage: React.FC = () => {
   const appViewMode = useUIStore(s => s.appViewMode);
+  const isOpsErp = useUIStore(s => s.appThemeMode) === 'ops_erp';
   const { projectId } = useParams();
   const [portalNode, setPortalNode] = useState<HTMLElement | null>(null);
   const [materialsHeaderSlot, setMaterialsHeaderSlot] = useState<HTMLElement | null>(null);
@@ -2407,6 +2408,41 @@ export const MaterialTrackingPage: React.FC = () => {
               </div>
             )}
           </header>
+
+          {isOpsErp && (
+            <div className="hidden md:flex items-center gap-1 px-4 bg-white border-b border-[#D4D4D8] overflow-x-auto no-scrollbar shrink-0">
+              {([
+                { key: 'OVERVIEW', label: 'Tổng quan', icon: 'analytics' },
+                { key: 'STOCK', label: 'Tồn kho', icon: 'inventory_2' },
+                { key: 'TRANSACTIONS', label: 'Nhập / Xuất kho', icon: 'swap_horiz' },
+                { key: 'ASSETS', label: 'Cấp phát tài sản', icon: 'handyman' },
+              ] as const).map((t) => {
+                const isTabActive = String(activeTab).toUpperCase() === t.key;
+                return (
+                  <button
+                    key={t.key}
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(t.key);
+                      setSearchParams((prev) => {
+                        const next = new URLSearchParams(prev);
+                        next.set('tab', t.key);
+                        return next;
+                      });
+                    }}
+                    className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                      isTabActive
+                        ? 'border-[#932616] text-[#932616] font-bold'
+                        : 'border-transparent text-[#52525B] hover:text-[#18181B] font-semibold'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[15px]">{t.icon}</span>
+                    <span>{t.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {/* Mobile Search & Action Toolbar (Only when not on Overview) */}
           {String(activeTab).toUpperCase() !== 'OVERVIEW' && (

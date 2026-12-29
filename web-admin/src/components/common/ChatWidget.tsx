@@ -67,6 +67,7 @@ const getMessageDateLabel = (dateStr?: string) => {
 export const ChatWidget: React.FC = () => {
   const currentUser = useAuthStore(state => state.user);
   const showChatWidget = useUIStore(state => state.showChatWidget);
+  const isOpsErp = useUIStore(state => state.appThemeMode) === 'ops_erp';
   const engineers = useRealtimeStore(s => s.engineers);
   const projects = useRealtimeStore(s => s.projects);
   const directMessages = useRealtimeStore(s => s.directMessages);
@@ -652,7 +653,7 @@ export const ChatWidget: React.FC = () => {
                   msg.fileUrl && msg.fileType === 'image' && !msg.content
                     ? 'p-1 bg-transparent border-0'
                     : isMe
-                      ? 'px-3 py-2 bg-blue-900 text-white'
+                      ? `px-3 py-2 ${isOpsErp ? 'bg-[#932616]' : 'bg-blue-900'} text-white`
                       : 'px-3 py-2 bg-white text-slate-800 border border-slate-200'
                 }`}>
                   {msg.content && <p>{msg.content}</p>}
@@ -832,7 +833,7 @@ export const ChatWidget: React.FC = () => {
         <button
           type="submit"
           disabled={!inputText.trim() && !selectedFile}
-          className="px-2.5 py-1.5 bg-blue-900 text-white rounded hover:bg-blue-800 disabled:opacity-40 transition-colors shrink-0 flex items-center justify-center"
+          className={`px-2.5 py-1.5 ${isOpsErp ? 'bg-[#932616] hover:bg-[#7A1E11]' : 'bg-blue-900 hover:bg-blue-800'} text-white rounded disabled:opacity-40 transition-colors shrink-0 flex items-center justify-center`}
         >
           <span className="material-symbols-outlined text-[18px]">send</span>
         </button>
@@ -960,7 +961,7 @@ export const ChatWidget: React.FC = () => {
         <div className="sm:hidden fixed inset-0 z-[9999] flex flex-col bg-white pointer-events-auto"
           style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
           {/* Header */}
-          <div className="bg-blue-900 text-white px-4 flex items-center justify-between shrink-0"
+          <div className={`${isOpsErp ? 'bg-[#932616]' : 'bg-blue-900'} text-white px-4 flex items-center justify-between shrink-0`}
             style={{ paddingTop: 'calc(env(safe-area-inset-top, 12px) + 10px)', paddingBottom: '12px' }}>
             <div className="flex items-center gap-2">
               {mobileView === 'messages' && (
@@ -1009,9 +1010,9 @@ export const ChatWidget: React.FC = () => {
       {/* ===== DESKTOP: Floating panel ===== */}
       <div className="hidden sm:flex fixed bottom-5 right-5 z-[9999] flex-col items-end pointer-events-auto">
         {isOpen && (
-          <div className="w-[660px] max-w-[calc(100vw-40px)] h-[580px] bg-white rounded-none shadow-2xl border border-slate-200 flex flex-col overflow-hidden mb-3 animate-in fade-in slide-in-from-bottom-5 duration-200">
+          <div className={`w-[660px] max-w-[calc(100vw-40px)] h-[580px] bg-white ${isOpsErp ? 'rounded-xl border-[#D4D4D8]' : 'rounded-none border-slate-200'} shadow-2xl border flex flex-col overflow-hidden mb-3 animate-in fade-in slide-in-from-bottom-5 duration-200`}>
             {/* Header */}
-            <div className="bg-blue-900 text-white px-4 py-3 flex items-center justify-between shrink-0">
+            <div className={`${isOpsErp ? 'bg-[#932616]' : 'bg-blue-900'} text-white px-4 py-3 flex items-center justify-between shrink-0`}>
               <div className="flex items-center gap-2">
                 <span className="material-symbols-outlined text-[20px]">forum</span>
                 <span className="font-bold text-[15px]">Nội bộ Titsmart</span>
@@ -1118,7 +1119,7 @@ export const ChatWidget: React.FC = () => {
               setPosition(null);
             }}
             title="Nội bộ Titsmart (Nhấn giữ & kéo để di chuyển, nhấp đúp để đặt lại vị trí)"
-            className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-blue-900 text-white shadow-xl flex items-center justify-center hover:bg-blue-800 hover:scale-105 active:scale-95 transition-all duration-200 cursor-grab active:cursor-grabbing relative overflow-visible border-2 border-white/20"
+            className={`w-11 h-11 sm:w-12 sm:h-12 rounded-full ${isOpsErp ? 'bg-[#932616] hover:bg-[#7A1E11]' : 'bg-blue-900 hover:bg-blue-800'} text-white shadow-xl flex items-center justify-center hover:scale-105 active:scale-95 transition-all duration-200 cursor-grab active:cursor-grabbing relative overflow-visible border-2 border-white/20`}
           >
             <span className="material-symbols-outlined text-[20px] sm:text-[22px] pointer-events-none">chat</span>
             {unreadCount > 0 && (
