@@ -2107,7 +2107,7 @@ export const ProjectManagementPage: React.FC = () => {
                         {project.category && (
                           <p className="text-[11px] text-slate-500 truncate mt-[-4px]" title={project.category}>
                             <span className="font-semibold text-slate-500">Phân loại: </span>
-                            <span className="inline-block bg-blue-50 text-blue-700 px-1.5 py-0.2 rounded font-medium text-[10.5px] border border-blue-100">
+                            <span className="inline-block bg-white text-slate-700 px-1.5 py-0.2 rounded font-medium text-[10.5px] border border-slate-200">
                               {project.category}
                             </span>
                           </p>
@@ -2430,7 +2430,7 @@ export const ProjectManagementPage: React.FC = () => {
                             </td>
                             <td className="py-2.5 px-3 border-r border-slate-200">
                               {project.category ? (
-                                <span className="inline-block bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded font-semibold text-[10px] border border-blue-100 max-w-[130px] truncate" title={project.category}>
+                                <span className="inline-block bg-white text-slate-700 px-1.5 py-0.5 rounded font-semibold text-[10px] border border-slate-200 max-w-[130px] truncate" title={project.category}>
                                   {project.category}
                                 </span>
                               ) : (project as any).client ? (
@@ -2631,7 +2631,7 @@ export const ProjectManagementPage: React.FC = () => {
                             </td>
                             <td className="py-2.5 px-3 border-r border-slate-200">
                               {project.category ? (
-                                <span className="inline-block bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded font-semibold text-[10px] border border-blue-100 max-w-[130px] truncate" title={project.category}>
+                                <span className="inline-block bg-white text-slate-700 px-1.5 py-0.5 rounded font-semibold text-[10px] border border-slate-200 max-w-[130px] truncate" title={project.category}>
                                   {project.category}
                                 </span>
                               ) : (project as any).client ? (

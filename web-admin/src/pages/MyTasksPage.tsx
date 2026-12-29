@@ -898,11 +898,11 @@ export const MyTasksPage: React.FC = () => {
                                   {t.volume ? `${t.volume} ${t.unit || ''}` : '—'}
                                 </td>
                                 <td className="py-2 px-3 text-center whitespace-nowrap">
-                                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                                    isCompleted ? 'bg-emerald-50 text-emerald-700' :
-                                    isDoing ? 'bg-blue-50 text-blue-700' :
-                                    isWaiting ? 'bg-slate-100 text-slate-700' :
-                                    'bg-amber-50 text-amber-700'
+                                  <span className={`text-[11px] font-bold ${
+                                    isCompleted ? 'text-emerald-700' :
+                                    isDoing ? 'text-blue-700' :
+                                    isWaiting ? 'text-slate-700' :
+                                    'text-amber-700'
                                   }`}>
                                     {t.status}
                                   </span>

@@ -3197,13 +3197,13 @@ export const DashboardPage: React.FC = () => {
                             const statusCls = done
                               ? 'bg-white border border-emerald-300 text-emerald-700'
                               : prog > 0
-                              ? 'bg-slate-50 border border-slate-200 text-slate-800'
-                              : 'bg-slate-50 border border-slate-200 text-amber-700';
+                              ? 'bg-white border border-slate-200 text-slate-800'
+                              : 'bg-white border border-slate-200 text-amber-700';
                             const dotCls = done ? 'bg-emerald-600' : prog > 0 ? 'bg-[#2563EB]' : 'bg-amber-500';
                             const prio = String((t as any).priority || 'Cao');
                             const prioCls = prio.toLowerCase().includes('high') || prio.toLowerCase().includes('cao')
-                              ? 'bg-rose-50 text-rose-700'
-                              : 'bg-slate-100 text-slate-700';
+                              ? 'bg-white border border-rose-200 text-rose-700'
+                              : 'bg-white border border-slate-200 text-slate-700';
                             const assignee = String(t.assignedEngineerName || '').split('|')[0].trim() || 'Chưa giao';
                             return (
                               <tr

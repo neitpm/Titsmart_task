@@ -828,30 +828,30 @@ export const WorkPlanPage: React.FC = () => {
   const getPriorityBadge = (p?: TaskPriority) => {
     switch (p) {
       case 'High':
-        return <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-rose-100 text-rose-700 border border-rose-200">Ưu tiên cao</span>;
+        return <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-white text-rose-700 border border-rose-200">Ưu tiên cao</span>;
       case 'Low':
-        return <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-slate-100 text-slate-600 border border-slate-200">Thấp</span>;
+        return <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-white text-slate-600 border border-slate-200">Thấp</span>;
       default:
-        return <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-blue-50 text-blue-700 border border-blue-200">Bình thường</span>;
+        return <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-white text-blue-700 border border-slate-200">Bình thường</span>;
     }
   };
 
   // Status Chip Badge helper for Month View
   const renderTaskChip = (task: typeof filteredTasks[0]) => {
-    let bgClass = 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100';
+    let bgClass = 'bg-white text-blue-700 border-slate-200 border-l-2 border-l-blue-600 hover:bg-slate-50';
     let icon = 'fiber_manual_record';
 
     if (task.isDone) {
-      bgClass = 'bg-emerald-50 text-emerald-700 border-emerald-200 line-through opacity-75';
+      bgClass = 'bg-white text-emerald-700 border-slate-200 border-l-2 border-l-emerald-600 line-through opacity-80';
       icon = 'check_circle';
     } else if (task.deadlineStatus === 'overdue') {
-      bgClass = 'bg-rose-50 text-rose-700 border-rose-200 font-bold animate-pulse hover:bg-rose-100';
+      bgClass = 'bg-white text-rose-700 border-rose-200 border-l-2 border-l-rose-600 font-bold hover:bg-rose-50/40';
       icon = 'warning';
     } else if (task.deadlineStatus === 'due_today') {
-      bgClass = 'bg-amber-50 text-amber-800 border-amber-200 font-semibold hover:bg-amber-100';
+      bgClass = 'bg-white text-amber-800 border-slate-200 border-l-2 border-l-amber-500 font-semibold hover:bg-slate-50';
       icon = 'schedule';
     } else if (task.deadlineStatus === 'due_soon') {
-      bgClass = 'bg-sky-50 text-sky-800 border-sky-200 font-medium hover:bg-sky-100';
+      bgClass = 'bg-white text-sky-800 border-slate-200 border-l-2 border-l-sky-500 font-medium hover:bg-slate-50';
       icon = 'alarm';
     }
 
@@ -917,7 +917,7 @@ export const WorkPlanPage: React.FC = () => {
               onClick={() => setShowAlertSetting(!showAlertSetting)}
               className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold border transition-colors shadow-2xs cursor-pointer ${
                 stats.overdue > 0 || stats.dueSoon > 0
-                  ? 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
+                  ? 'bg-white text-amber-800 border-slate-200 hover:bg-slate-50'
                   : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
               }`}
               title="Tùy chỉnh thời gian cảnh báo sắp đến thời hạn công việc (Ngày - Giờ - Phút)"
@@ -1217,16 +1217,16 @@ export const WorkPlanPage: React.FC = () => {
 
         {/* Proactive Alert Banner */}
         {(stats.overdue > 0 || stats.dueSoon > 0 || stats.dueToday > 0) && (
-          <div className="bg-amber-50/60 border-b border-amber-200 px-4 py-1.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+          <div className="bg-slate-50 border-b border-slate-200 px-4 py-1.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
             <div className="flex items-center gap-2 flex-wrap text-xs font-semibold text-slate-800">
               <span>Cảnh báo thời hạn:</span>
               {stats.overdue > 0 && (
-                <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-semibold">
+                <span className="px-1.5 py-0.5 rounded bg-white text-rose-700 border border-rose-200 text-[11px] font-semibold">
                   {stats.overdue} Quá hạn
                 </span>
               )}
               {stats.dueToday > 0 && (
-                <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-semibold">
+                <span className="px-1.5 py-0.5 rounded bg-white text-amber-800 border border-slate-200 text-[11px] font-semibold">
                   {stats.dueToday} Đến hạn hôm nay
                 </span>
               )}
@@ -1245,7 +1245,7 @@ export const WorkPlanPage: React.FC = () => {
                     setStatusFilter(next);
                     if (next === 'overdue') setViewMode('agenda');
                   }}
-                  className="px-2.5 py-1 rounded text-xs font-bold border border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100 transition-colors cursor-pointer"
+                  className="px-2.5 py-1 rounded text-xs font-bold border border-rose-300 bg-white text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
                 >
                   Xem việc quá hạn ({stats.overdue})
                 </button>
@@ -1254,7 +1254,7 @@ export const WorkPlanPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setStatusFilter(statusFilter === 'due_soon' ? 'all' : 'due_soon')}
-                  className="px-2.5 py-1 rounded text-xs font-bold border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 transition-colors cursor-pointer"
+                  className="px-2.5 py-1 rounded text-xs font-bold border border-slate-300 bg-white text-amber-800 hover:bg-slate-50 transition-colors cursor-pointer"
                 >
                   Xem việc sắp đến hạn ({stats.dueSoon})
                 </button>

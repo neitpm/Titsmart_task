@@ -440,7 +440,7 @@ export const AppSettingsDomainTabs: React.FC<DomainTabsProps> = ({
             icon="cloud_done"
             title="Kho lưu trữ tệp đính kèm"
             description="Tệp ảnh, PDF, chứng từ được lưu trực tiếp trên Supabase Cloud Storage."
-            control={<span className="text-[11px] font-semibold px-2 py-0.5 rounded border border-emerald-200 bg-emerald-50 text-emerald-700">Đang hoạt động</span>}
+            control={<span className="text-[11px] font-semibold px-2 py-0.5 rounded border border-slate-200 bg-white text-emerald-700">Đang hoạt động</span>}
           />
         </div>
 

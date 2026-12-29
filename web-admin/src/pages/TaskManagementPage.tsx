@@ -3608,7 +3608,7 @@ const hasSyncedRef = useRef(false);
                                     e.stopPropagation();
                                     setDiscussionTask(t);
                                   }}
-                                  className="mt-0.5 p-1 bg-amber-50 hover:bg-amber-100/80 border border-amber-300 rounded text-[11px] text-amber-950 font-normal flex items-center gap-1 cursor-pointer shadow-2xs transition-colors"
+                                  className="mt-0.5 p-1 bg-white hover:bg-slate-50 border border-slate-200 rounded text-[11px] text-slate-800 font-normal flex items-center gap-1 cursor-pointer shadow-2xs transition-colors"
                                   title="Nhấn để xem chi tiết thắc mắc / trao đổi và phản hồi"
                                 >
                                   <span className="material-symbols-outlined text-[13px] text-amber-600 shrink-0">{isQuestion ? 'help_center' : (latestDisc?.fileUrl ? 'attach_file' : 'forum')}</span>
@@ -3656,7 +3656,7 @@ const hasSyncedRef = useRef(false);
                           <span
                             onClick={() => startEditing(t.id, 'progress', t.progress)}
                             title="Nhấp chuột để chỉnh sửa tiến độ (%)"
-                            className={'inline-flex min-w-[38px] items-center justify-center px-1 py-0.5 font-mono font-bold text-[10px] rounded border cursor-pointer hover:ring-1 hover:ring-primary transition-all ' + (isFinished ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : pct > 0 ? 'border-blue-300 bg-blue-50 text-blue-700' : 'border-slate-200 bg-slate-50 text-slate-600')}
+                            className={'inline-flex min-w-[38px] items-center justify-center px-1 py-0.5 font-mono font-bold text-[10px] rounded border cursor-pointer hover:ring-1 hover:ring-primary transition-all ' + (isFinished ? 'border-emerald-300 bg-white text-emerald-700' : pct > 0 ? 'border-slate-200 bg-white text-blue-700' : 'border-slate-200 bg-white text-slate-600')}
                           >
                             {pct}%
                           </span>
@@ -3676,7 +3676,7 @@ const hasSyncedRef = useRef(false);
                               handleApproveTask(t);
                             }}
                             title="Nhấn để nghiệm thu hoàn thành ngay (hoặc bấm Nghiệm thu / Từ chối ở cột Giao việc)" 
-                            className="inline-flex items-center justify-center gap-1 w-full max-w-[115px] rounded border border-purple-400 bg-purple-50 hover:bg-purple-600 hover:text-white px-1.5 py-0.5 text-[10px] font-bold text-purple-700 text-center whitespace-nowrap leading-snug cursor-pointer shadow-2xs transition-all animate-pulse"
+                            className="inline-flex items-center justify-center gap-1 w-full max-w-[115px] rounded border border-purple-300 bg-white hover:bg-purple-600 hover:text-white px-1.5 py-0.5 text-[10px] font-bold text-purple-700 text-center whitespace-nowrap leading-snug cursor-pointer shadow-2xs transition-all"
                           >
                             <span className="material-symbols-outlined text-[13px]">verified</span>
                             Chờ nghiệm thu
@@ -3711,7 +3711,7 @@ const hasSyncedRef = useRef(false);
                                   title="Nhấn để mở Trao đổi & Hướng dẫn công việc"
                                 >
                                   {resolvedAssignedNames.map((name: string, i: number) => (
-                                    <span key={i} className="text-[10px] font-bold text-blue-700 bg-blue-50 group-hover/name:bg-blue-100 group-hover/name:text-blue-900 border border-blue-200 px-1.5 py-0.5 rounded truncate w-full max-w-[125px] flex items-center justify-center gap-0.5 transition-colors">
+                                    <span key={i} className="text-[10px] font-bold text-blue-700 bg-white group-hover/name:bg-slate-50 group-hover/name:text-blue-900 border border-slate-200 px-1.5 py-0.5 rounded truncate w-full max-w-[125px] flex items-center justify-center gap-0.5 transition-colors">
                                       <span className="material-symbols-outlined text-[10px] text-blue-600">chat</span>
                                       <span className="truncate">{name.trim()}</span>
                                     </span>
@@ -3732,7 +3732,7 @@ const hasSyncedRef = useRef(false);
                               const readiness = isTaskReadyForAssignment(t, materialPlans);
                               if (!readiness.ready) {
                                 return (
-                                  <span className="text-[9px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded truncate w-full max-w-[130px] block leading-tight" title={readiness.reason}>
+                                  <span className="text-[9px] font-bold text-amber-700 bg-white border border-slate-200 px-1.5 py-0.5 rounded truncate w-full max-w-[130px] block leading-tight" title={readiness.reason}>
                                     Chưa đủ ĐK giao
                                   </span>
                                 );

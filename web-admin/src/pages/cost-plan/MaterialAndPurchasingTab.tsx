@@ -3520,7 +3520,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                             setFinancePaymentTarget({ req: matchedPR, defaultAmount: rem > 0 ? rem : undefined });
                                           }}
                                           title={`Tạo Yêu cầu thanh toán cho [${matchedPR.code}]`}
-                                          className="px-1.5 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[9.5px] font-bold shrink-0 cursor-pointer"
+                                          className="px-1.5 py-0.5 rounded bg-white hover:bg-slate-50 text-emerald-700 border border-slate-200 text-[9.5px] font-bold shrink-0 cursor-pointer"
                                         >
                                           YCTT
                                         </button>

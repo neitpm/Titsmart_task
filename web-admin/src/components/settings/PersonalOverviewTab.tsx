@@ -334,7 +334,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
               <button
                 type="button"
                 onClick={() => onSelectPersonalTab('leave')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#002060] hover:bg-[#00184a] text-white text-xs font-bold transition-colors cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[15px]">add</span>
                 Gửi yêu cầu mới
@@ -365,7 +365,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
                     className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
                       isInactive
                         ? 'bg-rose-50 text-rose-700 border-rose-200'
-                        : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : 'bg-white text-emerald-700 border-slate-200'
                     }`}
                   >
                     <span className={`w-1.5 h-1.5 rounded-full ${isInactive ? 'bg-rose-500' : 'bg-emerald-500'}`} />
@@ -467,8 +467,8 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
                               </td>
                               <td className="py-2.5 px-2 whitespace-nowrap">
                                 <span
-                                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-                                    isDone ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-blue-700'
+                                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                                    isDone ? 'bg-white text-emerald-700 border-slate-200' : 'bg-slate-50 text-slate-700 border-slate-200'
                                   }`}
                                 >
                                   {isDone ? 'Hoàn thành' : task.status || 'Đang làm'}
@@ -506,8 +506,8 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
                           <div className="flex items-start justify-between gap-2">
                             <span className="text-xs font-semibold text-slate-800 line-clamp-2">{task.name}</span>
                             <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ${
-                                isDone ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-blue-700'
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 border ${
+                                isDone ? 'bg-white text-emerald-700 border-slate-200' : 'bg-slate-50 text-slate-700 border-slate-200'
                               }`}
                             >
                               {isDone ? 'Hoàn thành' : task.status || 'Đang làm'}
@@ -717,10 +717,10 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
                           <span
                             className={`px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 border ${
                               isApproved
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                ? 'bg-white text-emerald-700 border-slate-200'
                                 : isRejected
                                   ? 'bg-rose-50 text-rose-700 border-rose-200'
-                                  : 'bg-amber-50 text-amber-700 border-amber-200'
+                                  : 'bg-slate-50 text-slate-700 border-slate-200'
                             }`}
                           >
                             {isApproved ? 'Đã duyệt' : isRejected ? 'Từ chối' : 'Chờ duyệt'}

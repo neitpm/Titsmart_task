@@ -3756,7 +3756,7 @@ export const MaterialTrackingPage: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => handleOpenAssetAction(tx)}
-                                className="px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 rounded-none border border-indigo-200 transition-colors inline-flex items-center gap-1 cursor-pointer"
+                                className="px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:text-indigo-900 bg-white hover:bg-slate-50 rounded-none border border-slate-200 transition-colors inline-flex items-center gap-1 cursor-pointer"
                               >
                                 <span className="material-symbols-outlined text-[14px]">swap_horiz</span>
                                 <span>Hoàn trả / Chuyển giao</span>
