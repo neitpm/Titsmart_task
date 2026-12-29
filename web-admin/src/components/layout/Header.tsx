@@ -71,7 +71,7 @@ export const Header: React.FC = () => {
   const userInitial = (user?.name || user?.username || 'U').trim().charAt(0).toUpperCase();
 
   return (
-    <header className="hidden md:flex w-full h-16 bg-white border-b border-[#D4D4D8] sticky top-0 z-30 shrink-0 px-4 lg:px-6 pr-16 items-center justify-between gap-4">
+    <header className="hidden md:flex w-full h-16 bg-white border-b border-[#D4D4D8] sticky top-0 z-30 shrink-0 px-3 lg:px-4 pr-16 items-center justify-between gap-4">
       <div className="flex items-center gap-5 min-w-0">
         {/* Brand */}
         <button
