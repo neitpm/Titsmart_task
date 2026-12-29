@@ -1,7 +1,23 @@
-import React, { useState } from 'react';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useUIStore } from '../../services/uiStore';
-import { useAuthStore } from '../../services/authStore';
+import { useAuthStore, hasPermission } from '../../services/authStore';
+
+interface SubMenuItem {
+  label: string;
+  to: string;
+  icon: string;
+  req?: string;
+}
+
+interface NavGroup {
+  id: string;
+  label: string;
+  to: string;
+  icon: string;
+  match: (p: string) => boolean;
+  items: SubMenuItem[];
+}
 
 export const Header: React.FC = () => {
   const appThemeMode = useUIStore((s) => s.appThemeMode);
@@ -13,20 +29,44 @@ export const Header: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [quickQuery, setQuickQuery] = useState('');
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const navRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    setOpenMenuId(null);
+  }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (navRef.current && !navRef.current.contains(e.target as Node)) {
+        setOpenMenuId(null);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   if (appThemeMode !== 'ops_erp') {
     return <header className="w-full h-16 bg-white border-b border-slate-200 sticky top-0 z-30" />;
   }
 
-  const navGroups = [
+  const navGroups: NavGroup[] = [
     {
+      id: 'ops',
       label: 'Điều hành',
       to: '/dashboard',
       icon: 'space_dashboard',
-      match: (p: string) => p === '/' || p.startsWith('/dashboard'),
+      match: (p: string) =>
+        p === '/' || p.startsWith('/dashboard') || p.startsWith('/tasks-overview') || p.startsWith('/activity-log'),
+      items: [
+        { label: 'Tổng quan chung', to: '/dashboard', icon: 'dashboard' },
+        { label: 'Tổng quan công việc', to: '/tasks-overview', icon: 'monitoring', req: 'VIEW_TASKS' },
+        { label: 'Nhật ký hoạt động', to: '/activity-log', icon: 'history' },
+      ],
     },
     {
-      label: 'Dự án & Hiện trường',
+      id: 'projects',
+      label: 'Dự án',
       to: '/projects',
       icon: 'engineering',
       match: (p: string) =>
@@ -37,21 +77,44 @@ export const Header: React.FC = () => {
         p.startsWith('/work-plan') ||
         p.startsWith('/field-logs') ||
         p.startsWith('/issues'),
+      items: [
+        { label: 'Danh sách dự án', to: '/projects', icon: 'account_tree' },
+        { label: 'Việc của tôi', to: '/my-tasks', icon: 'task_alt' },
+        { label: 'Giao việc', to: '/task-assignment', icon: 'assignment_ind', req: 'ASSIGN_TASKS' },
+        { label: 'Tiến độ công việc', to: '/tasks', icon: 'fact_check', req: 'VIEW_TASKS' },
+        { label: 'Kế hoạch công việc', to: '/work-plan', icon: 'calendar_month', req: 'VIEW_TASKS' },
+        { label: 'Nhật ký hiện trường', to: '/field-logs', icon: 'add_a_photo' },
+        { label: 'Giải quyết sự cố', to: '/issues', icon: 'report_problem' },
+      ],
     },
     {
-      label: 'Tài chính & Mua hàng',
+      id: 'finance',
+      label: 'Tài chính',
       to: '/document-tracking',
       icon: 'receipt_long',
       match: (p: string) => p.startsWith('/document-tracking') || p.startsWith('/cost-plan'),
+      items: [
+        { label: 'Quản lý Hồ sơ', to: '/document-tracking', icon: 'file_present', req: 'VIEW_DOCUMENTS' },
+        { label: 'Chi phí & Mua hàng', to: '/cost-plan', icon: 'shopping_cart' },
+        { label: 'Chi phí & Xuất quỹ', to: '/cost-plan?tab=EXPENSE', icon: 'account_balance_wallet' },
+      ],
     },
     {
-      label: 'Kho vật tư',
+      id: 'materials',
+      label: 'Kho VT',
       to: '/materials',
       icon: 'inventory_2',
       match: (p: string) => p.startsWith('/materials'),
+      items: [
+        { label: 'Tổng quan Kho', to: '/materials?tab=OVERVIEW', icon: 'analytics', req: 'VIEW_MATERIALS' },
+        { label: 'Tồn kho hiện tại', to: '/materials?tab=STOCK', icon: 'inventory_2', req: 'VIEW_MATERIALS' },
+        { label: 'Nhật ký nhập / xuất', to: '/materials?tab=TRANSACTIONS', icon: 'swap_horiz', req: 'VIEW_MATERIALS' },
+        { label: 'Cấp phát tài sản', to: '/materials?tab=ASSETS', icon: 'handyman', req: 'VIEW_MATERIALS' },
+      ],
     },
     {
-      label: 'Nhân sự & Cài đặt',
+      id: 'hr',
+      label: 'Nhân sự',
       to: '/personnel',
       icon: 'group',
       match: (p: string) =>
@@ -59,8 +122,13 @@ export const Header: React.FC = () => {
         p.startsWith('/attendance') ||
         p.startsWith('/settings') ||
         p.startsWith('/account') ||
-        p.startsWith('/email') ||
-        p.startsWith('/activity-log'),
+        p.startsWith('/email'),
+      items: [
+        { label: 'Danh sách nhân sự', to: '/personnel', icon: 'groups', req: 'VIEW_PERSONNEL' },
+        { label: 'Chấm công & Bảng lương', to: '/attendance', icon: 'fingerprint' },
+        { label: 'Email nội bộ', to: '/email', icon: 'mail' },
+        { label: 'Cài đặt hệ thống', to: '/settings', icon: 'settings' },
+      ],
     },
   ];
 
@@ -74,8 +142,8 @@ export const Header: React.FC = () => {
   const userInitial = (user?.name || user?.username || 'U').trim().charAt(0).toUpperCase();
 
   return (
-    <header className="hidden md:flex w-full h-16 bg-white border-b border-[#D4D4D8] sticky top-0 z-30 shrink-0 px-3 lg:px-4 pr-16 items-center justify-between gap-4">
-      <div className="flex items-center gap-5 min-w-0">
+    <header className="hidden md:flex w-full h-16 bg-white border-b border-[#D4D4D8] sticky top-0 z-30 shrink-0 px-3 lg:px-4 pr-16 items-center justify-between gap-3">
+      <div className="flex items-center gap-4 min-w-0">
         {/* Brand */}
         <button
           type="button"
@@ -105,25 +173,68 @@ export const Header: React.FC = () => {
           </div>
         </button>
 
-        {/* 5 Module Switcher Tabs */}
-        <nav className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-          {navGroups.map((item) => {
-            const active = item.match(location.pathname);
+        {/* 5 Enterprise Underline Nav Tabs with Submenu Dropdowns */}
+        <nav ref={navRef} className="flex items-center h-16 shrink-0">
+          {navGroups.map((group) => {
+            const visibleItems = group.items.filter((sub) => !sub.req || hasPermission(user, sub.req as any));
+            if (visibleItems.length === 0) return null;
+            const active = group.match(location.pathname);
+            const isOpen = openMenuId === group.id;
+
             return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs whitespace-nowrap transition-colors ${
-                  active
-                    ? 'bg-[#FFEDE9] text-[#660700] font-bold border border-[#932616]/25'
-                    : 'text-[#52525B] hover:text-[#18181B] hover:bg-[#F3F4F6] font-semibold border border-transparent'
-                }`}
+              <div
+                key={group.id}
+                className="relative h-16 flex items-center"
+                onMouseEnter={() => setOpenMenuId(group.id)}
+                onMouseLeave={() => setOpenMenuId((prev) => (prev === group.id ? null : prev))}
               >
-                <span className={`material-symbols-outlined text-[16px] ${active ? 'text-[#932616]' : 'text-[#52525B]'}`}>
-                  {item.icon}
-                </span>
-                <span>{item.label}</span>
-              </NavLink>
+                <button
+                  type="button"
+                  onClick={() => setOpenMenuId((prev) => (prev === group.id ? null : group.id))}
+                  className={`h-16 inline-flex items-center gap-1.5 px-2.5 lg:px-3 text-xs whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                    active
+                      ? 'border-[#932616] text-[#18181B] font-bold bg-[#F9FAFB]'
+                      : 'border-transparent text-[#52525B] hover:text-[#18181B] hover:bg-[#F3F4F6] font-semibold'
+                  }`}
+                >
+                  <span className={`material-symbols-outlined text-[16px] ${active ? 'text-[#932616]' : 'text-[#52525B]'}`}>
+                    {group.icon}
+                  </span>
+                  <span>{group.label}</span>
+                  <span className="material-symbols-outlined text-[14px] text-[#52525B]">expand_more</span>
+                </button>
+
+                {isOpen && (
+                  <div className="absolute left-0 top-full w-56 bg-white border border-[#D4D4D8] rounded-b-xl shadow-lg py-1.5 z-50">
+                    {visibleItems.map((sub) => {
+                      const [subPath, subQuery] = sub.to.split('?');
+                      const isSubActive = subQuery
+                        ? location.pathname === subPath && location.search.includes(subQuery)
+                        : location.pathname === subPath && !location.search.includes('tab=EXPENSE');
+                      return (
+                        <button
+                          key={sub.to}
+                          type="button"
+                          onClick={() => {
+                            setOpenMenuId(null);
+                            navigate(sub.to);
+                          }}
+                          className={`w-full px-3 py-2 text-left text-xs flex items-center gap-2 transition-colors cursor-pointer ${
+                            isSubActive
+                              ? 'bg-[#FFEDE9] text-[#932616] font-bold'
+                              : 'text-[#18181B] hover:bg-[#F3F4F6] font-medium'
+                          }`}
+                        >
+                          <span className={`material-symbols-outlined text-[16px] ${isSubActive ? 'text-[#932616]' : 'text-[#52525B]'}`}>
+                            {sub.icon}
+                          </span>
+                          <span className="truncate">{sub.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             );
           })}
         </nav>
