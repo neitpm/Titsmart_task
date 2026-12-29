@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useUIStore } from '../../services/uiStore';
 import { useAuthStore, hasPermission } from '../../services/authStore';
+import { useRealtimeStore } from '../../services/realtimeStore';
 
 interface SubMenuItem {
   label: string;
@@ -26,14 +27,36 @@ export const Header: React.FC = () => {
   const companyLogo = useUIStore((s) => s.companyLogo);
   const activeCompanyLogo = companyLogo || './logo.png';
   const user = useAuthStore((s) => s.user);
+  const logout = useAuthStore((s) => s.logout);
+  const engineers = useRealtimeStore((s) => s.engineers);
   const location = useLocation();
   const navigate = useNavigate();
   const [quickQuery, setQuickQuery] = useState('');
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
   const navRef = useRef<HTMLElement>(null);
+  const userMenuRef = useRef<HTMLDivElement>(null);
+
+  const currentEngineer = engineers.find(
+    (e) =>
+      (user?.id && e.id === user.id) ||
+      (user?.username && e.username === user.username)
+  );
+  const userAvatarUrl =
+    (user as any)?.avatar ||
+    (user as any)?.avatarUrl ||
+    (currentEngineer as any)?.avatar ||
+    (currentEngineer as any)?.avatarUrl ||
+    null;
+
+  useEffect(() => {
+    setAvatarError(false);
+  }, [userAvatarUrl]);
 
   useEffect(() => {
     setOpenMenuId(null);
+    setIsUserMenuOpen(false);
   }, [location.pathname, location.search]);
 
   useEffect(() => {
@@ -41,13 +64,16 @@ export const Header: React.FC = () => {
       if (navRef.current && !navRef.current.contains(e.target as Node)) {
         setOpenMenuId(null);
       }
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+        setIsUserMenuOpen(false);
+      }
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
   if (appThemeMode !== 'ops_erp') {
-    return <header className="w-full h-16 bg-white border-b border-slate-200 sticky top-0 z-30" />;
+    return <header className="w-full h-16 bg-white border-b border-slate-200 sticky top-0 z-[60]" />;
   }
 
   const navGroups: NavGroup[] = [
@@ -142,7 +168,7 @@ export const Header: React.FC = () => {
   const userInitial = (user?.name || user?.username || 'U').trim().charAt(0).toUpperCase();
 
   return (
-    <header className="hidden md:flex w-full h-16 bg-white border-b border-[#D4D4D8] sticky top-0 z-30 shrink-0 px-3 lg:px-4 pr-16 items-center justify-between gap-3">
+    <header className="hidden md:flex w-full h-16 bg-white border-b border-[#D4D4D8] sticky top-0 z-[60] shrink-0 px-3 lg:px-4 pr-16 items-center justify-between gap-3">
       <div className="flex items-center gap-4 min-w-0">
         {/* Brand */}
         <button
@@ -255,34 +281,111 @@ export const Header: React.FC = () => {
           />
         </form>
 
-        <button
-          type="button"
-          onClick={() => navigate('/settings?tab=app_display')}
-          className="h-8 px-2.5 rounded-lg border border-[#D4D4D8] bg-[#F9FAFB] hover:bg-[#ECEEF2] text-[#18181B] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-          title="Cài đặt giao diện & hệ thống"
-        >
-          <span className="material-symbols-outlined text-[16px] text-[#2D4A6E]">tune</span>
-          <span className="hidden xl:inline">Cài đặt</span>
-        </button>
+        {/* Combobox gộp Tài khoản & Cài đặt */}
+        <div className="relative" ref={userMenuRef}>
+          <button
+            type="button"
+            onClick={() => setIsUserMenuOpen((prev) => !prev)}
+            className="h-8 flex items-center gap-2 pl-1.5 pr-2 rounded-lg border border-[#D4D4D8] bg-white hover:bg-[#F9FAFB] cursor-pointer transition-colors"
+            title="Tài khoản & Cài đặt"
+          >
+            {userAvatarUrl && !avatarError ? (
+              <img
+                src={userAvatarUrl}
+                alt={user?.name || user?.username || 'Avatar'}
+                onError={() => setAvatarError(true)}
+                className="w-6 h-6 rounded-full object-cover border border-[#D4D4D8] shrink-0"
+              />
+            ) : (
+              <div className="w-6 h-6 rounded-full bg-[#932616] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
+                {userInitial}
+              </div>
+            )}
+            <div className="hidden xl:block text-left leading-tight">
+              <div className="text-[11px] font-bold text-[#18181B] max-w-[110px] truncate">
+                {user?.name || user?.username || 'Người dùng'}
+              </div>
+              <div className="text-[10px] text-[#52525B] max-w-[110px] truncate">
+                {user?.title || user?.role || 'Nhân sự'}
+              </div>
+            </div>
+            <span className={`material-symbols-outlined text-[16px] text-[#52525B] transition-transform ${isUserMenuOpen ? 'rotate-180' : ''}`}>
+              expand_more
+            </span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => navigate('/settings?tab=account')}
-          className="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-lg border border-[#D4D4D8] bg-white hover:bg-[#F9FAFB] cursor-pointer transition-colors"
-          title="Tài khoản cá nhân"
-        >
-          <div className="w-6 h-6 rounded-full bg-[#932616] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
-            {userInitial}
-          </div>
-          <div className="hidden xl:block text-left leading-tight">
-            <div className="text-[11px] font-bold text-[#18181B] max-w-[110px] truncate">
-              {user?.name || user?.username || 'Người dùng'}
+          {isUserMenuOpen && (
+            <div className="absolute right-0 top-full mt-1.5 w-56 bg-white border border-[#D4D4D8] rounded-lg shadow-lg py-1 z-50">
+              <div className="px-3 py-2 border-b border-[#E4E4E7] flex items-center gap-2.5">
+                {userAvatarUrl && !avatarError ? (
+                  <img
+                    src={userAvatarUrl}
+                    alt={user?.name || user?.username || 'Avatar'}
+                    onError={() => setAvatarError(true)}
+                    className="w-8 h-8 rounded-full object-cover border border-[#D4D4D8] shrink-0"
+                  />
+                ) : (
+                  <div className="w-8 h-8 rounded-full bg-[#932616] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                    {userInitial}
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-bold text-[#18181B] truncate">
+                    {user?.name || user?.username || 'Người dùng'}
+                  </div>
+                  <div className="text-[11px] text-[#52525B] truncate">
+                    {user?.title || user?.role || 'Nhân sự'}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsUserMenuOpen(false);
+                  navigate('/settings?tab=account');
+                }}
+                className="w-full px-3 py-2 text-left text-xs font-semibold text-[#18181B] hover:bg-[#F3F4F6] flex items-center gap-2 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[16px] text-[#2D4A6E]">person</span>
+                <span>Tài khoản cá nhân</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsUserMenuOpen(false);
+                  navigate('/settings?tab=app_display');
+                }}
+                className="w-full px-3 py-2 text-left text-xs font-semibold text-[#18181B] hover:bg-[#F3F4F6] flex items-center gap-2 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[16px] text-[#932616]">palette</span>
+                <span>Giao diện &amp; hiển thị</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsUserMenuOpen(false);
+                  navigate('/settings');
+                }}
+                className="w-full px-3 py-2 text-left text-xs font-semibold text-[#18181B] hover:bg-[#F3F4F6] flex items-center gap-2 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[16px] text-[#2D4A6E]">tune</span>
+                <span>Cài đặt hệ thống</span>
+              </button>
+              <div className="my-1 border-t border-[#E4E4E7]" />
+              <button
+                type="button"
+                onClick={() => {
+                  setIsUserMenuOpen(false);
+                  logout();
+                }}
+                className="w-full px-3 py-2 text-left text-xs font-semibold text-[#BA1A1A] hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[16px]">logout</span>
+                <span>Đăng xuất</span>
+              </button>
             </div>
-            <div className="text-[10px] text-[#52525B] max-w-[110px] truncate">
-              {user?.title || user?.role || 'Nhân sự'}
-            </div>
-          </div>
-        </button>
+          )}
+        </div>
       </div>
     </header>
   );

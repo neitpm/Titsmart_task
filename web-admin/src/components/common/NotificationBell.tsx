@@ -584,6 +584,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
   const showNotificationBell = useUIStore(state => state.showNotificationBell);
   const autoShowNotificationPopup = useUIStore(state => state.autoShowNotificationPopup);
   const availableUpdateVersion = useUIStore(state => state.availableUpdateVersion);
+  const isOpsErp = useUIStore(state => state.appThemeMode) === 'ops_erp';
   
   const [showPopover, setShowPopover] = useState(false);
   const [showCenterModal, setShowCenterModal] = useState(false);
@@ -1895,7 +1896,11 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
             : undefined
         }
         className={`fixed z-[9990] touch-none select-none pointer-events-auto ${
-          position ? '' : 'top-[calc(env(safe-area-inset-top,0px)+8px)] sm:top-[6px] right-3 sm:right-4'
+          position
+            ? ''
+            : isOpsErp
+              ? 'top-[calc(env(safe-area-inset-top,0px)+8px)] md:top-4 right-3 md:right-4'
+              : 'top-[calc(env(safe-area-inset-top,0px)+8px)] sm:top-[6px] right-3 sm:right-4'
         }`}
       >
         <button
@@ -1906,12 +1911,15 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
             setPosition(null);
           }}
           title="Thông báo hệ thống (Nhấn giữ & kéo để di chuyển, nhấp đúp để đặt lại vị trí)"
-          className={`w-[36px] h-[36px] rounded-none flex items-center justify-center transition-all relative border shadow-xs cursor-grab active:cursor-grabbing touch-none select-none
-            ${showPopover ? 'bg-blue-50 border-blue-200 text-primary' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-800'}`}
+          className={`${
+            isOpsErp
+              ? `w-8 h-8 rounded-lg ${showPopover ? 'bg-[#FFEDE9] border-[#932616]/30 text-[#932616]' : 'bg-white border-[#D4D4D8] text-[#52525B] hover:bg-[#F9FAFB] hover:text-[#18181B]'}`
+              : `w-[36px] h-[36px] rounded-none shadow-xs ${showPopover ? 'bg-blue-50 border-blue-200 text-primary' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-800'}`
+          } flex items-center justify-center transition-all relative border cursor-grab active:cursor-grabbing touch-none select-none`}
         >
           <span className="material-symbols-outlined text-[20px] pointer-events-none">notifications</span>
           {unreadCount > 0 && (
-            <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 bg-red-500 text-white rounded-full text-[10px] font-black flex items-center justify-center border-2 border-white pointer-events-none shadow-xs">
+            <span className={`absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 ${isOpsErp ? 'bg-[#932616] font-mono tabular-nums font-bold' : 'bg-red-500 font-black'} text-white rounded-full text-[10px] flex items-center justify-center border-2 border-white pointer-events-none shadow-xs`}>
               {unreadCount > 99 ? '99+' : unreadCount}
             </span>
           )}
@@ -1921,7 +1929,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
       {showPopover && (
         <div
           style={floatingPopoverStyle}
-          className="bg-white rounded-none shadow-[0_12px_40px_rgba(0,0,0,0.18)] border border-slate-200 overflow-hidden w-[calc(100vw-24px)] sm:w-[380px] max-w-[380px] flex flex-col pointer-events-auto animate-in fade-in zoom-in-95 duration-150"
+          className={`bg-white ${isOpsErp ? 'rounded-xl border-[#D4D4D8]' : 'rounded-none border-slate-200'} shadow-[0_12px_40px_rgba(0,0,0,0.18)] border overflow-hidden w-[calc(100vw-24px)] sm:w-[380px] max-w-[380px] flex flex-col pointer-events-auto animate-in fade-in zoom-in-95 duration-150`}
         >
           {renderPopoverContent()}
         </div>
