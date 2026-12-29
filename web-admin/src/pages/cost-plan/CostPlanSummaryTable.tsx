@@ -56,6 +56,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
   const [internalViewMode, setInternalViewMode] = useState<'cards' | 'grid' | 'direct'>('grid'); // 'grid': Bảng dashboard nhân sự; 'cards': Danh sách phiếu chi; 'direct': Cấp quỹ trực tiếp
   const [fundSearch, setFundSearch] = useState('');
   const [fundStatusFilter, setFundStatusFilter] = useState('ALL');
+  const [mobileSpenderExpanded, setMobileSpenderExpanded] = useState(false);
   const viewMode = controlledViewMode ?? internalViewMode;
   const setViewMode = (mode: 'cards' | 'grid') => {
     if (onViewModeChange) onViewModeChange(mode);
@@ -184,21 +185,28 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
   const currentChi = isPersonalFiltered ? (currentSpenderData?.chi || 0) : summary.totalChi;
   const currentTon = isPersonalFiltered ? ((currentSpenderData?.quy || 0) - (currentSpenderData?.chi || 0)) : summary.tonCuoiKy;
 
+  const totalTransferredOut = useMemo(
+    () => Object.values(summary.bySpender).reduce((s, d) => s + (d.transferredOut || 0), 0),
+    [summary.bySpender]
+  );
+  const netProjectFund = summary.totalProjectFund - totalTransferredOut;
+  const netProjectChi = summary.totalChi - totalTransferredOut;
+
   return (
-    <div className="w-full bg-slate-50/80 border-b border-slate-200">
+    <div className="w-full max-w-full bg-slate-50/80 border-b border-slate-200 overflow-x-hidden">
       {/* 1. THANH CHỈ SỐ TỒN QUỸ DỰ ÁN & TIỆN ÍCH */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2">
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 font-bold text-slate-800 text-xs md:text-sm">
-            <span className="material-symbols-outlined text-primary text-[18px]">monitoring</span>
-            <span>DASHBOARD CHI PHÍ & TỒN QUỸ</span>
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 px-2.5 py-2">
+        <div className="flex items-center justify-between gap-2 min-w-0">
+          <div className="flex items-center gap-1.5 font-bold text-slate-800 text-xs md:text-sm min-w-0">
+            <span className="material-symbols-outlined text-primary text-[18px] shrink-0">monitoring</span>
+            <span className="truncate">DASHBOARD CHI PHÍ & TỒN QUỸ</span>
           </div>
           {isPersonalFiltered && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800 border border-blue-200">
-              <span>Đang lọc: {selectedSpender}</span>
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800 border border-blue-200 shrink-0 max-w-[160px]">
+              <span className="truncate">Lọc: {selectedSpender}</span>
               <button 
                 onClick={() => onSelectSpender && onSelectSpender('all')}
-                className="hover:text-red-600 ml-0.5 text-xs font-bold leading-none cursor-pointer"
+                className="hover:text-red-600 ml-0.5 text-xs font-bold leading-none cursor-pointer shrink-0"
                 title="Bỏ lọc nhân sự"
               >
                 ×
@@ -208,12 +216,12 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
         </div>
 
         {/* NÚT ĐIỀU HƯỚNG / CHUYỂN CHẾ ĐỘ XEM */}
-        <div className="flex items-center gap-1.5 text-xs">
-          <div className="inline-flex items-center rounded-none border border-slate-200/90 bg-slate-100/80 p-0.5 gap-0.5">
+        <div className="flex items-center gap-1.5 text-xs w-full md:w-auto min-w-0">
+          <div className="flex items-center rounded-none border border-slate-200/90 bg-slate-100/80 p-0.5 gap-0.5 overflow-x-auto flex-nowrap no-scrollbar min-w-0 flex-1 md:flex-initial">
             <button
               type="button"
               onClick={() => setViewMode('grid')}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+              className={`whitespace-nowrap shrink-0 px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
                 viewMode === 'grid'
                   ? 'bg-white text-[#002060] shadow-xs'
                   : 'text-slate-500 hover:text-slate-800 hover:bg-white/50'
@@ -226,7 +234,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
             <button
               type="button"
               onClick={() => setViewMode('cards')}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+              className={`whitespace-nowrap shrink-0 px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
                 viewMode === 'cards'
                   ? 'bg-white text-[#002060] shadow-xs'
                   : 'text-slate-500 hover:text-slate-800 hover:bg-white/50'
@@ -260,7 +268,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
               const levels = useRoleLevelStore.getState().levels || [];
               const minLvl = levels.length > 0 ? Math.min(...levels.map((l: any) => Number(l.level || 99))) : 1;
               const matchedLevel = levels.find((l: any) => l.id === u?.roleLevelId || l.name === u?.role || l.name === u?.title);
-              const userLvl = Number(u?.roleLevel ?? u?.level ?? (matchedLevel as { level?: number } | undefined)?.level ?? 99);
+              const userLvl = Number(u?.roleLevel ?? (u as any)?.level ?? (matchedLevel as { level?: number } | undefined)?.level ?? 99);
               const isHighest =
                 u?.role === 'admin' ||
                 u?.username === 'admin' ||
@@ -274,7 +282,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                 <button
                   type="button"
                   onClick={() => setViewMode('direct' as 'grid' | 'cards')}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1.5 transition-colors duration-150 cursor-pointer ${
+                  className={`whitespace-nowrap shrink-0 px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1.5 transition-colors duration-150 cursor-pointer ${
                     viewMode === 'direct'
                       ? 'bg-white text-[#002060] shadow-xs'
                       : 'text-slate-500 hover:text-slate-800 hover:bg-white/50'
@@ -291,12 +299,34 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
           <button
             type="button"
             onClick={() => setShowPersonalModal(true)}
-            className="px-2.5 py-1 rounded-none border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 text-[11px] font-bold flex items-center gap-1 shadow-2xs cursor-pointer transition-all"
+            className="shrink-0 px-2.5 py-1 rounded-none border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 text-[11px] font-bold flex items-center gap-1 shadow-2xs cursor-pointer transition-all"
             title="Mở toàn màn hình bảng tổng hợp theo nhân sự"
           >
             <span className="material-symbols-outlined text-[14px]">open_in_full</span>
             <span className="hidden sm:inline">Xem toàn màn hình</span>
           </button>
+        </div>
+      </div>
+
+      {/* THANH TỔNG CỘNG TOÀN DỰ ÁN (MOBILE) */}
+      <div className="md:hidden grid grid-cols-3 divide-x divide-slate-200 border-y border-slate-200 bg-slate-50">
+        <div className="px-2 py-2 min-w-0">
+          <div className="text-[10px] font-semibold text-slate-500 uppercase truncate">Quỹ nhận</div>
+          <div className="text-xs font-bold font-mono tabular-nums text-blue-900 truncate mt-0.5">
+            {money(netProjectFund)} đ
+          </div>
+        </div>
+        <div className="px-2 py-2 min-w-0">
+          <div className="text-[10px] font-semibold text-slate-500 uppercase truncate">Đã chi</div>
+          <div className="text-xs font-bold font-mono tabular-nums text-slate-900 truncate mt-0.5">
+            {money(netProjectChi)} đ
+          </div>
+        </div>
+        <div className="px-2 py-2 min-w-0">
+          <div className="text-[10px] font-semibold text-slate-500 uppercase truncate">Còn tồn quỹ</div>
+          <div className={`text-xs font-bold font-mono tabular-nums truncate mt-0.5 ${summary.tonCuoiKy < 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
+            {money(summary.tonCuoiKy)} đ
+          </div>
         </div>
       </div>
 
@@ -311,16 +341,16 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
       )}
       {viewMode === 'cards' && (
         <div className="bg-white border border-slate-200 rounded-none overflow-hidden shadow-2xs">
-          <div className="px-3 py-2 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+          <div className="px-2.5 sm:px-3 py-2 border-b border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div className="text-xs font-bold text-[#002060] flex items-center gap-1.5">
               <span className="material-symbols-outlined text-[15px]">receipt_long</span>
               <span>Danh sách yêu cầu</span>
             </div>
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap w-full sm:w-auto">
               <select
                 value={fundStatusFilter}
                 onChange={(e) => setFundStatusFilter(e.target.value)}
-                className="rounded-none border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#002060] cursor-pointer"
+                className="rounded-none border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#002060] cursor-pointer max-w-full"
               >
                 <option value="ALL">Tất cả trạng thái</option>
                 <option value="Chờ kiểm tra">Chờ kiểm tra</option>
@@ -331,165 +361,324 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                 <option value="Từ chối">Từ chối</option>
                 <option value="Đã chi">Đã chi</option>
               </select>
-              <div className="relative">
+              <div className="relative flex-1 min-w-[120px] sm:flex-initial">
                 <span className="material-symbols-outlined text-[14px] text-slate-500 absolute left-2 top-1/2 -translate-y-1/2">search</span>
                 <input
                   type="text"
                   value={fundSearch}
                   onChange={(e) => setFundSearch(e.target.value)}
                   placeholder="Tìm mã, nội dung, người gửi..."
-                  className="pl-7 pr-2.5 py-1 w-48 rounded-none border border-slate-200 bg-white text-[11px] text-slate-700 focus:outline-none focus:border-[#002060]"
+                  className="pl-7 pr-2.5 py-1 w-full sm:w-48 rounded-none border border-slate-200 bg-white text-[11px] text-slate-700 focus:outline-none focus:border-[#002060]"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new CustomEvent('fund-request-updated', { detail: { requestId: '' } }))}
-                className="px-2.5 py-1 rounded-none border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 inline-flex items-center gap-1 cursor-pointer"
+                className="px-2.5 py-1 rounded-none border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 inline-flex items-center gap-1 cursor-pointer shrink-0"
               >
                 <span className="material-symbols-outlined text-[14px]">refresh</span>
-                <span>Làm mới</span>
+                <span className="hidden sm:inline">Làm mới</span>
               </button>
             </div>
           </div>
-          <div className="overflow-x-auto max-h-[calc(100vh-220px)] custom-scrollbar">
-            <table className="w-full text-xs text-left border-collapse">
-              <thead className="bg-slate-50 text-[11px] font-bold text-slate-600 border-b border-slate-200 sticky top-0 z-10">
-                <tr>
-                  <th className="px-3 py-2 w-12 text-center">STT</th>
-                  <th className="px-3 py-2 w-28">Mã phiếu</th>
-                  <th className="px-3 py-2 w-28">Ngày lập</th>
-                  <th className="px-3 py-2 w-32 text-right">Số tiền</th>
-                  <th className="px-3 py-2 w-28">Loại quỹ</th>
-                  <th className="px-3 py-2">Mục đích sử dụng</th>
-                  <th className="px-3 py-2 w-32">Người lập</th>
-                  <th className="px-3 py-2 w-36">KT / Duyệt</th>
-                  <th className="px-3 py-2 w-32 text-center">Trạng thái</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {(() => {
-                  const reqItems = (fundRequests || [])
-                    .filter((fr: any) => !currentProjectCode || fr.projectCode === currentProjectCode)
-                    .map((fr: any) => {
-                      const st = String(fr.status || 'PENDING_CHECK').toUpperCase();
-                      const stLabel =
-                        st === 'COMPLETED' || st === 'APPROVED' ? 'Đã hoàn tất'
-                        : st === 'TRANSFERRED' || st === 'TRANSFERRED_WAITING_CONFIRMATION' ? 'Đã chuyển khoản'
-                        : st === 'APPROVED_WAITING_TRANSFER' || st === 'APPROVED_WAITING_ACCOUNTING' || st === 'ACCOUNTING_PROCESSING' ? 'Chờ chuyển khoản'
-                        : st === 'CHECKED_WAITING_APPROVAL' ? 'Chờ duyệt'
-                        : st === 'REJECTED' || st === 'REJECTED_BY_CHECKER' ? 'Từ chối'
-                        : 'Chờ kiểm tra';
-                      const stBadge =
-                        st === 'COMPLETED' || st === 'APPROVED' ? 'bg-white text-emerald-700 border-emerald-300'
-                        : st === 'REJECTED' || st === 'REJECTED_BY_CHECKER' ? 'bg-rose-50 text-rose-700 border-rose-200'
-                        : 'bg-slate-50 text-slate-800 border-slate-200';
-                      return {
-                        id: `fr-${fr.id}`,
-                        raw: fr,
-                        statusUpper: st,
-                        sortTime: fr.createdAt ? new Date(fr.createdAt).getTime() : 0,
-                        code: fr.requestCode || fr.code || (fr.id ? `YCQ-${String(fr.id).slice(0, 6).toUpperCase()}` : '-'),
-                        dateStr: fr.createdAt ? new Date(fr.createdAt).toLocaleDateString('vi-VN') : '-',
-                        amount: Number(fr.amount) || 0,
-                        typeLabel: fr.fundType || 'Yêu cầu cấp quỹ',
-                        isRequest: true,
-                        purpose: fr.purpose || '-',
-                        creator: fr.creatorName || '-',
-                        approverInfo: `KT: ${fr.checkerName || '-'} • Duyệt: ${fr.reviewerName || '-'}`,
-                        stLabel,
-                        stBadge,
-                      };
-                    });
+          {(() => {
+            const reqItems = (fundRequests || [])
+              .filter((fr: any) => !currentProjectCode || fr.projectCode === currentProjectCode)
+              .map((fr: any) => {
+                const st = String(fr.status || 'PENDING_CHECK').toUpperCase();
+                const stLabel =
+                  st === 'COMPLETED' || st === 'APPROVED' ? 'Đã hoàn tất'
+                  : st === 'TRANSFERRED' || st === 'TRANSFERRED_WAITING_CONFIRMATION' ? 'Đã chuyển khoản'
+                  : st === 'APPROVED_WAITING_TRANSFER' || st === 'APPROVED_WAITING_ACCOUNTING' || st === 'ACCOUNTING_PROCESSING' ? 'Chờ chuyển khoản'
+                  : st === 'CHECKED_WAITING_APPROVAL' ? 'Chờ duyệt'
+                  : st === 'REJECTED' || st === 'REJECTED_BY_CHECKER' ? 'Từ chối'
+                  : 'Chờ kiểm tra';
+                const stBadge =
+                  st === 'COMPLETED' || st === 'APPROVED' ? 'bg-white text-emerald-700 border-emerald-300'
+                  : st === 'REJECTED' || st === 'REJECTED_BY_CHECKER' ? 'bg-rose-50 text-rose-700 border-rose-200'
+                  : 'bg-slate-50 text-slate-800 border-slate-200';
+                return {
+                  id: `fr-${fr.id}`,
+                  raw: fr,
+                  statusUpper: st,
+                  sortTime: fr.createdAt ? new Date(fr.createdAt).getTime() : 0,
+                  code: fr.requestCode || fr.code || (fr.id ? `YCQ-${String(fr.id).slice(0, 6).toUpperCase()}` : '-'),
+                  dateStr: fr.createdAt ? new Date(fr.createdAt).toLocaleDateString('vi-VN') : '-',
+                  amount: Number(fr.amount) || 0,
+                  typeLabel: fr.fundType || 'Yêu cầu cấp quỹ',
+                  isRequest: true,
+                  purpose: fr.purpose || '-',
+                  creator: fr.creatorName || '-',
+                  approverInfo: `KT: ${fr.checkerName || '-'} • Duyệt: ${fr.reviewerName || '-'}`,
+                  stLabel,
+                  stBadge,
+                };
+              });
 
-                  const expItems = (expenses || [])
-                    .filter((ex: any) => {
-                      if (String(ex.notes || '').includes('[FUND_ID:') || String(ex.description || '').startsWith('Cấp quỹ hoàn tất:')) {
-                        return false;
-                      }
-                      return (Number(ex.amount) || 0) > 0 || (Number(ex.incomeAmount) || 0) > 0;
-                    })
-                    .map((ex: any) => {
-                      const isIncome = (Number(ex.incomeAmount) || 0) > 0 && (Number(ex.amount) || 0) === 0;
-                      const amt = isIncome ? (Number(ex.incomeAmount) || 0) : (Number(ex.amount) || 0);
-                      const d = ex.expenseDate || ex.date || ex.createdAt;
-                      return {
-                        id: `ex-${ex.id}`,
-                        raw: ex,
-                        statusUpper: '',
-                        sortTime: d ? new Date(d).getTime() : 0,
-                        code: ex.stt ? `#${ex.stt}` : '-',
-                        dateStr: d ? new Date(d).toLocaleDateString('vi-VN') : '-',
-                        amount: amt,
-                        typeLabel: isIncome ? 'Cấp quỹ' : 'Phiếu chi',
-                        isRequest: false,
-                        purpose: [ex.content, ex.description].filter(Boolean).join(' — ') || '-',
-                        creator: ex.requester || ex.spenderName || '-',
-                        approverInfo: ex.spenderName ? `PT: ${ex.spenderName}` : '-',
-                        stLabel: isIncome ? 'Đã cấp quỹ' : 'Đã chi',
-                        stBadge: isIncome ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-slate-100 text-slate-700 border-slate-200',
-                      };
-                    });
+            const expItems = (expenses || [])
+              .filter((ex: any) => {
+                if (String(ex.notes || '').includes('[FUND_ID:') || String(ex.description || '').startsWith('Cấp quỹ hoàn tất:')) {
+                  return false;
+                }
+                return (Number(ex.amount) || 0) > 0 || (Number(ex.incomeAmount) || 0) > 0;
+              })
+              .map((ex: any) => {
+                const isIncome = (Number(ex.incomeAmount) || 0) > 0 && (Number(ex.amount) || 0) === 0;
+                const amt = isIncome ? (Number(ex.incomeAmount) || 0) : (Number(ex.amount) || 0);
+                const d = ex.expenseDate || ex.date || ex.createdAt;
+                return {
+                  id: `ex-${ex.id}`,
+                  raw: ex,
+                  statusUpper: '',
+                  sortTime: d ? new Date(d).getTime() : 0,
+                  code: ex.stt ? `#${ex.stt}` : '-',
+                  dateStr: d ? new Date(d).toLocaleDateString('vi-VN') : '-',
+                  amount: amt,
+                  typeLabel: isIncome ? 'Cấp quỹ' : 'Phiếu chi',
+                  isRequest: false,
+                  purpose: [ex.content, ex.description].filter(Boolean).join(' — ') || '-',
+                  creator: ex.requester || ex.spenderName || '-',
+                  approverInfo: ex.spenderName ? `PT: ${ex.spenderName}` : '-',
+                  stLabel: isIncome ? 'Đã cấp quỹ' : 'Đã chi',
+                  stBadge: isIncome ? 'bg-slate-50 text-slate-800 border-slate-200' : 'bg-slate-50 text-slate-700 border-slate-200',
+                };
+              });
 
-                  const q = fundSearch.trim().toLowerCase();
-                  const list = [...reqItems, ...expItems]
-                    .filter((item) => {
-                      if (fundStatusFilter !== 'ALL' && item.stLabel !== fundStatusFilter) return false;
-                      if (q) {
-                        const hay = `${item.code} ${item.purpose} ${item.creator} ${item.approverInfo}`.toLowerCase();
-                        if (!hay.includes(q)) return false;
-                      }
-                      return true;
-                    })
-                    .sort((a, b) => b.sortTime - a.sortTime);
-                  if (list.length === 0) {
-                    return (
+            const q = fundSearch.trim().toLowerCase();
+            const list = [...reqItems, ...expItems]
+              .filter((item) => {
+                if (fundStatusFilter !== 'ALL' && item.stLabel !== fundStatusFilter) return false;
+                if (q) {
+                  const hay = `${item.code} ${item.purpose} ${item.creator} ${item.approverInfo}`.toLowerCase();
+                  if (!hay.includes(q)) return false;
+                }
+                return true;
+              })
+              .sort((a, b) => b.sortTime - a.sortTime);
+
+            return (
+              <>
+                {/* Mobile Card List (Danh sách yêu cầu) */}
+                <div className="md:hidden divide-y divide-slate-200 bg-white">
+                  {list.length === 0 ? (
+                    <div className="px-4 py-6 text-center text-xs text-slate-500 italic">
+                      Chưa có phiếu chi hoặc yêu cầu cấp quỹ nào cho dự án này.
+                    </div>
+                  ) : (
+                    list.map((item, idx) => (
+                      <div
+                        key={item.id || idx}
+                        onClick={() => item.isRequest && onReviewFundRequest?.(item.raw)}
+                        className={`p-2.5 space-y-1.5 ${item.isRequest ? 'active:bg-slate-50 cursor-pointer' : ''}`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="font-mono text-[11px] font-bold text-slate-700 shrink-0">{item.code}</span>
+                            <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 truncate">
+                              {item.typeLabel}
+                            </span>
+                          </div>
+                          <span className="font-mono font-bold text-xs tabular-nums text-slate-900 shrink-0">
+                            {item.amount.toLocaleString('vi-VN')} đ
+                          </span>
+                        </div>
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-xs font-semibold text-slate-800 line-clamp-2 min-w-0 flex-1">
+                            {item.purpose}
+                          </p>
+                          <span className={`inline-block px-2 py-0.5 rounded border text-[10px] font-bold shrink-0 ${item.stBadge}`}>
+                            {item.stLabel}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-slate-500 truncate">
+                          {item.dateStr} · {item.creator}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                {/* Desktop Table (Danh sách yêu cầu) */}
+                <div className="hidden md:block overflow-x-auto max-h-[calc(100vh-220px)] custom-scrollbar">
+                  <table className="w-full text-xs text-left border-collapse">
+                    <thead className="bg-slate-50 text-[11px] font-bold text-slate-600 border-b border-slate-200 sticky top-0 z-10">
                       <tr>
-                        <td colSpan={9} className="px-4 py-6 text-center text-slate-500 italic">
-                          Chưa có phiếu chi hoặc yêu cầu cấp quỹ nào cho dự án này.
-                        </td>
+                        <th className="px-3 py-2 w-12 text-center">STT</th>
+                        <th className="px-3 py-2 w-28">Mã phiếu</th>
+                        <th className="px-3 py-2 w-28">Ngày lập</th>
+                        <th className="px-3 py-2 w-32 text-right">Số tiền</th>
+                        <th className="px-3 py-2 w-28">Loại quỹ</th>
+                        <th className="px-3 py-2">Mục đích sử dụng</th>
+                        <th className="px-3 py-2 w-32">Người lập</th>
+                        <th className="px-3 py-2 w-36">KT / Duyệt</th>
+                        <th className="px-3 py-2 w-32 text-center">Trạng thái</th>
                       </tr>
-                    );
-                  }
-                  return list.map((item, idx) => {
-                    const canOpen = item.isRequest;
-                    return (
-                    <tr
-                      key={item.id || idx}
-                      onClick={() => canOpen && onReviewFundRequest?.(item.raw)}
-                      className={canOpen ? 'hover:bg-blue-50/60 cursor-pointer transition-colors' : 'hover:bg-slate-50/80'}
-                      title={canOpen ? 'Nhấn để xem chi tiết / xử lý phiếu cấp quỹ' : undefined}
-                    >
-                      <td className="px-3 py-2 text-center text-slate-500">{idx + 1}</td>
-                      <td className="px-3 py-2 font-mono font-semibold text-slate-700">{item.code}</td>
-                      <td className="px-3 py-2 text-slate-600">{item.dateStr}</td>
-                      <td className="px-3 py-2 text-right font-bold text-slate-900">{item.amount.toLocaleString('vi-VN')} đ</td>
-                      <td className="px-3 py-2">
-                        <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold ${item.isRequest ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-700'}`}>
-                          {item.typeLabel}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2 text-slate-800">{item.purpose}</td>
-                      <td className="px-3 py-2 text-slate-700">{item.creator}</td>
-                      <td className="px-3 py-2 text-[11px] text-slate-600">{item.approverInfo}</td>
-                      <td className="px-3 py-2 text-center">
-                        <span className={`inline-block px-2 py-0.5 rounded border text-[10px] font-bold ${item.stBadge}`}>
-                          {item.stLabel}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                  });
-                })()}
-              </tbody>
-            </table>
-          </div>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {list.length === 0 ? (
+                        <tr>
+                          <td colSpan={9} className="px-4 py-6 text-center text-slate-500 italic">
+                            Chưa có phiếu chi hoặc yêu cầu cấp quỹ nào cho dự án này.
+                          </td>
+                        </tr>
+                      ) : (
+                        list.map((item, idx) => {
+                          const canOpen = item.isRequest;
+                          return (
+                            <tr
+                              key={item.id || idx}
+                              onClick={() => canOpen && onReviewFundRequest?.(item.raw)}
+                              className={canOpen ? 'hover:bg-blue-50/60 cursor-pointer transition-colors' : 'hover:bg-slate-50/80'}
+                              title={canOpen ? 'Nhấn để xem chi tiết / xử lý phiếu cấp quỹ' : undefined}
+                            >
+                              <td className="px-3 py-2 text-center text-slate-500">{idx + 1}</td>
+                              <td className="px-3 py-2 font-mono font-semibold text-slate-700">{item.code}</td>
+                              <td className="px-3 py-2 text-slate-600">{item.dateStr}</td>
+                              <td className="px-3 py-2 text-right font-bold text-slate-900">{item.amount.toLocaleString('vi-VN')} đ</td>
+                              <td className="px-3 py-2">
+                                <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold ${item.isRequest ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-700'}`}>
+                                  {item.typeLabel}
+                                </span>
+                              </td>
+                              <td className="px-3 py-2 text-slate-800">{item.purpose}</td>
+                              <td className="px-3 py-2 text-slate-700">{item.creator}</td>
+                              <td className="px-3 py-2 text-[11px] text-slate-600">{item.approverInfo}</td>
+                              <td className="px-3 py-2 text-center">
+                                <span className={`inline-block px-2 py-0.5 rounded border text-[10px] font-bold ${item.stBadge}`}>
+                                  {item.stLabel}
+                                </span>
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            );
+          })()}
         </div>
       )}
 
       {/* 3. CHẾ ĐỘ BẢNG DASHBOARD TỔNG THỂ TỪNG NHÂN SỰ (HIỂN THỊ TRỰC TIẾP KHÔNG CẦN BẤM MODAL) */}
       {viewMode === 'grid' && (
-        <div className="border border-slate-200/90 rounded-none overflow-hidden bg-white shadow-2xs">
-          <div className="overflow-x-auto table-scrollbar custom-scrollbar">
+        <div className="border-t md:border border-slate-200/90 rounded-none overflow-hidden bg-white shadow-2xs">
+          {/* Mobile Staff Summary List */}
+          <div className="md:hidden divide-y divide-slate-200 bg-white">
+            {spenderNames.length === 0 ? (
+              <div className="py-4 px-3 text-center text-xs text-slate-500 italic">
+                Chưa có giao dịch chi phí của nhân sự nào.
+              </div>
+            ) : (
+              <>
+                {(mobileSpenderExpanded ? spenderNames : spenderNames.slice(0, 4)).map((name) => {
+                  const data = summary.bySpender[name];
+                  const ton = data.quy - data.chi;
+                  const isOver = ton < 0;
+                  const isSelected = selectedSpender === name;
+                  const quyNhan = data.quy - (data.transferredOut || 0);
+                  const daChi = data.realSpent || 0;
+
+                  return (
+                    <div
+                      key={name}
+                      onClick={() => onSelectSpender && onSelectSpender(isSelected ? 'all' : name)}
+                      className={`p-2.5 space-y-1.5 cursor-pointer transition-colors ${
+                        isSelected ? 'bg-blue-50/70' : 'active:bg-slate-50'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                          <span className="material-symbols-outlined text-[15px] text-slate-500 shrink-0">
+                            {name === 'DỰ ÁN' ? 'apartment' : 'person'}
+                          </span>
+                          <span className="font-bold text-xs text-slate-900 truncate">{name}</span>
+                          {isSelected && (
+                            <span className="text-[10px] px-1.5 py-0.2 bg-blue-100 text-blue-700 rounded-full font-bold shrink-0">
+                              Đang lọc
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <span className={`font-mono font-bold text-xs tabular-nums ${isOver ? 'text-rose-600' : 'text-emerald-700'}`}>
+                            {money(ton)} đ
+                          </span>
+                          <span className={`inline-block px-1.5 py-0.5 rounded-full text-[9px] font-bold ${
+                            isOver
+                              ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                              : ton === 0
+                                ? 'bg-slate-50 text-slate-600 border border-slate-200'
+                                : 'bg-white text-emerald-700 border border-emerald-300'
+                          }`}>
+                            {isOver ? 'Âm quỹ' : ton === 0 ? 'Hết quỹ' : 'Còn giữ quỹ'}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="text-[11px] font-mono text-slate-600 truncate min-w-0">
+                          Quỹ: {money(quyNhan)} · Đã chi: {money(daChi)}
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+                          {onSelectSpender && (
+                            <button
+                              type="button"
+                              onClick={() => onSelectSpender(isSelected ? 'all' : name)}
+                              className={`p-1 rounded text-xs cursor-pointer ${
+                                isSelected ? 'bg-blue-600 text-white' : 'text-primary bg-slate-100'
+                              }`}
+                              title={isSelected ? 'Hủy lọc' : `Lọc theo ${name}`}
+                            >
+                              <span className="material-symbols-outlined text-[14px]">filter_alt</span>
+                            </button>
+                          )}
+                          {onAllocateFund && (
+                            <button
+                              type="button"
+                              onClick={() => onAllocateFund(name)}
+                              className="p-1 text-emerald-700 bg-emerald-50 rounded text-xs cursor-pointer"
+                              title={`Cấp quỹ cho ${name}`}
+                            >
+                              <span className="material-symbols-outlined text-[14px]">add_circle</span>
+                            </button>
+                          )}
+                          {onTransferFund && (
+                            <button
+                              type="button"
+                              onClick={() => openTransferModal(name)}
+                              className="p-1 text-amber-700 bg-amber-50 rounded text-xs cursor-pointer"
+                              title={`Chuyển quỹ từ ${name}`}
+                            >
+                              <span className="material-symbols-outlined text-[14px]">swap_horiz</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+                {spenderNames.length > 4 && (
+                  <button
+                    type="button"
+                    onClick={() => setMobileSpenderExpanded((prev) => !prev)}
+                    className="w-full py-2 text-[11px] font-bold text-[#002060] bg-slate-50 hover:bg-slate-100 flex items-center justify-center gap-1 cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[15px]">
+                      {mobileSpenderExpanded ? 'expand_less' : 'expand_more'}
+                    </span>
+                    <span>
+                      {mobileSpenderExpanded
+                        ? 'Thu gọn danh sách nhân sự'
+                        : `Xem thêm ${spenderNames.length - 4} nhân sự`}
+                    </span>
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto table-scrollbar custom-scrollbar">
             <table className="w-full text-left border-collapse min-w-[700px] text-xs">
               <thead>
                 <tr className="bg-slate-100/90 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-tight">

@@ -588,11 +588,30 @@ export const syncPurchasePaymentStatusRpc = async (params: {
     throw new Error('Khoản thanh toán từ 5.000.000 đ trở lên bắt buộc phải qua Kế toán xử lý.');
   }
 
+  let effectiveDelta = Math.max(0, Number(params.paidDelta || 0));
+  if (effectiveDelta > 0) {
+    try {
+      const [{ data: prRow }, { data: itemRows }] = await Promise.all([
+        supabase.from('purchase_requests').select('paid_amount').eq('id', params.purchaseRequestId).maybeSingle(),
+        supabase.from('purchase_request_items').select('total_amount, unit_price, ordered_quantity, approved_quantity, requested_quantity').eq('purchase_request_id', params.purchaseRequestId),
+      ]);
+      const currentPaid = Number(prRow?.paid_amount || 0);
+      const totalOrder = (itemRows || []).reduce((s: number, it: any) => {
+        const qty = Number(it.ordered_quantity || it.approved_quantity || it.requested_quantity || 0);
+        const lineTotal = Number(it.total_amount || 0) > 0 ? Number(it.total_amount) : Number(it.unit_price || 0) * qty;
+        return s + lineTotal;
+      }, 0);
+      if (totalOrder > 0) {
+        effectiveDelta = Math.max(0, Math.min(effectiveDelta, totalOrder - currentPaid));
+      }
+    } catch {}
+  }
+
   try {
     await ensureValidAuthSession();
     const { data, error } = await supabase.rpc('sync_purchase_payment_status', {
       p_purchase_request_id: params.purchaseRequestId,
-      p_paid_delta: Number(params.paidDelta || 0),
+      p_paid_delta: effectiveDelta,
       p_payment_status: params.paymentStatus,
       p_payment_flow_type: params.paymentFlowType ?? null,
       p_actor_name: params.actorName || 'Hệ thống',
@@ -625,7 +644,7 @@ export const syncPurchasePaymentStatusRpc = async (params: {
     .select('paid_amount, version')
     .eq('id', params.purchaseRequestId)
     .maybeSingle();
-  const nextPaid = Number(cur?.paid_amount || 0) + Math.max(0, Number(params.paidDelta || 0));
+  const nextPaid = Number(cur?.paid_amount || 0) + effectiveDelta;
   const nowIso = new Date().toISOString();
   await supabase
     .from('purchase_requests')
@@ -799,9 +818,28 @@ export const submitPurchasePaymentRequest = async (input: SubmitPurchasePaymentI
     0
   );
   const prevPaid = Number(req.paidAmount || 0);
-  const remaining = Math.max(0, totalOrderAmt - prevPaid);
+  let pendingTotal = 0;
+  try {
+    const pyRes = await (api as any).paymentRequests?.getAll?.({ pageSize: 500 });
+    const allPy: any[] = pyRes?.data || [];
+    pendingTotal = allPy
+      .filter((pr: any) => {
+        const matchOrder =
+          (pr.purchaseRequestId && pr.purchaseRequestId === req.id) ||
+          (pr.purchaseRequestCode && req.code && pr.purchaseRequestCode === req.code);
+        if (!matchOrder) return false;
+        const st = String(pr.status || '').toUpperCase();
+        return st.startsWith('PENDING');
+      })
+      .reduce((s: number, pr: any) => s + Number(pr.totalAmount || pr.amount || 0), 0);
+  } catch {}
+  const remaining = Math.max(0, totalOrderAmt - prevPaid - pendingTotal);
   if (totalOrderAmt > 0 && amount > remaining + 1000) {
-    throw new Error(`Số tiền chi vượt quá phần còn lại (${remaining.toLocaleString('vi-VN')} đ)`);
+    throw new Error(
+      pendingTotal > 0
+        ? `Đơn hàng đã có ${pendingTotal.toLocaleString('vi-VN')} đ đang chờ duyệt. Số tiền tối đa còn có thể đề nghị là ${remaining.toLocaleString('vi-VN')} đ.`
+        : `Số tiền chi vượt quá phần còn lại (${remaining.toLocaleString('vi-VN')} đ)`
+    );
   }
   const remainingAfter = Math.max(0, totalOrderAmt - (prevPaid + amount));
 
@@ -931,6 +969,7 @@ export const completeAccountantPaymentForPurchase = async (params: {
   paymentRequest: any;
   actor: { id?: string; name?: string; username?: string; title?: string; role?: string };
   note?: string;
+  skipPaidIdempotencyCheck?: boolean;
 }) => {
   const py = params.paymentRequest;
   const actorName = params.actor?.name || params.actor?.username || 'Kế toán';
@@ -940,16 +979,19 @@ export const completeAccountantPaymentForPurchase = async (params: {
   const methodLabel = py.paymentMethod === 'cash' ? 'Tiền mặt' : 'Chuyển khoản';
 
   if (py.purchaseRequestId) {
-    // Idempotency check: đọc lại trạng thái từ DB, nếu đã PAID thì bỏ qua tránh cộng đúp
-    if (py.id) {
+    // Idempotency check: đọc lại trạng thái từ activity_logs, nếu đã PAID thì bỏ qua tránh cộng đúp
+    if (!params.skipPaidIdempotencyCheck && py.id) {
       try {
         const { data: pyRow } = await supabase
-          .from('payment_requests')
-          .select('id, status')
+          .from('activity_logs')
+          .select('id, action')
           .eq('id', py.id)
           .maybeSingle();
-        if (pyRow && String(pyRow.status || '').toUpperCase() === 'PAID') {
-          return null;
+        if (pyRow?.action) {
+          const parsed = typeof pyRow.action === 'string' ? JSON.parse(pyRow.action) : pyRow.action;
+          if (String(parsed?.status || '').toUpperCase() === 'PAID') {
+            return null;
+          }
         }
       } catch {}
     }

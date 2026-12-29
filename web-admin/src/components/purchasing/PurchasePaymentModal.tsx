@@ -9,6 +9,7 @@ import {
   PAYMENT_SELF_APPROVAL_THRESHOLD,
   submitPurchasePaymentRequest,
 } from '../../services/purchaseRequestService';
+import { api } from '../../services/apiSupabase';
 import { uploadAttachment } from '../../utils/fileUploadHelper';
 
 interface PurchasePaymentModalProps {
@@ -36,13 +37,15 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
   zIndexClass = 'z-[10080]',
   onCompleted,
 }) => {
+  const [pendingRequestsTotal, setPendingRequestsTotal] = useState<number>(0);
+
   const totalOrderAmt = (purchaseRequest.items || []).reduce(
     (s, it: any) =>
       s + Number(it.totalAmount ?? Number(it.unitPrice || 0) * Number(it.orderedQuantity || it.quantity || 0)),
     0
   );
   const alreadyPaid = Number(purchaseRequest.paidAmount || 0);
-  const computedRemaining = Math.max(0, totalOrderAmt - alreadyPaid);
+  const computedRemaining = Math.max(0, totalOrderAmt - alreadyPaid - pendingRequestsTotal);
 
   const [amountInput, setAmountInput] = useState<string>(() => {
     const init = defaultAmount !== undefined ? defaultAmount : computedRemaining;
@@ -73,11 +76,35 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
-    const init = defaultAmount !== undefined ? defaultAmount : computedRemaining;
-    setAmountInput(init > 0 ? String(Math.round(init)) : '');
+    let cancelled = false;
+    setPendingRequestsTotal(0);
     setRecipientName(purchaseRequest.items?.[0]?.supplierName || 'Nhà cung cấp');
     setErrorMsg(null);
-  }, [isOpen, defaultAmount, computedRemaining, purchaseRequest.id]);
+    (async () => {
+      let pendingSum = 0;
+      try {
+        const res = await (api as any).paymentRequests?.getAll?.({ pageSize: 500 });
+        const rows: any[] = res?.data || [];
+        pendingSum = rows
+          .filter((pr: any) => {
+            const matchOrder =
+              (pr.purchaseRequestId && pr.purchaseRequestId === purchaseRequest.id) ||
+              (pr.purchaseRequestCode && purchaseRequest.code && pr.purchaseRequestCode === purchaseRequest.code);
+            if (!matchOrder) return false;
+            return String(pr.status || '').toUpperCase().startsWith('PENDING');
+          })
+          .reduce((s: number, pr: any) => s + Number(pr.totalAmount || pr.amount || 0), 0);
+      } catch {}
+      if (cancelled) return;
+      setPendingRequestsTotal(pendingSum);
+      const effectiveRem = Math.max(0, totalOrderAmt - alreadyPaid - pendingSum);
+      const init = defaultAmount !== undefined ? Math.min(defaultAmount, effectiveRem) : effectiveRem;
+      setAmountInput(init > 0 ? String(Math.round(init)) : '');
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, defaultAmount, totalOrderAmt, alreadyPaid, purchaseRequest.id, purchaseRequest.code]);
 
   const parsedAmount = Number(String(amountInput || '').replace(/[^\d]/g, '')) || 0;
   const isUnderThreshold = parsedAmount > 0 && parsedAmount < PAYMENT_SELF_APPROVAL_THRESHOLD;
@@ -154,7 +181,7 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
               title="Đối chiếu thanh toán (Payment Breakdown)"
               beforeLabel="Còn phải trả trước đợt này"
               beforeValue={`${computedRemaining.toLocaleString('vi-VN')} đ`}
-              beforeSub={`Đã TT: ${alreadyPaid.toLocaleString('vi-VN')} đ`}
+              beforeSub={`Đã TT: ${alreadyPaid.toLocaleString('vi-VN')} đ${pendingRequestsTotal > 0 ? ` · Chờ duyệt: ${pendingRequestsTotal.toLocaleString('vi-VN')} đ` : ''}`}
               afterLabel="Đề nghị chi đợt này"
               afterValue={`${Number(parsedAmount || 0).toLocaleString('vi-VN')} đ`}
               afterSub={`Còn lại sau chi: ${Math.max(0, computedRemaining - Number(parsedAmount || 0)).toLocaleString('vi-VN')} đ`}

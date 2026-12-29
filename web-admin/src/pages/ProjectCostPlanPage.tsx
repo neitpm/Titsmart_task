@@ -3597,7 +3597,30 @@ export const ProjectCostPlanPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-2 space-y-2.5 pb-24 custom-scrollbar">
+            <div className="flex-1 overflow-y-auto pb-24 custom-scrollbar">
+              {/* DASHBOARD CHI PHÍ & TỒN QUỸ TRÊN MOBILE */}
+              <div className="w-full border-b border-slate-200 bg-slate-50/50">
+                <CostPlanSummaryTable
+                  expenses={currentProjExpenses}
+                  labors={currentProjLabor}
+                  projects={projects}
+                  currentProjectCode={selectedProject}
+                  selectedSpender={expenseFilterSpender}
+                  onSelectSpender={setExpenseFilterSpender}
+                  onTransferFund={handleExpenseTransferFund}
+                  onAllocateFund={handleExpenseAllocateFund}
+                  fundRequests={fundRequests}
+                  onOpenFundRequestModal={() => setFundRequestOpen(true)}
+                  viewMode={expenseViewMode}
+                  onViewModeChange={setExpenseViewMode}
+                  onReviewFundRequest={(fr) => {
+                    window.dispatchEvent(new CustomEvent('open-fund-request-review', { detail: { fundRequest: fr, engineers } }));
+                  }}
+                />
+              </div>
+
+              {expenseViewMode === 'grid' && (
+              <div className="p-2 space-y-2.5">
               {paginatedCashFlow.length === 0 ? (
                 <div className="py-12 text-center text-slate-500 bg-white rounded-none border border-slate-200 shadow-2xs">
                   <span className="material-symbols-outlined text-4xl block mb-2 text-slate-300">
@@ -3610,6 +3633,8 @@ export const ProjectCostPlanPage: React.FC = () => {
                   const exp = record as any;
                   const isLabor = record.isLabor;
                   const amount = isLabor ? Number((exp as any).net_pay || exp.totalNetPay || 0) : Number(exp.totalAmount || 0);
+                  const incomeAmt = isLabor ? 0 : Number(exp.incomeAmount || 0);
+                  const isIncomeRow = incomeAmt > 0 && Number(amount || 0) === 0;
                   const allowEdit = isLabor ? canManageExpensePerm : canEditExpenseRow(exp);
                   const allowDelete = isLabor ? canManageExpensePerm : canDeleteExpenseRow(exp);
 
@@ -3633,8 +3658,8 @@ export const ProjectCostPlanPage: React.FC = () => {
                             {exp.content || exp.description || (isLabor ? 'Chi phí nhân công' : 'Khoản chi')}
                           </h4>
                         </div>
-                        <span className="text-xs font-black font-mono text-rose-600 shrink-0">
-                          -{formatCurrency(amount)}
+                        <span className={`text-xs font-black font-mono shrink-0 ${isIncomeRow ? 'text-emerald-700' : 'text-rose-600'}`}>
+                          {isIncomeRow ? `+${formatCurrency(incomeAmt)}` : `-${formatCurrency(amount)}`}
                         </span>
                       </div>
 
@@ -3698,6 +3723,8 @@ export const ProjectCostPlanPage: React.FC = () => {
                     </div>
                   );
                 })
+              )}
+              </div>
               )}
             </div>
           </div>

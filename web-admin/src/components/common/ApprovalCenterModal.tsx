@@ -929,26 +929,22 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
         let alreadyPaidInDb = false;
         if (approve && py.id) {
           try {
-            const { data: existingPy } = await supabase
-              .from('payment_requests')
-              .select('id, status')
+            const { data: existingLog } = await supabase
+              .from('activity_logs')
+              .select('id, action')
               .eq('id', py.id)
               .maybeSingle();
-            if (existingPy && String(existingPy.status || '').toUpperCase() === 'PAID') {
-              alreadyPaidInDb = true;
+            if (existingLog?.action) {
+              const parsed = typeof existingLog.action === 'string' ? JSON.parse(existingLog.action) : existingLog.action;
+              if (String(parsed?.status || '').toUpperCase() === 'PAID') {
+                alreadyPaidInDb = true;
+              }
             }
           } catch {}
         }
         if (alreadyPaidInDb) {
           await loadAll();
           return;
-        }
-        if (approve && py.purchaseRequestId) {
-          const { completeAccountantPaymentForPurchase } = await import('../../services/purchaseRequestService');
-          await completeAccountantPaymentForPurchase({
-            paymentRequest: py,
-            actor: user,
-          });
         }
         await (api as any).paymentRequests?.update?.(
           py.id,
@@ -982,6 +978,14 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
             timestamp: nowIso,
           }
         );
+        if (approve && py.purchaseRequestId) {
+          const { completeAccountantPaymentForPurchase } = await import('../../services/purchaseRequestService');
+          await completeAccountantPaymentForPurchase({
+            paymentRequest: py,
+            actor: user,
+            skipPaidIdempotencyCheck: true,
+          });
+        }
       }
       if (sigOverride?.dataUrl) {
         const targetId = item?.raw?.id || item?.id;
