@@ -161,8 +161,15 @@ export const ProjectManagementPage: React.FC = () => {
   const currentUser = useAuthStore(state => state.user);
 
   const [searchParams, setSearchParams] = useSearchParams();
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') || '');
   const deferredSearchQuery = React.useDeferredValue(searchQuery);
+
+  useEffect(() => {
+    const qParam = searchParams.get('q');
+    if (qParam !== null && qParam !== searchQuery) {
+      setSearchQuery(qParam);
+    }
+  }, [searchParams]);
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'completed' | 'on_hold'>(() => {
     const s = searchParams.get('status');
     if (s === 'all' || s === 'active' || s === 'completed' || s === 'on_hold') {

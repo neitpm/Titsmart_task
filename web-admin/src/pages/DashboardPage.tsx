@@ -1353,16 +1353,16 @@ export const DashboardPage: React.FC = () => {
     <div className={`flex flex-col flex-1 h-full w-full min-w-0 max-w-full ${isOpsErp ? 'bg-transparent text-[#18181B]' : 'bg-[#f4f6f9] text-slate-800'} overflow-hidden`}>
       
       {/* HEADER BAR */}
-      <section className={`sticky top-0 z-40 ${isOpsErp ? 'border border-[#D4D4D8] rounded-xl bg-white px-3 pr-20 md:px-4 md:pr-4 h-12' : 'border-b border-slate-200 bg-white shadow-sm px-3 md:pr-20 h-12'} flex flex-row items-center justify-between gap-2 md:gap-4 shrink-0 relative no-drag-region electron-no-drag`} style={{ WebkitAppRegion: 'no-drag' } as any}>
-        <div className="flex items-center gap-2 shrink-0 min-w-0">
+      <section className={`sticky top-0 z-40 ${isOpsErp ? 'border-b border-[#D4D4D8] bg-white px-3 pr-20 md:px-4 md:pr-4 min-h-12 h-auto py-1.5 flex-wrap' : 'border-b border-slate-200 bg-white shadow-sm px-3 md:pr-20 h-12'} flex flex-row items-center justify-between gap-2 md:gap-3 shrink-0 relative no-drag-region electron-no-drag`} style={{ WebkitAppRegion: 'no-drag' } as any}>
+        <div className={`flex items-center gap-2 ${isOpsErp ? 'min-w-0 flex-1' : 'shrink-0 min-w-0'}`}>
           <MobileMenuTrigger />
           {isOpsErp ? (
             <div className="flex items-center gap-2 min-w-0">
               <h1 className="page-title font-headline text-sm md:text-base font-bold text-[#18181B] whitespace-nowrap truncate">
                 <span className="md:hidden">Điều hành Dự án</span>
-                <span className="hidden md:inline">Trung tâm Điều hành Dự án &amp; Tài chính</span>
+                <span className="hidden md:inline">Trung tâm Điều hành Dự án</span>
               </h1>
-              <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded bg-[#FFEDE9] text-[#660700] font-mono text-[11px] font-semibold whitespace-nowrap">
+              <span className="hidden xl:inline-flex items-center px-2 py-0.5 rounded bg-[#FFEDE9] text-[#660700] font-mono text-[11px] font-semibold whitespace-nowrap shrink-0">
                 {topMetrics.activeProjects} công trình đang chạy
               </span>
             </div>
@@ -3242,7 +3242,7 @@ export const DashboardPage: React.FC = () => {
 
                 <div className="col-span-4 space-y-3">
                   {/* Phân bổ chi phí dự án */}
-                  <div className={`bg-white border ${isOpsErp ? 'border-[#D4D4D8]' : 'border-slate-200'} rounded-xl p-4 space-y-3`}>
+                  <div className={`bg-white border ${isOpsErp ? 'border-[#D4D4D8]' : 'border-slate-200'} rounded-xl p-4 pr-14 space-y-3`}>
                     <div className={`${isOpsErp ? 'font-headline' : 'font-display'} text-sm font-bold text-slate-900`}>Phân bổ chi phí dự án</div>
                     <div className="space-y-2 text-xs">
                       <div className="flex items-center justify-between">
