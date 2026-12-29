@@ -3,13 +3,13 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { CustomSelect } from '../components/common/CustomSelect';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { useRealtimeStore, calculateTaskProgressFromStatuses } from '../services/realtimeStore';
-import { useAuthStore } from '../services/authStore';
+import { useAuthStore, isSystemAdmin, isCompanyAdmin, isDirector } from '../services/authStore';
 import { Task } from '../types';
 import { TaskDiscussionModal } from '../components/tasks/TaskDiscussionModal';
 import { TaskPaceBadge, TaskProgressReportModal } from '../components/tasks/TaskProgressReportModal';
 import { Toast } from '../components/common/Toast';
 import { appendTaskDiscussion, getLatestDiscussion } from '../utils/taskDiscussion';
-import { isUserTaskAssignee, isUserTaskAssigner, isUserTaskFollower, getTaskFollowerNames, isTaskReadyForAssignment, getTaskDiscussionSenderRole, canUserApproveTask, formatAssigneeDisplayName } from '../utils/taskPermission';
+import { isUserTaskAssignee, isUserTaskAssigner, isUserTaskFollower, getTaskFollowerNames, isTaskReadyForAssignment, getTaskDiscussionSenderRole, canUserApproveTask, formatAssigneeDisplayName, getUserRankLevel } from '../utils/taskPermission';
 
 export const MyTasksPage: React.FC = () => {
   const normalizeTaskProgress = (raw: any): number => {
@@ -25,7 +25,7 @@ export const MyTasksPage: React.FC = () => {
   const updateTask = useRealtimeStore(state => state.updateTask);
   const materialPlans = useRealtimeStore(state => state.materialPlans);
   const user = useAuthStore(state => state.user);
-  const isAdmin = user?.role === 'ADMIN' || user?.role === 'DIRECTOR' || user?.role === 'DEPUTY_DIRECTOR';
+  const isAdmin = isSystemAdmin(user) || isCompanyAdmin(user) || isDirector(user) || getUserRankLevel(user) === 1;
   const [searchParams] = useSearchParams();
 
   const [toastState, setToastState] = useState({ show: false, message: '', type: 'success' as 'success' | 'info' | 'warning' });

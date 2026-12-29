@@ -18,7 +18,7 @@ import {
 import { StandardFilterToolbar } from './StandardFilterToolbar';
 import { api } from '../../services/apiSupabase';
 import { supabase } from '../../lib/supabase';
-import { useAuthStore } from '../../services/authStore';
+import { useAuthStore, isCompanyAdmin } from '../../services/authStore';
 import { useRealtimeStore } from '../../services/realtimeStore';
 import { getUserRankLevel, isTechnicalAdminUser } from '../../utils/taskPermission';
 import { uploadAttachment } from '../../utils/fileUploadHelper';
@@ -247,8 +247,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
     const perms = Array.isArray(currentUser?.permissions) ? currentUser.permissions : [];
     const isHighest = Boolean(
       currentUser && (
-        currentUser.role === 'admin' ||
-        String(currentUser.role || '').toLowerCase() === 'admin' ||
+        isCompanyAdmin(currentUser) ||
         getUserRankLevel(currentUser) === 1 ||
         isTechnicalAdminUser(currentUser)
       )

@@ -1,4 +1,4 @@
-import { hasPermission } from '../services/authStore';
+import { hasPermission, isSystemAdmin } from '../services/authStore';
 
 export interface MenuItemConfig {
   id: string;
@@ -11,7 +11,7 @@ export interface MenuItemConfig {
 }
 
 export function getSystemMenuConfig(user: any, isAdmin: boolean): MenuItemConfig[] {
-  const isSystemAdminUser = user?.role === 'admin' || user?.role === 'Quản trị viên';
+  const isSystemAdminUser = isSystemAdmin(user);
 
   if (isSystemAdminUser && !isAdmin) {
     return [

@@ -3,7 +3,8 @@ import { RefreshCw, Edit3, Phone, Mail, ChevronDown } from 'lucide-react';
 import { Modal, MODAL_Z_INDEX } from '../common/Modal';
 import { useUIStore } from '../../services/uiStore';
 import { supabase } from '../../lib/supabase';
-import { useAuthStore } from '../../services/authStore';
+import { useAuthStore, isSystemAdmin, isCompanyAdmin, isDirector, hasPermission } from '../../services/authStore';
+import { getUserRankLevel } from '../../utils/taskPermission';
 import type { Project, Task, ProjectExpense, InventoryTransaction } from '../../types';
 import {
   loadPersonnelProfileData,
@@ -56,11 +57,12 @@ export const PersonnelOverviewModal: React.FC<PersonnelOverviewModalProps> = ({
     const isSelf = currentUser?.id && person?.id && currentUser.id === person.id;
     return (
       isSelf ||
-      role === 'ADMIN' ||
-      role === 'SYSTEM_ADMIN' ||
-      role === 'DIRECTOR' ||
-      role === 'ACCOUNTANT' ||
-      role === 'MANAGER'
+      isSystemAdmin(currentUser) ||
+      isCompanyAdmin(currentUser) ||
+      isDirector(currentUser) ||
+      getUserRankLevel(currentUser) <= 2 ||
+      hasPermission(currentUser, 'VIEW_FINANCE' as any) ||
+      role === 'ACCOUNTANT'
     );
   }, [currentUser, person]);
 

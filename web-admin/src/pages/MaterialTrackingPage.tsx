@@ -7,10 +7,11 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import * as XLSX from 'xlsx';
 import { exportToStyledExcel } from '../utils/excelExportUtils';
 import { useRealtimeStore } from '../services/realtimeStore';
-import { useAuthStore, hasPermission } from '../services/authStore';
+import { useAuthStore, hasPermission, isCompanyAdmin, isDirector } from '../services/authStore';
 import { isHighestLevelPerson } from '../utils/taskPermission';
 import { supabase } from '../lib/supabase';
 import { useUIStore } from '../services/uiStore';
+import { isModuleEnabledFromConfig } from '../utils/permissionCatalog';
 import { Modal } from '../components/common/Modal';
 import { StatusTransitionPill } from '../components/common/EnterpriseModalBlocks';
 import { ConfirmModal } from '../components/common/ConfirmModal';
@@ -2416,7 +2417,9 @@ export const MaterialTrackingPage: React.FC = () => {
                 { key: 'STOCK', label: 'Tồn kho', icon: 'inventory_2' },
                 { key: 'TRANSACTIONS', label: 'Nhập / Xuất kho', icon: 'swap_horiz' },
                 { key: 'ASSETS', label: 'Cấp phát tài sản', icon: 'handyman' },
-              ] as const).map((t) => {
+              ] as const)
+                .filter((t) => isModuleEnabledFromConfig(useUIStore.getState().navigationConfig, 'materials', t.key))
+                .map((t) => {
                 const isTabActive = String(activeTab).toUpperCase() === t.key;
                 return (
                   <button
@@ -3807,7 +3810,7 @@ export const MaterialTrackingPage: React.FC = () => {
                       <tbody className="divide-y divide-slate-100">
                         {assetRequests.map((req) => {
                           const curUser = (useRealtimeStore.getState() as any)?.currentUser;
-                          const isHighestUser = curUser?.role === 'ADMIN' || curUser?.role === 'DIRECTOR' || (curUser?.roleLevel != null && Number(curUser.roleLevel) === 1);
+                          const isHighestUser = isHighestLevelPerson(curUser) || isCompanyAdmin(curUser) || isDirector(curUser);
                           const isCheckStep = req.status === 'PENDING_CHECK' || req.status === 'PENDING';
                           const isApproveStep = req.status === 'CHECKED_WAITING_APPROVAL';
                           const canCheck = isCheckStep && (isHighestUser || !req.checkerId || req.checkerId === curUser?.id);

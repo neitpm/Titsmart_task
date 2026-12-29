@@ -3,6 +3,7 @@ import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useRealtimeStore } from '../../services/realtimeStore';
 import { useAuthStore, hasPermission, isSystemAdmin, isDirector } from '../../services/authStore';
 import { useUIStore } from '../../services/uiStore';
+import { isModuleEnabledFromConfig } from '../../utils/permissionCatalog';
 
 import { NotificationBell } from '../common/NotificationBell';
 
@@ -26,6 +27,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
     companyName,
     companySlogan,
     companyLogo,
+    navigationConfig,
     setIsSidebarHovered, 
     toggleSidebarExpanded 
   } = useUIStore();
@@ -155,9 +157,26 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
   };
 
   const navGroups = React.useMemo(() => {
+    const modOn = (mKey: string, subKey?: string) => isModuleEnabledFromConfig(navigationConfig, mKey, subKey);
+
+    // Đối với Admin hệ thống kỹ thuật: Chỉ hiển thị không gian Admin Console (/admin), ẩn toàn bộ nghiệp vụ dự án/kho/chấm công/email
+    if (isSystemAdminUser) {
+      return [{
+        title: 'Admin Console',
+        collapsible: false,
+        items: [
+          { label: 'Tổng quan thiết lập', path: '/admin', icon: 'admin_panel_settings' },
+          { label: 'Bật/Tắt Module', path: '/admin?tab=modules', icon: 'view_module' },
+          { label: 'Quản lý Tài khoản', path: '/admin?tab=users', icon: 'manage_accounts' },
+          { label: 'Ma trận Phân quyền', path: '/admin?tab=roles', icon: 'verified_user' },
+          { label: 'Nhật ký Audit', path: '/admin?tab=app_audit', icon: 'history' },
+        ]
+      }];
+    }
+
     if (currentProject) {
       const costPlanSubItems = [
-        {
+        ...(modOn('finance', 'OVERVIEW') ? [{
           label: 'Tổng quan chi phí',
           path: `/projects/${currentProject.id}/cost-plan?tab=OVERVIEW`,
           icon: 'dashboard',
@@ -166,8 +185,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
             const sp = new URLSearchParams(search);
             return sp.get('tab') === 'OVERVIEW';
           }
-        },
-        ...(user?.role !== 'engineer' ? [
+        }] : []),
+        ...(user?.role !== 'engineer' && modOn('finance', 'PROFIT') ? [
           {
             label: 'Hiệu quả tài chính',
             path: `/projects/${currentProject.id}/cost-plan?tab=PROFIT`,
@@ -180,7 +199,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
             }
           }
         ] : []),
-        {
+        ...(modOn('finance', 'TECH') ? [{
           label: 'Đặt hàng',
           path: `/projects/${currentProject.id}/cost-plan?tab=TECH`,
           icon: 'list_alt',
@@ -190,8 +209,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
             const tab = sp.get('tab');
             return !tab || tab === 'TECH';
           }
-        },
-        {
+        }] : []),
+        ...(modOn('finance', 'DOCS') ? [{
           label: 'Chứng từ',
           path: `/projects/${currentProject.id}/cost-plan?tab=DOCS`,
           icon: 'description',
@@ -200,9 +219,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
             const sp = new URLSearchParams(search);
             return sp.get('tab') === 'DOCS';
           }
-        },
+        }] : []),
         ...(user?.role !== 'engineer' ? [
-          {
+          ...(modOn('finance', 'FINANCE') ? [{
             label: 'Thanh toán',
             path: `/projects/${currentProject.id}/cost-plan?tab=FINANCE`,
             icon: 'payments',
@@ -211,8 +230,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
               const sp = new URLSearchParams(search);
               return sp.get('tab') === 'FINANCE';
             }
-          },
-          {
+          }] : []),
+          ...(modOn('finance', 'EXPENSE') ? [{
             label: 'Chi phí',
             path: `/projects/${currentProject.id}/cost-plan?tab=EXPENSE`,
             icon: 'receipt_long',
@@ -222,8 +241,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
               const tab = sp.get('tab');
               return tab === 'EXPENSE' || tab === 'PAYMENT_REQUEST';
             }
-          }
-        ] : [
+          }] : [])
+        ] : modOn('finance', 'EXPENSE') ? [
           {
             label: 'Chi phí',
             path: `/projects/${currentProject.id}/cost-plan?tab=EXPENSE`,
@@ -247,11 +266,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
               }
             ]
           }
-        ])
+        ] : [])
       ];
 
       const inventorySubItems = [
-        {
+        ...(modOn('materials', 'TRANSACTIONS') ? [{
           label: 'Nhập / Xuất kho',
           path: `/projects/${currentProject.id}/inventory?tab=transactions`,
           icon: 'swap_horiz',
@@ -261,8 +280,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
             const t = sp.get('tab');
             return t === 'transactions' || t === 'import' || t === 'export';
           }
-        },
-        {
+        }] : []),
+        ...(modOn('materials', 'ASSETS') ? [{
           label: 'Cấp phát tài sản',
           path: `/projects/${currentProject.id}/inventory?tab=assets`,
           icon: 'badge',
@@ -271,21 +290,21 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
             const sp = new URLSearchParams(search);
             return sp.get('tab') === 'assets';
           }
-        }
+        }] : [])
       ];
 
       const baseProjectItems = [
-          { label: 'Tổng quan', path: `/projects/${currentProject.id}/overview`, icon: 'dashboard', req: 'VIEW_PROJECTS' },
-          { label: 'Kế hoạch', path: `/projects/${currentProject.id}/plan`, icon: 'calendar_month', req: 'VIEW_TASKS' },
-          { label: 'Tiến độ', path: `/projects/${currentProject.id}/tasks`, icon: 'fact_check', req: 'VIEW_TASKS' },
-          { 
+          ...(modOn('projects', 'overview') ? [{ label: 'Tổng quan', path: `/projects/${currentProject.id}/overview`, icon: 'dashboard', req: 'VIEW_PROJECTS' }] : []),
+          ...(modOn('projects', 'plan') ? [{ label: 'Kế hoạch', path: `/projects/${currentProject.id}/plan`, icon: 'calendar_month', req: 'VIEW_TASKS' }] : []),
+          ...(modOn('projects', 'tasks') ? [{ label: 'Tiến độ', path: `/projects/${currentProject.id}/tasks`, icon: 'fact_check', req: 'VIEW_TASKS' }] : []),
+          ...(modOn('projects', 'cost-plan') && modOn('finance') ? [{ 
             label: 'Vật tư & Chi phí', 
             path: `/projects/${currentProject.id}/cost-plan?tab=TECH`, 
             icon: 'account_balance_wallet', 
             req: 'VIEW_FINANCE',
             children: costPlanSubItems
-          },
-          { 
+          }] : []),
+          ...(modOn('projects', 'documents') && modOn('documents') ? [{ 
             label: 'Hồ sơ', 
             path: `/projects/${currentProject.id}/documents`, 
             icon: 'file_present', 
@@ -319,16 +338,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                 }
               }
             ]
-          },
-          { label: 'Thư viện', path: `/projects/${currentProject.id}/diagram`, icon: 'photo_library', req: 'VIEW_PROJECT_DIAGRAM' },
-          { 
+          }] : []),
+          ...(modOn('projects', 'diagram') ? [{ label: 'Thư viện', path: `/projects/${currentProject.id}/diagram`, icon: 'photo_library', req: 'VIEW_PROJECT_DIAGRAM' }] : []),
+          ...(modOn('projects', 'inventory') && modOn('materials') ? [{ 
             label: 'Kho Dự án', 
             path: `/projects/${currentProject.id}/inventory?tab=overview`, 
             icon: 'inventory_2', 
             req: 'VIEW_MATERIALS',
             children: inventorySubItems
-          },
-          { label: 'Hiện trường', path: `/projects/${currentProject.id}/field-logs`, icon: 'add_a_photo', req: 'VIEW_FIELD_LOGS' }
+          }] : []),
+          ...(modOn('projects', 'field-logs') ? [{ label: 'Hiện trường', path: `/projects/${currentProject.id}/field-logs`, icon: 'add_a_photo', req: 'VIEW_FIELD_LOGS' }] : [])
         ];
 
       const projectItems = baseProjectItems.filter(item => hasPermission(user, item.req as any));
@@ -342,19 +361,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
           items: projectItems
         }
       ].filter(group => group.items.length > 0);
-    }
-
-    // Đối với Admin hệ thống kỹ thuật: Không hiển thị các module nghiệp vụ dự án, chỉ hiển thị menu Quản trị & Nhật ký
-    if (isSystemAdminUser) {
-      return [{
-        title: '',
-        collapsible: false,
-        items: [
-          { label: 'Hộp thư (Email)', path: '/email', icon: 'mail' },
-          { label: 'Cài đặt hệ thống', path: '/settings', icon: 'settings' },
-          { label: 'Nhật ký kỹ thuật', path: '/activity-log', icon: 'history' }
-        ]
-      }];
     }
 
     const projectSubItems = [
@@ -615,54 +621,65 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
     ];
 
     const mainItems = [
-      { label: 'Tổng quan', path: '/dashboard', icon: 'analytics', req: 'VIEW_PROJECTS' },
-      { 
+      ...(modOn('dashboard') ? [{ label: 'Tổng quan', path: '/dashboard', icon: 'analytics', req: 'VIEW_PROJECTS' }] : []),
+      ...(modOn('projects') ? [{ 
         label: 'Tất cả dự án', 
         path: '/projects?status=all', 
         icon: 'cell_tower', 
         req: 'VIEW_PROJECTS',
         children: projectSubItems
-      },
-      { 
+      }] : []),
+      ...(modOn('tasks') ? [{ 
         label: 'Công việc', 
         path: defaultTaskPath, 
         icon: 'checklist', 
         req: 'VIEW_TASKS',
-        children: taskSubItems
-      },
-      { 
+        children: taskSubItems.filter((sub) => {
+          if (sub.path === '/tasks-overview') return modOn('tasks', 'tasks-overview');
+          if (sub.path === '/work-plan') return modOn('tasks', 'work-plan');
+          return true;
+        })
+      }] : []),
+      ...(modOn('documents') ? [{ 
         label: 'Quản lý hồ sơ', 
         path: '/document-tracking', 
         icon: 'folder_managed', 
         req: 'VIEW_DOCUMENTS',
         children: documentSubItems
-      },
-      { 
+      }] : []),
+      ...(modOn('materials') ? [{ 
         label: 'Tổng kho', 
         path: '/materials?tab=overview', 
         icon: 'warehouse', 
         req: 'VIEW_MATERIALS',
-        children: materialSubItems
-      },
-      { 
+        children: materialSubItems.filter((sub) => {
+          if (sub.path.includes('transactions')) return modOn('materials', 'TRANSACTIONS');
+          if (sub.path.includes('assets')) return modOn('materials', 'ASSETS');
+          return true;
+        })
+      }] : []),
+      ...(modOn('hr') && (modOn('hr', 'attendance_gps') || modOn('hr', 'leave_adjustment') || modOn('hr', 'payroll')) ? [{ 
         label: 'Công và lương', 
         path: '/attendance?tab=overview', 
         icon: 'schedule', 
         req: 'VIEW_TASKS',
-        children: attendanceSubItems
-      },
-      { 
+        children: attendanceSubItems.filter((sub) => {
+          if (sub.path.includes('tab=leave') || sub.path.includes('tab=adjustment')) return modOn('hr', 'leave_adjustment');
+          return modOn('hr', 'attendance_gps') || modOn('hr', 'payroll');
+        })
+      }] : []),
+      ...(modOn('collaboration', 'email') ? [{ 
         label: 'Hộp thư', 
         path: '/email', 
         icon: 'mail',
-      },
-      { 
+      }] : []),
+      ...(modOn('hr', 'personnel') ? [{ 
         label: 'Tổ chức', 
         path: '/personnel', 
         icon: 'groups', 
         req: 'VIEW_USERS',
         children: personnelSubItems
-      }
+      }] : [])
     ];
 
     return [{
@@ -670,7 +687,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
       collapsible: false,
       items: mainItems.filter(item => !item.req || hasPermission(user, item.req as any))
     }].filter(group => group.items.length > 0);
-  }, [currentProject?.id, currentProject?.name, user, defaultTaskPath]);
+  }, [currentProject?.id, currentProject?.name, user, defaultTaskPath, isSystemAdminUser, navigationConfig]);
 
   return (
     <>

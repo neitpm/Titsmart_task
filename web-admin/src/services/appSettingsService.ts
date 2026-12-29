@@ -31,10 +31,16 @@ export interface CompanyAppSettings {
   allowDirectFundApproval: boolean;
   allowDualCheckerReviewerRole: boolean;
   blockSelfApproval: boolean;
+  defaultCheckerId?: string;
+  defaultCheckerName?: string;
+  defaultApproverId?: string;
+  defaultApproverName?: string;
   defaultAccountantId?: string;
   defaultAccountantName?: string;
   projectTypes: string[];
   expenseCategories: string[];
+  navigationConfig?: Record<string, boolean>;
+  internalCatalogs?: Record<string, string[]>;
   updatedAt?: string;
   updatedBy?: string;
 }
@@ -223,8 +229,12 @@ export const saveCompanyAppSettingsToCloud = async (
 ): Promise<CompanyAppSettings> => {
   const companyId = getCurrentCompanyId();
   const now = new Date().toISOString();
+  const existingLocal = loadLocalCompanyAppSettings();
   const next: CompanyAppSettings = {
+    ...existingLocal,
     ...settings,
+    navigationConfig: settings.navigationConfig ?? existingLocal.navigationConfig,
+    internalCatalogs: settings.internalCatalogs ?? existingLocal.internalCatalogs,
     updatedAt: now,
     updatedBy: updatedBy || 'Admin',
   };

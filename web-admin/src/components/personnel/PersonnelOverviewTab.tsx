@@ -12,6 +12,7 @@ import {
 import { useRealtimeStore } from '../../services/realtimeStore';
 import { CustomSelect } from '../common/CustomSelect';
 import { useTableDisplay, TablePaginationFooter } from '../common/TablePagination';
+import { isTechnicalAdminUser } from '../../utils/taskPermission';
 import type { Department, Engineer } from '../../types';
 
 interface PersonnelOverviewTabProps {
@@ -131,6 +132,7 @@ export const PersonnelOverviewTab: React.FC<PersonnelOverviewTabProps> = ({
   const filteredEngineers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return engineers.filter((e) => {
+      if (isTechnicalAdminUser(e)) return false;
       const inactive = isEmployeeInactive(e);
       if (statusFilter === 'active' && inactive) return false;
       if (statusFilter === 'inactive' && !inactive) return false;

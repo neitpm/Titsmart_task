@@ -1,6 +1,13 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { api } from './apiSupabase';
+import { getDefaultNavigationConfig, isModuleEnabledFromConfig } from '../utils/permissionCatalog';
+import {
+  DEFAULT_EXPENSE_CATEGORIES,
+  DEFAULT_PROJECT_TYPES,
+  fetchCompanyAppSettingsFromCloud,
+  saveCompanyAppSettingsToCloud,
+} from './appSettingsService';
 
 interface UIStoreState {
   appViewMode: 'grid' | 'compact_grid' | 'table' | 'table_detailed' | 'kanban';
@@ -34,6 +41,10 @@ interface UIStoreState {
   defaultAccountantId?: string;
   defaultAccountantName?: string;
   isApplyingBranding: boolean;
+  navigationConfig: Record<string, boolean>;
+  setNavigationConfig: (cfg: Record<string, boolean>) => void;
+  fetchNavigationConfigFromCloud: () => Promise<Record<string, boolean>>;
+  saveNavigationConfigToCloud: (cfg: Record<string, boolean>, updatedBy?: string) => Promise<Record<string, boolean>>;
   tablePaginationMode: 'infinite' | 'pagination';
   tablePageSize: number;
   enableTableColumnResize: boolean;
@@ -118,6 +129,46 @@ export const useUIStore = create<UIStoreState>()(
       defaultAccountantId: '',
       defaultAccountantName: '',
       isApplyingBranding: false,
+      navigationConfig: getDefaultNavigationConfig(),
+      setNavigationConfig: (cfg) => set({ navigationConfig: { ...getDefaultNavigationConfig(), ...cfg } }),
+      fetchNavigationConfigFromCloud: async () => {
+        try {
+          const companyCfg = await fetchCompanyAppSettingsFromCloud();
+          const merged = {
+            ...getDefaultNavigationConfig(),
+            ...(companyCfg?.navigationConfig || {}),
+          };
+          set({ navigationConfig: merged });
+          return merged;
+        } catch (err) {
+          console.warn('[UIStore] fetchNavigationConfigFromCloud fallback:', err);
+          return get().navigationConfig;
+        }
+      },
+      saveNavigationConfigToCloud: async (cfg, updatedBy) => {
+        const merged = { ...getDefaultNavigationConfig(), ...cfg };
+        set({ navigationConfig: merged });
+        const cur = (await fetchCompanyAppSettingsFromCloud()) || {};
+        await saveCompanyAppSettingsToCloud(
+          {
+            allowDirectFundApproval: Boolean(cur.allowDirectFundApproval),
+            allowDualCheckerReviewerRole: Boolean(cur.allowDualCheckerReviewerRole),
+            blockSelfApproval: cur.blockSelfApproval !== false,
+            defaultCheckerId: cur.defaultCheckerId || '',
+            defaultCheckerName: cur.defaultCheckerName || '',
+            defaultApproverId: cur.defaultApproverId || '',
+            defaultApproverName: cur.defaultApproverName || '',
+            defaultAccountantId: cur.defaultAccountantId || '',
+            defaultAccountantName: cur.defaultAccountantName || '',
+            projectTypes: Array.isArray(cur.projectTypes) && cur.projectTypes.length > 0 ? cur.projectTypes : DEFAULT_PROJECT_TYPES,
+            expenseCategories: Array.isArray(cur.expenseCategories) && cur.expenseCategories.length > 0 ? cur.expenseCategories : DEFAULT_EXPENSE_CATEGORIES,
+            internalCatalogs: cur.internalCatalogs,
+            navigationConfig: merged,
+          },
+          updatedBy
+        );
+        return merged;
+      },
       tablePaginationMode: 'infinite',
       tablePageSize: 25,
       appViewMode: 'table_detailed',
@@ -238,6 +289,7 @@ export const useUIStore = create<UIStoreState>()(
         enableTableColumnResize: state.enableTableColumnResize,
         tableColumnWidths: state.tableColumnWidths,
         showTableHorizontalScrollbar: state.showTableHorizontalScrollbar,
+        navigationConfig: state.navigationConfig,
       }),
       onRehydrateStorage: () => (state) => {
         if (state && typeof document !== 'undefined') {
@@ -247,3 +299,13 @@ export const useUIStore = create<UIStoreState>()(
     }
   )
 );
+
+export const isModuleEnabled = (moduleKey: string, subTabKey?: string): boolean => {
+  const cfg = useUIStore.getState().navigationConfig;
+  return isModuleEnabledFromConfig(cfg, moduleKey, subTabKey);
+};
+
+export const useModuleEnabled = (moduleKey: string, subTabKey?: string): boolean => {
+  const cfg = useUIStore((s) => s.navigationConfig);
+  return isModuleEnabledFromConfig(cfg, moduleKey, subTabKey);
+};

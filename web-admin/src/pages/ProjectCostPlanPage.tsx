@@ -8,8 +8,9 @@ import { cleanNotes } from '../utils/cleanNotesUtils';
 import { pushToUsers } from '../services/notificationDispatchService';
 import { useParams, useOutletContext, useSearchParams } from 'react-router-dom';
 import { useRealtimeStore, broadcastRealtimeSync } from '../services/realtimeStore';
-import { useAuthStore, isSystemAdmin, isDirector, hasPermission } from '../services/authStore';
+import { useAuthStore, isSystemAdmin, isDirector, isCompanyAdmin, hasPermission } from '../services/authStore';
 import { useUIStore } from '../services/uiStore';
+import { isModuleEnabledFromConfig } from '../utils/permissionCatalog';
 import { CostPlanSummaryTable } from './cost-plan/CostPlanSummaryTable';
 import { Modal } from '../components/common/Modal';
 import { Toast } from '../components/common/Toast';
@@ -3126,7 +3127,9 @@ export const ProjectCostPlanPage: React.FC = () => {
             { key: 'FINANCE', label: 'Thanh toán', icon: 'payments' },
             { key: 'EXPENSE', label: 'Chi phí', icon: 'account_balance_wallet' },
             { key: 'PROFIT', label: 'Hiệu quả tài chính', icon: 'trending_up' },
-          ] as const).map((t) => {
+          ] as const)
+            .filter((t) => isModuleEnabledFromConfig(useUIStore.getState().navigationConfig, 'finance', t.key))
+            .map((t) => {
             const isTabActive =
               activeTab === t.key ||
               (t.key === 'PROFIT' && activeTab === 'FINANCIAL_PERFORMANCE');
@@ -3476,7 +3479,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                         const minLvl = levels.length > 0 ? Math.min(...levels.map((l: any) => Number(l.level || 99))) : 1;
                         const matchedLevel = levels.find((l: any) => l.id === (user as any)?.roleLevelId || l.name === user?.role || l.name === (user as any)?.title);
                         const userLvl = Number((user as any)?.roleLevel ?? (user as any)?.level ?? matchedLevel?.level ?? 99);
-                        const isHighest = user?.role === 'admin' || user?.username === 'admin' || user?.role === 'Quản trị viên' || user?.role === 'Giám đốc' || (user as any)?.title === 'Giám đốc' || user?.role === 'director' || (minLvl < 99 && userLvl <= minLvl);
+                        const isHighest = isHighestLevelPerson(user) || isCompanyAdmin(user) || isDirector(user) || (minLvl < 99 && userLvl <= minLvl);
                         if (!isHighest) return null;
                         return (
                           <button

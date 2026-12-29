@@ -4,7 +4,7 @@ import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGri
 import { useSearchParams } from 'react-router-dom';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { useRealtimeStore } from '../services/realtimeStore';
-import { useAuthStore } from '../services/authStore';
+import { useAuthStore, isSystemAdmin, isCompanyAdmin, isDirector, hasPermission } from '../services/authStore';
 import { api } from '../services/apiSupabase';
 import { supabase } from '../lib/supabase';
 import { uploadAttachment } from '../utils/fileUploadHelper';
@@ -155,7 +155,11 @@ export const AttendancePage: React.FC = () => {
   const lastHandledNotifIdRef = useRef<string | null>(null);
   const latestNotif = notifications[0];
 
-  const isAdmin = user?.role === 'admin' || user?.role === 'Quản trị viên' || user?.role === 'pm';
+  const isAdmin = isCompanyAdmin(user) || isDirector(user) || isHighestLevelPerson(user) || getUserRankLevel(user) <= 2 || hasPermission(user, 'APPROVE_LEAVE_STEP1' as any) || hasPermission(user, 'APPROVE_LEAVE_FINAL' as any);
+  const businessEngineers = React.useMemo(
+    () => (engineers || []).filter((eng) => !isTechnicalAdminUser(eng)),
+    [engineers]
+  );
 
   const [mainTab, setMainTab] = useState<'overview' | 'attendance' | 'leave' | 'adjustment'>('attendance');
   const [attendanceSubTab, setAttendanceSubTab] = useState<'timesheet' | 'logs'>('timesheet');
@@ -657,7 +661,7 @@ export const AttendancePage: React.FC = () => {
         logs: logs,
         leaves: leaves,
         adjustments: adjustments,
-        engineers: engineers
+        engineers: businessEngineers
       });
 
       showToast(`Đã xuất Bảng chấm công Tháng ${targetMonth}/${targetYear} theo form chuẩn TITSMART thành công!`, 'success');
@@ -2142,7 +2146,7 @@ export const AttendancePage: React.FC = () => {
                                   className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
                                 >
                                   <option value="">Tất cả nhân viên</option>
-                                  {engineers.map((eng) => (
+                                  {businessEngineers.map((eng) => (
                                     <option key={eng.id} value={eng.name}>{eng.name}</option>
                                   ))}
                                 </CustomSelect>
@@ -2212,7 +2216,7 @@ export const AttendancePage: React.FC = () => {
                       searchable={true}
                       className="px-2.5 py-1 border border-slate-200 rounded text-xs focus:ring-1 focus:ring-primary focus:outline-none bg-slate-50 min-w-[140px] h-8">
                       <option value="">Tất cả nhân viên</option>
-                      {engineers.map(e => (
+                      {businessEngineers.map(e => (
                         <option key={e.id} value={e.id}>{e.name}</option>
                       ))}
                     </CustomSelect>
@@ -2503,7 +2507,7 @@ export const AttendancePage: React.FC = () => {
                                   className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
                                 >
                                   <option value="">Tất cả nhân viên</option>
-                                  {engineers.map((eng) => (
+                                  {businessEngineers.map((eng) => (
                                     <option key={eng.id} value={eng.name}>{eng.name}</option>
                                   ))}
                                 </CustomSelect>
@@ -2645,7 +2649,7 @@ export const AttendancePage: React.FC = () => {
           logs={logs}
           leaves={leaves}
           adjustments={adjustments}
-          engineers={engineers}
+          engineers={businessEngineers}
           projects={projects}
           loading={loading}
           canViewAll={canViewAll}
@@ -3028,7 +3032,7 @@ export const AttendancePage: React.FC = () => {
                           className="px-2 py-0.5 border border-slate-200 rounded-none text-xs font-bold bg-slate-50 outline-none h-7"
                         >
                           <option value="me">{user?.name} (Cá nhân)</option>
-                          {engineers.map(e => (
+                          {businessEngineers.map(e => (
                             <option key={e.id} value={e.id}>{e.name}</option>
                           ))}
                         </CustomSelect>
@@ -4719,8 +4723,8 @@ export const AttendancePage: React.FC = () => {
                   onChange={(e) => setFilterUser(e.target.value)}
                   className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-none cursor-pointer"
                 >
-                  <option value="">Tất cả Nhân sự ({engineers.length})</option>
-                  {engineers.map((eng) => (
+                  <option value="">Tất cả Nhân sự ({businessEngineers.length})</option>
+                  {businessEngineers.map((eng) => (
                     <option key={eng.id} value={eng.name}>{eng.name}</option>
                   ))}
                 </CustomSelect>

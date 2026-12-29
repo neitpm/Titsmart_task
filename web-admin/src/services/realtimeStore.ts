@@ -1694,6 +1694,9 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
         emergencyContactName: input.emergencyContactName,
         email: input.email,
         title: input.title,
+        departmentId: (input as any).departmentId,
+        departmentCode: (input as any).departmentCode,
+        departmentName: (input as any).departmentName,
         projectCodes: input.projectCodes,
           permissions: input.permissions,
       });

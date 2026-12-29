@@ -7,6 +7,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { useRealtimeStore } from '../services/realtimeStore';
 import { useAuthStore, hasPermission, canManageItem } from '../services/authStore';
+import { isTechnicalAdminUser } from '../utils/taskPermission';
 import {
   Project,
   Task,
@@ -3181,7 +3182,7 @@ export const ProjectManagementPage: React.FC = () => {
               placeholder="-- Chưa phân công --"
             >
               <option value="">-- Chưa phân công --</option>
-              {engineers.filter(eng => eng.username !== 'admin' && eng.role !== 'Quản trị viên').map((eng) => (
+              {engineers.filter(eng => !isTechnicalAdminUser(eng)).map((eng) => (
                 <option key={eng.id} value={eng.id}>
                   {eng.name} {eng.title || eng.role ? `(${eng.title || eng.role})` : ''}
                 </option>
@@ -3191,16 +3192,16 @@ export const ProjectManagementPage: React.FC = () => {
           <div>
             <div className="flex justify-between items-center mb-1.5">
               <label className="block font-bold text-slate-700">Nhân sự tham gia dự án</label>
-              {engineers.filter(eng => eng.username !== 'admin' && eng.role !== 'Quản trị viên').length > 0 && (
+              {engineers.filter(eng => !isTechnicalAdminUser(eng)).length > 0 && (
                 <label className="flex items-center gap-1.5 text-xs font-bold text-primary hover:text-blue-700 cursor-pointer select-none bg-blue-50 hover:bg-blue-100 px-2 py-0.5 rounded transition-colors border border-blue-200">
                   <input
                     type="checkbox"
                     checked={
-                      engineers.filter(eng => eng.username !== 'admin' && eng.role !== 'Quản trị viên').length > 0 &&
-                      engineers.filter(eng => eng.username !== 'admin' && eng.role !== 'Quản trị viên').every(eng => editSelectedEngineerIds.includes(eng.id))
+                      engineers.filter(eng => !isTechnicalAdminUser(eng)).length > 0 &&
+                      engineers.filter(eng => !isTechnicalAdminUser(eng)).every(eng => editSelectedEngineerIds.includes(eng.id))
                     }
                     onChange={(e) => {
-                      const validIds = engineers.filter(eng => eng.username !== 'admin' && eng.role !== 'Quản trị viên').map(eng => eng.id);
+                      const validIds = engineers.filter(eng => !isTechnicalAdminUser(eng)).map(eng => eng.id);
                       if (e.target.checked) {
                         setEditSelectedEngineerIds(validIds);
                       } else {
@@ -3215,7 +3216,7 @@ export const ProjectManagementPage: React.FC = () => {
             </div>
             <div className={`max-h-36 overflow-y-auto border rounded-none p-2 space-y-1.5 bg-slate-50 ${editSelectedEngineerIds.length === 0 ? 'border-red-200' : 'border-slate-200'}`}>
               {engineers.length === 0 && <p className="text-[11px] text-slate-500">Chưa có nhân sự nào.</p>}
-              {engineers.filter(eng => eng.username !== 'admin' && eng.role !== 'Quản trị viên').map((eng) => (
+              {engineers.filter(eng => !isTechnicalAdminUser(eng)).map((eng) => (
                 <label key={eng.id} className="flex items-center gap-2 text-xs cursor-pointer">
                   <input type="checkbox" checked={editSelectedEngineerIds.includes(eng.id)} onChange={() => toggleEditEngineerId(eng.id)} className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary" />
                   <span className="font-semibold text-slate-700">{eng.name}</span>
@@ -3437,7 +3438,7 @@ export const ProjectManagementPage: React.FC = () => {
               placeholder="-- Chưa phân công --"
             >
               <option value="">-- Chưa phân công --</option>
-              {engineers.filter(eng => eng.username !== 'admin' && eng.role !== 'Quản trị viên').map((eng) => (
+              {engineers.filter(eng => !isTechnicalAdminUser(eng)).map((eng) => (
                 <option key={eng.id} value={eng.id}>
                   {eng.name} {eng.title || eng.role ? `(${eng.title || eng.role})` : ''}
                 </option>
@@ -3447,16 +3448,16 @@ export const ProjectManagementPage: React.FC = () => {
           <div>
             <div className="flex justify-between items-center mb-1.5">
               <label className="block font-bold text-slate-700">Nhân sự tham gia dự án</label>
-              {engineers.filter(eng => eng.username !== 'admin' && eng.role !== 'Quản trị viên').length > 0 && (
+              {engineers.filter(eng => !isTechnicalAdminUser(eng)).length > 0 && (
                 <label className="flex items-center gap-1.5 text-xs font-bold text-primary hover:text-blue-700 cursor-pointer select-none bg-blue-50 hover:bg-blue-100 px-2 py-0.5 rounded transition-colors border border-blue-200">
                   <input
                     type="checkbox"
                     checked={
-                      engineers.filter(eng => eng.username !== 'admin' && eng.role !== 'Quản trị viên').length > 0 &&
-                      engineers.filter(eng => eng.username !== 'admin' && eng.role !== 'Quản trị viên').every(eng => selectedEngineerIds.includes(eng.id))
+                      engineers.filter(eng => !isTechnicalAdminUser(eng)).length > 0 &&
+                      engineers.filter(eng => !isTechnicalAdminUser(eng)).every(eng => selectedEngineerIds.includes(eng.id))
                     }
                     onChange={(e) => {
-                      const validIds = engineers.filter(eng => eng.username !== 'admin' && eng.role !== 'Quản trị viên').map(eng => eng.id);
+                      const validIds = engineers.filter(eng => !isTechnicalAdminUser(eng)).map(eng => eng.id);
                       if (e.target.checked) {
                         setSelectedEngineerIds(validIds);
                       } else {
@@ -3471,7 +3472,7 @@ export const ProjectManagementPage: React.FC = () => {
             </div>
             <div className={`max-h-36 overflow-y-auto border rounded-none p-2 space-y-1.5 bg-slate-50 ${selectedEngineerIds.length === 0 ? 'border-red-200' : 'border-slate-200'}`}>
               {engineers.length === 0 && <p className="text-[11px] text-slate-500">Chưa có nhân sự nào.</p>}
-              {engineers.filter(eng => eng.username !== 'admin' && eng.role !== 'Quản trị viên').map((eng) => (
+              {engineers.filter(eng => !isTechnicalAdminUser(eng)).map((eng) => (
                 <label key={eng.id} className="flex items-center gap-2 text-xs cursor-pointer">
                   <input type="checkbox" checked={selectedEngineerIds.includes(eng.id)} onChange={() => toggleEngineerId(eng.id)} className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary" />
                   <span className="font-semibold text-slate-700">{eng.name}</span>

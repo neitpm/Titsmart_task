@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuthStore, hasPermission } from '../../services/authStore';
+import { useAuthStore, hasPermission, isSystemAdmin, isCompanyAdmin, isDirector } from '../../services/authStore';
 
 export interface SharedTaskTabsProps {
   activeTab: 'project_tasks' | 'unassigned' | 'assigned' | 'completed' | 'direct' | 'my-tasks' | 'my-tasks-completed' | 'work-plan';
@@ -19,7 +19,7 @@ export const SharedTaskTabs: React.FC<SharedTaskTabsProps> = ({
 }) => {
   const navigate = useNavigate();
   const user = useAuthStore(s => s.user);
-  const isAdmin = user?.role === 'admin' || user?.role === 'Quản trị viên' || user?.role === 'pm' || user?.username === 'admin' || hasPermission(user, 'ASSIGN_TASKS');
+  const isAdmin = isSystemAdmin(user) || isCompanyAdmin(user) || isDirector(user) || hasPermission(user, 'ASSIGN_TASKS');
 
   const isWorkPlan = activeTab === 'work-plan';
   const isDirectTab = (category === 'direct' || activeTab === 'direct') && !isWorkPlan;

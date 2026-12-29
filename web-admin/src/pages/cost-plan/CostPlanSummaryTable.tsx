@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuthStore } from '../../services/authStore';
+import { useAuthStore, isCompanyAdmin, isDirector } from '../../services/authStore';
 import { useRoleLevelStore } from '../../services/roleLevelStore';
+import { isHighestLevelPerson } from '../../utils/taskPermission';
 import { DirectFundTransferTab } from './DirectFundTransferTab';
 import { useRealtimeStore } from '../../services/realtimeStore';
 import { Modal } from '../../components/common/Modal';
@@ -270,12 +271,9 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
               const matchedLevel = levels.find((l: any) => l.id === u?.roleLevelId || l.name === u?.role || l.name === u?.title);
               const userLvl = Number(u?.roleLevel ?? (u as any)?.level ?? (matchedLevel as { level?: number } | undefined)?.level ?? 99);
               const isHighest =
-                u?.role === 'admin' ||
-                u?.username === 'admin' ||
-                u?.role === 'Quản trị viên' ||
-                u?.role === 'Giám đốc' ||
-                u?.title === 'Giám đốc' ||
-                u?.role === 'director' ||
+                isHighestLevelPerson(u) ||
+                isCompanyAdmin(u) ||
+                isDirector(u) ||
                 (minLvl < 99 && userLvl <= minLvl);
               if (!isHighest) return null;
               return (

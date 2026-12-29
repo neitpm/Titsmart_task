@@ -1,7 +1,8 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { Routes, Route, Navigate, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useRealtimeStore, setupRealtimeSync } from './services/realtimeStore';
-import { useAuthStore } from './services/authStore';
+import { useAuthStore, isSystemAdmin } from './services/authStore';
+import { useUIStore, useModuleEnabled } from './services/uiStore';
 import { Layout } from './components/layout/Layout';
 import { LoginPage } from './pages/LoginPage';
 import { LoginPageVariant } from './pages/LoginPageVariant';
@@ -27,9 +28,10 @@ import { AttendancePage } from './pages/AttendancePage';
 import { WorkPlanPage } from './pages/WorkPlanPage';
 import { ProjectWorkPlanTab } from './pages/ProjectWorkPlanTab';
 import { TaskOverviewPage } from './pages/TaskOverviewPage';
-// Lazy load Company Admin Portal
+// Lazy load Company Admin Portal & System Admin Console
 const CompanyAdminLoginPage = React.lazy(() => import('./pages/CompanyAdminLoginPage').then(m => ({ default: m.CompanyAdminLoginPage })));
 const CompanyAdminPortalPage = React.lazy(() => import('./pages/CompanyAdminPortalPage').then(m => ({ default: m.CompanyAdminPortalPage })));
+const AdminConsolePage = React.lazy(() => import('./pages/AdminConsolePage').then(m => ({ default: m.AdminConsolePage })));
 
 import { App as CapApp } from '@capacitor/app';
 
@@ -55,7 +57,31 @@ const ProtectedLayout: React.FC = () => {
   );
 };
 
-import { useUIStore } from './services/uiStore';
+const ModuleGuard: React.FC<{ moduleKey: string; subTabKey?: string; children: React.ReactElement }> = ({
+  moduleKey,
+  subTabKey,
+  children,
+}) => {
+  const user = useAuthStore((state) => state.user);
+  const enabled = useModuleEnabled(moduleKey, subTabKey);
+  const dashEnabled = useModuleEnabled('dashboard');
+  if (isSystemAdmin(user)) {
+    return <Navigate to="/admin" replace />;
+  }
+  if (!enabled) {
+    return <Navigate to={moduleKey !== 'dashboard' && dashEnabled ? '/dashboard' : '/settings?tab=account'} replace />;
+  }
+  return children;
+};
+
+const SystemAdminGuard: React.FC<{ children: React.ReactElement }> = ({ children }) => {
+  const user = useAuthStore((state) => state.user);
+  const dashEnabled = useModuleEnabled('dashboard');
+  if (!isSystemAdmin(user)) {
+    return <Navigate to={dashEnabled ? '/dashboard' : '/settings?tab=account'} replace />;
+  }
+  return children;
+};
 
 export const App: React.FC = () => {
   const navigate = useNavigate();
@@ -64,6 +90,12 @@ export const App: React.FC = () => {
   const companyName = useUIStore((s) => s.companyName) || 'TITSMART';
   const companySlogan = useUIStore((s) => s.companySlogan) || 'Project Manager';
   const fetchBrandingFromCloud = useUIStore((s) => s.fetchBrandingFromCloud);
+  const fetchNavigationConfigFromCloud = useUIStore((s) => s.fetchNavigationConfigFromCloud);
+  const isChatEnabled = useModuleEnabled('collaboration', 'chat');
+  const isNotifEnabled = useModuleEnabled('collaboration', 'notifications');
+  const isApprovalEnabled = useModuleEnabled('collaboration', 'approval_center');
+  const isDashEnabled = useModuleEnabled('dashboard');
+  const isAdminUser = isSystemAdmin(user);
   const showTableHorizontalScrollbar = useUIStore((s) => s.showTableHorizontalScrollbar);
   const appThemeMode = useUIStore((s) => s.appThemeMode);
 
@@ -159,7 +191,8 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     fetchBrandingFromCloud();
-  }, [fetchBrandingFromCloud]);
+    void fetchNavigationConfigFromCloud();
+  }, [fetchBrandingFromCloud, fetchNavigationConfigFromCloud, user?.id]);
 
   useEffect(() => {
     document.title = `${companyName} - ${companySlogan}`;
@@ -413,9 +446,9 @@ export const App: React.FC = () => {
         onConfirm={handleConfirmExit}
       />
       {/* Floating widgets rendered at root level to avoid z-index stacking context and overflow issues from Layout */}
-      {user && <NotificationBell />}
-      {user && <ApprovalCenterButton />}
-      <ChatWidget />
+      {user && !isAdminUser && isNotifEnabled && <NotificationBell />}
+      {user && !isAdminUser && isApprovalEnabled && <ApprovalCenterButton />}
+      {user && !isAdminUser && isChatEnabled && <ChatWidget />}
 
       <React.Suspense
         fallback={
@@ -428,7 +461,7 @@ export const App: React.FC = () => {
         }
       >
         <Routes>
-        <Route path="/login" element={user ? <Navigate to="/" replace /> : renderLogin()} />
+        <Route path="/login" element={user ? <Navigate to={isAdminUser ? '/admin' : (isDashEnabled ? '/dashboard' : '/settings?tab=account')} replace /> : renderLogin()} />
         <Route
           path="/company-admin/login"
           element={
@@ -446,37 +479,39 @@ export const App: React.FC = () => {
           }
         />
         <Route element={<ProtectedLayout />}>
-          <Route path="/" element={<Navigate to={"/dashboard"} replace />} />
-          <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/tasks-overview" element={<TaskOverviewPage />} />
-          <Route path="/task-assignment" element={<TaskAssignmentPage />} />
-          <Route path="/my-tasks" element={<MyTasksPage />} />
-          <Route path="/projects" element={<ProjectManagementPage />} />
-          <Route path="/projects/:projectId" element={<ProjectDetailPage />}>
-            <Route index element={<ProjectOverviewTab />} />
-            <Route path="overview" element={<ProjectOverviewTab />} />
-            <Route path="plan" element={<ProjectWorkPlanTab />} />
-            <Route path="tasks" element={<TaskManagementPage />} />
-            <Route path="field-logs" element={<FieldLogsPage />} />
-            <Route path="cost-plan" element={<ProjectCostPlanPage />} />
-            <Route path="inventory" element={<MaterialTrackingPage />} />
-            <Route path="documents" element={<DocumentTrackingPage />} />
-            <Route path="diagram" element={<ProjectDiagramTab />} />
+          <Route path="/" element={<Navigate to={isAdminUser ? '/admin' : (isDashEnabled ? '/dashboard' : '/settings?tab=account')} replace />} />
+          <Route path="/admin" element={<SystemAdminGuard><AdminConsolePage /></SystemAdminGuard>} />
+          <Route path="/admin/*" element={<SystemAdminGuard><AdminConsolePage /></SystemAdminGuard>} />
+          <Route path="/dashboard" element={<ModuleGuard moduleKey="dashboard"><DashboardPage /></ModuleGuard>} />
+          <Route path="/tasks-overview" element={<ModuleGuard moduleKey="tasks" subTabKey="tasks-overview"><TaskOverviewPage /></ModuleGuard>} />
+          <Route path="/task-assignment" element={<ModuleGuard moduleKey="tasks" subTabKey="task-assignment"><TaskAssignmentPage /></ModuleGuard>} />
+          <Route path="/my-tasks" element={<ModuleGuard moduleKey="tasks" subTabKey="my-tasks"><MyTasksPage /></ModuleGuard>} />
+          <Route path="/projects" element={<ModuleGuard moduleKey="projects"><ProjectManagementPage /></ModuleGuard>} />
+          <Route path="/projects/:projectId" element={<ModuleGuard moduleKey="projects"><ProjectDetailPage /></ModuleGuard>}>
+            <Route index element={<ModuleGuard moduleKey="projects" subTabKey="overview"><ProjectOverviewTab /></ModuleGuard>} />
+            <Route path="overview" element={<ModuleGuard moduleKey="projects" subTabKey="overview"><ProjectOverviewTab /></ModuleGuard>} />
+            <Route path="plan" element={<ModuleGuard moduleKey="projects" subTabKey="plan"><ProjectWorkPlanTab /></ModuleGuard>} />
+            <Route path="tasks" element={<ModuleGuard moduleKey="projects" subTabKey="tasks"><TaskManagementPage /></ModuleGuard>} />
+            <Route path="field-logs" element={<ModuleGuard moduleKey="projects" subTabKey="field-logs"><FieldLogsPage /></ModuleGuard>} />
+            <Route path="cost-plan" element={<ModuleGuard moduleKey="projects" subTabKey="cost-plan"><ProjectCostPlanPage /></ModuleGuard>} />
+            <Route path="inventory" element={<ModuleGuard moduleKey="projects" subTabKey="inventory"><MaterialTrackingPage /></ModuleGuard>} />
+            <Route path="documents" element={<ModuleGuard moduleKey="projects" subTabKey="documents"><DocumentTrackingPage /></ModuleGuard>} />
+            <Route path="diagram" element={<ModuleGuard moduleKey="projects" subTabKey="diagram"><ProjectDiagramTab /></ModuleGuard>} />
           </Route>
-          <Route path="/tasks" element={<TaskManagementPage />} />
-          <Route path="/work-plan" element={<WorkPlanPage />} />
+          <Route path="/tasks" element={<ModuleGuard moduleKey="tasks"><TaskManagementPage /></ModuleGuard>} />
+          <Route path="/work-plan" element={<ModuleGuard moduleKey="tasks" subTabKey="work-plan"><WorkPlanPage /></ModuleGuard>} />
           <Route path="/schedule" element={<Navigate to="/work-plan" replace />} />
-          <Route path="/document-tracking" element={<DocumentTrackingPage />} />
-          <Route path="/field-logs" element={<FieldLogsPage />} />
-          <Route path="/materials" element={<MaterialTrackingPage />} />
-          <Route path="/cost-plan" element={<ProjectCostPlanPage />} />
-          <Route path="/issues" element={<IssueResolutionPage />} />
-          <Route path="/personnel" element={<PersonnelPage />} />
-          <Route path="/activity-log" element={<ActivityLogPage />} />
-          <Route path="/attendance" element={<AttendancePage />} />
-          <Route path="/account" element={<AccountPage />} />
+          <Route path="/document-tracking" element={<ModuleGuard moduleKey="documents"><DocumentTrackingPage /></ModuleGuard>} />
+          <Route path="/field-logs" element={<ModuleGuard moduleKey="projects" subTabKey="field-logs"><FieldLogsPage /></ModuleGuard>} />
+          <Route path="/materials" element={<ModuleGuard moduleKey="materials"><MaterialTrackingPage /></ModuleGuard>} />
+          <Route path="/cost-plan" element={<ModuleGuard moduleKey="finance"><ProjectCostPlanPage /></ModuleGuard>} />
+          <Route path="/issues" element={<ModuleGuard moduleKey="tasks" subTabKey="issues"><IssueResolutionPage /></ModuleGuard>} />
+          <Route path="/personnel" element={<ModuleGuard moduleKey="hr" subTabKey="personnel"><PersonnelPage /></ModuleGuard>} />
+          <Route path="/activity-log" element={isAdminUser ? <AdminConsolePage /> : <ActivityLogPage />} />
+          <Route path="/attendance" element={<ModuleGuard moduleKey="hr"><AttendancePage /></ModuleGuard>} />
+          <Route path="/account" element={isAdminUser ? <Navigate to="/admin" replace /> : <AccountPage />} />
           <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/email" element={<EmailPage />} />
+          <Route path="/email" element={<ModuleGuard moduleKey="collaboration" subTabKey="email"><EmailPage /></ModuleGuard>} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

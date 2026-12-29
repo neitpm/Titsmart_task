@@ -3,7 +3,8 @@ import React, { useMemo, useState } from 'react';
 import { TelemetryRingGauge, BentoPanel } from '../components/dashboard/TelemetryRingGauge';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useRealtimeStore } from '../services/realtimeStore';
-import { useAuthStore, hasPermission } from '../services/authStore';
+import { useAuthStore, hasPermission, isSystemAdmin, isCompanyAdmin, isDirector } from '../services/authStore';
+import { isTechnicalAdminUser, getUserRankLevel } from '../utils/taskPermission';
 import { isTaskSectionHeaderItem, isTaskActuallyDone, getTaskEffectiveProgress } from '../types';
 import { calculateProjectFinancialPerformance } from '../utils/financialPerformanceUtils';
 import { ResponsiveContainer, AreaChart, Area, CartesianGrid, XAxis, YAxis, Tooltip } from 'recharts';
@@ -60,7 +61,7 @@ export const ProjectOverviewTab: React.FC = () => {
 
   const user = useAuthStore(s => s.user);
 
-  const isAdmin = user?.role === 'admin' || user?.role === 'Quản trị viên' || user?.role === 'pm' || user?.username === 'admin';
+  const isAdmin = isSystemAdmin(user) || isCompanyAdmin(user) || isDirector(user) || getUserRankLevel(user) <= 2;
   const canViewTasks = isAdmin || hasPermission(user, 'VIEW_TASKS');
 
   const project = useMemo(() => {
@@ -218,19 +219,12 @@ export const ProjectOverviewTab: React.FC = () => {
     const cleaned = raw.split('|')[0].trim();
     return cleaned && !UUID_REGEX.test(cleaned) ? cleaned : '';
   };
-  const isAdminAccount = (eng: any) => {
-    const r = String(eng.role || '').toLowerCase();
-    const u = String(eng.username || eng.email || '').toLowerCase();
-    const n = String(eng.name || '').toLowerCase();
-    return r === 'admin' || r === 'quản trị viên' || u === 'admin' || n === 'admin';
-  };
-
   const assignedEngineers = useMemo(() => {
     if (!project) return [];
 
     const names = new Set<string>();
     engineers.forEach(eng => {
-      if (isAdminAccount(eng)) return;
+      if (isTechnicalAdminUser(eng)) return;
       const isMem = (Array.isArray(project.members) && project.members.includes(eng.id)) ||
                     (Array.isArray(project.memberIds) && project.memberIds.includes(eng.id)) ||
                     (Array.isArray(eng.projectCodes) && eng.projectCodes.some(c => isProjectMatch(c)));
@@ -278,7 +272,7 @@ export const ProjectOverviewTab: React.FC = () => {
   const projectEngineers = useMemo(() => {
     if (!project) return [];
     return engineers.filter(e => {
-      if (isAdminAccount(e)) return false;
+      if (isTechnicalAdminUser(e)) return false;
       const assignedProjects: string[] = (e as any).assignedProjects || (e as any).assigned_projects || [];
       return (
         (Array.isArray(project.members) && project.members.includes(e.id)) ||

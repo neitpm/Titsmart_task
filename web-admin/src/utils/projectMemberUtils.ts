@@ -1,4 +1,5 @@
 import { Engineer, Project } from '../types';
+import { isSystemAdmin, isDirector } from '../services/authStore';
 
 /**
  * Filter and get the list of engineers belonging to a specific project.
@@ -120,20 +121,14 @@ export const isUserMemberOfProject = (
   if (!user || !project) return false;
 
   const role = String(user.role || '').toLowerCase();
-  const username = String(user.username || '').toLowerCase();
 
   // Admin hệ thống (Kỹ thuật/Nền tảng): Không tham gia trực tiếp điều hành dự án nghiệp vụ
-  if (username === 'admin' || role === 'admin' || role === 'system_admin' || role === 'quản trị viên' || role.includes('quản trị hệ thống')) {
+  if (isSystemAdmin(user)) {
     return false;
   }
 
   // Ban Giám Đốc (Director): Toàn quyền xem và điều hành tất cả dự án trong công ty
-  if (
-    role.includes('giám đốc') ||
-    role.includes('ban giám đốc') ||
-    role === 'director' ||
-    role.includes('lãnh đạo')
-  ) {
+  if (isDirector(user)) {
     return true;
   }
 

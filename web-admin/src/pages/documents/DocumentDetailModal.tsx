@@ -11,7 +11,8 @@ import {
   DocumentPaymentInstallment,
   DocumentChecklistItem
 } from '@/types';
-import { useAuthStore } from '@/services/authStore';
+import { useAuthStore, isDirector, isCompanyAdmin } from '@/services/authStore';
+import { getUserRankLevel } from '@/utils/taskPermission';
 import { useRealtimeStore } from '@/services/realtimeStore';
 import { pushToUsers } from '@/services/notificationDispatchService';
 import {
@@ -121,7 +122,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
       if (proj?.managerId) targetIds.add(proj.managerId);
       if (Array.isArray(proj?.memberIds)) proj.memberIds.forEach((id: string) => targetIds.add(id));
       if (documentData.createdById) targetIds.add(documentData.createdById);
-      engineers.filter(e => e.role === 'Giám đốc' || e.role === 'Quản trị viên').forEach(e => targetIds.add(e.id));
+      engineers.filter(e => isDirector(e as any) || isCompanyAdmin(e as any) || getUserRankLevel(e) === 1).forEach(e => targetIds.add(e.id));
       if (user?.id) targetIds.delete(user.id);
       if (targetIds.size > 0) {
         pushToUsers(Array.from(targetIds), title, message, {

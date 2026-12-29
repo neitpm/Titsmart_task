@@ -3,6 +3,7 @@ import { useParams, Link, useLocation, Outlet, Navigate, useNavigate } from 'rea
 import { useRealtimeStore } from '../services/realtimeStore';
 import { useAuthStore, hasPermission } from '../services/authStore';
 import { useUIStore } from '../services/uiStore';
+import { isModuleEnabledFromConfig } from '../utils/permissionCatalog';
 import { TaskManagementPage } from './TaskManagementPage';
 import { ProjectCostPlanPage } from './ProjectCostPlanPage';
 
@@ -12,6 +13,7 @@ export const ProjectDetailPage: React.FC = () => {
   const location = useLocation();
   const user = useAuthStore(state => state.user);
   const isOpsErp = useUIStore(state => state.appThemeMode) === 'ops_erp';
+  const navigationConfig = useUIStore(state => state.navigationConfig);
   const role = user?.role;
   const [subTitle, setSubTitle] = useState('');
   const navigate = useNavigate();
@@ -114,23 +116,27 @@ export const ProjectDetailPage: React.FC = () => {
 
   // Tabs for the project detail view
   const baseTabs = useMemo(() => [
-    { label: 'Tổng quan', path: `/projects/${projectId}/overview`, icon: 'dashboard' },
-    { label: 'Kế hoạch', path: `/projects/${projectId}/plan`, icon: 'calendar_month' },
-    { label: 'Tiến độ', path: `/projects/${projectId}/tasks`, icon: 'fact_check' },
-    { label: 'Vật tư & Chi phí', path: `/projects/${projectId}/cost-plan`, icon: 'account_balance_wallet' },
-    { label: 'Hồ sơ', path: `/projects/${projectId}/documents`, icon: 'file_present', requireAdmin: true },
-    { label: 'Thư viện', path: `/projects/${projectId}/diagram`, icon: 'photo_library', reqPerm: 'VIEW_PROJECT_DIAGRAM' },
-    { label: 'Kho Dự án', path: `/projects/${projectId}/inventory`, icon: 'inventory_2' },
-    { label: 'Hiện trường', path: `/projects/${projectId}/field-logs`, icon: 'add_a_photo' }
+    { key: 'overview', label: 'Tổng quan', path: `/projects/${projectId}/overview`, icon: 'dashboard' },
+    { key: 'plan', label: 'Kế hoạch', path: `/projects/${projectId}/plan`, icon: 'calendar_month' },
+    { key: 'tasks', label: 'Tiến độ', path: `/projects/${projectId}/tasks`, icon: 'fact_check' },
+    { key: 'cost-plan', label: 'Vật tư & Chi phí', path: `/projects/${projectId}/cost-plan`, icon: 'account_balance_wallet' },
+    { key: 'documents', label: 'Hồ sơ', path: `/projects/${projectId}/documents`, icon: 'file_present', requireAdmin: true },
+    { key: 'diagram', label: 'Thư viện', path: `/projects/${projectId}/diagram`, icon: 'photo_library', reqPerm: 'VIEW_PROJECT_DIAGRAM' },
+    { key: 'inventory', label: 'Kho Dự án', path: `/projects/${projectId}/inventory`, icon: 'inventory_2' },
+    { key: 'field-logs', label: 'Hiện trường', path: `/projects/${projectId}/field-logs`, icon: 'add_a_photo' }
   ], [projectId]);
 
   const tabs = useMemo(() => {
     return baseTabs.filter(tab => {
+      if (!isModuleEnabledFromConfig(navigationConfig, 'projects', tab.key)) return false;
+      if (tab.key === 'cost-plan' && !isModuleEnabledFromConfig(navigationConfig, 'finance')) return false;
+      if (tab.key === 'documents' && !isModuleEnabledFromConfig(navigationConfig, 'documents')) return false;
+      if (tab.key === 'inventory' && !isModuleEnabledFromConfig(navigationConfig, 'materials')) return false;
       if (tab.requireAdmin && !hasPermission(user, 'VIEW_DOCUMENTS')) return false;
       if (tab.reqPerm && !hasPermission(user, tab.reqPerm as any)) return false;
       return true;
     });
-  }, [baseTabs, user]);
+  }, [baseTabs, user, navigationConfig]);
 
   const activeTab = useMemo(() => {
     if (!project) return undefined;
@@ -159,7 +165,7 @@ export const ProjectDetailPage: React.FC = () => {
     location.pathname.replace(/\/$/, '') === `/projects/${project.code}`;
 
   if (isExactBaseRoute) {
-    return <Navigate to={`/projects/${project.code || project.id}/overview`} replace />;
+    return <Navigate to={tabs[0]?.path || `/projects/${project.code || project.id}/overview`} replace />;
   }
 
   return (
@@ -301,6 +307,7 @@ export const ProjectDetailPage: React.FC = () => {
               {(
                 [
                   {
+                    subKey: 'overview',
                     label: 'Tổng quan',
                     path: `/projects/${project.code || project.id}/overview`,
                     icon: 'dashboard',
@@ -308,6 +315,7 @@ export const ProjectDetailPage: React.FC = () => {
                     isActive: () => location.pathname.includes('/overview'),
                   },
                   {
+                    subKey: 'plan',
                     label: 'Kế hoạch',
                     path: `/projects/${project.code || project.id}/plan`,
                     icon: 'calendar_month',
@@ -315,6 +323,7 @@ export const ProjectDetailPage: React.FC = () => {
                     isActive: () => location.pathname.includes('/plan'),
                   },
                   {
+                    subKey: 'tasks',
                     label: 'Tiến độ',
                     path: `/projects/${project.code || project.id}/tasks`,
                     icon: 'fact_check',
@@ -322,6 +331,7 @@ export const ProjectDetailPage: React.FC = () => {
                     isActive: () => location.pathname.includes('/tasks'),
                   },
                   {
+                    subKey: 'cost-plan',
                     label: 'Vật tư & Chi phí',
                     path: `/projects/${project.code || project.id}/cost-plan?tab=TECH`,
                     icon: 'account_balance_wallet',
@@ -364,9 +374,10 @@ export const ProjectDetailPage: React.FC = () => {
                         icon: 'receipt_long',
                         path: `/projects/${project.code || project.id}/cost-plan?tab=EXPENSE`,
                       },
-                    ],
+                    ].filter((c) => isModuleEnabledFromConfig(navigationConfig, 'finance', c.tab)),
                   },
                   {
+                    subKey: 'documents',
                     label: 'Hồ sơ',
                     path: `/projects/${project.code || project.id}/documents`,
                     icon: 'file_present',
@@ -394,6 +405,7 @@ export const ProjectDetailPage: React.FC = () => {
                     ],
                   },
                   {
+                    subKey: 'diagram',
                     label: 'Thư viện',
                     path: `/projects/${project.code || project.id}/diagram`,
                     icon: 'photo_library',
@@ -401,6 +413,7 @@ export const ProjectDetailPage: React.FC = () => {
                     isActive: () => location.pathname.includes('/diagram'),
                   },
                   {
+                    subKey: 'inventory',
                     label: 'Kho Dự án',
                     path: `/projects/${project.code || project.id}/inventory?tab=overview`,
                     icon: 'inventory_2',
@@ -425,9 +438,10 @@ export const ProjectDetailPage: React.FC = () => {
                         icon: 'badge',
                         path: `/projects/${project.code || project.id}/inventory?tab=assets`,
                       },
-                    ],
+                    ].filter((c) => isModuleEnabledFromConfig(navigationConfig, 'materials', c.tab.toUpperCase())),
                   },
                   {
+                    subKey: 'field-logs',
                     label: 'Hiện trường',
                     path: `/projects/${project.code || project.id}/field-logs`,
                     icon: 'add_a_photo',
@@ -435,6 +449,7 @@ export const ProjectDetailPage: React.FC = () => {
                     isActive: () => location.pathname.includes('/field-logs'),
                   },
                 ] as Array<{
+                  subKey: string;
                   label: string;
                   path: string;
                   icon: string;
@@ -443,7 +458,7 @@ export const ProjectDetailPage: React.FC = () => {
                   children?: readonly { label: string; tab: string; icon: string; path: string }[];
                 }>
               )
-                .filter((item) => hasPermission(user, item.req as any))
+                .filter((item) => isModuleEnabledFromConfig(navigationConfig, 'projects', item.subKey) && hasPermission(user, item.req as any))
                 .map((group) => {
                   const isGroupActive = group.isActive();
                   const hasChildren = Boolean(group.children && group.children.length > 0);

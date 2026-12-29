@@ -17,6 +17,7 @@ import { DigitalSignatureModal } from './DigitalSignatureModal';
 import { PayrollDisputeModal } from './PayrollDisputeModal';
 import { PayrollSlipViewModal } from './PayrollSlipViewModal';
 import { CustomSelect } from '../common/CustomSelect';
+import { isTechnicalAdminUser } from '../../utils/taskPermission';
 
 interface MonthlyPayrollTabProps {
   logs: any[];
@@ -199,8 +200,8 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
   const allEmployeesPayroll = useMemo(() => {
     if (!hasViewAllPermission) return [];
 
-    // Danh sách hợp nhất tất cả nhân viên từ danh mục engineers
-    const activeEngineers = engineers.filter(e => e.name && e.name.trim());
+    // Danh sách hợp nhất tất cả nhân viên từ danh mục engineers (loại bỏ tài khoản admin kỹ thuật)
+    const activeEngineers = engineers.filter(e => !isTechnicalAdminUser(e) && e.name && e.name.trim());
 
     return activeEngineers.map(eng => {
       const existing = savedPayrolls.find(p => 
@@ -399,7 +400,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                   className="!text-[10px] !font-medium text-slate-800 bg-white border border-slate-200 !h-6 rounded-md !px-1.5"
                 >
                   <option value="all">Tất cả nhân sự ({adminStats.total})</option>
-                  {engineers.map((eng) => (
+                  {engineers.filter((eng) => !isTechnicalAdminUser(eng)).map((eng) => (
                     <option key={eng.id} value={eng.id}>
                       {eng.name} ({eng.title || 'NV'})
                     </option>

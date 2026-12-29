@@ -5,11 +5,11 @@ import { Permission, SYSTEM_PERMISSIONS, BUSINESS_PERMISSIONS } from '../types';
 export const getDefaultPermissions = (role: string): Permission[] => {
   const normRole = String(role || '').toLowerCase();
 
-  // 1. Admin hệ thống: Mặc định sở hữu toàn quyền quản trị kỹ thuật, tài khoản & hệ thống
+  // 1. Admin hệ thống: Chỉ sở hữu quyền quản trị kỹ thuật, tài khoản & cấu hình hệ thống (tách bạch nghiệp vụ)
   if (normRole === 'admin' || normRole === 'quản trị viên' || normRole === 'system_admin' || normRole.includes('quản trị hệ thống')) {
     return [
       'VIEW_USERS', 'EDIT_USERS', 'MANAGE_USERS', 'MANAGE_PERMISSIONS', 'VIEW_ACTIVITY_LOG',
-      'VIEW_PROJECTS', 'VIEW_TASKS', 'VIEW_MATERIALS', 'VIEW_DOCUMENTS', 'EXPORT_DATA'
+      'MANAGE_SETTINGS', 'MANAGE_COMPANY_PORTAL'
     ];
   }
 
@@ -72,6 +72,15 @@ export const isSystemAdmin = (user: AuthUser | null | undefined): boolean => {
   const name = String(user.name || '').toLowerCase();
   const role = String(user.role || '').toLowerCase();
   return username === 'admin' || name === 'admin' || role === 'admin' || role === 'system_admin' || role === 'quản trị viên' || role.includes('quản trị hệ thống');
+};
+
+/**
+ * Kiểm tra xem người dùng có phải Admin công ty (company_admin) hay không.
+ */
+export const isCompanyAdmin = (user: AuthUser | null | undefined): boolean => {
+  if (!user) return false;
+  const cRole = String(user.companyRole || (user as any).company_role || '').trim().toLowerCase();
+  return cRole === 'company_admin';
 };
 
 /**

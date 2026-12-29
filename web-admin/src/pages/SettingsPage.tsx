@@ -293,24 +293,22 @@ export const SettingsPage: React.FC = () => {
     (user?.username && engineer.username === user.username) ||
     (user?.name && engineer.name?.trim().toLowerCase() === user.name.trim().toLowerCase())
   ), [engineers, user]);
-  // Tab Phân quyền & Cấu hình công ty dành cho Company Admin / Quản trị viên
+  // Các tab Quản trị hệ thống chỉ hiển thị cho System Admin hoặc Company Admin; Người dùng cuối chỉ thấy Cá nhân + Tùy chọn cá nhân
   const isSysAdmin = isSystemAdmin(user);
-  const isDir = isDirector(user);
-  const isCompanyAdmin = user?.companyRole === 'company_admin' || isSysAdmin || (user?.role === 'admin');
-  const isManagerUser = isCompanyAdmin || isDir || ['pm', 'quản lý', 'manager', 'trưởng phòng', 'chỉ huy trưởng'].some(k => String(user?.role || '').toLowerCase().includes(k) || String((user as any)?.title || '').toLowerCase().includes(k));
-  const canEditCompany = isCompanyAdmin || isDir;
-  const canManageRoles = isCompanyAdmin || isDir || hasPermission(user, 'MANAGE_PERMISSIONS');
-  const canManageApprovals = isCompanyAdmin || isDir || hasPermission(user, 'APPROVE_FUND_REQUEST');
-  const canViewOrg = isManagerUser || hasPermission(user, 'VIEW_USERS') || hasPermission(user, 'MANAGE_USERS') || hasPermission(user, 'MANAGE_PERMISSIONS');
-  const canAccessAttendance = isManagerUser || hasPermission(user, 'APPROVE_LEAVE_STEP1') || hasPermission(user, 'APPROVE_LEAVE_FINAL') || hasPermission(user, 'MANAGE_PAYROLL');
-  const canAccessFinance = isManagerUser || hasPermission(user, 'VIEW_FINANCE') || hasPermission(user, 'CHECK_FUND_REQUEST') || hasPermission(user, 'APPROVE_FUND_REQUEST') || hasPermission(user, 'PROCESS_FUND_TRANSFER') || hasPermission(user, 'EDIT_PRICES') || hasPermission(user, 'EDIT_EXPENSES');
-  const canAccessInventory = isManagerUser || hasPermission(user, 'MANAGE_INVENTORY') || hasPermission(user, 'EDIT_MATERIALS');
-  const canAccessDocuments = isManagerUser || hasPermission(user, 'MANAGE_DOCUMENTS') || hasPermission(user, 'EDIT_DOCUMENTS');
-  const canAccessProjects = isManagerUser || hasPermission(user, 'CREATE_PROJECTS') || hasPermission(user, 'EDIT_PROJECTS') || hasPermission(user, 'ASSIGN_TASKS') || hasPermission(user, 'MANAGE_WORK_PLAN');
-  const canAccessSystemAdmin = isSysAdmin || isCompanyAdmin;
-  const canExportData = canAccessSystemAdmin || hasPermission(user, 'EXPORT_DATA');
+  const isCompanyAdmin = user?.companyRole === 'company_admin' || isSysAdmin;
+  const canEditCompany = isCompanyAdmin;
+  const canManageRoles = isCompanyAdmin;
+  const canManageApprovals = isCompanyAdmin;
+  const canViewOrg = isCompanyAdmin;
+  const canAccessAttendance = isCompanyAdmin;
+  const canAccessFinance = isCompanyAdmin;
+  const canAccessInventory = isCompanyAdmin;
+  const canAccessDocuments = isCompanyAdmin;
+  const canAccessProjects = isCompanyAdmin;
+  const canAccessSystemAdmin = isCompanyAdmin;
+  const canExportData = isCompanyAdmin;
   const isAdmin = isCompanyAdmin;
-  const canViewLogs = isCompanyAdmin || hasPermission(user, 'VIEW_ACTIVITY_LOG');
+  const canViewLogs = isCompanyAdmin;
 
   const [activeTab, setActiveTabState] = useState<SettingsTab>(() => {
     const requestedTab = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('tab') : null;
@@ -1125,6 +1123,19 @@ export const SettingsPage: React.FC = () => {
         {/* Left Settings Sidebar (Hidden on Mobile) */}
         <aside className={`hidden md:flex w-52 md:w-56 bg-white border-r ${appThemeMode === 'ops_erp' ? 'border-[#D4D4D8]' : 'border-slate-200'} p-2 flex-col justify-between shrink-0 overflow-y-auto custom-scrollbar`}>
           <div className="space-y-2">
+            {isSysAdmin && (
+              <button
+                type="button"
+                onClick={() => navigate('/admin')}
+                className="w-full px-2.5 py-2 bg-[#002060] text-white text-xs font-bold flex items-center justify-between gap-2 cursor-pointer hover:bg-[#00184a]"
+              >
+                <span className="flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-[16px]">admin_panel_settings</span>
+                  <span>Mở Admin Console</span>
+                </span>
+                <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
+              </button>
+            )}
             {/* Cá nhân */}
             <div>
               <nav className="space-y-0.5">

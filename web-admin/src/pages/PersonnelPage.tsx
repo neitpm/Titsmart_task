@@ -25,7 +25,7 @@ import { PersonnelOverviewTab } from '../components/personnel/PersonnelOverviewT
 import { api } from '../services/apiSupabase';
 import { mergeFundRequestIfNewer, subscribeFundRequestUpdated } from '../services/fundRequestService';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from 'recharts';
-import { isHighestLevelPerson, getUserRankLevel } from '../utils/taskPermission';
+import { isHighestLevelPerson, getUserRankLevel, isTechnicalAdminUser } from '../utils/taskPermission';
 import { ViewModeToolbar, resolveViewMode, AppViewMode } from '../components/common/ViewModeToolbar';
 import { StatusKanbanBoard } from '../components/common/StatusKanbanBoard';
 import { PersonnelOverviewModal } from '../components/personnel/PersonnelOverviewModal';
@@ -599,7 +599,7 @@ export const PersonnelPage: React.FC = () => {
       role: rawRole,
     };
   }).filter((person) => {
-    if (person.role === 'Quản trị viên' || person.username === 'admin') return false;
+    if (isTechnicalAdminUser(person)) return false;
     
     const term = searchTerm.toLowerCase();
     const termDigits = term.replace(/\D/g, '');
@@ -1112,7 +1112,7 @@ export const PersonnelPage: React.FC = () => {
                 <span className="h-8 md:h-[34px] px-2.5 md:px-3 rounded-none flex items-center bg-blue-50 text-primary text-xs font-bold border border-blue-100 shrink-0 order-2">
                   {activeTab === 'department'
                     ? `${departments.length} phòng ban`
-                    : `${engineers.filter(e => e.role !== 'Quản trị viên' && e.username !== 'admin').length} nhân sự`
+                    : `${engineers.filter(e => !isTechnicalAdminUser(e)).length} nhân sự`
                   }
                 </span>
 

@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useUIStore } from '../../services/uiStore';
-import { useAuthStore, hasPermission } from '../../services/authStore';
+import { useAuthStore, hasPermission, isSystemAdmin } from '../../services/authStore';
 import { useRealtimeStore } from '../../services/realtimeStore';
+import { isModuleEnabledFromConfig } from '../../utils/permissionCatalog';
 
 interface SubMenuItem {
   label: string;
@@ -25,6 +26,7 @@ export const Header: React.FC = () => {
   const companyName = useUIStore((s) => s.companyName) || 'TITSMART';
   const companySlogan = useUIStore((s) => s.companySlogan) || 'PROJECT MANAGER';
   const companyLogo = useUIStore((s) => s.companyLogo);
+  const navigationConfig = useUIStore((s) => s.navigationConfig);
   const activeCompanyLogo = companyLogo || './logo.png';
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
@@ -76,87 +78,123 @@ export const Header: React.FC = () => {
     return <header className="w-full h-16 bg-white border-b border-slate-200 sticky top-0 z-[60]" />;
   }
 
-  const navGroups: NavGroup[] = [
-    {
-      id: 'ops',
-      label: 'Điều hành',
-      to: '/dashboard',
-      icon: 'space_dashboard',
-      match: (p: string) =>
-        p === '/' || p.startsWith('/dashboard') || p.startsWith('/tasks-overview') || p.startsWith('/activity-log'),
-      items: [
-        { label: 'Tổng quan chung', to: '/dashboard', icon: 'dashboard' },
-        { label: 'Tổng quan công việc', to: '/tasks-overview', icon: 'monitoring', req: 'VIEW_TASKS' },
-        { label: 'Nhật ký hoạt động', to: '/activity-log', icon: 'history' },
-      ],
-    },
-    {
-      id: 'projects',
-      label: 'Dự án',
-      to: '/projects',
-      icon: 'engineering',
-      match: (p: string) =>
-        p.startsWith('/projects') ||
-        p.startsWith('/tasks') ||
-        p.startsWith('/task-assignment') ||
-        p.startsWith('/my-tasks') ||
-        p.startsWith('/work-plan') ||
-        p.startsWith('/field-logs') ||
-        p.startsWith('/issues'),
-      items: [
-        { label: 'Danh sách dự án', to: '/projects', icon: 'account_tree' },
-        { label: 'Việc của tôi', to: '/my-tasks', icon: 'task_alt' },
-        { label: 'Giao việc', to: '/task-assignment', icon: 'assignment_ind', req: 'ASSIGN_TASKS' },
-        { label: 'Tiến độ công việc', to: '/tasks', icon: 'fact_check', req: 'VIEW_TASKS' },
-        { label: 'Kế hoạch công việc', to: '/work-plan', icon: 'calendar_month', req: 'VIEW_TASKS' },
-        { label: 'Nhật ký hiện trường', to: '/field-logs', icon: 'add_a_photo' },
-        { label: 'Giải quyết sự cố', to: '/issues', icon: 'report_problem' },
-      ],
-    },
-    {
-      id: 'finance',
-      label: 'Tài chính',
-      to: '/document-tracking',
-      icon: 'receipt_long',
-      match: (p: string) => p.startsWith('/document-tracking') || p.startsWith('/cost-plan'),
-      items: [
-        { label: 'Quản lý Hồ sơ', to: '/document-tracking', icon: 'file_present', req: 'VIEW_DOCUMENTS' },
-        { label: 'Chi phí & Mua hàng', to: '/cost-plan', icon: 'shopping_cart' },
-        { label: 'Chi phí & Xuất quỹ', to: '/cost-plan?tab=EXPENSE', icon: 'account_balance_wallet' },
-      ],
-    },
-    {
-      id: 'materials',
-      label: 'Kho VT',
-      to: '/materials',
-      icon: 'inventory_2',
-      match: (p: string) => p.startsWith('/materials'),
-      items: [
-        { label: 'Tổng quan Kho', to: '/materials?tab=OVERVIEW', icon: 'analytics', req: 'VIEW_MATERIALS' },
-        { label: 'Tồn kho hiện tại', to: '/materials?tab=STOCK', icon: 'inventory_2', req: 'VIEW_MATERIALS' },
-        { label: 'Nhật ký nhập / xuất', to: '/materials?tab=TRANSACTIONS', icon: 'swap_horiz', req: 'VIEW_MATERIALS' },
-        { label: 'Cấp phát tài sản', to: '/materials?tab=ASSETS', icon: 'handyman', req: 'VIEW_MATERIALS' },
-      ],
-    },
-    {
-      id: 'hr',
-      label: 'Nhân sự',
-      to: '/personnel',
-      icon: 'group',
-      match: (p: string) =>
-        p.startsWith('/personnel') ||
-        p.startsWith('/attendance') ||
-        p.startsWith('/settings') ||
-        p.startsWith('/account') ||
-        p.startsWith('/email'),
-      items: [
-        { label: 'Danh sách nhân sự', to: '/personnel', icon: 'groups', req: 'VIEW_PERSONNEL' },
-        { label: 'Chấm công & Bảng lương', to: '/attendance', icon: 'fingerprint' },
-        { label: 'Email nội bộ', to: '/email', icon: 'mail' },
-        { label: 'Cài đặt hệ thống', to: '/settings', icon: 'settings' },
-      ],
-    },
-  ];
+  const isSysAdmin = isSystemAdmin(user);
+  const modOn = (mKey: string, subKey?: string) => isModuleEnabledFromConfig(navigationConfig, mKey, subKey);
+
+  const navGroups: NavGroup[] = isSysAdmin
+    ? [
+        {
+          id: 'admin',
+          label: 'Admin Console',
+          to: '/admin',
+          icon: 'admin_panel_settings',
+          match: (p: string) => p.startsWith('/admin') || p.startsWith('/settings') || p.startsWith('/activity-log'),
+          items: [
+            { label: 'Tổng quan thiết lập', to: '/admin', icon: 'admin_panel_settings' },
+            { label: 'Bật/Tắt Module', to: '/admin?tab=modules', icon: 'view_module' },
+            { label: 'Tài khoản Người dùng', to: '/admin?tab=users', icon: 'manage_accounts' },
+            { label: 'Ma trận Phân quyền', to: '/admin?tab=roles', icon: 'verified_user' },
+            { label: 'Nhật ký Audit', to: '/admin?tab=app_audit', icon: 'history' },
+          ],
+        },
+      ]
+    : [
+        ...(modOn('dashboard') || modOn('tasks', 'tasks-overview')
+          ? [
+              {
+                id: 'ops',
+                label: 'Điều hành',
+                to: '/dashboard',
+                icon: 'space_dashboard',
+                match: (p: string) =>
+                  p === '/' || p.startsWith('/dashboard') || p.startsWith('/tasks-overview') || p.startsWith('/activity-log'),
+                items: [
+                  ...(modOn('dashboard') ? [{ label: 'Tổng quan chung', to: '/dashboard', icon: 'dashboard' }] : []),
+                  ...(modOn('tasks', 'tasks-overview') ? [{ label: 'Tổng quan công việc', to: '/tasks-overview', icon: 'monitoring', req: 'VIEW_TASKS' }] : []),
+                  { label: 'Nhật ký hoạt động', to: '/activity-log', icon: 'history' },
+                ],
+              },
+            ]
+          : []),
+        ...(modOn('projects') || modOn('tasks')
+          ? [
+              {
+                id: 'projects',
+                label: 'Dự án',
+                to: '/projects',
+                icon: 'engineering',
+                match: (p: string) =>
+                  p.startsWith('/projects') ||
+                  p.startsWith('/tasks') ||
+                  p.startsWith('/task-assignment') ||
+                  p.startsWith('/my-tasks') ||
+                  p.startsWith('/work-plan') ||
+                  p.startsWith('/field-logs') ||
+                  p.startsWith('/issues'),
+                items: [
+                  ...(modOn('projects') ? [{ label: 'Danh sách dự án', to: '/projects', icon: 'account_tree' }] : []),
+                  ...(modOn('tasks', 'my-tasks') ? [{ label: 'Việc của tôi', to: '/my-tasks', icon: 'task_alt' }] : []),
+                  ...(modOn('tasks', 'task-assignment') ? [{ label: 'Giao việc', to: '/task-assignment', icon: 'assignment_ind', req: 'ASSIGN_TASKS' }] : []),
+                  ...(modOn('tasks') ? [{ label: 'Tiến độ công việc', to: '/tasks', icon: 'fact_check', req: 'VIEW_TASKS' }] : []),
+                  ...(modOn('tasks', 'work-plan') ? [{ label: 'Kế hoạch công việc', to: '/work-plan', icon: 'calendar_month', req: 'VIEW_TASKS' }] : []),
+                  ...(modOn('projects', 'field-logs') ? [{ label: 'Nhật ký hiện trường', to: '/field-logs', icon: 'add_a_photo' }] : []),
+                  ...(modOn('tasks', 'issues') ? [{ label: 'Giải quyết sự cố', to: '/issues', icon: 'report_problem' }] : []),
+                ],
+              },
+            ]
+          : []),
+        ...(modOn('documents') || modOn('finance')
+          ? [
+              {
+                id: 'finance',
+                label: 'Tài chính',
+                to: '/document-tracking',
+                icon: 'receipt_long',
+                match: (p: string) => p.startsWith('/document-tracking') || p.startsWith('/cost-plan'),
+                items: [
+                  ...(modOn('documents') ? [{ label: 'Quản lý Hồ sơ', to: '/document-tracking', icon: 'file_present', req: 'VIEW_DOCUMENTS' }] : []),
+                  ...(modOn('finance') ? [{ label: 'Chi phí & Mua hàng', to: '/cost-plan', icon: 'shopping_cart' }] : []),
+                  ...(modOn('finance', 'EXPENSE') ? [{ label: 'Chi phí & Xuất quỹ', to: '/cost-plan?tab=EXPENSE', icon: 'account_balance_wallet' }] : []),
+                ],
+              },
+            ]
+          : []),
+        ...(modOn('materials')
+          ? [
+              {
+                id: 'materials',
+                label: 'Kho VT',
+                to: '/materials',
+                icon: 'inventory_2',
+                match: (p: string) => p.startsWith('/materials'),
+                items: [
+                  ...(modOn('materials', 'OVERVIEW') ? [{ label: 'Tổng quan Kho', to: '/materials?tab=OVERVIEW', icon: 'analytics', req: 'VIEW_MATERIALS' }] : []),
+                  ...(modOn('materials', 'STOCK') ? [{ label: 'Tồn kho hiện tại', to: '/materials?tab=STOCK', icon: 'inventory_2', req: 'VIEW_MATERIALS' }] : []),
+                  ...(modOn('materials', 'TRANSACTIONS') ? [{ label: 'Nhật ký nhập / xuất', to: '/materials?tab=TRANSACTIONS', icon: 'swap_horiz', req: 'VIEW_MATERIALS' }] : []),
+                  ...(modOn('materials', 'ASSETS') ? [{ label: 'Cấp phát tài sản', to: '/materials?tab=ASSETS', icon: 'handyman', req: 'VIEW_MATERIALS' }] : []),
+                ],
+              },
+            ]
+          : []),
+        {
+          id: 'hr',
+          label: 'Nhân sự',
+          to: '/personnel',
+          icon: 'group',
+          match: (p: string) =>
+            p.startsWith('/personnel') ||
+            p.startsWith('/attendance') ||
+            p.startsWith('/settings') ||
+            p.startsWith('/account') ||
+            p.startsWith('/email'),
+          items: [
+            ...(modOn('hr', 'personnel') ? [{ label: 'Danh sách nhân sự', to: '/personnel', icon: 'groups', req: 'VIEW_PERSONNEL' }] : []),
+            ...(modOn('hr', 'attendance_gps') || modOn('hr', 'payroll') ? [{ label: 'Chấm công & Bảng lương', to: '/attendance', icon: 'fingerprint' }] : []),
+            ...(modOn('collaboration', 'email') ? [{ label: 'Email nội bộ', to: '/email', icon: 'mail' }] : []),
+            { label: 'Cài đặt cá nhân', to: '/settings', icon: 'settings' },
+          ],
+        },
+      ];
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -173,7 +211,7 @@ export const Header: React.FC = () => {
         {/* Brand */}
         <button
           type="button"
-          onClick={() => navigate('/dashboard')}
+          onClick={() => navigate(isSysAdmin ? '/admin' : '/dashboard')}
           className="flex items-center gap-2.5 shrink-0 cursor-pointer text-left"
         >
           {activeCompanyLogo ? (

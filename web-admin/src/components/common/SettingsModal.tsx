@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useUIStore } from '../../services/uiStore';
-import { useAuthStore } from '../../services/authStore';
+import { useAuthStore, isSystemAdmin, isCompanyAdmin, hasPermission } from '../../services/authStore';
 import { broadcastRealtimeSync } from '../../services/realtimeStore';
 import { deleteStorageFiles, uploadAttachment } from '../../utils/fileUploadHelper';
 import { Modal } from './Modal';
@@ -21,7 +21,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
   const navigate = useNavigate();
   const logout = useAuthStore(state => state.logout);
   const user = useAuthStore(state => state.user);
-  const isAdmin = user?.username === 'admin' || user?.role === 'admin' || user?.role === 'Quản trị viên';
+  const isAdmin = isSystemAdmin(user) || isCompanyAdmin(user) || hasPermission(user, 'MANAGE_SETTINGS' as any);
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
   const [isRoleConfigOpen, setIsRoleConfigOpen] = useState(false);
   const [toastState, setToastState] = useState({ show: false, message: '', type: 'success' as 'success' | 'info' | 'warning' | 'error' });

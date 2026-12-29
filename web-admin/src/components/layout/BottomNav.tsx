@@ -2,9 +2,11 @@ import React from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAuthStore, isSystemAdmin, isDirector, hasPermission } from '../../services/authStore';
 import { useUIStore } from '../../services/uiStore';
+import { isModuleEnabledFromConfig } from '../../utils/permissionCatalog';
 
 export const BottomNav: React.FC = () => {
   const appThemeMode = useUIStore((s) => s.appThemeMode);
+  const navigationConfig = useUIStore((s) => s.navigationConfig);
   const isOpsErp = appThemeMode === 'ops_erp';
   const isModern = appThemeMode === 'modern';
   const location = useLocation();
@@ -15,13 +17,24 @@ export const BottomNav: React.FC = () => {
 
   const defaultTaskPath = isAdmin ? '/tasks-overview' : '/my-tasks';
 
-  const navItems = [
-    { label: 'Trang chủ', path: '/', icon: 'dashboard', exact: true },
-    { label: 'Dự án', path: '/projects', icon: 'account_tree', exact: false },
-    { label: 'Công việc', path: defaultTaskPath, icon: 'task', exact: false },
-    { label: 'Chấm công', path: '/attendance', icon: 'fingerprint', exact: false },
-    { label: 'Cá nhân', path: '/settings?tab=account', icon: 'person', exact: false }
-  ];
+  const modOn = (mKey: string, subKey?: string) => isModuleEnabledFromConfig(navigationConfig, mKey, subKey);
+
+  const navItems = isSystemAdminUser
+    ? [
+        { label: 'Admin', path: '/admin', icon: 'admin_panel_settings', exact: true },
+        { label: 'Module', path: '/admin?tab=modules', icon: 'view_module', exact: false },
+        { label: 'Tài khoản', path: '/admin?tab=users', icon: 'manage_accounts', exact: false },
+        { label: 'Phân quyền', path: '/admin?tab=roles', icon: 'verified_user', exact: false },
+      ]
+    : [
+        ...(modOn('dashboard') ? [{ label: 'Trang chủ', path: '/', icon: 'dashboard', exact: true }] : []),
+        ...(modOn('projects') ? [{ label: 'Dự án', path: '/projects', icon: 'account_tree', exact: false }] : []),
+        ...(modOn('tasks') ? [{ label: 'Công việc', path: defaultTaskPath, icon: 'task', exact: false }] : []),
+        ...(modOn('hr') && (modOn('hr', 'attendance_gps') || modOn('hr', 'payroll'))
+          ? [{ label: 'Chấm công', path: '/attendance', icon: 'fingerprint', exact: false }]
+          : []),
+        { label: 'Cá nhân', path: '/settings?tab=account', icon: 'person', exact: false }
+      ];
 
   return (
     <div className={`md:hidden fixed bottom-0 left-0 right-0 bg-white border-t ${isOpsErp ? 'border-[#D4D4D8]' : 'border-slate-200'} z-50 flex justify-around items-center px-1 pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-4px_12px_rgba(0,0,0,0.05)] h-[calc(64px+env(safe-area-inset-bottom,0px))]`}>

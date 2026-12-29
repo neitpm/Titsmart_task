@@ -24,6 +24,7 @@ import {
 } from '../services/dashboardService';
 import { useTableDisplay, TablePaginationFooter } from '../components/common/TablePagination';
 import { calculateProjectFinancialPerformance } from '../utils/financialPerformanceUtils';
+import { isTechnicalAdminUser } from '../utils/taskPermission';
 
 type DashboardPeriodPreset = 'ALL' | '7D' | 'MONTH' | 'QUARTER' | 'YEAR' | 'CUSTOM';
 
@@ -608,7 +609,7 @@ export const DashboardPage: React.FC = () => {
       return s.includes('gửi') || s.includes('nộp') || s.includes('ký') || d.isCompleted;
     }).length;
 
-    const activeEngineers = engineers.filter(e => !e.isLocked && !(e as any).is_locked).length;
+    const activeEngineers = engineers.filter(e => !isTechnicalAdminUser(e) && !e.isLocked && !(e as any).is_locked).length;
 
     // Chấm công hôm nay (lọc theo dự án nếu đang chọn 1 dự án cụ thể)
     const nowLocal = new Date();
@@ -657,7 +658,7 @@ export const DashboardPage: React.FC = () => {
   }, [displayEnhancedProjects, targetCodes, tasks, periodDocumentTracks, engineers, attendanceTodayLogs, periodExpenses, overviewData, periodPreset]);
 
   const attendanceDrilldown = useMemo(() => {
-    const activeList = engineers.filter(e => !e.isLocked && !(e as any).is_locked);
+    const activeList = engineers.filter(e => !isTechnicalAdminUser(e) && !e.isLocked && !(e as any).is_locked);
     const nowLocal = new Date();
     const todayStr = `${nowLocal.getFullYear()}-${String(nowLocal.getMonth() + 1).padStart(2, '0')}-${String(nowLocal.getDate()).padStart(2, '0')}`;
     const selectedUpper = new Set(selectedProjects.map(c => c.toUpperCase()));
