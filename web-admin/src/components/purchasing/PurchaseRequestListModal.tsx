@@ -84,9 +84,68 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
   const [isEditingPurchase, setIsEditingPurchase] = useState(false);
   const [editNeededDate, setEditNeededDate] = useState('');
   const [editNotes, setEditNotes] = useState('');
+  const [editItemPrices, setEditItemPrices] = useState<Record<string, string>>({});
+  const [editItemVats, setEditItemVats] = useState<Record<string, number>>({});
   const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [isUploadingSuppUnc, setIsUploadingSuppUnc] = useState(false);
   const isSubmittingRef = useRef(false);
+
+  const purchasingPlans = useRealtimeStore((s) => s.purchasingPlans);
+  const materialPlans = useRealtimeStore((s) => s.materialPlans);
+
+  const resolveItemPricing = React.useCallback(
+    (it: any, req?: PurchaseRequest | null) => {
+      const qty = Number(it?.actualVolume ?? it?.orderedQuantity ?? it?.quantity ?? 0);
+      const savedUnitPrice = Number(it?.unitPrice || 0);
+      const savedVat =
+        it?.vatPercent !== undefined
+          ? Number(it.vatPercent)
+          : it?.vatRate !== undefined
+          ? Number(it.vatRate)
+          : undefined;
+      const savedTotal = Number(it?.totalAmount || 0);
+
+      if (savedUnitPrice > 0 || savedTotal > 0) {
+        const unitPrice = savedUnitPrice > 0 ? savedUnitPrice : qty > 0 ? Math.round(savedTotal / qty) : 0;
+        const vatPercent = savedVat ?? 0;
+        const totalAmount = savedTotal > 0 ? savedTotal : Math.round(qty * unitPrice * (1 + vatPercent / 100));
+        return { unitPrice, vatPercent, totalAmount, isFromPlan: false };
+      }
+
+      const norm = (s?: string) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      const itemName = norm(it?.name || it?.materialName);
+      const itemStt = norm(it?.stt);
+      const mpId = String(it?.materialPlanId || it?.id || '');
+      const projCode = req?.projectCode;
+
+      const matchedPurch = purchasingPlans.find((p) => {
+        if (projCode && p.projectCode && p.projectCode !== projCode) return false;
+        if (mpId && (p.materialPlanId === mpId || p.id === mpId)) return true;
+        return Boolean(itemName && norm(p.content) === itemName && norm(p.stt) === itemStt);
+      });
+      const matchedPlan = materialPlans.find((m) => {
+        if (projCode && m.projectCode && m.projectCode !== projCode) return false;
+        if (mpId && m.id === mpId) return true;
+        return Boolean(itemName && norm(m.jobContent) === itemName && norm(m.stt) === itemStt);
+      });
+
+      const planUnitPrice = Number(matchedPurch?.unitPrice || matchedPlan?.unitPrice || 0);
+      if (planUnitPrice > 0) {
+        const vatPercent =
+          savedVat ??
+          (matchedPurch?.vatRate !== undefined
+            ? Number(matchedPurch.vatRate)
+            : (matchedPlan as any)?.vatRate !== undefined
+            ? Number((matchedPlan as any).vatRate)
+            : 0);
+        const totalAmount = Math.round(qty * planUnitPrice * (1 + vatPercent / 100));
+        return { unitPrice: planUnitPrice, vatPercent, totalAmount, isFromPlan: true };
+      }
+
+      return { unitPrice: 0, vatPercent: savedVat ?? 0, totalAmount: 0, isFromPlan: false };
+    },
+    [purchasingPlans, materialPlans]
+  );
 
   React.useEffect(() => {
     setSelectedItemKeys([]);
@@ -985,10 +1044,9 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
               <div className="flex items-center gap-2 flex-wrap">
                 {(() => {
                   const payMeta = getPurchasePaymentStatusMeta(detailReq.paymentStatus, detailReq.paymentFlowType);
-                  const totalOrder = (detailReq.items || []).reduce(
-                    (s, it: any) => s + Number(it.totalAmount ?? Number(it.unitPrice || 0) * Number(it.orderedQuantity || it.quantity || 0)),
-                    0
-                  );
+                  const resolvedTotals = (detailReq.items || []).map((it: any) => resolveItemPricing(it, detailReq));
+                  const totalOrder = resolvedTotals.reduce((s, r) => s + r.totalAmount, 0);
+                  const hasEstimatedFromPlan = resolvedTotals.some((r) => r.isFromPlan && r.totalAmount > 0);
                   const paidAmt = Number(detailReq.paidAmount || 0);
                   return (
                     <>
@@ -997,7 +1055,9 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                         <span>{payMeta.label}</span>
                         {totalOrder > 0 && (
                           <span className="ml-1 font-mono text-[10.5px]">
-                            ({paidAmt.toLocaleString('vi-VN')} / {totalOrder.toLocaleString('vi-VN')} đ)
+                            {paidAmt > 0
+                              ? `(${paidAmt.toLocaleString('vi-VN')} / ${totalOrder.toLocaleString('vi-VN')} đ)`
+                              : `(Tổng${hasEstimatedFromPlan ? ' DT' : ''}: ${totalOrder.toLocaleString('vi-VN')} đ)`}
                           </span>
                         )}
                       </span>
@@ -1054,6 +1114,16 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                             onClick={() => {
                               setEditNeededDate(detailReq.neededDate ? String(detailReq.neededDate).slice(0, 10) : '');
                               setEditNotes(detailReq.note || '');
+                              const nextPrices: Record<string, string> = {};
+                              const nextVats: Record<string, number> = {};
+                              (detailReq.items || []).forEach((it: any, idx: number) => {
+                                const k = String(it.id || idx);
+                                const pricing = resolveItemPricing(it, detailReq);
+                                nextPrices[k] = pricing.unitPrice > 0 ? String(Math.round(pricing.unitPrice)) : '';
+                                nextVats[k] = pricing.vatPercent;
+                              });
+                              setEditItemPrices(nextPrices);
+                              setEditItemVats(nextVats);
                               setIsEditingPurchase((v) => !v);
                             }}
                             className="ml-1 px-2 py-0.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-[10.5px] font-bold text-slate-700 cursor-pointer"
@@ -1116,6 +1186,55 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                     />
                   </div>
                 </div>
+                {(detailReq.items || []).length > 0 && (
+                  <div className="space-y-1.5 pt-1">
+                    <div className="text-[11px] font-bold text-slate-700">Cập nhật đơn giá & VAT dự kiến theo vật tư</div>
+                    <div className="max-h-40 overflow-y-auto border border-amber-200 bg-white divide-y divide-slate-100">
+                      {(detailReq.items || []).map((it: any, idx: number) => {
+                        const k = String(it.id || idx);
+                        const qty = Number(it.actualVolume ?? it.orderedQuantity ?? it.quantity ?? 0);
+                        const upVal = editItemPrices[k] ?? '';
+                        const vatVal = editItemVats[k] ?? 0;
+                        const upNum = Math.max(0, Number(String(upVal).replace(/[^\d.]/g, '')) || 0);
+                        const totalVal = upNum > 0 ? Math.round(qty * upNum * (1 + vatVal / 100)) : 0;
+                        const vatOptions = Array.from(new Set([0, 1, 5, 8, 10, vatVal])).sort((a, b) => a - b);
+                        return (
+                          <div key={k} className="grid grid-cols-12 items-center gap-2 px-2.5 py-1.5 text-[11px]">
+                            <div className="col-span-5 truncate font-medium text-slate-800" title={it.name}>
+                              <span className="font-mono text-slate-400 mr-1">{it.stt || idx + 1}.</span>
+                              {it.name} <span className="text-slate-400">({qty} {it.unit || ''})</span>
+                            </div>
+                            <div className="col-span-3">
+                              <input
+                                type="number"
+                                min="0"
+                                step="any"
+                                placeholder="Đơn giá (đ)"
+                                value={upVal}
+                                onChange={(e) => setEditItemPrices((prev) => ({ ...prev, [k]: e.target.value }))}
+                                className="h-7 w-full px-2 border border-slate-300 rounded text-right font-mono font-semibold text-slate-800"
+                              />
+                            </div>
+                            <div className="col-span-2">
+                              <select
+                                value={vatVal}
+                                onChange={(e) => setEditItemVats((prev) => ({ ...prev, [k]: Number(e.target.value) || 0 }))}
+                                className="h-7 w-full px-1 border border-slate-300 rounded text-center font-mono text-slate-700 bg-white"
+                              >
+                                {vatOptions.map((v) => (
+                                  <option key={v} value={v}>VAT {v}%</option>
+                                ))}
+                              </select>
+                            </div>
+                            <div className="col-span-2 text-right font-mono font-bold text-[#002060] whitespace-nowrap">
+                              {totalVal > 0 ? `${totalVal.toLocaleString('vi-VN')} đ` : '-'}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
                 <div className="flex justify-end gap-2">
                   <button
                     type="button"
@@ -1138,20 +1257,47 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                             updated_at: new Date().toISOString(),
                           })
                           .eq('id', detailReq.id);
+                        const actorName = currentUser?.name || currentUser?.username || 'Nhân sự';
+                        for (let idx = 0; idx < (detailReq.items || []).length; idx++) {
+                          const it: any = (detailReq.items || [])[idx];
+                          if (!it?.id) continue;
+                          const k = String(it.id || idx);
+                          const upNum = Math.max(0, Number(String(editItemPrices[k] ?? '').replace(/[^\d.]/g, '')) || 0);
+                          const vatVal = editItemVats[k] ?? 0;
+                          const qty = Number(it.actualVolume ?? it.orderedQuantity ?? it.quantity ?? 0);
+                          const totalVal = upNum > 0 ? Math.round(qty * upNum * (1 + vatVal / 100)) : 0;
+                          await supabase
+                            .from('purchase_request_items')
+                            .update({
+                              unit_price: upNum,
+                              vat_percent: vatVal,
+                              total_amount: totalVal,
+                              updated_by: actorName,
+                              updated_at: new Date().toISOString(),
+                            })
+                            .eq('id', it.id);
+                        }
                         await supabase.from('purchase_request_history').insert({
                           purchase_request_id: detailReq.id,
                           action: 'UPDATE',
                           actor_id: currentUser?.id || '',
-                          actor_name: currentUser?.name || currentUser?.username || 'Nhân sự',
+                          actor_name: actorName,
                           actor_role: currentUser?.title || currentUser?.role || 'Nhân sự',
                           prev_status: detailReq.status,
                           next_status: detailReq.status,
-                          reason: `Chỉnh sửa phiếu (Hạn cần: ${editNeededDate || '-'})`,
+                          reason: `Chỉnh sửa phiếu & đơn giá (Hạn cần: ${editNeededDate || '-'})`,
                         });
                         const fresh = await api.purchaseRequests.getById(detailReq.id).catch(() => null);
                         if (fresh) setDetailReq(fresh);
                         setIsEditingPurchase(false);
                         onRefresh?.();
+                        const targetReq = fresh || detailReq;
+                        emitPurchaseRequestUpdated({
+                          requestId: targetReq.id,
+                          projectCode: targetReq.projectCode,
+                          status: targetReq.status,
+                          version: targetReq.version,
+                        });
                       } catch (err) {
                         console.error('Lỗi cập nhật phiếu mua hàng:', err);
                       } finally {
@@ -1179,6 +1325,12 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
               const showBulkApprove = canUserApproveItems(detailReq);
               const showBulkReject = showBulkApprove || canCheck(detailReq) || detailReq.checkerId === currentUser?.id;
 
+              const estimatedTotalAll = allItems.reduce((s, it: any) => s + resolveItemPricing(it, detailReq).totalAmount, 0);
+              const anyPlanFallback = allItems.some((it: any) => {
+                const p = resolveItemPricing(it, detailReq);
+                return p.isFromPlan && p.totalAmount > 0;
+              });
+
               return (
                 <>
                   <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-none text-xs">
@@ -1188,6 +1340,14 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                       <span className="text-rose-600">Từ chối: <b>{rejectedCount}</b></span>
                       <span className="text-slate-300">|</span>
                       <span className="text-amber-700">Chờ: <b>{pendingCount}</b></span>
+                      {estimatedTotalAll > 0 && (
+                        <>
+                          <span className="text-slate-300">|</span>
+                          <span className="text-[#002060] font-mono tabular-nums">
+                            Tổng tiền{anyPlanFallback ? ' (tham chiếu DT)' : ''}: <b>{estimatedTotalAll.toLocaleString('vi-VN')} đ</b>
+                          </span>
+                        </>
+                      )}
                     </div>
                     {selectedItemKeys.length > 0 && (showBulkApprove || showBulkReject) && (
                       <div className="flex items-center gap-2">
@@ -1226,7 +1386,8 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                         const rowKey = String(it.id || i);
                         const isFinalRow = FINAL_ITEM_STATUSES.includes((it as any).currentStatus || '');
                         const isCheckedRow = selectedItemKeys.includes(rowKey);
-                        const itemTotal = Number((it as any).totalAmount ?? (Number((it as any).unitPrice || 0) * Number((it as any).orderedQuantity || (it as any).quantity || 0))) || 0;
+                        const pricing = resolveItemPricing(it, detailReq);
+                        const itemTotal = pricing.totalAmount;
                         const itemPaid = Number((it as any).paidAmount || 0);
 
                         let payLabel = '';
@@ -1296,12 +1457,26 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                               </div>
                             </div>
 
-                            {/* Row 2: Quantities, Unit, Expected Date */}
+                            {/* Row 2: Quantities, Unit, Unit Price, Total, Expected Date */}
                             <div className="flex items-center flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-600 font-medium tabular-nums">
                               <span>ĐVT: <b className="text-slate-800">{it.unit || '-'}</b></span>
                               <span>KL HĐ: <b className="text-slate-800">{(it as any).contractVolume ?? (it as any).planQuantity ?? '-'}</b></span>
                               <span>SL ĐX: <b className="text-slate-800">{Number(it.quantity || 0).toLocaleString('vi-VN')}</b></span>
                               <span>KL Mua: <b className="text-[#002060] font-bold">{Number((it as any).actualVolume ?? it.quantity ?? 0).toLocaleString('vi-VN')}</b></span>
+                              <span>
+                                Đơn giá:{' '}
+                                <b className="text-slate-800">
+                                  {pricing.unitPrice > 0
+                                    ? `${pricing.unitPrice.toLocaleString('vi-VN')} đ${pricing.vatPercent > 0 ? ` (+${pricing.vatPercent}%)` : ''}${pricing.isFromPlan ? ' (DT)' : ''}`
+                                    : '-'}
+                                </b>
+                              </span>
+                              <span>
+                                Thành tiền:{' '}
+                                <b className="text-[#002060] font-bold">
+                                  {pricing.totalAmount > 0 ? `${pricing.totalAmount.toLocaleString('vi-VN')} đ` : '-'}
+                                </b>
+                              </span>
                               {(it as any).expectedDate && (
                                 <span className="inline-flex items-center gap-0.5 text-slate-500">
                                   <span className="material-symbols-outlined text-[13px] text-slate-500">calendar_today</span>
@@ -1518,6 +1693,8 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                     <th className="py-2 px-2 w-24">Xuất xứ</th>
                     <th className="py-2 px-2 text-right w-20">SL ĐX</th>
                     <th className="py-2 px-2 text-right w-20">KL Mua</th>
+                    <th className="py-2 px-2 text-right w-28">Đơn giá</th>
+                    <th className="py-2 px-2 text-right w-28">Thành tiền</th>
                     <th className="py-2 px-2 w-28">Ngày có hàng</th>
                     <th className="py-2 px-2 min-w-[120px]">NCC / Ghi chú</th>
                     <th className="py-2 px-2 min-w-[110px]">Hồ sơ</th>
@@ -1532,6 +1709,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                     const rowKey = String(it.id || i);
                     const isFinalRow = FINAL_ITEM_STATUSES.includes((it as any).currentStatus || '');
                     const isCheckedRow = selectedItemKeys.includes(rowKey);
+                    const desktopPricing = resolveItemPricing(it, detailReq);
                     return (
                       <tr key={it.id || i} className={`hover:bg-slate-50 ${isCheckedRow ? 'bg-blue-50/40' : ''}`}>
                         <td className="py-2 px-2 text-center" onClick={(e) => e.stopPropagation()}>
@@ -1562,6 +1740,27 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                         </td>
                         <td className="py-2 px-2 text-right font-mono font-bold text-indigo-700">
                           {Number((it as any).actualVolume ?? it.quantity ?? 0).toLocaleString('vi-VN')}
+                        </td>
+                        <td className="py-2 px-2 text-right font-mono whitespace-nowrap">
+                          {desktopPricing.unitPrice > 0 ? (
+                            <div className="flex flex-col items-end leading-tight">
+                              <span className="font-semibold text-slate-800">
+                                {desktopPricing.unitPrice.toLocaleString('vi-VN')} đ
+                              </span>
+                              {(desktopPricing.vatPercent > 0 || desktopPricing.isFromPlan) && (
+                                <span className="text-[10px] text-slate-500">
+                                  {desktopPricing.vatPercent > 0 ? `VAT ${desktopPricing.vatPercent}%` : ''}
+                                  {desktopPricing.vatPercent > 0 && desktopPricing.isFromPlan ? ' · ' : ''}
+                                  {desktopPricing.isFromPlan ? 'DT' : ''}
+                                </span>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-slate-400">-</span>
+                          )}
+                        </td>
+                        <td className="py-2 px-2 text-right font-mono font-bold text-[#002060] whitespace-nowrap">
+                          {desktopPricing.totalAmount > 0 ? `${desktopPricing.totalAmount.toLocaleString('vi-VN')} đ` : '-'}
                         </td>
                         <td className="py-2 px-2 text-slate-700 whitespace-nowrap">
                           {(it as any).expectedDate ? formatDate((it as any).expectedDate) : (detailReq.neededDate ? formatDate(detailReq.neededDate) : '-')}

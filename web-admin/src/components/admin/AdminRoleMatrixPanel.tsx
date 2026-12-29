@@ -129,7 +129,7 @@ export const AdminRoleMatrixPanel: React.FC<AdminRoleMatrixPanelProps> = ({ onTo
             <button
               type="button"
               onClick={() => setViewMode('matrix')}
-              className={`px-2.5 py-1 text-xs font-bold cursor-pointer ${
+              className={`min-h-[40px] sm:min-h-0 px-2.5 py-1 text-xs font-bold cursor-pointer ${
                 viewMode === 'matrix' ? 'bg-white text-[#002060] shadow-2xs' : 'text-slate-600'
               }`}
             >
@@ -138,7 +138,7 @@ export const AdminRoleMatrixPanel: React.FC<AdminRoleMatrixPanelProps> = ({ onTo
             <button
               type="button"
               onClick={() => setViewMode('detailed')}
-              className={`px-2.5 py-1 text-xs font-bold cursor-pointer ${
+              className={`min-h-[40px] sm:min-h-0 px-2.5 py-1 text-xs font-bold cursor-pointer ${
                 viewMode === 'detailed' ? 'bg-white text-[#002060] shadow-2xs' : 'text-slate-600'
               }`}
             >
@@ -155,7 +155,7 @@ export const AdminRoleMatrixPanel: React.FC<AdminRoleMatrixPanelProps> = ({ onTo
                 key={lvl.id}
                 type="button"
                 onClick={() => setSelectedRoleId(lvl.id)}
-                className={`px-2.5 py-1.5 border text-xs font-bold cursor-pointer transition-colors ${
+                className={`min-h-[40px] sm:min-h-0 px-2.5 py-1.5 border text-xs font-bold cursor-pointer transition-colors ${
                   activeRole?.id === lvl.id
                     ? 'border-[#002060] bg-[#002060] text-white'
                     : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
@@ -166,7 +166,7 @@ export const AdminRoleMatrixPanel: React.FC<AdminRoleMatrixPanelProps> = ({ onTo
             ))}
           </div>
 
-          <form onSubmit={handleCreateCustomRole} className="lg:col-span-7 flex flex-wrap items-center justify-end gap-2">
+          <form onSubmit={handleCreateCustomRole} className="lg:col-span-7 flex flex-wrap items-center sm:justify-end gap-2">
             <select
               value={selectedTemplateId}
               onChange={(e) => {
@@ -174,7 +174,7 @@ export const AdminRoleMatrixPanel: React.FC<AdminRoleMatrixPanelProps> = ({ onTo
                 setSelectedTemplateId(v);
                 if (v) void handleApplyTemplateToRole(v);
               }}
-              className="h-8 px-2 border border-slate-200 bg-white text-xs font-semibold text-slate-700"
+              className="w-full sm:w-auto h-10 sm:h-8 px-2 border border-slate-200 bg-white text-xs font-semibold text-slate-700"
               title="Áp dụng bộ quyền mẫu cho vai trò đang chọn"
             >
               <option value="">-- Áp dụng nhanh từ 7 vai trò mẫu --</option>
@@ -187,12 +187,12 @@ export const AdminRoleMatrixPanel: React.FC<AdminRoleMatrixPanelProps> = ({ onTo
               value={newRoleName}
               onChange={(e) => setNewRoleName(e.target.value)}
               placeholder="Tên vai trò mới..."
-              className="h-8 px-2.5 border border-slate-200 text-xs w-40 focus:outline-none focus:border-[#002060]"
+              className="flex-1 sm:flex-none h-10 sm:h-8 px-2.5 border border-slate-200 text-xs sm:w-40 focus:outline-none focus:border-[#002060]"
             />
             <button
               type="submit"
               disabled={!newRoleName.trim() || saving}
-              className="h-8 px-3 border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-800 cursor-pointer disabled:opacity-50"
+              className="h-10 sm:h-8 px-3 border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-800 cursor-pointer disabled:opacity-50"
             >
               + Thêm vai trò
             </button>
@@ -234,7 +234,7 @@ export const AdminRoleMatrixPanel: React.FC<AdminRoleMatrixPanelProps> = ({ onTo
                             type="button"
                             disabled={saving}
                             onClick={() => handleToggleCellAction(grp.moduleKey, col.type)}
-                            className={`inline-flex items-center justify-center min-w-[44px] h-6 px-1.5 border text-[11px] font-mono font-bold cursor-pointer ${
+                            className={`inline-flex items-center justify-center min-w-[44px] h-10 sm:h-6 px-1.5 border text-[11px] font-mono font-bold cursor-pointer ${
                               allChecked
                                 ? 'bg-[#002060] text-white border-[#002060]'
                                 : partial
@@ -267,7 +267,7 @@ export const AdminRoleMatrixPanel: React.FC<AdminRoleMatrixPanelProps> = ({ onTo
                 {grp.items.map((item) => {
                   const checked = (activeRole.permissions || []).includes(item.key);
                   return (
-                    <label key={item.key} className="flex items-center justify-between gap-2 text-xs cursor-pointer hover:bg-slate-50 px-1 py-0.5">
+                    <label key={item.key} className="min-h-[40px] sm:min-h-0 flex items-center justify-between gap-2 text-xs cursor-pointer hover:bg-slate-50 px-1 py-0.5">
                       <span className="text-slate-700">{item.label}</span>
                       <input
                         type="checkbox"

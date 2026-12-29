@@ -341,6 +341,21 @@ export const normalizePurchaseItem = (raw: any): PurchaseRequestItem => {
   const baseTarget = ordered > 0 ? ordered : approved > 0 ? approved : requested;
   const remaining = Math.max(0, Number(raw.remainingQuantity ?? baseTarget - received - returned));
 
+  const vatPct =
+    raw.vatPercent !== undefined
+      ? Number(raw.vatPercent)
+      : raw.vatRate !== undefined
+      ? Number(raw.vatRate)
+      : 0;
+  const unitPrice = Number(raw.unitPrice || 0);
+  const rawTotal = Number(raw.totalAmount || 0);
+  const totalAmount =
+    rawTotal > 0
+      ? rawTotal
+      : unitPrice > 0
+      ? Math.round(requested * unitPrice * (1 + vatPct / 100))
+      : 0;
+
   return {
     ...raw,
     id: String(raw.id || raw.materialPlanId || ''),
@@ -355,6 +370,9 @@ export const normalizePurchaseItem = (raw: any): PurchaseRequestItem => {
     receivedQuantity: received,
     remainingQuantity: remaining,
     returnedQuantity: returned,
+    unitPrice,
+    vatPercent: vatPct,
+    totalAmount,
     currentStatus: raw.currentStatus || 'Chưa đặt',
   };
 };

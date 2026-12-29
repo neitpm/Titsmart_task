@@ -91,7 +91,7 @@ export const AdminModulesPanel: React.FC<AdminModulesPanelProps> = ({ onToast })
           <button
             type="button"
             onClick={() => handleToggleAll(true)}
-            className="h-8 px-3 border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
+            className="h-10 sm:h-8 px-3 border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
           >
             Bật tất cả
           </button>
@@ -99,7 +99,7 @@ export const AdminModulesPanel: React.FC<AdminModulesPanelProps> = ({ onToast })
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="h-8 px-3.5 bg-[#002060] hover:bg-[#00184a] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+            className="h-10 sm:h-8 px-3.5 bg-[#002060] hover:bg-[#00184a] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
           >
             <span className="material-symbols-outlined text-[15px]">save</span>
             <span>{saving ? 'Đang lưu...' : 'Lưu cấu hình Module'}</span>
@@ -149,7 +149,7 @@ export const AdminModulesPanel: React.FC<AdminModulesPanelProps> = ({ onToast })
                     <button
                       type="button"
                       onClick={() => setExpandedKeys((prev) => ({ ...prev, [mod.key]: !prev[mod.key] }))}
-                      className="h-7 px-2 border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 inline-flex items-center gap-1 cursor-pointer"
+                      className="h-10 sm:h-7 px-2.5 sm:px-2 border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 inline-flex items-center gap-1 cursor-pointer"
                     >
                       <span>{isExpanded ? 'Thu gọn' : 'Tab con'}</span>
                       <span className="material-symbols-outlined text-[14px]">
@@ -163,32 +163,38 @@ export const AdminModulesPanel: React.FC<AdminModulesPanelProps> = ({ onToast })
                     disabled={mod.core}
                     onClick={() => toggleModule(mod.key, mod.core)}
                     aria-pressed={isEnabled}
-                    className={`w-10 h-5 rounded-full transition-colors relative p-0.5 shrink-0 ${
-                      mod.core
-                        ? 'bg-slate-300 cursor-not-allowed'
-                        : isEnabled
-                        ? 'bg-emerald-600 cursor-pointer'
-                        : 'bg-slate-300 cursor-pointer'
+                    className={`min-h-[40px] sm:min-h-0 px-1 flex items-center justify-center shrink-0 ${
+                      mod.core ? 'cursor-not-allowed' : 'cursor-pointer'
                     }`}
                     title={mod.core ? 'Module cốt lõi luôn bật' : isEnabled ? 'Đang bật — nhấn để tắt' : 'Đang tắt — nhấn để bật'}
                   >
                     <span
-                      className={`block w-4 h-4 rounded-full bg-white shadow transition-transform ${
-                        isEnabled ? 'translate-x-5' : 'translate-x-0'
+                      className={`block w-10 h-5 rounded-full transition-colors relative p-0.5 ${
+                        mod.core
+                          ? 'bg-slate-300'
+                          : isEnabled
+                          ? 'bg-emerald-600'
+                          : 'bg-slate-300'
                       }`}
-                    />
+                    >
+                      <span
+                        className={`block w-4 h-4 rounded-full bg-white shadow transition-transform ${
+                          isEnabled ? 'translate-x-5' : 'translate-x-0'
+                        }`}
+                      />
+                    </span>
                   </button>
                 </div>
               </div>
 
               {hasSubs && isExpanded && (
-                <div className="bg-slate-50/70 border-t border-slate-200 px-4 py-2.5 pl-11 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                <div className="bg-slate-50/70 border-t border-slate-200 px-3 sm:px-4 sm:pl-11 py-2.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                   {mod.subTabs!.map((sub) => {
                     const subOn = draftConfig[`${mod.key}.${sub.key}`] !== false;
                     return (
                       <label
                         key={sub.key}
-                        className={`flex items-center justify-between gap-2 px-2.5 py-1.5 border bg-white text-xs cursor-pointer ${
+                        className={`min-h-[42px] sm:min-h-0 flex items-center justify-between gap-2 px-2.5 py-1.5 border bg-white text-xs cursor-pointer ${
                           !isEnabled ? 'opacity-50 pointer-events-none' : 'border-slate-200 hover:border-slate-300'
                         }`}
                       >

@@ -412,7 +412,7 @@ export const AdminConsolePage: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsMobileNavOpen((v) => !v)}
-            className="md:hidden h-8 px-2.5 border border-slate-200 bg-white text-xs font-bold text-slate-800 inline-flex items-center gap-1 cursor-pointer"
+            className="md:hidden h-10 px-3 border border-slate-200 bg-white text-xs font-bold text-slate-800 inline-flex items-center gap-1 cursor-pointer"
           >
             <span className="material-symbols-outlined text-[16px]">tune</span>
             <span>Mục cấu hình</span>
@@ -439,7 +439,7 @@ export const AdminConsolePage: React.FC = () => {
               key={item.key}
               type="button"
               onClick={() => setActiveTab(item.key)}
-              className={`px-2.5 py-2 border text-left text-xs font-semibold flex items-center gap-1.5 cursor-pointer ${
+              className={`min-h-[42px] px-2.5 py-2 border text-left text-xs font-semibold flex items-center gap-1.5 cursor-pointer ${
                 activeTab === item.key
                   ? 'border-[#002060] bg-[#002060] text-white'
                   : 'border-slate-200 bg-white text-slate-700'

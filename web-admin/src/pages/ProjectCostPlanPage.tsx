@@ -415,14 +415,14 @@ export const ProjectCostPlanPage: React.FC = () => {
   });
 
   const handleUpdatePurchasingPlanSync = async (id: string, updates: Partial<ProjectPurchasing>) => {
-    const existing = purchasingPlans.find(p => p.id === id);
+    const existing = purchasingPlans.find(p => p.id === id || p.materialPlanId === id);
     if (!existing) {
       const fakePurchasings = currentProjPurchasing.filter(p => !purchasingPlans.some(pp => pp.id === p.id));
       if (fakePurchasings.length > 0) {
         try {
           const payloads = fakePurchasings.map(p => ({
             projectCode: p.projectCode,
-            materialPlanId: undefined,
+            materialPlanId: p.materialPlanId || (p.id === id ? id : undefined),
             stt: p.stt,
             content: p.content,
             unit: p.unit,
@@ -2367,9 +2367,21 @@ export const ProjectCostPlanPage: React.FC = () => {
       const mappedPurchasing = dbPurchasing.map(plan => {
         const matchingTask = taskMap.get(plan.id) || taskSttNameMap.get(`${plan.stt?.trim()}|${plan.content?.trim().toLowerCase()}`);
         const price = plan.unitPrice || (matchingTask as any)?.unitPrice || 0;
-        const vatR = plan.vatRate !== undefined && plan.vatRate > 0 ? plan.vatRate : ((matchingTask as any)?.vatRate !== undefined ? (matchingTask as any).vatRate : 10);
-        const vatA = plan.vatAmount || (matchingTask as any)?.vatAmount || ((plan.volumeOrder || plan.volumeContract || 0) * price * vatR / 100);
-        const tot = plan.totalAmount || (matchingTask as any)?.totalAmount || (((plan.volumeOrder || plan.volumeContract || 0) * price) + vatA);
+        const vatR =
+          plan.vatRate !== undefined && plan.vatRate !== null
+            ? Number(plan.vatRate)
+            : ((matchingTask as any)?.vatRate !== undefined && (matchingTask as any)?.vatRate !== null
+              ? Number((matchingTask as any).vatRate)
+              : 10);
+        const effVol = plan.volumeOrder || plan.volumeContract || 0;
+        const vatA =
+          vatR === 0
+            ? 0
+            : (plan.vatAmount || (matchingTask as any)?.vatAmount || Math.round(effVol * price * vatR / 100));
+        const tot =
+          vatR === 0
+            ? (plan.totalAmount && plan.totalAmount === Math.round(effVol * price) ? plan.totalAmount : Math.round(effVol * price))
+            : (plan.totalAmount || (matchingTask as any)?.totalAmount || (Math.round(effVol * price) + vatA));
 
         return {
           ...plan,
@@ -4627,7 +4639,12 @@ export const ProjectCostPlanPage: React.FC = () => {
           const contractVol = Number(newPurchasingData.volumeContract || 0);
           const orderVol = Number(newPurchasingData.volumeOrder || 0);
           const unitPrice = Number(newPurchasingData.unitPrice || 0);
-          const vat = Number(newPurchasingData.vatRate || 10);
+          const vat =
+            newPurchasingData.vatRate !== undefined &&
+            newPurchasingData.vatRate !== null &&
+            String(newPurchasingData.vatRate).trim() !== ''
+              ? Number(newPurchasingData.vatRate)
+              : 10;
           const prepayPct = Number(newPurchasingData.prepayPercent || 0);
 
           const effectiveVol = orderVol > 0 ? orderVol : contractVol;
@@ -4996,17 +5013,23 @@ export const ProjectCostPlanPage: React.FC = () => {
             try {
               const contractVol = Number(editingPurchasing.volumeContract || 1);
               const unitPrice = Number(editingPurchasing.unitPrice || 0);
-              const vat = Number(editingPurchasing.vatRate || 10);
+              const vat =
+                editingPurchasing.vatRate !== undefined &&
+                editingPurchasing.vatRate !== null &&
+                String(editingPurchasing.vatRate).trim() !== ''
+                  ? Number(editingPurchasing.vatRate)
+                  : 10;
               const prepayPct = Number(editingPurchasing.prepayPercent || 0);
 
               const rawTotal = contractVol * unitPrice;
-              const taxAmt = rawTotal * (vat / 100);
-              const totalAmt = rawTotal + taxAmt;
-              const prepayAmt = totalAmt * prepayPct;
+              const taxAmt = Math.round(rawTotal * (vat / 100));
+              const totalAmt = Math.round(rawTotal + taxAmt);
+              const prepayAmt = Math.round(totalAmt * prepayPct);
               const remainingAmt = totalAmt - prepayAmt;
 
               await handleUpdatePurchasingPlanSync(editingPurchasing.id, {
                 ...editingPurchasing,
+                vatRate: vat,
                 vatAmount: taxAmt,
                 totalAmount: totalAmt,
                 prepayAmount: prepayAmt,

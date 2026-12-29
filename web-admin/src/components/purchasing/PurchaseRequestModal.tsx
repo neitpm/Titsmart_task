@@ -3,6 +3,7 @@ import { Modal } from '../common/Modal';
 import { CustomSelect } from '../common/CustomSelect';
 import { StatusTransitionPill } from '../common/EnterpriseModalBlocks';
 import { useUIStore } from '../../services/uiStore';
+import { useRealtimeStore } from '../../services/realtimeStore';
 import { PurchaseRequest, PurchaseRequestItem, ProjectMaterialPlan, Engineer } from '../../types';
 import { isHighestLevelPerson, isTechnicalAdminUser, getHighestRankLeader } from '../../utils/taskPermission';
 
@@ -55,6 +56,35 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
     const st = String(item.orderedStatus || '').trim();
     return st === 'Đã có hàng' || st === 'Đã nhận đủ';
   };
+  const purchasingPlans = useRealtimeStore((s) => s.purchasingPlans);
+
+  const findBudgetMatch = (item: ProjectMaterialPlan) => {
+    const norm = (s?: string) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const targetName = norm(item.jobContent || (item as any).name || (item as any).content);
+    const targetStt = norm(item.stt);
+    return purchasingPlans.find((p) => {
+      if (projectCode && p.projectCode && p.projectCode !== projectCode) return false;
+      if (p.materialPlanId && p.materialPlanId === item.id) return true;
+      if (p.id === item.id) return true;
+      return Boolean(targetName && norm(p.content) === targetName && norm(p.stt) === targetStt);
+    });
+  };
+
+  const getInitialPricing = (item: ProjectMaterialPlan) => {
+    const matchedPurch = findBudgetMatch(item);
+    const rawPrice = Number(matchedPurch?.unitPrice || item.unitPrice || 0);
+    const rawVat =
+      matchedPurch?.vatRate !== undefined
+        ? Number(matchedPurch.vatRate)
+        : (item as any).vatRate !== undefined
+        ? Number((item as any).vatRate)
+        : 0;
+    return {
+      unitPrice: rawPrice > 0 ? String(Math.round(rawPrice)) : '',
+      vatPercent: Number.isFinite(rawVat) ? rawVat : 0,
+    };
+  };
+
   const [quantities, setQuantities] = useState<Record<string, number>>(() => {
     const init: Record<string, number> = {};
     selectedItems.forEach(item => {
@@ -62,6 +92,38 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
     });
     return init;
   });
+
+  const [unitPrices, setUnitPrices] = useState<Record<string, string>>(() => {
+    const init: Record<string, string> = {};
+    selectedItems.forEach(item => {
+      init[item.id] = getInitialPricing(item).unitPrice;
+    });
+    return init;
+  });
+
+  const [vatRates, setVatRates] = useState<Record<string, number>>(() => {
+    const init: Record<string, number> = {};
+    selectedItems.forEach(item => {
+      init[item.id] = getInitialPricing(item).vatPercent;
+    });
+    return init;
+  });
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const nextQty: Record<string, number> = {};
+    const nextPrice: Record<string, string> = {};
+    const nextVat: Record<string, number> = {};
+    selectedItems.forEach(item => {
+      nextQty[item.id] = isSupplementItem(item) ? 1 : Number(item.contractVolume || 1);
+      const pricing = getInitialPricing(item);
+      nextPrice[item.id] = pricing.unitPrice;
+      nextVat[item.id] = pricing.vatPercent;
+    });
+    setQuantities(nextQty);
+    setUnitPrices(nextPrice);
+    setVatRates(nextVat);
+  }, [isOpen, selectedItems, projectCode]);
 
   const activeEligibleEngineers = useMemo(
     () =>
@@ -128,6 +190,9 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
     const items: PurchaseRequestItem[] = selectedItems.map(p => {
       const planQty = Number(p.contractVolume || 0);
       const reqQty = quantities[p.id] !== undefined ? quantities[p.id] : (planQty || 1);
+      const unitPrice = Math.max(0, Number(String(unitPrices[p.id] ?? '').replace(/[^\d.]/g, '')) || 0);
+      const vatPercent = vatRates[p.id] !== undefined ? Number(vatRates[p.id]) : 0;
+      const totalAmount = unitPrice > 0 ? Math.round(reqQty * unitPrice * (1 + vatPercent / 100)) : 0;
       return {
         id: p.id,
         stt: p.stt,
@@ -135,6 +200,9 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
         unit: p.unit || 'Bộ',
         quantity: reqQty,
         planQuantity: planQty,
+        unitPrice,
+        vatPercent,
+        totalAmount,
         currentStatus: isSupplementItem(p) ? 'Chưa đặt hàng' : (p.orderedStatus || 'Chưa đặt hàng')
       };
     });
@@ -199,28 +267,49 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
 
         {/* Danh sách vật tư đề nghị mua */}
         <div>
-          <label className="block text-xs font-bold text-slate-700 mb-1.5">
-            Danh sách vật tư đề nghị mua ({selectedItems.length} mục) <span className="text-rose-500">*</span>
-          </label>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+            <label className="block text-xs font-bold text-slate-700">
+              Danh sách vật tư đề nghị mua ({selectedItems.length} mục) <span className="text-rose-500">*</span>
+            </label>
+            <div className="text-xs font-bold text-[#002060] font-mono tabular-nums">
+              Tổng dự kiến:{' '}
+              {selectedItems
+                .reduce((sum, item) => {
+                  const qty = quantities[item.id] !== undefined ? quantities[item.id] : (Number(item.contractVolume || 0) || 1);
+                  const up = Math.max(0, Number(String(unitPrices[item.id] ?? '').replace(/[^\d.]/g, '')) || 0);
+                  const vat = vatRates[item.id] !== undefined ? Number(vatRates[item.id]) : 0;
+                  return sum + (up > 0 ? Math.round(qty * up * (1 + vat / 100)) : 0);
+                }, 0)
+                .toLocaleString('vi-VN')}{' '}
+              đ
+            </div>
+          </div>
           <div className="border border-slate-200 rounded-none overflow-x-auto max-h-56 custom-scrollbar">
             <table className="w-full text-xs text-left">
               <thead className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
                 <tr>
                   <th className="py-2 px-2 text-center w-10">STT</th>
-                  <th className="py-2 px-2">Tên vật tư / Thiết bị</th>
+                  <th className="py-2 px-2 min-w-[160px]">Tên vật tư / Thiết bị</th>
                   <th className="py-2 px-2 text-center w-14">ĐVT</th>
-                  <th className="py-2 px-2 text-right w-24">KL Kế hoạch</th>
-                  <th className="py-2 px-2 text-right w-28">KL Đề xuất mua</th>
-                  <th className="py-2 px-2 text-center w-28">Chênh lệch</th>
-                  <th className="py-2 px-2 w-28">TT Hiện tại</th>
+                  <th className="py-2 px-2 text-right w-20">KL KH</th>
+                  <th className="py-2 px-2 text-right w-24">KL Đề xuất</th>
+                  <th className="py-2 px-2 text-right w-28">Đơn giá (đ)</th>
+                  <th className="py-2 px-2 text-center w-20">VAT %</th>
+                  <th className="py-2 px-2 text-right w-28">Thành tiền</th>
+                  <th className="py-2 px-2 text-center w-24">Chênh lệch</th>
+                  <th className="py-2 px-2 w-24">TT Hiện tại</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {selectedItems.map((item, idx) => {
                   const planQty = Number(item.contractVolume || 0);
                   const currentQty = quantities[item.id] !== undefined ? quantities[item.id] : (planQty || 1);
+                  const unitPriceNum = Math.max(0, Number(String(unitPrices[item.id] ?? '').replace(/[^\d.]/g, '')) || 0);
+                  const vatNum = vatRates[item.id] !== undefined ? Number(vatRates[item.id]) : 0;
+                  const lineTotal = unitPriceNum > 0 ? Math.round(currentQty * unitPriceNum * (1 + vatNum / 100)) : 0;
                   const diff = currentQty - planQty;
                   const diffPercent = planQty > 0 ? ((diff / planQty) * 100).toFixed(0) : 0;
+                  const vatChoices = Array.from(new Set([0, 1, 5, 8, 10, vatNum])).sort((a, b) => a - b);
 
                   return (
                     <tr key={item.id} className="hover:bg-slate-50">
@@ -247,7 +336,7 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
                             const val = parseFloat(e.target.value) || 0;
                             setQuantities(prev => ({ ...prev, [item.id]: val }));
                           }}
-                          className={`w-24 px-2 py-1 border rounded text-right font-mono font-bold outline-none transition-all ${
+                          className={`w-20 px-2 py-1 border rounded text-right font-mono font-bold outline-none transition-all ${
                             diff > 0 
                               ? 'border-amber-400 bg-amber-50/50 text-amber-900 focus:ring-1 focus:ring-amber-500' 
                               : diff < 0 
@@ -255,6 +344,36 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
                                 : 'border-slate-300 bg-white text-slate-800 focus:ring-1 focus:ring-primary'
                           }`}
                         />
+                      </td>
+                      <td className="py-2 px-2 text-right">
+                        <input
+                          type="number"
+                          min="0"
+                          step="any"
+                          placeholder="Nhập đơn giá..."
+                          value={unitPrices[item.id] ?? ''}
+                          onChange={(e) => {
+                            setUnitPrices(prev => ({ ...prev, [item.id]: e.target.value }));
+                          }}
+                          className="w-28 px-2 py-1 border border-slate-300 bg-white rounded text-right font-mono font-semibold text-slate-800 focus:ring-1 focus:ring-primary outline-none"
+                        />
+                      </td>
+                      <td className="py-2 px-2 text-center">
+                        <select
+                          value={vatNum}
+                          onChange={(e) => {
+                            const val = Number(e.target.value) || 0;
+                            setVatRates(prev => ({ ...prev, [item.id]: val }));
+                          }}
+                          className="w-16 px-1 py-1 border border-slate-300 bg-white rounded text-center font-mono text-xs text-slate-700 outline-none focus:ring-1 focus:ring-primary"
+                        >
+                          {vatChoices.map(v => (
+                            <option key={v} value={v}>{v}%</option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="py-2 px-2 text-right font-mono font-bold text-[#002060] whitespace-nowrap">
+                        {lineTotal > 0 ? `${lineTotal.toLocaleString('vi-VN')} đ` : '-'}
                       </td>
                       <td className="py-2 px-2 text-center">
                         {diff === 0 ? (

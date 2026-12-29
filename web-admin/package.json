@@ -1,7 +1,7 @@
 {
   "name": "buildcore-pro-web-admin",
   "private": true,
-  "version": "3.9.322",
+  "version": "3.10.0",
   "description": "TITSMART Project Manager",
   "type": "module",
   "main": "dist-electron/main.js",

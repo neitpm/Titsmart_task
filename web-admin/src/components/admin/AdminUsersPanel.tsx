@@ -302,12 +302,12 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
               Tạo tài khoản nhân sự sử dụng ứng dụng, gán nhanh vai trò mẫu, phòng ban, cấp bậc và phạm vi dữ liệu.
             </p>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => void handleRefreshUsers()}
               disabled={refreshing}
-              className="h-8 px-3 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+              className="h-10 sm:h-8 px-3 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
             >
               <span className="material-symbols-outlined text-[15px]">refresh</span>
               <span>{refreshing ? 'Đang tải...' : 'Làm mới'}</span>
@@ -315,7 +315,7 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
             <button
               type="button"
               onClick={openCreateModal}
-              className="h-8 px-3.5 bg-[#002060] hover:bg-[#00184a] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              className="h-10 sm:h-8 px-3.5 bg-[#002060] hover:bg-[#00184a] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <span className="material-symbols-outlined text-[15px]">person_add</span>
               <span>Tạo tài khoản mới</span>
@@ -331,13 +331,13 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Tìm tên, username, email, SĐT..."
-              className="w-full h-8 pl-8 pr-2.5 border border-slate-200 bg-slate-50 focus:bg-white text-xs focus:outline-none focus:border-[#002060]"
+              className="w-full h-10 sm:h-8 pl-8 pr-2.5 border border-slate-200 bg-slate-50 focus:bg-white text-xs focus:outline-none focus:border-[#002060]"
             />
           </div>
           <select
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value)}
-            className="h-8 px-2.5 border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#002060]"
+            className="h-10 sm:h-8 px-2.5 border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#002060]"
           >
             <option value="ALL">Tất cả vai trò / chức danh</option>
             {uniqueRoles.map((r) => (
@@ -347,7 +347,7 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
           <select
             value={deptFilter}
             onChange={(e) => setDeptFilter(e.target.value)}
-            className="h-8 px-2.5 border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#002060]"
+            className="h-10 sm:h-8 px-2.5 border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#002060]"
           >
             <option value="ALL">Tất cả phòng ban</option>
             {departments.map((d) => (
@@ -357,7 +357,7 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as any)}
-            className="h-8 px-2.5 border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#002060]"
+            className="h-10 sm:h-8 px-2.5 border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#002060]"
           >
             <option value="ALL">Tất cả trạng thái</option>
             <option value="ACTIVE">Đang hoạt động</option>
@@ -366,8 +366,84 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
         </div>
       </div>
 
-      {/* Table */}
-      <div className="bg-white border border-slate-200 overflow-hidden">
+      {/* Mobile Cards (< md) */}
+      <div className="md:hidden bg-white border border-slate-200 divide-y divide-slate-200">
+        {filteredUsers.length === 0 ? (
+          <div className="py-8 px-4 text-center text-xs text-slate-500 italic">
+            Không có tài khoản người dùng phù hợp.
+          </div>
+        ) : (
+          filteredUsers.map((u) => {
+            const locked = Boolean(u.isLocked || (u as any).is_locked);
+            const lvl = getUserRankLevel(u);
+            const permCount = normalizePermissions(u.permissions).length;
+            return (
+              <div key={u.id} className="p-3 space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-xs font-extrabold text-slate-900 truncate">{u.name}</div>
+                    <div className="text-[11px] font-mono text-slate-600 truncate">
+                      {u.username || '—'} · {u.email || u.phone || 'Chưa có liên hệ'}
+                    </div>
+                  </div>
+                  <span
+                    className={`shrink-0 px-2 py-0.5 border text-[10px] font-bold ${
+                      locked
+                        ? 'bg-rose-50 text-rose-700 border-rose-200'
+                        : 'bg-white text-emerald-700 border-slate-200'
+                    }`}
+                  >
+                    {locked ? 'Đang khóa' : 'Đang hoạt động'}
+                  </span>
+                </div>
+                <div className="text-[11px] text-slate-600 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                  <span className="font-semibold text-slate-800">{u.role || u.title || 'Nhân viên'}</span>
+                  <span>·</span>
+                  <span>{u.departmentName || 'Chưa phân phòng'}</span>
+                  <span>·</span>
+                  <span className="font-mono">Cấp {lvl >= 99 ? 3 : lvl}</span>
+                  <span>·</span>
+                  <span className="font-mono">{permCount} quyền</span>
+                </div>
+                <div className="grid grid-cols-3 gap-1.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => openEditModal(u)}
+                    className="h-10 px-2 border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-bold text-slate-700 cursor-pointer"
+                  >
+                    Sửa / Quyền
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleLock(u)}
+                    className={`h-10 px-2 border text-[11px] font-bold cursor-pointer ${
+                      locked
+                        ? 'border-emerald-200 bg-white text-emerald-700 hover:bg-slate-50'
+                        : 'border-rose-200 bg-white text-rose-700 hover:bg-rose-50'
+                    }`}
+                  >
+                    {locked ? 'Mở khóa' : 'Khóa'}
+                  </button>
+                  {u.id !== currentUser?.id ? (
+                    <button
+                      type="button"
+                      onClick={() => setUserToDelete(u)}
+                      className="h-10 px-2 border border-slate-200 bg-white hover:bg-rose-50 text-rose-700 text-[11px] font-bold cursor-pointer"
+                    >
+                      Xóa
+                    </button>
+                  ) : (
+                    <div />
+                  )}
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Desktop Table (>= md) */}
+      <div className="hidden md:block bg-white border border-slate-200 overflow-hidden">
         <div className="overflow-x-auto custom-scrollbar">
           <table className="w-full text-xs text-left border-collapse min-w-[780px]">
             <thead>

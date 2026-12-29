@@ -162,8 +162,8 @@ const showNumber = (value?: number) => {
 const showPercent = (value?: number) => {
   if (value === null || value === undefined) return '-';
   const n = Number(value);
-  const val = (n > 0 && n <= 1) ? n * 100 : n;
-  return `${Math.round(val * 100) / 100}%`;
+  if (!Number.isFinite(n)) return '-';
+  return `${Math.round(n * 100) / 100}%`;
 };
 
 const hasDocFiles = (plan: ProjectMaterialPlan, type: 'CO' | 'CQ' | 'PCCC' | 'STAMP'): boolean => {
@@ -1723,7 +1723,14 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
           const cleanNew = String(tempValue || '').trim();
           if (cleanCur === cleanNew) { setEditingCell(null); return; }
         } else if (['volumeOrder', 'unitPrice', 'vatRate', 'prepayPercent', 'prepayAmount', 'costPaidAmount'].includes(field as string)) {
-          if (Number(tempValue || 0) === Number(origVal || 0)) { setEditingCell(null); return; }
+          if (
+            origVal !== undefined &&
+            origVal !== null &&
+            Number(tempValue === '' ? 0 : tempValue) === Number(origVal)
+          ) {
+            setEditingCell(null);
+            return;
+          }
         } else {
           if (String(tempValue ?? '').trim() === String(origVal ?? '').trim()) { setEditingCell(null); return; }
         }
@@ -1775,13 +1782,23 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       
       // Auto-calculate VAT & Total
       if (field === 'volumeOrder' || field === 'unitPrice' || field === 'vatRate') {
-        const vol = field === 'volumeOrder' ? Number(finalValue) : (activeRecord.volumeOrder || 0);
-        const price = field === 'unitPrice' ? Number(finalValue) : (activeRecord.unitPrice || 0);
-        const rate = field === 'vatRate' ? Number(finalValue) : (activeRecord.vatRate || 0);
-        
+        const vol =
+          field === 'volumeOrder'
+            ? Number(finalValue)
+            : (activeRecord.volumeOrder !== undefined && Number(activeRecord.volumeOrder) > 0
+                ? Number(activeRecord.volumeOrder)
+                : Number(plan.contractVolume || activeRecord.volumeContract || 0));
+        const price = field === 'unitPrice' ? Number(finalValue) : Number(activeRecord.unitPrice || 0);
+        const rate =
+          field === 'vatRate'
+            ? Number(finalValue)
+            : (activeRecord.vatRate !== undefined && activeRecord.vatRate !== null
+                ? Number(activeRecord.vatRate)
+                : 10);
+
         const vat = Math.round(vol * price * rate / 100);
         const total = Math.round(vol * price * (1 + rate / 100));
-        
+
         updatePayload.vatAmount = vat;
         updatePayload.totalAmount = total;
         updatePayload.remainingAmount = total - (activeRecord.prepayAmount || 0);
@@ -2118,9 +2135,9 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
 
       const effectiveVol = pRecord?.volumeOrder || plan.contractVolume || 0;
       const effectivePrice = pRecord?.unitPrice || (plan as any).unitPrice || 0;
-      const effectiveVat = pRecord?.vatRate !== undefined ? pRecord.vatRate : ((plan as any).vatRate !== undefined ? (plan as any).vatRate : 10);
-      const effectiveVatAmt = pRecord?.vatAmount || (effectiveVol * effectivePrice * effectiveVat / 100);
-      const effectiveTotal = pRecord?.totalAmount || (plan as any).totalAmount || ((effectiveVol * effectivePrice) + effectiveVatAmt);
+      const effectiveVat = pRecord?.vatRate !== undefined && pRecord?.vatRate !== null ? Number(pRecord.vatRate) : ((plan as any).vatRate !== undefined && (plan as any).vatRate !== null ? Number((plan as any).vatRate) : 10);
+      const effectiveVatAmt = effectiveVat === 0 ? 0 : (pRecord?.vatAmount || Math.round(effectiveVol * effectivePrice * effectiveVat / 100));
+      const effectiveTotal = pRecord?.totalAmount || (plan as any).totalAmount || (Math.round(effectiveVol * effectivePrice) + effectiveVatAmt);
 
       const costPaidAmt = Number(pRecord?.costPaidAmount || 0) > 0 ? Number(pRecord?.costPaidAmount) : Number(pRecord?.prepayAmount || 0);
       const costAmt = costPaidAmt;
@@ -3458,13 +3475,18 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                   const effectiveVol = pRecord?.volumeOrder || plan.contractVolume || 0;
                                   const effectivePrice = pRecord?.unitPrice || (plan as any).unitPrice || 0;
                                   const baseAmt = effectiveVol * effectivePrice;
-                                  const effectiveVat = Number(pRecord?.vatRate ?? (plan as any).vatRate ?? 0);
+                                  const effectiveVat =
+                                    pRecord?.vatRate !== undefined && pRecord?.vatRate !== null
+                                      ? Number(pRecord.vatRate)
+                                      : ((plan as any).vatRate !== undefined && (plan as any).vatRate !== null
+                                        ? Number((plan as any).vatRate)
+                                        : 10);
                                   const savedTotal = Number(pRecord?.totalAmount ?? (plan as any).totalAmount ?? 0);
                                   const computedWithVat = Math.round(baseAmt * (1 + effectiveVat / 100));
                                   const effectiveTotal =
-                                    effectiveVat > 0 && baseAmt > 0 && savedTotal === baseAmt
+                                    baseAmt > 0
                                       ? computedWithVat
-                                      : savedTotal || computedWithVat;
+                                      : savedTotal;
                                   return showNumber(effectiveTotal) || '-';
                                 })()}
                               </td>
@@ -3591,9 +3613,9 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                 {(() => {
                                   const effectiveVol = pRecord?.volumeOrder || plan.contractVolume || 0;
                                   const effectivePrice = pRecord?.unitPrice || (plan as any).unitPrice || 0;
-                                  const effectiveVat = pRecord?.vatRate !== undefined ? pRecord.vatRate : ((plan as any).vatRate !== undefined ? (plan as any).vatRate : 10);
-                                  const effectiveVatAmt = pRecord?.vatAmount || (effectiveVol * effectivePrice * effectiveVat / 100);
-                                  const effectiveTotal = pRecord?.totalAmount || (plan as any).totalAmount || ((effectiveVol * effectivePrice) + effectiveVatAmt);
+                                  const effectiveVat = pRecord?.vatRate !== undefined && pRecord?.vatRate !== null ? Number(pRecord.vatRate) : ((plan as any).vatRate !== undefined && (plan as any).vatRate !== null ? Number((plan as any).vatRate) : 10);
+                                  const effectiveVatAmt = effectiveVat === 0 ? 0 : (pRecord?.vatAmount || Math.round(effectiveVol * effectivePrice * effectiveVat / 100));
+                                  const effectiveTotal = pRecord?.totalAmount || (plan as any).totalAmount || (Math.round(effectiveVol * effectivePrice) + effectiveVatAmt);
                                   const costAmount = Number(pRecord?.costPaidAmount || 0) > 0 ? Number(pRecord?.costPaidAmount) : Number(pRecord?.prepayAmount || 0);
                                   const profit = effectiveTotal - costAmount;
                                   return (

@@ -481,12 +481,21 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       const isOverdueOrError =
         pr.status === 'WAREHOUSE_SYNC_ERROR' ||
         (!isFinalPurchase && Boolean(pr.neededDate) && new Date(pr.neededDate).getTime() < todayStart);
+      const prEstimatedTotal = itemsList.reduce((sum: number, it: any) => {
+        const directTotal = Number(it.totalAmount || 0);
+        if (directTotal > 0) return sum + directTotal;
+        const qty = Number(it.actualVolume ?? it.orderedQuantity ?? it.quantity ?? 0);
+        const up = Number(it.unitPrice || 0);
+        const vat = Number(it.vatPercent ?? it.vatRate ?? 0);
+        if (up > 0) return sum + Math.round(qty * up * (1 + vat / 100));
+        return sum;
+      }, 0);
       list.push({
         id: `pr-${pr.id}`,
         category: 'PURCHASE',
         categoryLabel: 'Mua hàng',
         code: pr.code || 'YCMH',
-        title: `${itemsList.length} mục vật tư — ${pr.reason || ''}`,
+        title: `${itemsList.length} mục vật tư${prEstimatedTotal > 0 ? ` · ${prEstimatedTotal.toLocaleString('vi-VN')} đ` : ''}${pr.reason ? ` — ${pr.reason}` : ''}`,
         project: projDisplayName,
         requester: pr.creatorName || '-',
         createdAt: pr.createdAt || '',

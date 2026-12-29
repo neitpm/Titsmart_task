@@ -4818,23 +4818,35 @@ export const api = {
 
       if (normalizedItems.length > 0) {
         const { error: itemsErr } = await supabase.from('purchase_request_items').insert(
-          normalizedItems.map((it) => ({
-            purchase_request_id: createdRow.id,
-            material_plan_id: it.materialPlanId || it.id,
-            stt: it.stt || '',
-            name: it.name,
-            unit: it.unit || '',
-            plan_quantity: Number(it.planQuantity || 0),
-            requested_quantity: Number(it.requestedQuantity || it.quantity || 0),
-            approved_quantity: Number(it.approvedQuantity || it.requestedQuantity || it.quantity || 0),
-            ordered_quantity: Number(it.orderedQuantity || 0),
-            received_quantity: Number(it.receivedQuantity || 0),
-            remaining_quantity: Number(it.remainingQuantity ?? it.requestedQuantity ?? it.quantity ?? 0),
-            returned_quantity: Number(it.returnedQuantity || 0),
-            item_status: it.currentStatus || 'Chưa đặt',
-            note: it.note || '',
-            updated_by: input.creatorName || '',
-          }))
+          normalizedItems.map((it) => {
+            const qty = Number(it.requestedQuantity || it.quantity || 0);
+            const unitPrice = Number(it.unitPrice || 0);
+            const vatPercent = it.vatPercent !== undefined ? Number(it.vatPercent) : 0;
+            const totalAmount =
+              it.totalAmount !== undefined && Number(it.totalAmount) > 0
+                ? Number(it.totalAmount)
+                : Math.round(qty * unitPrice * (1 + vatPercent / 100));
+            return {
+              purchase_request_id: createdRow.id,
+              material_plan_id: it.materialPlanId || it.id,
+              stt: it.stt || '',
+              name: it.name,
+              unit: it.unit || '',
+              plan_quantity: Number(it.planQuantity || 0),
+              requested_quantity: qty,
+              approved_quantity: Number(it.approvedQuantity || qty),
+              ordered_quantity: Number(it.orderedQuantity || 0),
+              received_quantity: Number(it.receivedQuantity || 0),
+              remaining_quantity: Number(it.remainingQuantity ?? qty),
+              returned_quantity: Number(it.returnedQuantity || 0),
+              unit_price: unitPrice,
+              vat_percent: vatPercent,
+              total_amount: totalAmount,
+              item_status: it.currentStatus || 'Chưa đặt',
+              note: it.note || '',
+              updated_by: input.creatorName || '',
+            };
+          })
         );
         if (itemsErr) throw new Error(itemsErr.message);
       }

@@ -58,7 +58,8 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
   const [itemVatRates, setItemVatRates] = useState<Record<string, number>>(() => {
     const init: Record<string, number> = {};
     (request.items || []).forEach((it: any) => {
-      init[it.id] = it.vatRate !== undefined ? Number(it.vatRate) : 0;
+      const v = it.vatRate ?? it.vatPercent;
+      init[it.id] = v !== undefined ? Number(v) : 0;
     });
     return init;
   });
