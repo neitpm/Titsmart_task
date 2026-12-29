@@ -1913,7 +1913,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
           title="Thông báo hệ thống (Nhấn giữ & kéo để di chuyển, nhấp đúp để đặt lại vị trí)"
           className={`${
             isOpsErp
-              ? `w-8 h-8 rounded-lg ${showPopover ? 'bg-[#FFEDE9] border-[#932616]/30 text-[#932616]' : 'bg-white border-[#D4D4D8] text-[#52525B] hover:bg-[#F9FAFB] hover:text-[#18181B]'}`
+              ? `w-8 h-8 rounded-lg ${showPopover ? 'bg-[#F3F4F6] border-[#932616]/40 text-[#932616]' : 'bg-white border-[#D4D4D8] text-[#52525B] hover:bg-[#F9FAFB] hover:text-[#18181B]'}`
               : `w-[36px] h-[36px] rounded-none shadow-xs ${showPopover ? 'bg-blue-50 border-blue-200 text-primary' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-800'}`
           } flex items-center justify-center transition-all relative border cursor-grab active:cursor-grabbing touch-none select-none`}
         >

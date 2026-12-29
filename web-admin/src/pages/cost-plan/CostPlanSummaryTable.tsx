@@ -380,12 +380,9 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                         : st === 'REJECTED' || st === 'REJECTED_BY_CHECKER' ? 'Từ chối'
                         : 'Chờ kiểm tra';
                       const stBadge =
-                        st === 'COMPLETED' || st === 'APPROVED' ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                        : st === 'TRANSFERRED' || st === 'TRANSFERRED_WAITING_CONFIRMATION' ? 'bg-blue-50 text-blue-700 border-blue-200'
-                        : st === 'APPROVED_WAITING_TRANSFER' || st === 'APPROVED_WAITING_ACCOUNTING' || st === 'ACCOUNTING_PROCESSING' ? 'bg-cyan-50 text-cyan-700 border-cyan-200'
-                        : st === 'CHECKED_WAITING_APPROVAL' ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                        st === 'COMPLETED' || st === 'APPROVED' ? 'bg-white text-emerald-700 border-emerald-300'
                         : st === 'REJECTED' || st === 'REJECTED_BY_CHECKER' ? 'bg-rose-50 text-rose-700 border-rose-200'
-                        : 'bg-amber-50 text-amber-700 border-amber-200';
+                        : 'bg-slate-50 text-slate-800 border-slate-200';
                       return {
                         id: `fr-${fr.id}`,
                         raw: fr,
@@ -551,15 +548,15 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                           <div className="flex flex-col items-center gap-0.5">
                             <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
                               isOver 
-                                ? 'bg-red-100 text-red-700 border border-red-200' 
+                                ? 'bg-rose-50 text-rose-700 border border-rose-200' 
                                 : ton === 0 
-                                  ? 'bg-slate-100 text-slate-600' 
-                                  : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                  ? 'bg-slate-50 text-slate-600 border border-slate-200' 
+                                  : 'bg-white text-emerald-700 border border-emerald-300'
                             }`}>
                               {isOver ? 'Âm quỹ' : ton === 0 ? 'Hết quỹ' : 'Còn giữ quỹ'}
                             </span>
                             {isOver && data.transferredOut > 0 && (
-                              <span className="text-[9px] text-amber-700 font-bold bg-amber-50 border border-amber-200 px-1.5 py-0.2 rounded" title={`Nhân sự này đã chuyển ${money(data.transferredOut)} đ sang dự án khác`}>
+                              <span className="text-[9px] text-slate-700 font-bold bg-slate-50 border border-slate-200 px-1.5 py-0.2 rounded" title={`Nhân sự này đã chuyển ${money(data.transferredOut)} đ sang dự án khác`}>
                                 Đã chuyển DA khác {money(data.transferredOut)} đ
                               </span>
                             )}
@@ -696,10 +693,10 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                         <td className="py-2.5 px-3 text-center">
                           <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
                             isOver 
-                              ? 'bg-red-100 text-red-700 border border-red-200' 
+                              ? 'bg-rose-50 text-rose-700 border border-rose-200' 
                               : ton === 0 
-                                ? 'bg-slate-100 text-slate-600' 
-                                : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                ? 'bg-slate-50 text-slate-600 border border-slate-200' 
+                                : 'bg-white text-emerald-700 border border-emerald-300'
                           }`}>
                             {isOver ? 'Âm quỹ' : ton === 0 ? 'Đã hết quỹ' : 'Còn giữ quỹ'}
                           </span>

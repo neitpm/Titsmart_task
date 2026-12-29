@@ -1364,7 +1364,7 @@ export const DashboardPage: React.FC = () => {
                 <span className="md:hidden">Điều hành Dự án</span>
                 <span className="hidden md:inline">Trung tâm Điều hành Dự án</span>
               </h1>
-              <span className="hidden xl:inline-flex items-center px-2 py-0.5 rounded bg-[#FFEDE9] text-[#660700] font-mono text-[11px] font-semibold whitespace-nowrap shrink-0">
+              <span className="hidden xl:inline-flex items-center px-2 py-0.5 rounded bg-slate-100 text-[#18181B] border border-[#D4D4D8] font-mono text-[11px] font-semibold whitespace-nowrap shrink-0">
                 {topMetrics.activeProjects} công trình đang chạy
               </span>
             </div>
@@ -1717,7 +1717,7 @@ export const DashboardPage: React.FC = () => {
                   className={`flex flex-col items-center justify-center py-2 px-1 gap-0.5 text-[10.5px] leading-tight text-center border-b-2 transition-colors cursor-pointer ${
                     mobileKpiTab === mTab.key
                       ? isOpsErp
-                        ? 'border-[#932616] text-[#932616] font-bold bg-[#FFEDE9]/50'
+                        ? 'border-[#932616] text-[#932616] font-bold bg-[#F3F4F6]'
                         : 'border-[#002060] text-[#002060] font-bold bg-blue-50/30'
                       : 'border-transparent text-slate-500 font-semibold hover:text-slate-800'
                   }`}
@@ -3195,10 +3195,10 @@ export const DashboardPage: React.FC = () => {
                             const prog = Math.max(0, Math.min(100, Math.round(getTaskEffectiveProgress(t) * 100)));
                             const statusText = done ? 'Hoàn thành' : prog > 0 ? 'Đang làm' : 'Chờ duyệt';
                             const statusCls = done
-                              ? 'bg-emerald-50 text-emerald-700'
+                              ? 'bg-white border border-emerald-300 text-emerald-700'
                               : prog > 0
-                              ? 'bg-blue-50 text-[#2563EB]'
-                              : 'bg-amber-50 text-amber-700';
+                              ? 'bg-slate-50 border border-slate-200 text-slate-800'
+                              : 'bg-slate-50 border border-slate-200 text-amber-700';
                             const dotCls = done ? 'bg-emerald-600' : prog > 0 ? 'bg-[#2563EB]' : 'bg-amber-500';
                             const prio = String((t as any).priority || 'Cao');
                             const prioCls = prio.toLowerCase().includes('high') || prio.toLowerCase().includes('cao')

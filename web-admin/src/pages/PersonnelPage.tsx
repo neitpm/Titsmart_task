@@ -1730,7 +1730,7 @@ export const PersonnelPage: React.FC = () => {
                             }
                             return (
                               <div className="flex items-center gap-1.5">
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-white text-slate-700 border border-slate-200">
                                   <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
                                   Chưa tạo
                                 </span>

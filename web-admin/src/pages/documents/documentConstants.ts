@@ -285,7 +285,7 @@ export const calculateDocumentDueInfo = (doc: DocumentTrack) => {
       hasDueDate: true,
       daysLeft: 0,
       text: 'Hạn hôm nay 🔔',
-      badgeClass: 'text-amber-800 bg-amber-100 border-amber-300 font-bold animate-pulse'
+      badgeClass: 'text-amber-800 bg-white border-amber-300 font-bold'
     };
   } else if (diffDays <= remind) {
     return {
@@ -293,7 +293,7 @@ export const calculateDocumentDueInfo = (doc: DocumentTrack) => {
       hasDueDate: true,
       daysLeft: diffDays,
       text: `Còn ${diffDays} ngày`,
-      badgeClass: 'text-amber-700 bg-amber-50 border-amber-200 font-medium'
+      badgeClass: 'text-slate-700 bg-slate-50 border-slate-200 font-medium'
     };
   }
 

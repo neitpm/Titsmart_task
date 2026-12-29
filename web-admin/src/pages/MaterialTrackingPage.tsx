@@ -3740,12 +3740,12 @@ export const MaterialTrackingPage: React.FC = () => {
                           </td>
                           <td className="py-2.5 px-3 text-center whitespace-nowrap">
                             {isReturned ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white text-emerald-700 border border-emerald-300">
                                 <span className="material-symbols-outlined text-[13px]">check_circle</span>
                                 Đã trả kho {tx.returnDate ? `(${new Date(tx.returnDate).toLocaleDateString('vi-VN')})` : ''}
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-50 text-amber-700 border border-slate-200">
                                 <span className="material-symbols-outlined text-[13px]">schedule</span>
                                 Đang nắm giữ
                               </span>
@@ -3832,13 +3832,13 @@ export const MaterialTrackingPage: React.FC = () => {
                             </td>
                             <td className="py-2 px-3 text-center">
                               {req.status === 'APPROVED' ? (
-                                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Đã cấp phát</span>
+                                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white text-emerald-700 border border-emerald-300">Đã cấp phát</span>
                               ) : req.status === 'REJECTED' ? (
                                 <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">Từ chối</span>
                               ) : isApproveStep ? (
-                                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">Chờ duyệt</span>
+                                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-50 text-blue-700 border border-slate-200">Chờ duyệt</span>
                               ) : (
-                                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">Chờ kiểm tra</span>
+                                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-50 text-amber-700 border border-slate-200">Chờ kiểm tra</span>
                               )}
                             </td>
                             <td className="py-2 px-3 text-center whitespace-nowrap">

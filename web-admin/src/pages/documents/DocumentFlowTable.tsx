@@ -914,7 +914,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
 
                       {/* Trạng thái */}
                       <td className="p-2.5 text-center">
-                        <span className="inline-block whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-800 border border-blue-200">
+                        <span className="inline-block whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-50 text-slate-800 border border-slate-200">
                           {doc.docStatus || 'Nháp'}
                         </span>
                       </td>

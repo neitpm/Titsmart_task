@@ -58,7 +58,7 @@ export const BeforeAfterDiffCard: React.FC<{
       : tone === 'amber'
         ? 'bg-amber-50/70 border-amber-200'
         : isOpsErp
-          ? 'bg-[#FFEDE9]/50 border-[#932616]/25'
+          ? 'bg-[#F3F4F6] border-[#D4D4D8]'
           : 'bg-blue-50/70 border-blue-200';
 
   return (

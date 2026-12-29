@@ -3269,10 +3269,10 @@ export const ProjectCostPlanPage: React.FC = () => {
                                 : st || '-';
                             const stBadge =
                               st === 'COMPLETED'
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                ? 'bg-white text-emerald-700 border-emerald-300'
                                 : st === 'REJECTED'
                                 ? 'bg-rose-50 text-rose-700 border-rose-200'
-                                : 'bg-amber-50 text-amber-700 border-amber-200';
+                                : 'bg-slate-50 text-slate-800 border-slate-200';
                             return (
                               <tr key={fr.id || idx} className="hover:bg-slate-50/70">
                                 <td className="px-3 py-2 text-center text-slate-500">{idx + 1}</td>
@@ -6904,18 +6904,18 @@ export const ProjectCostPlanPage: React.FC = () => {
                         </td>
                         <td className="p-2.5 text-center whitespace-nowrap">
                           {isPendingCheck && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span>
+                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-50 text-amber-700 border border-slate-200">
+                              <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
                               Chờ kiểm tra
                             </span>
                           )}
                           {isNeedMoreInfo && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-50 text-cyan-700 border border-cyan-200">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-50 text-amber-700 border border-slate-200">
                               Cần bổ sung TT
                             </span>
                           )}
                           {isCheckedWaiting && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-50 text-blue-700 border border-slate-200">
                               Đã kiểm tra - Chờ duyệt
                             </span>
                           )}
@@ -6925,27 +6925,27 @@ export const ProjectCostPlanPage: React.FC = () => {
                             </span>
                           )}
                           {isApprovedWaitingAcc && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-50 text-slate-800 border border-slate-200">
                               Đã duyệt - Chờ chuyển tiền
                             </span>
                           )}
                           {isAccountingProcessing && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-50 text-orange-700 border border-orange-200">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-50 text-slate-800 border border-slate-200">
                               Kế toán đang xử lý
                             </span>
                           )}
                           {isTransferredWaiting && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-50 text-slate-800 border border-slate-200">
                               Chờ xác nhận nhận tiền
                             </span>
                           )}
                           {isDiscrepancy && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-300 animate-pulse">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
                               ⚠ Cần đối soát (Lệch tiền)
                             </span>
                           )}
                           {isCompleted && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-white text-emerald-700 border border-emerald-300">
                               ✓ Đã cấp tiền
                             </span>
                           )}
@@ -7400,17 +7400,17 @@ export const ProjectCostPlanPage: React.FC = () => {
                         <div className="font-black text-blue-600 text-base">{numericAmount.toLocaleString('vi-VN')} đ</div>
                         <div>
                           {isPendingCheck && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-50 text-amber-700 border border-slate-200">
                               Chờ kiểm tra
                             </span>
                           )}
                           {isNeedMoreInfo && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-50 text-cyan-700 border border-cyan-200">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-50 text-amber-700 border border-slate-200">
                               Cần bổ sung TT
                             </span>
                           )}
                           {isCheckedWaiting && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-50 text-blue-700 border border-slate-200">
                               Đã kiểm tra - Chờ duyệt
                             </span>
                           )}
@@ -7420,27 +7420,27 @@ export const ProjectCostPlanPage: React.FC = () => {
                             </span>
                           )}
                           {isApprovedWaitingAcc && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-50 text-slate-800 border border-slate-200">
                               Đã duyệt - Chờ chuyển
                             </span>
                           )}
                           {isAccountingProcessing && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-50 text-orange-700 border border-orange-200">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-50 text-slate-800 border border-slate-200">
                               Kế toán đang xử lý
                             </span>
                           )}
                           {isTransferredWaiting && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-50 text-slate-800 border border-slate-200">
                               Chờ xác nhận nhận tiền
                             </span>
                           )}
                           {isDiscrepancy && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-300 animate-pulse">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
                               ⚠ Cần đối soát (Lệch tiền)
                             </span>
                           )}
                           {isCompleted && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-white text-emerald-700 border border-emerald-300">
                               ✓ Đã cấp tiền
                             </span>
                           )}

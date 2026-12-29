@@ -84,18 +84,18 @@ function getApprovalStatusBadgeClass(statusLabel: string, isPending?: boolean): 
     s.includes('đã tự tt') ||
     s.includes('đã duyệt')
   ) {
-    return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+    return 'bg-white text-emerald-700 border-emerald-300';
   }
-  // 3. Chờ Kế toán thanh toán / chi tiền / chuyển khoản -> Tím nhạt
+  // 3. Chờ Kế toán thanh toán / chi tiền / chuyển khoản
   if (
     s.includes('kế toán') ||
     s.includes('kt thanh toán') ||
     s.includes('kt chi') ||
     s.includes('chuyển khoản')
   ) {
-    return 'bg-violet-50 text-violet-700 border-violet-200';
+    return 'bg-slate-50 text-slate-800 border-slate-200';
   }
-  // 4. Đã đặt hàng / Đang giao / Chờ nhận hàng / Chờ xác nhận nhận tiền -> Xanh ngọc (Cyan)
+  // 4. Đã đặt hàng / Đang giao / Chờ nhận hàng / Chờ xác nhận nhận tiền
   if (
     s.includes('đã đặt hàng') ||
     s.includes('chờ giao') ||
@@ -103,17 +103,17 @@ function getApprovalStatusBadgeClass(statusLabel: string, isPending?: boolean): 
     s.includes('nhận một phần') ||
     s.includes('xác nhận nhận tiền')
   ) {
-    return 'bg-cyan-50 text-cyan-700 border-cyan-200';
+    return 'bg-slate-50 text-slate-800 border-slate-200';
   }
-  // 5. Chờ duyệt / Chờ duyệt bước 1 / Duyệt thay -> Xanh dương
+  // 5. Chờ duyệt / Chờ duyệt bước 1 / Duyệt thay
   if (s.includes('chờ duyệt') || s.includes('duyệt thay')) {
-    return 'bg-blue-50 text-blue-700 border-blue-200';
+    return 'bg-slate-50 text-blue-700 border-slate-200';
   }
-  // 6. Chờ kiểm tra / Chờ xử lý còn lại -> Vàng nhạt
+  // 6. Chờ kiểm tra / Chờ xử lý còn lại
   if (s.includes('kiểm tra') || isPending) {
-    return 'bg-amber-50 text-amber-700 border-amber-200';
+    return 'bg-slate-50 text-amber-700 border-slate-200';
   }
-  return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+  return 'bg-white text-emerald-700 border-emerald-300';
 }
 
 export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({

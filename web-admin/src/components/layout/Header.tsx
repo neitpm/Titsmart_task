@@ -247,7 +247,7 @@ export const Header: React.FC = () => {
                           }}
                           className={`w-full px-3 py-2 text-left text-xs flex items-center gap-2 transition-colors cursor-pointer ${
                             isSubActive
-                              ? 'bg-[#FFEDE9] text-[#932616] font-bold'
+                              ? 'bg-[#F3F4F6] text-[#932616] font-bold'
                               : 'text-[#18181B] hover:bg-[#F3F4F6] font-medium'
                           }`}
                         >

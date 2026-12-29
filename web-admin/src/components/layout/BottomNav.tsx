@@ -42,7 +42,7 @@ export const BottomNav: React.FC = () => {
               className={`flex items-center justify-center w-9 h-7 mb-0.5 transition-colors ${
                 isOpsErp
                   ? isActive
-                    ? 'rounded-lg bg-[#FFEDE9] text-[#660700]'
+                    ? 'rounded-lg bg-[#F3F4F6] text-[#932616]'
                     : 'rounded-lg bg-transparent'
                   : isModern
                     ? isActive

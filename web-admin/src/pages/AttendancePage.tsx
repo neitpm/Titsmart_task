@@ -8,6 +8,8 @@ import { useAuthStore } from '../services/authStore';
 import { api } from '../services/apiSupabase';
 import { supabase } from '../lib/supabase';
 import { uploadAttachment } from '../utils/fileUploadHelper';
+import { reverseGeocodeCoords } from '../utils/geoHelper';
+import { stampAttendanceWatermark } from '../utils/attendanceWatermark';
 import { Modal } from '../components/common/Modal';
 import { ConfirmModal } from '../components/common/ConfirmModal';
 import { CustomSelect } from '../components/common/CustomSelect';
@@ -43,6 +45,7 @@ import {
   calculateDistanceMeters
 } from '../utils/attendanceUtils';
 import { AttendanceConfigModal } from '../components/attendance/AttendanceConfigModal';
+import { GpsMiniMap } from '../components/attendance/GpsMiniMap';
 import { MonthlyPayrollTab } from '../components/payroll/MonthlyPayrollTab';
 import { PullToRefresh } from '../components/common/PullToRefresh';
 import { useUIStore } from '../services/uiStore';
@@ -145,6 +148,7 @@ export const AttendancePage: React.FC = () => {
   const { user } = useAuthStore();
   const [searchParams] = useSearchParams();
   const projects = useRealtimeStore(state => state.projects);
+  const updateProject = useRealtimeStore(state => state.updateProject);
   const engineers = useRealtimeStore(state => state.engineers);
   const notifications = useRealtimeStore(state => state.notifications);
   const addNotification = useRealtimeStore(state => state.addNotification);
@@ -193,6 +197,7 @@ export const AttendancePage: React.FC = () => {
   const [isAttendanceFilterSheetOpen, setIsAttendanceFilterSheetOpen] = useState(false);
   const [checkInImage, setCheckInImage] = useState<string | null>(null);
   const [viewImage, setViewImage] = useState<string | null>(null);
+  const [viewLogMeta, setViewLogMeta] = useState<AttendanceLog | null>(null);
   const [showCheckInModal, setShowCheckInModal] = useState(false);
 
   // Cấu hình hình thức chấm công (Admin Setup)
@@ -889,6 +894,15 @@ export const AttendancePage: React.FC = () => {
       distanceMeters,
       locationName,
       isWithinRadius,
+    });
+
+    reverseGeocodeCoords(lat, lng).then((resolvedAddress) => {
+      if (!resolvedAddress) return;
+      setGpsData((prev: any) =>
+        prev && prev.lat === lat && prev.lng === lng
+          ? { ...prev, address: resolvedAddress }
+          : prev
+      );
     });
 
     // Nếu ở xa văn phòng (> 500m) và cho phép làm việc ngoài văn phòng, tự động chuyển sang "Tại công trình / Dự án"
@@ -1721,7 +1735,27 @@ export const AttendancePage: React.FC = () => {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const url = await uploadImage(file);
+      const proj = projects.find(p => p.id === selectedProject || p.code === selectedProject);
+      const now = new Date();
+      const pad2 = (n: number) => String(n).padStart(2, '0');
+      const timestampText = `${pad2(now.getDate())}/${pad2(now.getMonth() + 1)}/${now.getFullYear()} ${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
+      const hasProjCoords = proj && proj.latitude !== undefined && proj.longitude !== undefined;
+      const distMeters =
+        hasProjCoords && gpsData?.lat && gpsData?.lng
+          ? calculateDistanceMeters(gpsData.lat, gpsData.lng, proj.latitude!, proj.longitude!)
+          : gpsData?.distanceMeters;
+
+      const stampedFile = await stampAttendanceWatermark(file, {
+        employeeName: user?.name || user?.username || 'Nhân sự',
+        projectName: proj?.name || gpsData?.locationName,
+        timestampText,
+        lat: gpsData?.lat,
+        lng: gpsData?.lng,
+        address: gpsData?.address,
+        distanceText: distMeters !== undefined ? `Cách ${formatDistance(distMeters)}` : undefined,
+      });
+
+      const url = await uploadImage(stampedFile);
       setCheckInImage(url);
     } catch (err: any) {
       console.error('Upload failed', err);
@@ -1776,9 +1810,12 @@ export const AttendancePage: React.FC = () => {
     try {
       const detectedWorkLocationType: 'office' | 'field' | 'remote' = 'field';
 
-      const locationLabel = proj
+      const baseLocationLabel = proj
         ? (proj.location ? `${proj.name} (${proj.location})` : proj.name)
         : (gpsData?.locationName || 'Công trình');
+      const locationLabel = gpsData?.address
+        ? `${baseLocationLabel} — ${gpsData.address}`
+        : baseLocationLabel;
 
       const result = await api.attendance.checkIn({
         userId: user.id,
@@ -1905,11 +1942,11 @@ export const AttendancePage: React.FC = () => {
   return (
     <div className="flex flex-col flex-1 min-h-0 bg-slate-100 overflow-hidden">
       {/* Header */}
-      <header className={`sticky top-0 z-30 border-b border-slate-200 bg-white pl-3 pr-32 sm:px-6 sm:pr-20 py-2 flex items-center justify-between gap-1.5 shrink-0 relative no-drag-region electron-no-drag ${mainTab !== 'overview' ? 'md:hidden' : ''}`}>
-        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1 truncate">
+      <header className={`sticky top-0 z-30 border-b border-slate-200 bg-white pl-3 pr-36 sm:px-6 sm:pr-20 py-2 flex items-center justify-between gap-1.5 shrink-0 relative no-drag-region electron-no-drag ${mainTab !== 'overview' ? 'md:hidden' : ''}`}>
+        <div className="flex items-center gap-1 sm:gap-2 min-w-0 flex-1 overflow-hidden">
           <MobileMenuTrigger />
-          <span className="page-title text-xs sm:text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0">
-            CÔNG & LƯƠNG
+          <span className="page-title text-[11px] sm:text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-1.5 sm:pl-2 shrink-0">
+            CÔNG &amp; LƯƠNG
           </span>
           <span className="material-symbols-outlined text-slate-500 text-[13px] shrink-0 select-none">
             arrow_forward_ios
@@ -2687,12 +2724,12 @@ export const AttendancePage: React.FC = () => {
                                 {log.shiftName}
                               </span>
                               {log.shiftStatus === 'late' && (
-                                <span className="px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                <span className="px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold bg-white text-amber-700 border border-slate-200">
                                   Trễ {log.shiftLateMinutes || ''}p
                                 </span>
                               )}
                               {log.shiftStatus === 'on_time' && (
-                                <span className="px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                <span className="px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold bg-white text-emerald-700 border border-slate-200">
                                   Đúng giờ
                                 </span>
                               )}
@@ -2723,25 +2760,30 @@ export const AttendancePage: React.FC = () => {
                             href={getGoogleMapsLink(log.checkInLat, log.checkInLng)}
                             target="_blank"
                             rel="noreferrer"
-                            className={`inline-flex w-fit items-center gap-1 px-2 py-0.5 rounded-sm text-[10.5px] font-bold border transition-colors ${
-                              log.workLocationType === 'field'
-                                ? 'bg-amber-50 text-amber-800 border-amber-200'
-                                : log.workLocationType === 'remote'
-                                ? 'bg-purple-50 text-purple-800 border-purple-200'
-                                : log.checkInWithinRadius === false
-                                ? 'bg-amber-50 text-amber-700 border-amber-200'
-                                : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            className={`inline-flex w-fit items-center gap-1.5 text-xs font-mono tabular-nums hover:underline ${
+                              log.checkInWithinRadius === false ? 'text-rose-700 font-bold' : 'text-slate-800 font-semibold'
                             }`}
                           >
-                            <span className="material-symbols-outlined text-[13px]">
-                              {log.workLocationType === 'field' ? 'foundation' : log.workLocationType === 'remote' ? 'commute' : 'location_on'}
-                            </span>
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                                log.checkInWithinRadius === false
+                                  ? 'bg-rose-600'
+                                  : log.workLocationType === 'remote'
+                                  ? 'bg-sky-600'
+                                  : 'bg-emerald-600'
+                              }`}
+                            />
                             <span>
                               {`${log.checkInLat!.toFixed(4)}, ${log.checkInLng!.toFixed(4)}`}
                               {log.checkInDistanceMeters !== undefined && log.checkInDistanceMeters !== null
-                                ? ` • ${formatDistance(log.checkInDistanceMeters)}${log.checkInWithinRadius === false ? ' (Ngoài BK)' : ''}`
+                                ? ` • ${formatDistance(log.checkInDistanceMeters)}`
                                 : ''}
                             </span>
+                            {log.checkInWithinRadius === false && (
+                              <span className="px-1.5 py-0.5 rounded-sm bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-sans font-bold">
+                                Ngoài BK
+                              </span>
+                            )}
                           </a>
                         )}
 
@@ -2758,7 +2800,10 @@ export const AttendancePage: React.FC = () => {
                           {(log.checkInImage || log.checkOutImage) && (
                             <button
                               type="button"
-                              onClick={() => setViewImage(log.checkInImage || log.checkOutImage || null)}
+                              onClick={() => {
+                                setViewLogMeta(log);
+                                setViewImage(log.checkInImage || log.checkOutImage || null);
+                              }}
                               className="h-7 px-2.5 rounded-md bg-blue-50 border border-blue-200 text-[#002060] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer active:opacity-90 transition-all shadow-2xs"
                             >
                               <span className="material-symbols-outlined text-sm">image</span>
@@ -2837,12 +2882,12 @@ export const AttendancePage: React.FC = () => {
                             <div className="flex items-center gap-1.5">
                               <span className="font-bold text-slate-800 text-xs">{log.shiftName}</span>
                               {log.shiftStatus === 'late' && (
-                                <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-white text-amber-700 border border-slate-200">
                                   Trễ {log.shiftLateMinutes || ''}p
                                 </span>
                               )}
                               {log.shiftStatus === 'on_time' && (
-                                <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-white text-emerald-700 border border-slate-200">
                                   Đúng giờ
                                 </span>
                               )}
@@ -2854,32 +2899,37 @@ export const AttendancePage: React.FC = () => {
                         <td className="p-3 text-slate-700 font-medium whitespace-nowrap">
                           {formatDateTime(log.checkInTime)}
                         </td>
-                        <td className="p-3 whitespace-nowrap">
+                        <td className="p-3 max-w-0">
                           {log.checkInLat && log.checkInLng ? (
                             <a
                               href={getGoogleMapsLink(log.checkInLat, log.checkInLng)}
                               target="_blank"
                               rel="noreferrer"
-                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border transition-colors ${
-                                log.workLocationType === 'field'
-                                  ? 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
-                                  : log.workLocationType === 'remote'
-                                  ? 'bg-purple-50 text-purple-800 border-purple-200 hover:bg-purple-100'
-                                  : log.checkInWithinRadius === false
-                                  ? 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
-                                  : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                              className={`inline-flex max-w-full items-center gap-1.5 text-xs font-mono tabular-nums hover:underline ${
+                                log.checkInWithinRadius === false ? 'text-rose-700 font-bold' : 'text-slate-800 font-semibold'
                               }`}
                               title={`Xem vị trí trên Google Maps (${log.checkInLocationName || ''} - Cách VP ${formatDistance(log.checkInDistanceMeters)})`}
                             >
-                              <span className="material-symbols-outlined text-[13px]">
-                                {log.workLocationType === 'field' ? 'foundation' : log.workLocationType === 'remote' ? 'commute' : 'location_on'}
-                              </span>
-                              <span>
+                              <span
+                                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                                  log.checkInWithinRadius === false
+                                    ? 'bg-rose-600'
+                                    : log.workLocationType === 'remote'
+                                    ? 'bg-sky-600'
+                                    : 'bg-emerald-600'
+                                }`}
+                              />
+                              <span className="truncate">
                                 {`${log.checkInLat!.toFixed(4)}, ${log.checkInLng!.toFixed(4)}`}
                                 {log.checkInDistanceMeters !== undefined && log.checkInDistanceMeters !== null
-                                  ? ` • ${formatDistance(log.checkInDistanceMeters)}${log.checkInWithinRadius === false ? ' (Ngoài BK)' : ''}`
+                                  ? ` • ${formatDistance(log.checkInDistanceMeters)}`
                                   : ''}
                               </span>
+                              {log.checkInWithinRadius === false && (
+                                <span className="px-1.5 py-0.5 rounded-sm bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-sans font-bold shrink-0">
+                                  Ngoài BK
+                                </span>
+                              )}
                             </a>
                           ) : (
                             <span className="text-slate-300">—</span>
@@ -2894,7 +2944,10 @@ export const AttendancePage: React.FC = () => {
                         <td className="p-3 text-center whitespace-nowrap">
                           {log.checkInImage || log.checkOutImage ? (
                             <button
-                              onClick={() => setViewImage(log.checkInImage || log.checkOutImage || null)}
+                              onClick={() => {
+                                setViewLogMeta(log);
+                                setViewImage(log.checkInImage || log.checkOutImage || null);
+                              }}
                               className="inline-flex items-center gap-1 text-primary hover:text-blue-700 transition-colors bg-blue-50 px-2 py-0.5 rounded border border-blue-100 text-[11px] font-bold cursor-pointer"
                             >
                               <span className="material-symbols-outlined text-[13px]">image</span>
@@ -4208,14 +4261,37 @@ export const AttendancePage: React.FC = () => {
       </Modal>
 
       {/* View Image Modal */}
-      <Modal isOpen={!!viewImage} onClose={() => setViewImage(null)} title="Ảnh hiện trường" icon="image" size="lg">
+      <Modal
+        isOpen={!!viewImage}
+        onClose={() => {
+          setViewImage(null);
+          setViewLogMeta(null);
+        }}
+        title="Ảnh hiện trường"
+        icon="image"
+        size="lg"
+      >
         {viewImage && (
-          <div className="flex flex-col gap-4">
-            <div className="bg-slate-100 rounded-none overflow-hidden border border-slate-200 flex items-center justify-center min-h-[300px]">
-              <img src={viewImage} alt="Attendance" className="max-w-full max-h-[70vh] object-contain" />
+          <div className="flex flex-col gap-3">
+            <div className="bg-slate-100 rounded-none overflow-hidden border border-slate-200 flex items-center justify-center min-h-[260px]">
+              <img src={viewImage} alt="Attendance" className="max-w-full max-h-[60vh] object-contain" />
             </div>
+            {viewLogMeta?.checkInLat !== undefined && viewLogMeta?.checkInLng !== undefined && (
+              <GpsMiniMap
+                lat={viewLogMeta.checkInLat}
+                lng={viewLogMeta.checkInLng}
+                address={viewLogMeta.checkInLocationName}
+                heightClass="h-48 sm:h-56"
+              />
+            )}
             <div className="flex justify-end border-t border-slate-100 pt-3">
-              <button onClick={() => setViewImage(null)} className="px-5 py-2 bg-slate-100 text-slate-700 font-bold rounded-none hover:bg-slate-200 transition-colors text-sm">
+              <button
+                onClick={() => {
+                  setViewImage(null);
+                  setViewLogMeta(null);
+                }}
+                className="px-5 py-2 bg-slate-100 text-slate-700 font-bold rounded-none hover:bg-slate-200 transition-colors text-sm"
+              >
                 Đóng
               </button>
             </div>
@@ -4325,18 +4401,65 @@ export const AttendancePage: React.FC = () => {
                       )}
                     </div>
                     
-                    <div className="text-[11px] mt-1.5 flex flex-wrap items-center gap-1.5 text-slate-700">
-                      <span>Tọa độ của bạn: <b>{gpsData.lat.toFixed(5)}, {gpsData.lng.toFixed(5)}</b></span>
+                    <div className="text-[11px] mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-700">
+                      <span>Tọa độ của bạn: <b className="font-mono">{gpsData.lat.toFixed(5)}, {gpsData.lng.toFixed(5)}</b></span>
                       {distanceToTarget !== null && (
                         <span className="font-semibold text-slate-600">
                           (Cách dự án <b>{formatDistance(distanceToTarget)}</b> / bán kính ≤ {targetRadius}m)
                         </span>
                       )}
+                      <a
+                        href={getGoogleMapsLink(gpsData.lat, gpsData.lng)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-0.5 font-bold text-primary hover:underline"
+                      >
+                        <span>Xem trên Google Maps</span>
+                        <span className="material-symbols-outlined text-[12px]">open_in_new</span>
+                      </a>
                     </div>
 
+                    {gpsData.address && (
+                      <div className="text-[11px] mt-1 text-slate-700 flex items-start gap-1">
+                        <span className="material-symbols-outlined text-[13px] text-slate-500 mt-0.5 shrink-0">location_on</span>
+                        <span><b>Địa chỉ:</b> {gpsData.address}</span>
+                      </div>
+                    )}
+
+                    <GpsMiniMap
+                      lat={gpsData.lat}
+                      lng={gpsData.lng}
+                      address={gpsData.address}
+                      heightClass="h-52 sm:h-64"
+                    />
+
                     {!hasProjectCoords && (
-                      <div className="text-[10.5px] text-blue-800 mt-1.5 bg-blue-100/70 p-1.5 rounded">
-                        Dự án này chưa lưu tọa độ GPS cố định. Hệ thống sẽ ghi nhận tọa độ GPS thực tế của bạn.
+                      <div className="text-[10.5px] text-blue-800 mt-1.5 bg-blue-100/70 p-2 rounded flex flex-wrap items-center justify-between gap-2">
+                        <span>Dự án này chưa lưu tọa độ GPS cố định. Hệ thống sẽ ghi nhận tọa độ GPS thực tế của bạn.</span>
+                        {(isAdmin || canViewAll) && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (!window.confirm(`Ghim tọa độ (${gpsData.lat.toFixed(5)}, ${gpsData.lng.toFixed(5)}) làm vị trí dự án "${currentSelectedProj.name}" (bán kính 500m)?`)) {
+                                return;
+                              }
+                              try {
+                                await updateProject(currentSelectedProj.id, {
+                                  latitude: gpsData.lat,
+                                  longitude: gpsData.lng,
+                                  radiusMeters: currentSelectedProj.radiusMeters || 500,
+                                });
+                                showToast(`Đã ghim tọa độ GPS cho dự án "${currentSelectedProj.name}" (bán kính 500m)!`, 'success');
+                              } catch (err: any) {
+                                showToast('Không thể lưu tọa độ dự án: ' + (err?.message || 'Lỗi kết nối'), 'error');
+                              }
+                            }}
+                            className="px-2 py-1 bg-primary hover:bg-primary-hover text-white text-[10.5px] font-bold rounded-none inline-flex items-center gap-1 cursor-pointer shrink-0"
+                          >
+                            <span className="material-symbols-outlined text-[13px]">push_pin</span>
+                            <span>Ghim tọa độ này cho dự án</span>
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>
@@ -4397,51 +4520,74 @@ export const AttendancePage: React.FC = () => {
                   </button>
                 </div>
               ) : (
-                <div className="relative w-24 h-24">
-                  <button
-                    type="button"
-                    onClick={() => setShowAttachMenu(!showAttachMenu)}
-                    className={`h-full w-full flex flex-col items-center justify-center rounded-none border-2 border-dashed transition cursor-pointer ${
-                      showAttachMenu
-                        ? 'border-primary bg-blue-50 text-primary'
-                        : 'border-slate-300 text-slate-500 hover:border-primary hover:bg-slate-50 hover:text-primary'
-                    }`}
-                  >
-                    <span className="material-symbols-outlined mb-1 text-2xl">add_a_photo</span>
-                    <span className="text-[11px] font-bold">Thêm ảnh</span>
-                  </button>
+                <>
+                  {/* Mobile: Ưu tiên nút Chụp ảnh trực tiếp */}
+                  <div className="flex md:hidden items-center gap-2 w-full">
+                    <button
+                      type="button"
+                      onClick={() => cameraInputRef.current?.click()}
+                      className="flex-1 h-11 px-3 bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-none inline-flex items-center justify-center gap-1.5 cursor-pointer active:opacity-90"
+                    >
+                      <span className="material-symbols-outlined text-[18px]">photo_camera</span>
+                      <span>Chụp ảnh trực tiếp</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="h-11 px-3 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-none inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                    >
+                      <span className="material-symbols-outlined text-[18px]">image</span>
+                      <span>Chọn ảnh</span>
+                    </button>
+                  </div>
 
-                  {/* Popover Menu: Chụp ảnh mới / Chọn từ thư viện */}
-                  {showAttachMenu && (
-                    <>
-                      <div className="fixed inset-0 z-40" onClick={() => setShowAttachMenu(false)} />
-                      <div className="absolute left-0 top-full mt-1.5 z-50 bg-white rounded-none shadow-2xl border border-slate-200 p-1.5 flex flex-col gap-1 min-w-[190px] animate-in fade-in zoom-in-95 duration-150">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setShowAttachMenu(false);
-                            cameraInputRef.current?.click();
-                          }}
-                          className="flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-900 rounded-none transition-colors text-left cursor-pointer"
-                        >
-                          <span className="material-symbols-outlined text-emerald-600 text-lg">photo_camera</span>
-                          <span>Chụp ảnh mới</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setShowAttachMenu(false);
-                            fileInputRef.current?.click();
-                          }}
-                          className="flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-none transition-colors text-left cursor-pointer"
-                        >
-                          <span className="material-symbols-outlined text-blue-600 text-lg">image</span>
-                          <span>Chọn từ thư viện / File</span>
-                        </button>
-                      </div>
-                    </>
-                  )}
-                </div>
+                  {/* Desktop: Ô chọn / chụp ảnh gọn */}
+                  <div className="hidden md:block relative w-24 h-24">
+                    <button
+                      type="button"
+                      onClick={() => setShowAttachMenu(!showAttachMenu)}
+                      className={`h-full w-full flex flex-col items-center justify-center rounded-none border-2 border-dashed transition cursor-pointer ${
+                        showAttachMenu
+                          ? 'border-primary bg-blue-50 text-primary'
+                          : 'border-slate-300 text-slate-500 hover:border-primary hover:bg-slate-50 hover:text-primary'
+                      }`}
+                    >
+                      <span className="material-symbols-outlined mb-1 text-2xl">add_a_photo</span>
+                      <span className="text-[11px] font-bold">Thêm ảnh</span>
+                    </button>
+
+                    {/* Popover Menu: Chụp ảnh mới / Chọn từ thư viện */}
+                    {showAttachMenu && (
+                      <>
+                        <div className="fixed inset-0 z-40" onClick={() => setShowAttachMenu(false)} />
+                        <div className="absolute left-0 top-full mt-1.5 z-50 bg-white rounded-none shadow-2xl border border-slate-200 p-1.5 flex flex-col gap-1 min-w-[190px] animate-in fade-in zoom-in-95 duration-150">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowAttachMenu(false);
+                              cameraInputRef.current?.click();
+                            }}
+                            className="flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-900 rounded-none transition-colors text-left cursor-pointer"
+                          >
+                            <span className="material-symbols-outlined text-emerald-600 text-lg">photo_camera</span>
+                            <span>Chụp ảnh mới</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowAttachMenu(false);
+                              fileInputRef.current?.click();
+                            }}
+                            className="flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-900 rounded-none transition-colors text-left cursor-pointer"
+                          >
+                            <span className="material-symbols-outlined text-blue-600 text-lg">image</span>
+                            <span>Chọn từ thư viện / File</span>
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </>
               )}
               {/* Input chọn ảnh từ máy */}
               <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFileSelect} />

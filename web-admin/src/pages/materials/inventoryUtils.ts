@@ -51,16 +51,16 @@ export const normalizeConstructionStatus = (status?: string) => {
 };
 
 export const purchaseBadgeClass = (status: string) => {
-  if (status === '\u0110\u00e3 c\u00f3 h\u00e0ng') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-  if (status === '\u0110\u00e3 \u0111\u1eb7t h\u00e0ng') return 'bg-blue-50 text-blue-700 border-blue-200';
-  if (status === 'H\u00e0ng gia c\u00f4ng') return 'bg-amber-50 text-amber-700 border-amber-200';
-  return 'bg-red-50 text-red-700 border-red-200';
+  if (status === '\u0110\u00e3 c\u00f3 h\u00e0ng') return 'bg-white text-emerald-700 border-emerald-300';
+  if (status === '\u0110\u00e3 \u0111\u1eb7t h\u00e0ng') return 'bg-slate-50 text-blue-700 border-slate-200';
+  if (status === 'H\u00e0ng gia c\u00f4ng') return 'bg-white text-amber-800 border-amber-300';
+  return 'bg-rose-50 text-rose-700 border-rose-200';
 };
 
 export const constructionBadgeClass = (status: string) => {
-  if (status === '\u0110\u00e3 thi c\u00f4ng') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-  if (status === '\u0110ang thi c\u00f4ng') return 'bg-blue-50 text-blue-700 border-blue-200';
-  if (status === 'V\u01b0\u1edbng m\u1eafc') return 'bg-red-50 text-red-700 border-red-200';
+  if (status === '\u0110\u00e3 thi c\u00f4ng') return 'bg-white text-emerald-700 border-emerald-300';
+  if (status === '\u0110ang thi c\u00f4ng') return 'bg-slate-50 text-blue-700 border-slate-200';
+  if (status === 'V\u01b0\u1edbng m\u1eafc') return 'bg-rose-50 text-rose-700 border-rose-200';
   return 'bg-slate-100 text-slate-600 border-slate-200';
 };
 
