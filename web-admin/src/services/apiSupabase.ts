@@ -1773,10 +1773,13 @@ export const api = {
         const companyId = getCurrentCompanyId();
         let query = supabase.from('engineers').select('*');
         if (companyId) {
-          query = query.eq('company_id', companyId);
+          query =
+            companyId === '00000000-0000-0000-0000-000000000001'
+              ? query.or(`company_id.eq.${companyId},company_id.is.null`)
+              : query.eq('company_id', companyId);
         }
         let { data, error } = await query.order('created_at', { ascending: true });
-        if (error && (error.code === 'PGRST204' || String(error.message).includes('company_id') || String(error.message).includes('column'))) {
+        if (error && (error.code === 'PGRST204' || error.code === '42703' || String(error.message).includes('company_id') || String(error.message).includes('column'))) {
           // Fallback nếu database trên Supabase Cloud chưa có cột company_id
           const fallbackRes = await supabase.from('engineers').select('*').order('created_at', { ascending: true });
           data = fallbackRes.data;
@@ -1797,17 +1800,16 @@ export const api = {
     },
     create: async (data: any) => {
       const payload = toSnakeCase(data);
-      if (!payload.company_id) {
-        payload.company_id = (window as any).__titsmart_current_user?.companyId || '00000000-0000-0000-0000-000000000001';
-      }
       const companyId = getCurrentCompanyId();
-      if (companyId && !payload.company_id) {
+      if (companyId) {
         payload.company_id = companyId;
-      } else if (!companyId) {
+      } else {
         delete payload.company_id;
       }
       if (payload.is_locked !== undefined) {
         payload.is_active = !payload.is_locked;
+      } else if (payload.is_active === undefined) {
+        payload.is_active = true;
       }
       if (data.projectCodes !== undefined || data.project_codes !== undefined) {
         payload.project_codes = Array.isArray(data.projectCodes) ? data.projectCodes : (Array.isArray(data.project_codes) ? data.project_codes : []);
@@ -1817,54 +1819,88 @@ export const api = {
       delete payload.managedProjects;
       delete payload.memberProjects;
       delete payload.projectCodes;
+      if (payload.join_date === '') {
+        payload.join_date = null;
+      }
       if ('department_id' in payload && !(typeof payload.department_id === 'string' && UUID_RE.test(payload.department_id.trim()))) {
         payload.department_id = null;
       }
 
-      const { data: result, error } = await supabase.from('engineers').insert(payload).select().single();
-      if (error) {
-        const errMsg = String(error.message || error.details || '').toLowerCase();
-        const isDeptUuidOrFkError =
-          error.code === '23503' ||
-          errMsg.includes('invalid input syntax for type uuid') ||
-          errMsg.includes('department_id');
+      const formatCreatedEngineer = (rowData: any) => {
+        const row = toCamelCase(rowData);
+        row.isLocked = Boolean(rowData?.is_locked) || rowData?.is_active === false;
+        if (payload.project_codes !== undefined && row.projectCodes === undefined) {
+          row.projectCodes = payload.project_codes;
+        }
+        return row;
+      };
 
-        if (isDeptUuidOrFkError && payload.department_id) {
-          const retryPayload = { ...payload, department_id: null };
-          const { data: retryRes, error: retryErr } = await supabase
-            .from('engineers')
-            .insert(retryPayload)
-            .select()
-            .single();
-          if (!retryErr && retryRes) {
-            return toCamelCase(retryRes);
+      const currentPayload: any = { ...payload };
+      const optionalCols = [
+        'department_id',
+        'department_code',
+        'department_name',
+        'updated_by',
+        'updated_at',
+        'is_locked',
+        'is_active',
+        'project_codes',
+        'password',
+        'join_date',
+      ];
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const { data: result, error } = await supabase.from('engineers').insert(currentPayload).select().single();
+        if (!error && result) {
+          return formatCreatedEngineer(result);
+        }
+        if (!error) {
+          throw new Error('Không thể tạo hồ sơ nhân sự (không nhận được bản ghi từ DB).');
+        }
+
+        const msg = String(error.message || error.details || '');
+        const colMatch = msg.match(/Could not find the '([^']+)' column|column "([^"]+)" of relation/i);
+        const isMissingCol = error.code === 'PGRST204' || error.code === '42703' || Boolean(colMatch);
+        const isInvalidDate = /invalid input syntax for type date/i.test(msg);
+        const isUuidOrFkError = error.code === '23503' || /invalid input syntax for type uuid|foreign key constraint/i.test(msg);
+
+        if (isInvalidDate && 'join_date' in currentPayload && attempt < 7) {
+          delete currentPayload.join_date;
+          continue;
+        }
+
+        if (isUuidOrFkError && currentPayload.department_id && attempt < 7) {
+          currentPayload.department_id = null;
+          continue;
+        }
+
+        if (isMissingCol && attempt < 7) {
+          const missingCol = colMatch?.[1] || colMatch?.[2];
+          if (missingCol && missingCol in currentPayload) {
+            delete currentPayload[missingCol];
+            continue;
+          }
+          // Chỉ bỏ company_id nếu thông báo lỗi nhắc tới company_id; các cột mở rộng khác xử lý theo nhóm
+          if (msg.toLowerCase().includes('company_id') && 'company_id' in currentPayload) {
+            delete currentPayload.company_id;
+            continue;
+          }
+          const removedAny = optionalCols.some((col) => {
+            if (col in currentPayload) {
+              delete currentPayload[col];
+              return true;
+            }
+            return false;
+          });
+          if (removedAny) {
+            continue;
           }
         }
 
-        // Tự động gỡ bỏ các cột mở rộng nếu DB Cloud chưa chạy migration mới (department_id, department_code, company_id, v.v.)
-        const copy1 = { ...payload };
-        delete copy1.department_id;
-        delete copy1.department_code;
-        delete copy1.department_name;
-        delete copy1.company_id;
-        delete copy1.updated_by;
-        delete copy1.updated_at;
-        delete copy1.is_locked;
-        const { data: retryResult, error: retryError } = await supabase.from('engineers').insert(copy1).select().single();
-        if (retryError) {
-          delete copy1.password;
-          delete copy1.is_active;
-          delete copy1.project_codes;
-          const { data: finalResult, error: finalError } = await supabase.from('engineers').insert(copy1).select().single();
-          if (finalError) {
-            console.error('[Engineers] Insert final error:', finalError);
-            throw finalError;
-          }
-          return toCamelCase(finalResult);
-        }
-        return toCamelCase(retryResult);
+        console.error('[Engineers] Insert error:', error);
+        throw error;
       }
-      return toCamelCase(result);
+
+      throw new Error('Không thể tạo hồ sơ nhân sự sau nhiều lần thử.');
     },
     update: async (id: string, data: any) => {
       const payload = toSnakeCase(data);

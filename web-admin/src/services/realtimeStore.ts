@@ -886,6 +886,8 @@ let tasksFetchInFlight: Promise<void> | null = null;
 let lastGlobalTasksFetchAt = 0;
 let notificationsFetchInFlight: Promise<void> | null = null;
 let directMessagesFetchInFlight: Promise<void> | null = null;
+let engineersFetchInFlight: Promise<void> | null = null;
+let lastEngineersSyncAt = 0;
 
 export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
   let channel: BroadcastChannel | null = null;
@@ -897,8 +899,22 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
         if (raw) {
           try {
             const parsed = JSON.parse(raw);
-            set(parsed);
-            if (Array.isArray(parsed.engineers)) {
+            const parsedEngineersAt = Number(parsed?.engineersUpdatedAt || 0);
+            const shouldApplyEngineers =
+              Array.isArray(parsed?.engineers) && parsedEngineersAt > lastEngineersSyncAt;
+
+            const nextFromStorage: Partial<RealtimeStoreState> = {};
+            if (Array.isArray(parsed?.projects)) nextFromStorage.projects = parsed.projects;
+            if (Array.isArray(parsed?.notifications)) nextFromStorage.notifications = parsed.notifications;
+            if (Array.isArray(parsed?.documentTracks)) nextFromStorage.documentTracks = parsed.documentTracks;
+            if (shouldApplyEngineers) {
+              lastEngineersSyncAt = parsedEngineersAt;
+              nextFromStorage.engineers = parsed.engineers;
+            }
+            if (Object.keys(nextFromStorage).length > 0) {
+              set(nextFromStorage);
+            }
+            if (shouldApplyEngineers) {
               const authStore = useAuthStore.getState();
               const currentUser = authStore.user;
               if (currentUser) {
@@ -943,18 +959,33 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
   let persistTimer: ReturnType<typeof setTimeout> | null = null;
   let pendingPersistPayload: Record<string, any> | null = null;
 
-  const flushPersistStorage = () => {
+  const flushPersistStorage = (immediate = false) => {
     if (!pendingPersistPayload) return;
     const payload = pendingPersistPayload;
     pendingPersistPayload = null;
     const write = () => {
       try {
+        try {
+          const existingRaw = localStorage.getItem(STORAGE_KEY);
+          if (existingRaw) {
+            const existing = JSON.parse(existingRaw);
+            const existingEngAt = Number(existing?.engineersUpdatedAt || 0);
+            const payloadEngAt = Number(payload?.engineersUpdatedAt || 0);
+            if (Array.isArray(existing?.engineers) && existingEngAt > payloadEngAt) {
+              payload.engineers = existing.engineers;
+              payload.engineersUpdatedAt = existingEngAt;
+            }
+          }
+        } catch {}
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        channel?.postMessage({ type: 'SYNC_STATE' });
       } catch (e) {
         console.warn('[Storage] Skipped localStorage write to prevent quota crash:', e);
       }
     };
-    if (typeof window !== 'undefined' && typeof (window as any).requestIdleCallback === 'function') {
+    if (immediate) {
+      write();
+    } else if (typeof window !== 'undefined' && typeof (window as any).requestIdleCallback === 'function') {
       (window as any).requestIdleCallback(write, { timeout: 2000 });
     } else {
       setTimeout(write, 0);
@@ -963,22 +994,34 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
 
   const persistAndNotify = (newState: Partial<RealtimeStoreState>) => {
     const current = get();
+    if (newState.engineers !== undefined) {
+      lastEngineersSyncAt = Math.max(lastEngineersSyncAt + 1, Date.now());
+    }
     // Only persist lightweight session keys to localStorage to prevent QuotaExceeded / OOM renderer crash
     pendingPersistPayload = {
       projects: newState.projects !== undefined ? newState.projects : current.projects,
       notifications: newState.notifications !== undefined ? newState.notifications : current.notifications,
       engineers: newState.engineers !== undefined ? newState.engineers : current.engineers,
       documentTracks: newState.documentTracks !== undefined ? newState.documentTracks : current.documentTracks,
+      engineersUpdatedAt: lastEngineersSyncAt,
     };
 
-    if (persistTimer) clearTimeout(persistTimer);
-    persistTimer = setTimeout(() => {
+    if (persistTimer) {
+      clearTimeout(persistTimer);
       persistTimer = null;
-      flushPersistStorage();
-    }, 1500);
+    }
+
+    if (newState.engineers !== undefined) {
+      // Ghi ngay lập tức khi danh sách nhân sự thay đổi để tránh tab khác / F5 đọc phải cache cũ
+      flushPersistStorage(true);
+    } else {
+      persistTimer = setTimeout(() => {
+        persistTimer = null;
+        flushPersistStorage(false);
+      }, 1500);
+    }
 
     try {
-      channel?.postMessage({ type: 'SYNC_STATE' });
       broadcastRealtimeSync();
     } catch (e) {
       console.warn('[Storage] Skipped broadcast notify:', e);
@@ -1253,56 +1296,63 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
     },
 
     fetchEngineers: async () => {
-      try {
-        const rawEngineers = await api.engineers.getAll();
-        const engineers = rawEngineers.map((e: any) => {
-          const codes = e.projectCodes || e.project_codes || [];
-          const uniqueCodes = Array.from(new Set(Array.isArray(codes) ? codes : []));
-          return { ...e, projectCodes: uniqueCodes };
-        });
+      if (engineersFetchInFlight) return engineersFetchInFlight;
+      engineersFetchInFlight = (async () => {
+        try {
+          const rawEngineers = await api.engineers.getAll();
+          const engineers = rawEngineers.map((e: any) => {
+            const codes = e.projectCodes || e.project_codes || [];
+            const uniqueCodes = Array.from(new Set(Array.isArray(codes) ? codes : []));
+            return { ...e, projectCodes: uniqueCodes };
+          });
 
-        set({ engineers });
+          set({ engineers });
+          persistAndNotify({ engineers });
 
-        // Sync authStore if the logged-in user is updated
-        const authStore = useAuthStore.getState();
-        const currentUser = authStore.user;
-        if (currentUser) {
-          const matchedEngineer = engineers.find(
-            (e: any) =>
-              (e.email && e.email.toLowerCase() === currentUser.email?.toLowerCase()) ||
-              (e.username && e.username.toLowerCase() === currentUser.username?.toLowerCase())
-          );
-          if (matchedEngineer) {
-            // Log the user out immediately if their account was locked by an Admin
-            if (matchedEngineer.isLocked || matchedEngineer.is_locked) {
-              authStore.logout();
-              window.location.href = '/login';
-              return;
-            }
+          // Sync authStore if the logged-in user is updated
+          const authStore = useAuthStore.getState();
+          const currentUser = authStore.user;
+          if (currentUser) {
+            const matchedEngineer = engineers.find(
+              (e: any) =>
+                (e.email && e.email.toLowerCase() === currentUser.email?.toLowerCase()) ||
+                (e.username && e.username.toLowerCase() === currentUser.username?.toLowerCase())
+            );
+            if (matchedEngineer) {
+              // Log the user out immediately if their account was locked by an Admin
+              if (matchedEngineer.isLocked || matchedEngineer.is_locked) {
+                authStore.logout();
+                window.location.href = '/login';
+                return;
+              }
 
-            const updatedUser = {
-              ...currentUser,
-              id: matchedEngineer.id || currentUser.id,
-              projectCodes: matchedEngineer.projectCodes || [],
-              permissions: matchedEngineer.permissions || currentUser.permissions,
-              role: matchedEngineer.role === 'Quản trị viên' ? 'admin' :
-                    matchedEngineer.role === 'Quản lý dự án' ? 'pm' :
-                    matchedEngineer.role === 'Kỹ sư hiện trường' ? 'engineer' : 'staff',
-              name: matchedEngineer.name || currentUser.name,
-              title: matchedEngineer.title || currentUser.title,
-            };
-            
-            // Only update if there's an actual change in projectCodes, permissions or role to avoid infinite loops
-            if (JSON.stringify(currentUser.projectCodes) !== JSON.stringify(updatedUser.projectCodes) ||
-                JSON.stringify(currentUser.permissions) !== JSON.stringify(updatedUser.permissions) ||
-                currentUser.role !== updatedUser.role) {
-              authStore.updateUser(updatedUser);
+              const updatedUser = {
+                ...currentUser,
+                id: matchedEngineer.id || currentUser.id,
+                projectCodes: matchedEngineer.projectCodes || [],
+                permissions: matchedEngineer.permissions || currentUser.permissions,
+                role: matchedEngineer.role === 'Quản trị viên' ? 'admin' :
+                      matchedEngineer.role === 'Quản lý dự án' ? 'pm' :
+                      matchedEngineer.role === 'Kỹ sư hiện trường' ? 'engineer' : 'staff',
+                name: matchedEngineer.name || currentUser.name,
+                title: matchedEngineer.title || currentUser.title,
+              };
+
+              // Only update if there's an actual change in projectCodes, permissions or role to avoid infinite loops
+              if (JSON.stringify(currentUser.projectCodes) !== JSON.stringify(updatedUser.projectCodes) ||
+                  JSON.stringify(currentUser.permissions) !== JSON.stringify(updatedUser.permissions) ||
+                  currentUser.role !== updatedUser.role) {
+                authStore.updateUser(updatedUser);
+              }
             }
           }
+        } catch (e) {
+          console.error('Failed to fetch engineers', e);
         }
-      } catch (e) {
-        console.error('Failed to fetch engineers', e);
-      }
+      })().finally(() => {
+        engineersFetchInFlight = null;
+      });
+      return engineersFetchInFlight;
     },
 
     fetchActivityLogs: async () => {
@@ -1679,12 +1729,13 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
     },
 
     createEngineer: async (input) => {
+      get().markMutation();
       const created = await api.engineers.create({
-          role: input.role,
-          roleLevel: (input as any).roleLevel ?? (input as any).role_level,
-          username: input.username,
-          password: input.password,
-          isLocked: input.isLocked,
+        role: input.role,
+        roleLevel: (input as any).roleLevel ?? (input as any).role_level,
+        username: input.username,
+        password: input.password,
+        isLocked: input.isLocked,
         name: input.name,
         phone: input.phone,
         emergencyPhone: input.emergencyPhone,
@@ -1698,10 +1749,14 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
         departmentCode: (input as any).departmentCode,
         departmentName: (input as any).departmentName,
         projectCodes: input.projectCodes,
-          permissions: input.permissions,
+        permissions: input.permissions,
       });
-      // Nạp lại danh sách để đồng bộ managedProjects và id thật từ DB
-      const engineers = await api.engineers.getAll();
+      // Nạp lại danh sách để đồng bộ managedProjects và id thật từ DB (đồng thời đảm bảo bản ghi vừa tạo luôn có mặt)
+      const fetched = await api.engineers.getAll();
+      const engineers =
+        created?.id && !fetched.some((e: any) => e.id === created.id)
+          ? [...fetched, created]
+          : fetched;
       set(() => {
         persistAndNotify({ engineers });
         return { engineers };
@@ -1791,6 +1846,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
     },
 
     deleteEngineer: async (id) => {
+      get().markMutation();
       await api.engineers.delete(id);
       const remaining = (get().engineers || []).filter(e => e.id !== id);
       set(() => {

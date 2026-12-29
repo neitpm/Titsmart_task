@@ -117,6 +117,8 @@ export const AdminConsolePage: React.FC = () => {
   const inventoryTransactions = useRealtimeStore((s) => s.inventoryTransactions || []);
   const documents = useRealtimeStore((s) => s.documentTracks || []);
   const activityLogs = useRealtimeStore((s) => s.activityLogs || []);
+  const fetchEngineers = useRealtimeStore((s) => s.fetchEngineers);
+  const fetchProjects = useRealtimeStore((s) => s.fetchProjects);
   const fetchActivityLogs = useRealtimeStore((s) => s.fetchActivityLogs);
   const fetchDepartments = useDepartmentStore((s) => s.fetchDepartments);
 
@@ -183,6 +185,8 @@ export const AdminConsolePage: React.FC = () => {
   const [logDateTo, setLogDateTo] = useState('');
 
   useEffect(() => {
+    void fetchEngineers();
+    void fetchProjects();
     void fetchLevelsFromCloud();
     void fetchDepartments();
     void fetchActivityLogs();

@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Engineer, Permission } from '../../types';
+import { useAuthStore } from '../../services/authStore';
 import { useRealtimeStore } from '../../services/realtimeStore';
 import { useDepartmentStore } from '../../services/departmentStore';
 import { useRoleLevelStore } from '../../services/roleLevelStore';
@@ -10,18 +11,30 @@ import {
   normalizePermissions,
 } from '../../utils/permissionCatalog';
 import { Modal } from '../common/Modal';
+import { ConfirmModal } from '../common/ConfirmModal';
 
 interface AdminUsersPanelProps {
   onToast: (msg: string, type?: 'success' | 'info' | 'warning' | 'error') => void;
 }
 
 export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => {
+  const currentUser = useAuthStore((s) => s.user);
   const engineers = useRealtimeStore((s) => s.engineers || []);
   const projects = useRealtimeStore((s) => s.projects || []);
+  const fetchEngineers = useRealtimeStore((s) => s.fetchEngineers);
   const createEngineer = useRealtimeStore((s) => s.createEngineer);
   const updateEngineer = useRealtimeStore((s) => s.updateEngineer);
+  const deleteEngineer = useRealtimeStore((s) => s.deleteEngineer);
+  const updateProject = useRealtimeStore((s) => s.updateProject);
   const departments = useDepartmentStore((s) => s.departments || []);
   const levels = useRoleLevelStore((s) => s.levels || []);
+
+  const [refreshing, setRefreshing] = useState(false);
+  const [userToDelete, setUserToDelete] = useState<Engineer | null>(null);
+
+  useEffect(() => {
+    void fetchEngineers();
+  }, [fetchEngineers]);
 
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('ALL');
@@ -223,6 +236,47 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
     }
   };
 
+  const handleRefreshUsers = async () => {
+    setRefreshing(true);
+    try {
+      await fetchEngineers();
+      onToast('Đã làm mới danh sách tài khoản từ hệ thống.', 'info');
+    } catch (err: any) {
+      onToast(err?.message || 'Không thể tải lại danh sách tài khoản.', 'error');
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    const target = userToDelete;
+    if (!target) return;
+    try {
+      await deleteEngineer(target.id);
+      const affectedProjects = projects.filter(
+        (proj) =>
+          (proj.members && proj.members.includes(target.id)) ||
+          (proj.memberIds && proj.memberIds.includes(target.id))
+      );
+      if (affectedProjects.length > 0) {
+        await Promise.all(
+          affectedProjects.map((proj) =>
+            updateProject(proj.id, {
+              members: (proj.members || []).filter((m) => m !== target.id),
+              memberIds: (proj.memberIds || []).filter((m) => m !== target.id),
+            })
+          )
+        ).catch(() => {});
+      }
+      await fetchEngineers();
+      onToast(`Đã xóa tài khoản "${target.name}" (${target.username || target.id}).`, 'info');
+    } catch (err: any) {
+      onToast(err?.message || 'Không thể xóa tài khoản người dùng.', 'error');
+    } finally {
+      setUserToDelete(null);
+    }
+  };
+
   return (
     <div className="space-y-4">
       {/* Header & Filter */}
@@ -237,14 +291,25 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
               Tạo tài khoản nhân sự sử dụng ứng dụng, gán nhanh vai trò mẫu, phòng ban, cấp bậc và phạm vi dữ liệu.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="h-8 px-3.5 bg-[#002060] hover:bg-[#00184a] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
-          >
-            <span className="material-symbols-outlined text-[15px]">person_add</span>
-            <span>Tạo tài khoản mới</span>
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => void handleRefreshUsers()}
+              disabled={refreshing}
+              className="h-8 px-3 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+            >
+              <span className="material-symbols-outlined text-[15px]">refresh</span>
+              <span>{refreshing ? 'Đang tải...' : 'Làm mới'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="h-8 px-3.5 bg-[#002060] hover:bg-[#00184a] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[15px]">person_add</span>
+              <span>Tạo tài khoản mới</span>
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-2 border-t border-slate-100">
@@ -362,6 +427,15 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
                         >
                           {locked ? 'Mở khóa' : 'Khóa'}
                         </button>
+                        {u.id !== currentUser?.id && (
+                          <button
+                            type="button"
+                            onClick={() => setUserToDelete(u)}
+                            className="px-2 py-1 border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-200 text-rose-700 text-[11px] font-semibold cursor-pointer"
+                          >
+                            Xóa
+                          </button>
+                        )}
                       </td>
                     </tr>
                   );
@@ -371,6 +445,27 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
           </table>
         </div>
       </div>
+
+      <ConfirmModal
+        isOpen={Boolean(userToDelete)}
+        onClose={() => setUserToDelete(null)}
+        onConfirm={() => void handleConfirmDelete()}
+        title="Xác nhận xóa tài khoản"
+        icon="person_remove"
+        isDestructive
+        confirmText="Xóa tài khoản"
+        message={
+          userToDelete ? (
+            <span>
+              Bạn có chắc chắn muốn xóa tài khoản <strong>{userToDelete.name}</strong>{' '}
+              (<code className="font-mono text-xs">{userToDelete.username || userToDelete.id}</code>)?
+              Hành động này sẽ gỡ tài khoản khỏi danh sách nhân sự và các dự án liên quan.
+            </span>
+          ) : (
+            ''
+          )
+        }
+      />
 
       {/* Create / Edit Modal */}
       <Modal

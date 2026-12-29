@@ -560,22 +560,25 @@ export const MaterialTrackingPage: React.FC = () => {
     defaultWidths: defaultStockColWidths,
   });
 
+  const navigationConfig = useUIStore((s) => s.navigationConfig);
+
   useEffect(() => {
     const t = searchParams.get('tab')?.toUpperCase();
-    if (t === 'TRANSACTIONS' || t === 'NHAP_XUAT') {
-      if (activeTab !== 'TRANSACTIONS') setActiveTab('TRANSACTIONS');
-    } else if (t === 'IMPORT' || t === 'NHAP_KHO' || t === 'NHAP') {
-      if (activeTab !== 'IMPORT') setActiveTab('IMPORT');
-    } else if (t === 'EXPORT' || t === 'XUAT_KHO' || t === 'XUAT') {
-      if (activeTab !== 'EXPORT') setActiveTab('EXPORT');
-    } else if (t === 'STOCK' || t === 'INVENTORY' || t === 'TON_KHO') {
-      if (activeTab !== 'STOCK') setActiveTab('STOCK');
-    } else if (t === 'ASSETS' || t === 'CUSTODY' || t === 'CAP_PHAT') {
-      if (activeTab !== 'ASSETS') setActiveTab('ASSETS');
-    } else if (t === 'OVERVIEW' || !t) {
-      if (activeTab !== 'OVERVIEW') setActiveTab('OVERVIEW');
-    }
-  }, [searchParams]);
+    const resolveEnabledTab = (preferred: string): any => {
+      if (isModuleEnabledFromConfig(navigationConfig, 'materials', preferred)) return preferred;
+      return (['OVERVIEW', 'STOCK', 'TRANSACTIONS', 'IMPORT', 'EXPORT', 'ASSETS'].find((k) =>
+        isModuleEnabledFromConfig(navigationConfig, 'materials', k)
+      ) || 'OVERVIEW') as any;
+    };
+    let nextTab = 'OVERVIEW';
+    if (t === 'TRANSACTIONS' || t === 'NHAP_XUAT') nextTab = 'TRANSACTIONS';
+    else if (t === 'IMPORT' || t === 'NHAP_KHO' || t === 'NHAP') nextTab = 'IMPORT';
+    else if (t === 'EXPORT' || t === 'XUAT_KHO' || t === 'XUAT') nextTab = 'EXPORT';
+    else if (t === 'STOCK' || t === 'INVENTORY' || t === 'TON_KHO') nextTab = 'STOCK';
+    else if (t === 'ASSETS' || t === 'CUSTODY' || t === 'CAP_PHAT') nextTab = 'ASSETS';
+    const safeTab = resolveEnabledTab(nextTab);
+    if (activeTab !== safeTab) setActiveTab(safeTab);
+  }, [searchParams, navigationConfig]);
 
   const [isPlaceOrderModalOpen, setIsPlaceOrderModalOpen] = useState(false);
   const [editingMaterial, setEditingMaterial] = useState<Material | null>(null);
@@ -2418,7 +2421,7 @@ export const MaterialTrackingPage: React.FC = () => {
                 { key: 'TRANSACTIONS', label: 'Nhập / Xuất kho', icon: 'swap_horiz' },
                 { key: 'ASSETS', label: 'Cấp phát tài sản', icon: 'handyman' },
               ] as const)
-                .filter((t) => isModuleEnabledFromConfig(useUIStore.getState().navigationConfig, 'materials', t.key))
+                .filter((t) => isModuleEnabledFromConfig(navigationConfig, 'materials', t.key))
                 .map((t) => {
                 const isTabActive = String(activeTab).toUpperCase() === t.key;
                 return (
@@ -4214,7 +4217,9 @@ export const MaterialTrackingPage: React.FC = () => {
                   { key: 'IMPORT', label: 'Nhập kho' },
                   { key: 'EXPORT', label: 'Xuất kho' },
                   { key: 'ASSETS', label: 'Cấp phát tài sản' },
-                ].map((tb) => (
+                ]
+                  .filter((tb) => isModuleEnabledFromConfig(navigationConfig, 'materials', tb.key))
+                  .map((tb) => (
                   <button
                     key={tb.key}
                     type="button"

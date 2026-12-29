@@ -1806,16 +1806,24 @@ export const ProjectCostPlanPage: React.FC = () => {
     }
   }, [resolvedProjectCode, projectOptions, selectedProject]);
 
+  const navigationConfig = useUIStore((s) => s.navigationConfig);
   const [activeTab, setActiveTab] = useState<any>(initialTab);
   const outletContext = useOutletContext<{ setSubTitle?: (title: string) => void }>();
 
-  // Đồng bộ tab từ URL searchParams nếu có thay đổi
+  // Đồng bộ tab từ URL searchParams & tự chuyển nếu tab bị Admin tắt
   useEffect(() => {
     const tabParam = searchParams.get('tab');
-    if (tabParam && ['OVERVIEW', 'TECH', 'ORDER', 'DOCS', 'FINANCE', 'EXPENSE', 'PAYMENT_REQUEST', 'FUND_REQUEST', 'PROFIT', 'FINANCIAL_PERFORMANCE'].includes(tabParam)) {
-      setActiveTab(tabParam === 'FINANCIAL_PERFORMANCE' ? 'PROFIT' : (tabParam === 'ORDER' ? 'TECH' : tabParam));
-    } else if (!tabParam) {
-      setActiveTab('TECH');
+    const mapped = tabParam && ['OVERVIEW', 'TECH', 'ORDER', 'DOCS', 'FINANCE', 'EXPENSE', 'PAYMENT_REQUEST', 'FUND_REQUEST', 'PROFIT', 'FINANCIAL_PERFORMANCE'].includes(tabParam)
+      ? (tabParam === 'FINANCIAL_PERFORMANCE' ? 'PROFIT' : (tabParam === 'ORDER' ? 'TECH' : tabParam))
+      : 'TECH';
+    const checkKey = mapped === 'PAYMENT_REQUEST' || mapped === 'FUND_REQUEST' ? 'EXPENSE' : mapped;
+    if (isModuleEnabledFromConfig(navigationConfig, 'finance', checkKey)) {
+      setActiveTab(mapped);
+    } else {
+      const fallback = (['TECH', 'OVERVIEW', 'DOCS', 'FINANCE', 'EXPENSE', 'PROFIT'].find((k) =>
+        isModuleEnabledFromConfig(navigationConfig, 'finance', k)
+      ) || 'TECH');
+      setActiveTab(fallback);
     }
     const spenderParam = searchParams.get('spender');
     if (spenderParam) {
@@ -3128,7 +3136,7 @@ export const ProjectCostPlanPage: React.FC = () => {
             { key: 'EXPENSE', label: 'Chi phí', icon: 'account_balance_wallet' },
             { key: 'PROFIT', label: 'Hiệu quả tài chính', icon: 'trending_up' },
           ] as const)
-            .filter((t) => isModuleEnabledFromConfig(useUIStore.getState().navigationConfig, 'finance', t.key))
+            .filter((t) => isModuleEnabledFromConfig(navigationConfig, 'finance', t.key))
             .map((t) => {
             const isTabActive =
               activeTab === t.key ||
