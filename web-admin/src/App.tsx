@@ -43,6 +43,7 @@ import { ApprovalCenterButton } from './components/common/ApprovalCenterModal';
 import { ChatWidget } from './components/common/ChatWidget';
 import { LogoutBlockingModal } from './components/common/LogoutBlockingModal';
 import { BrandingBlockingModal } from './components/common/BrandingBlockingModal';
+import { SubscriptionPaymentModal } from './components/common/SubscriptionPaymentModal';
 import { AppExitConfirmModal } from './components/common/AppExitConfirmModal';
 import { requestSystemNotificationPermission } from './services/systemNotificationService';
 
@@ -96,6 +97,8 @@ export const App: React.FC = () => {
   const isCompanyBlocked = useUIStore((s) => s.isCompanyBlocked);
   const companyBlockReason = useUIStore((s) => s.companyBlockReason);
   const companyBlockInfo = useUIStore((s) => s.companyBlockInfo);
+  const platformEntitlements = useUIStore((s) => s.platformEntitlements);
+  const [isRenewalModalOpen, setIsRenewalModalOpen] = useState(false);
   const isChatEnabled = useModuleEnabled('collaboration', 'chat');
   const isNotifEnabled = useModuleEnabled('collaboration', 'notifications');
   const isApprovalEnabled = useModuleEnabled('collaboration', 'approval_center');
@@ -485,10 +488,22 @@ export const App: React.FC = () => {
               <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
                 <div className="font-bold text-slate-900">Hướng dẫn xử lý</div>
                 <p className="text-slate-600">
-                  Vui lòng liên hệ bộ phận hỗ trợ TITSMART hoặc Super Admin để gia hạn gói dịch vụ và kích hoạt lại hệ thống.
+                  {companyBlockReason === 'expired' && isAdminUser
+                    ? 'Bạn đang đăng nhập với quyền Quản trị viên công ty. Bấm nút bên dưới để lấy mã VietQR gia hạn và hệ thống sẽ tự mở khóa ngay sau khi chuyển khoản.'
+                    : 'Vui lòng liên hệ Quản trị viên công ty hoặc bộ phận hỗ trợ TITSMART để gia hạn gói dịch vụ và kích hoạt lại hệ thống.'}
                 </p>
               </div>
-              <div className="flex justify-end pt-2">
+              <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+                {companyBlockReason === 'expired' && isAdminUser && (
+                  <button
+                    type="button"
+                    onClick={() => setIsRenewalModalOpen(true)}
+                    className="h-9 px-4 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">qr_code_2</span>
+                    <span>Thanh toán gia hạn ngay qua VietQR</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => void logout().then(() => navigate('/login', { replace: true }))}
@@ -501,6 +516,17 @@ export const App: React.FC = () => {
           </div>
         </div>
       )}
+      <SubscriptionPaymentModal
+        isOpen={isRenewalModalOpen}
+        onClose={() => setIsRenewalModalOpen(false)}
+        initialInvoice={platformEntitlements?.pendingInvoice}
+        companyName={companyBlockInfo?.companyName || companyName}
+        expiryDate={companyBlockInfo?.expiryDate}
+        onPaymentSuccess={async () => {
+          await fetchPlatformEntitlementsFromCloud(user?.companyId, user?.email);
+          setIsRenewalModalOpen(false);
+        }}
+      />
       <UpdateNotifier />
       <GlobalUploadModal />
       <GlobalNotificationToast />

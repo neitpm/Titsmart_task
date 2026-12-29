@@ -107,6 +107,59 @@ export interface PlatformAuditLogItem {
   created_at: string;
 }
 
+export interface PlatformBillingSettings {
+  id: string;
+  bank_id: string;
+  account_no: string;
+  account_name: string;
+  sepay_webhook_secret: string;
+  grace_period_days: number;
+  reminder_days_before: number;
+  updated_at?: string;
+}
+
+export interface SubscriptionInvoiceItem {
+  id: string;
+  company_id: string;
+  subscription_id?: string | null;
+  invoice_code: string;
+  plan_name: string;
+  billing_cycle: 'monthly' | 'quarterly' | 'semi_annual' | 'yearly' | 'custom';
+  period_months: number;
+  amount_vnd: number;
+  status: 'pending' | 'paid' | 'expired' | 'cancelled';
+  vietqr_url?: string | null;
+  bank_id?: string | null;
+  account_no?: string | null;
+  account_name?: string | null;
+  payment_reference?: string | null;
+  payment_source?: 'sepay_webhook' | 'manual_admin' | null;
+  paid_at?: string | null;
+  due_date: string;
+  note?: string | null;
+  created_at: string;
+  company?: {
+    id: string;
+    code: string;
+    name: string;
+    status?: string;
+    expiry_date?: string | null;
+  } | null;
+}
+
+export interface PaymentWebhookLogItem {
+  id: string;
+  sepay_tx_id?: string | null;
+  gateway?: string | null;
+  transfer_amount?: number | null;
+  content?: string | null;
+  extracted_invoice_code?: string | null;
+  matched_invoice_id?: string | null;
+  processing_status: string;
+  processing_message?: string | null;
+  created_at: string;
+}
+
 export const MODULE_CATALOG_FALLBACK: PlatformModuleCatalogItem[] = [
   { id: 'dashboard', code: 'dashboard', name: 'Trung tâm Điều hành', description: 'KPI điều hành, biểu đồ dòng tiền/lãi lỗ, cảnh báo rủi ro, xuất Excel 4 sheet', is_core: false },
   { id: 'projects', code: 'projects', name: 'Quản lý Dự án', description: 'Danh sách dự án và 8 phân hệ chi tiết trong từng công trình', is_core: false },

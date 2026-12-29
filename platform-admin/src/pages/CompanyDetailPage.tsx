@@ -3,10 +3,12 @@ import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Building2,
+  CheckCircle2,
   History,
   KeyRound,
   Lock,
   PackageCheck,
+  QrCode,
   Save,
   Unlock,
 } from 'lucide-react';
@@ -16,6 +18,7 @@ import {
   CompanyModuleItem,
   CompanySubscriptionItem,
   PlatformCompany,
+  SubscriptionInvoiceItem,
 } from '../types/platform';
 import { formatCurrencyVND, formatDateVN, StatusBadge } from '../components/StatusBadge';
 
@@ -28,8 +31,12 @@ export const CompanyDetailPage: React.FC = () => {
   const [company, setCompany] = useState<PlatformCompany | null>(null);
   const [modules, setModules] = useState<CompanyModuleItem[]>([]);
   const [subscriptions, setSubscriptions] = useState<CompanySubscriptionItem[]>([]);
+  const [companyInvoices, setCompanyInvoices] = useState<SubscriptionInvoiceItem[]>([]);
   const [admins, setAdmins] = useState<CompanyAdminAccount[]>([]);
   const [userCount, setUserCount] = useState(0);
+  const [invoiceMonths, setInvoiceMonths] = useState(12);
+  const [invoiceAmount, setInvoiceAmount] = useState(14400000);
+  const [previewInvoice, setPreviewInvoice] = useState<SubscriptionInvoiceItem | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -54,10 +61,17 @@ export const CompanyDetailPage: React.FC = () => {
     if (!id) return;
     setLoading(true);
     try {
-      const res = await platformApi.getCompanyDetail(id);
+      const [res, invRes] = await Promise.all([
+        platformApi.getCompanyDetail(id),
+        platformApi.getBillingInvoices({ company_id: id }).catch(() => ({
+          invoices: [],
+          webhookLogs: [],
+        })),
+      ]);
       setCompany(res.company);
       setModules(res.modules || []);
       setSubscriptions(res.subscriptions || []);
+      setCompanyInvoices(invRes.invoices || []);
       setAdmins(res.company_admins || []);
       setUserCount(res.user_count || 0);
 
@@ -504,47 +518,257 @@ export const CompanyDetailPage: React.FC = () => {
         </div>
       )}
 
-      {/* Tab 4: Lịch sử gia hạn */}
+      {/* Tab 4: Lịch sử gia hạn & Hóa đơn VietQR */}
       {activeTab === 'subscriptions' && (
-        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
-                <tr>
-                  <th className="py-3 px-4">Ngày ghi nhận</th>
-                  <th className="py-3 px-4">Gói</th>
-                  <th className="py-3 px-4">Chu kỳ</th>
-                  <th className="py-3 px-4 text-center">Giới hạn User</th>
-                  <th className="py-3 px-4 text-right">Số tiền (VNĐ)</th>
-                  <th className="py-3 px-4">Hiệu lực</th>
-                  <th className="py-3 px-4">Ghi chú</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {subscriptions.map((s) => (
-                  <tr key={s.id} className="hover:bg-slate-50">
-                    <td className="py-3 px-4 font-mono">{formatDateVN(s.created_at)}</td>
-                    <td className="py-3 px-4 uppercase font-bold text-[#002060]">{s.plan_name}</td>
-                    <td className="py-3 px-4">{s.billing_cycle}</td>
-                    <td className="py-3 px-4 text-center font-mono">{s.max_users}</td>
-                    <td className="py-3 px-4 text-right font-mono font-bold text-emerald-700">
-                      {formatCurrencyVND(s.price_vnd)}
-                    </td>
-                    <td className="py-3 px-4 font-mono">
-                      {formatDateVN(s.starts_at)} &rarr; {formatDateVN(s.expires_at)}
-                    </td>
-                    <td className="py-3 px-4 text-slate-600">{s.note || '-'}</td>
-                  </tr>
-                ))}
-                {subscriptions.length === 0 && (
+        <div className="space-y-4">
+          <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-wrap items-end gap-3">
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Kỳ hạn hóa đơn</label>
+              <select
+                value={invoiceMonths}
+                onChange={(e) => {
+                  const m = Number(e.target.value) || 12;
+                  setInvoiceMonths(m);
+                  setInvoiceAmount(m * 1200000);
+                }}
+                className="h-9 px-3 border border-slate-300 rounded-lg text-xs bg-white outline-none"
+              >
+                <option value={1}>1 tháng</option>
+                <option value={3}>3 tháng</option>
+                <option value={6}>6 tháng</option>
+                <option value={12}>12 tháng</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Số tiền (VNĐ)</label>
+              <input
+                type="number"
+                min={0}
+                step={10000}
+                value={invoiceAmount}
+                onChange={(e) => setInvoiceAmount(Number(e.target.value) || 0)}
+                className="h-9 px-3 border border-slate-300 rounded-lg text-xs font-mono outline-none"
+              />
+            </div>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={async () => {
+                if (!id) return;
+                setSaving(true);
+                setMessage(null);
+                try {
+                  const res = await platformApi.createCompanyInvoice(id, {
+                    period_months: invoiceMonths,
+                    amount_vnd: invoiceAmount,
+                    plan_name: editPlan,
+                  });
+                  setPreviewInvoice(res.invoice);
+                  setMessage({
+                    text: `Đã phát hành hóa đơn ${res.invoice.invoice_code} kèm VietQR.`,
+                    type: 'success',
+                  });
+                  await loadDetail();
+                } catch (err: any) {
+                  setMessage({ text: err?.message || 'Lỗi tạo hóa đơn.', type: 'error' });
+                } finally {
+                  setSaving(false);
+                }
+              }}
+              className="h-9 px-4 rounded-lg bg-[#002060] hover:bg-[#001644] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+            >
+              <QrCode className="w-3.5 h-3.5" />
+              <span>Tạo hóa đơn gia hạn (VietQR)</span>
+            </button>
+          </div>
+
+          {previewInvoice && (
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row items-center gap-4">
+              {previewInvoice.vietqr_url && (
+                <img
+                  src={previewInvoice.vietqr_url}
+                  alt={previewInvoice.invoice_code}
+                  className="w-40 h-40 object-contain bg-white rounded-lg border border-slate-200 p-1"
+                />
+              )}
+              <div className="text-xs space-y-1 flex-1">
+                <div className="font-extrabold text-[#002060]">
+                  Hóa đơn {previewInvoice.invoice_code} — {formatCurrencyVND(previewInvoice.amount_vnd)}
+                </div>
+                <div className="text-slate-600">
+                  Nội dung chuyển khoản: <strong className="font-mono">{previewInvoice.invoice_code}</strong>
+                </div>
+                <div className="text-slate-600">
+                  Trạng thái: <strong className="uppercase">{previewInvoice.status}</strong>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewInvoice(null)}
+                className="h-8 px-3 rounded border border-slate-300 bg-white text-xs font-semibold cursor-pointer"
+              >
+                Ẩn QR
+              </button>
+            </div>
+          )}
+
+          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 text-xs font-bold text-slate-800">
+              Hóa đơn VietQR của công ty ({companyInvoices.length})
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
                   <tr>
-                    <td colSpan={7} className="py-8 text-center text-slate-500">
-                      Chưa có lịch sử gia hạn nào.
-                    </td>
+                    <th className="py-2.5 px-4">Mã HĐ</th>
+                    <th className="py-3 px-4">Kỳ hạn</th>
+                    <th className="py-3 px-4 text-right">Số tiền</th>
+                    <th className="py-3 px-4">Trạng thái</th>
+                    <th className="py-3 px-4">Mã GD</th>
+                    <th className="py-3 px-4 text-right">Thao tác</th>
                   </tr>
-                )}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {companyInvoices.map((inv) => (
+                    <tr key={inv.id} className="hover:bg-slate-50">
+                      <td className="py-2.5 px-4 font-mono font-bold text-[#002060]">{inv.invoice_code}</td>
+                      <td className="py-2.5 px-4">{inv.period_months} tháng</td>
+                      <td className="py-2.5 px-4 text-right font-mono font-bold">
+                        {formatCurrencyVND(inv.amount_vnd)}
+                      </td>
+                      <td className="py-2.5 px-4">
+                        {inv.status === 'paid'
+                          ? inv.payment_source === 'sepay_webhook'
+                            ? 'Đã thu tự động'
+                            : 'Thu thủ công'
+                          : inv.status === 'pending'
+                            ? 'Chờ thanh toán'
+                            : inv.status === 'cancelled'
+                              ? 'Đã hủy'
+                              : inv.status}
+                      </td>
+                      <td className="py-2.5 px-4 font-mono">{inv.payment_reference || '—'}</td>
+                      <td className="py-2.5 px-4 text-right space-x-2">
+                        {inv.vietqr_url && (
+                          <button
+                            type="button"
+                            onClick={() => setPreviewInvoice(inv)}
+                            className="h-7 px-2.5 rounded border border-slate-300 bg-white text-[11px] font-bold cursor-pointer"
+                          >
+                            Xem QR
+                          </button>
+                        )}
+                        {inv.status === 'pending' && (
+                          <>
+                            <button
+                              type="button"
+                              disabled={saving}
+                              onClick={async () => {
+                                setSaving(true);
+                                try {
+                                  const res = await platformApi.markInvoicePaid(inv.id);
+                                  setMessage({
+                                    text: `Đã xác nhận thu hóa đơn ${inv.invoice_code}, gia hạn đến ${formatDateVN(res.new_expiry_date)}.`,
+                                    type: 'success',
+                                  });
+                                  await loadDetail();
+                                } catch (err: any) {
+                                  setMessage({ text: err?.message || 'Lỗi xác nhận thu.', type: 'error' });
+                                } finally {
+                                  setSaving(false);
+                                }
+                              }}
+                              className="h-7 px-2.5 rounded bg-emerald-700 text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                            >
+                              <CheckCircle2 className="w-3 h-3" />
+                              <span>Xác nhận thu</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={saving}
+                              onClick={async () => {
+                                if (!window.confirm(`Hủy hóa đơn ${inv.invoice_code}?`)) return;
+                                setSaving(true);
+                                try {
+                                  await platformApi.cancelInvoice(inv.id);
+                                  if (previewInvoice?.id === inv.id) {
+                                    setPreviewInvoice(null);
+                                  }
+                                  setMessage({
+                                    text: `Đã hủy hóa đơn ${inv.invoice_code}.`,
+                                    type: 'success',
+                                  });
+                                  await loadDetail();
+                                } catch (err: any) {
+                                  setMessage({ text: err?.message || 'Lỗi hủy hóa đơn.', type: 'error' });
+                                } finally {
+                                  setSaving(false);
+                                }
+                              }}
+                              className="h-7 px-2.5 rounded border border-rose-200 bg-rose-50 text-rose-700 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                            >
+                              <span>Hủy</span>
+                            </button>
+                          </>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                  {companyInvoices.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="py-5 text-center text-slate-500">
+                        Chưa có hóa đơn gia hạn nào.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 text-xs font-bold text-slate-800">
+              Lịch sử gia hạn gói ({subscriptions.length})
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+                  <tr>
+                    <th className="py-3 px-4">Ngày ghi nhận</th>
+                    <th className="py-3 px-4">Gói</th>
+                    <th className="py-3 px-4">Chu kỳ</th>
+                    <th className="py-3 px-4 text-center">Giới hạn User</th>
+                    <th className="py-3 px-4 text-right">Số tiền (VNĐ)</th>
+                    <th className="py-3 px-4">Hiệu lực</th>
+                    <th className="py-3 px-4">Ghi chú</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {subscriptions.map((s) => (
+                    <tr key={s.id} className="hover:bg-slate-50">
+                      <td className="py-3 px-4 font-mono">{formatDateVN(s.created_at)}</td>
+                      <td className="py-3 px-4 uppercase font-bold text-[#002060]">{s.plan_name}</td>
+                      <td className="py-3 px-4">{s.billing_cycle}</td>
+                      <td className="py-3 px-4 text-center font-mono">{s.max_users}</td>
+                      <td className="py-3 px-4 text-right font-mono font-bold text-emerald-700">
+                        {formatCurrencyVND(s.price_vnd)}
+                      </td>
+                      <td className="py-3 px-4 font-mono">
+                        {formatDateVN(s.starts_at)} &rarr; {formatDateVN(s.expires_at)}
+                      </td>
+                      <td className="py-3 px-4 text-slate-600">{s.note || '-'}</td>
+                    </tr>
+                  ))}
+                  {subscriptions.length === 0 && (
+                    <tr>
+                      <td colSpan={7} className="py-8 text-center text-slate-500">
+                        Chưa có lịch sử gia hạn nào.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}

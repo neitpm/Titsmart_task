@@ -24,6 +24,7 @@ import { exportToStyledExcel } from '../utils/excelExportUtils';
 import { useTableDisplay } from '../components/common/TablePagination';
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { Toast } from '../components/common/Toast';
+import { SubscriptionPaymentModal } from '../components/common/SubscriptionPaymentModal';
 import { AdminModulesPanel } from '../components/admin/AdminModulesPanel';
 import { AdminUsersPanel } from '../components/admin/AdminUsersPanel';
 import { AdminRoleMatrixPanel } from '../components/admin/AdminRoleMatrixPanel';
@@ -138,7 +139,9 @@ export const AdminConsolePage: React.FC = () => {
     platformEntitlements,
     platformEntitlementMap,
     fetchNavigationConfigFromCloud,
+    fetchPlatformEntitlementsFromCloud,
   } = useUIStore();
+  const [isRenewalModalOpen, setIsRenewalModalOpen] = useState(false);
 
   const { levels, fetchLevelsFromCloud, addLevel, updateLevel, deleteLevel } = useRoleLevelStore();
 
@@ -501,6 +504,43 @@ export const AdminConsolePage: React.FC = () => {
 
         {/* Main Content */}
         <main className="flex-1 overflow-y-auto p-3 sm:p-5 space-y-4 custom-scrollbar pb-20 md:pb-6">
+          {/* Banner nhắc gia hạn gói thuê bao khi còn <= 7 ngày hoặc đang có hóa đơn pending */}
+          {((typeof platformEntitlements?.daysRemaining === 'number' &&
+            platformEntitlements.daysRemaining <= 7) ||
+            platformEntitlements?.pendingInvoice) && (
+            <div className="bg-amber-50 border border-amber-300 px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div className="flex items-start gap-2.5">
+                <span className="material-symbols-outlined text-amber-700 text-xl mt-0.5">warning</span>
+                <div className="text-xs">
+                  <div className="font-extrabold text-amber-950">
+                    {typeof platformEntitlements?.daysRemaining === 'number' &&
+                    platformEntitlements.daysRemaining <= 0
+                      ? 'Gói thuê bao của doanh nghiệp đã đến hạn hoặc quá hạn'
+                      : `Gói thuê bao sắp hết hạn (còn ${platformEntitlements?.daysRemaining ?? '?'} ngày)`}
+                  </div>
+                  <div className="text-amber-800 mt-0.5">
+                    {platformEntitlements?.company?.expiryDate
+                      ? `Ngày hết hạn: ${new Date(platformEntitlements.company.expiryDate).toLocaleDateString('vi-VN')}. `
+                      : ''}
+                    {platformEntitlements?.pendingInvoice
+                      ? `Có hóa đơn chờ thanh toán ${platformEntitlements.pendingInvoice.invoice_code} (${Math.round(
+                          Number(platformEntitlements.pendingInvoice.amount_vnd || 0)
+                        ).toLocaleString('vi-VN')} đ).`
+                      : 'Vui lòng gia hạn sớm qua VietQR để tránh gián đoạn truy cập toàn công ty.'}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsRenewalModalOpen(true)}
+                className="h-9 px-4 bg-[#002060] hover:bg-[#00184a] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+              >
+                <span className="material-symbols-outlined text-[16px]">qr_code_2</span>
+                <span>Thanh toán gia hạn (VietQR)</span>
+              </button>
+            </div>
+          )}
+
           {/* Màn hình 1: Tổng quan Thiết lập */}
           {activeTab === 'overview' && (
             <div className="space-y-4">
@@ -896,6 +936,18 @@ export const AdminConsolePage: React.FC = () => {
           )}
         </main>
       </div>
+      <SubscriptionPaymentModal
+        isOpen={isRenewalModalOpen}
+        onClose={() => setIsRenewalModalOpen(false)}
+        initialInvoice={platformEntitlements?.pendingInvoice}
+        companyName={platformEntitlements?.company?.name || companyName}
+        expiryDate={platformEntitlements?.company?.expiryDate}
+        onPaymentSuccess={async () => {
+          await fetchPlatformEntitlementsFromCloud(user?.companyId, user?.email);
+          triggerToast('Gia hạn gói dịch vụ qua VietQR thành công!', 'success');
+          window.setTimeout(() => setIsRenewalModalOpen(false), 1200);
+        }}
+      />
     </div>
   );
 };

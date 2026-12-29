@@ -11,6 +11,27 @@ export interface PlatformModuleEntitlement {
   expiryDate?: string | null;
 }
 
+export interface PlatformPendingInvoice {
+  id: string;
+  company_id: string;
+  invoice_code: string;
+  plan_name: string;
+  billing_cycle: string;
+  period_months: number;
+  amount_vnd: number;
+  status: 'pending' | 'paid' | 'expired' | 'cancelled';
+  vietqr_url?: string | null;
+  bank_id?: string | null;
+  account_no?: string | null;
+  account_name?: string | null;
+  payment_reference?: string | null;
+  payment_source?: string | null;
+  paid_at?: string | null;
+  due_date?: string | null;
+  note?: string | null;
+  created_at?: string;
+}
+
 export interface PlatformCompanyEntitlements {
   companyId: string;
   company: {
@@ -25,6 +46,8 @@ export interface PlatformCompanyEntitlements {
     startDate?: string | null;
     expiryDate?: string | null;
   };
+  daysRemaining?: number | null;
+  pendingInvoice?: PlatformPendingInvoice | null;
   modules: PlatformModuleEntitlement[];
 }
 
@@ -112,6 +135,7 @@ export async function fetchPlatformEntitlements(params: {
     { data: companyRow, error: companyErr },
     { data: companyModRows, error: compModErr },
     { data: catalogRows },
+    { data: pendingInvoiceRow },
   ] = await Promise.all([
     supabase
       .from('companies')
@@ -126,6 +150,16 @@ export async function fetchPlatformEntitlements(params: {
       .from('modules')
       .select('id, code, key, name, description, is_core, sort_order')
       .order('sort_order', { ascending: true }),
+    supabase
+      .from('subscription_invoices')
+      .select(
+        'id, company_id, invoice_code, plan_name, billing_cycle, period_months, amount_vnd, status, vietqr_url, bank_id, account_no, account_name, payment_reference, payment_source, paid_at, due_date, note, created_at'
+      )
+      .eq('company_id', targetCompanyId)
+      .eq('status', 'pending')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
   ]);
 
   // Nếu DB chưa có bảng multi-tenant (môi trường cũ chưa chạy migration), trả về null để fail-safe
@@ -199,6 +233,16 @@ export async function fetchPlatformEntitlements(params: {
     };
   });
 
+  let daysRemaining: number | null = null;
+  if (companyRow.expiry_date) {
+    const exp = String(companyRow.expiry_date).slice(0, 10);
+    const expMs = new Date(`${exp}T00:00:00Z`).getTime();
+    const todayMs = new Date(`${today}T00:00:00Z`).getTime();
+    if (!Number.isNaN(expMs) && !Number.isNaN(todayMs)) {
+      daysRemaining = Math.round((expMs - todayMs) / (24 * 3600 * 1000));
+    }
+  }
+
   return {
     companyId: companyRow.id,
     company: {
@@ -213,8 +257,38 @@ export async function fetchPlatformEntitlements(params: {
       startDate: companyRow.start_date,
       expiryDate: companyRow.expiry_date,
     },
+    daysRemaining,
+    pendingInvoice: (pendingInvoiceRow as PlatformPendingInvoice | null) || null,
     modules,
   };
+}
+
+export async function getOrCreateCompanyRenewalInvoice(
+  periodMonths?: number
+): Promise<PlatformPendingInvoice> {
+  const args = periodMonths ? { p_period_months: periodMonths } : {};
+  const { data, error } = await supabase.rpc('get_or_create_company_renewal_invoice', args);
+  if (error || !data) {
+    throw new Error(error?.message || 'Không khởi tạo được hóa đơn gia hạn VietQR.');
+  }
+  return data as PlatformPendingInvoice;
+}
+
+export async function fetchInvoiceStatusById(
+  invoiceId: string
+): Promise<PlatformPendingInvoice | null> {
+  const { data, error } = await supabase
+    .from('subscription_invoices')
+    .select(
+      'id, company_id, invoice_code, plan_name, billing_cycle, period_months, amount_vnd, status, vietqr_url, bank_id, account_no, account_name, payment_reference, payment_source, paid_at, due_date, note, created_at'
+    )
+    .eq('id', invoiceId)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+  return (data as PlatformPendingInvoice | null) || null;
 }
 
 export function hasPlatformModule(
