@@ -199,7 +199,7 @@ const filterByProject = (items: any[], codeField: string) => {
     });
   });
 };
-import { supabase } from '../lib/supabase';
+import { hasValidAuthSession, recoverOrForceLogoutOnAuthError, supabase } from '../lib/supabase';
 import inventorySeedData from './inventorySeedData.json';
 
 const inventorySeed = inventorySeedData as {
@@ -1124,10 +1124,12 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
       if (directMessagesFetchInFlight) return directMessagesFetchInFlight;
       directMessagesFetchInFlight = (async () => {
         try {
+          if (!(await hasValidAuthSession())) return;
           const directMessages = await api.directMessages.getAll();
           set({ directMessages });
         } catch (e) {
           console.error('Failed to fetch direct messages', e);
+          void recoverOrForceLogoutOnAuthError(e);
         }
       })().finally(() => {
         directMessagesFetchInFlight = null;
@@ -1210,6 +1212,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
 
     fetchProjects: async () => {
       try {
+        if (!(await hasValidAuthSession())) return;
         if (get().projects.length === 0) {
           set({ isFetchingProjects: true });
         }
@@ -1218,6 +1221,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
       } catch (e) {
         console.error('Failed to fetch projects', e);
         set({ isFetchingProjects: false });
+        void recoverOrForceLogoutOnAuthError(e);
       }
     },
 
@@ -1237,6 +1241,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
       }
 
       const run = (async () => {
+        if (!(await hasValidAuthSession())) return;
         const fetchStartTime = Date.now();
         set({ isFetchingTasks: true });
         try {
@@ -1286,6 +1291,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
           }
         } catch (e) {
           console.error('Failed to fetch tasks', e);
+          void recoverOrForceLogoutOnAuthError(e);
         } finally {
           set({ isFetchingTasks: false });
         }
@@ -1303,6 +1309,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
 
     fetchMaterials: async (projectId) => {
       try {
+        if (!(await hasValidAuthSession())) return;
         const code = resolveProjectCode(projectId, get().projects);
         const [materials, inventoryTransactions] = await Promise.all([
           api.materials.getAll(code),
@@ -1335,11 +1342,13 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
 
     fetchIssues: async (projectId) => {
       try {
+        if (!(await hasValidAuthSession())) return;
         const code = resolveProjectCode(projectId, get().projects);
         const issues = await api.issues.getAll(code);
         set({ issues: filterByProject(issues, 'projectCode') });
       } catch (e) {
         console.error('Failed to fetch issues', e);
+        void recoverOrForceLogoutOnAuthError(e);
       }
     },
 
@@ -1347,6 +1356,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
       if (engineersFetchInFlight) return engineersFetchInFlight;
       engineersFetchInFlight = (async () => {
         try {
+          if (!(await hasValidAuthSession())) return;
           const rawEngineers = await api.engineers.getAll();
           const engineers = rawEngineers.map((e: any) => {
             const codes = e.projectCodes || e.project_codes || [];
@@ -1400,6 +1410,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
           }
         } catch (e) {
           console.error('Failed to fetch engineers', e);
+          void recoverOrForceLogoutOnAuthError(e);
         }
       })().finally(() => {
         engineersFetchInFlight = null;
@@ -1409,23 +1420,28 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
 
     fetchActivityLogs: async () => {
       try {
+        if (!(await hasValidAuthSession())) return;
         const activityLogs = await api.activityLogs.getAll();
         set({ activityLogs });
       } catch (e) {
         console.error('Failed to fetch activity logs', e);
+        void recoverOrForceLogoutOnAuthError(e);
       }
     },
 
     fetchFieldLogs: async () => {
       try {
+        if (!(await hasValidAuthSession())) return;
         const fieldLogs = await api.fieldLogs.getAll();
         set({ fieldLogs: filterByProject(fieldLogs, 'projectCode') });
       } catch (e) {
         console.error('Failed to fetch field logs', e);
+        void recoverOrForceLogoutOnAuthError(e);
       }
     },
 
     fetchAccounting: async (force: boolean = false) => {
+        if (!(await hasValidAuthSession())) return;
         const now = Date.now();
         const hasCriticalData = (get().materialPlans.length > 0 || get().purchasingPlans.length > 0);
         const lastFetch = (window as any).__lastAccountingFetchAt || 0;
@@ -2453,6 +2469,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
       if (notificationsFetchInFlight) return notificationsFetchInFlight;
       notificationsFetchInFlight = (async () => {
         try {
+          if (!(await hasValidAuthSession())) return;
           // Trigger DB auto-cleanup for notifications older than 30 days (throttled)
           const lastCleanupKey = 'titsmart_last_notif_cleanup';
           const lastCleanup = Number(localStorage.getItem(lastCleanupKey) || '0');
@@ -3492,26 +3509,32 @@ export function setupRealtimeSync() {
 
   // Đăng ký channel và tự động kết nối lại với Exponential Backoff nếu bị gián đoạn mạng
   const subscribeChannel = () => {
-    try {
-      channel.subscribe((status: string) => {
-        console.log('[Realtime] Trạng thái kết nối:', status);
-        if (status === 'SUBSCRIBED') {
-          isWsSubscribed = true;
-          retryCount = 0;
-          if (reconnectTimer) {
-            clearTimeout(reconnectTimer);
-            reconnectTimer = null;
+    void (async () => {
+      if (!(await hasValidAuthSession())) {
+        isWsSubscribed = false;
+        return;
+      }
+      try {
+        channel.subscribe((status: string) => {
+          console.log('[Realtime] Trạng thái kết nối:', status);
+          if (status === 'SUBSCRIBED') {
+            isWsSubscribed = true;
+            retryCount = 0;
+            if (reconnectTimer) {
+              clearTimeout(reconnectTimer);
+              reconnectTimer = null;
+            }
+          } else if (status === 'CLOSED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+            isWsSubscribed = false;
+            scheduleReconnect();
           }
-        } else if (status === 'CLOSED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-          isWsSubscribed = false;
-          scheduleReconnect();
-        }
-      });
-    } catch (e) {
-      isWsSubscribed = false;
-      console.warn('[Realtime] Could not subscribe to realtime channel', e);
-      scheduleReconnect();
-    }
+        });
+      } catch (e) {
+        isWsSubscribed = false;
+        console.warn('[Realtime] Could not subscribe to realtime channel', e);
+        scheduleReconnect();
+      }
+    })();
   };
   subscribeChannel();
 
@@ -3530,14 +3553,17 @@ export function setupRealtimeSync() {
     const now = Date.now();
     if (isWsSubscribed && now - lastSlowPollAt < 180000) return;
     lastSlowPollAt = now;
-    const store = useRealtimeStore.getState();
-    store.fetchNotifications();
-    if (isHidden) return;
-    store.fetchDirectMessages();
-    if (isAttendanceOrPersonnelRoute()) {
-      window.dispatchEvent(new CustomEvent('titsmart_attendance_updated'));
-      window.dispatchEvent(new CustomEvent('titsmart_leaves_updated'));
-    }
+    void hasValidAuthSession().then((valid) => {
+      if (!valid) return;
+      const store = useRealtimeStore.getState();
+      store.fetchNotifications();
+      if (isHidden) return;
+      store.fetchDirectMessages();
+      if (isAttendanceOrPersonnelRoute()) {
+        window.dispatchEvent(new CustomEvent('titsmart_attendance_updated'));
+        window.dispatchEvent(new CustomEvent('titsmart_leaves_updated'));
+      }
+    });
   }, 30000);
 
   // Tự động đồng bộ nhẹ khi người dùng quay lại cửa sổ ứng dụng (throttle 30s, bỏ fetchTasks toàn cục)
@@ -3546,13 +3572,16 @@ export function setupRealtimeSync() {
     const now = Date.now();
     if (now - lastFocusFetch < 30000) return;
     lastFocusFetch = now;
-    const store = useRealtimeStore.getState();
-    store.fetchNotifications();
-    store.fetchDirectMessages();
-    if (isAttendanceOrPersonnelRoute()) {
-      window.dispatchEvent(new CustomEvent('titsmart_attendance_updated'));
-      window.dispatchEvent(new CustomEvent('titsmart_leaves_updated'));
-    }
+    void hasValidAuthSession().then((valid) => {
+      if (!valid) return;
+      const store = useRealtimeStore.getState();
+      store.fetchNotifications();
+      store.fetchDirectMessages();
+      if (isAttendanceOrPersonnelRoute()) {
+        window.dispatchEvent(new CustomEvent('titsmart_attendance_updated'));
+        window.dispatchEvent(new CustomEvent('titsmart_leaves_updated'));
+      }
+    });
   };
 
   const handleVisibilityChange = () => {

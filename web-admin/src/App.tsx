@@ -50,7 +50,18 @@ import { requestSystemNotificationPermission } from './services/systemNotificati
 
 const ProtectedLayout: React.FC = () => {
   const user = useAuthStore((state) => state.user);
+  const isSessionVerified = useAuthStore((state) => state.isSessionVerified);
   if (!user) return <Navigate to="/login" replace />;
+  if (!isSessionVerified) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center bg-slate-50">
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-9 w-9 animate-spin rounded-full border-4 border-primary/20 border-t-primary" />
+          <span className="text-xs font-semibold text-slate-500">Đang xác thực phiên đăng nhập...</span>
+        </div>
+      </div>
+    );
+  }
   return (
     <Layout>
       <Outlet />
@@ -539,9 +550,9 @@ export const App: React.FC = () => {
         onConfirm={handleConfirmExit}
       />
       {/* Floating widgets rendered at root level to avoid z-index stacking context and overflow issues from Layout */}
-      {user && !isAdminUser && isNotifEnabled && <NotificationBell />}
-      {user && !isAdminUser && isApprovalEnabled && <ApprovalCenterButton />}
-      {user && !isAdminUser && isChatEnabled && <ChatWidget />}
+      {user && isSessionVerified && !isAdminUser && isNotifEnabled && <NotificationBell />}
+      {user && isSessionVerified && !isAdminUser && isApprovalEnabled && <ApprovalCenterButton />}
+      {user && isSessionVerified && !isAdminUser && isChatEnabled && <ChatWidget />}
 
       <React.Suspense
         fallback={
@@ -554,7 +565,7 @@ export const App: React.FC = () => {
         }
       >
         <Routes>
-        <Route path="/login" element={user ? <Navigate to={isAdminUser ? '/admin' : (isDashEnabled ? '/dashboard' : '/settings?tab=account')} replace /> : renderLogin()} />
+        <Route path="/login" element={user && isSessionVerified ? <Navigate to={isAdminUser ? '/admin' : (isDashEnabled ? '/dashboard' : '/settings?tab=account')} replace /> : renderLogin()} />
         <Route
           path="/company-admin/login"
           element={

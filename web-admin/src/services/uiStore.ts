@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { supabase } from '../lib/supabase';
+import { hasValidAuthSession } from '../lib/supabase';
 import { api } from './apiSupabase';
 import { getDefaultNavigationConfig, isModuleEnabledFromConfig } from '../utils/permissionCatalog';
 import {
@@ -179,6 +179,9 @@ export const useUIStore = create<UIStoreState>()(
         }),
       fetchPlatformEntitlementsFromCloud: async (companyId, email) => {
         try {
+          if (!(await hasValidAuthSession())) {
+            return get().platformEntitlements;
+          }
           const entitlements = await fetchPlatformEntitlements({ companyId, email });
           if (!entitlements) {
             set({
@@ -222,8 +225,7 @@ export const useUIStore = create<UIStoreState>()(
       },
       fetchNavigationConfigFromCloud: async () => {
         try {
-          const { data: sessionRes } = await supabase.auth.getSession();
-          if (!sessionRes?.session?.access_token) {
+          if (!(await hasValidAuthSession())) {
             return get().navigationConfig;
           }
           const companyCfg = await fetchCompanyAppSettingsFromCloud();
@@ -312,8 +314,7 @@ export const useUIStore = create<UIStoreState>()(
 
       fetchBrandingFromCloud: async () => {
         try {
-          const { data: sessionRes } = await supabase.auth.getSession();
-          if (!sessionRes?.session?.access_token) {
+          if (!(await hasValidAuthSession())) {
             return;
           }
           const config = await api.branding.get();

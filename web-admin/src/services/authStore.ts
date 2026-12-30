@@ -314,7 +314,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
   },
 ];
 
-import { supabase } from '../lib/supabase';
+import { hasValidAuthSession, supabase } from '../lib/supabase';
 
 const SESSION_KEY = 'titsmart_auth_session';
 const AUTH_KEYS = ['titsmart_auth_session', 'auth_user', 'buildcore_auth_user', 'titsmart_user'];
@@ -342,6 +342,7 @@ export const saveSession = (user: AuthUser | null) => {
   // 3. Capacitor Native Preferences persistence (survives Android/iOS app updates)
   try {
     if (!user) {
+      try { localStorage.removeItem('CapacitorStorage.titsmart_auth_user'); } catch (_) {}
       Preferences.remove({ key: 'titsmart_auth_user' }).catch(() => {});
     } else {
       Preferences.set({ key: 'titsmart_auth_user', value: JSON.stringify(user) }).catch(() => {});
@@ -448,11 +449,11 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
       return;
     }
     try {
-      // Bắt buộc kiểm tra JWT session thật từ Supabase Auth trước khi gọi bất kỳ bảng Postgres nào
+      // Bắt buộc kiểm tra và refresh JWT session thật từ Supabase Auth trước khi gọi bất kỳ bảng Postgres nào
       // (tránh gửi truy vấn bằng quyền anon dẫn tới hàng loạt lỗi HTTP 401 / SQLSTATE 42501)
-      const { data: sessionRes, error: sessionErr } = await supabase.auth.getSession();
-      if (sessionErr || !sessionRes?.session?.access_token) {
-        console.warn('[Auth] Phiên JWT Supabase không còn hiệu lực — đăng xuất về /login.');
+      const validJwt = await hasValidAuthSession();
+      if (!validJwt) {
+        console.warn('[Auth] Phiên JWT Supabase không còn hiệu lực hoặc hết hạn — đăng xuất về /login.');
         try {
           sessionStorage.setItem(
             'titsmart_login_notice',
@@ -460,7 +461,11 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
           );
         } catch {}
         await get().logout();
-        if (window.location.protocol === 'file:') {
+        const isHashRouting =
+          window.location.protocol === 'file:' ||
+          window.location.hash.startsWith('#/') ||
+          Boolean(window.location.hash);
+        if (isHashRouting) {
           if (!window.location.hash.includes('/login')) {
             window.location.hash = '#/login';
           }
@@ -704,8 +709,17 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
 
       const { data: fbSessionRes } = await supabase.auth.getSession();
       const hasJwtSession = Boolean(fbSessionRes?.session?.access_token);
+      if (!hasJwtSession) {
+        await supabase.auth.signOut().catch(() => {});
+        return {
+          ok: false,
+          error:
+            'Tài khoản chưa đồng bộ xác thực JWT với Supabase Auth. Vui lòng liên hệ Quản trị viên để đặt lại mật khẩu.',
+        };
+      }
+
       saveSession(user);
-      set({ user, isSessionVerified: hasJwtSession });
+      set({ user, isSessionVerified: true });
       try {
         localStorage.removeItem('titsmart_attendance_logs');
         localStorage.removeItem('titsmart_leave_requests');
@@ -728,10 +742,16 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
       return { ok: true };
     }
 
-    // 2.3 FALLBACK DEMO ACCOUNTS (Cho môi trường Dev / Local)
-    const demo = DEMO_ACCOUNTS.find(
-      d => (d.username.toLowerCase() === cleanInput.toLowerCase() || d.email.toLowerCase() === cleanInput.toLowerCase()) && d.password === password
-    );
+    // 2.3 FALLBACK DEMO ACCOUNTS (Chỉ cho môi trường Dev / Local, không bỏ qua JWT trên Production)
+    const demo =
+      import.meta.env.MODE === 'development'
+        ? DEMO_ACCOUNTS.find(
+            d =>
+              (d.username.toLowerCase() === cleanInput.toLowerCase() ||
+                d.email.toLowerCase() === cleanInput.toLowerCase()) &&
+              d.password === password
+          )
+        : undefined;
     if ((authError || !authData?.user) && demo) {
       const user: AuthUser = {
         id: demo.username === 'admin' ? '00000000-0000-0000-0000-000000000001' : `demo-${demo.username}`,
@@ -749,7 +769,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
       };
 
       saveSession(user);
-      set({ user });
+      set({ user, isSessionVerified: false });
       return { ok: true };
     }
 
@@ -1026,8 +1046,8 @@ if (typeof window !== 'undefined' && !useAuthStore.getState().user) {
       if (!value) return;
       const current = useAuthStore.getState();
       if (current.user || current.isLoggingOut) return;
-      const { data: sessionRes, error: sessionErr } = await supabase.auth.getSession();
-      if (sessionErr || !sessionRes?.session?.access_token) {
+      const validJwt = await hasValidAuthSession();
+      if (!validJwt) {
         Preferences.remove({ key: 'titsmart_auth_user' }).catch(() => {});
         saveSession(null);
         return;

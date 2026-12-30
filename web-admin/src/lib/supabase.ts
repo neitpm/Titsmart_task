@@ -53,3 +53,100 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     timeout: 20000,
   }
 });
+
+let validSessionCheckInFlight: Promise<boolean> | null = null;
+let authErrorRecoveryInFlight: Promise<boolean> | null = null;
+
+/**
+ * Kiểm tra xem Supabase Auth có JWT access_token còn hiệu lực hay không.
+ * Nếu token sắp hết hạn hoặc đã hết hạn, chủ động thử refreshSession() 1 lần.
+ */
+export async function hasValidAuthSession(): Promise<boolean> {
+  if (validSessionCheckInFlight) return validSessionCheckInFlight;
+  validSessionCheckInFlight = (async () => {
+    try {
+      const { data: sessionRes, error: sessionErr } = await supabase.auth.getSession();
+      const session = sessionRes?.session;
+      if (sessionErr || !session?.access_token) {
+        return false;
+      }
+
+      const expiresAtMs = session.expires_at ? session.expires_at * 1000 : 0;
+      if (expiresAtMs > 0 && expiresAtMs <= Date.now() + 60_000) {
+        const { data: refreshRes, error: refreshErr } = await supabase.auth.refreshSession();
+        if (refreshErr || !refreshRes?.session?.access_token) {
+          return false;
+        }
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  })().finally(() => {
+    validSessionCheckInFlight = null;
+  });
+  return validSessionCheckInFlight;
+}
+
+export function isAuthPermissionError(err: any): boolean {
+  if (!err) return false;
+  const code = String(err?.code || '').toUpperCase();
+  const status = Number(err?.status || err?.statusCode || 0);
+  const msg = String(err?.message || '');
+  return (
+    code === '42501' ||
+    code === 'PGRST301' ||
+    status === 401 ||
+    /permission denied|jwt expired|not authenticated/i.test(msg)
+  );
+}
+
+/**
+ * Khi gặp lỗi 42501 / PGRST301 / 401: thử refreshSession() 1 lần.
+ * Nếu vẫn thất bại, đăng xuất sạch và đưa về /login thay vì retry gây ngập Postgres Logs.
+ */
+export async function recoverOrForceLogoutOnAuthError(err?: any): Promise<boolean> {
+  if (err && !isAuthPermissionError(err)) {
+    return false;
+  }
+  if (authErrorRecoveryInFlight) return authErrorRecoveryInFlight;
+  authErrorRecoveryInFlight = (async () => {
+    try {
+      const { data: refreshRes, error: refreshErr } = await supabase.auth.refreshSession();
+      if (!refreshErr && refreshRes?.session?.access_token) {
+        return true;
+      }
+    } catch {}
+
+    try {
+      const { useAuthStore } = await import('../services/authStore');
+      const state = useAuthStore.getState();
+      if (state.user && !state.isLoggingOut) {
+        try {
+          sessionStorage.setItem(
+            'titsmart_login_notice',
+            'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+          );
+        } catch {}
+        await state.logout();
+        if (typeof window !== 'undefined') {
+          const isHashRouting =
+            window.location.protocol === 'file:' ||
+            window.location.hash.startsWith('#/') ||
+            Boolean(window.location.hash);
+          if (isHashRouting) {
+            if (!window.location.hash.includes('/login')) {
+              window.location.hash = '#/login';
+            }
+          } else if (window.location.pathname !== '/login') {
+            window.location.href = '/login';
+          }
+        }
+      }
+    } catch {}
+    return false;
+  })().finally(() => {
+    authErrorRecoveryInFlight = null;
+  });
+  return authErrorRecoveryInFlight;
+}
