@@ -1,5 +1,6 @@
 import { supabase, supabaseAnonKey, supabaseUrl } from '../lib/supabase';
 import {
+  CleanupLogsResult,
   CompanyAdminAccount,
   CompanyModuleItem,
   CompanySubscriptionItem,
@@ -8,6 +9,7 @@ import {
   PlatformAuditLogItem,
   PlatformBillingSettings,
   PlatformCompany,
+  PlatformDbHealth,
   PlatformModuleCatalogItem,
   SubscriptionInvoiceItem,
 } from '../types/platform';
@@ -211,4 +213,12 @@ export const platformApi = {
       expired_count: number;
     };
   },
+
+  getSystemHealth: () => request<PlatformDbHealth>('/system/health'),
+
+  cleanupOldLogs: (keepDays = 180) =>
+    request<{ success: boolean; result: CleanupLogsResult }>('/system/cleanup-logs', {
+      method: 'POST',
+      body: JSON.stringify({ keepDays }),
+    }),
 };

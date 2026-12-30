@@ -160,6 +160,37 @@ export interface PaymentWebhookLogItem {
   created_at: string;
 }
 
+export interface DbTableHealthItem {
+  table_name: string;
+  row_estimate: number;
+  total_bytes: number;
+  total_mb: number;
+}
+
+export interface StorageBucketHealthItem {
+  bucket_id: string;
+  file_count: number;
+  total_bytes: number;
+  total_mb: number;
+}
+
+export interface PlatformDbHealth {
+  tables: DbTableHealthItem[];
+  storage: StorageBucketHealthItem[];
+  total_db_mb: number;
+  total_storage_mb: number;
+  generated_at?: string;
+}
+
+export interface CleanupLogsResult {
+  keep_days: number;
+  cutoff: string;
+  deleted_notifications: number;
+  deleted_webhook_logs: number;
+  deleted_activity_logs: number;
+  total_deleted: number;
+}
+
 export const MODULE_CATALOG_FALLBACK: PlatformModuleCatalogItem[] = [
   { id: 'dashboard', code: 'dashboard', name: 'Trung tâm Điều hành', description: 'KPI điều hành, biểu đồ dòng tiền/lãi lỗ, cảnh báo rủi ro, xuất Excel 4 sheet', is_core: false },
   { id: 'projects', code: 'projects', name: 'Quản lý Dự án', description: 'Danh sách dự án và 8 phân hệ chi tiết trong từng công trình', is_core: false },

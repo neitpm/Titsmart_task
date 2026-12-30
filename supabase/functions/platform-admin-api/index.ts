@@ -1132,6 +1132,36 @@ serve(async (req: Request) => {
       return jsonResponse({ invoice: cancelled });
     }
 
+    // GET /system/health
+    if (subPath === "/system/health" && method === "GET") {
+      const { data: health, error } = await adminClient.rpc("get_platform_db_health");
+      if (error) {
+        return jsonResponse({ error: error.message || "Không thể lấy thông số DB & Storage." }, 500);
+      }
+      return jsonResponse(health || { tables: [], storage: [], total_db_mb: 0, total_storage_mb: 0 });
+    }
+
+    // POST /system/cleanup-logs
+    if (subPath === "/system/cleanup-logs" && method === "POST") {
+      const body = await req.json().catch(() => ({}));
+      const rawKeep = Number(body?.keepDays ?? 180);
+      const keepDays = Math.max(90, Number.isFinite(rawKeep) ? Math.floor(rawKeep) : 180);
+
+      const { data: cleanupRes, error } = await adminClient.rpc("cleanup_old_operational_logs", {
+        p_keep_days: keepDays,
+      });
+      if (error) {
+        return jsonResponse({ error: error.message || "Không thể dọn log cũ." }, 500);
+      }
+
+      await writeAuditLog("CLEANUP_OPERATIONAL_LOGS", null, null, {
+        keep_days: keepDays,
+        result: cleanupRes,
+      });
+
+      return jsonResponse({ success: true, result: cleanupRes });
+    }
+
     return jsonResponse({ error: `Endpoint không tồn tại: ${method} ${subPath}` }, 404);
   } catch (err: any) {
     console.error("[platform-admin-api] Unhandled error:", err);
