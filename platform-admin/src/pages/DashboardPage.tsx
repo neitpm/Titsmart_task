@@ -126,7 +126,7 @@ export const DashboardPage: React.FC = () => {
       </div>
 
       {error && (
-        <div className="p-3 rounded-md bg-[#FFDAD6] border border-[#BA1A1A]/30 text-xs font-semibold text-[#BA1A1A]">
+        <div className="p-3 rounded-md bg-white border border-[#D4D4D8] border-l-4 border-l-[#BA1A1A] text-xs font-semibold text-[#BA1A1A]">
           {error}
         </div>
       )}
@@ -359,7 +359,7 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {cleanupResult && (
-          <div className="px-5 py-3 bg-[#DCFCE7] border-b border-[#15803D]/20 text-xs text-[#15803D] font-semibold">
+          <div className="px-5 py-3 bg-white border-b border-[#E4E4E7] border-l-4 border-l-[#15803D] text-xs text-[#15803D] font-semibold">
             Đã dọn sạch <span className="font-mono tabular-nums">{cleanupResult.total_deleted}</span> bản ghi cũ (&gt;{' '}
             <span className="font-mono tabular-nums">{cleanupResult.keep_days}</span> ngày):{' '}
             <span className="font-mono tabular-nums">{cleanupResult.deleted_notifications}</span> thông báo,{' '}
@@ -369,7 +369,7 @@ export const DashboardPage: React.FC = () => {
         )}
 
         {healthError ? (
-          <div className="p-4 text-xs text-[#B45309] bg-[#FEF3C7] border-t border-[#B45309]/20">
+          <div className="p-4 text-xs text-[#B45309] bg-white border-t border-[#E4E4E7] border-l-4 border-l-[#B45309] font-semibold">
             {healthError}
           </div>
         ) : (

@@ -121,7 +121,7 @@ export const CompaniesPage: React.FC = () => {
       </div>
 
       {error && (
-        <div className="p-3 rounded-md bg-[#FFDAD6] border border-[#BA1A1A]/30 text-xs font-semibold text-[#BA1A1A]">
+        <div className="p-3 rounded-md bg-white border border-[#D4D4D8] border-l-4 border-l-[#BA1A1A] text-xs font-semibold text-[#BA1A1A]">
           {error}
         </div>
       )}

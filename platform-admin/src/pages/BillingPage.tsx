@@ -322,10 +322,10 @@ export const BillingPage: React.FC = () => {
 
       {message && (
         <div
-          className={`p-3 rounded-md border text-xs font-semibold ${
+          className={`p-3 rounded-md bg-white border border-[#D4D4D8] border-l-4 text-xs font-semibold ${
             message.type === 'success'
-              ? 'bg-[#DCFCE7] border-[#15803D]/30 text-[#15803D]'
-              : 'bg-[#FFDAD6] border-[#BA1A1A]/30 text-[#BA1A1A]'
+              ? 'border-l-[#15803D] text-[#15803D]'
+              : 'border-l-[#BA1A1A] text-[#BA1A1A]'
           }`}
         >
           {message.text}
@@ -881,7 +881,7 @@ export const BillingPage: React.FC = () => {
                   />
                 </div>
               ) : (
-                <div className="p-4 rounded-md bg-[#FEF3C7] border border-[#B45309]/30 text-[#B45309]">
+                <div className="p-4 rounded-md bg-white border border-[#D4D4D8] border-l-4 border-l-[#B45309] text-[#B45309] font-semibold">
                   Chưa cấu hình Số tài khoản nhận tiền ở mục Cấu hình VietQR phía trên.
                 </div>
               )}
