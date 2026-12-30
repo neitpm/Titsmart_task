@@ -802,7 +802,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
             </div>
             
             <div className={`min-w-0 flex-1 flex flex-col justify-center ml-2.5 transition-opacity duration-200 overflow-hidden ${isExpanded ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
-              <h1 className={`font-extrabold ${nameFontSizeClass} ${isSystemAdminUser ? 'text-[#18181B]' : appThemeMode === 'modern' ? 'text-[#0D9488]' : 'text-blue-900'} leading-tight tracking-tight`} title={activeCompanyName}>
+              <h1 className={`font-extrabold ${nameFontSizeClass} ${isSystemAdminUser ? 'text-[#18181B]' : 'text-[#002060]'} leading-tight tracking-tight`} title={activeCompanyName}>
                 {activeCompanyName}
               </h1>
               <p className={`${sloganFontSizeClass} ${isSystemAdminUser ? 'text-[#52525B]' : 'text-slate-500'} font-bold uppercase mt-0.5 leading-none`} title={activeCompanySlogan}>
@@ -932,9 +932,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                                     itemIsActive
                                       ? isSystemAdminUser
                                         ? 'border-l-[#932616] text-[#932616] bg-[#F9FAFB] font-bold'
-                                        : appThemeMode === 'modern'
-                                          ? 'border-l-[#0D9488] text-[#0D9488] bg-teal-50 font-bold'
-                                          : 'border-l-[#002060] text-[#002060] bg-blue-50/90 font-bold'
+                                        : 'border-l-[#002060] text-[#002060] bg-blue-50/90 font-bold'
                                       : isSystemAdminUser
                                         ? 'border-l-transparent text-[#52525B] hover:bg-[#F3F4F6] hover:text-[#18181B] font-medium'
                                         : 'border-l-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-semibold'
@@ -946,9 +944,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                                     itemIsActive
                                       ? isSystemAdminUser
                                         ? 'border-l-[#932616] text-[#932616] bg-[#F9FAFB] font-bold'
-                                        : appThemeMode === 'modern'
-                                          ? 'border-l-[#0D9488] text-[#0D9488] bg-teal-50 font-bold'
-                                          : 'border-l-[#002060] text-[#002060] bg-blue-50/90 font-bold'
+                                        : 'border-l-[#002060] text-[#002060] bg-blue-50/90 font-bold'
                                       : isSystemAdminUser
                                         ? 'border-l-transparent text-[#52525B] hover:bg-[#F3F4F6] hover:text-[#18181B] font-medium'
                                         : 'border-l-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-semibold'
@@ -1036,13 +1032,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                                 }}
                                 className={`flex items-center gap-1.5 px-2 py-1.5 rounded-none text-[11px] leading-tight transition-colors select-none border-l-[3px] ${
                                   active
-                                    ? appThemeMode === 'modern'
-                                      ? 'border-l-[#0D9488] bg-teal-50/80 text-[#0D9488] font-semibold'
-                                      : 'border-l-[#002060] bg-blue-50/70 text-[#002060] font-semibold'
+                                    ? 'border-l-[#002060] bg-blue-50/70 text-[#002060] font-semibold'
                                     : 'border-l-transparent bg-transparent text-slate-600 hover:bg-slate-100/70 hover:text-slate-900 font-medium'
                                 }`}
                               >
-                                <span className={`material-symbols-outlined text-[14px] shrink-0 ${active ? (appThemeMode === 'modern' ? 'text-[#0D9488]' : 'text-[#002060]') : 'text-slate-500'}`}>
+                                <span className={`material-symbols-outlined text-[14px] shrink-0 ${active ? 'text-[#002060]' : 'text-slate-500'}`}>
                                   {child.icon}
                                 </span>
                                   <span className="truncate whitespace-nowrap leading-tight flex-1">{child.label}</span>

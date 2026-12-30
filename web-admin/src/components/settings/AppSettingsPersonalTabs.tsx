@@ -122,9 +122,7 @@ export const AppSettingsPersonalTabs: React.FC<PersonalTabsProps> = ({
             description={
               appThemeMode === 'ops_erp'
                 ? 'Đang dùng Công Trường ERP: Top Module Switcher, nền lưới kỹ thuật, bảng màu #932616 / #2D4A6E.'
-                : appThemeMode === 'modern'
-                  ? 'Đang dùng Hiện đại (Điều hành): KPI trực quan, thanh tiến độ, khối đối chiếu & thẻ Mobile gọn.'
-                  : 'Đang dùng Chuẩn (Kỹ thuật): Giao diện gốc mật độ dữ liệu cao, 5 trụ cột MES.'
+                : 'Đang dùng Chuẩn (Kỹ thuật): Giao diện hợp nhất KPI điều hành trực quan, 5 trụ cột MES, bảng màu #002060 / #2563EB.'
             }
             control={
               <div className="flex flex-wrap items-center gap-0.5 bg-slate-100 p-0.5 rounded border border-slate-200">
@@ -136,23 +134,10 @@ export const AppSettingsPersonalTabs: React.FC<PersonalTabsProps> = ({
                     triggerToast('Đã chuyển sang phong cách Chuẩn (Kỹ thuật)', 'success');
                   }}
                   className={`px-2.5 py-1 text-xs font-bold rounded-sm cursor-pointer ${
-                    appThemeMode === 'classic' ? 'bg-[#002060] text-white border border-[#002060]' : 'text-slate-600'
+                    appThemeMode !== 'ops_erp' ? 'bg-[#002060] text-white border border-[#002060]' : 'text-slate-600'
                   }`}
                 >
                   Chuẩn (Kỹ thuật)
-                </button>
-                <button
-                  type="button"
-                  data-theme-btn="true"
-                  onClick={() => {
-                    setAppThemeMode('modern');
-                    triggerToast('Đã chuyển sang phong cách Hiện đại (Điều hành)', 'success');
-                  }}
-                  className={`px-2.5 py-1 text-xs font-bold rounded-sm cursor-pointer ${
-                    appThemeMode === 'modern' ? 'bg-[#0D9488] text-white border border-[#0D9488]' : 'text-slate-600'
-                  }`}
-                >
-                  Hiện đại (Điều hành)
                 </button>
                 <button
                   type="button"

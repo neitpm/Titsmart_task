@@ -15,10 +15,15 @@ import {
   PlatformCompanyEntitlements,
 } from './platformEntitlements';
 
+export type AppThemeMode = 'classic' | 'ops_erp';
+
+export const normalizeThemeMode = (raw: unknown): AppThemeMode =>
+  raw === 'ops_erp' ? 'ops_erp' : 'classic';
+
 interface UIStoreState {
   appViewMode: 'grid' | 'compact_grid' | 'table' | 'table_detailed' | 'kanban';
-  appThemeMode: 'classic' | 'modern' | 'ops_erp';
-  setAppThemeMode: (val: 'classic' | 'modern' | 'ops_erp') => void;
+  appThemeMode: AppThemeMode;
+  setAppThemeMode: (val: AppThemeMode | 'modern') => void;
   dashboardLayoutMode: 'classic' | 'operational';
   setDashboardLayoutMode: (val: 'classic' | 'operational') => void;
   costOverviewLayoutMode: 'classic' | 'modern';
@@ -106,25 +111,26 @@ export const useUIStore = create<UIStoreState>()(
     (set, get) => ({
       sidebarHoverToExpand: false,
       appThemeMode: 'classic',
-      setAppThemeMode: (val: 'classic' | 'modern' | 'ops_erp') => {
+      setAppThemeMode: (val: AppThemeMode | 'modern') => {
+        const normalized = normalizeThemeMode(val);
         if (typeof document !== 'undefined') {
-          document.documentElement.setAttribute('data-ui-theme', val);
+          document.documentElement.setAttribute('data-ui-theme', normalized);
         }
         set({
-          appThemeMode: val,
-          dashboardLayoutMode: val === 'classic' ? 'classic' : 'operational',
-          costOverviewLayoutMode: val === 'classic' ? 'classic' : 'modern',
-          personalOverviewLayoutMode: val === 'classic' ? 'classic' : 'modern',
-          modalLayoutMode: val === 'classic' ? 'classic' : 'enterprise',
+          appThemeMode: normalized,
+          dashboardLayoutMode: 'operational',
+          costOverviewLayoutMode: 'modern',
+          personalOverviewLayoutMode: 'modern',
+          modalLayoutMode: 'enterprise',
         });
       },
-      dashboardLayoutMode: 'classic',
+      dashboardLayoutMode: 'operational',
       setDashboardLayoutMode: (val: 'classic' | 'operational') => set({ dashboardLayoutMode: val }),
-      costOverviewLayoutMode: 'classic',
+      costOverviewLayoutMode: 'modern',
       setCostOverviewLayoutMode: (val: 'classic' | 'modern') => set({ costOverviewLayoutMode: val }),
-      personalOverviewLayoutMode: 'classic',
+      personalOverviewLayoutMode: 'modern',
       setPersonalOverviewLayoutMode: (val: 'classic' | 'modern') => set({ personalOverviewLayoutMode: val }),
-      modalLayoutMode: 'classic',
+      modalLayoutMode: 'enterprise',
       setModalLayoutMode: (val: 'classic' | 'enterprise') => set({ modalLayoutMode: val }),
       sidebarShowToggleButton: true,
       isSidebarExpanded: false,
@@ -390,8 +396,15 @@ export const useUIStore = create<UIStoreState>()(
         navigationConfig: state.navigationConfig,
       }),
       onRehydrateStorage: () => (state) => {
-        if (state && typeof document !== 'undefined') {
-          document.documentElement.setAttribute('data-ui-theme', state.appThemeMode || 'classic');
+        if (!state) return;
+        const normalized = normalizeThemeMode(state.appThemeMode);
+        state.appThemeMode = normalized;
+        state.dashboardLayoutMode = 'operational';
+        state.costOverviewLayoutMode = 'modern';
+        state.personalOverviewLayoutMode = 'modern';
+        state.modalLayoutMode = 'enterprise';
+        if (typeof document !== 'undefined') {
+          document.documentElement.setAttribute('data-ui-theme', normalized);
         }
       },
     }

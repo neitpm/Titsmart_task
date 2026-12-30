@@ -69,9 +69,8 @@ export const ChatWidget: React.FC = () => {
   const showChatWidget = useUIStore(state => state.showChatWidget);
   const appThemeMode = useUIStore(state => state.appThemeMode);
   const isOpsErp = appThemeMode === 'ops_erp';
-  const isModern = appThemeMode === 'modern';
-  const chatAccentBg = isOpsErp ? 'bg-[#932616]' : isModern ? 'bg-[#0D9488]' : 'bg-blue-900';
-  const chatAccentBtn = isOpsErp ? 'bg-[#932616] hover:bg-[#7A1E11]' : isModern ? 'bg-[#0D9488] hover:bg-[#0F766E]' : 'bg-blue-900 hover:bg-blue-800';
+  const chatAccentBg = isOpsErp ? 'bg-[#932616]' : 'bg-[#002060]';
+  const chatAccentBtn = isOpsErp ? 'bg-[#932616] hover:bg-[#7A1E11]' : 'bg-[#002060] hover:bg-[#00184A]';
   const engineers = useRealtimeStore(s => s.engineers);
   const projects = useRealtimeStore(s => s.projects);
   const directMessages = useRealtimeStore(s => s.directMessages);

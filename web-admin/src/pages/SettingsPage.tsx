@@ -1663,7 +1663,9 @@ export const SettingsPage: React.FC = () => {
                 onClick={() => handleSelectFontSize(item.key as any)}
                 className={`p-3 rounded-none border flex items-center justify-between cursor-pointer transition-all ${
                   fontSize === item.key
-                    ? 'bg-teal-50/80 border-teal-600 text-teal-800 font-bold shadow-2xs'
+                    ? appThemeMode === 'ops_erp'
+                      ? 'bg-[#F3F4F6] border-[#932616] text-[#932616] font-bold shadow-2xs'
+                      : 'bg-blue-50/80 border-[#002060] text-[#002060] font-bold shadow-2xs'
                     : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold'
                 }`}
               >
@@ -1672,7 +1674,7 @@ export const SettingsPage: React.FC = () => {
                   <div className="text-[10.5px] text-slate-500 font-normal">{item.desc}</div>
                 </div>
                 {fontSize === item.key && (
-                  <span className="material-symbols-outlined text-teal-600 text-base font-bold">check</span>
+                  <span className={`material-symbols-outlined text-base font-bold ${appThemeMode === 'ops_erp' ? 'text-[#932616]' : 'text-[#002060]'}`}>check</span>
                 )}
               </div>
             ))}

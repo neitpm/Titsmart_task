@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { Routes, Route, Navigate, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useRealtimeStore, setupRealtimeSync } from './services/realtimeStore';
 import { useAuthStore, isSystemAdmin } from './services/authStore';
-import { useUIStore, useModuleEnabled } from './services/uiStore';
+import { useUIStore, useModuleEnabled, normalizeThemeMode } from './services/uiStore';
 import { Layout } from './components/layout/Layout';
 import { LoginPage } from './pages/LoginPage';
 import { LoginPageVariant } from './pages/LoginPageVariant';
@@ -120,7 +120,7 @@ export const App: React.FC = () => {
   const appThemeMode = useUIStore((s) => s.appThemeMode);
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-ui-theme', appThemeMode || 'classic');
+    document.documentElement.setAttribute('data-ui-theme', normalizeThemeMode(appThemeMode));
   }, [appThemeMode]);
 
   useEffect(() => {

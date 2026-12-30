@@ -382,9 +382,8 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
   const navigate = useNavigate();
   const appThemeMode = useUIStore((s) => s.appThemeMode);
   const isOpsErp = appThemeMode === 'ops_erp';
-  const isModern = appThemeMode === 'modern';
-  const primaryColor = isOpsErp ? '#932616' : isModern ? '#0D9488' : NAVY;
-  const secondaryColor = isOpsErp ? '#2D4A6E' : isModern ? '#0284C7' : NAVY;
+  const primaryColor = isOpsErp ? '#932616' : NAVY;
+  const secondaryColor = isOpsErp ? '#2D4A6E' : '#0284C7';
   const successColor = isOpsErp ? '#15803D' : EMERALD;
   const warningColor = isOpsErp ? '#B45309' : AMBER;
   const dangerColor = isOpsErp ? '#BA1A1A' : ROSE;
@@ -666,7 +665,7 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
 
     const items = [
       { name: 'Vật tư', value: materialsCost, color: primaryColor, tab: 'PURCHASING' },
-      { name: 'Nhân công', value: laborCost, color: isOpsErp ? '#2D4A6E' : isModern ? '#0284C7' : '#0284c7', tab: 'LABOR' },
+      { name: 'Nhân công', value: laborCost, color: isOpsErp ? '#2D4A6E' : '#0284C7', tab: 'LABOR' },
       { name: 'Chi phí ngoài', value: externalCost, color: warningColor, tab: 'EXPENSE' },
       { name: 'Quản lý', value: adminCost, color: SLATE_LINE, tab: 'EXPENSE' },
     ].filter((d) => d.value > 0);
