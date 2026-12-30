@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { supabaseUrl } from '../lib/supabase';
 import { platformApi } from '../services/platformApi';
 import {
   CompanySubscriptionItem,
@@ -69,9 +70,7 @@ export const BillingPage: React.FC = () => {
   });
   const [note, setNote] = useState('');
 
-  const webhookUrl = `${
-    import.meta.env.VITE_SUPABASE_URL || 'https://nvdonaaxbtqjfmxtlgzb.supabase.co'
-  }/functions/v1/sepay-webhook`;
+  const webhookUrl = `${supabaseUrl.replace(/\/+$/, '')}/functions/v1/sepay-webhook`;
 
   const companyOptions = useMemo(
     () =>

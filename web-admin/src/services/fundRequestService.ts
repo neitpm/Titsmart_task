@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase';
 import { isHighestLevelPerson } from '../utils/taskPermission';
 import { hasPermission } from './authStore';
+import { callEdgeService, isEdgeFinanceEnabled, shouldFallbackEdgeService } from './serviceClient';
 
 export type FundRequestStatus =
   | 'DRAFT'
@@ -28,6 +29,10 @@ export interface FundRequestAuditLog {
   signatureUrl?: string;
 }
 
+export type FundSourceType = 'PROJECT' | 'PAYROLL' | 'OFFICE' | 'GENERAL';
+export type FundPaymentFlowType = 'SELF_PAID' | 'ACCOUNTANT_TRANSFER';
+export const COMPANY_PAYMENT_THRESHOLD = 5_000_000;
+
 export interface FundRequest {
   id: string;
   code: string;
@@ -35,6 +40,10 @@ export interface FundRequest {
   companyId?: string;
   projectCode: string;
   projectName?: string;
+  sourceType?: FundSourceType;
+  sourceRef?: string;
+  paymentFlowType?: FundPaymentFlowType;
+  payrollItemIds?: string[];
   type: string;
   amount: number;
   purpose: string;
@@ -363,6 +372,14 @@ export const mapDbRowToFundRequest = (row: any): FundRequest => {
     companyId: row.company_id || row.companyId,
     projectCode: row.project_code || row.projectCode || '',
     projectName: row.project_name || row.projectName || '',
+    sourceType: (row.source_type || row.sourceType || 'PROJECT') as FundSourceType,
+    sourceRef: row.source_ref || row.sourceRef || '',
+    paymentFlowType: (row.payment_flow_type || row.paymentFlowType || 'ACCOUNTANT_TRANSFER') as FundPaymentFlowType,
+    payrollItemIds: Array.isArray(row.payroll_item_ids)
+      ? row.payroll_item_ids
+      : Array.isArray(row.payrollItemIds)
+      ? row.payrollItemIds
+      : [],
     type: row.type || 'Tạm ứng',
     amount: Number(row.amount || 0),
     purpose: row.purpose || row.reason || '',
@@ -423,7 +440,37 @@ export const createFundRequestRpc = async (input: {
   note?: string;
   creatorSignature?: string;
   isDraft?: boolean;
+  sourceType?: FundSourceType;
+  sourceRef?: string;
+  paymentFlowType?: FundPaymentFlowType;
+  payrollItemIds?: string[];
+  transferDocUrl?: string;
 }): Promise<FundRequest> => {
+  if (isEdgeFinanceEnabled()) {
+    try {
+      const edgeRes = await callEdgeService<{ data: any }>('finance-service', '/fund-requests/create', {
+        method: 'POST',
+        body: JSON.stringify(input),
+      });
+      if (edgeRes?.data) {
+        const mapped = mapDbRowToFundRequest(edgeRes.data);
+        emitFundRequestUpdated({
+          requestId: mapped.id,
+          projectCode: mapped.projectCode,
+          status: mapped.status,
+          version: mapped.version,
+          updatedAt: mapped.updatedAt,
+        });
+        return mapped;
+      }
+    } catch (err: any) {
+      if (!shouldFallbackEdgeService(err)) {
+        throw err;
+      }
+      console.warn('[createFundRequestRpc] finance-service chưa khả dụng, fallback về RPC:', err.message);
+    }
+  }
+
   const { data, error } = await supabase.rpc('create_fund_request', {
     p_project_code: input.projectCode,
     p_project_name: input.projectName || input.projectCode,
@@ -442,6 +489,11 @@ export const createFundRequestRpc = async (input: {
     p_note: input.note || null,
     p_creator_signature: input.creatorSignature || null,
     p_is_draft: Boolean(input.isDraft),
+    p_source_type: input.sourceType || 'PROJECT',
+    p_source_ref: input.sourceRef || null,
+    p_payment_flow_type: input.paymentFlowType || 'ACCOUNTANT_TRANSFER',
+    p_payroll_item_ids: input.payrollItemIds || [],
+    p_transfer_doc_url: input.transferDocUrl || null,
   });
   if (error) {
     throw new Error(error.message || 'Lỗi tạo yêu cầu cấp quỹ trên máy chủ');
@@ -472,6 +524,35 @@ export const reviewFundRequestRpc = async (params: {
   signature?: string | null;
   note?: string | null;
 }): Promise<FundRequest> => {
+  if (isEdgeFinanceEnabled()) {
+    try {
+      const edgeRes = await callEdgeService<{ data: any }>(
+        'finance-service',
+        `/fund-requests/${encodeURIComponent(params.requestId)}/review`,
+        {
+          method: 'POST',
+          body: JSON.stringify(params),
+        }
+      );
+      if (edgeRes?.data) {
+        const mapped = mapDbRowToFundRequest(edgeRes.data);
+        emitFundRequestUpdated({
+          requestId: mapped.id,
+          projectCode: mapped.projectCode,
+          status: mapped.status,
+          version: mapped.version,
+          updatedAt: mapped.updatedAt,
+        });
+        return mapped;
+      }
+    } catch (err: any) {
+      if (!shouldFallbackEdgeService(err)) {
+        throw err;
+      }
+      console.warn('[reviewFundRequestRpc] finance-service chưa khả dụng, fallback về RPC:', err.message);
+    }
+  }
+
   const { data, error } = await supabase.rpc('review_fund_request', {
     p_request_id: params.requestId,
     p_target_status: params.targetStatus,
@@ -511,6 +592,35 @@ export const supplementFundRequestUnc = async (params: {
   transferDate?: string | null;
   note?: string | null;
 }): Promise<FundRequest> => {
+  if (isEdgeFinanceEnabled()) {
+    try {
+      const edgeRes = await callEdgeService<{ data: any }>(
+        'finance-service',
+        `/fund-requests/${encodeURIComponent(params.requestId)}/review`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ ...params, mode: 'supplement_unc' }),
+        }
+      );
+      if (edgeRes?.data) {
+        const mapped = mapDbRowToFundRequest(edgeRes.data);
+        emitFundRequestUpdated({
+          requestId: mapped.id,
+          projectCode: mapped.projectCode,
+          status: mapped.status,
+          version: mapped.version,
+          updatedAt: mapped.updatedAt,
+        });
+        return mapped;
+      }
+    } catch (err: any) {
+      if (!shouldFallbackEdgeService(err)) {
+        throw err;
+      }
+      console.warn('[supplementFundRequestUnc] finance-service chưa khả dụng, fallback về RPC:', err.message);
+    }
+  }
+
   const { data, error } = await supabase.rpc('supplement_fund_request_unc', {
     p_request_id: params.requestId,
     p_transfer_doc_url: params.transferDocUrl ?? null,

@@ -41,6 +41,7 @@ interface ApprovalItem {
   id: string;
   category: Exclude<ApprovalCategory, 'ALL'>;
   categoryLabel: string;
+  sourceBadge?: string;
   code: string;
   title: string;
   project: string;
@@ -552,7 +553,18 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       const isDone = isFinalFund && isFundRelated;
       if (!isPending && !isDone) return;
       const projObj = projects.find((p) => p.code === fr.projectCode);
-      const projDisplayName = projObj?.name || fr.projectName || fr.projectCode || '-';
+      const sourceBadge =
+        fr.sourceType === 'PAYROLL'
+          ? '[LƯƠNG THÁNG]'
+          : fr.sourceType === 'OFFICE'
+          ? '[VĂN PHÒNG]'
+          : undefined;
+      const projDisplayName =
+        fr.sourceType === 'PAYROLL'
+          ? 'Bảng lương Công ty'
+          : fr.sourceType === 'OFFICE'
+          ? 'Chi phí Văn phòng'
+          : projObj?.name || fr.projectName || fr.projectCode || '-';
       const statusMeta = getFundStatusMeta(fr.status);
       const todayStart = new Date().setHours(0, 0, 0, 0);
       const isOverdue = !isFinalFund && Boolean(fr.neededDate) && new Date(fr.neededDate).getTime() < todayStart;
@@ -560,6 +572,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
         id: `fund-${fr.id}`,
         category: 'FUND',
         categoryLabel: 'Cấp quỹ',
+        sourceBadge,
         code: fr.code || fr.requestCode || `CQ-${String(fr.id || '').slice(0, 6).toUpperCase()}`,
         title: `${Number(fr.amount || 0).toLocaleString('vi-VN')} đ — ${fr.purpose || fr.reason || 'Yêu cầu cấp quỹ'}`,
         project: projDisplayName,
@@ -2166,7 +2179,14 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                   >
                     <td className="px-2.5 py-2 text-center text-slate-500 whitespace-nowrap">{idx + 1}</td>
                     <td className="px-2.5 py-2 font-mono font-bold text-[#002060] whitespace-nowrap">{item.code}</td>
-                    <td className="px-2.5 py-2 font-semibold text-slate-700 whitespace-nowrap">{item.categoryLabel}</td>
+                    <td className="px-2.5 py-2 font-semibold text-slate-700 whitespace-nowrap">
+                      <span>{item.categoryLabel}</span>
+                      {item.sourceBadge && (
+                        <span className="ml-1.5 inline-block px-1.5 py-0.5 text-[9px] font-bold bg-white text-[#932616] border border-[#D4D4D8] rounded-sm">
+                          {item.sourceBadge}
+                        </span>
+                      )}
+                    </td>
                     <td className="px-2 py-2 text-slate-800 whitespace-nowrap max-w-[230px] truncate" title={item.title}>{item.title}</td>
                     <td className="px-2 py-2 text-slate-700 whitespace-nowrap max-w-[160px] truncate" title={item.project}>{item.project}</td>
                     <td className="px-2.5 py-2 text-slate-700 font-medium whitespace-nowrap">{item.requester}</td>
@@ -2315,6 +2335,11 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     <span className="px-1.5 py-0.5 rounded-sm text-[10px] font-bold bg-blue-50 text-[#002060] border border-blue-200 shrink-0">
                       {item.categoryLabel}
                     </span>
+                    {item.sourceBadge && (
+                      <span className="px-1.5 py-0.5 rounded-sm text-[9px] font-bold bg-white text-[#932616] border border-[#D4D4D8] shrink-0">
+                        {item.sourceBadge}
+                      </span>
+                    )}
                   </div>
                   {rawAmt > 0 ? (
                     <span className="font-mono text-xs font-extrabold text-slate-900 tabular-nums shrink-0">
@@ -2511,9 +2536,16 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
             setSharedFundReq(updated);
           }}
           onOpenProject={(projCode) => {
+            const srcType = sharedFundReq?.sourceType;
             setSharedFundReq(null);
             onClose();
-            window.location.hash = `#/projects/${projCode}/cost-plan?tab=EXPENSE`;
+            if (srcType === 'PAYROLL') {
+              window.location.hash = '#/attendance?tab=payroll';
+            } else if (srcType === 'OFFICE' || projCode === 'OFFICE' || projCode === 'COMPANY') {
+              window.location.hash = '#/office-costs?tab=requests';
+            } else {
+              window.location.hash = `#/projects/${projCode}/cost-plan?tab=EXPENSE`;
+            }
           }}
         />
       )}
@@ -2960,9 +2992,16 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
             setSharedFundReq(updated);
           }}
           onOpenProject={(projCode) => {
+            const srcType = sharedFundReq?.sourceType;
             setSharedFundReq(null);
             onClose();
-            window.location.hash = `#/projects/${projCode}/cost-plan?tab=EXPENSE`;
+            if (srcType === 'PAYROLL') {
+              window.location.hash = '#/attendance?tab=payroll';
+            } else if (srcType === 'OFFICE' || projCode === 'OFFICE' || projCode === 'COMPANY') {
+              window.location.hash = '#/office-costs?tab=requests';
+            } else {
+              window.location.hash = `#/projects/${projCode}/cost-plan?tab=EXPENSE`;
+            }
           }}
         />
       )}
@@ -4171,7 +4210,7 @@ export const ApprovalCenterButton: React.FC = () => {
         }}
         style={displayPos ? { position: 'fixed', left: `${displayPos.x}px`, top: `${displayPos.y}px` } : undefined}
         className={`fixed z-[9990] w-9 h-9 sm:w-12 sm:h-12 rounded-full bg-[#002060] text-white shadow-xs flex items-center justify-center hover:bg-blue-800 hover:scale-105 active:scale-95 transition-all duration-200 cursor-grab active:cursor-grabbing select-none overflow-visible border border-slate-200/80 ${
-          displayPos ? '' : 'top-[calc(env(safe-area-inset-top,0px)+6px)] right-[52px] sm:top-auto sm:left-auto sm:bottom-24 sm:right-5'
+          displayPos ? '' : 'top-[calc(env(safe-area-inset-top,0px)+8px)] right-[60px] sm:top-auto sm:left-auto sm:bottom-24 sm:right-5'
         }`}
         title="Trung tâm Phê duyệt (Chạm & vuốt để kéo vị trí, nhấp đúp để đặt lại vị trí)"
       >

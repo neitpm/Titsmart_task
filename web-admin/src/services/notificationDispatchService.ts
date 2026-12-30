@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { callEdgeService, isEdgeAutomationEnabled, shouldFallbackEdgeService } from './serviceClient';
 
 export interface PushNotificationPayload {
   to?: string | string[]; // ExpoPushToken hoặc danh sách tokens
@@ -123,6 +124,10 @@ export async function registerWebDeviceToken(userId?: string, username?: string)
       updated_at: new Date().toISOString(),
     };
 
+    const currentCompanyId =
+      (typeof window !== 'undefined' && (window as any).__titsmart_current_user?.companyId) ||
+      null;
+
     // 5. Lưu lên bảng activity_logs (Cloud)
     const { data: existing } = await supabase
       .from('activity_logs')
@@ -138,6 +143,7 @@ export async function registerWebDeviceToken(userId?: string, username?: string)
           user: username || 'anonymous',
           action: JSON.stringify(payload),
           timestamp: new Date().toISOString(),
+          ...(currentCompanyId ? { company_id: currentCompanyId } : {}),
         })
         .eq('id', existing[0].id);
     } else {
@@ -150,6 +156,7 @@ export async function registerWebDeviceToken(userId?: string, username?: string)
           badge_bg: 'bg-emerald-100',
           icon_color: 'text-emerald-600',
           timestamp: new Date().toISOString(),
+          ...(currentCompanyId ? { company_id: currentCompanyId } : {}),
         },
       ]);
     }
@@ -171,6 +178,27 @@ export async function pushToUsers(
   extraData?: any
 ) {
   if (!targetUsernamesOrIds || targetUsernamesOrIds.length === 0) return;
+
+  if (isEdgeAutomationEnabled()) {
+    try {
+      await callEdgeService('automation-worker', '/notifications/dispatch', {
+        method: 'POST',
+        body: JSON.stringify({
+          targetUsernamesOrIds,
+          title,
+          body,
+          extraData: extraData || {},
+        }),
+      });
+      return;
+    } catch (edgeErr: any) {
+      if (!shouldFallbackEdgeService(edgeErr)) {
+        console.debug('[Automation] Lỗi push qua automation-worker:', edgeErr?.message || edgeErr);
+        return;
+      }
+      console.warn('[Automation] automation-worker chưa khả dụng, fallback gửi push trực tiếp:', edgeErr.message);
+    }
+  }
 
   try {
     const { data: records, error } = await supabase

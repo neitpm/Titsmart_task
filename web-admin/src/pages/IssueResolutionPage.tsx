@@ -3,7 +3,6 @@ import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { Modal } from '../components/common/Modal';
 import { useRealtimeStore } from '../services/realtimeStore';
 import { useAuthStore } from '../services/authStore';
-import { api } from '../services/apiSupabase';
 import { useUIStore } from '../services/uiStore';
 import { CustomSelect } from '@/components/common/CustomSelect';
 
@@ -96,10 +95,14 @@ export const IssueResolutionPage: React.FC = () => {
     alert('Đã phát chỉ đạo giải quyết sự cố tới hiện trường!');
   };
 
-  const handleResolveTicket = () => {
+  const handleResolveTicket = async () => {
     if (!selectedIssue) return;
-    updateIssueStatus(selectedIssue.id, 'RESOLVED');
-    alert(`Sự cố ${selectedIssue.incidentCode} đã được đánh dấu HOÀN THÀNH xử lý!`);
+    try {
+      await updateIssueStatus(selectedIssue.id, 'RESOLVED');
+      alert(`Sự cố ${selectedIssue.incidentCode} đã được đánh dấu HOÀN THÀNH xử lý!`);
+    } catch (err: any) {
+      alert(err?.message || 'Không thể đóng sự cố này (kiểm tra quyền RESOLVE_ISSUES).');
+    }
   };
 
   const handleCreateIssue = async (e: React.FormEvent) => {
@@ -133,17 +136,14 @@ export const IssueResolutionPage: React.FC = () => {
           },
         ],
       };
-      try {
-        await api.issues.create(issuePayload);
-      } catch (err) {
-        console.warn('[IssueResolutionPage] Supabase issues.create fallback:', err);
-      }
-      addIssue(issuePayload);
+      await addIssue(issuePayload);
       setNewTitle('');
       setNewDesc('');
       setNewLocation('');
       setNewPriority('WARNING');
       setIsReportModalOpen(false);
+    } catch (err: any) {
+      alert(err?.message || 'Không thể tạo sự cố mới (kiểm tra quyền CREATE_ISSUES).');
     } finally {
       setIsSubmittingIssue(false);
     }

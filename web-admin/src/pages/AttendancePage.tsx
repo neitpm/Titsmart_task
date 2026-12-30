@@ -2064,7 +2064,7 @@ export const AttendancePage: React.FC = () => {
             attendanceSubTab === 'timesheet' ? (
               <div className="flex items-center gap-2">
                 <div id="payroll-filter-slot" className="hidden md:flex items-center gap-1.5 shrink-0" />
-                {canViewAll && (
+                {(isSystemAdmin(user) || hasPermission(user, 'MANAGE_SETTINGS')) && (
                   <button
                     type="button"
                     onClick={() => setShowConfigModal(true)}
@@ -2255,7 +2255,7 @@ export const AttendancePage: React.FC = () => {
                   />
                 )}
 
-                {canViewAll && (
+                {(isSystemAdmin(user) || hasPermission(user, 'MANAGE_SETTINGS')) && (
                   <button
                     type="button"
                     onClick={() => setShowConfigModal(true)}
@@ -4635,7 +4635,7 @@ export const AttendancePage: React.FC = () => {
 
       {/* Admin Attendance Config Modal */}
       <AttendanceConfigModal
-        isOpen={showConfigModal}
+        isOpen={showConfigModal && (isSystemAdmin(user) || hasPermission(user, 'MANAGE_SETTINGS'))}
         onClose={() => setShowConfigModal(false)}
         config={attendanceConfig}
         onSave={handleSaveAttendanceConfig}

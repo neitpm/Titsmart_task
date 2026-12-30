@@ -23,6 +23,8 @@ export const MyTasksPage: React.FC = () => {
   const projects = useRealtimeStore(state => state.projects);
   const engineers = useRealtimeStore(state => state.engineers);
   const updateTask = useRealtimeStore(state => state.updateTask);
+  const updateTaskProgress = useRealtimeStore(state => state.updateTaskProgress);
+  const approveTask = useRealtimeStore(state => state.approveTask);
   const materialPlans = useRealtimeStore(state => state.materialPlans);
   const user = useAuthStore(state => state.user);
   const isAdmin = isSystemAdmin(user) || isCompanyAdmin(user) || isDirector(user) || getUserRankLevel(user) === 1;
@@ -460,7 +462,7 @@ export const MyTasksPage: React.FC = () => {
       if (targetIdList.length > 0) {
         await store.addNotification({
           title: `Trao đổi công việc: ${task.name}`,
-          message: `${senderRole} ${userName} đã trao đổi về công việc "${task.name}" [${task.projectCode}]: "${replyText || (fileAttachment ? (fileAttachment.type === 'image' ? 'Đã gửi 1 hình ảnh' : `Đã đính kèm tệp: ${fileAttachment.name}`) : '')}".`,
+          message: `${senderRole} ${userName} đã trao đổi về công việc "${task.name}"${task.projectName ? ` (${task.projectName})` : ''}: "${replyText || (fileAttachment ? (fileAttachment.type === 'image' ? 'Đã gửi 1 hình ảnh' : `Đã đính kèm tệp: ${fileAttachment.name}`) : '')}".`,
           link: `/my-tasks?taskId=${encodeURIComponent(task.id)}&highlight=${encodeURIComponent(task.name || '')}`,
           type: `task_reply:::${targetIdList.join(',')}:::${targetNameList.join(',')}`,
           icon: 'forum',
@@ -473,13 +475,16 @@ export const MyTasksPage: React.FC = () => {
 
   const handleReportDone = async (task: any) => {
     const nextProgress = calculateTaskProgressFromStatuses(task.purchaseStatus, 'Chờ nghiệm thu');
-    updateTask(task.id, { 
-      status: 'Chờ nghiệm thu', 
-      progress: nextProgress, 
-      constrStatus: 'Chờ nghiệm thu', 
-      isDone: false 
-    });
-    triggerToast('Đã báo cáo hoàn thành! Đang chờ người giao việc nghiệm thu.', 'success');
+    try {
+      await updateTaskProgress(task.id, nextProgress, false, {
+        status: 'Chờ nghiệm thu',
+        constrStatus: 'Chờ nghiệm thu',
+      });
+      triggerToast('Đã báo cáo hoàn thành! Đang chờ người giao việc nghiệm thu.', 'success');
+    } catch (err: any) {
+      triggerToast(err?.message || 'Không thể báo cáo hoàn thành công việc!', 'warning');
+      return;
+    }
     
     const store = useRealtimeStore.getState();
     const userName = user?.name || user?.username || 'Một nhân sự';
@@ -505,14 +510,19 @@ export const MyTasksPage: React.FC = () => {
       return;
     }
     const todayStr = new Date().toISOString().split('T')[0];
-    updateTask(task.id, { 
-      status: 'Hoàn thành', 
-      progress: 1, 
-      constrStatus: 'Đã hoàn thành', 
-      isDone: true,
-      completedAt: task.completedAt || todayStr
-    });
-    triggerToast(`Đã nghiệm thu hoàn thành: "${task.name}"!`, 'success');
+    try {
+      await approveTask(task.id, {
+        status: 'Hoàn thành',
+        progress: 1,
+        constrStatus: 'Đã hoàn thành',
+        isDone: true,
+        completedAt: task.completedAt || todayStr
+      });
+      triggerToast(`Đã nghiệm thu hoàn thành: "${task.name}"!`, 'success');
+    } catch (err: any) {
+      triggerToast(err?.message || 'Không thể nghiệm thu công việc!', 'warning');
+      return;
+    }
 
     const store = useRealtimeStore.getState();
     const adminName = user?.name || user?.username || 'Quản lý';
@@ -524,7 +534,7 @@ export const MyTasksPage: React.FC = () => {
       const engName = task.assignedEngineerName?.split('|')[0] || '';
       await store.addNotification({
         title: 'Công việc đã được nghiệm thu',
-        message: `${adminName} đã nghiệm thu hoàn thành công việc "${task.name}" [${task.projectCode}].`,
+        message: `${adminName} đã nghiệm thu hoàn thành công việc "${task.name}"${task.projectName ? ` (${task.projectName})` : ''}.`,
         link: `/my-tasks?taskId=${encodeURIComponent(task.id)}&highlight=${encodeURIComponent(task.name || '')}`,
         type: `task_approved:::${engId}:::${engName}`,
         icon: 'verified',

@@ -1,7 +1,16 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { useAuthStore } from '../../services/authStore';
+import { useAuthStore, hasPermission, isDirector } from '../../services/authStore';
 import { useRealtimeStore } from '../../services/realtimeStore';
+import {
+  FundRequest,
+  subscribeFundRequestUpdated,
+} from '../../services/fundRequestService';
+import { CompanyPaymentRequestModal } from '../fund/CompanyPaymentRequestModal';
+import { FundRequestDetailModal } from '../fund/FundRequestDetailModal';
+import { FileViewerItem } from '../common/FileViewerItem';
+import { Modal } from '../common/Modal';
+import { parseInvoiceUrls } from '../../utils/fileUploadHelper';
 import { useTableColumnResize } from '../../services/useTableColumnResize';
 import { ColumnResizeHandle } from '../common/ColumnResizeHandle';
 import { StandardFilterToolbar } from '../common/StandardFilterToolbar';
@@ -45,6 +54,22 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
   const hasViewAllPermission = Boolean(canViewAll || isAdmin);
   const { user } = useAuthStore();
   const engineers = useRealtimeStore(state => state.engineers);
+  const [fundRequests, setFundRequests] = useState<FundRequest[]>([]);
+  const loadFundRequests = useCallback(async () => {
+    try {
+      const list = await api.fundRequests.getAll({ page: 1, pageSize: 200 });
+      setFundRequests(Array.isArray(list) ? list : []);
+    } catch {
+      // ignore fetch error
+    }
+  }, []);
+  const canRequestPayrollPayment = Boolean(
+    isDirector(user) ||
+      isAdmin ||
+      hasPermission(user, 'MANAGE_PAYROLL') ||
+      hasPermission(user, 'EDIT_PAYMENTS') ||
+      hasPermission(user, 'VIEW_FINANCE')
+  );
   const [showActionMenu, setShowActionMenu] = useState(false);
   const actionMenuRef = useRef<HTMLDivElement>(null);
   const [payrollHeaderSlot, setPayrollHeaderSlot] = useState<HTMLElement | null>(null);
@@ -91,6 +116,16 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
   const [signingItem, setSigningItem] = useState<MonthlyPayrollItem | null>(null);
   const [disputingItem, setDisputingItem] = useState<MonthlyPayrollItem | null>(null);
   const [viewingSlipItem, setViewingSlipItem] = useState<MonthlyPayrollItem | null>(null);
+  const [selectedPayrollUserIds, setSelectedPayrollUserIds] = useState<string[]>([]);
+  const [paymentModalConfig, setPaymentModalConfig] = useState<{
+    isOpen: boolean;
+    amount: number;
+    purpose: string;
+    payrollItemIds: string[];
+  }>({ isOpen: false, amount: 0, purpose: '', payrollItemIds: [] });
+  const [detailFundReq, setDetailFundReq] = useState<FundRequest | null>(null);
+  const [uncPreviewUrls, setUncPreviewUrls] = useState<string[]>([]);
+  const [uncPreviewIdx, setUncPreviewIdx] = useState(0);
 
   // Quản lý kéo thay đổi độ rộng cột bảng lương
   const defaultPayrollColWidths = useMemo(() => ({
@@ -140,6 +175,18 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
 
   useEffect(() => {
     fetchSavedPayrolls();
+  }, [selectedMonth, selectedYear]);
+
+  useEffect(() => {
+    void loadFundRequests();
+    const unsub = subscribeFundRequestUpdated(() => {
+      void loadFundRequests();
+    });
+    return () => unsub();
+  }, [loadFundRequests]);
+
+  useEffect(() => {
+    setSelectedPayrollUserIds([]);
   }, [selectedMonth, selectedYear]);
 
   // Thông tin kỹ sư của người dùng hiện tại
@@ -247,6 +294,103 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
       return true;
     });
   }, [allEmployeesPayroll, adminStatusFilter, adminRoleFilter, adminNameFilter, adminSearch]);
+
+  const payrollPeriodRef = `${selectedYear}-${String(selectedMonth).padStart(2, '0')}`;
+  const periodLabel = `${String(selectedMonth).padStart(2, '0')}/${selectedYear}`;
+
+  const periodPayrollRequests = useMemo(() => {
+    return fundRequests.filter((fr) => {
+      if (fr.sourceType !== 'PAYROLL') return false;
+      if (fr.status === 'REJECTED') return false;
+      if (fr.sourceRef) return fr.sourceRef === payrollPeriodRef;
+      return String(fr.purpose || '').includes(periodLabel);
+    });
+  }, [fundRequests, payrollPeriodRef, periodLabel]);
+
+  const getEmployeePayrollRequest = (userId: string): FundRequest | null => {
+    const specific = periodPayrollRequests.find(
+      (fr) => Array.isArray(fr.payrollItemIds) && fr.payrollItemIds.includes(String(userId))
+    );
+    if (specific) return specific;
+    const periodWide = periodPayrollRequests.find(
+      (fr) => !Array.isArray(fr.payrollItemIds) || fr.payrollItemIds.length === 0
+    );
+    return periodWide || null;
+  };
+
+  const handleOpenPayrollPaymentModal = () => {
+    const sourcePool = allEmployeesPayroll.length > 0
+      ? allEmployeesPayroll
+      : (myPayrollItem ? [myPayrollItem] : []);
+    const selectedSet = new Set(selectedPayrollUserIds);
+    const chosen = selectedSet.size > 0
+      ? sourcePool.filter((it) => selectedSet.has(String(it.userId)))
+      : sourcePool.filter((it) => !getEmployeePayrollRequest(String(it.userId)) && (it.netSalary || 0) > 0);
+    const targets = chosen.length > 0 ? chosen : sourcePool.filter((it) => (it.netSalary || 0) > 0);
+    const totalNet = targets.reduce((sum, it) => sum + Math.max(0, Number(it.netSalary || 0)), 0);
+    setPaymentModalConfig({
+      isOpen: true,
+      amount: Math.round(totalNet),
+      purpose: `Chi trả lương Tháng ${periodLabel} (${targets.length} nhân sự)`,
+      payrollItemIds: targets.map((it) => String(it.userId)),
+    });
+  };
+
+  const renderPayrollPayStatus = (req: FundRequest | null, compact = false) => {
+    if (!req) {
+      return (
+        <span className="text-[11px] text-slate-400 font-medium">Chưa đề nghị</span>
+      );
+    }
+    const uncUrls = parseInvoiceUrls(req.transferDocUrl);
+    if (req.status === 'COMPLETED' || req.status === 'TRANSFERRED_WAITING_CONFIRMATION') {
+      return (
+        <div className="inline-flex items-center gap-1.5 flex-wrap">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setDetailFundReq(req);
+            }}
+            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-slate-200 bg-white text-[10.5px] font-bold text-emerald-700 hover:bg-slate-50 cursor-pointer"
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+            <span>Đã thanh toán</span>
+          </button>
+          {uncUrls.length > 0 && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setUncPreviewUrls(uncUrls);
+                setUncPreviewIdx(0);
+              }}
+              className="px-1.5 py-0.5 rounded border border-[#D4D4D8] bg-white hover:bg-[#F9FAFB] text-[10.5px] font-bold text-[#932616] cursor-pointer"
+            >
+              Xem UNC
+            </button>
+          )}
+        </div>
+      );
+    }
+    const isWaitTransfer =
+      req.status === 'APPROVED_WAITING_ACCOUNTING' || req.status === 'ACCOUNTING_PROCESSING';
+    return (
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          setDetailFundReq(req);
+        }}
+        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-slate-200 bg-white text-[10.5px] font-semibold hover:bg-slate-50 cursor-pointer ${
+          isWaitTransfer ? 'text-[#2D4A6E]' : 'text-amber-700'
+        } ${compact ? 'text-[10px]' : ''}`}
+      >
+        <span className={`w-1.5 h-1.5 rounded-full ${isWaitTransfer ? 'bg-[#2D4A6E]' : 'bg-amber-600'}`} />
+        <span>{isWaitTransfer ? 'Chờ kế toán chuyển' : 'Chờ duyệt chi'}</span>
+      </button>
+    );
+  };
 
   const handleUpdatePayrollItem = (updated: MonthlyPayrollItem) => {
     setSavedPayrolls(prev => {
@@ -356,60 +500,77 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
           )}
         </div>
 
-        {/* Chuyển đổi giữa Chế độ cá nhân & Chế độ xem toàn bộ nhân sự */}
-        {hasViewAllPermission && (
-          <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-0.5 rounded-none border border-slate-200 text-[10px]">
+        {/* Chuyển đổi giữa Chế độ cá nhân & Chế độ xem toàn bộ nhân sự + Yêu cầu thanh toán lương */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {canRequestPayrollPayment && (
             <button
               type="button"
-              onClick={() => { setViewScope('my'); setSelectedEmployeeId('me'); }}
-              className={`px-2 py-0.5 rounded-md font-semibold transition-all cursor-pointer ${
-                viewScope === 'my' && selectedEmployeeId === 'me'
-                  ? 'bg-white text-primary shadow-xs font-bold'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
+              onClick={handleOpenPayrollPaymentModal}
+              className="h-7 px-2.5 bg-[#932616] hover:bg-[#781D10] text-white rounded-md text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
             >
-              Của tôi
+              <span className="material-symbols-outlined text-[14px]">payments</span>
+              <span>
+                {selectedPayrollUserIds.length > 0
+                  ? `Yêu cầu thanh toán lương (${selectedPayrollUserIds.length})`
+                  : 'Yêu cầu thanh toán lương'}
+              </span>
             </button>
-            <button
-              type="button"
-              onClick={() => setViewScope('all')}
-              className={`px-2 py-0.5 rounded-md font-semibold transition-all cursor-pointer ${
-                viewScope === 'all'
-                  ? 'bg-primary text-white shadow-xs font-bold'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Tất cả ({adminStats.total})
-            </button>
+          )}
 
-            {/* Selector chọn nhân sự cụ thể */}
-            {(viewScope === 'all' || selectedEmployeeId !== 'me') && (
-              <div className="min-w-[110px] max-w-[170px]">
-                <CustomSelect
-                  value={viewScope === 'all' ? 'all' : selectedEmployeeId}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (val === 'all') {
-                      setViewScope('all');
-                    } else {
-                      setSelectedEmployeeId(val);
-                      setViewScope('my');
-                    }
-                  }}
-                  searchable={true}
-                  className="!text-[10px] !font-medium text-slate-800 bg-white border border-slate-200 !h-6 rounded-md !px-1.5"
-                >
-                  <option value="all">Tất cả nhân sự ({adminStats.total})</option>
-                  {engineers.filter((eng) => !isTechnicalAdminUser(eng)).map((eng) => (
-                    <option key={eng.id} value={eng.id}>
-                      {eng.name} ({eng.title || 'NV'})
-                    </option>
-                  ))}
-                </CustomSelect>
-              </div>
-            )}
-          </div>
-        )}
+          {hasViewAllPermission && (
+            <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-0.5 rounded-none border border-slate-200 text-[10px]">
+              <button
+                type="button"
+                onClick={() => { setViewScope('my'); setSelectedEmployeeId('me'); }}
+                className={`px-2 py-0.5 rounded-md font-semibold transition-all cursor-pointer ${
+                  viewScope === 'my' && selectedEmployeeId === 'me'
+                    ? 'bg-white text-primary shadow-xs font-bold'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Của tôi
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewScope('all')}
+                className={`px-2 py-0.5 rounded-md font-semibold transition-all cursor-pointer ${
+                  viewScope === 'all'
+                    ? 'bg-primary text-white shadow-xs font-bold'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Tất cả ({adminStats.total})
+              </button>
+
+              {/* Selector chọn nhân sự cụ thể */}
+              {(viewScope === 'all' || selectedEmployeeId !== 'me') && (
+                <div className="min-w-[110px] max-w-[170px]">
+                  <CustomSelect
+                    value={viewScope === 'all' ? 'all' : selectedEmployeeId}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === 'all') {
+                        setViewScope('all');
+                      } else {
+                        setSelectedEmployeeId(val);
+                        setViewScope('my');
+                      }
+                    }}
+                    searchable={true}
+                    className="!text-[10px] !font-medium text-slate-800 bg-white border border-slate-200 !h-6 rounded-md !px-1.5"
+                  >
+                    <option value="all">Tất cả nhân sự ({adminStats.total})</option>
+                    {engineers.filter((eng) => !isTechnicalAdminUser(eng)).map((eng) => (
+                      <option key={eng.id} value={eng.id}>
+                        {eng.name} ({eng.title || 'NV'})
+                      </option>
+                    ))}
+                  </CustomSelect>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* ===================== VIEW 1: BẢNG LƯƠNG & CHẤM CÔNG CÁ NHÂN ===================== */}
@@ -978,9 +1139,23 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                   }}
                   className="w-full px-3 py-3 active:bg-slate-50 transition-colors cursor-pointer relative"
                 >
-                  {/* Row 1: STT + Name & Role + Status Badge */}
+                  {/* Row 1: Checkbox + STT + Name & Role + Status Badge */}
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                      {canRequestPayrollPayment && (
+                        <input
+                          type="checkbox"
+                          checked={selectedPayrollUserIds.includes(String(item.userId))}
+                          onClick={(e) => e.stopPropagation()}
+                          onChange={(e) => {
+                            const uid = String(item.userId);
+                            setSelectedPayrollUserIds((prev) =>
+                              e.target.checked ? [...prev, uid] : prev.filter((id) => id !== uid)
+                            );
+                          }}
+                          className="w-4 h-4 accent-[#932616] shrink-0 cursor-pointer"
+                        />
+                      )}
                       <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-600 font-bold text-[10px] flex items-center justify-center shrink-0">
                         {idx + 1}
                       </span>
@@ -1009,10 +1184,12 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                     <span>Công trường: <b className="text-amber-700 font-bold">{item.fieldWorkDays} ngày</b></span>
                   </div>
 
-                  {/* Row 3: Income & Net Salary */}
+                  {/* Row 3: Payment status + Net Salary */}
                   <div className="flex items-center justify-between gap-2 mt-2 pt-1.5 border-t border-slate-100 text-xs font-bold tabular-nums">
-                    <span className="text-slate-500 text-[11px]">Thực lĩnh:</span>
-                    <span className="text-[#002060] text-sm font-black font-mono">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      {renderPayrollPayStatus(getEmployeePayrollRequest(String(item.userId)), true)}
+                    </div>
+                    <span className="text-[#002060] text-sm font-black font-mono shrink-0">
                       {showSalaryAmounts ? formatVND(item.netSalary) : '•••••••• đ'}
                     </span>
                   </div>
@@ -1033,8 +1210,9 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
           {/* Desktop Table View */}
           <div className="hidden md:block bg-white overflow-x-auto table-scrollbar custom-scrollbar">
             <div className="overflow-x-auto table-scrollbar custom-scrollbar">
-              <table className="w-full text-xs text-left table-fixed min-w-[1180px]">
+              <table className="w-full text-xs text-left table-fixed min-w-[1320px]">
                 <colgroup>
+                  {canRequestPayrollPayment && <col style={{ width: 38 }} />}
                   <col style={{ width: colWidths.col_stt }} />
                   <col style={{ width: colWidths.col_name }} />
                   <col style={{ width: colWidths.col_title }} />
@@ -1044,11 +1222,32 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                   <col style={{ width: colWidths.col_deduction }} />
                   <col style={{ width: colWidths.col_net }} />
                   <col style={{ width: colWidths.col_sign_status }} />
+                  <col style={{ width: 170 }} />
                   <col style={{ width: colWidths.col_signature }} />
                   <col style={{ width: Math.max(colWidths.col_actions || 136, 136) }} />
                 </colgroup>
                 <thead className="sticky top-0 z-10 bg-slate-50 text-slate-500 font-bold uppercase border-b border-slate-200 text-[11px]">
                   <tr>
+                    {canRequestPayrollPayment && (
+                      <th className="py-2 px-2 text-center w-9">
+                        <input
+                          type="checkbox"
+                          checked={
+                            filteredAdminPayroll.length > 0 &&
+                            filteredAdminPayroll.every((it) => selectedPayrollUserIds.includes(String(it.userId)))
+                          }
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setSelectedPayrollUserIds(filteredAdminPayroll.map((it) => String(it.userId)));
+                            } else {
+                              setSelectedPayrollUserIds([]);
+                            }
+                          }}
+                          className="w-3.5 h-3.5 accent-[#932616] cursor-pointer"
+                          title="Chọn tất cả"
+                        />
+                      </th>
+                    )}
                     <th className="py-2 px-3 text-center w-12 relative">STT<ColumnResizeHandle onMouseDown={(e) => startResize('col_stt', e)} /></th>
                     <th className="py-2 px-3 relative">Họ và tên<ColumnResizeHandle onMouseDown={(e) => startResize('col_name', e)} /></th>
                     <th className="py-2 px-3 relative">Chức danh<ColumnResizeHandle onMouseDown={(e) => startResize('col_title', e)} /></th>
@@ -1058,13 +1257,31 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                     <th className="py-2 px-3 text-right relative">Khấu trừ<ColumnResizeHandle onMouseDown={(e) => startResize('col_deduction', e)} /></th>
                     <th className="py-2 px-3 text-right font-extrabold text-[#002060] relative">Thực lĩnh<ColumnResizeHandle onMouseDown={(e) => startResize('col_net', e)} /></th>
                     <th className="py-2 px-3 text-center relative">Tình trạng ký<ColumnResizeHandle onMouseDown={(e) => startResize('col_sign_status', e)} /></th>
+                    <th className="py-2 px-3 text-center">Chi lương</th>
                     <th className="py-2 px-3 text-center relative">Chữ ký<ColumnResizeHandle onMouseDown={(e) => startResize('col_signature', e)} /></th>
                     <th className="py-2 px-3 text-center w-36 relative">Thao tác<ColumnResizeHandle onMouseDown={(e) => startResize('col_actions', e)} /></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
-                  {filteredAdminPayroll.map((item, idx) => (
+                  {filteredAdminPayroll.map((item, idx) => {
+                    const payReq = getEmployeePayrollRequest(String(item.userId));
+                    return (
                     <tr key={item.userId} className="hover:bg-slate-50 transition-colors">
+                      {canRequestPayrollPayment && (
+                        <td className="py-2 px-2 text-center">
+                          <input
+                            type="checkbox"
+                            checked={selectedPayrollUserIds.includes(String(item.userId))}
+                            onChange={(e) => {
+                              const uid = String(item.userId);
+                              setSelectedPayrollUserIds((prev) =>
+                                e.target.checked ? [...prev, uid] : prev.filter((id) => id !== uid)
+                              );
+                            }}
+                            className="w-3.5 h-3.5 accent-[#932616] cursor-pointer"
+                          />
+                        </td>
+                      )}
                       <td className="py-2 px-3 text-center text-slate-500 font-medium tabular-nums">{idx + 1}</td>
                       <td className="py-2 px-3 font-bold text-slate-900">{item.userName}</td>
                       <td className="py-2 px-3 text-slate-600">{item.userTitle || 'Kỹ sư'}</td>
@@ -1092,6 +1309,9 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                           {item.signatureStatus === 'signed' ? 'Đã ký' : item.signatureStatus === 'disputed' ? 'Khiếu nại' : 'Chờ ký'}
                         </span>
                       </td>
+                      <td className="py-2 px-3 text-center whitespace-nowrap">
+                        {renderPayrollPayStatus(payReq)}
+                      </td>
                       <td className="py-2 px-3 text-center">
                         {item.signatureImage ? (
                           <img
@@ -1116,10 +1336,11 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                         </button>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                   {filteredAdminPayroll.length === 0 && (
                     <tr>
-                      <td colSpan={11} className="p-8 text-center text-slate-500 text-xs">
+                      <td colSpan={canRequestPayrollPayment ? 13 : 12} className="p-8 text-center text-slate-500 text-xs">
                         Không tìm thấy nhân viên nào phù hợp với bộ lọc.
                       </td>
                     </tr>
@@ -1128,7 +1349,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                 {filteredAdminPayroll.length > 0 && (
                   <tfoot className="bg-slate-50 font-bold border-t border-slate-300 text-xs">
                     <tr>
-                      <td colSpan={5} className="py-2 px-3 text-right text-slate-700 uppercase text-[11px]">
+                      <td colSpan={canRequestPayrollPayment ? 6 : 5} className="py-2 px-3 text-right text-slate-700 uppercase text-[11px]">
                         Tổng cộng ({filteredAdminPayroll.length} nhân sự):
                       </td>
                       <td className="py-2 px-3 text-right text-slate-900 tabular-nums">
@@ -1146,7 +1367,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                           ? formatVND(filteredAdminPayroll.reduce((sum, it) => sum + (it.netSalary || 0), 0))
                           : '•••••• đ'}
                       </td>
-                      <td colSpan={3} />
+                      <td colSpan={4} />
                     </tr>
                   </tfoot>
                 )}
@@ -1197,6 +1418,71 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
           showToast={showToast}
           canSign={viewingSlipItem.userId === user?.id || isAdmin}
         />
+      )}
+
+      {/* MODAL TẠO YÊU CẦU THANH TOÁN LƯƠNG */}
+      <CompanyPaymentRequestModal
+        isOpen={paymentModalConfig.isOpen}
+        onClose={() => setPaymentModalConfig((prev) => ({ ...prev, isOpen: false }))}
+        defaultSourceType="PAYROLL"
+        defaultAmount={paymentModalConfig.amount}
+        defaultPurpose={paymentModalConfig.purpose}
+        defaultSourceRef={payrollPeriodRef}
+        payrollItemIds={paymentModalConfig.payrollItemIds}
+        onCreated={async () => {
+          setSelectedPayrollUserIds([]);
+          await loadFundRequests();
+          showToast('Đã tạo yêu cầu thanh toán lương thành công!', 'success');
+        }}
+      />
+
+      {/* MODAL CHI TIẾT PHIẾU CHI LƯƠNG (DUYỆT / CHUYỂN KHOẢN / UP UNC) */}
+      <FundRequestDetailModal
+        isOpen={Boolean(detailFundReq)}
+        onClose={() => setDetailFundReq(null)}
+        request={detailFundReq}
+        currentUser={user}
+        accountantOptions={engineers
+          .filter((e) => !isTechnicalAdminUser(e))
+          .map((e) => ({ id: e.id, name: e.name, title: e.title || e.role }))}
+        onUpdated={(updated) => {
+          setDetailFundReq(updated);
+          void loadFundRequests();
+        }}
+      />
+
+      {/* MODAL XEM CHỨNG TỪ UNC */}
+      {uncPreviewUrls.length > 0 && (
+        <Modal
+          isOpen={true}
+          onClose={() => setUncPreviewUrls([])}
+          title="Chứng từ Ủy nhiệm chi (UNC) — Thanh toán lương"
+          size="full"
+          defaultMaximized={true}
+          icon="receipt_long"
+        >
+          <div className="flex flex-col flex-1 h-full min-h-0 bg-slate-50 p-2 sm:p-3 gap-2">
+            {uncPreviewUrls.length > 1 && (
+              <div className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 shrink-0">
+                {uncPreviewUrls.map((u, idx) => (
+                  <button
+                    key={`${u}-${idx}`}
+                    type="button"
+                    onClick={() => setUncPreviewIdx(idx)}
+                    className={`px-2.5 py-1 text-xs font-bold rounded cursor-pointer ${
+                      uncPreviewIdx === idx ? 'bg-[#932616] text-white' : 'bg-slate-100 text-slate-700'
+                    }`}
+                  >
+                    UNC #{idx + 1}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="flex-1 min-h-0">
+              <FileViewerItem url={uncPreviewUrls[uncPreviewIdx] || uncPreviewUrls[0]} index={uncPreviewIdx} />
+            </div>
+          </div>
+        </Modal>
       )}
     </div>
   );

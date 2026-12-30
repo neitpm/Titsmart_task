@@ -7,6 +7,7 @@ import {
 } from '../types';
 import { isHighestLevelPerson } from '../utils/taskPermission';
 import { hasPermission } from './authStore';
+import { callEdgeService, isEdgeFinanceEnabled, shouldFallbackEdgeService } from './serviceClient';
 
 export const PURCHASE_REQUEST_UPDATED_EVENT = 'purchase-request-updated';
 export const PAYMENT_SELF_APPROVAL_THRESHOLD = 5_000_000;
@@ -831,6 +832,109 @@ export const submitPurchasePaymentRequest = async (input: SubmitPurchasePaymentI
   const payDate = input.paymentDate || nowIso.split('T')[0];
   const methodLabel = input.paymentMethod === 'cash' ? 'Tiền mặt' : 'Chuyển khoản';
 
+  if (isEdgeFinanceEnabled()) {
+    try {
+      const edgeRes = await callEdgeService<{
+        paymentRequest: any;
+        purchaseRequest: any;
+        flowType: 'SELF_UNDER_5M' | 'ACCOUNTANT_OVER_5M';
+        paymentStatus?: string;
+      }>('finance-service', `/purchase-requests/${encodeURIComponent(req.id)}/pay`, {
+        method: 'POST',
+        body: JSON.stringify({
+          mode: 'submit',
+          amount,
+          paymentMethod: input.paymentMethod || 'bank_transfer',
+          paymentDate: payDate,
+          recipientName: input.recipientName || req.items?.[0]?.supplierName || 'Nhà cung cấp',
+          content:
+            input.content ||
+            (input.itemName
+              ? `Thanh toán [${req.code}] - ${input.itemName}`
+              : `Thanh toán đơn mua hàng [${req.code}]`),
+          note: input.note || '',
+          proofUrl: input.proofUrl,
+          proofName: input.proofName,
+          documentId: input.documentId || req.inputDocumentId,
+          itemId: input.itemId,
+          itemName: input.itemName,
+          items: input.items || req.items,
+          recordExpense: input.recordExpense !== false,
+          forceDirectPay: input.forceDirectPay,
+        }),
+      });
+
+      const updatedReq = edgeRes?.purchaseRequest
+        ? mapDbRowToPurchaseRequest(edgeRes.purchaseRequest)
+        : null;
+      if (updatedReq) {
+        emitPurchaseRequestUpdated({
+          requestId: updatedReq.id,
+          projectCode: updatedReq.projectCode,
+          status: updatedReq.status,
+          version: updatedReq.version,
+          updatedAt: updatedReq.updatedAt,
+        });
+      }
+
+      const paidNow =
+        edgeRes.flowType === 'SELF_UNDER_5M' ||
+        edgeRes.paymentRequest?.status === 'PAID';
+      if (paidNow) {
+        await syncPaidToDocumentAndPurchasing({
+          projectCode: req.projectCode,
+          purchaseRequestCode: req.code,
+          documentId: input.documentId || req.inputDocumentId,
+          paidDelta: amount,
+          paymentDate: payDate,
+          paymentMethodLabel: methodLabel,
+          payerName: actorName,
+          items: input.items || req.items,
+        });
+      } else {
+        try {
+          const accountants = (useRealtimeStore.getState().engineers || []).filter(
+            (e) =>
+              isHighestLevelPerson(e) ||
+              (Array.isArray(e.permissions) &&
+                (e.permissions.includes('APPROVE_PAYMENT_REQUEST' as any) ||
+                  e.permissions.includes('PROCESS_FUND_TRANSFER' as any))) ||
+              String(e.departmentName || e.role || e.title || '').toLowerCase().includes('kế toán')
+          );
+          const targetIds = accountants.map((e) => e.id).filter(Boolean);
+          const targetNames = accountants.map((e) => e.name).filter(Boolean);
+          await useRealtimeStore.getState().addNotification({
+            title: `Yêu cầu thanh toán ≥ 5 triệu [${req.code}]`,
+            message: `${actorName} gửi yêu cầu thanh toán ${amount.toLocaleString('vi-VN')} đ cho đơn [${req.code}]. Vui lòng xử lý tại Trung tâm Phê duyệt.`,
+            type:
+              targetIds.length > 0
+                ? `payment_pending:::${targetIds.join(',')}:::${targetNames.join(',')}`
+                : 'payment_pending:::admin:::Kế toán',
+            icon: 'payments',
+            senderId: input.actor?.id || '',
+            senderName: actorName,
+            link: `/projects/${req.projectCode || ''}/cost-plan?tab=TECH`,
+          });
+        } catch {}
+      }
+
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('titsmart-purchasing-updated'));
+      }
+
+      return {
+        paymentRequest: edgeRes.paymentRequest,
+        purchaseRequest: updatedReq,
+        flowType: edgeRes.flowType,
+      };
+    } catch (err: any) {
+      if (!shouldFallbackEdgeService(err)) {
+        throw err;
+      }
+      console.warn('[submitPurchasePaymentRequest] finance-service chưa khả dụng, fallback luồng RPC cũ:', err.message);
+    }
+  }
+
   const totalOrderAmt = (req.items || []).reduce(
     (s, it: any) => s + Number(it.totalAmount ?? Number(it.unitPrice || 0) * Number(it.orderedQuantity || it.quantity || 0)),
     0
@@ -997,6 +1101,68 @@ export const completeAccountantPaymentForPurchase = async (params: {
   const methodLabel = py.paymentMethod === 'cash' ? 'Tiền mặt' : 'Chuyển khoản';
 
   if (py.purchaseRequestId) {
+    if (isEdgeFinanceEnabled()) {
+      try {
+        const edgeRes = await callEdgeService<{
+          purchaseRequest: any;
+          idempotent?: boolean;
+        }>('finance-service', `/purchase-requests/${encodeURIComponent(py.purchaseRequestId)}/pay`, {
+          method: 'POST',
+          body: JSON.stringify({
+            mode: 'accountant_complete',
+            paymentRequestId: py.id,
+            amount: totalAmt,
+            paymentMethod: py.paymentMethod || 'bank_transfer',
+            paymentDate: payDate,
+            itemId: py.itemId,
+            itemName: py.itemName,
+            documentId: py.documentId,
+            proofUrl: py.paymentDocUrl || py.proofUrl,
+            note: params.note,
+            recordExpense: false,
+          }),
+        });
+
+        if (edgeRes?.idempotent) {
+          return null;
+        }
+
+        const updatedReq = edgeRes?.purchaseRequest
+          ? mapDbRowToPurchaseRequest(edgeRes.purchaseRequest)
+          : null;
+        if (updatedReq) {
+          emitPurchaseRequestUpdated({
+            requestId: updatedReq.id,
+            projectCode: updatedReq.projectCode,
+            status: updatedReq.status,
+            version: updatedReq.version,
+            updatedAt: updatedReq.updatedAt,
+          });
+        }
+
+        await syncPaidToDocumentAndPurchasing({
+          projectCode: py.projectCode,
+          purchaseRequestCode: py.purchaseRequestCode,
+          documentId: py.documentId,
+          paidDelta: totalAmt,
+          paymentDate: payDate,
+          paymentMethodLabel: methodLabel,
+          payerName: actorName,
+          items: py.items,
+        });
+
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('titsmart-purchasing-updated'));
+        }
+        return updatedReq;
+      } catch (err: any) {
+        if (!shouldFallbackEdgeService(err)) {
+          throw err;
+        }
+        console.warn('[completeAccountantPaymentForPurchase] finance-service chưa khả dụng, fallback luồng RPC cũ:', err.message);
+      }
+    }
+
     // Idempotency check: đọc lại trạng thái từ activity_logs, nếu đã PAID thì bỏ qua tránh cộng đúp
     if (!params.skipPaidIdempotencyCheck && py.id) {
       try {

@@ -1,0 +1,132 @@
+# ==============================================================================
+# NGINX REVERSE PROXY + SSL HTTPS MẪU CHO VPS SELF-HOSTED (TITSMART + XD SAAs)
+# Copy vào `/etc/nginx/sites-available/titsmart.conf`, thay `example.com`,
+# tạo symlink vào `/etc/nginx/sites-enabled/` và cấp SSL qua `certbot --nginx`.
+# ==============================================================================
+
+# 1. APP CHÍNH (web-admin: /var/www/titsmart/web-admin/dist)
+server {
+    listen 80;
+    listen [::]:80;
+    server_name app.example.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name app.example.com;
+
+    ssl_certificate /etc/letsencrypt/live/app.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/app.example.com/privkey.pem;
+
+    root /var/www/titsmart/web-admin/dist;
+    index index.html;
+
+    client_max_body_size 50M;
+
+    # Bảo mật header cơ bản
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+    # Không cache index.html để client luôn nhận bundle hash mới nhất sau khi deploy
+    location = /index.html {
+        add_header Cache-Control "no-store, no-cache, must-revalidate";
+        try_files $uri =404;
+    }
+
+    # Cache dài hạn các file assets có hash
+    location /assets/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+        try_files $uri =404;
+    }
+
+    # SPA fallback tránh lỗi 404 khi F5 route (/admin, /projects, ...)
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
+
+# 2. PORTAL SUPER ADMIN — XD SAAs (platform-admin: /var/www/titsmart/platform-admin/dist)
+server {
+    listen 80;
+    listen [::]:80;
+    server_name xdsaas.example.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name xdsaas.example.com;
+
+    ssl_certificate /etc/letsencrypt/live/xdsaas.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/xdsaas.example.com/privkey.pem;
+
+    root /var/www/titsmart/platform-admin/dist;
+    index index.html;
+
+    client_max_body_size 20M;
+
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+    location = /index.html {
+        add_header Cache-Control "no-store, no-cache, must-revalidate";
+        try_files $uri =404;
+    }
+
+    location /assets/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+        try_files $uri =404;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
+
+# 3. SUPABASE API GATEWAY (Kong 127.0.0.1:8000 — Auth, REST, Storage, Realtime, Edge Functions)
+server {
+    listen 80;
+    listen [::]:80;
+    server_name api.example.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name api.example.com;
+
+    ssl_certificate /etc/letsencrypt/live/api.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/api.example.com/privkey.pem;
+
+    # Cho phép upload ảnh, PDF, UNC tối đa 50MB
+    client_max_body_size 50M;
+
+    proxy_read_timeout 300s;
+    proxy_connect_timeout 60s;
+    proxy_send_timeout 300s;
+
+    location / {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_http_version 1.1;
+
+        # Hỗ trợ Supabase Realtime WebSocket (wss://)
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        proxy_buffering off;
+        proxy_request_buffering off;
+    }
+}

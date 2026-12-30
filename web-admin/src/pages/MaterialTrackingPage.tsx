@@ -7,6 +7,7 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import * as XLSX from 'xlsx';
 import { exportToStyledExcel } from '../utils/excelExportUtils';
 import { useRealtimeStore } from '../services/realtimeStore';
+import { api } from '../services/apiSupabase';
 import { useAuthStore, hasPermission, isCompanyAdmin, isDirector } from '../services/authStore';
 import { isHighestLevelPerson } from '../utils/taskPermission';
 import { supabase } from '../lib/supabase';
@@ -1771,48 +1772,30 @@ export const MaterialTrackingPage: React.FC = () => {
     setLoadingMessage('Đang xử lý...');
     try {
       if (returnActionType === 'WAREHOUSE') {
-        // 1. Tạo phiếu Nhập kho hoàn trả tài sản về kho tổng
-        const returnTx = {
-          type: 'IMPORT' as const,
-          date: returnDate,
-          materialId: selectedAssetTx.materialId,
-          materialCode: selectedAssetTx.materialCode,
-          materialName: selectedAssetTx.materialName,
-          specs: selectedAssetTx.specs || '',
-          unit: selectedAssetTx.unit,
-          quantity: returnQuantity,
-          unitPrice: selectedAssetTx.unitPrice || 0,
-          totalPrice: (selectedAssetTx.unitPrice || 0) * returnQuantity,
-          sourceOrProject: `Thu hồi từ ${selectedAssetTx.receiverName || 'Nhân viên'} (${selectedAssetTx.sourceOrProject})`,
-          receiverName: 'Kho Tổng',
-          notes: returnNotes ? `Hoàn trả tài sản: ${returnNotes}` : 'Hoàn trả tài sản công ty về kho',
-          isAsset: false,
-        };
-        await addInventoryTransaction(returnTx as any);
-
-        // 2. Cập nhật trạng thái phiếu xuất ban đầu thành RETURNED
-        await updateInventoryTransaction(selectedAssetTx.id, {
-          custodyStatus: 'RETURNED',
-          returnDate: returnDate,
-          notes: (selectedAssetTx.notes ? selectedAssetTx.notes + ' | ' : '') + `Đã hoàn trả về kho ngày ${returnDate}`
+        await api.materials.returnOrTransferAsset({
+          transactionId: selectedAssetTx.id,
+          actionType: 'WAREHOUSE',
+          returnDate,
+          returnQuantity,
+          returnNotes,
+          selectedAssetTx,
         });
-
         triggerToast(`Đã thu hồi thành công "${selectedAssetTx.materialName}" về kho!`, 'success');
       } else {
-        // Chuyển giao quyền phụ trách cho nhân sự khác
         const newEng = engineers.find(e => e.id === newCustodianId);
         const newEngName = newEng?.name || newEng?.username || 'Nhân sự mới';
-
-        await updateInventoryTransaction(selectedAssetTx.id, {
-          receiverId: newCustodianId,
-          receiverName: newEngName,
-          custodyStatus: 'IN_USE',
-          notes: (selectedAssetTx.notes ? selectedAssetTx.notes + ' | ' : '') + `Bàn giao từ ${selectedAssetTx.receiverName} sang ${newEngName} ngày ${returnDate}`
+        await api.materials.returnOrTransferAsset({
+          transactionId: selectedAssetTx.id,
+          actionType: 'TRANSFER',
+          returnDate,
+          returnNotes,
+          newCustodianId,
+          newEngName,
+          selectedAssetTx,
         });
-
         triggerToast(`Đã bàn giao trách nhiệm quản lý cho "${newEngName}"!`, 'success');
       }
-
+      await refreshMaterials();
       setIsReturnModalOpen(false);
       setSelectedAssetTx(null);
     } catch (err: any) {
@@ -2226,6 +2209,7 @@ export const MaterialTrackingPage: React.FC = () => {
               const rec = (payload.receiverName || '').trim().toLowerCase();
               return nm && rec && (nm === rec || nm.includes(rec) || rec.includes(nm));
             });
+            const slipItems: any[] = [];
             for (const item of allItems) {
               if (item.quantity > 0) {
                 const matchedMat = !item.materialId
@@ -2240,7 +2224,7 @@ export const MaterialTrackingPage: React.FC = () => {
                 const assetSuffix = item._isEquipment
                   ? ` [ASSET_INFO:${JSON.stringify({ receiverId: matchedEng?.id || '', isAsset: true, custodyStatus: 'IN_USE', ownership: 'COMPANY_OWNED', returnDate: '', returnTxId: '' })}]`
                   : '';
-                await store.addInventoryTransaction({
+                slipItems.push({
                   materialId: targetMaterialId,
                   materialCode: item.code || matchedMat?.code || '',
                   materialName: item.name || matchedMat?.name || '',
@@ -2256,8 +2240,19 @@ export const MaterialTrackingPage: React.FC = () => {
                   isAsset: item._isEquipment || undefined,
                   custodyStatus: item._isEquipment ? 'IN_USE' : undefined,
                   notes: `${baseNote}${assetSuffix}`,
-                } as any);
+                });
               }
+            }
+            if (slipItems.length > 0) {
+              await api.materials.createExportSlip({
+                slipNo: payload.slipNo,
+                exportDate: payload.exportDate,
+                receiverName: payload.receiverName || '',
+                projectCode: payload.projectCode,
+                projectName: payload.projectName,
+                reason: payload.reason,
+                items: slipItems,
+              });
             }
             await refreshMaterials();
           }}
@@ -3868,7 +3863,7 @@ export const MaterialTrackingPage: React.FC = () => {
                                       type="button"
                                       onClick={async () => {
                                         const companyId = curUser?.companyId || (useRealtimeStore.getState() as any)?.currentCompanyId || '00000000-0000-0000-0000-000000000001';
-                                        await useRealtimeStore.getState().addInventoryTransaction({
+                                        await api.materials.assignAsset({
                                           materialId: req.materialId,
                                           materialCode: req.materialCode || '',
                                           materialName: req.materialName,
@@ -3883,7 +3878,7 @@ export const MaterialTrackingPage: React.FC = () => {
                                           isAsset: true,
                                           custodyStatus: 'IN_USE',
                                           notes: `${req.note ? req.note + ' ' : ''}[ASSET_INFO:${JSON.stringify({ receiverId: req.receiverId, isAsset: true, custodyStatus: 'IN_USE', ownership: 'COMPANY_OWNED', returnDate: '', returnTxId: '' })}]`,
-                                        } as any);
+                                        });
                                         const next = assetRequests.map((x) => x.id === req.id ? { ...x, status: 'APPROVED' } : x);
                                         setAssetRequests(next);
                                         try { localStorage.setItem('titsmart_asset_requests', JSON.stringify(next)); } catch {}

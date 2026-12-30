@@ -1,5 +1,6 @@
 import { supabase, isCloudSupabase } from '../lib/supabase';
 import { withUploadLock } from './uploadLockStore';
+import { callEdgeService, isEdgeAutomationEnabled, shouldFallbackEdgeService } from '../services/serviceClient';
 
 /**
  * Nén hình ảnh phía Client bằng HTML5 Canvas để giảm dung lượng file xuống < 300KB-500KB
@@ -319,6 +320,24 @@ export async function deleteStorageFiles(urlsOrPaths: (string | null | undefined
   }
 
   if (pathsToDelete.length === 0) return;
+
+  if (isEdgeAutomationEnabled()) {
+    try {
+      await callEdgeService('automation-worker', '/storage/purge-files', {
+        method: 'POST',
+        body: JSON.stringify({
+          bucket: 'titsmart-images',
+          paths: pathsToDelete,
+        }),
+      });
+      return;
+    } catch (edgeErr: any) {
+      if (!shouldFallbackEdgeService(edgeErr)) {
+        console.warn('[Storage] automation-worker purge warning:', edgeErr?.message || edgeErr);
+        return;
+      }
+    }
+  }
 
   try {
     const { error } = await supabase.storage.from('titsmart-images').remove(pathsToDelete);

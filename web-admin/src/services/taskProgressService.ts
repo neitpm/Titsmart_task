@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase';
 import { TaskStatus } from '../types';
 import { useRealtimeStore } from './realtimeStore';
+import { callEdgeService, isEdgeProjectTaskEnabled, shouldFallbackEdgeService } from './serviceClient';
 
 export interface TaskProgressReportRow {
   id: string;
@@ -49,22 +50,52 @@ export interface SubmitTaskProgressResult {
 export const submitTaskProgressReport = async (
   params: SubmitTaskProgressParams
 ): Promise<SubmitTaskProgressResult> => {
-  const { data, error } = await supabase.rpc('submit_task_progress_report', {
-    p_task_id: params.taskId,
-    p_reported_volume: params.reportedVolume,
-    p_report_date: params.reportDate || new Date().toISOString().slice(0, 10),
-    p_note: params.note ?? null,
-    p_images: params.images ?? [],
-    p_reporter_id: params.reporterId ?? null,
-    p_reporter_name: params.reporterName ?? null,
-    p_mark_pending_acceptance: params.markPendingAcceptance ?? true,
-  });
+  let res: SubmitTaskProgressResult | null = null;
 
-  if (error) {
-    throw new Error(error.message || 'Không thể lưu báo cáo sản lượng');
+  if (isEdgeProjectTaskEnabled()) {
+    try {
+      res = await callEdgeService<SubmitTaskProgressResult>(
+        'project-task-service',
+        `/tasks/${encodeURIComponent(params.taskId)}/progress`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            reportedVolume: params.reportedVolume,
+            reportDate: params.reportDate || new Date().toISOString().slice(0, 10),
+            note: params.note ?? null,
+            images: params.images ?? [],
+            reporterId: params.reporterId ?? null,
+            reporterName: params.reporterName ?? null,
+            markPendingAcceptance: params.markPendingAcceptance ?? true,
+          }),
+        }
+      );
+    } catch (edgeErr: any) {
+      if (!shouldFallbackEdgeService(edgeErr)) {
+        throw edgeErr;
+      }
+      console.warn('[TaskProgress] project-task-service chưa khả dụng, fallback RPC:', edgeErr.message);
+    }
   }
 
-  const res = data as SubmitTaskProgressResult;
+  if (!res) {
+    const { data, error } = await supabase.rpc('submit_task_progress_report', {
+      p_task_id: params.taskId,
+      p_reported_volume: params.reportedVolume,
+      p_report_date: params.reportDate || new Date().toISOString().slice(0, 10),
+      p_note: params.note ?? null,
+      p_images: params.images ?? [],
+      p_reporter_id: params.reporterId ?? null,
+      p_reporter_name: params.reporterName ?? null,
+      p_mark_pending_acceptance: params.markPendingAcceptance ?? true,
+    });
+
+    if (error) {
+      throw new Error(error.message || 'Không thể lưu báo cáo sản lượng');
+    }
+    res = data as SubmitTaskProgressResult;
+  }
+
   const store = useRealtimeStore.getState();
   const nextTasks = (store.tasks || []).map((t) =>
     t.id === params.taskId

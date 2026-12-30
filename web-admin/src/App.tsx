@@ -20,6 +20,7 @@ import { DocumentTrackingPage } from './pages/DocumentTrackingPage';
 import { ActivityLogPage } from './pages/ActivityLogPage';
 import { FieldLogsPage } from './pages/FieldLogsPage';
 import { ProjectCostPlanPage } from './pages/ProjectCostPlanPage';
+import { OfficeCostsPage } from './pages/OfficeCostsPage';
 import { ProjectDetailPage } from './pages/ProjectDetailPage';
 import { ProjectOverviewTab } from './pages/ProjectOverviewTab';
 import { TaskAssignmentPage } from './pages/TaskAssignmentPage';
@@ -609,6 +610,7 @@ export const App: React.FC = () => {
           <Route path="/field-logs" element={<ModuleGuard moduleKey="projects" subTabKey="field-logs"><FieldLogsPage /></ModuleGuard>} />
           <Route path="/materials" element={<ModuleGuard moduleKey="materials"><MaterialTrackingPage /></ModuleGuard>} />
           <Route path="/cost-plan" element={<ModuleGuard moduleKey="finance"><ProjectCostPlanPage /></ModuleGuard>} />
+          <Route path="/office-costs" element={<ModuleGuard moduleKey="finance" subTabKey="EXPENSE"><OfficeCostsPage /></ModuleGuard>} />
           <Route path="/issues" element={<ModuleGuard moduleKey="tasks" subTabKey="issues"><IssueResolutionPage /></ModuleGuard>} />
           <Route path="/personnel" element={<ModuleGuard moduleKey="hr" subTabKey="personnel"><PersonnelPage /></ModuleGuard>} />
           <Route path="/activity-log" element={isAdminUser ? <AdminConsolePage /> : <ActivityLogPage />} />

@@ -25,6 +25,7 @@ import {
 } from '../types';
 import { api } from './apiSupabase';
 import { AuthUser, useAuthStore } from './authStore';
+import { EdgeServiceError } from './serviceClient';
 import { pushToUsers } from './notificationDispatchService';
 import { stripDiscussionThread } from '../utils/taskDiscussion';
 
@@ -376,7 +377,20 @@ const parseFlexibleDate = (dateStr?: string | null): Date | null => {
   return null;
 };
 
-const generateDocumentDueNotifications = (tracks: DocumentTrack[], existingNotifications: NotificationItem[]) => {
+const resolveAlertProjectPrefix = (pCode?: string, fallbackName?: string, projectsList?: Project[]): string => {
+  const code = String(pCode || '').trim();
+  const list = projectsList || (typeof useRealtimeStore !== 'undefined' ? useRealtimeStore.getState().projects : []) || [];
+  const matched = code
+    ? list.find((p) => String(p.code || '').trim().toLowerCase() === code.toLowerCase() || p.id === code)
+    : undefined;
+  const rawName = String(matched?.name || fallbackName || '').trim();
+  if (rawName && rawName.toLowerCase() !== code.toLowerCase()) {
+    return `${rawName} — `;
+  }
+  return '';
+};
+
+const generateDocumentDueNotifications = (tracks: DocumentTrack[], existingNotifications: NotificationItem[], projectsList?: Project[]) => {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const todayIso = today.toISOString();
@@ -406,6 +420,7 @@ const generateDocumentDueNotifications = (tracks: DocumentTrack[], existingNotif
 
     const docName = track.contractNo || track.contractName || 'Hồ sơ';
     const pCode = track.projectCode || 'COMPANY';
+    const projPrefix = resolveAlertProjectPrefix(pCode, (track as any).projectName, projectsList);
 
     const nowIso = new Date().toISOString();
 
@@ -415,7 +430,7 @@ const generateDocumentDueNotifications = (tracks: DocumentTrack[], existingNotif
       newNotifs.push({
         id: notifKey,
         title: 'Hồ sơ quá hạn nộp',
-        message: `[${pCode}] Hồ sơ "${docName}" đã quá hạn ${absDays} ngày (Hạn: ${effectiveDueDate}).`,
+        message: `${projPrefix}Hồ sơ "${docName}" đã quá hạn ${absDays} ngày (Hạn: ${effectiveDueDate}).`,
         timestamp: nowIso,
         read: false,
         type: `document_due:::${pCode}`,
@@ -428,8 +443,8 @@ const generateDocumentDueNotifications = (tracks: DocumentTrack[], existingNotif
         id: notifKey,
         title: 'Nhắc hạn nộp hồ sơ',
         message: diffDays === 0 
-          ? `[${pCode}] Hồ sơ "${docName}" đến hạn nộp hôm nay!` 
-          : `[${pCode}] Hồ sơ "${docName}" sắp đến hạn nộp (Còn ${diffDays} ngày).`,
+          ? `${projPrefix}Hồ sơ "${docName}" đến hạn nộp hôm nay!` 
+          : `${projPrefix}Hồ sơ "${docName}" sắp đến hạn nộp (Còn ${diffDays} ngày).`,
         timestamp: nowIso,
         read: false,
         type: `document_due:::${pCode}`,
@@ -444,7 +459,7 @@ const generateDocumentDueNotifications = (tracks: DocumentTrack[], existingNotif
   return newNotifs.filter(n => !existingIds.has(n.id) && !existingKeys.has(`${n.id}:::${n.title}:::${n.message}`));
 };
 
-export const generateTaskDueNotifications = (tasksList: Task[], existingNotifications: NotificationItem[]): NotificationItem[] => {
+export const generateTaskDueNotifications = (tasksList: Task[], existingNotifications: NotificationItem[], projectsList?: Project[]): NotificationItem[] => {
   const now = new Date();
   const nowIso = now.toISOString();
   const newNotifs: NotificationItem[] = [];
@@ -476,6 +491,7 @@ export const generateTaskDueNotifications = (tasksList: Task[], existingNotifica
     const diffMinutes = Math.floor(diffMs / (1000 * 60));
     const pCode = task.projectCode || 'PROJECT';
     const taskName = task.name || 'Công việc';
+    const projPrefix = resolveAlertProjectPrefix(pCode, task.projectName, projectsList);
 
     const isDirect = task.sectionName === 'Giao việc trực tiếp' || task.projectCode === 'COMPANY' || task.code?.startsWith('TASK-DIRECT');
     const taskLink = isDirect
@@ -509,7 +525,7 @@ export const generateTaskDueNotifications = (tasksList: Task[], existingNotifica
       newNotifs.push({
         id: notifKey,
         title: 'Công việc quá hạn hoàn thành',
-        message: `[${pCode}] Công việc "${taskName}" đã quá hạn ${overdueText} (Hạn: ${task.dueDate}).`,
+        message: `${projPrefix}Công việc "${taskName}" đã quá hạn ${overdueText} (Hạn: ${task.dueDate}).`,
         timestamp: nowIso,
         read: false,
         type: `task_due:::${targetIdList.join(',')}:::${targetNameList.join(',')}`,
@@ -540,8 +556,8 @@ export const generateTaskDueNotifications = (tasksList: Task[], existingNotifica
         id: notifKey,
         title: 'Nhắc hạn công việc',
         message: diffMinutes <= 0
-          ? `[${pCode}] Công việc "${taskName}" đến hạn hoàn thành ngay bây giờ! (Hạn: ${task.dueDate})`
-          : `[${pCode}] Công việc "${taskName}" sắp đến hạn hoàn thành (Còn ${remainingText} - Hạn: ${task.dueDate}).`,
+          ? `${projPrefix}Công việc "${taskName}" đến hạn hoàn thành ngay bây giờ! (Hạn: ${task.dueDate})`
+          : `${projPrefix}Công việc "${taskName}" sắp đến hạn hoàn thành (Còn ${remainingText} - Hạn: ${task.dueDate}).`,
         timestamp: nowIso,
         read: false,
         type: `task_due:::${targetIdList.join(',')}:::${targetNameList.join(',')}`,
@@ -607,7 +623,9 @@ interface RealtimeStoreState {
   addTask: (task: Omit<Task, 'id'>) => Promise<string | undefined>;
   addTasksBatch: (tasks: Omit<Task, 'id'>[]) => Promise<void>;
   updateTask: (id: string, updatedFields: Partial<Task>) => void;
-  updateTaskProgress: (id: string, progress: number, isDone: boolean) => void;
+  updateTaskProgress: (id: string, progress: number, isDone: boolean, extraFields?: Partial<Task>) => Promise<Task | undefined>;
+  assignTask: (taskId: string, updatedFields: Partial<Task>, notification?: any) => Promise<Task | undefined>;
+  approveTask: (taskId: string, updatedFields: Partial<Task> & { reject?: boolean }) => Promise<Task | undefined>;
   assignEngineer: (taskId: string, engineerId: string, engineerName: string) => void;
   addEngineer: (engineer: Omit<Engineer, 'id'>) => Engineer;
   createEngineer: (input: { name: string; avatar?: string; phone?: string; emergencyPhone?: string; joinDate?: string; address?: string; identityNumber?: string; emergencyContactName?: string; email?: string; title?: string; role?: string; username?: string; password?: string; isLocked?: boolean; projectCodes?: string[]; permissions?: import('../types').Permission[] }) => Promise<Engineer>;
@@ -628,9 +646,9 @@ interface RealtimeStoreState {
   updateInventoryTransaction: (id: string, fields: Partial<InventoryTransaction>) => Promise<void>;
   deleteInventoryTransaction: (id: string) => Promise<void>;
 
-  addIssue: (issue: Omit<Issue, 'id'>) => void;
-  updateIssueStatus: (id: string, status: IssueStatus) => void;
-  addDirective: (issueId: string, directive: string) => void;
+  addIssue: (issue: Omit<Issue, 'id'> & { id?: string }) => Promise<Issue | undefined>;
+  updateIssueStatus: (id: string, status: IssueStatus) => Promise<void>;
+  addDirective: (issueId: string, directive: string) => Promise<void>;
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => Promise<void>;
   deleteNotification: (id: string) => Promise<void>;
@@ -1730,15 +1748,17 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
       }
     },
 
-    updateTaskProgress: async (id, progress, isDone) => {
+    updateTaskProgress: async (id, progress, isDone, extraFields) => {
       get().markMutation();
+      const existingTask = get().tasks.find(t => t.id === id);
       const audit = getAuditFields();
-      const fieldsWithAudit = {
+      const fieldsWithAudit: any = {
         progress,
         isDone,
-        status: (isDone ? 'Done' : progress > 0 ? 'In Progress' : 'Not Started') as TaskStatus,
+        status: (extraFields?.status || (isDone ? 'Hoàn thành' : progress >= 1 ? 'Chờ nghiệm thu' : progress > 0 ? 'Đang làm' : 'Chưa làm')) as TaskStatus,
         updatedBy: audit.updatedBy,
         updatedAt: audit.updatedAt,
+        ...(extraFields || {}),
       };
 
       // Optimistic update
@@ -1749,7 +1769,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
         return { tasks: nextTasks, projects: nextProjects };
       });
       try {
-        const updatedTask = await api.tasks.update(id, fieldsWithAudit);
+        const updatedTask = await api.tasks.updateProgress(id, fieldsWithAudit);
         const mergedTask = {
           ...updatedTask,
           updatedBy: updatedTask.updatedBy || audit.updatedBy,
@@ -1762,14 +1782,119 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
           return { tasks: nextTasks, projects: nextProjects };
         });
         get().logActivity(`Đã cập nhật tiến độ thi công thành ${Math.round(progress * 100)}%`, mergedTask.projectName || mergedTask.projectCode);
+        return mergedTask;
       } catch (e) {
+        if (existingTask) {
+          set((state) => {
+            const nextTasks = state.tasks.map((t) => (t.id === id ? existingTask : t));
+            const nextProjects = recalculateProjectsFromTasks(state.projects, nextTasks, [existingTask.projectCode]);
+            persistAndNotify({ tasks: nextTasks, projects: nextProjects });
+            return { tasks: nextTasks, projects: nextProjects };
+          });
+        }
         console.error('Failed to update task progress', e);
+        throw e;
+      }
+    },
+
+    assignTask: async (taskId, updatedFields, notification) => {
+      get().markMutation();
+      const existingTask = get().tasks.find(t => t.id === taskId);
+      const audit = getAuditFields();
+      const fieldsWithAudit = {
+        updatedBy: audit.updatedBy,
+        updatedAt: audit.updatedAt,
+        ...(existingTask?.notes !== undefined && updatedFields.notes === undefined ? { notes: existingTask.notes } : {}),
+        followerIds: updatedFields.followerIds !== undefined ? updatedFields.followerIds : existingTask?.followerIds,
+        followerNames: updatedFields.followerNames !== undefined ? updatedFields.followerNames : existingTask?.followerNames,
+        ...updatedFields,
+      };
+
+      set((state) => {
+        const nextTasks = state.tasks.map((t) => (t.id === taskId ? { ...t, ...fieldsWithAudit } : t));
+        const nextProjects = recalculateProjectsFromTasks(state.projects, nextTasks, existingTask?.projectCode ? [existingTask.projectCode] : []);
+        persistAndNotify({ tasks: nextTasks, projects: nextProjects });
+        return { tasks: nextTasks, projects: nextProjects };
+      });
+      try {
+        const updatedTask = await api.tasks.assign(taskId, fieldsWithAudit, notification);
+        const mergedTask = {
+          ...updatedTask,
+          assignerId: updatedTask.assignerId || existingTask?.assignerId,
+          assignerName: updatedTask.assignerName || existingTask?.assignerName,
+          updatedBy: updatedTask.updatedBy || audit.updatedBy,
+          updatedAt: updatedTask.updatedAt || audit.updatedAt,
+        };
+        set((state) => {
+          const nextTasks = state.tasks.map((t) => (t.id === taskId ? mergedTask : t));
+          const nextProjects = recalculateProjectsFromTasks(state.projects, nextTasks, [mergedTask.projectCode]);
+          persistAndNotify({ tasks: nextTasks, projects: nextProjects });
+          return { tasks: nextTasks, projects: nextProjects };
+        });
+        return mergedTask;
+      } catch (e) {
+        if (existingTask) {
+          set((state) => {
+            const nextTasks = state.tasks.map((t) => (t.id === taskId ? existingTask : t));
+            const nextProjects = recalculateProjectsFromTasks(state.projects, nextTasks, [existingTask.projectCode]);
+            persistAndNotify({ tasks: nextTasks, projects: nextProjects });
+            return { tasks: nextTasks, projects: nextProjects };
+          });
+        }
+        console.error('Failed to assign task', e);
+        throw e;
+      }
+    },
+
+    approveTask: async (taskId, updatedFields) => {
+      get().markMutation();
+      const existingTask = get().tasks.find(t => t.id === taskId);
+      const audit = getAuditFields();
+      const fieldsWithAudit = {
+        updatedBy: audit.updatedBy,
+        updatedAt: audit.updatedAt,
+        ...updatedFields,
+      };
+
+      set((state) => {
+        const nextTasks = state.tasks.map((t) => (t.id === taskId ? { ...t, ...fieldsWithAudit } : t));
+        const nextProjects = recalculateProjectsFromTasks(state.projects, nextTasks, existingTask?.projectCode ? [existingTask.projectCode] : []);
+        persistAndNotify({ tasks: nextTasks, projects: nextProjects });
+        return { tasks: nextTasks, projects: nextProjects };
+      });
+      try {
+        const updatedTask = await api.tasks.approve(taskId, fieldsWithAudit);
+        const mergedTask = {
+          ...updatedTask,
+          assignerId: updatedTask.assignerId || existingTask?.assignerId,
+          assignerName: updatedTask.assignerName || existingTask?.assignerName,
+          updatedBy: updatedTask.updatedBy || audit.updatedBy,
+          updatedAt: updatedTask.updatedAt || audit.updatedAt,
+        };
+        set((state) => {
+          const nextTasks = state.tasks.map((t) => (t.id === taskId ? mergedTask : t));
+          const nextProjects = recalculateProjectsFromTasks(state.projects, nextTasks, [mergedTask.projectCode]);
+          persistAndNotify({ tasks: nextTasks, projects: nextProjects });
+          return { tasks: nextTasks, projects: nextProjects };
+        });
+        return mergedTask;
+      } catch (e) {
+        if (existingTask) {
+          set((state) => {
+            const nextTasks = state.tasks.map((t) => (t.id === taskId ? existingTask : t));
+            const nextProjects = recalculateProjectsFromTasks(state.projects, nextTasks, [existingTask.projectCode]);
+            persistAndNotify({ tasks: nextTasks, projects: nextProjects });
+            return { tasks: nextTasks, projects: nextProjects };
+          });
+        }
+        console.error('Failed to approve/reject task', e);
+        throw e;
       }
     },
 
     assignEngineer: async (taskId, engineerId, engineerName) => {
       try {
-        const updatedTask = await api.tasks.update(taskId, {
+        const updatedTask = await api.tasks.assign(taskId, {
           assignedEngineerId: engineerId,
         });
         set((state) => {
@@ -2177,7 +2302,12 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
         }
       } catch (e: any) {
         const msg = String(e?.message || '');
-        if (transactionData.type === 'EXPORT' || msg.includes('Không đủ tồn kho')) {
+        if (
+          transactionData.type === 'EXPORT' ||
+          msg.includes('Không đủ tồn kho') ||
+          msg.includes('vượt tồn kho') ||
+          (e instanceof EdgeServiceError && !e.isServiceUnavailable)
+        ) {
           throw e;
         }
         console.error('Failed to persist inventory transaction, applying local fallback', e);
@@ -2228,7 +2358,14 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
     updateInventoryTransaction: async (id, fields) => {
       try {
         await api.materials.updateTransaction(id, fields);
-      } catch (e) {
+      } catch (e: any) {
+        if (
+          (e instanceof EdgeServiceError && !e.isServiceUnavailable) ||
+          String(e?.message || '').includes('âm') ||
+          String(e?.message || '').includes('quyền')
+        ) {
+          throw e;
+        }
         console.error('Failed to update transaction on backend', e);
       }
       try {
@@ -2250,7 +2387,14 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
     deleteInventoryTransaction: async (id) => {
       try {
         await api.materials.deleteTransaction(id);
-      } catch (e) {
+      } catch (e: any) {
+        if (
+          (e instanceof EdgeServiceError && !e.isServiceUnavailable) ||
+          String(e?.message || '').includes('âm') ||
+          String(e?.message || '').includes('quyền')
+        ) {
+          throw e;
+        }
         console.error('Failed to delete transaction on backend', e);
       }
       try {
@@ -2269,10 +2413,19 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
       }
     },
 
-    addIssue: (issueData) => {
-      const newIssue: Issue = {
+    addIssue: async (issueData) => {
+      let persistedIssue: Issue | null = null;
+      if (!issueData.id || !/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(String(issueData.id))) {
+        try {
+          persistedIssue = await api.issues.create(issueData);
+        } catch (err) {
+          console.error('Failed to create issue via API:', err);
+          throw err;
+        }
+      }
+      const newIssue: Issue = persistedIssue || {
         ...issueData,
-        id: 'iss-' + Date.now(),
+        id: issueData.id || 'iss-' + Date.now(),
       };
       set((state) => {
         const nextIssues = [newIssue, ...state.issues];
@@ -2293,18 +2446,46 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
           senderName
         });
       } catch {}
+      return newIssue;
     },
 
-    updateIssueStatus: (id, status: IssueStatus) => {
+    updateIssueStatus: async (id, status: IssueStatus) => {
+      const prevIssue = get().issues.find(i => i.id === id);
       set((state) => {
         const nextIssues = state.issues.map((i) => (i.id === id ? { ...i, status } : i));
-        const issue = state.issues.find(i=>i.id===id); get().logActivity('Cập nhật vấn đề: ' + (issue?.title || id), 'COMPANY');
-          persistAndNotify({ issues: nextIssues });
+        get().logActivity('Cập nhật vấn đề: ' + (prevIssue?.title || id), 'COMPANY');
+        persistAndNotify({ issues: nextIssues });
         return { issues: nextIssues };
       });
+      if (/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(String(id))) {
+        try {
+          await api.issues.update(id, { status });
+        } catch (err) {
+          if (prevIssue) {
+            set((state) => {
+              const nextIssues = state.issues.map((i) => (i.id === id ? prevIssue : i));
+              persistAndNotify({ issues: nextIssues });
+              return { issues: nextIssues };
+            });
+          }
+          console.error('Failed to update issue status via API:', err);
+          throw err;
+        }
+      }
     },
 
-    addDirective: (issueId, directive) => {
+    addDirective: async (issueId, directive) => {
+      const prevIssue = get().issues.find(i => i.id === issueId);
+      const nextTimeline = [
+        {
+          id: 'tl-' + Date.now(),
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          author: 'Ban Quản Lý Dự Án',
+          message: directive,
+        },
+        ...(prevIssue?.timelineLogs || []),
+      ];
+
       set((state) => {
         const nextIssues = state.issues.map((i) => {
           if (i.id === issueId) {
@@ -2312,15 +2493,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
               ...i,
               managerDirectives: directive,
               status: 'PROCESSING' as IssueStatus,
-              timelineLogs: [
-                {
-                  id: 'tl-' + Date.now(),
-                  time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-                  author: 'Ban Quản Lý Dự Án',
-                  message: directive,
-                },
-                ...i.timelineLogs,
-              ],
+              timelineLogs: nextTimeline,
             };
           }
           return i;
@@ -2328,6 +2501,18 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
         persistAndNotify({ issues: nextIssues });
         return { issues: nextIssues };
       });
+
+      if (/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(String(issueId))) {
+        try {
+          await api.issues.update(issueId, {
+            managerDirectives: directive,
+            status: 'PROCESSING',
+            timelineLogs: nextTimeline,
+          });
+        } catch (err) {
+          console.error('Failed to persist issue directive via API:', err);
+        }
+      }
 
       try {
         const issue = get().issues.find(i => i.id === issueId);
@@ -3080,10 +3265,11 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
         const targetScope = pCode;
         const docName = trackData.contractName || trackData.contractNo || 'hồ sơ';
         const actorName = audit.updatedBy || currentUser?.name || currentUser?.username || 'Thành viên';
+        const projPrefix = resolveAlertProjectPrefix(pCode, undefined, get().projects);
 
         get().addNotification({
           title: `Hồ sơ mới: ${docName}`,
-          message: `[${pCode}] ${actorName} đã thêm hồ sơ: ${docName}`,
+          message: `${projPrefix}${actorName} đã thêm hồ sơ: ${docName}`,
           type: `document_update:::${targetScope}`,
           icon: 'description',
           link: `/document-tracking?project=${encodeURIComponent(pCode)}&highlight=${encodeURIComponent(docName)}`
@@ -3210,9 +3396,12 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
         if (taskId) notifParams.set('taskId', taskId);
         if (taskName) notifParams.set('highlight', taskName);
 
+        const projPrefix = resolveAlertProjectPrefix(pCode, undefined, get().projects);
+        const titleProjSuffix = projPrefix ? `: ${projPrefix.replace(/\s+—\s+$/, '')}` : '';
+
         get().addNotification({
-          title: `Cập nhật nhật ký hiện trường: ${pCode}`,
-          message: `[${pCode}] ${actorName} đã cập nhật nhật ký hiện trường${taskName ? `: ${taskName}` : ''}`,
+          title: `Cập nhật nhật ký hiện trường${titleProjSuffix}`,
+          message: `${projPrefix}${actorName} đã cập nhật nhật ký hiện trường${taskName ? `: ${taskName}` : ''}`,
           type: `field_log:::${targetScope}:::${taskId}:::${taskName}`,
           icon: 'history_edu',
           link: `/projects/${encodeURIComponent(pCode)}/field-logs?${notifParams.toString()}`
@@ -3246,9 +3435,12 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
         if (taskId) notifParams.set('taskId', taskId);
         if (taskName) notifParams.set('highlight', taskName);
 
+        const projPrefix = resolveAlertProjectPrefix(pCode, undefined, get().projects);
+        const titleProjSuffix = projPrefix ? `: ${projPrefix.replace(/\s+—\s+$/, '')}` : '';
+
         get().addNotification({
-          title: `Nhật ký công trình mới: ${pCode}`,
-          message: `[${pCode}] ${actorName} đã thêm nhật ký hiện trường${taskName ? `: ${taskName}` : ''}`,
+          title: `Nhật ký công trình mới${titleProjSuffix}`,
+          message: `${projPrefix}${actorName} đã thêm nhật ký hiện trường${taskName ? `: ${taskName}` : ''}`,
           type: `field_log:::${targetScope}:::${taskId}:::${taskName}`,
           icon: 'history_edu',
           link: `/projects/${encodeURIComponent(pCode)}/field-logs?${notifParams.toString()}`

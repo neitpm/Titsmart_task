@@ -35,6 +35,8 @@ export const TaskAssignmentPage: React.FC = () => {
   const projects = useRealtimeStore(state => state.projects);
   const engineers = useRealtimeStore(state => state.engineers);
   const updateTask = useRealtimeStore(state => state.updateTask);
+  const assignTask = useRealtimeStore(state => state.assignTask);
+  const approveTask = useRealtimeStore(state => state.approveTask);
   const materialPlans = useRealtimeStore(state => state.materialPlans);
   const user = useAuthStore(state => state.user);
   const location = useLocation();
@@ -193,14 +195,19 @@ export const TaskAssignmentPage: React.FC = () => {
       return;
     }
     const todayStr = new Date().toISOString().split('T')[0];
-    updateTask(task.id, {
-      status: 'Hoàn thành',
-      progress: 1,
-      constrStatus: 'Đã hoàn thành',
-      isDone: true,
-      completedAt: task.completedAt || todayStr
-    });
-    triggerToast(`Đã nghiệm thu hoàn thành: "${task.name}"!`, 'success');
+    try {
+      await approveTask(task.id, {
+        status: 'Hoàn thành',
+        progress: 1,
+        constrStatus: 'Đã hoàn thành',
+        isDone: true,
+        completedAt: task.completedAt || todayStr
+      });
+      triggerToast(`Đã nghiệm thu hoàn thành: "${task.name}"!`, 'success');
+    } catch (err: any) {
+      triggerToast(err?.message || 'Không thể nghiệm thu công việc!', 'warning');
+      return;
+    }
 
     const store = useRealtimeStore.getState();
     const adminName = user?.name || user?.username || 'Quản lý';
@@ -212,7 +219,7 @@ export const TaskAssignmentPage: React.FC = () => {
       const engName = task.assignedEngineerName?.split('|')[0] || '';
       await store.addNotification({
         title: `Công việc đã nghiệm thu`,
-        message: `${adminName} đã nghiệm thu hoàn thành công việc "${task.name}" [${task.projectCode}].`,
+        message: `${adminName} đã nghiệm thu hoàn thành công việc "${task.name}"${task.projectName ? ` (${task.projectName})` : ''}.`,
         link: `/my-tasks?taskId=${encodeURIComponent(task.id)}&highlight=${encodeURIComponent(task.name || '')}`,
         type: `task_approved:::${engId}:::${engName}`,
         icon: 'verified',
@@ -280,7 +287,7 @@ export const TaskAssignmentPage: React.FC = () => {
       if (allRecipientIds.length > 0) {
         await store.addNotification({
           title: `Trao đổi công việc: ${task.name}`,
-          message: `${senderRole} ${userName} đã trao đổi về công việc "${task.name}" [${task.projectCode}]: "${replyText || (fileAttachment ? (fileAttachment.type === 'image' ? 'Đã gửi 1 hình ảnh' : `Đã đính kèm tệp: ${fileAttachment.name}`) : '')}".`,
+          message: `${senderRole} ${userName} đã trao đổi về công việc "${task.name}"${task.projectName ? ` (${task.projectName})` : ''}: "${replyText || (fileAttachment ? (fileAttachment.type === 'image' ? 'Đã gửi 1 hình ảnh' : `Đã đính kèm tệp: ${fileAttachment.name}`) : '')}".`,
           link: `/my-tasks?taskId=${encodeURIComponent(task.id)}&highlight=${encodeURIComponent(task.name || '')}`,
           type: `task_reply:::${allRecipientIds.join(',')}:::${allRecipientNames.join(',')}`,
           icon: 'forum',
@@ -1195,7 +1202,7 @@ export const TaskAssignmentPage: React.FC = () => {
           ? existingTask.status
           : 'Chờ nhận việc';
 
-      updateTask(id, {
+      assignTask(id, {
         assignedEngineerId: firstEngId,
         assignedEngineerName: formattedAssigneeName,
         followerIds: batchFollowerIds.length > 0 ? batchFollowerIds : undefined,

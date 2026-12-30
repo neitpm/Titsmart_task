@@ -574,6 +574,7 @@ export const isAlertNotification = (n: any): boolean => {
 export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = false, isExpanded = false }) => {
   const navigate = useNavigate();
   const notifications = useRealtimeStore(s => s.notifications);
+  const projects = useRealtimeStore(s => s.projects);
   const engineers = useRealtimeStore(s => s.engineers);
   const tasks = useRealtimeStore(s => s.tasks);
   const markNotificationRead = useRealtimeStore(s => s.markNotificationRead);
@@ -1448,25 +1449,100 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
     };
   }, [showPopover]);
 
-  const parseSystemAlertMessage = (rawMsg: string) => {
+  const resolveHumanProjectName = (codeOrName: string): string => {
+    const token = String(codeOrName || '').trim();
+    if (!token) return '';
+    if (token.toUpperCase() === 'COMPANY' || token.toUpperCase() === 'OFFICE') return 'Công ty';
+    const allProjects = projects || useRealtimeStore.getState().projects || [];
+    const matchedProj = allProjects.find(
+      (p) =>
+        String(p.code || '').trim().toLowerCase() === token.toLowerCase() ||
+        String(p.id || '').trim().toLowerCase() === token.toLowerCase()
+    );
+    if (matchedProj?.name) return matchedProj.name;
+    // Nếu chỉ là chuỗi mã in hoa nối gạch (VD: TRAM-BIEN-AP-110KV-...) thì không hiển thị mã thô
+    if (/^[A-Z0-9_-]{3,}$/.test(token) && token.includes('-')) return '';
+    return token;
+  };
+
+  const formatNotificationTitle = (rawTitle: string): string => {
+    const cleaned = String(rawTitle || '')
+      .replace(/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]/gu, '')
+      .trim();
+    const colonMatch = cleaned.match(/^(.+?):\s*([A-Z0-9][A-Z0-9_-]{2,})$/);
+    if (colonMatch) {
+      const prefix = colonMatch[1].trim();
+      const maybeCode = colonMatch[2].trim();
+      const projName = resolveHumanProjectName(maybeCode);
+      return projName ? `${prefix}: ${projName}` : prefix;
+    }
+    return cleaned;
+  };
+
+  const formatNotificationMessage = (rawMsg: string): string => {
+    let msg = String(rawMsg || '').trim();
+    if (!msg) return '';
+
+    // 1. Dạng đầu dòng "[PROJECT_CODE] ..." -> thay bằng "Tên dự án — ..." hoặc bỏ hẳn mã
+    const leadMatch = msg.match(/^\[([^\]]+)\]\s*/);
+    if (leadMatch) {
+      const codeToken = leadMatch[1].trim();
+      const restMsg = msg.slice(leadMatch[0].length).trim();
+      const humanName = resolveHumanProjectName(codeToken);
+      msg = humanName && codeToken.toUpperCase() !== 'COMPANY' ? `${humanName} — ${restMsg}` : restMsg;
+    }
+
+    // 2. Dạng gắn mã trong ngoặc vuông giữa câu: "công việc \"...\" [CODE]" -> thay bằng "(Tên dự án)" hoặc bỏ
+    msg = msg.replace(/\s*\[([A-Za-z0-9_-]{2,}(?:\s+[A-Za-z0-9_-]+)*)\]/g, (full, inner) => {
+      const token = String(inner || '').trim();
+      if (/^(LƯƠNG THÁNG|VĂN PHÒNG|TỔNG QUAN)$/i.test(token)) return full;
+      const humanName = resolveHumanProjectName(token);
+      if (humanName && humanName.toLowerCase() !== token.toLowerCase()) {
+        return ` (${humanName})`;
+      }
+      return '';
+    });
+
+    return msg.replace(/\s{2,}/g, ' ').trim();
+  };
+
+  const parseSystemAlertMessage = (rawMsg: string, notif?: { link?: string; type?: string }) => {
     const msg = String(rawMsg || '').trim();
     const projMatch = msg.match(/^\[([^\]]+)\]\s*/);
-    const projectCode = projMatch ? projMatch[1].trim() : '';
-    const rest = projMatch ? msg.slice(projMatch[0].length) : msg;
+    let projectCode = projMatch ? projMatch[1].trim() : '';
+    let rest = projMatch ? msg.slice(projMatch[0].length) : msg;
 
-    const allProjects = useRealtimeStore.getState().projects || [];
-    const matchedProj = projectCode
-      ? allProjects.find((p) => p.code === projectCode || p.id === projectCode)
-      : undefined;
+    // Hỗ trợ định dạng mới: "Tên dự án — Công việc ..."
+    let inlineProjectName = '';
+    const dashProjMatch = rest.match(/^(.+?)\s+—\s+((?:Công việc|Hồ sơ|Đơn hàng|Phiếu)\s+".*)$/i);
+    if (!projMatch && dashProjMatch) {
+      inlineProjectName = dashProjMatch[1].trim();
+      rest = dashProjMatch[2].trim();
+    }
+
+    if (!projectCode && notif?.link) {
+      const linkMatch =
+        String(notif.link).match(/\/projects\/([^/?#]+)/i) ||
+        String(notif.link).match(/[?&]project=([^&#]+)/i);
+      if (linkMatch?.[1]) {
+        try {
+          projectCode = decodeURIComponent(linkMatch[1]);
+        } catch {
+          projectCode = linkMatch[1];
+        }
+      }
+    }
+
     const projectName =
-      matchedProj?.name ||
-      (projectCode.toUpperCase() === 'COMPANY' ? 'Công ty' : projectCode ? 'Dự án' : '');
+      inlineProjectName ||
+      resolveHumanProjectName(projectCode) ||
+      (projectCode ? 'Dự án' : '');
 
     const taskMatch = rest.match(/(?:Công việc|Hồ sơ|Đơn hàng|Phiếu)\s+"([^"]+)"/i);
     const taskName = taskMatch ? taskMatch[1].trim() : '';
 
-    const overdueMatch = rest.match(/đã quá hạn\s+(\d+\s*(?:ngày|giờ))/i);
-    const upcomingMatch = rest.match(/Còn\s+(\d+\s*(?:ngày|giờ))/i);
+    const overdueMatch = rest.match(/đã quá hạn\s+(\d+\s*(?:ngày|giờ|phút))/i);
+    const upcomingMatch = rest.match(/Còn\s+(\d+\s*(?:ngày|giờ|phút))/i);
     const timeBadge = overdueMatch
       ? `Quá ${overdueMatch[1]}`
       : upcomingMatch
@@ -1476,7 +1552,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
     const dateMatch = rest.match(/Hạn:\s*(\d{4})-(\d{2})-(\d{2})/i);
     const dueDate = dateMatch ? `${dateMatch[3]}/${dateMatch[2]}/${dateMatch[1]}` : '';
 
-    return { projectName, taskName, timeBadge, dueDate, fallback: rest };
+    return { projectName, taskName, timeBadge, dueDate, fallback: formatNotificationMessage(rest) };
   };
 
   const renderCenterModal = () => {
@@ -1586,7 +1662,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
             ) : (
               visibleAlerts.map((n) => {
                 const isOverdue = String(n.title || '').toLowerCase().includes('quá hạn');
-                const parsed = parseSystemAlertMessage(n.message);
+                const parsed = parseSystemAlertMessage(n.message, n);
                 return (
                   <div
                     key={n.id}
@@ -1790,11 +1866,11 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
                 <div className="flex-1 min-w-0 pr-2">
                   <div className="flex justify-between items-start gap-2 mb-1">
                     <span className={`font-bold truncate ${!notification.read ? 'text-slate-900' : 'text-slate-700'}`}>
-                      {notification.title.replace(/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]/gu, '').trim()}
+                      {formatNotificationTitle(notification.title)}
                     </span>
                     <span className="text-[10px] text-slate-500 font-mono flex-shrink-0">{dateStr}</span>
                   </div>
-                  <p className={`leading-tight text-[11.5px] ${!notification.read ? 'text-slate-700' : 'text-slate-500'}`}>{notification.message}</p>
+                  <p className={`leading-tight text-[11.5px] ${!notification.read ? 'text-slate-700' : 'text-slate-500'}`}>{formatNotificationMessage(notification.message)}</p>
                 </div>
                 <div className="flex flex-col items-center justify-between flex-shrink-0">
                   {!notification.read ? (

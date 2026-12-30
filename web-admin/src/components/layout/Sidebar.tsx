@@ -686,6 +686,42 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
         req: 'VIEW_DOCUMENTS',
         children: documentSubItems
       }] : []),
+      ...(modOn('finance', 'EXPENSE') ? [{
+        label: 'Chi phí',
+        path: '/office-costs?tab=overview',
+        icon: 'account_balance_wallet',
+        children: [
+          {
+            label: 'Tổng quan',
+            path: '/office-costs?tab=overview',
+            icon: 'dashboard',
+            isActive: (pathname: string, search: string) => {
+              const sp = new URLSearchParams(search);
+              const t = sp.get('tab');
+              return pathname === '/office-costs' && (!t || t === 'overview');
+            }
+          },
+          {
+            label: 'Sổ chi phí',
+            path: '/office-costs?tab=expenses',
+            icon: 'receipt_long',
+            dividerBefore: true,
+            isActive: (pathname: string, search: string) => {
+              const sp = new URLSearchParams(search);
+              return pathname === '/office-costs' && sp.get('tab') === 'expenses';
+            }
+          },
+          {
+            label: 'Phiếu thanh toán & Cấp quỹ',
+            path: '/office-costs?tab=requests',
+            icon: 'payments',
+            isActive: (pathname: string, search: string) => {
+              const sp = new URLSearchParams(search);
+              return pathname === '/office-costs' && sp.get('tab') === 'requests';
+            }
+          }
+        ]
+      }] : []),
       ...(modOn('materials') ? [{ 
         label: 'Tổng kho', 
         path: '/materials?tab=overview', 

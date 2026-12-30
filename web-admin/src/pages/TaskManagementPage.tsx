@@ -154,6 +154,8 @@ export const TaskManagementPage: React.FC = () => {
   const addTask = useRealtimeStore(s => s.addTask);
   const addTasksBatch = useRealtimeStore(s => s.addTasksBatch);
   const updateTask = useRealtimeStore(s => s.updateTask);
+  const updateTaskProgress = useRealtimeStore(s => s.updateTaskProgress);
+  const approveTask = useRealtimeStore(s => s.approveTask);
   const addProject = useRealtimeStore(s => s.addProject);
   const addNotification = useRealtimeStore(s => s.addNotification);
   const addEngineer = useRealtimeStore(s => s.addEngineer);
@@ -327,16 +329,19 @@ export const TaskManagementPage: React.FC = () => {
       createdAt: nowIso
     });
 
-    handleUpdateTaskSync(task.id, { 
-      status: 'Chờ nghiệm thu', 
-      progress: nextProgress, 
-      constrStatus: constrStatus,
-      isDone: false,
-      updatedBy: userName,
-      updatedAt: nowIso,
-      notes: updatedNotes
-    });
-    triggerToast('Đã báo cáo hoàn thành! Đang chờ người giao việc nghiệm thu.', 'success');
+    try {
+      await updateTaskProgress(task.id, nextProgress, false, {
+        status: 'Chờ nghiệm thu',
+        constrStatus: constrStatus,
+        updatedBy: userName,
+        updatedAt: nowIso,
+        notes: updatedNotes
+      });
+      triggerToast('Đã báo cáo hoàn thành! Đang chờ người giao việc nghiệm thu.', 'success');
+    } catch (err: any) {
+      triggerToast(err?.message || 'Không thể báo cáo hoàn thành công việc!', 'warning');
+      return;
+    }
 
     const store = useRealtimeStore.getState();
     store.logActivity(`Nhân sự ${userName} đã BÁO CÁO HOÀN THÀNH hạng mục: "${task.name}" (Chờ nghiệm thu)`, task.projectCode || task.projectName);
@@ -376,19 +381,24 @@ export const TaskManagementPage: React.FC = () => {
       createdAt: nowIso
     });
 
-    handleUpdateTaskSync(task.id, { 
-      status: 'Hoàn thành', 
-      progress: 1, 
-      constrStatus: 'Đã hoàn thành', 
-      isDone: true,
-      completedAt: nowIso.split('T')[0],
-      reviewerId: adminId,
-      reviewerName: adminName,
-      updatedBy: adminName,
-      updatedAt: nowIso,
-      notes: updatedNotes
-    });
-    triggerToast(`Đã nghiệm thu hoàn thành: "${task.name}"!`, 'success');
+    try {
+      await approveTask(task.id, {
+        status: 'Hoàn thành',
+        progress: 1,
+        constrStatus: 'Đã hoàn thành',
+        isDone: true,
+        completedAt: nowIso.split('T')[0],
+        reviewerId: adminId,
+        reviewerName: adminName,
+        updatedBy: adminName,
+        updatedAt: nowIso,
+        notes: updatedNotes
+      });
+      triggerToast(`Đã nghiệm thu hoàn thành: "${task.name}"!`, 'success');
+    } catch (err: any) {
+      triggerToast(err?.message || 'Không thể nghiệm thu công việc!', 'warning');
+      return;
+    }
 
     const store = useRealtimeStore.getState();
     store.logActivity(`Người giao việc ${adminName} đã NGHIỆM THU HOÀN THÀNH công việc: "${task.name}"`, task.projectCode || task.projectName);
@@ -398,7 +408,7 @@ export const TaskManagementPage: React.FC = () => {
       const engName = task.assignedEngineerName?.split('|')[0] || '';
       await store.addNotification({
         title: 'Công việc đã được nghiệm thu',
-        message: `${adminName} đã nghiệm thu hoàn thành công việc "${task.name}" [${task.projectCode}].`,
+        message: `${adminName} đã nghiệm thu hoàn thành công việc "${task.name}"${task.projectName ? ` (${task.projectName})` : ''}.`,
         link: `/my-tasks?taskId=${encodeURIComponent(task.id)}&highlight=${encodeURIComponent(task.name || '')}`,
         type: `task_approved:::${engId}:::${engName}`,
         icon: 'verified',
@@ -429,19 +439,24 @@ export const TaskManagementPage: React.FC = () => {
       createdAt: nowIso
     });
 
-    handleUpdateTaskSync(task.id, {
-      status: 'Đang làm',
-      progress: calculateTaskProgressFromStatuses(task.purchaseStatus, 'Đang thi công'),
-      constrStatus: 'Đang thi công',
-      isDone: false,
-      reviewerId: undefined,
-      reviewerName: undefined,
-      updatedBy: reviewerName,
-      updatedAt: nowIso,
-      notes: updatedNotes
-    });
-
-    triggerToast(`Đã từ chối nghiệm thu: "${task.name}". Công việc được chuyển lại để thực hiện.`, 'info');
+    try {
+      await approveTask(task.id, {
+        reject: true,
+        status: 'Đang làm',
+        progress: calculateTaskProgressFromStatuses(task.purchaseStatus, 'Đang thi công'),
+        constrStatus: 'Đang thi công',
+        isDone: false,
+        reviewerId: undefined,
+        reviewerName: undefined,
+        updatedBy: reviewerName,
+        updatedAt: nowIso,
+        notes: updatedNotes
+      });
+      triggerToast(`Đã từ chối nghiệm thu: "${task.name}". Công việc được chuyển lại để thực hiện.`, 'info');
+    } catch (err: any) {
+      triggerToast(err?.message || 'Không thể từ chối nghiệm thu công việc!', 'warning');
+      return;
+    }
 
     const store = useRealtimeStore.getState();
     store.logActivity(`${reviewerName} đã TỪ CHỐI NGHIỆM THU công việc: "${task.name}"`, task.projectCode || task.projectName);
@@ -499,7 +514,7 @@ export const TaskManagementPage: React.FC = () => {
 
       await store.addNotification({
         title: 'Thắc mắc công việc mới',
-        message: `${userName} có thắc mắc về công việc "${task.name}" [${task.projectCode}]: "${questionText || (fileAttachment ? (fileAttachment.type === 'image' ? 'Đã gửi 1 hình ảnh' : `Đã đính kèm tệp: ${fileAttachment.name}`) : '')}".`,
+        message: `${userName} có thắc mắc về công việc "${task.name}"${task.projectName ? ` (${task.projectName})` : ''}: "${questionText || (fileAttachment ? (fileAttachment.type === 'image' ? 'Đã gửi 1 hình ảnh' : `Đã đính kèm tệp: ${fileAttachment.name}`) : '')}".`,
         link: `/projects/${encodeURIComponent(task.projectCode)}/tasks?taskId=${encodeURIComponent(task.id)}&highlight=${encodeURIComponent(task.name || '')}&discuss=true`,
         type: `task_question:::${targetIdList.join(',')}:::${targetNameList.join(',')}`,
         icon: 'help_center',
@@ -550,7 +565,7 @@ export const TaskManagementPage: React.FC = () => {
 
       await store.addNotification({
         title: 'Phản hồi hướng dẫn công việc',
-        message: `${userName} đã phản hồi thắc mắc về công việc "${task.name}" [${task.projectCode}]: "${replyText}".`,
+        message: `${userName} đã phản hồi thắc mắc về công việc "${task.name}"${task.projectName ? ` (${task.projectName})` : ''}: "${replyText}".`,
         link: `/my-tasks?taskId=${encodeURIComponent(task.id)}&highlight=${encodeURIComponent(task.name || '')}`,
         type: `task_reply:::${targetIdList.join(',')}:::${targetNameList.join(',')}`,
         icon: 'chat',
@@ -2708,7 +2723,12 @@ const hasSyncedRef = useRef(false);
               {notifications.length === 0 ? (
                 <div className="p-6 text-center text-slate-500 text-xs">Không có thông báo nào</div>
               ) : (
-                notifications.map(notification => (
+                notifications.map(notification => {
+                  const cleanMsg = String(notification.message || '').replace(/^\[([^\]]+)\]\s*/, (_m, code) => {
+                    const matched = (projects || []).find(p => String(p.code || '').toLowerCase() === String(code || '').trim().toLowerCase());
+                    return matched?.name && String(code).toUpperCase() !== 'COMPANY' ? `${matched.name} — ` : '';
+                  });
+                  return (
                   <div
                     key={notification.id}
                     onClick={() => markNotificationRead(notification.id)}
@@ -2720,10 +2740,11 @@ const hasSyncedRef = useRef(false);
                         <span className="font-bold text-slate-800 truncate">{notification.title}</span>
                         <span className="text-[10px] text-slate-500 font-mono flex-shrink-0">{notification.timestamp}</span>
                       </div>
-                      <p className="text-slate-600 leading-tight">{notification.message}</p>
+                      <p className="text-slate-600 leading-tight">{cleanMsg}</p>
                     </div>
                   </div>
-                ))
+                  );
+                })
               )}
             </div>
           </div>
@@ -3266,16 +3287,19 @@ const hasSyncedRef = useRef(false);
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={async () => {
                     if (sliderTask) {
                       const normVal = sliderProgressVal / 100;
                       const isDoneVal = sliderProgressVal >= 100;
-                      updateTask(sliderTask.id, {
-                        progress: normVal,
-                        isDone: isDoneVal,
-                        constrStatus: isDoneVal ? 'Đã hoàn thành' : (sliderProgressVal > 0 ? 'Đang thi công' : 'Chưa thi công')
-                      });
-                      triggerToast(`Đã cập nhật tiến độ ${sliderProgressVal}% cho "${sliderTask.name}"`, 'success');
+                      try {
+                        await updateTaskProgress(sliderTask.id, normVal, false, {
+                          status: isDoneVal ? 'Chờ nghiệm thu' : (sliderProgressVal > 0 ? 'Đang làm' : 'Chưa làm'),
+                          constrStatus: isDoneVal ? 'Chờ nghiệm thu' : (sliderProgressVal > 0 ? 'Đang thi công' : 'Chưa thi công')
+                        });
+                        triggerToast(`Đã cập nhật tiến độ ${sliderProgressVal}% cho "${sliderTask.name}"`, 'success');
+                      } catch (err: any) {
+                        triggerToast(err?.message || 'Không thể cập nhật tiến độ!', 'warning');
+                      }
                     }
                     setSliderTask(null);
                   }}

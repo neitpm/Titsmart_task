@@ -152,11 +152,12 @@ export const Header: React.FC = () => {
                 label: 'Tài chính',
                 to: '/document-tracking',
                 icon: 'receipt_long',
-                match: (p: string) => p.startsWith('/document-tracking') || p.startsWith('/cost-plan'),
+                match: (p: string) => p.startsWith('/document-tracking') || p.startsWith('/cost-plan') || p.startsWith('/office-costs'),
                 items: [
                   ...(modOn('documents') ? [{ label: 'Quản lý Hồ sơ', to: '/document-tracking', icon: 'file_present', req: 'VIEW_DOCUMENTS' }] : []),
                   ...(modOn('finance') ? [{ label: 'Chi phí & Mua hàng', to: '/cost-plan', icon: 'shopping_cart' }] : []),
                   ...(modOn('finance', 'EXPENSE') ? [{ label: 'Chi phí & Xuất quỹ', to: '/cost-plan?tab=EXPENSE', icon: 'account_balance_wallet' }] : []),
+                  ...(modOn('finance', 'EXPENSE') ? [{ label: 'Chi phí', to: '/office-costs?tab=overview', icon: 'account_balance_wallet' }] : []),
                 ],
               },
             ]

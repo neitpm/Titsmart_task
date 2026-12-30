@@ -200,7 +200,7 @@ export function getSystemMenuConfig(user: any, isAdmin: boolean): MenuItemConfig
       icon: 'account_balance_wallet',
       path: '/cost-plan?tab=TECH',
       reqPermission: 'VIEW_FINANCE',
-      isActive: (pathname) => pathname.includes('/cost-plan'),
+      isActive: (pathname) => pathname.includes('/cost-plan') || pathname === '/office-costs',
       children: [
         {
           id: 'cp_overview',
@@ -251,6 +251,13 @@ export function getSystemMenuConfig(user: any, isAdmin: boolean): MenuItemConfig
             const sp = new URLSearchParams(search);
             return pathname.includes('/cost-plan') && sp.get('tab') === 'EXPENSE';
           },
+        },
+        {
+          id: 'cp_office_costs',
+          label: 'Chi phí',
+          icon: 'account_balance_wallet',
+          path: '/office-costs?tab=overview',
+          isActive: (pathname) => pathname === '/office-costs',
         },
         {
           id: 'cp_payment_req',
