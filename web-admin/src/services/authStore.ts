@@ -420,6 +420,7 @@ const loadSession = (): AuthUser | null => {
 
 interface AuthStoreState {
   user: AuthUser | null;
+  isSessionVerified: boolean;
   isLoggingOut: boolean;
   setIsLoggingOut: (val: boolean) => void;
   updateUser: (user: AuthUser) => void;
@@ -429,8 +430,11 @@ interface AuthStoreState {
   changePassword: (currentPassword: string, newPassword: string) => Promise<{ ok: boolean; error?: string }>;
 }
 
+const initialStoredUser = loadSession();
+
 export const useAuthStore = create<AuthStoreState>((set, get) => ({
-  user: loadSession(),
+  user: initialStoredUser,
+  isSessionVerified: !initialStoredUser,
   isLoggingOut: false,
   setIsLoggingOut: (val) => set({ isLoggingOut: val }),
   updateUser: (user) => {
@@ -439,8 +443,35 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
   },
   refreshUser: async () => {
     const current = get().user;
-    if (!current) return;
+    if (!current) {
+      set({ isSessionVerified: true });
+      return;
+    }
     try {
+      // Bắt buộc kiểm tra JWT session thật từ Supabase Auth trước khi gọi bất kỳ bảng Postgres nào
+      // (tránh gửi truy vấn bằng quyền anon dẫn tới hàng loạt lỗi HTTP 401 / SQLSTATE 42501)
+      const { data: sessionRes, error: sessionErr } = await supabase.auth.getSession();
+      if (sessionErr || !sessionRes?.session?.access_token) {
+        console.warn('[Auth] Phiên JWT Supabase không còn hiệu lực — đăng xuất về /login.');
+        try {
+          sessionStorage.setItem(
+            'titsmart_login_notice',
+            'Phiên đăng nhập đã hết hạn hoặc cần xác thực lại. Vui lòng đăng nhập lại.'
+          );
+        } catch {}
+        await get().logout();
+        if (window.location.protocol === 'file:') {
+          if (!window.location.hash.includes('/login')) {
+            window.location.hash = '#/login';
+          }
+        } else if (window.location.pathname !== '/login') {
+          window.location.href = '/login';
+        }
+        return;
+      }
+
+      set({ isSessionVerified: true });
+
       let query = supabase.from('engineers').select('*');
       if (current.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(current.id)) {
         query = query.eq('id', current.id);
@@ -671,8 +702,10 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
         platformRole: preEngineer.platform_role || preEngineer.platformRole || (isSystemAdminFlag ? 'super_admin' : 'user'),
       };
 
+      const { data: fbSessionRes } = await supabase.auth.getSession();
+      const hasJwtSession = Boolean(fbSessionRes?.session?.access_token);
       saveSession(user);
-      set({ user });
+      set({ user, isSessionVerified: hasJwtSession });
       try {
         localStorage.removeItem('titsmart_attendance_logs');
         localStorage.removeItem('titsmart_leave_requests');
@@ -835,7 +868,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
     };
 
     saveSession(user);
-    set({ user });
+    set({ user, isSessionVerified: true });
 
     // Xóa sạch cache người dùng & tenant cũ (cả localStorage lẫn in-memory stores) để tránh nháy dữ liệu Tenant cũ
     try {
@@ -884,7 +917,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
         useUIStore.getState().resetTenantUIState();
       } catch {}
       saveSession(null);
-      set({ user: null });
+      set({ user: null, isSessionVerified: true });
     }
   },
   changePassword: async (currentPassword, newPassword) => {
@@ -972,22 +1005,37 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
   },
 }));
 
-// Lắng nghe trạng thái Supabase Auth & tự động logout khi phiên hết hạn hoặc refresh token lỗi
+// Lắng nghe sự kiện đăng xuất / mất token từ Supabase Auth để dọn phiên sạch
 if (typeof window !== 'undefined') {
-  // Đã bỏ kiểm tra Supabase Auth Token (onAuthStateChange) để giữ phiên đăng nhập bình thường
+  supabase.auth.onAuthStateChange((event) => {
+    if (event === 'SIGNED_OUT') {
+      const state = useAuthStore.getState();
+      if (state.user && !state.isLoggingOut) {
+        saveSession(null);
+        useAuthStore.setState({ user: null, isSessionVerified: true });
+      }
+    }
+  });
 }
 
 // Khôi phục phiên đăng nhập từ Capacitor Native Preferences nếu WebView bị xóa localStorage sau khi cập nhật app
+// Chỉ khôi phục khi Supabase Auth vẫn còn JWT session hợp lệ để tránh bắn request bằng quyền anon
 if (typeof window !== 'undefined' && !useAuthStore.getState().user) {
   Preferences.get({ key: 'titsmart_auth_user' })
-    .then(({ value }) => {
+    .then(async ({ value }) => {
       if (!value) return;
       const current = useAuthStore.getState();
       if (current.user || current.isLoggingOut) return;
+      const { data: sessionRes, error: sessionErr } = await supabase.auth.getSession();
+      if (sessionErr || !sessionRes?.session?.access_token) {
+        Preferences.remove({ key: 'titsmart_auth_user' }).catch(() => {});
+        saveSession(null);
+        return;
+      }
       const parsed = JSON.parse(value) as AuthUser;
       if (parsed && (parsed.id || parsed.username || parsed.email)) {
         saveSession(parsed);
-        useAuthStore.setState({ user: parsed });
+        useAuthStore.setState({ user: parsed, isSessionVerified: true });
       }
     })
     .catch(() => {});

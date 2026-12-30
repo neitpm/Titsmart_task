@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { supabase } from '../lib/supabase';
 import { api } from './apiSupabase';
 import { getDefaultNavigationConfig, isModuleEnabledFromConfig } from '../utils/permissionCatalog';
 import {
@@ -221,6 +222,10 @@ export const useUIStore = create<UIStoreState>()(
       },
       fetchNavigationConfigFromCloud: async () => {
         try {
+          const { data: sessionRes } = await supabase.auth.getSession();
+          if (!sessionRes?.session?.access_token) {
+            return get().navigationConfig;
+          }
           const companyCfg = await fetchCompanyAppSettingsFromCloud();
           const merged = {
             ...getDefaultNavigationConfig(),
@@ -307,6 +312,10 @@ export const useUIStore = create<UIStoreState>()(
 
       fetchBrandingFromCloud: async () => {
         try {
+          const { data: sessionRes } = await supabase.auth.getSession();
+          if (!sessionRes?.session?.access_token) {
+            return;
+          }
           const config = await api.branding.get();
           if (config) {
             set({

@@ -87,7 +87,7 @@ const SystemAdminGuard: React.FC<{ children: React.ReactElement }> = ({ children
 export const App: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, refreshUser, logout } = useAuthStore();
+  const { user, isSessionVerified, refreshUser, logout } = useAuthStore();
   const companyName = useUIStore((s) => s.companyName) || 'TITSMART';
   const companySlogan = useUIStore((s) => s.companySlogan) || 'Project Manager';
   const fetchBrandingFromCloud = useUIStore((s) => s.fetchBrandingFromCloud);
@@ -198,11 +198,11 @@ export const App: React.FC = () => {
   const fetchDirectMessages = useRealtimeStore(s => s.fetchDirectMessages);
 
   useEffect(() => {
-    fetchBrandingFromCloud();
-    void fetchNavigationConfigFromCloud();
-    if (user?.id) {
+    if (user?.id && isSessionVerified) {
+      fetchBrandingFromCloud();
+      void fetchNavigationConfigFromCloud();
       void fetchPlatformEntitlementsFromCloud(user.companyId, user.email);
-    } else {
+    } else if (!user?.id) {
       clearPlatformEntitlements();
     }
   }, [
@@ -213,6 +213,7 @@ export const App: React.FC = () => {
     user?.id,
     user?.companyId,
     user?.email,
+    isSessionVerified,
   ]);
 
   useEffect(() => {
@@ -392,7 +393,7 @@ export const App: React.FC = () => {
   }, [refreshUser]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !isSessionVerified) return;
     requestSystemNotificationPermission().then(() => {
       // Tự động đăng ký Device Token cho điện thoại (Android / iOS)
       import('./services/notificationDispatchService').then(m => {
@@ -414,7 +415,7 @@ export const App: React.FC = () => {
     return () => {
       if (cleanup) cleanup();
     };
-  }, [user?.id]);
+  }, [user?.id, isSessionVerified]);
 
   // Khi người dùng bấm vào thông báo hoặc vào màn hình chứa nội dung tạo nên thông báo (highlight, taskId, fundId)
   // Tự động nhận diện thông báo tương ứng của dự án đó đã đọc và trừ ngay 1 trên badge
