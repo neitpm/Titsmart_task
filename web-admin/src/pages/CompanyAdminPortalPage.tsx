@@ -5,9 +5,14 @@ import { platformAuthClient } from '../services/platformAuthClient';
 import { fetchPlatformEntitlements, PlatformCompanyEntitlements } from '../services/platformEntitlements';
 import { getCompanySettings, updateCompanySettings } from '../services/companySettingsService';
 
-const apiBase = import.meta.env.VITE_PLATFORM_PROVISION_URL || 'http://127.0.0.1:55400';
+const apiBase =
+  import.meta.env.VITE_PLATFORM_PROVISION_URL ||
+  (import.meta.env.MODE === 'development' ? 'http://127.0.0.1:55400' : '');
 const authToken = async () => (await platformAuthClient.auth.getSession()).data.session?.access_token || '';
 const apiFetch = async (path: string, options?: RequestInit) => {
+  if (!apiBase) {
+    throw new Error('Cổng này đã chuyển sang /admin (Admin Console tích hợp).');
+  }
   const token = await authToken();
   const isFormData = options?.body instanceof FormData;
   const res = await fetch(`${apiBase}${path}`, {

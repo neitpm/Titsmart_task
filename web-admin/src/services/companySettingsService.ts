@@ -1,6 +1,8 @@
 import { platformAuthClient } from './platformAuthClient';
 
-const apiBase = import.meta.env.VITE_PLATFORM_PROVISION_URL || 'http://127.0.0.1:55400';
+const apiBase =
+  import.meta.env.VITE_PLATFORM_PROVISION_URL ||
+  (import.meta.env.MODE === 'development' ? 'http://127.0.0.1:55400' : '');
 
 export type CompanySettings = {
   id?: string;
