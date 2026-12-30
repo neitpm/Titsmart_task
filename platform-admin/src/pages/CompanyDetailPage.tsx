@@ -1,17 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import {
-  ArrowLeft,
-  Building2,
-  CheckCircle2,
-  History,
-  KeyRound,
-  Lock,
-  PackageCheck,
-  QrCode,
-  Save,
-  Unlock,
-} from 'lucide-react';
 import { platformApi } from '../services/platformApi';
 import {
   CompanyAdminAccount,
@@ -21,6 +9,7 @@ import {
   SubscriptionInvoiceItem,
 } from '../types/platform';
 import { formatCurrencyVND, formatDateVN, StatusBadge } from '../components/StatusBadge';
+import { PlatformSelect } from '../components/PlatformSelect';
 
 type DetailTab = 'info' | 'modules' | 'admin' | 'subscriptions';
 
@@ -177,14 +166,14 @@ export const CompanyDetailPage: React.FC = () => {
   };
 
   if (loading && !company) {
-    return <div className="p-8 text-center text-xs text-slate-500">Đang tải chi tiết công ty...</div>;
+    return <div className="p-8 text-center text-xs text-[#52525B]">Đang tải chi tiết công ty...</div>;
   }
 
   if (!company) {
     return (
       <div className="p-8 text-center space-y-3">
-        <div className="text-sm font-bold text-rose-600">Không tìm thấy công ty.</div>
-        <Link to="/companies" className="text-xs font-semibold text-[#002060] hover:underline">
+        <div className="text-sm font-bold text-[#BA1A1A]">Không tìm thấy công ty.</div>
+        <Link to="/companies" className="text-xs font-semibold text-[#2D4A6E] hover:text-[#932616]">
           &larr; Quay lại danh sách công ty
         </Link>
       </div>
@@ -197,21 +186,24 @@ export const CompanyDetailPage: React.FC = () => {
         <div className="flex items-center gap-3">
           <Link
             to="/companies"
-            className="w-9 h-9 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700"
+            aria-label="Quay lại danh sách công ty"
+            className="w-9 h-9 rounded-md border border-[#D4D4D8] bg-white hover:bg-[#F9FAFB] flex items-center justify-center text-[#18181B]"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <span className="material-symbols-outlined text-[18px]">arrow_back</span>
           </Link>
           <div>
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h2 className="text-lg font-extrabold text-slate-900">{company.name}</h2>
-              <span className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono text-xs font-bold text-[#002060]">
+              <h2 className="font-headline text-xl font-bold text-[#18181B]">{company.name}</h2>
+              <span className="px-2 py-0.5 rounded bg-white border border-[#D4D4D8] font-mono text-xs font-semibold text-[#2D4A6E]">
                 {company.code}
               </span>
               <StatusBadge status={company.effective_status} />
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Admin: {company.admin_email} · Nhân sự: <b>{userCount}</b> / {company.max_users} · HSD:{' '}
-              {formatDateVN(company.expiry_date)}
+            <p className="text-xs text-[#52525B] mt-0.5">
+              Admin: <span className="font-mono">{company.admin_email}</span> · Nhân sự:{' '}
+              <strong className="font-mono tabular-nums text-[#18181B]">{userCount}</strong> /{' '}
+              <span className="font-mono tabular-nums">{company.max_users}</span> · HSD:{' '}
+              <span className="font-mono tabular-nums">{formatDateVN(company.expiry_date)}</span>
             </p>
           </div>
         </div>
@@ -220,62 +212,54 @@ export const CompanyDetailPage: React.FC = () => {
           type="button"
           disabled={saving}
           onClick={() => void handleToggleLock()}
-          className={`h-9 px-4 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 ${
+          className={`h-9 px-4 rounded-md text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 border ${
             company.effective_status === 'locked'
-              ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-              : 'bg-rose-600 hover:bg-rose-700 text-white'
+              ? 'bg-[#15803D] hover:bg-[#166534] text-white border-[#15803D]'
+              : 'bg-white hover:bg-[#F9FAFB] text-[#BA1A1A] border-[#D4D4D8]'
           }`}
         >
-          {company.effective_status === 'locked' ? (
-            <>
-              <Unlock className="w-3.5 h-3.5" />
-              <span>Mở khóa Công ty</span>
-            </>
-          ) : (
-            <>
-              <Lock className="w-3.5 h-3.5" />
-              <span>Khóa Công ty</span>
-            </>
-          )}
+          <span className="material-symbols-outlined text-[16px]">
+            {company.effective_status === 'locked' ? 'lock_open' : 'lock'}
+          </span>
+          <span>{company.effective_status === 'locked' ? 'Mở khóa Công ty' : 'Khóa Công ty'}</span>
         </button>
       </div>
 
       {message && (
         <div
-          className={`p-3 rounded-lg border text-xs font-semibold ${
+          className={`p-3 rounded-md border text-xs font-semibold ${
             message.type === 'success'
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-              : 'bg-rose-50 border-rose-200 text-rose-700'
+              ? 'bg-[#DCFCE7] border-[#15803D]/30 text-[#15803D]'
+              : 'bg-[#FFDAD6] border-[#BA1A1A]/30 text-[#BA1A1A]'
           }`}
         >
           {message.text}
         </div>
       )}
 
-      {/* Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-200 overflow-x-auto">
+      {/* Tabs gạch chân */}
+      <div className="flex items-center gap-1 border-b border-[#D4D4D8] overflow-x-auto bg-white px-2 rounded-t-lg border-x border-t">
         {(
           [
-            { key: 'info', label: 'Thông tin & Hạn dùng', icon: Building2 },
-            { key: 'modules', label: `Cấp Module (${selectedModules.length}/10)`, icon: PackageCheck },
-            { key: 'admin', label: 'Tài khoản Company Admin', icon: KeyRound },
-            { key: 'subscriptions', label: `Lịch sử gia hạn (${subscriptions.length})`, icon: History },
+            { key: 'info', label: 'Thông tin & Hạn dùng', icon: 'domain' },
+            { key: 'modules', label: `Cấp Module (${selectedModules.length}/10)`, icon: 'inventory_2' },
+            { key: 'admin', label: 'Tài khoản Company Admin', icon: 'key' },
+            { key: 'subscriptions', label: `Lịch sử gia hạn (${subscriptions.length})`, icon: 'history' },
           ] as const
         ).map((t) => {
-          const Icon = t.icon;
           const active = activeTab === t.key;
           return (
             <button
               key={t.key}
               type="button"
               onClick={() => setActiveTab(t.key)}
-              className={`px-4 py-2.5 text-xs font-bold border-b-2 inline-flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+              className={`px-4 py-2.5 text-xs font-semibold border-b-2 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
                 active
-                  ? 'border-[#002060] text-[#002060]'
-                  : 'border-transparent text-slate-500 hover:text-slate-800'
+                  ? 'border-[#932616] text-[#932616]'
+                  : 'border-transparent text-[#52525B] hover:text-[#18181B]'
               }`}
             >
-              <Icon className="w-3.5 h-3.5" />
+              <span className="material-symbols-outlined text-[16px]">{t.icon}</span>
               <span>{t.label}</span>
             </button>
           );
@@ -284,78 +268,78 @@ export const CompanyDetailPage: React.FC = () => {
 
       {/* Tab 1: Thông tin & Hạn dùng */}
       {activeTab === 'info' && (
-        <form onSubmit={handleSaveInfo} className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+        <form onSubmit={handleSaveInfo} className="bg-white border border-[#D4D4D8] rounded-lg p-5 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Tên công ty</label>
+              <label className="block text-xs font-semibold text-[#18181B] mb-1">Tên công ty</label>
               <input
                 required
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
-                className="w-full h-9 px-3 border border-slate-300 rounded-lg text-xs outline-none focus:border-[#002060]"
+                className="w-full h-9 px-3 border border-[#D4D4D8] rounded-md text-xs text-[#18181B] outline-none focus:border-[#932616]"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Slogan</label>
+              <label className="block text-xs font-semibold text-[#18181B] mb-1">Slogan</label>
               <input
                 value={editSlogan}
                 onChange={(e) => setEditSlogan(e.target.value)}
-                className="w-full h-9 px-3 border border-slate-300 rounded-lg text-xs outline-none focus:border-[#002060]"
+                className="w-full h-9 px-3 border border-[#D4D4D8] rounded-md text-xs text-[#18181B] outline-none focus:border-[#932616]"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Gói dịch vụ</label>
-              <select
+              <label className="block text-xs font-semibold text-[#18181B] mb-1">Gói dịch vụ</label>
+              <PlatformSelect
                 value={editPlan}
-                onChange={(e) => setEditPlan(e.target.value)}
-                className="w-full h-9 px-3 border border-slate-300 rounded-lg text-xs bg-white outline-none"
-              >
-                <option value="trial">Trial</option>
-                <option value="standard">Standard</option>
-                <option value="professional">Professional</option>
-                <option value="enterprise">Enterprise</option>
-              </select>
+                onChange={setEditPlan}
+                options={[
+                  { value: 'trial', label: 'Trial' },
+                  { value: 'standard', label: 'Standard' },
+                  { value: 'professional', label: 'Professional' },
+                  { value: 'enterprise', label: 'Enterprise' },
+                ]}
+              />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Giới hạn User</label>
+              <label className="block text-xs font-semibold text-[#18181B] mb-1">Giới hạn User</label>
               <input
                 type="number"
                 min={1}
                 value={editMaxUsers}
                 onChange={(e) => setEditMaxUsers(Number(e.target.value) || 1)}
-                className="w-full h-9 px-3 border border-slate-300 rounded-lg text-xs font-mono outline-none"
+                className="w-full h-9 px-3 border border-[#D4D4D8] rounded-md text-xs font-mono tabular-nums text-[#18181B] outline-none focus:border-[#932616]"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Hạn sử dụng</label>
+              <label className="block text-xs font-semibold text-[#18181B] mb-1">Hạn sử dụng</label>
               <input
                 type="date"
                 value={editExpiresAt}
                 onChange={(e) => setEditExpiresAt(e.target.value)}
-                className="w-full h-9 px-3 border border-slate-300 rounded-lg text-xs font-mono outline-none"
+                className="w-full h-9 px-3 border border-[#D4D4D8] rounded-md text-xs font-mono tabular-nums text-[#18181B] outline-none focus:border-[#932616]"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Trạng thái thuê bao</label>
-              <select
+              <label className="block text-xs font-semibold text-[#18181B] mb-1">Trạng thái thuê bao</label>
+              <PlatformSelect
                 value={editStatus}
-                onChange={(e) => setEditStatus(e.target.value)}
-                className="w-full h-9 px-3 border border-slate-300 rounded-lg text-xs bg-white outline-none"
-              >
-                <option value="active">Đang chạy (active)</option>
-                <option value="expired">Hết hạn (expired)</option>
-                <option value="locked">Khóa tạm ngưng (locked)</option>
-              </select>
+                onChange={setEditStatus}
+                options={[
+                  { value: 'active', label: 'Đang chạy (active)' },
+                  { value: 'expired', label: 'Hết hạn (expired)' },
+                  { value: 'locked', label: 'Khóa tạm ngưng (locked)' },
+                ]}
+              />
             </div>
           </div>
 
-          <div className="flex justify-end pt-2 border-t border-slate-100">
+          <div className="flex justify-end pt-3 border-t border-[#E4E4E7]">
             <button
               type="submit"
               disabled={saving}
-              className="h-9 px-4 rounded-lg bg-[#002060] hover:bg-[#001644] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+              className="h-9 px-4 rounded-md bg-[#932616] hover:bg-[#781D10] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
             >
-              <Save className="w-3.5 h-3.5" />
+              <span className="material-symbols-outlined text-[16px]">save</span>
               <span>{saving ? 'Đang lưu...' : 'Lưu thông tin'}</span>
             </button>
           </div>
@@ -364,13 +348,13 @@ export const CompanyDetailPage: React.FC = () => {
 
       {/* Tab 2: Cấp Module (10 module) */}
       {activeTab === 'modules' && (
-        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+        <div className="bg-white border border-[#D4D4D8] rounded-lg p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <h3 className="text-sm font-bold text-slate-900">
+              <h3 className="font-headline text-sm font-bold text-[#18181B]">
                 Cấp phép 10 Module từ Sàn cho {company.name}
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[#52525B] mt-0.5">
                 Các module bị tắt tại đây sẽ bị khóa ở trang /admin của Company Admin với nhãn &ldquo;Chưa đăng ký gói&rdquo;.
               </p>
             </div>
@@ -378,7 +362,7 @@ export const CompanyDetailPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSelectedModules(modules.map((m) => m.module_id))}
-                className="h-8 px-3 rounded-lg border border-slate-200 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+                className="h-8 px-3 rounded-md border border-[#D4D4D8] bg-white text-xs font-semibold text-[#18181B] hover:bg-[#F9FAFB] cursor-pointer"
               >
                 Cấp đủ 10 module
               </button>
@@ -386,9 +370,9 @@ export const CompanyDetailPage: React.FC = () => {
                 type="button"
                 disabled={saving}
                 onClick={() => void handleSaveModules()}
-                className="h-8 px-4 rounded-lg bg-[#002060] hover:bg-[#001644] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                className="h-8 px-4 rounded-md bg-[#932616] hover:bg-[#781D10] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
               >
-                <Save className="w-3.5 h-3.5" />
+                <span className="material-symbols-outlined text-[16px]">save</span>
                 <span>{saving ? 'Đang lưu...' : 'Lưu cấp phép Module'}</span>
               </button>
             </div>
@@ -400,12 +384,12 @@ export const CompanyDetailPage: React.FC = () => {
               return (
                 <label
                   key={m.module_id}
-                  className={`flex items-start gap-3 p-3.5 rounded-xl border transition-colors ${
+                  className={`flex items-start gap-3 p-3.5 rounded-md border transition-colors ${
                     m.is_core
-                      ? 'bg-slate-50 border-slate-200 cursor-not-allowed'
+                      ? 'bg-[#F9FAFB] border-[#D4D4D8] cursor-not-allowed'
                       : checked
-                      ? 'bg-blue-50/40 border-[#002060]/40 cursor-pointer'
-                      : 'bg-white border-slate-200 hover:border-slate-300 cursor-pointer'
+                      ? 'bg-[#FFEDE9]/60 border-[#932616]/50 cursor-pointer'
+                      : 'bg-white border-[#D4D4D8] hover:border-[#A1A1AA] cursor-pointer'
                   }`}
                 >
                   <input
@@ -420,27 +404,27 @@ export const CompanyDetailPage: React.FC = () => {
                           : [...prev, m.module_id]
                       );
                     }}
-                    className="mt-0.5 w-4 h-4 accent-[#002060]"
+                    className="mt-0.5 w-4 h-4 accent-[#932616]"
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xs font-bold text-slate-900">{m.name}</span>
-                      <span className="text-[10px] font-mono text-slate-400">{m.module_id}</span>
+                      <span className="text-xs font-semibold text-[#18181B]">{m.name}</span>
+                      <span className="text-[10px] font-mono text-[#52525B]">{m.module_id}</span>
                       {m.is_core ? (
-                        <span className="px-1.5 py-0.2 rounded bg-slate-200 text-slate-700 text-[10px] font-semibold">
-                          Cốt lõi
+                        <span className="text-[11px] font-semibold text-[#52525B]">
+                          · Cốt lõi
                         </span>
                       ) : checked ? (
-                        <span className="px-1.5 py-0.2 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-semibold">
-                          Đã cấp
+                        <span className="text-[11px] font-semibold text-[#15803D]">
+                          · Đã cấp
                         </span>
                       ) : (
-                        <span className="px-1.5 py-0.2 rounded bg-slate-100 text-slate-500 text-[10px] font-semibold">
-                          Chưa cấp
+                        <span className="text-[11px] font-semibold text-[#52525B]">
+                          · Chưa cấp
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-slate-500 mt-0.5">{m.description}</p>
+                    <p className="text-[11px] text-[#52525B] mt-0.5">{m.description}</p>
                   </div>
                 </label>
               );
@@ -449,17 +433,21 @@ export const CompanyDetailPage: React.FC = () => {
         </div>
       )}
 
-      {/* Tab 3: Tài khoản Company Admin (Reset mật khẩu) */}
+      {/* Tab 3: Tài khoản Company Admin */}
       {activeTab === 'admin' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
-            <h3 className="text-sm font-bold text-slate-900">Danh sách Tài khoản Company Admin</h3>
-            <div className="divide-y divide-slate-100 border border-slate-200 rounded-lg">
+          <div className="bg-white border border-[#D4D4D8] rounded-lg overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#D4D4D8] bg-[#F9FAFB]">
+              <h3 className="font-headline text-sm font-bold text-[#18181B]">
+                Danh sách Tài khoản Company Admin
+              </h3>
+            </div>
+            <div className="divide-y divide-[#E4E4E7]">
               {admins.map((a) => (
-                <div key={a.id} className="p-3 flex items-center justify-between gap-2 text-xs">
+                <div key={a.id} className="p-3.5 flex items-center justify-between gap-2 text-xs">
                   <div className="min-w-0">
-                    <div className="font-bold text-slate-900">{a.name}</div>
-                    <div className="font-mono text-[11px] text-slate-500 truncate">
+                    <div className="font-semibold text-[#18181B]">{a.name}</div>
+                    <div className="font-mono text-[11px] text-[#52525B] truncate">
                       {a.email} · @{a.username}
                     </div>
                   </div>
@@ -467,34 +455,38 @@ export const CompanyDetailPage: React.FC = () => {
                 </div>
               ))}
               {admins.length === 0 && (
-                <div className="p-4 text-xs text-slate-500 text-center">
+                <div className="p-4 text-xs text-[#52525B] text-center">
                   Chưa có tài khoản Company Admin nào được liên kết.
                 </div>
               )}
             </div>
           </div>
 
-          <form onSubmit={handleResetPassword} className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-            <h3 className="text-sm font-bold text-slate-900">Đặt lại Mật khẩu Company Admin</h3>
+          <form
+            onSubmit={handleResetPassword}
+            className="bg-white border border-[#D4D4D8] rounded-lg p-5 space-y-4"
+          >
+            <h3 className="font-headline text-sm font-bold text-[#18181B]">
+              Đặt lại Mật khẩu Company Admin
+            </h3>
             {admins.length > 0 && (
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Chọn tài khoản</label>
-                <select
+                <label className="block text-xs font-semibold text-[#18181B] mb-1">
+                  Chọn tài khoản
+                </label>
+                <PlatformSelect
                   value={selectedAdminId}
-                  onChange={(e) => setSelectedAdminId(e.target.value)}
-                  className="w-full h-9 px-3 border border-slate-300 rounded-lg text-xs bg-white outline-none"
-                >
-                  {admins.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name} ({a.email})
-                    </option>
-                  ))}
-                </select>
+                  onChange={setSelectedAdminId}
+                  options={admins.map((a) => ({
+                    value: a.id,
+                    label: `${a.name} (${a.email})`,
+                  }))}
+                />
               </div>
             )}
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Mật khẩu mới <span className="text-rose-500">*</span>
+              <label className="block text-xs font-semibold text-[#18181B] mb-1">
+                Mật khẩu mới <span className="text-[#BA1A1A]">*</span>
               </label>
               <input
                 type="password"
@@ -503,15 +495,15 @@ export const CompanyDetailPage: React.FC = () => {
                 value={newAdminPassword}
                 onChange={(e) => setNewAdminPassword(e.target.value)}
                 placeholder="Tối thiểu 6 ký tự"
-                className="w-full h-9 px-3 border border-slate-300 rounded-lg text-xs outline-none focus:border-[#002060]"
+                className="w-full h-9 px-3 border border-[#D4D4D8] rounded-md text-xs text-[#18181B] outline-none focus:border-[#932616]"
               />
             </div>
             <button
               type="submit"
               disabled={saving}
-              className="h-9 px-4 rounded-lg bg-[#002060] hover:bg-[#001644] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+              className="h-9 px-4 rounded-md bg-[#932616] hover:bg-[#781D10] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
             >
-              <KeyRound className="w-3.5 h-3.5" />
+              <span className="material-symbols-outlined text-[16px]">key</span>
               <span>{saving ? 'Đang cập nhật...' : 'Đặt lại Mật khẩu'}</span>
             </button>
           </form>
@@ -521,33 +513,37 @@ export const CompanyDetailPage: React.FC = () => {
       {/* Tab 4: Lịch sử gia hạn & Hóa đơn VietQR */}
       {activeTab === 'subscriptions' && (
         <div className="space-y-4">
-          <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-wrap items-end gap-3">
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Kỳ hạn hóa đơn</label>
-              <select
-                value={invoiceMonths}
-                onChange={(e) => {
-                  const m = Number(e.target.value) || 12;
+          <div className="bg-white border border-[#D4D4D8] rounded-lg p-4 flex flex-wrap items-end gap-3">
+            <div className="w-40">
+              <label className="block text-[11px] font-semibold text-[#52525B] mb-1">
+                Kỳ hạn hóa đơn
+              </label>
+              <PlatformSelect
+                value={String(invoiceMonths)}
+                onChange={(val) => {
+                  const m = Number(val) || 12;
                   setInvoiceMonths(m);
                   setInvoiceAmount(m * 1200000);
                 }}
-                className="h-9 px-3 border border-slate-300 rounded-lg text-xs bg-white outline-none"
-              >
-                <option value={1}>1 tháng</option>
-                <option value={3}>3 tháng</option>
-                <option value={6}>6 tháng</option>
-                <option value={12}>12 tháng</option>
-              </select>
+                options={[
+                  { value: '1', label: '1 tháng' },
+                  { value: '3', label: '3 tháng' },
+                  { value: '6', label: '6 tháng' },
+                  { value: '12', label: '12 tháng' },
+                ]}
+              />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Số tiền (VNĐ)</label>
+              <label className="block text-[11px] font-semibold text-[#52525B] mb-1">
+                Số tiền (VNĐ)
+              </label>
               <input
                 type="number"
                 min={0}
                 step={10000}
                 value={invoiceAmount}
                 onChange={(e) => setInvoiceAmount(Number(e.target.value) || 0)}
-                className="h-9 px-3 border border-slate-300 rounded-lg text-xs font-mono outline-none"
+                className="h-9 px-3 border border-[#D4D4D8] rounded-md text-xs font-mono tabular-nums text-[#18181B] outline-none focus:border-[#932616]"
               />
             </div>
             <button
@@ -575,85 +571,103 @@ export const CompanyDetailPage: React.FC = () => {
                   setSaving(false);
                 }
               }}
-              className="h-9 px-4 rounded-lg bg-[#002060] hover:bg-[#001644] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+              className="h-9 px-4 rounded-md bg-[#932616] hover:bg-[#781D10] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
             >
-              <QrCode className="w-3.5 h-3.5" />
+              <span className="material-symbols-outlined text-[16px]">qr_code_2</span>
               <span>Tạo hóa đơn gia hạn (VietQR)</span>
             </button>
           </div>
 
           {previewInvoice && (
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row items-center gap-4">
+            <div className="bg-white border border-[#D4D4D8] rounded-lg p-4 flex flex-col sm:flex-row items-center gap-4">
               {previewInvoice.vietqr_url && (
                 <img
                   src={previewInvoice.vietqr_url}
                   alt={previewInvoice.invoice_code}
-                  className="w-40 h-40 object-contain bg-white rounded-lg border border-slate-200 p-1"
+                  className="w-40 h-40 object-contain bg-[#F9FAFB] rounded-md border border-[#E4E4E7] p-1"
                 />
               )}
               <div className="text-xs space-y-1 flex-1">
-                <div className="font-extrabold text-[#002060]">
-                  Hóa đơn {previewInvoice.invoice_code} — {formatCurrencyVND(previewInvoice.amount_vnd)}
+                <div className="font-headline font-bold text-sm text-[#18181B]">
+                  Hóa đơn <span className="font-mono text-[#2D4A6E]">{previewInvoice.invoice_code}</span> —{' '}
+                  <span className="font-mono tabular-nums text-[#932616]">
+                    {formatCurrencyVND(previewInvoice.amount_vnd)}
+                  </span>
                 </div>
-                <div className="text-slate-600">
-                  Nội dung chuyển khoản: <strong className="font-mono">{previewInvoice.invoice_code}</strong>
+                <div className="text-[#52525B]">
+                  Nội dung chuyển khoản:{' '}
+                  <strong className="font-mono text-[#18181B]">{previewInvoice.invoice_code}</strong>
                 </div>
-                <div className="text-slate-600">
-                  Trạng thái: <strong className="uppercase">{previewInvoice.status}</strong>
+                <div className="text-[#52525B]">
+                  Trạng thái: <strong className="uppercase text-[#18181B]">{previewInvoice.status}</strong>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setPreviewInvoice(null)}
-                className="h-8 px-3 rounded border border-slate-300 bg-white text-xs font-semibold cursor-pointer"
+                className="h-8 px-3 rounded-md border border-[#D4D4D8] bg-white hover:bg-[#F9FAFB] text-xs font-semibold text-[#18181B] cursor-pointer"
               >
                 Ẩn QR
               </button>
             </div>
           )}
 
-          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 text-xs font-bold text-slate-800">
+          <div className="bg-white border border-[#D4D4D8] rounded-lg overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#D4D4D8] bg-[#F9FAFB] text-xs font-bold text-[#18181B]">
               Hóa đơn VietQR của công ty ({companyInvoices.length})
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+                <thead className="bg-[#F9FAFB] text-[#52525B] font-semibold border-b border-[#E4E4E7]">
                   <tr>
                     <th className="py-2.5 px-4">Mã HĐ</th>
-                    <th className="py-3 px-4">Kỳ hạn</th>
-                    <th className="py-3 px-4 text-right">Số tiền</th>
-                    <th className="py-3 px-4">Trạng thái</th>
-                    <th className="py-3 px-4">Mã GD</th>
-                    <th className="py-3 px-4 text-right">Thao tác</th>
+                    <th className="py-2.5 px-4">Kỳ hạn</th>
+                    <th className="py-2.5 px-4 text-right">Số tiền</th>
+                    <th className="py-2.5 px-4">Trạng thái</th>
+                    <th className="py-2.5 px-4">Mã GD</th>
+                    <th className="py-2.5 px-4 text-right">Thao tác</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#E4E4E7]">
                   {companyInvoices.map((inv) => (
-                    <tr key={inv.id} className="hover:bg-slate-50">
-                      <td className="py-2.5 px-4 font-mono font-bold text-[#002060]">{inv.invoice_code}</td>
-                      <td className="py-2.5 px-4">{inv.period_months} tháng</td>
-                      <td className="py-2.5 px-4 text-right font-mono font-bold">
+                    <tr key={inv.id} className="hover:bg-[#F9FAFB]">
+                      <td className="py-2.5 px-4 font-mono tabular-nums font-semibold text-[#2D4A6E]">
+                        {inv.invoice_code}
+                      </td>
+                      <td className="py-2.5 px-4 font-mono tabular-nums">{inv.period_months} tháng</td>
+                      <td className="py-2.5 px-4 text-right font-mono tabular-nums font-semibold text-[#18181B]">
                         {formatCurrencyVND(inv.amount_vnd)}
                       </td>
                       <td className="py-2.5 px-4">
-                        {inv.status === 'paid'
-                          ? inv.payment_source === 'sepay_webhook'
-                            ? 'Đã thu tự động'
-                            : 'Thu thủ công'
-                          : inv.status === 'pending'
-                            ? 'Chờ thanh toán'
-                            : inv.status === 'cancelled'
-                              ? 'Đã hủy'
-                              : inv.status}
+                        {inv.status === 'paid' ? (
+                          <span className="inline-flex items-center gap-1.5 font-semibold text-[#15803D]">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#15803D]" />
+                            {inv.payment_source === 'sepay_webhook' ? 'Đã thu tự động' : 'Thu thủ công'}
+                          </span>
+                        ) : inv.status === 'pending' ? (
+                          <span className="inline-flex items-center gap-1.5 font-semibold text-[#B45309]">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#B45309]" />
+                            Chờ thanh toán
+                          </span>
+                        ) : inv.status === 'cancelled' ? (
+                          <span className="inline-flex items-center gap-1.5 font-semibold text-[#52525B]">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#52525B]" />
+                            Đã hủy
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 font-semibold text-[#BA1A1A]">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#BA1A1A]" />
+                            Quá hạn TT
+                          </span>
+                        )}
                       </td>
-                      <td className="py-2.5 px-4 font-mono">{inv.payment_reference || '—'}</td>
-                      <td className="py-2.5 px-4 text-right space-x-2">
+                      <td className="py-2.5 px-4 font-mono text-[#52525B]">{inv.payment_reference || '—'}</td>
+                      <td className="py-2.5 px-4 text-right space-x-2 whitespace-nowrap">
                         {inv.vietqr_url && (
                           <button
                             type="button"
                             onClick={() => setPreviewInvoice(inv)}
-                            className="h-7 px-2.5 rounded border border-slate-300 bg-white text-[11px] font-bold cursor-pointer"
+                            className="h-7 px-2.5 rounded border border-[#D4D4D8] bg-white hover:bg-[#F9FAFB] text-[11px] font-semibold text-[#18181B] cursor-pointer"
                           >
                             Xem QR
                           </button>
@@ -678,9 +692,9 @@ export const CompanyDetailPage: React.FC = () => {
                                   setSaving(false);
                                 }
                               }}
-                              className="h-7 px-2.5 rounded bg-emerald-700 text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                              className="h-7 px-2.5 rounded bg-[#15803D] hover:bg-[#166534] text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
                             >
-                              <CheckCircle2 className="w-3 h-3" />
+                              <span className="material-symbols-outlined text-[14px]">check_circle</span>
                               <span>Xác nhận thu</span>
                             </button>
                             <button
@@ -705,7 +719,7 @@ export const CompanyDetailPage: React.FC = () => {
                                   setSaving(false);
                                 }
                               }}
-                              className="h-7 px-2.5 rounded border border-rose-200 bg-rose-50 text-rose-700 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                              className="h-7 px-2.5 rounded border border-[#D4D4D8] bg-white hover:bg-[#F9FAFB] text-[#BA1A1A] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
                             >
                               <span>Hủy</span>
                             </button>
@@ -716,7 +730,7 @@ export const CompanyDetailPage: React.FC = () => {
                   ))}
                   {companyInvoices.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="py-5 text-center text-slate-500">
+                      <td colSpan={6} className="py-5 text-center text-[#52525B]">
                         Chưa có hóa đơn gia hạn nào.
                       </td>
                     </tr>
@@ -726,13 +740,13 @@ export const CompanyDetailPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 text-xs font-bold text-slate-800">
+          <div className="bg-white border border-[#D4D4D8] rounded-lg overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#D4D4D8] bg-[#F9FAFB] text-xs font-bold text-[#18181B]">
               Lịch sử gia hạn gói ({subscriptions.length})
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+                <thead className="bg-[#F9FAFB] text-[#52525B] font-semibold border-b border-[#E4E4E7]">
                   <tr>
                     <th className="py-3 px-4">Ngày ghi nhận</th>
                     <th className="py-3 px-4">Gói</th>
@@ -743,25 +757,27 @@ export const CompanyDetailPage: React.FC = () => {
                     <th className="py-3 px-4">Ghi chú</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#E4E4E7]">
                   {subscriptions.map((s) => (
-                    <tr key={s.id} className="hover:bg-slate-50">
-                      <td className="py-3 px-4 font-mono">{formatDateVN(s.created_at)}</td>
-                      <td className="py-3 px-4 uppercase font-bold text-[#002060]">{s.plan_name}</td>
+                    <tr key={s.id} className="hover:bg-[#F9FAFB]">
+                      <td className="py-3 px-4 font-mono tabular-nums">{formatDateVN(s.created_at)}</td>
+                      <td className="py-3 px-4 uppercase font-mono font-semibold text-[#2D4A6E]">
+                        {s.plan_name}
+                      </td>
                       <td className="py-3 px-4">{s.billing_cycle}</td>
-                      <td className="py-3 px-4 text-center font-mono">{s.max_users}</td>
-                      <td className="py-3 px-4 text-right font-mono font-bold text-emerald-700">
+                      <td className="py-3 px-4 text-center font-mono tabular-nums">{s.max_users}</td>
+                      <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-[#15803D]">
                         {formatCurrencyVND(s.price_vnd)}
                       </td>
-                      <td className="py-3 px-4 font-mono">
+                      <td className="py-3 px-4 font-mono tabular-nums">
                         {formatDateVN(s.starts_at)} &rarr; {formatDateVN(s.expires_at)}
                       </td>
-                      <td className="py-3 px-4 text-slate-600">{s.note || '-'}</td>
+                      <td className="py-3 px-4 text-[#52525B]">{s.note || '-'}</td>
                     </tr>
                   ))}
                   {subscriptions.length === 0 && (
                     <tr>
-                      <td colSpan={7} className="py-8 text-center text-slate-500">
+                      <td colSpan={7} className="py-8 text-center text-[#52525B]">
                         Chưa có lịch sử gia hạn nào.
                       </td>
                     </tr>

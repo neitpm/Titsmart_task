@@ -1,17 +1,4 @@
-import React, { useEffect, useState } from 'react';
-import {
-  CheckCircle2,
-  Copy,
-  CreditCard,
-  Play,
-  PlusCircle,
-  QrCode,
-  RefreshCw,
-  Save,
-  Settings2,
-  Webhook,
-  X,
-} from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { platformApi } from '../services/platformApi';
 import {
   CompanySubscriptionItem,
@@ -21,6 +8,7 @@ import {
   SubscriptionInvoiceItem,
 } from '../types/platform';
 import { formatCurrencyVND, formatDateVN, StatusBadge } from '../components/StatusBadge';
+import { PlatformSelect } from '../components/PlatformSelect';
 
 const BANK_OPTIONS = [
   { code: 'MB', label: 'MB Bank (Ngân hàng Quân đội)' },
@@ -43,6 +31,7 @@ export const BillingPage: React.FC = () => {
   const [savingBilling, setSavingBilling] = useState(false);
   const [runningCron, setRunningCron] = useState(false);
   const [markingId, setMarkingId] = useState<string | null>(null);
+  const [invoiceStatusFilter, setInvoiceStatusFilter] = useState<string>('ALL');
   const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
   // VietQR & SePay configuration
@@ -83,6 +72,21 @@ export const BillingPage: React.FC = () => {
   const webhookUrl = `${
     import.meta.env.VITE_SUPABASE_URL || 'https://nvdonaaxbtqjfmxtlgzb.supabase.co'
   }/functions/v1/sepay-webhook`;
+
+  const companyOptions = useMemo(
+    () =>
+      companies.map((c) => ({
+        value: c.id,
+        label: `[${c.code}] ${c.name}`,
+        subLabel: c.admin_email,
+      })),
+    [companies]
+  );
+
+  const filteredInvoices = useMemo(() => {
+    if (invoiceStatusFilter === 'ALL') return invoices;
+    return invoices.filter((inv) => inv.status === invoiceStatusFilter);
+  }, [invoices, invoiceStatusFilter]);
 
   const loadData = async () => {
     setLoading(true);
@@ -252,27 +256,31 @@ export const BillingPage: React.FC = () => {
   const renderInvoiceStatus = (inv: SubscriptionInvoiceItem) => {
     if (inv.status === 'paid') {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#15803D] whitespace-nowrap">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#15803D]" />
           {inv.payment_source === 'sepay_webhook' ? 'Đã thu tự động' : 'Thu thủ công'}
         </span>
       );
     }
     if (inv.status === 'cancelled') {
       return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#52525B] whitespace-nowrap">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#52525B]" />
           Đã hủy
         </span>
       );
     }
     if (inv.status === 'expired') {
       return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#BA1A1A] whitespace-nowrap">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#BA1A1A]" />
           Quá hạn TT
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B45309] whitespace-nowrap">
+        <span className="w-1.5 h-1.5 rounded-full bg-[#B45309]" />
         Chờ thanh toán
       </span>
     );
@@ -282,27 +290,31 @@ export const BillingPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-extrabold text-slate-900">Gói cước, VietQR &amp; Thu phí Tự động</h2>
-          <p className="text-xs text-slate-500">
+          <h2 className="font-headline text-xl font-bold text-[#18181B]">
+            Gói cước, VietQR &amp; Thu phí Tự động
+          </h2>
+          <p className="text-xs text-[#52525B] mt-0.5">
             Cấu hình tài khoản nhận VietQR / SePay, phát hành hóa đơn tự động mở khóa và theo dõi thuê bao toàn sàn
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             disabled={runningCron}
             onClick={() => void handleRunCron()}
-            className="h-9 px-3 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-xs font-bold text-amber-900 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+            className="h-9 px-3 rounded-md border border-[#D4D4D8] bg-white hover:bg-[#F9FAFB] text-xs font-semibold text-[#B45309] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
           >
-            <Play className="w-3.5 h-3.5" />
+            <span className="material-symbols-outlined text-[16px]">play_arrow</span>
             <span>{runningCron ? 'Đang kiểm tra...' : 'Chạy nhắc hạn & quá hạn'}</span>
           </button>
           <button
             type="button"
             onClick={() => void loadData()}
-            className="h-9 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer"
+            className="h-9 px-3 rounded-md border border-[#D4D4D8] bg-white hover:bg-[#F9FAFB] text-xs font-semibold text-[#18181B] inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <span className={`material-symbols-outlined text-[16px] ${loading ? 'animate-spin' : ''}`}>
+              refresh
+            </span>
             <span>Làm mới</span>
           </button>
         </div>
@@ -310,10 +322,10 @@ export const BillingPage: React.FC = () => {
 
       {message && (
         <div
-          className={`p-3 rounded-lg border text-xs font-semibold ${
+          className={`p-3 rounded-md border text-xs font-semibold ${
             message.type === 'success'
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-              : 'bg-rose-50 border-rose-200 text-rose-700'
+              ? 'bg-[#DCFCE7] border-[#15803D]/30 text-[#15803D]'
+              : 'bg-[#FFDAD6] border-[#BA1A1A]/30 text-[#BA1A1A]'
           }`}
         >
           {message.text}
@@ -323,18 +335,20 @@ export const BillingPage: React.FC = () => {
       {/* 1. Cấu hình Tài khoản nhận VietQR & SePay */}
       <form
         onSubmit={handleSaveBillingSettings}
-        className="bg-white border border-slate-200 rounded-xl p-5 space-y-4"
+        className="bg-white border border-[#D4D4D8] rounded-lg p-5 space-y-4"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-            <Settings2 className="w-4 h-4 text-[#002060]" />
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E4E4E7]">
+          <div className="flex items-center gap-2 font-headline text-sm font-bold text-[#18181B]">
+            <span className="material-symbols-outlined text-[18px] text-[#2D4A6E]">tune</span>
             <span>Cấu hình VietQR &amp; SePay Webhook</span>
           </div>
-          <div className="flex items-center gap-2 text-[11px] text-slate-500">
-            <Webhook className="w-3.5 h-3.5 text-slate-400" />
-            <code className="px-2 py-0.5 bg-slate-100 rounded border border-slate-200 font-mono text-slate-700 max-w-[320px] truncate">
-              {webhookUrl}
-            </code>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 text-[11px] text-[#52525B] w-full lg:w-auto min-w-0">
+            <div className="flex items-center gap-1.5 min-w-0 flex-1 sm:flex-initial">
+              <span className="material-symbols-outlined text-[16px] text-[#2D4A6E] shrink-0">webhook</span>
+              <code className="px-2 py-1 bg-[#F9FAFB] rounded border border-[#D4D4D8] font-mono text-[#18181B] w-full sm:max-w-[320px] min-w-0 break-all sm:truncate">
+                {webhookUrl}
+              </code>
+            </div>
             <button
               type="button"
               onClick={() => {
@@ -342,9 +356,9 @@ export const BillingPage: React.FC = () => {
                 setCopiedWebhook(true);
                 setTimeout(() => setCopiedWebhook(false), 1800);
               }}
-              className="px-2 py-1 rounded border border-slate-200 hover:bg-slate-50 font-semibold text-slate-700 inline-flex items-center gap-1 cursor-pointer"
+              className="px-2.5 py-1 rounded border border-[#D4D4D8] bg-white hover:bg-[#F9FAFB] font-semibold text-[#18181B] inline-flex items-center justify-center gap-1 cursor-pointer shrink-0 self-start sm:self-auto"
             >
-              <Copy className="w-3 h-3" />
+              <span className="material-symbols-outlined text-[14px]">content_copy</span>
               <span>{copiedWebhook ? 'Đã chép' : 'Copy URL'}</span>
             </button>
           </div>
@@ -352,39 +366,42 @@ export const BillingPage: React.FC = () => {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Ngân hàng (Mã VietQR)</label>
-            <select
+            <label className="block text-xs font-semibold text-[#18181B] mb-1">
+              Ngân hàng (Mã VietQR)
+            </label>
+            <PlatformSelect
               value={billingSettings.bank_id}
-              onChange={(e) => setBillingSettings((prev) => ({ ...prev, bank_id: e.target.value }))}
-              className="w-full h-9 px-3 border border-slate-300 rounded-lg text-xs bg-white outline-none"
-            >
-              {BANK_OPTIONS.map((b) => (
-                <option key={b.code} value={b.code}>
-                  {b.code} — {b.label}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setBillingSettings((prev) => ({ ...prev, bank_id: val }))}
+              options={BANK_OPTIONS.map((b) => ({
+                value: b.code,
+                label: `${b.code} — ${b.label}`,
+              }))}
+            />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Số tài khoản nhận tiền</label>
+            <label className="block text-xs font-semibold text-[#18181B] mb-1">
+              Số tài khoản nhận tiền
+            </label>
             <input
               value={billingSettings.account_no}
               onChange={(e) => setBillingSettings((prev) => ({ ...prev, account_no: e.target.value }))}
               placeholder="VD: 0987654321"
-              className="w-full h-9 px-3 border border-slate-300 rounded-lg text-xs font-mono outline-none"
+              className="w-full h-9 px-3 border border-[#D4D4D8] rounded-md text-xs font-mono text-[#18181B] outline-none focus:border-[#932616]"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Tên chủ tài khoản</label>
+            <label className="block text-xs font-semibold text-[#18181B] mb-1">
+              Tên chủ tài khoản
+            </label>
             <input
               value={billingSettings.account_name}
               onChange={(e) => setBillingSettings((prev) => ({ ...prev, account_name: e.target.value }))}
               placeholder="CONG TY CO PHAN TITSMART"
-              className="w-full h-9 px-3 border border-slate-300 rounded-lg text-xs uppercase outline-none"
+              className="w-full h-9 px-3 border border-[#D4D4D8] rounded-md text-xs uppercase text-[#18181B] outline-none focus:border-[#932616]"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-[#18181B] mb-1">
               SePay API Key / Webhook Secret
             </label>
             <input
@@ -394,11 +411,11 @@ export const BillingPage: React.FC = () => {
                 setBillingSettings((prev) => ({ ...prev, sepay_webhook_secret: e.target.value }))
               }
               placeholder="Khớp header Authorization: Apikey <secret>"
-              className="w-full h-9 px-3 border border-slate-300 rounded-lg text-xs font-mono outline-none"
+              className="w-full h-9 px-3 border border-[#D4D4D8] rounded-md text-xs font-mono text-[#18181B] outline-none focus:border-[#932616]"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-[#18181B] mb-1">
               Nhắc hạn trước (ngày)
             </label>
             <input
@@ -412,11 +429,11 @@ export const BillingPage: React.FC = () => {
                   reminder_days_before: Number(e.target.value) || 7,
                 }))
               }
-              className="w-full h-9 px-3 border border-slate-300 rounded-lg text-xs font-mono outline-none"
+              className="w-full h-9 px-3 border border-[#D4D4D8] rounded-md text-xs font-mono tabular-nums text-[#18181B] outline-none focus:border-[#932616]"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-[#18181B] mb-1">
               Gia hạn ân hạn trước khi khóa (ngày)
             </label>
             <input
@@ -430,7 +447,7 @@ export const BillingPage: React.FC = () => {
                   grace_period_days: Number(e.target.value) || 0,
                 }))
               }
-              className="w-full h-9 px-3 border border-slate-300 rounded-lg text-xs font-mono outline-none"
+              className="w-full h-9 px-3 border border-[#D4D4D8] rounded-md text-xs font-mono tabular-nums text-[#18181B] outline-none focus:border-[#932616]"
             />
           </div>
         </div>
@@ -439,9 +456,9 @@ export const BillingPage: React.FC = () => {
           <button
             type="submit"
             disabled={savingBilling}
-            className="h-9 px-4 rounded-lg bg-[#002060] hover:bg-[#001644] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+            className="h-9 px-4 rounded-md bg-[#932616] hover:bg-[#781D10] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
           >
-            <Save className="w-3.5 h-3.5" />
+            <span className="material-symbols-outlined text-[16px]">save</span>
             <span>{savingBilling ? 'Đang lưu...' : 'Lưu cấu hình VietQR'}</span>
           </button>
         </div>
@@ -450,48 +467,45 @@ export const BillingPage: React.FC = () => {
       {/* 2. Tạo Hóa đơn Gia hạn (VietQR) */}
       <form
         onSubmit={handleCreateInvoice}
-        className="bg-white border border-slate-200 rounded-xl p-5 space-y-4"
+        className="bg-white border border-[#D4D4D8] rounded-lg p-5 space-y-4"
       >
-        <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-          <QrCode className="w-4 h-4 text-[#002060]" />
+        <div className="flex items-center gap-2 font-headline text-sm font-bold text-[#18181B] pb-3 border-b border-[#E4E4E7]">
+          <span className="material-symbols-outlined text-[18px] text-[#932616]">qr_code_2</span>
           <span>Tạo Hóa đơn Gia hạn (VietQR tự động)</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Công ty</label>
-            <select
-              required
+            <label className="block text-xs font-semibold text-[#18181B] mb-1">Công ty</label>
+            <PlatformSelect
+              searchable
               value={invoiceCompanyId}
-              onChange={(e) => setInvoiceCompanyId(e.target.value)}
-              className="w-full h-9 px-3 border border-slate-300 rounded-lg text-xs bg-white outline-none"
-            >
-              {companies.map((c) => (
-                <option key={c.id} value={c.id}>
-                  [{c.code}] {c.name}
-                </option>
-              ))}
-            </select>
+              onChange={setInvoiceCompanyId}
+              options={companyOptions}
+              placeholder="Chọn công ty..."
+            />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Thời hạn gia hạn</label>
-            <select
-              value={invoicePeriodMonths}
-              onChange={(e) => {
-                const m = Number(e.target.value) || 12;
+            <label className="block text-xs font-semibold text-[#18181B] mb-1">Thời hạn gia hạn</label>
+            <PlatformSelect
+              value={String(invoicePeriodMonths)}
+              onChange={(val) => {
+                const m = Number(val) || 12;
                 setInvoicePeriodMonths(m);
                 setInvoiceAmountVnd(m * 1200000);
               }}
-              className="w-full h-9 px-3 border border-slate-300 rounded-lg text-xs bg-white outline-none"
-            >
-              <option value={1}>1 tháng</option>
-              <option value={3}>3 tháng</option>
-              <option value={6}>6 tháng</option>
-              <option value={12}>12 tháng (1 năm)</option>
-            </select>
+              options={[
+                { value: '1', label: '1 tháng' },
+                { value: '3', label: '3 tháng' },
+                { value: '6', label: '6 tháng' },
+                { value: '12', label: '12 tháng (1 năm)' },
+              ]}
+            />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Số tiền hóa đơn (VNĐ)</label>
+            <label className="block text-xs font-semibold text-[#18181B] mb-1">
+              Số tiền hóa đơn (VNĐ)
+            </label>
             <input
               type="number"
               min={0}
@@ -499,16 +513,16 @@ export const BillingPage: React.FC = () => {
               required
               value={invoiceAmountVnd}
               onChange={(e) => setInvoiceAmountVnd(Number(e.target.value) || 0)}
-              className="w-full h-9 px-3 border border-slate-300 rounded-lg text-xs font-mono outline-none"
+              className="w-full h-9 px-3 border border-[#D4D4D8] rounded-md text-xs font-mono tabular-nums text-[#18181B] outline-none focus:border-[#932616]"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Ghi chú</label>
+            <label className="block text-xs font-semibold text-[#18181B] mb-1">Ghi chú</label>
             <input
               value={invoiceNote}
               onChange={(e) => setInvoiceNote(e.target.value)}
               placeholder="VD: Gia hạn gói Standard..."
-              className="w-full h-9 px-3 border border-slate-300 rounded-lg text-xs outline-none"
+              className="w-full h-9 px-3 border border-[#D4D4D8] rounded-md text-xs text-[#18181B] outline-none focus:border-[#932616]"
             />
           </div>
         </div>
@@ -517,24 +531,36 @@ export const BillingPage: React.FC = () => {
           <button
             type="submit"
             disabled={creatingInvoice || !invoiceCompanyId}
-            className="h-9 px-5 rounded-lg bg-[#002060] hover:bg-[#001644] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+            className="h-9 px-5 rounded-md bg-[#932616] hover:bg-[#781D10] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
           >
-            <QrCode className="w-4 h-4" />
+            <span className="material-symbols-outlined text-[16px]">qr_code_2</span>
             <span>{creatingInvoice ? 'Đang phát hành...' : 'Tạo hóa đơn & Sinh mã VietQR'}</span>
           </button>
         </div>
       </form>
 
       {/* 3. Bảng Hóa đơn Thuê bao */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
-          <h3 className="text-sm font-bold text-slate-900">
-            Danh sách Hóa đơn Gia hạn ({invoices.length})
+      <div className="bg-white border border-[#D4D4D8] rounded-lg overflow-hidden">
+        <div className="px-5 py-3 border-b border-[#D4D4D8] bg-[#F9FAFB] flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-headline text-sm font-bold text-[#18181B]">
+            Danh sách Hóa đơn Gia hạn ({filteredInvoices.length})
           </h3>
+          <PlatformSelect
+            value={invoiceStatusFilter}
+            onChange={setInvoiceStatusFilter}
+            className="w-48"
+            options={[
+              { value: 'ALL', label: `Tất cả trạng thái (${invoices.length})` },
+              { value: 'pending', label: 'Chờ thanh toán' },
+              { value: 'paid', label: 'Đã thu tiền' },
+              { value: 'cancelled', label: 'Đã hủy' },
+              { value: 'expired', label: 'Quá hạn TT' },
+            ]}
+          />
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+            <thead className="bg-[#F9FAFB] text-[#52525B] font-semibold border-b border-[#E4E4E7]">
               <tr>
                 <th className="py-3 px-4">Mã HĐ</th>
                 <th className="py-3 px-4">Công ty</th>
@@ -546,21 +572,23 @@ export const BillingPage: React.FC = () => {
                 <th className="py-3 px-4 text-right">Thao tác</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
-              {invoices.map((inv) => (
-                <tr key={inv.id} className="hover:bg-slate-50">
-                  <td className="py-3 px-4 font-mono font-bold text-[#002060]">{inv.invoice_code}</td>
-                  <td className="py-3 px-4">
-                    <div className="font-bold text-slate-900">{inv.company?.name || inv.company_id}</div>
-                    <div className="text-[11px] font-mono text-slate-500">{inv.company?.code}</div>
+            <tbody className="divide-y divide-[#E4E4E7]">
+              {filteredInvoices.map((inv) => (
+                <tr key={inv.id} className="hover:bg-[#F9FAFB]">
+                  <td className="py-3 px-4 font-mono tabular-nums font-semibold text-[#2D4A6E]">
+                    {inv.invoice_code}
                   </td>
-                  <td className="py-3 px-4 font-mono">{inv.period_months} tháng</td>
-                  <td className="py-3 px-4 text-right font-mono font-bold text-slate-900">
+                  <td className="py-3 px-4">
+                    <div className="font-semibold text-[#18181B]">{inv.company?.name || inv.company_id}</div>
+                    <div className="text-[11px] font-mono text-[#52525B]">{inv.company?.code}</div>
+                  </td>
+                  <td className="py-3 px-4 font-mono tabular-nums">{inv.period_months} tháng</td>
+                  <td className="py-3 px-4 text-right font-mono tabular-nums font-semibold text-[#18181B]">
                     {formatCurrencyVND(inv.amount_vnd)}
                   </td>
                   <td className="py-3 px-4">{renderInvoiceStatus(inv)}</td>
-                  <td className="py-3 px-4 font-mono text-slate-600">{inv.payment_reference || '—'}</td>
-                  <td className="py-3 px-4 font-mono text-slate-600">
+                  <td className="py-3 px-4 font-mono text-[#52525B]">{inv.payment_reference || '—'}</td>
+                  <td className="py-3 px-4 font-mono tabular-nums text-[#52525B]">
                     {inv.paid_at ? formatDateVN(inv.paid_at) : formatDateVN(inv.due_date)}
                   </td>
                   <td className="py-3 px-4 text-right space-x-2 whitespace-nowrap">
@@ -568,9 +596,9 @@ export const BillingPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setQrModalInvoice(inv)}
-                        className="h-7 px-2.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-bold text-slate-700 inline-flex items-center gap-1 cursor-pointer"
+                        className="h-7 px-2.5 rounded border border-[#D4D4D8] bg-white hover:bg-[#F9FAFB] text-[11px] font-semibold text-[#18181B] inline-flex items-center gap-1 cursor-pointer"
                       >
-                        <QrCode className="w-3 h-3" />
+                        <span className="material-symbols-outlined text-[14px]">qr_code_2</span>
                         <span>Xem QR</span>
                       </button>
                     )}
@@ -580,16 +608,16 @@ export const BillingPage: React.FC = () => {
                           type="button"
                           disabled={markingId === inv.id}
                           onClick={() => void handleMarkInvoicePaid(inv)}
-                          className="h-7 px-2.5 rounded bg-emerald-700 hover:bg-emerald-800 text-[11px] font-bold text-white inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
+                          className="h-7 px-2.5 rounded bg-[#15803D] hover:bg-[#166534] text-[11px] font-semibold text-white inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
                         >
-                          <CheckCircle2 className="w-3 h-3" />
+                          <span className="material-symbols-outlined text-[14px]">check_circle</span>
                           <span>{markingId === inv.id ? 'Đang xử lý...' : 'Xác nhận đã thu'}</span>
                         </button>
                         <button
                           type="button"
                           disabled={markingId === inv.id}
                           onClick={() => void handleCancelInvoice(inv)}
-                          className="h-7 px-2.5 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-[11px] font-bold text-rose-700 inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
+                          className="h-7 px-2.5 rounded border border-[#D4D4D8] bg-white hover:bg-[#F9FAFB] text-[11px] font-semibold text-[#BA1A1A] inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
                         >
                           <span>Hủy</span>
                         </button>
@@ -598,10 +626,10 @@ export const BillingPage: React.FC = () => {
                   </td>
                 </tr>
               ))}
-              {!loading && invoices.length === 0 && (
+              {!loading && filteredInvoices.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="py-8 text-center text-slate-500">
-                    Chưa có hóa đơn VietQR nào được phát hành.
+                  <td colSpan={8} className="py-8 text-center text-[#52525B]">
+                    Chưa có hóa đơn VietQR nào phù hợp.
                   </td>
                 </tr>
               )}
@@ -611,20 +639,19 @@ export const BillingPage: React.FC = () => {
       </div>
 
       {/* 4. Form ghi nhận gia hạn thủ công trực tiếp */}
-      <form onSubmit={handleRenew} className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-        <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-          <PlusCircle className="w-4 h-4 text-[#002060]" />
+      <form onSubmit={handleRenew} className="bg-white border border-[#D4D4D8] rounded-lg p-5 space-y-4">
+        <div className="flex items-center gap-2 font-headline text-sm font-bold text-[#18181B] pb-3 border-b border-[#E4E4E7]">
+          <span className="material-symbols-outlined text-[18px] text-[#2D4A6E]">add_card</span>
           <span>Ghi nhận Gia hạn Trực tiếp (Không qua hóa đơn)</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Công ty</label>
-            <select
-              required
+            <label className="block text-xs font-semibold text-[#18181B] mb-1">Công ty</label>
+            <PlatformSelect
+              searchable
               value={companyId}
-              onChange={(e) => {
-                const cid = e.target.value;
+              onChange={(cid) => {
                 setCompanyId(cid);
                 const found = companies.find((c) => c.id === cid);
                 if (found) {
@@ -632,78 +659,77 @@ export const BillingPage: React.FC = () => {
                   setMaxUsers(found.max_users || 25);
                 }
               }}
-              className="w-full h-9 px-3 border border-slate-300 rounded-lg text-xs bg-white outline-none"
-            >
-              {companies.map((c) => (
-                <option key={c.id} value={c.id}>
-                  [{c.code}] {c.name}
-                </option>
-              ))}
-            </select>
+              options={companyOptions}
+              placeholder="Chọn công ty..."
+            />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Gói cước</label>
-            <select
+            <label className="block text-xs font-semibold text-[#18181B] mb-1">Gói cước</label>
+            <PlatformSelect
               value={planName}
-              onChange={(e) => setPlanName(e.target.value)}
-              className="w-full h-9 px-3 border border-slate-300 rounded-lg text-xs bg-white outline-none"
-            >
-              <option value="trial">Trial</option>
-              <option value="standard">Standard</option>
-              <option value="professional">Professional</option>
-              <option value="enterprise">Enterprise</option>
-            </select>
+              onChange={setPlanName}
+              options={[
+                { value: 'trial', label: 'Trial' },
+                { value: 'standard', label: 'Standard' },
+                { value: 'professional', label: 'Professional' },
+                { value: 'enterprise', label: 'Enterprise' },
+              ]}
+            />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Chu kỳ</label>
-            <select
+            <label className="block text-xs font-semibold text-[#18181B] mb-1">Chu kỳ</label>
+            <PlatformSelect
               value={billingCycle}
-              onChange={(e) => setBillingCycle(e.target.value)}
-              className="w-full h-9 px-3 border border-slate-300 rounded-lg text-xs bg-white outline-none"
-            >
-              <option value="monthly">Hàng tháng</option>
-              <option value="quarterly">Hàng quý</option>
-              <option value="yearly">Hàng năm</option>
-            </select>
+              onChange={setBillingCycle}
+              options={[
+                { value: 'monthly', label: 'Hàng tháng' },
+                { value: 'quarterly', label: 'Hàng quý' },
+                { value: 'yearly', label: 'Hàng năm' },
+              ]}
+            />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Số tiền thanh toán (VNĐ)</label>
+            <label className="block text-xs font-semibold text-[#18181B] mb-1">
+              Số tiền thanh toán (VNĐ)
+            </label>
             <input
               type="number"
               min={0}
               step={100000}
               value={priceVnd}
               onChange={(e) => setPriceVnd(Number(e.target.value) || 0)}
-              className="w-full h-9 px-3 border border-slate-300 rounded-lg text-xs font-mono outline-none"
+              className="w-full h-9 px-3 border border-[#D4D4D8] rounded-md text-xs font-mono tabular-nums text-[#18181B] outline-none focus:border-[#932616]"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Giới hạn User mới</label>
+            <label className="block text-xs font-semibold text-[#18181B] mb-1">Giới hạn User mới</label>
             <input
               type="number"
               min={1}
               value={maxUsers}
               onChange={(e) => setMaxUsers(Number(e.target.value) || 1)}
-              className="w-full h-9 px-3 border border-slate-300 rounded-lg text-xs font-mono outline-none"
+              className="w-full h-9 px-3 border border-[#D4D4D8] rounded-md text-xs font-mono tabular-nums text-[#18181B] outline-none focus:border-[#932616]"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Gia hạn đến ngày</label>
+            <label className="block text-xs font-semibold text-[#18181B] mb-1">Gia hạn đến ngày</label>
             <input
               type="date"
               required
               value={expiresAt}
               onChange={(e) => setExpiresAt(e.target.value)}
-              className="w-full h-9 px-3 border border-slate-300 rounded-lg text-xs font-mono outline-none"
+              className="w-full h-9 px-3 border border-[#D4D4D8] rounded-md text-xs font-mono tabular-nums text-[#18181B] outline-none focus:border-[#932616]"
             />
           </div>
           <div className="sm:col-span-2 lg:col-span-3">
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Ghi chú giao dịch / Số hóa đơn</label>
+            <label className="block text-xs font-semibold text-[#18181B] mb-1">
+              Ghi chú giao dịch / Số hóa đơn
+            </label>
             <input
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="VD: Đã nhận CK VCB gia hạn 12 tháng gói Standard..."
-              className="w-full h-9 px-3 border border-slate-300 rounded-lg text-xs outline-none"
+              className="w-full h-9 px-3 border border-[#D4D4D8] rounded-md text-xs text-[#18181B] outline-none focus:border-[#932616]"
             />
           </div>
         </div>
@@ -712,9 +738,9 @@ export const BillingPage: React.FC = () => {
           <button
             type="submit"
             disabled={submitting || !companyId}
-            className="h-9 px-5 rounded-lg bg-[#002060] hover:bg-[#001644] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+            className="h-9 px-5 rounded-md bg-[#932616] hover:bg-[#781D10] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
           >
-            <CreditCard className="w-4 h-4" />
+            <span className="material-symbols-outlined text-[16px]">credit_card</span>
             <span>{submitting ? 'Đang xử lý...' : 'Xác nhận Gia hạn & Mở khóa'}</span>
           </button>
         </div>
@@ -722,15 +748,15 @@ export const BillingPage: React.FC = () => {
 
       {/* 5. Bảng lịch sử thuê bao & Webhook logs */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70">
-            <h3 className="text-sm font-bold text-slate-900">
+        <div className="bg-white border border-[#D4D4D8] rounded-lg overflow-hidden">
+          <div className="px-5 py-3 border-b border-[#D4D4D8] bg-[#F9FAFB]">
+            <h3 className="font-headline text-sm font-bold text-[#18181B]">
               Lịch sử Gói cước &amp; Gia hạn ({subscriptions.length})
             </h3>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+              <thead className="bg-[#F9FAFB] text-[#52525B] font-semibold border-b border-[#E4E4E7]">
                 <tr>
                   <th className="py-3 px-4">Công ty</th>
                   <th className="py-3 px-4">Gói</th>
@@ -739,18 +765,20 @@ export const BillingPage: React.FC = () => {
                   <th className="py-3 px-4">Trạng thái</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#E4E4E7]">
                 {subscriptions.map((s) => (
-                  <tr key={s.id} className="hover:bg-slate-50">
+                  <tr key={s.id} className="hover:bg-[#F9FAFB]">
                     <td className="py-3 px-4">
-                      <div className="font-bold text-slate-900">{s.companies?.name || s.company_id}</div>
-                      <div className="text-[11px] font-mono text-slate-500">{s.companies?.code}</div>
+                      <div className="font-semibold text-[#18181B]">{s.companies?.name || s.company_id}</div>
+                      <div className="text-[11px] font-mono text-[#2D4A6E]">{s.companies?.code}</div>
                     </td>
-                    <td className="py-3 px-4 uppercase font-bold text-[#002060]">{s.plan_name}</td>
-                    <td className="py-3 px-4 text-right font-mono font-bold text-emerald-700">
+                    <td className="py-3 px-4 uppercase font-mono font-semibold text-[#2D4A6E]">
+                      {s.plan_name}
+                    </td>
+                    <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-[#15803D]">
                       {formatCurrencyVND(s.price_vnd)}
                     </td>
-                    <td className="py-3 px-4 font-mono">
+                    <td className="py-3 px-4 font-mono tabular-nums">
                       {formatDateVN(s.starts_at)} &rarr; {formatDateVN(s.expires_at)}
                     </td>
                     <td className="py-3 px-4">
@@ -760,7 +788,7 @@ export const BillingPage: React.FC = () => {
                 ))}
                 {!loading && subscriptions.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="py-8 text-center text-slate-500">
+                    <td colSpan={5} className="py-8 text-center text-[#52525B]">
                       Chưa có bản ghi thanh toán nào.
                     </td>
                   </tr>
@@ -770,15 +798,15 @@ export const BillingPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70">
-            <h3 className="text-sm font-bold text-slate-900">
+        <div className="bg-white border border-[#D4D4D8] rounded-lg overflow-hidden">
+          <div className="px-5 py-3 border-b border-[#D4D4D8] bg-[#F9FAFB]">
+            <h3 className="font-headline text-sm font-bold text-[#18181B]">
               Nhật ký Webhook SePay gần đây ({webhookLogs.length})
             </h3>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+              <thead className="bg-[#F9FAFB] text-[#52525B] font-semibold border-b border-[#E4E4E7]">
                 <tr>
                   <th className="py-3 px-4">Thời gian</th>
                   <th className="py-3 px-4">Mã HĐ</th>
@@ -786,18 +814,22 @@ export const BillingPage: React.FC = () => {
                   <th className="py-3 px-4">Kết quả</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#E4E4E7]">
                 {webhookLogs.map((w) => (
-                  <tr key={w.id} className="hover:bg-slate-50">
-                    <td className="py-3 px-4 font-mono text-[11px]">{formatDateVN(w.created_at)}</td>
-                    <td className="py-3 px-4 font-mono font-bold">{w.extracted_invoice_code || '—'}</td>
-                    <td className="py-3 px-4 text-right font-mono">
+                  <tr key={w.id} className="hover:bg-[#F9FAFB]">
+                    <td className="py-3 px-4 font-mono tabular-nums text-[11px]">
+                      {formatDateVN(w.created_at)}
+                    </td>
+                    <td className="py-3 px-4 font-mono font-semibold text-[#2D4A6E]">
+                      {w.extracted_invoice_code || '—'}
+                    </td>
+                    <td className="py-3 px-4 text-right font-mono tabular-nums">
                       {formatCurrencyVND(w.transfer_amount || 0)}
                     </td>
                     <td className="py-3 px-4">
-                      <div className="font-bold text-slate-800">{w.processing_status}</div>
+                      <div className="font-semibold text-[#18181B]">{w.processing_status}</div>
                       {w.processing_message && (
-                        <div className="text-[11px] text-slate-500 truncate max-w-[200px]">
+                        <div className="text-[11px] text-[#52525B] truncate max-w-[200px]">
                           {w.processing_message}
                         </div>
                       )}
@@ -806,7 +838,7 @@ export const BillingPage: React.FC = () => {
                 ))}
                 {!loading && webhookLogs.length === 0 && (
                   <tr>
-                    <td colSpan={4} className="py-8 text-center text-slate-500">
+                    <td colSpan={4} className="py-8 text-center text-[#52525B]">
                       Chưa nhận callback nào từ SePay Webhook.
                     </td>
                   </tr>
@@ -819,26 +851,29 @@ export const BillingPage: React.FC = () => {
 
       {/* Modal Preview VietQR */}
       {qrModalInvoice && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="max-w-md w-full bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
-            <div className="px-5 py-4 bg-[#002060] text-white flex items-center justify-between">
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="max-w-md w-full bg-white rounded-lg border border-[#D4D4D8] overflow-hidden">
+            <div className="px-5 py-3.5 bg-[#F9FAFB] border-b border-[#D4D4D8] flex items-center justify-between">
               <div>
-                <h4 className="text-sm font-extrabold">Mã VietQR — {qrModalInvoice.invoice_code}</h4>
-                <p className="text-[11px] text-slate-200">
+                <h4 className="font-headline text-sm font-bold text-[#18181B]">
+                  Mã VietQR — <span className="font-mono text-[#932616]">{qrModalInvoice.invoice_code}</span>
+                </h4>
+                <p className="text-[11px] text-[#52525B]">
                   {qrModalInvoice.company?.name || qrModalInvoice.company_id}
                 </p>
               </div>
               <button
                 type="button"
+                aria-label="Đóng"
                 onClick={() => setQrModalInvoice(null)}
-                className="p-1 rounded hover:bg-white/15 cursor-pointer"
+                className="h-7 w-7 rounded border border-[#D4D4D8] bg-white text-[#52525B] hover:text-[#18181B] flex items-center justify-center cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <span className="material-symbols-outlined text-[16px]">close</span>
               </button>
             </div>
             <div className="p-5 space-y-4 text-xs">
               {qrModalInvoice.vietqr_url ? (
-                <div className="flex justify-center bg-slate-50 border border-slate-200 rounded-xl p-3">
+                <div className="flex justify-center bg-[#F9FAFB] border border-[#E4E4E7] rounded-md p-3">
                   <img
                     src={qrModalInvoice.vietqr_url}
                     alt={qrModalInvoice.invoice_code}
@@ -846,28 +881,30 @@ export const BillingPage: React.FC = () => {
                   />
                 </div>
               ) : (
-                <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800">
+                <div className="p-4 rounded-md bg-[#FEF3C7] border border-[#B45309]/30 text-[#B45309]">
                   Chưa cấu hình Số tài khoản nhận tiền ở mục Cấu hình VietQR phía trên.
                 </div>
               )}
-              <div className="grid grid-cols-2 gap-2 bg-slate-50 rounded-xl p-3 border border-slate-200">
+              <div className="grid grid-cols-2 gap-3 border-t border-b border-[#E4E4E7] py-3">
                 <div>
-                  <span className="text-slate-500">Số tiền:</span>
-                  <div className="font-mono font-bold text-slate-900">
+                  <span className="text-[#52525B]">Số tiền:</span>
+                  <div className="font-mono tabular-nums font-bold text-[#18181B]">
                     {formatCurrencyVND(qrModalInvoice.amount_vnd)}
                   </div>
                 </div>
                 <div>
-                  <span className="text-slate-500">Nội dung CK:</span>
-                  <div className="font-mono font-bold text-[#002060]">{qrModalInvoice.invoice_code}</div>
+                  <span className="text-[#52525B]">Nội dung CK:</span>
+                  <div className="font-mono font-bold text-[#932616]">{qrModalInvoice.invoice_code}</div>
                 </div>
                 <div>
-                  <span className="text-slate-500">Ngân hàng:</span>
-                  <div className="font-semibold">{qrModalInvoice.bank_id || billingSettings.bank_id}</div>
+                  <span className="text-[#52525B]">Ngân hàng:</span>
+                  <div className="font-semibold text-[#18181B]">
+                    {qrModalInvoice.bank_id || billingSettings.bank_id}
+                  </div>
                 </div>
                 <div>
-                  <span className="text-slate-500">STK:</span>
-                  <div className="font-mono font-semibold">
+                  <span className="text-[#52525B]">STK:</span>
+                  <div className="font-mono font-semibold text-[#18181B]">
                     {qrModalInvoice.account_no || billingSettings.account_no || 'Chưa thiết lập'}
                   </div>
                 </div>
@@ -878,16 +915,16 @@ export const BillingPage: React.FC = () => {
                     type="button"
                     disabled={markingId === qrModalInvoice.id}
                     onClick={() => void handleMarkInvoicePaid(qrModalInvoice)}
-                    className="h-9 px-4 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    className="h-9 px-4 rounded-md bg-[#15803D] hover:bg-[#166534] text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
-                    <CheckCircle2 className="w-4 h-4" />
+                    <span className="material-symbols-outlined text-[16px]">check_circle</span>
                     <span>Xác nhận đã thu thủ công</span>
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={() => setQrModalInvoice(null)}
-                  className="h-9 px-4 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold cursor-pointer"
+                  className="h-9 px-4 rounded-md border border-[#D4D4D8] bg-white hover:bg-[#F9FAFB] font-semibold text-[#18181B] cursor-pointer"
                 >
                   Đóng
                 </button>

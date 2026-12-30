@@ -4,23 +4,23 @@ export const StatusBadge: React.FC<{ status?: string | null }> = ({ status }) =>
   const s = String(status || 'active').toLowerCase();
   if (s === 'active') {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
-        <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#15803D] whitespace-nowrap">
+        <span className="w-1.5 h-1.5 rounded-full bg-[#15803D]" />
         Đang chạy
       </span>
     );
   }
   if (s === 'expired') {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
-        <span className="w-1.5 h-1.5 rounded-full bg-amber-600" />
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B45309] whitespace-nowrap">
+        <span className="w-1.5 h-1.5 rounded-full bg-[#B45309]" />
         Hết hạn
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap">
-      <span className="w-1.5 h-1.5 rounded-full bg-rose-600" />
+    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#BA1A1A] whitespace-nowrap">
+      <span className="w-1.5 h-1.5 rounded-full bg-[#BA1A1A]" />
       Đã khóa
     </span>
   );
