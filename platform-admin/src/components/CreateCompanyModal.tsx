@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { MODULE_CATALOG_FALLBACK, PlatformModuleCatalogItem } from '../types/platform';
 import { platformApi } from '../services/platformApi';
 import { PlatformSelect } from './PlatformSelect';
+import { ModuleToggleSwitch } from './ModuleToggleSwitch';
 
 interface CreateCompanyModalProps {
   isOpen: boolean;
@@ -301,7 +302,7 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
             </div>
           </section>
 
-          {/* Tick chọn 10 module */}
+          {/* Danh sách 10 module phẳng */}
           <section className="space-y-3 pt-4 border-t border-[#E4E4E7]">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <h3 className="text-xs font-bold uppercase tracking-wider text-[#2D4A6E] flex items-center gap-1.5">
@@ -310,59 +311,74 @@ export const CreateCompanyModal: React.FC<CreateCompanyModalProps> = ({
                   3. Cấp phép Module cho Công ty ({enabledModules.length}/{catalog.length})
                 </span>
               </h3>
-              <div className="flex items-center gap-2 text-xs">
-                <button
-                  type="button"
-                  onClick={() => setEnabledModules(catalog.map((m) => m.id))}
-                  className="px-2.5 py-1 rounded border border-[#D4D4D8] bg-white hover:bg-[#F9FAFB] font-semibold text-[#18181B] cursor-pointer"
-                >
-                  Chọn tất cả
-                </button>
+              <div className="flex flex-wrap items-center gap-2 text-xs">
                 <button
                   type="button"
                   onClick={() => setEnabledModules(['dashboard', 'projects', 'tasks', 'personal'])}
-                  className="px-2.5 py-1 rounded border border-[#D4D4D8] bg-white hover:bg-[#F9FAFB] font-semibold text-[#18181B] cursor-pointer"
+                  className="h-7 px-2.5 rounded border border-[#D4D4D8] bg-white hover:bg-[#F9FAFB] font-semibold text-[#18181B] cursor-pointer"
                 >
-                  Gói Cơ bản (4 module)
+                  Cơ bản
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setEnabledModules([
+                      'dashboard',
+                      'projects',
+                      'tasks',
+                      'finance',
+                      'materials',
+                      'documents',
+                      'personal',
+                    ])
+                  }
+                  className="h-7 px-2.5 rounded border border-[#D4D4D8] bg-white hover:bg-[#F9FAFB] font-semibold text-[#18181B] cursor-pointer"
+                >
+                  Chuẩn
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEnabledModules(catalog.map((m) => m.id))}
+                  className="h-7 px-2.5 rounded border border-[#D4D4D8] bg-white hover:bg-[#F9FAFB] font-semibold text-[#18181B] cursor-pointer"
+                >
+                  Đủ 10 module
                 </button>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="border border-[#D4D4D8] rounded-md overflow-hidden divide-y divide-[#E4E4E7]">
               {catalog.map((mod) => {
                 const isCore = Boolean(mod.is_core);
                 const checked = isCore || enabledModules.includes(mod.id);
                 return (
-                  <label
+                  <div
                     key={mod.id}
-                    className={`flex items-start gap-3 p-3 rounded-md border transition-colors ${
-                      isCore
-                        ? 'bg-[#F9FAFB] border-[#D4D4D8] cursor-not-allowed'
-                        : checked
-                        ? 'bg-[#FFEDE9]/60 border-[#932616]/50 cursor-pointer'
-                        : 'bg-white border-[#D4D4D8] hover:border-[#A1A1AA] cursor-pointer'
+                    onClick={() => toggleModule(mod.id, isCore)}
+                    className={`flex items-center justify-between gap-4 px-3.5 py-2.5 transition-colors ${
+                      isCore ? 'bg-[#F9FAFB]/60' : 'bg-white hover:bg-[#F9FAFB] cursor-pointer'
                     }`}
                   >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      disabled={isCore}
-                      onChange={() => toggleModule(mod.id, isCore)}
-                      className="mt-0.5 w-4 h-4 accent-[#932616] cursor-pointer"
-                    />
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-xs font-semibold text-[#18181B]">{mod.name}</span>
-                        <span className="text-[10px] font-mono text-[#52525B]">{mod.id}</span>
-                        {isCore && (
-                          <span className="text-[11px] font-semibold text-[#52525B]">
-                            · Bắt buộc
-                          </span>
+                        <span className="text-[11px] font-mono text-[#2D4A6E]">{mod.id}</span>
+                        {isCore ? (
+                          <span className="text-[11px] font-semibold text-[#52525B]">Bắt buộc</span>
+                        ) : checked ? (
+                          <span className="text-[11px] font-semibold text-[#15803D]">Đang cấp</span>
+                        ) : (
+                          <span className="text-[11px] font-semibold text-[#52525B]">Chưa cấp</span>
                         )}
                       </div>
                       <p className="text-[11px] text-[#52525B] mt-0.5 leading-snug">{mod.description}</p>
                     </div>
-                  </label>
+                    <ModuleToggleSwitch
+                      checked={checked}
+                      disabled={isCore}
+                      ariaLabel={`Cấp phép module ${mod.name}`}
+                      onChange={() => toggleModule(mod.id, isCore)}
+                    />
+                  </div>
                 );
               })}
             </div>

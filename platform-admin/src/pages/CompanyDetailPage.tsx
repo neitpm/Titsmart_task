@@ -10,6 +10,7 @@ import {
 } from '../types/platform';
 import { formatCurrencyVND, formatDateVN, StatusBadge } from '../components/StatusBadge';
 import { PlatformSelect } from '../components/PlatformSelect';
+import { ModuleToggleSwitch } from '../components/ModuleToggleSwitch';
 
 type DetailTab = 'info' | 'modules' | 'admin' | 'subscriptions';
 
@@ -237,8 +238,8 @@ export const CompanyDetailPage: React.FC = () => {
         </div>
       )}
 
-      {/* Tabs gạch chân */}
-      <div className="flex items-center gap-1 border-b border-[#D4D4D8] overflow-x-auto bg-white px-2 rounded-t-lg border-x border-t">
+      {/* Tabs gạch chân liền mạch */}
+      <div className="flex items-center gap-1 border-b border-[#D4D4D8] overflow-x-auto">
         {(
           [
             { key: 'info', label: 'Thông tin & Hạn dùng', icon: 'domain' },
@@ -346,10 +347,10 @@ export const CompanyDetailPage: React.FC = () => {
         </form>
       )}
 
-      {/* Tab 2: Cấp Module (10 module) */}
+      {/* Tab 2: Cấp Module (Bảng phẳng 4 cột + Preset gói) */}
       {activeTab === 'modules' && (
-        <div className="bg-white border border-[#D4D4D8] rounded-lg p-5 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="bg-white border border-[#D4D4D8] rounded-lg overflow-hidden">
+          <div className="px-5 py-4 border-b border-[#D4D4D8] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
             <div>
               <h3 className="font-headline text-sm font-bold text-[#18181B]">
                 Cấp phép 10 Module từ Sàn cho {company.name}
@@ -358,13 +359,58 @@ export const CompanyDetailPage: React.FC = () => {
                 Các module bị tắt tại đây sẽ bị khóa ở trang /admin của Company Admin với nhãn &ldquo;Chưa đăng ký gói&rdquo;.
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  setSelectedModules(modules.filter((m) => m.is_core).map((m) => m.module_id))
+                }
+                className="h-8 px-2.5 rounded-md border border-[#D4D4D8] bg-white text-xs font-semibold text-[#18181B] hover:bg-[#F9FAFB] cursor-pointer"
+              >
+                Chỉ Cốt lõi
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const basic = new Set(['dashboard', 'projects', 'tasks', 'personal']);
+                  setSelectedModules(
+                    modules
+                      .filter((m) => m.is_core || basic.has(m.module_id))
+                      .map((m) => m.module_id)
+                  );
+                }}
+                className="h-8 px-2.5 rounded-md border border-[#D4D4D8] bg-white text-xs font-semibold text-[#18181B] hover:bg-[#F9FAFB] cursor-pointer"
+              >
+                Gói Cơ bản
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const standard = new Set([
+                    'dashboard',
+                    'projects',
+                    'tasks',
+                    'finance',
+                    'materials',
+                    'documents',
+                    'personal',
+                  ]);
+                  setSelectedModules(
+                    modules
+                      .filter((m) => m.is_core || standard.has(m.module_id))
+                      .map((m) => m.module_id)
+                  );
+                }}
+                className="h-8 px-2.5 rounded-md border border-[#D4D4D8] bg-white text-xs font-semibold text-[#18181B] hover:bg-[#F9FAFB] cursor-pointer"
+              >
+                Gói Chuẩn
+              </button>
               <button
                 type="button"
                 onClick={() => setSelectedModules(modules.map((m) => m.module_id))}
-                className="h-8 px-3 rounded-md border border-[#D4D4D8] bg-white text-xs font-semibold text-[#18181B] hover:bg-[#F9FAFB] cursor-pointer"
+                className="h-8 px-2.5 rounded-md border border-[#D4D4D8] bg-white text-xs font-semibold text-[#18181B] hover:bg-[#F9FAFB] cursor-pointer"
               >
-                Cấp đủ 10 module
+                Đủ 10 module
               </button>
               <button
                 type="button"
@@ -378,57 +424,76 @@ export const CompanyDetailPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {modules.map((m) => {
-              const checked = m.is_core || selectedModules.includes(m.module_id);
-              return (
-                <label
-                  key={m.module_id}
-                  className={`flex items-start gap-3 p-3.5 rounded-md border transition-colors ${
-                    m.is_core
-                      ? 'bg-[#F9FAFB] border-[#D4D4D8] cursor-not-allowed'
-                      : checked
-                      ? 'bg-[#FFEDE9]/60 border-[#932616]/50 cursor-pointer'
-                      : 'bg-white border-[#D4D4D8] hover:border-[#A1A1AA] cursor-pointer'
-                  }`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    disabled={m.is_core}
-                    onChange={() => {
-                      if (m.is_core) return;
-                      setSelectedModules((prev) =>
-                        prev.includes(m.module_id)
-                          ? prev.filter((x) => x !== m.module_id)
-                          : [...prev, m.module_id]
-                      );
-                    }}
-                    className="mt-0.5 w-4 h-4 accent-[#932616]"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xs font-semibold text-[#18181B]">{m.name}</span>
-                      <span className="text-[10px] font-mono text-[#52525B]">{m.module_id}</span>
-                      {m.is_core ? (
-                        <span className="text-[11px] font-semibold text-[#52525B]">
-                          · Cốt lõi
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-[#F9FAFB] border-b border-[#D4D4D8] text-[11px] font-bold uppercase text-[#52525B]">
+                <tr>
+                  <th className="py-2.5 px-5">Module &amp; Mô tả</th>
+                  <th className="py-2.5 px-4 whitespace-nowrap">Mã kỹ thuật</th>
+                  <th className="py-2.5 px-4 whitespace-nowrap">Trạng thái</th>
+                  <th className="py-2.5 px-5 text-right whitespace-nowrap">Cấp phép</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E4E4E7]">
+                {modules.map((m) => {
+                  const isCore = Boolean(m.is_core);
+                  const checked = isCore || selectedModules.includes(m.module_id);
+                  const toggleRow = () => {
+                    if (isCore) return;
+                    setSelectedModules((prev) =>
+                      prev.includes(m.module_id)
+                        ? prev.filter((x) => x !== m.module_id)
+                        : [...prev, m.module_id]
+                    );
+                  };
+                  return (
+                    <tr
+                      key={m.module_id}
+                      onClick={toggleRow}
+                      className={`transition-colors ${
+                        isCore ? 'bg-[#F9FAFB]/60' : 'hover:bg-[#F9FAFB] cursor-pointer'
+                      }`}
+                    >
+                      <td className="py-3 px-5">
+                        <div className="text-xs font-semibold text-[#18181B]">{m.name}</div>
+                        <div className="text-[11px] text-[#52525B] mt-0.5">{m.description}</div>
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <span className="font-mono text-[11px] font-medium text-[#2D4A6E]">
+                          {m.module_id}
                         </span>
-                      ) : checked ? (
-                        <span className="text-[11px] font-semibold text-[#15803D]">
-                          · Đã cấp
-                        </span>
-                      ) : (
-                        <span className="text-[11px] font-semibold text-[#52525B]">
-                          · Chưa cấp
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[11px] text-[#52525B] mt-0.5">{m.description}</p>
-                  </div>
-                </label>
-              );
-            })}
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        {isCore ? (
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#52525B]">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#52525B]" />
+                            Cốt lõi
+                          </span>
+                        ) : checked ? (
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#15803D]">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#15803D]" />
+                            Đang cấp
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#52525B]">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#A1A1AA]" />
+                            Chưa cấp
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3 px-5 text-right">
+                        <ModuleToggleSwitch
+                          checked={checked}
+                          disabled={isCore}
+                          ariaLabel={`Cấp phép module ${m.name}`}
+                          onChange={toggleRow}
+                        />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         </div>
       )}
