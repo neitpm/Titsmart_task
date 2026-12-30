@@ -126,7 +126,10 @@ export const AuditPage: React.FC = () => {
                     {new Date(l.created_at).toLocaleString('vi-VN')}
                   </td>
                   <td className="py-3 px-4">
-                    <div className="font-semibold text-[#18181B]">{l.actor_name || 'Super Admin'}</div>
+                    <div className="font-semibold text-[#18181B]">
+                      {String(l.actor_name || '').replace(/^TITSMART\s+Super\s+Admin$/i, 'XD Super Admin') ||
+                        'XD Super Admin'}
+                    </div>
                     <div className="text-[11px] font-mono text-[#52525B]">{l.actor_email}</div>
                   </td>
                   <td className="py-3 px-4">

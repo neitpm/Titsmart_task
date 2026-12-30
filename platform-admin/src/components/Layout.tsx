@@ -15,6 +15,10 @@ export const Layout: React.FC = () => {
   const signOut = usePlatformAuthStore((s) => s.signOut);
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  const displayAdminName =
+    String(admin?.name || '').trim().replace(/^TITSMART\s+Super\s+Admin$/i, 'XD Super Admin') ||
+    'XD Super Admin';
+
   const handleLogout = async () => {
     await signOut();
     navigate('/login', { replace: true });
@@ -73,7 +77,7 @@ export const Layout: React.FC = () => {
         <div className="flex items-center gap-3 shrink-0">
           <div className="hidden md:block text-right leading-tight">
             <div className="text-xs font-semibold text-[#18181B] truncate max-w-[160px]">
-              {admin?.name || 'Super Admin'}
+              {displayAdminName}
             </div>
             <div className="text-[11px] font-mono text-[#52525B] truncate max-w-[180px]">
               {admin?.email || 'superadmin@titsmart.vn'}
@@ -141,7 +145,7 @@ export const Layout: React.FC = () => {
             <div className="p-4 border-t border-[#E4E4E7] bg-[#F9FAFB] space-y-3">
               <div>
                 <div className="text-xs font-semibold text-[#18181B] truncate">
-                  {admin?.name || 'Super Admin'}
+                  {displayAdminName}
                 </div>
                 <div className="text-[11px] font-mono text-[#52525B] truncate">
                   {admin?.email}
