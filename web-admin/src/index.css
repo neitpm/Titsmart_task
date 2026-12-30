@@ -54,6 +54,22 @@ html[data-ui-theme="modern"] .border-l-\[\#002060\]:not([data-theme-btn]) {
   border-color: #0D9488 !important;
 }
 
+/* Admin Console luôn giữ nền trắng sạch #FFFFFF, không bị modern theme ghi đè */
+html[data-ui-theme] [data-admin-console="true"],
+html[data-ui-theme] [data-admin-console="true"] main,
+html[data-ui-theme] [data-admin-console="true"] .bg-\[\#F3F4F6\],
+html[data-ui-theme] [data-admin-console="true"] .bg-\[\#F4F6F9\] {
+  background-color: #FFFFFF !important;
+}
+
+html[data-ui-theme="modern"] [data-admin-console="true"] .bg-slate-50 {
+  background-color: #F9FAFB !important;
+}
+
+[data-admin-console="true"] .settings-section-desc {
+  display: none;
+}
+
 @layer base {
   h1, h2, .page-title {
     font-family: 'Be Vietnam Pro', sans-serif;

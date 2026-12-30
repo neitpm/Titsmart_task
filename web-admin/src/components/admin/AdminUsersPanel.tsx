@@ -13,6 +13,7 @@ import {
 } from '../../utils/permissionCatalog';
 import { Modal } from '../common/Modal';
 import { ConfirmModal } from '../common/ConfirmModal';
+import { CustomSelect } from '../common/CustomSelect';
 
 interface AdminUsersPanelProps {
   onToast: (msg: string, type?: 'success' | 'info' | 'warning' | 'error') => void;
@@ -296,87 +297,87 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       {/* Header & Filter */}
-      <div className="bg-white border border-slate-200 p-4 space-y-3">
+      <div className="bg-white border border-[#D4D4D8] rounded-md p-3 space-y-2.5">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h2 className="text-sm font-extrabold text-slate-900 uppercase tracking-tight flex items-center gap-2">
-              <span className="material-symbols-outlined text-[#002060] text-[18px]">manage_accounts</span>
+            <h2 className="text-sm font-extrabold text-[#18181B] uppercase tracking-tight flex items-center gap-2">
+              <span className="material-symbols-outlined text-[#932616] text-[18px]">manage_accounts</span>
               <span>Quản lý Tài khoản Người dùng ({businessUsers.length})</span>
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Tạo tài khoản nhân sự sử dụng ứng dụng, gán nhanh vai trò mẫu, phòng ban, cấp bậc và phạm vi dữ liệu.
-            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => void handleRefreshUsers()}
               disabled={refreshing}
-              className="h-10 sm:h-8 px-3 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+              className="h-9 px-3 border border-[#D4D4D8] rounded-md bg-white hover:bg-[#F9FAFB] text-[#18181B] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
             >
-              <span className="material-symbols-outlined text-[15px]">refresh</span>
+              <span className="material-symbols-outlined text-[16px]">refresh</span>
               <span>{refreshing ? 'Đang tải...' : 'Làm mới'}</span>
             </button>
             <button
               type="button"
               onClick={openCreateModal}
-              className="h-10 sm:h-8 px-3.5 bg-[#002060] hover:bg-[#00184a] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              className="h-9 px-3.5 bg-[#932616] hover:bg-[#781D10] text-white rounded-md text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <span className="material-symbols-outlined text-[15px]">person_add</span>
+              <span className="material-symbols-outlined text-[16px]">person_add</span>
               <span>Tạo tài khoản mới</span>
             </button>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-2 border-t border-slate-100">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-2 border-t border-[#E4E4E7]">
           <div className="relative">
-            <span className="material-symbols-outlined text-[15px] text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2">search</span>
+            <span className="material-symbols-outlined text-[16px] text-[#52525B] absolute left-2.5 top-1/2 -translate-y-1/2">search</span>
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Tìm tên, username, email, SĐT..."
-              className="w-full h-10 sm:h-8 pl-8 pr-2.5 border border-slate-200 bg-slate-50 focus:bg-white text-xs focus:outline-none focus:border-[#002060]"
+              className="w-full h-9 pl-8 pr-2.5 border border-[#D4D4D8] rounded-md bg-white text-xs text-[#18181B] focus:outline-none focus:border-[#932616]"
             />
           </div>
-          <select
+          <CustomSelect
+            variant="admin"
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value)}
-            className="h-10 sm:h-8 px-2.5 border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#002060]"
+            className="w-full h-9 text-xs font-medium"
           >
             <option value="ALL">Tất cả vai trò / chức danh</option>
             {uniqueRoles.map((r) => (
               <option key={r} value={r}>{r}</option>
             ))}
-          </select>
-          <select
+          </CustomSelect>
+          <CustomSelect
+            variant="admin"
             value={deptFilter}
             onChange={(e) => setDeptFilter(e.target.value)}
-            className="h-10 sm:h-8 px-2.5 border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#002060]"
+            className="w-full h-9 text-xs font-medium"
           >
             <option value="ALL">Tất cả phòng ban</option>
             {departments.map((d) => (
               <option key={d.id} value={d.id}>{d.name}</option>
             ))}
-          </select>
-          <select
+          </CustomSelect>
+          <CustomSelect
+            variant="admin"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as any)}
-            className="h-10 sm:h-8 px-2.5 border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#002060]"
+            className="w-full h-9 text-xs font-medium"
           >
             <option value="ALL">Tất cả trạng thái</option>
             <option value="ACTIVE">Đang hoạt động</option>
             <option value="LOCKED">Đang khóa</option>
-          </select>
+          </CustomSelect>
         </div>
       </div>
 
       {/* Mobile Cards (< md) */}
-      <div className="md:hidden bg-white border border-slate-200 divide-y divide-slate-200">
+      <div className="md:hidden bg-white border border-[#D4D4D8] rounded-lg overflow-hidden divide-y divide-[#E4E4E7]">
         {filteredUsers.length === 0 ? (
-          <div className="py-8 px-4 text-center text-xs text-slate-500 italic">
+          <div className="py-8 px-4 text-center text-xs text-[#52525B] italic">
             Không có tài khoản người dùng phù hợp.
           </div>
         ) : (
@@ -388,45 +389,44 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
               <div key={u.id} className="p-3 space-y-2">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="text-xs font-extrabold text-slate-900 truncate">{u.name}</div>
-                    <div className="text-[11px] font-mono text-slate-600 truncate">
+                    <div className="text-xs font-extrabold text-[#18181B] truncate">{u.name}</div>
+                    <div className="text-[11px] font-mono text-[#52525B] truncate">
                       {u.username || '—'} · {u.email || u.phone || 'Chưa có liên hệ'}
                     </div>
                   </div>
                   <span
-                    className={`shrink-0 px-2 py-0.5 border text-[10px] font-bold ${
-                      locked
-                        ? 'bg-rose-50 text-rose-700 border-rose-200'
-                        : 'bg-white text-emerald-700 border-slate-200'
+                    className={`shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[#D4D4D8] bg-white text-[10px] font-semibold ${
+                      locked ? 'text-[#991B1B]' : 'text-[#15803D]'
                     }`}
                   >
+                    <span className={`w-1.5 h-1.5 rounded-full ${locked ? 'bg-[#991B1B]' : 'bg-[#15803D]'}`} />
                     {locked ? 'Đang khóa' : 'Đang hoạt động'}
                   </span>
                 </div>
-                <div className="text-[11px] text-slate-600 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                  <span className="font-semibold text-slate-800">{u.role || u.title || 'Nhân viên'}</span>
+                <div className="text-[11px] text-[#52525B] flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                  <span className="font-semibold text-[#18181B]">{u.role || u.title || 'Nhân viên'}</span>
                   <span>·</span>
                   <span>{u.departmentName || 'Chưa phân phòng'}</span>
                   <span>·</span>
-                  <span className="font-mono">Cấp {lvl >= 99 ? 3 : lvl}</span>
+                  <span className="font-mono tabular-nums text-[#2D4A6E] font-semibold">Cấp {lvl >= 99 ? 3 : lvl}</span>
                   <span>·</span>
-                  <span className="font-mono">{permCount} quyền</span>
+                  <span className="font-mono tabular-nums text-[#2D4A6E] font-semibold">{permCount} quyền</span>
                 </div>
                 <div className="grid grid-cols-3 gap-1.5 pt-1">
                   <button
                     type="button"
                     onClick={() => openEditModal(u)}
-                    className="h-10 px-2 border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-bold text-slate-700 cursor-pointer"
+                    className="h-9 px-2 border border-[#D4D4D8] rounded-md bg-white hover:bg-[#F9FAFB] text-[11px] font-bold text-[#18181B] cursor-pointer"
                   >
                     Sửa / Quyền
                   </button>
                   <button
                     type="button"
                     onClick={() => handleToggleLock(u)}
-                    className={`h-10 px-2 border text-[11px] font-bold cursor-pointer ${
+                    className={`h-9 px-2 border rounded-md text-[11px] font-bold cursor-pointer ${
                       locked
-                        ? 'border-emerald-200 bg-white text-emerald-700 hover:bg-slate-50'
-                        : 'border-rose-200 bg-white text-rose-700 hover:bg-rose-50'
+                        ? 'border-[#D4D4D8] bg-white text-[#18181B] hover:bg-[#F9FAFB]'
+                        : 'border-[#FECACA] bg-white text-[#991B1B] hover:bg-[#FEF2F2]'
                     }`}
                   >
                     {locked ? 'Mở khóa' : 'Khóa'}
@@ -435,7 +435,7 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
                     <button
                       type="button"
                       onClick={() => setUserToDelete(u)}
-                      className="h-10 px-2 border border-slate-200 bg-white hover:bg-rose-50 text-rose-700 text-[11px] font-bold cursor-pointer"
+                      className="h-9 px-2 border border-[#D4D4D8] rounded-md bg-white hover:bg-[#FEF2F2] text-[#991B1B] text-[11px] font-bold cursor-pointer"
                     >
                       Xóa
                     </button>
@@ -450,11 +450,11 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
       </div>
 
       {/* Desktop Table (>= md) */}
-      <div className="hidden md:block bg-white border border-slate-200 overflow-hidden">
+      <div className="hidden md:block bg-white border border-[#D4D4D8] rounded-lg overflow-hidden">
         <div className="overflow-x-auto custom-scrollbar">
           <table className="w-full text-xs text-left border-collapse min-w-[780px]">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase">
+              <tr className="bg-[#F9FAFB] border-b border-[#E4E4E7] text-[11px] font-bold text-[#52525B] uppercase">
                 <th className="py-2.5 px-3">Người dùng</th>
                 <th className="py-2.5 px-3">Username / Liên hệ</th>
                 <th className="py-2.5 px-3">Vai trò &amp; Phòng ban</th>
@@ -464,10 +464,10 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
                 <th className="py-2.5 px-3 text-right">Thao tác</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[#E4E4E7]">
               {filteredUsers.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-slate-500 italic">
+                  <td colSpan={7} className="py-8 text-center text-[#52525B] italic">
                     Không có tài khoản người dùng phù hợp.
                   </td>
                 </tr>
@@ -477,28 +477,27 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
                   const lvl = getUserRankLevel(u);
                   const permCount = normalizePermissions(u.permissions).length;
                   return (
-                    <tr key={u.id} className="hover:bg-slate-50/70">
-                      <td className="py-2.5 px-3 font-bold text-slate-900">{u.name}</td>
+                    <tr key={u.id} className="hover:bg-[#F9FAFB]">
+                      <td className="py-2.5 px-3 font-bold text-[#18181B]">{u.name}</td>
                       <td className="py-2.5 px-3">
-                        <div className="font-mono text-slate-800">{u.username || '—'}</div>
-                        <div className="text-[11px] text-slate-500">{u.email || u.phone || '—'}</div>
+                        <div className="font-mono text-[#18181B]">{u.username || '—'}</div>
+                        <div className="text-[11px] text-[#52525B]">{u.email || u.phone || '—'}</div>
                       </td>
                       <td className="py-2.5 px-3">
-                        <div className="font-semibold text-slate-800">{u.role || u.title || 'Nhân viên'}</div>
-                        <div className="text-[11px] text-slate-500">{u.departmentName || 'Chưa phân phòng'}</div>
+                        <div className="font-semibold text-[#18181B]">{u.role || u.title || 'Nhân viên'}</div>
+                        <div className="text-[11px] text-[#52525B]">{u.departmentName || 'Chưa phân phòng'}</div>
                       </td>
-                      <td className="py-2.5 px-3 text-center font-mono font-semibold text-slate-700">
+                      <td className="py-2.5 px-3 text-center font-mono tabular-nums font-semibold text-[#2D4A6E]">
                         Cấp {lvl >= 99 ? 3 : lvl}
                       </td>
-                      <td className="py-2.5 px-3 text-center font-mono text-slate-600">{permCount}</td>
+                      <td className="py-2.5 px-3 text-center font-mono tabular-nums font-semibold text-[#18181B]">{permCount}</td>
                       <td className="py-2.5 px-3 text-center">
                         <span
-                          className={`inline-block px-2 py-0.5 border text-[10.5px] font-bold ${
-                            locked
-                              ? 'bg-rose-50 text-rose-700 border-rose-200'
-                              : 'bg-white text-emerald-700 border-slate-200'
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[#D4D4D8] bg-white text-[10.5px] font-semibold ${
+                            locked ? 'text-[#991B1B]' : 'text-[#15803D]'
                           }`}
                         >
+                          <span className={`w-1.5 h-1.5 rounded-full ${locked ? 'bg-[#991B1B]' : 'bg-[#15803D]'}`} />
                           {locked ? 'Đang khóa' : 'Đang hoạt động'}
                         </span>
                       </td>
@@ -506,17 +505,17 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
                         <button
                           type="button"
                           onClick={() => openEditModal(u)}
-                          className="px-2 py-1 border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 cursor-pointer"
+                          className="px-2.5 py-1 border border-[#D4D4D8] rounded-md bg-white hover:bg-[#F9FAFB] text-[11px] font-semibold text-[#18181B] cursor-pointer"
                         >
                           Sửa / Phân quyền
                         </button>
                         <button
                           type="button"
                           onClick={() => handleToggleLock(u)}
-                          className={`px-2 py-1 border text-[11px] font-semibold cursor-pointer ${
+                          className={`px-2.5 py-1 border rounded-md text-[11px] font-semibold cursor-pointer ${
                             locked
-                              ? 'border-emerald-200 bg-white text-emerald-700 hover:bg-slate-50'
-                              : 'border-rose-200 bg-white text-rose-700 hover:bg-rose-50'
+                              ? 'border-[#D4D4D8] bg-white text-[#18181B] hover:bg-[#F9FAFB]'
+                              : 'border-[#FECACA] bg-white text-[#991B1B] hover:bg-[#FEF2F2]'
                           }`}
                         >
                           {locked ? 'Mở khóa' : 'Khóa'}
@@ -525,7 +524,7 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
                           <button
                             type="button"
                             onClick={() => setUserToDelete(u)}
-                            className="px-2 py-1 border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-200 text-rose-700 text-[11px] font-semibold cursor-pointer"
+                            className="px-2.5 py-1 border border-[#D4D4D8] rounded-md bg-white hover:bg-[#FEF2F2] hover:border-[#FECACA] text-[#991B1B] text-[11px] font-semibold cursor-pointer"
                           >
                             Xóa
                           </button>
@@ -572,8 +571,8 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
       >
         <form onSubmit={handleSave} className="p-4 space-y-4 text-xs max-h-[78vh] overflow-y-auto custom-scrollbar">
           {/* Chọn nhanh Vai trò mẫu */}
-          <div className="p-3 border border-slate-200 bg-slate-50 space-y-2">
-            <label className="block text-[11px] font-bold text-[#002060] uppercase">
+          <div className="p-3 border border-[#D4D4D8] rounded-lg bg-[#F9FAFB] space-y-2">
+            <label className="block text-[11px] font-bold text-[#660700] uppercase">
               Chọn nhanh Vai trò mẫu (tự động điền Chức danh, Cấp bậc &amp; Bộ quyền)
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
@@ -584,14 +583,14 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
                     key={tpl.id}
                     type="button"
                     onClick={() => applyTemplate(tpl.id)}
-                    className={`p-2 text-left border transition-colors cursor-pointer ${
+                    className={`p-2 text-left border rounded-md transition-colors cursor-pointer ${
                       active
-                        ? 'border-[#002060] bg-white ring-1 ring-[#002060]'
-                        : 'border-slate-200 bg-white hover:bg-slate-50'
+                        ? 'border-[#932616] bg-white ring-1 ring-[#932616]'
+                        : 'border-[#D4D4D8] bg-white hover:bg-[#F9FAFB]'
                     }`}
                   >
-                    <div className="font-bold text-slate-900">{tpl.name}</div>
-                    <div className="text-[10.5px] text-slate-500 mt-0.5 line-clamp-2">{tpl.description}</div>
+                    <div className="font-bold text-[#18181B]">{tpl.name}</div>
+                    <div className="text-[10.5px] text-[#52525B] mt-0.5 line-clamp-2">{tpl.description}</div>
                   </button>
                 );
               })}
@@ -601,27 +600,27 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
           {/* Thông tin tài khoản */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block font-bold text-slate-700 mb-1">Họ và tên *</label>
+              <label className="block font-bold text-[#18181B] mb-1">Họ và tên *</label>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
-                className="w-full h-8 px-2.5 border border-slate-200 focus:outline-none focus:border-[#002060]"
+                className="w-full h-9 px-2.5 border border-[#D4D4D8] rounded-md text-[#18181B] focus:outline-none focus:border-[#932616]"
               />
             </div>
             <div>
-              <label className="block font-bold text-slate-700 mb-1">Tên đăng nhập (Username) *</label>
+              <label className="block font-bold text-[#18181B] mb-1">Tên đăng nhập (Username) *</label>
               <input
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 required={!editingUser}
-                className="w-full h-8 px-2.5 border border-slate-200 font-mono focus:outline-none focus:border-[#002060]"
+                className="w-full h-9 px-2.5 border border-[#D4D4D8] rounded-md font-mono text-[#18181B] focus:outline-none focus:border-[#932616]"
               />
             </div>
             <div>
-              <label className="block font-bold text-slate-700 mb-1">
+              <label className="block font-bold text-[#18181B] mb-1">
                 {editingUser ? 'Mật khẩu mới (để trống nếu giữ nguyên)' : 'Mật khẩu đăng nhập *'}
               </label>
               <input
@@ -630,92 +629,94 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
                 onChange={(e) => setPassword(e.target.value)}
                 required={!editingUser}
                 placeholder={editingUser ? '••••••••' : 'Nhập mật khẩu'}
-                className="w-full h-8 px-2.5 border border-slate-200 focus:outline-none focus:border-[#002060]"
+                className="w-full h-9 px-2.5 border border-[#D4D4D8] rounded-md text-[#18181B] focus:outline-none focus:border-[#932616]"
               />
             </div>
             <div>
-              <label className="block font-bold text-slate-700 mb-1">Chức danh / Vai trò</label>
+              <label className="block font-bold text-[#18181B] mb-1">Chức danh / Vai trò</label>
               <input
                 type="text"
                 value={roleTitle}
                 onChange={(e) => setRoleTitle(e.target.value)}
-                className="w-full h-8 px-2.5 border border-slate-200 focus:outline-none focus:border-[#002060]"
+                className="w-full h-9 px-2.5 border border-[#D4D4D8] rounded-md text-[#18181B] focus:outline-none focus:border-[#932616]"
               />
             </div>
             <div>
-              <label className="block font-bold text-slate-700 mb-1">Email</label>
+              <label className="block font-bold text-[#18181B] mb-1">Email</label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full h-8 px-2.5 border border-slate-200 focus:outline-none focus:border-[#002060]"
+                className="w-full h-9 px-2.5 border border-[#D4D4D8] rounded-md text-[#18181B] focus:outline-none focus:border-[#932616]"
               />
             </div>
             <div>
-              <label className="block font-bold text-slate-700 mb-1">Số điện thoại</label>
+              <label className="block font-bold text-[#18181B] mb-1">Số điện thoại</label>
               <input
                 type="text"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="w-full h-8 px-2.5 border border-slate-200 focus:outline-none focus:border-[#002060]"
+                className="w-full h-9 px-2.5 border border-[#D4D4D8] rounded-md text-[#18181B] focus:outline-none focus:border-[#932616]"
               />
             </div>
             <div>
-              <label className="block font-bold text-slate-700 mb-1">Phòng ban</label>
-              <select
+              <label className="block font-bold text-[#18181B] mb-1">Phòng ban</label>
+              <CustomSelect
+                variant="admin"
                 value={departmentId}
                 onChange={(e) => setDepartmentId(e.target.value)}
-                className="w-full h-8 px-2 border border-slate-200 bg-white focus:outline-none focus:border-[#002060]"
+                className="w-full h-9 text-xs font-medium"
               >
                 <option value="">-- Chưa phân phòng --</option>
                 {departments.map((d) => (
                   <option key={d.id} value={d.id}>{d.name}</option>
                 ))}
-              </select>
+              </CustomSelect>
             </div>
             <div>
-              <label className="block font-bold text-slate-700 mb-1">Cấp bậc phê duyệt</label>
-              <select
+              <label className="block font-bold text-[#18181B] mb-1">Cấp bậc phê duyệt</label>
+              <CustomSelect
+                variant="admin"
                 value={roleLevelId}
                 onChange={(e) => setRoleLevelId(e.target.value)}
-                className="w-full h-8 px-2 border border-slate-200 bg-white focus:outline-none focus:border-[#002060]"
+                className="w-full h-9 text-xs font-medium"
               >
                 {levels.map((l) => (
                   <option key={l.id} value={l.id}>{l.name}</option>
                 ))}
-              </select>
+              </CustomSelect>
             </div>
           </div>
 
           {/* Phạm vi dữ liệu */}
-          <div className="p-3 border border-slate-200 bg-white space-y-2">
-            <div className="font-bold text-slate-800">Phạm vi dữ liệu</div>
+          <div className="p-3 border border-[#D4D4D8] rounded-lg bg-white space-y-2">
+            <div className="font-bold text-[#18181B]">Phạm vi dữ liệu</div>
             <div className="flex flex-wrap gap-4">
               <label className="inline-flex items-center gap-2 cursor-pointer">
                 <input
                   type="radio"
                   checked={dataScope === 'company'}
                   onChange={() => handleScopeChange('company')}
-                  className="accent-[#002060]"
+                  className="accent-[#932616]"
                 />
-                <span className="font-semibold text-slate-700">Xem toàn công ty</span>
+                <span className="font-semibold text-[#18181B]">Xem toàn công ty</span>
               </label>
               <label className="inline-flex items-center gap-2 cursor-pointer">
                 <input
                   type="radio"
                   checked={dataScope === 'assigned'}
                   onChange={() => handleScopeChange('assigned')}
-                  className="accent-[#002060]"
+                  className="accent-[#932616]"
                 />
-                <span className="font-semibold text-slate-700">Chỉ các dự án được giao</span>
+                <span className="font-semibold text-[#18181B]">Chỉ các dự án được giao</span>
               </label>
             </div>
             {dataScope === 'assigned' && projects.length > 0 && (
-              <div className="pt-2 border-t border-slate-100">
-                <div className="text-[11px] font-semibold text-slate-500 mb-1.5">
+              <div className="pt-2 border-t border-[#E4E4E7]">
+                <div className="text-[11px] font-semibold text-[#52525B] mb-1.5">
                   Chọn dự án được phép truy cập ({projectCodes.length} đã chọn):
                 </div>
-                <div className="max-h-28 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1 border border-slate-100 p-2 bg-slate-50">
+                <div className="max-h-28 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1 border border-[#E4E4E7] rounded-md p-2 bg-[#F9FAFB]">
                   {projects.map((p) => {
                     const code = p.code || p.id;
                     const checked = projectCodes.includes(code);
@@ -729,7 +730,7 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
                               prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code]
                             )
                           }
-                          className="accent-[#002060]"
+                          className="accent-[#932616]"
                         />
                         <span className="truncate">{p.code ? `[${p.code}] ` : ''}{p.name}</span>
                       </label>
@@ -741,11 +742,11 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
           </div>
 
           {/* Tùy chỉnh quyền ngoại lệ */}
-          <div className="border border-slate-200">
+          <div className="border border-[#D4D4D8] rounded-lg overflow-hidden">
             <button
               type="button"
               onClick={() => setShowCustomPerms((v) => !v)}
-              className="w-full px-3 py-2 bg-slate-50 hover:bg-slate-100 flex items-center justify-between text-xs font-bold text-slate-800 cursor-pointer"
+              className="w-full px-3 py-2 bg-[#F9FAFB] hover:bg-[#F3F4F6] flex items-center justify-between text-xs font-bold text-[#18181B] cursor-pointer"
             >
               <span>Tùy chỉnh quyền ngoại lệ ({permissions.length} quyền đang bật)</span>
               <span className="material-symbols-outlined text-[16px]">
@@ -756,7 +757,7 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
               <div className="p-3 space-y-3 max-h-60 overflow-y-auto custom-scrollbar">
                 {ALL_PERMISSION_GROUPS.map((grp) => (
                   <div key={grp.moduleKey} className="space-y-1.5">
-                    <div className="text-[11px] font-bold text-[#002060] border-b border-slate-100 pb-0.5">
+                    <div className="text-[11px] font-bold text-[#660700] border-b border-[#E4E4E7] pb-0.5">
                       {grp.title}
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
@@ -766,7 +767,7 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
                             type="checkbox"
                             checked={permissions.includes(item.key)}
                             onChange={() => togglePermission(item.key)}
-                            className="accent-[#002060]"
+                            className="accent-[#932616]"
                           />
                           <span>{item.label}</span>
                         </label>
@@ -779,13 +780,13 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
           </div>
 
           {/* Footer */}
-          <div className="flex items-center justify-between pt-2 border-t border-slate-200">
-            <label className="inline-flex items-center gap-2 text-xs font-semibold text-rose-700 cursor-pointer">
+          <div className="flex items-center justify-between pt-2 border-t border-[#E4E4E7]">
+            <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#991B1B] cursor-pointer">
               <input
                 type="checkbox"
                 checked={isLocked}
                 onChange={(e) => setIsLocked(e.target.checked)}
-                className="accent-rose-600"
+                className="accent-[#932616]"
               />
               <span>Khóa tài khoản này</span>
             </label>
@@ -793,14 +794,14 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="h-8 px-3 border border-slate-200 bg-white text-xs font-semibold text-slate-700 cursor-pointer"
+                className="h-9 px-3 border border-[#D4D4D8] rounded-md bg-white text-xs font-semibold text-[#18181B] cursor-pointer"
               >
                 Hủy
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="h-8 px-4 bg-[#002060] hover:bg-[#00184a] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+                className="h-9 px-4 bg-[#932616] hover:bg-[#781D10] text-white rounded-md text-xs font-bold cursor-pointer disabled:opacity-60"
               >
                 {saving ? 'Đang lưu...' : editingUser ? 'Cập nhật tài khoản' : 'Tạo tài khoản'}
               </button>

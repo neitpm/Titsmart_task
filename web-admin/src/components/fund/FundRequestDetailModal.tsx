@@ -22,6 +22,7 @@ import {
   updateFundRequestDetailsRpc,
 } from '../../services/fundRequestService';
 import { api } from '../../services/apiSupabase';
+import { hasPermission } from '../../services/authStore';
 import { isHighestLevelPerson } from '../../utils/taskPermission';
 import { pushToUsers } from '../../services/notificationDispatchService';
 
@@ -145,14 +146,10 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
       ((req.status === 'APPROVED_WAITING_ACCOUNTING' || req.status === 'ACCOUNTING_PROCESSING') &&
         isHighestLevelPerson(currentUser))) &&
     accountantOptions.length > 0;
-  const userTitleLower = `${currentUser?.title || ''} ${currentUser?.role || ''}`.toLowerCase();
   const canSupplementUnc =
     (req.status === 'TRANSFERRED_WAITING_CONFIRMATION' || req.status === 'COMPLETED') &&
     (isHighestLevelPerson(currentUser) ||
-      (currentUser?.permissions || []).includes('PROCESS_FUND_TRANSFER') ||
-      (req.accountantId && req.accountantId === currentUser?.id) ||
-      userTitleLower.includes('kế toán') ||
-      userTitleLower.includes('thủ quỹ'));
+      hasPermission(currentUser, 'PROCESS_FUND_TRANSFER'));
   const savedUncList = parseUncDocs(req.transferDocUrl);
   const hasSavedUnc = savedUncList.length > 0;
   const isAmountLocked =

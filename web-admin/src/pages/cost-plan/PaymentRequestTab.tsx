@@ -6,7 +6,7 @@ import { CustomSelect } from '../../components/common/CustomSelect';
 import { Modal, MODAL_Z_INDEX } from '../../components/common/Modal';
 import { uploadAttachment } from '../../utils/fileUploadHelper';
 import { Toast } from '../../components/common/Toast';
-import { isSystemAdmin, isDirector } from '../../services/authStore';
+import { hasPermission, isSystemAdmin, isDirector } from '../../services/authStore';
 import { isHighestLevelPerson } from '../../utils/taskPermission';
 import { useTableColumnResize } from '../../services/useTableColumnResize';
 import { ColumnResizeHandle } from '../../components/common/ColumnResizeHandle';
@@ -1294,7 +1294,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
               <div className="p-3 bg-emerald-50 rounded-none border border-emerald-200 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[10px] font-bold text-emerald-700 uppercase">Xác nhận chi quỹ</span>
-                  {(isSystemAdmin(user) || isDirector(user) || isHighestLevelPerson(user) || isAccountant || detailModalRequest.fundHolderId === user?.id) && (
+                  {(isSystemAdmin(user) || isDirector(user) || isHighestLevelPerson(user) || hasPermission(user, 'PROCESS_FUND_TRANSFER')) && (
                     <label className="px-2.5 py-1 rounded border border-[#002060] bg-white hover:bg-blue-50 text-[11px] font-bold text-[#002060] inline-flex items-center gap-1 cursor-pointer">
                       <span className="material-symbols-outlined text-[14px]">upload_file</span>
                       <span>{isUploadingSupplementUnc ? 'Đang tải...' : 'Bổ sung UNC'}</span>

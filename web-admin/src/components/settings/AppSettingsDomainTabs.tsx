@@ -3,6 +3,7 @@ import { api } from '../../services/apiSupabase';
 import { AttendanceConfig, DEFAULT_ATTENDANCE_CONFIG } from '../../types';
 import { CompanyAppSettings } from '../../services/appSettingsService';
 import { AttendanceConfigModal } from '../attendance/AttendanceConfigModal';
+import { CustomSelect } from '../common/CustomSelect';
 import {
   AccessDeniedPanel,
   DevelopingBadge,
@@ -103,35 +104,36 @@ export const AppSettingsDomainTabs: React.FC<DomainTabsProps> = ({
               <button
                 type="button"
                 onClick={() => setShowAttModal(true)}
-                className="px-3 py-1.5 rounded text-xs font-bold text-white bg-[#002060] hover:bg-blue-900 cursor-pointer"
+                className="px-3 py-1.5 rounded-md text-xs font-bold text-white bg-[#932616] hover:bg-[#781D10] cursor-pointer"
               >
-                Chỉnh sửa ca & vị trí GPS
+                Chỉnh sửa ca &amp; vị trí GPS
               </button>
             )
           }
         />
 
         {attLoading ? (
-          <div className="px-4 py-6 text-xs text-slate-500 bg-white border-b border-slate-200">Đang tải cấu hình chấm công từ Cloud...</div>
+          <div className="px-4 py-6 text-xs text-[#52525B] bg-white border-b border-[#E4E4E7]">Đang tải cấu hình chấm công từ Cloud...</div>
         ) : (
           <>
             <SettingsGroupTitle title="Quy định GPS, ảnh & hình thức chấm công" />
-            <div className="divide-y divide-slate-100 border-b border-slate-200">
+            <div className="divide-y divide-[#E4E4E7] border-b border-[#E4E4E7]">
               <FlatSettingRow
                 icon="tune"
                 title="Hình thức chấm công"
                 description="Áp dụng chấm công theo thời gian thực, theo ca cố định hoặc kết hợp."
                 control={
-                  <select
+                  <CustomSelect
+                    variant="admin"
                     disabled={!canEditCompanyConfig || attSaving}
                     value={attConfig.mode}
                     onChange={(e) => handleSaveAttendanceConfig({ ...attConfig, mode: e.target.value as AttendanceConfig['mode'] })}
-                    className="h-8 px-2.5 bg-white border border-slate-300 rounded text-xs font-semibold text-slate-800 disabled:opacity-60"
+                    className="w-52 h-9 text-xs font-semibold"
                   >
                     <option value="time">Theo thời gian thực</option>
                     <option value="shift">Theo ca làm việc</option>
                     <option value="hybrid">Kết hợp (Ca + Giờ)</option>
-                  </select>
+                  </CustomSelect>
                 }
               />
               <FlatSettingRow
@@ -139,16 +141,17 @@ export const AppSettingsDomainTabs: React.FC<DomainTabsProps> = ({
                 title="Yêu cầu vị trí GPS"
                 description="Kiểm soát phạm vi bán kính khi nhân sự check-in/check-out."
                 control={
-                  <select
+                  <CustomSelect
+                    variant="admin"
                     disabled={!canEditCompanyConfig || attSaving}
                     value={attConfig.gpsRequirement}
                     onChange={(e) => handleSaveAttendanceConfig({ ...attConfig, gpsRequirement: e.target.value as AttendanceConfig['gpsRequirement'] })}
-                    className="h-8 px-2.5 bg-white border border-slate-300 rounded text-xs font-semibold text-slate-800 disabled:opacity-60"
+                    className="w-52 h-9 text-xs font-semibold"
                   >
                     <option value="none">Không yêu cầu GPS</option>
                     <option value="record_only">Chỉ ghi nhận vị trí</option>
                     <option value="strict">Bắt buộc trong bán kính</option>
-                  </select>
+                  </CustomSelect>
                 }
               />
               <FlatSettingRow
@@ -180,10 +183,10 @@ export const AppSettingsDomainTabs: React.FC<DomainTabsProps> = ({
             </div>
 
             <SettingsGroupTitle title={`Ca làm việc & Ngưỡng đi muộn / về sớm (${activeShifts.length} ca)`} />
-            <div className="overflow-x-auto border-b border-slate-200 bg-white">
+            <div className="overflow-x-auto border-b border-[#E4E4E7] bg-white">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase">
+                  <tr className="bg-[#F9FAFB] border-b border-[#E4E4E7] text-[11px] font-bold text-[#52525B] uppercase">
                     <th className="py-2 px-3">Tên ca</th>
                     <th className="py-2 px-3">Giờ làm</th>
                     <th className="py-2 px-3">Ngưỡng đi muộn</th>
@@ -191,14 +194,14 @@ export const AppSettingsDomainTabs: React.FC<DomainTabsProps> = ({
                     <th className="py-2 px-3 text-right">Công chuẩn</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#E4E4E7]">
                   {activeShifts.map((s) => (
-                    <tr key={s.id}>
-                      <td className="py-2 px-3 font-bold text-slate-800">{s.name}</td>
-                      <td className="py-2 px-3 font-mono text-slate-700">{s.startTime} - {s.endTime}</td>
-                      <td className="py-2 px-3 text-slate-600">{s.lateGraceMinutes} phút</td>
-                      <td className="py-2 px-3 text-slate-600">{s.earlyLeaveGraceMinutes} phút</td>
-                      <td className="py-2 px-3 text-right font-mono font-bold text-[#002060]">{s.workWeight}</td>
+                    <tr key={s.id} className="hover:bg-[#F9FAFB]">
+                      <td className="py-2 px-3 font-bold text-[#18181B]">{s.name}</td>
+                      <td className="py-2 px-3 font-mono tabular-nums text-[#52525B]">{s.startTime} - {s.endTime}</td>
+                      <td className="py-2 px-3 text-[#52525B]">{s.lateGraceMinutes} phút</td>
+                      <td className="py-2 px-3 text-[#52525B]">{s.earlyLeaveGraceMinutes} phút</td>
+                      <td className="py-2 px-3 text-right font-mono tabular-nums font-semibold text-[#18181B]">{s.workWeight}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -206,14 +209,14 @@ export const AppSettingsDomainTabs: React.FC<DomainTabsProps> = ({
             </div>
 
             <SettingsGroupTitle title={`Điểm GPS & Bán kính cho phép (${activeLocations.length} điểm)`} />
-            <div className="divide-y divide-slate-100 border-b border-slate-200 bg-white">
+            <div className="divide-y divide-[#E4E4E7] border-b border-[#E4E4E7] bg-white">
               {activeLocations.map((loc) => (
                 <div key={loc.id} className="px-4 py-2.5 flex items-center justify-between gap-3 text-xs">
                   <div>
-                    <div className="font-bold text-slate-800">{loc.name}</div>
-                    <div className="text-[11px] text-slate-500">{loc.address || `${loc.latitude}, ${loc.longitude}`}</div>
+                    <div className="font-bold text-[#18181B]">{loc.name}</div>
+                    <div className="text-[11px] text-[#52525B]">{loc.address || `${loc.latitude}, ${loc.longitude}`}</div>
                   </div>
-                  <span className="font-mono font-bold text-[#002060] bg-slate-100 border border-slate-200 px-2 py-0.5 rounded">
+                  <span className="font-mono tabular-nums font-semibold text-[#18181B] bg-white border border-[#D4D4D8] px-2 py-0.5 rounded">
                     Bán kính {loc.radiusMeters}m
                   </span>
                 </div>
@@ -310,7 +313,7 @@ export const AppSettingsDomainTabs: React.FC<DomainTabsProps> = ({
         </div>
 
         <SettingsGroupTitle title={`Danh mục chi phí nội bộ (${companySettings.expenseCategories.length} mục)`} />
-        <div className="bg-white border-b border-slate-200 p-4 space-y-3">
+        <div className="bg-white border-b border-[#E4E4E7] p-4 space-y-3">
           {canEditCompanyConfig && (
             <div className="flex gap-2">
               <input
@@ -319,19 +322,19 @@ export const AppSettingsDomainTabs: React.FC<DomainTabsProps> = ({
                 onChange={(e) => setNewExpenseCat(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddExpenseCat())}
                 placeholder="Thêm danh mục chi phí mới..."
-                className="flex-1 h-8 px-3 border border-slate-300 rounded text-xs"
+                className="flex-1 h-9 px-3 border border-[#D4D4D8] rounded-md text-xs text-[#18181B] focus:outline-none focus:border-[#932616]"
               />
               <button
                 type="button"
                 disabled={savingCompanySettings}
                 onClick={handleAddExpenseCat}
-                className="px-3 h-8 bg-[#002060] text-white rounded text-xs font-bold cursor-pointer disabled:opacity-50"
+                className="px-3.5 h-9 bg-[#932616] hover:bg-[#781D10] text-white rounded-md text-xs font-bold cursor-pointer disabled:opacity-50"
               >
                 + Thêm
               </button>
             </div>
           )}
-          <div className="divide-y divide-slate-100 border border-slate-200 rounded">
+          <div className="divide-y divide-[#E4E4E7] border border-[#D4D4D8] rounded-lg overflow-hidden">
             {companySettings.expenseCategories.map((cat, idx) => (
               <div key={`${cat}-${idx}`} className="px-3 py-2 flex items-center justify-between text-xs">
                 <span className="font-semibold text-slate-800">{cat}</span>
@@ -368,30 +371,30 @@ export const AppSettingsDomainTabs: React.FC<DomainTabsProps> = ({
         />
 
         <SettingsGroupTitle title="Số liệu cấu trúc kho hiện tại (Dữ liệu thật)" />
-        <div className="divide-y divide-slate-100 border-b border-slate-200">
+        <div className="divide-y divide-[#E4E4E7] border-b border-[#E4E4E7]">
           <FlatSettingRow
             icon="inventory_2"
             title="Tổng mã vật tư / tài sản"
             description="Số lượng mã vật tư và tài sản đang quản lý trong kho."
-            control={<span className="text-xs font-mono font-bold text-[#002060]">{materials.length} mã</span>}
+            control={<span className="text-xs font-mono tabular-nums font-semibold text-[#18181B]">{materials.length} mã</span>}
           />
           <FlatSettingRow
             icon="category"
             title="Nhóm danh mục vật tư đang có"
             description={categories.length > 0 ? categories.join(', ') : 'Chưa có phân nhóm danh mục vật tư.'}
-            control={<span className="text-xs font-mono font-bold text-slate-700">{categories.length} nhóm</span>}
+            control={<span className="text-xs font-mono tabular-nums font-semibold text-[#2D4A6E]">{categories.length} nhóm</span>}
           />
           <FlatSettingRow
             icon="tune"
             title="Vật tư đã cấu hình ngưỡng tồn tối thiểu"
             description="Số mã vật tư có thiết lập trường minStock trên dữ liệu."
-            control={<span className="text-xs font-mono font-bold text-slate-700">{withMinStock} / {materials.length}</span>}
+            control={<span className="text-xs font-mono tabular-nums font-semibold text-[#2D4A6E]">{withMinStock} / {materials.length}</span>}
           />
           <FlatSettingRow
             icon="swap_vert"
             title="Giao dịch nhập / xuất kho đã ghi nhận"
             description="Tổng số phiếu nhập xuất kho đang lưu trong hệ thống."
-            control={<span className="text-xs font-mono font-bold text-slate-700">{inventoryTransactions.length} phiếu</span>}
+            control={<span className="text-xs font-mono tabular-nums font-semibold text-[#2D4A6E]">{inventoryTransactions.length} phiếu</span>}
           />
         </div>
 
@@ -429,18 +432,18 @@ export const AppSettingsDomainTabs: React.FC<DomainTabsProps> = ({
         />
 
         <SettingsGroupTitle title="Dữ liệu hồ sơ & lưu trữ Cloud" />
-        <div className="divide-y divide-slate-100 border-b border-slate-200">
+        <div className="divide-y divide-[#E4E4E7] border-b border-[#E4E4E7]">
           <FlatSettingRow
             icon="folder"
             title="Hồ sơ đang quản lý"
             description={`Đầu vào: ${inputDocs} hồ sơ • Đầu ra: ${outputDocs} hồ sơ`}
-            control={<span className="text-xs font-mono font-bold text-[#002060]">{documents.length} hồ sơ</span>}
+            control={<span className="text-xs font-mono tabular-nums font-semibold text-[#18181B]">{documents.length} hồ sơ</span>}
           />
           <FlatSettingRow
             icon="cloud_done"
             title="Kho lưu trữ tệp đính kèm"
             description="Tệp ảnh, PDF, chứng từ được lưu trực tiếp trên Supabase Cloud Storage."
-            control={<span className="text-[11px] font-semibold px-2 py-0.5 rounded border border-slate-200 bg-white text-emerald-700">Đang hoạt động</span>}
+            control={<span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded border border-[#D4D4D8] bg-white text-[#15803D]"><span className="w-1.5 h-1.5 rounded-full bg-[#15803D]" />Đang hoạt động</span>}
           />
         </div>
 
@@ -499,23 +502,23 @@ export const AppSettingsDomainTabs: React.FC<DomainTabsProps> = ({
       />
 
       <SettingsGroupTitle title="Tổng quan dữ liệu hiện tại" />
-      <div className="divide-y divide-slate-100 border-b border-slate-200">
+      <div className="divide-y divide-[#E4E4E7] border-b border-[#E4E4E7]">
         <FlatSettingRow
           icon="apartment"
           title="Dự án đang quản lý"
           description="Tổng số dự án đang có trong hệ thống."
-          control={<span className="text-xs font-mono font-bold text-[#002060]">{projects.length} dự án</span>}
+          control={<span className="text-xs font-mono tabular-nums font-semibold text-[#18181B]">{projects.length} dự án</span>}
         />
         <FlatSettingRow
           icon="task"
           title="Công việc đang theo dõi"
           description="Tổng số hạng mục công việc thuộc các dự án."
-          control={<span className="text-xs font-mono font-bold text-slate-700">{tasks.length} việc</span>}
+          control={<span className="text-xs font-mono tabular-nums font-semibold text-[#2D4A6E]">{tasks.length} việc</span>}
         />
       </div>
 
       <SettingsGroupTitle title={`Phân loại loại dự án (${companySettings.projectTypes.length} loại)`} />
-      <div className="bg-white border-b border-slate-200 p-4 space-y-3">
+      <div className="bg-white border-b border-[#E4E4E7] p-4 space-y-3">
         {canEditCompanyConfig && (
           <div className="flex gap-2">
             <input
@@ -524,19 +527,19 @@ export const AppSettingsDomainTabs: React.FC<DomainTabsProps> = ({
               onChange={(e) => setNewProjectType(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddProjectType())}
               placeholder="Thêm loại dự án mới..."
-              className="flex-1 h-8 px-3 border border-slate-300 rounded text-xs"
+              className="flex-1 h-9 px-3 border border-[#D4D4D8] rounded-md text-xs text-[#18181B] focus:outline-none focus:border-[#932616]"
             />
             <button
               type="button"
               disabled={savingCompanySettings}
               onClick={handleAddProjectType}
-              className="px-3 h-8 bg-[#002060] text-white rounded text-xs font-bold cursor-pointer disabled:opacity-50"
+              className="px-3.5 h-9 bg-[#932616] hover:bg-[#781D10] text-white rounded-md text-xs font-bold cursor-pointer disabled:opacity-50"
             >
               + Thêm
             </button>
           </div>
         )}
-        <div className="divide-y divide-slate-100 border border-slate-200 rounded">
+        <div className="divide-y divide-[#E4E4E7] border border-[#D4D4D8] rounded-lg overflow-hidden">
           {companySettings.projectTypes.map((pt, idx) => (
             <div key={`${pt}-${idx}`} className="px-3 py-2 flex items-center justify-between text-xs">
               <span className="font-semibold text-slate-800">{pt}</span>

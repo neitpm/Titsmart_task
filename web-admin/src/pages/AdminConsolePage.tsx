@@ -233,7 +233,7 @@ export const AdminConsolePage: React.FC = () => {
         <button
           type="button"
           onClick={() => navigate('/dashboard', { replace: true })}
-          className="mt-3 px-4 py-1.5 bg-[#002060] text-white text-xs font-bold cursor-pointer"
+          className="mt-3 px-4 py-1.5 bg-[#932616] hover:bg-[#781D10] text-white text-xs font-bold rounded-md cursor-pointer"
         >
           Quay về trang làm việc
         </button>
@@ -389,7 +389,7 @@ export const AdminConsolePage: React.FC = () => {
   const currentTabMeta = ADMIN_TAB_ITEMS.find((t) => t.key === activeTab);
 
   return (
-    <div className="flex flex-col h-full bg-[#F4F6F9] overflow-hidden">
+    <div className="flex flex-col h-full bg-white overflow-hidden">
       <Toast
         show={toastState.show}
         message={toastState.message}
@@ -398,30 +398,27 @@ export const AdminConsolePage: React.FC = () => {
       />
 
       {/* Top Header Bar */}
-      <div className="bg-white border-b border-slate-200 px-3 sm:px-5 py-2.5 flex items-center justify-between gap-3 shrink-0 pr-24 md:pr-28">
-        <div className="flex items-center gap-2.5 min-w-0">
+      <div className="bg-white border-b border-[#D4D4D8] px-3 py-2 flex items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
           <MobileMenuTrigger />
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="px-1.5 py-0.5 bg-[#002060] text-white text-[10px] font-bold uppercase tracking-wider shrink-0">
+              <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-white text-[#18181B] border border-[#D4D4D8] uppercase tracking-wider shrink-0">
                 ADMIN CONSOLE
               </span>
-              <h1 className="text-sm sm:text-base font-extrabold text-slate-900 truncate">
+              <h1 className="text-sm sm:text-base font-extrabold text-[#18181B] truncate">
                 {currentTabMeta?.label || 'Thiết lập Hệ thống'}
               </h1>
             </div>
-            <p className="text-[11px] text-slate-500 truncate hidden sm:block">
-              Không gian cấu hình hệ thống dành riêng cho Quản trị viên — Tách bạch hoàn toàn với dữ liệu vận hành.
-            </p>
           </div>
         </div>
 
-        {/* Mobile quick tab switcher */}
+        {/* Mobile quick tab switcher & Logout */}
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setIsMobileNavOpen((v) => !v)}
-            className="md:hidden h-10 px-3 border border-slate-200 bg-white text-xs font-bold text-slate-800 inline-flex items-center gap-1 cursor-pointer"
+            className="md:hidden h-9 px-3 border border-[#D4D4D8] bg-white hover:bg-[#F9FAFB] rounded-md text-xs font-bold text-[#18181B] inline-flex items-center gap-1 cursor-pointer"
           >
             <span className="material-symbols-outlined text-[16px]">tune</span>
             <span>Mục cấu hình</span>
@@ -432,93 +429,54 @@ export const AdminConsolePage: React.FC = () => {
               await logout();
               navigate('/login', { replace: true });
             }}
-            className="hidden sm:inline-flex h-8 px-3 border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-700 text-xs font-bold text-slate-700 items-center gap-1 cursor-pointer"
+            className="hidden sm:inline-flex h-8 px-3 border border-[#D4D4D8] bg-white hover:bg-[#F9FAFB] hover:text-[#932616] hover:border-[#932616]/40 rounded-md text-xs font-semibold text-[#18181B] items-center gap-1.5 transition-colors cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[15px]">logout</span>
+            <span className="material-symbols-outlined text-[16px]">logout</span>
             <span>Đăng xuất</span>
           </button>
         </div>
       </div>
 
-      {/* Mobile Drawer Nav */}
+      {/* Mobile Quick Drawer Nav (< md) */}
       {isMobileNavOpen && (
-        <div className="md:hidden bg-white border-b border-slate-200 p-2 max-h-72 overflow-y-auto grid grid-cols-2 gap-1.5 shrink-0">
+        <div className="md:hidden bg-white border-b border-[#D4D4D8] p-2 max-h-72 overflow-y-auto grid grid-cols-2 gap-1.5 shrink-0">
           {ADMIN_TAB_ITEMS.map((item) => (
             <button
               key={item.key}
               type="button"
               onClick={() => setActiveTab(item.key)}
-              className={`min-h-[42px] px-2.5 py-2 border text-left text-xs font-semibold flex items-center gap-1.5 cursor-pointer ${
+              className={`min-h-[40px] px-2.5 py-1.5 border rounded-md text-left text-xs font-semibold flex items-center gap-1.5 cursor-pointer ${
                 activeTab === item.key
-                  ? 'border-[#002060] bg-[#002060] text-white'
-                  : 'border-slate-200 bg-white text-slate-700'
+                  ? 'border-[#932616] bg-white text-[#932616]'
+                  : 'border-[#D4D4D8] bg-white text-[#18181B]'
               }`}
             >
-              <span className="material-symbols-outlined text-[15px] shrink-0">{item.icon}</span>
+              <span className="material-symbols-outlined text-[16px] shrink-0">{item.icon}</span>
               <span className="truncate">{item.label}</span>
             </button>
           ))}
         </div>
       )}
 
-      {/* Body with Sidebar */}
+      {/* Body (Single Sidebar is rendered by Layout -> Sidebar.tsx; full-width content here) */}
       <div className="flex flex-1 overflow-hidden">
-        <aside className="hidden md:flex w-60 bg-white border-r border-slate-200 flex-col justify-between shrink-0 overflow-y-auto custom-scrollbar p-2.5">
-          <div className="space-y-4">
-            {([
-              ['core', 'Thiết lập cốt lõi'],
-              ['config', 'Cấu hình Doanh nghiệp'],
-              ['system', 'Giám sát & Dữ liệu'],
-            ] as const).map(([grpKey, grpTitle]) => (
-              <div key={grpKey} className="space-y-1">
-                <div className="px-2 text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
-                  {grpTitle}
-                </div>
-                {ADMIN_TAB_ITEMS.filter((i) => i.group === grpKey).map((item) => {
-                  const active = activeTab === item.key;
-                  return (
-                    <button
-                      key={item.key}
-                      type="button"
-                      onClick={() => setActiveTab(item.key)}
-                      className={`w-full px-2.5 py-2 text-xs text-left flex items-center gap-2 border-l-[3px] transition-colors cursor-pointer ${
-                        active
-                          ? 'border-l-[#002060] bg-slate-100 text-[#002060] font-bold'
-                          : 'border-l-transparent text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium'
-                      }`}
-                    >
-                      <span className="material-symbols-outlined text-[17px] shrink-0">{item.icon}</span>
-                      <span className="truncate">{item.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-4 p-2.5 border border-slate-200 bg-slate-50 text-[11px] text-slate-600 space-y-0.5">
-            <div className="font-bold text-slate-800 truncate">{user?.name || 'Quản trị viên'}</div>
-            <div className="font-mono text-[10px] text-slate-500">System Admin · Chỉ thiết lập</div>
-          </div>
-        </aside>
-
         {/* Main Content */}
-        <main className="flex-1 overflow-y-auto p-3 sm:p-5 space-y-4 custom-scrollbar pb-20 md:pb-6">
+        <main className="flex-1 overflow-y-auto p-2 sm:p-2.5 space-y-2.5 custom-scrollbar pb-16 md:pb-3 bg-white">
           {/* Banner nhắc gia hạn gói thuê bao khi còn <= 7 ngày hoặc đang có hóa đơn pending */}
           {((typeof platformEntitlements?.daysRemaining === 'number' &&
             platformEntitlements.daysRemaining <= 7) ||
             platformEntitlements?.pendingInvoice) && (
-            <div className="bg-amber-50 border border-amber-300 px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="bg-white border border-[#D4D4D8] border-l-2 border-l-[#B45309] rounded-md px-3 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
               <div className="flex items-start gap-2.5">
-                <span className="material-symbols-outlined text-amber-700 text-xl mt-0.5">warning</span>
+                <span className="material-symbols-outlined text-[#B45309] text-[18px] mt-0.5">warning</span>
                 <div className="text-xs">
-                  <div className="font-extrabold text-amber-950">
+                  <div className="font-extrabold text-[#18181B]">
                     {typeof platformEntitlements?.daysRemaining === 'number' &&
                     platformEntitlements.daysRemaining <= 0
                       ? 'Gói thuê bao của doanh nghiệp đã đến hạn hoặc quá hạn'
                       : `Gói thuê bao sắp hết hạn (còn ${platformEntitlements?.daysRemaining ?? '?'} ngày)`}
                   </div>
-                  <div className="text-amber-800 mt-0.5">
+                  <div className="text-[#52525B] mt-0.5">
                     {platformEntitlements?.company?.expiryDate
                       ? `Ngày hết hạn: ${new Date(platformEntitlements.company.expiryDate).toLocaleDateString('vi-VN')}. `
                       : ''}
@@ -533,7 +491,7 @@ export const AdminConsolePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsRenewalModalOpen(true)}
-                className="h-9 px-4 bg-[#002060] hover:bg-[#00184a] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                className="h-8 px-3.5 bg-[#932616] hover:bg-[#781D10] text-white rounded-md text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
               >
                 <span className="material-symbols-outlined text-[16px]">qr_code_2</span>
                 <span>Thanh toán gia hạn (VietQR)</span>
@@ -543,20 +501,17 @@ export const AdminConsolePage: React.FC = () => {
 
           {/* Màn hình 1: Tổng quan Thiết lập */}
           {activeTab === 'overview' && (
-            <div className="space-y-4">
-              <div className="bg-white border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="space-y-2.5">
+              <div className="bg-white border border-[#D4D4D8] rounded-md p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
                 <div>
-                  <h2 className="text-base font-extrabold text-slate-900">
+                  <h2 className="text-sm sm:text-base font-extrabold text-[#18181B]">
                     Chào mừng đến Admin Console — {companyName || 'TITSMART'}
                   </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Thiết lập sẵn các module, tài khoản nhân sự và bộ quyền để người dùng cuối đăng nhập sử dụng ngay.
-                  </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setActiveTab('users')}
-                  className="h-9 px-4 bg-[#002060] hover:bg-[#00184a] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                  className="h-8 px-3.5 bg-[#932616] hover:bg-[#781D10] text-white rounded-md text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                 >
                   <span className="material-symbols-outlined text-[16px]">person_add</span>
                   <span>Tạo tài khoản Người dùng</span>
@@ -564,94 +519,96 @@ export const AdminConsolePage: React.FC = () => {
               </div>
 
               {/* 4 Status Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-                <div className="bg-white border border-slate-200 p-4 flex flex-col justify-between gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
+                <div className="bg-white border border-[#D4D4D8] rounded-md p-3 flex flex-col justify-between gap-2.5">
                   <div>
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold text-slate-500 uppercase">Thông tin công ty</span>
-                      <span className={`px-1.5 py-0.5 border text-[10px] font-bold ${isCompanyConfigured ? 'bg-white border-emerald-300 text-emerald-700' : 'bg-white border-slate-200 text-amber-700'}`}>
+                      <span className="text-[11px] font-bold text-[#52525B] uppercase">Thông tin công ty</span>
+                      <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-[#D4D4D8] bg-white text-[10px] font-semibold ${isCompanyConfigured ? 'text-[#15803D]' : 'text-[#B45309]'}`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${isCompanyConfigured ? 'bg-[#15803D]' : 'bg-[#B45309]'}`} />
                         {isCompanyConfigured ? 'Đã cấu hình' : 'Mặc định'}
                       </span>
                     </div>
-                    <div className="text-sm font-extrabold text-slate-900 mt-2 truncate">{companyName || 'TITSMART'}</div>
-                    <div className="text-[11px] text-slate-500 truncate">{companySlogan || 'Chưa đặt slogan'}</div>
+                    <div className="text-sm font-extrabold text-[#18181B] mt-1.5 truncate">{companyName || 'TITSMART'}</div>
+                    <div className="text-[11px] text-[#52525B] truncate">{companySlogan || 'Chưa đặt slogan'}</div>
                   </div>
                   <button
                     type="button"
                     onClick={() => setActiveTab('app_company')}
-                    className="text-xs font-bold text-[#002060] hover:underline text-left cursor-pointer"
+                    className="text-xs font-bold text-[#932616] hover:text-[#660700] hover:underline text-left cursor-pointer"
                   >
                     Cấu hình thương hiệu &amp; Logo →
                   </button>
                 </div>
 
-                <div className="bg-white border border-slate-200 p-4 flex flex-col justify-between gap-3">
+                <div className="bg-white border border-[#D4D4D8] rounded-md p-3 flex flex-col justify-between gap-2.5">
                   <div>
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold text-slate-500 uppercase">Tài khoản người dùng</span>
-                      <span className="px-1.5 py-0.5 border border-slate-200 bg-white text-[10px] font-mono font-bold text-slate-700">
+                      <span className="text-[11px] font-bold text-[#52525B] uppercase">Tài khoản người dùng</span>
+                      <span className="px-1.5 py-0.5 rounded border border-[#D4D4D8] bg-white text-[10px] font-mono tabular-nums font-bold text-[#18181B]">
                         {businessUsers.length} user
                       </span>
                     </div>
-                    <div className="text-lg font-extrabold font-mono text-slate-900 mt-2">
+                    <div className="text-lg font-extrabold font-mono tabular-nums text-[#18181B] mt-1.5">
                       {activeUsersCount} hoạt động
                     </div>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-[11px] text-[#52525B]">
                       {lockedUsersCount} tài khoản đang khóa (không tính Admin)
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => setActiveTab('users')}
-                    className="text-xs font-bold text-[#002060] hover:underline text-left cursor-pointer"
+                    className="text-xs font-bold text-[#932616] hover:text-[#660700] hover:underline text-left cursor-pointer"
                   >
                     Quản lý &amp; Tạo tài khoản →
                   </button>
                 </div>
 
-                <div className="bg-white border border-slate-200 p-4 flex flex-col justify-between gap-3">
+                <div className="bg-white border border-[#D4D4D8] rounded-md p-3 flex flex-col justify-between gap-2.5">
                   <div>
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold text-slate-500 uppercase">Module đang bật</span>
-                      <span className="px-1.5 py-0.5 border border-emerald-300 bg-white text-[10px] font-mono font-bold text-emerald-700">
+                      <span className="text-[11px] font-bold text-[#52525B] uppercase">Module đang bật</span>
+                      <span className="px-1.5 py-0.5 rounded border border-[#D4D4D8] bg-white text-[10px] font-mono tabular-nums font-bold text-[#18181B]">
                         {enabledModulesCount}/{SYSTEM_MODULE_TREE.length}
                       </span>
                     </div>
-                    <div className="text-lg font-extrabold font-mono text-slate-900 mt-2">
+                    <div className="text-lg font-extrabold font-mono tabular-nums text-[#18181B] mt-1.5">
                       {enabledModulesCount} phân hệ
                     </div>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-[11px] text-[#52525B]">
                       Bật/tắt chức năng &amp; tab con toàn công ty
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => setActiveTab('modules')}
-                    className="text-xs font-bold text-[#002060] hover:underline text-left cursor-pointer"
+                    className="text-xs font-bold text-[#932616] hover:text-[#660700] hover:underline text-left cursor-pointer"
                   >
                     Mở Bật/Tắt Module →
                   </button>
                 </div>
 
-                <div className="bg-white border border-slate-200 p-4 flex flex-col justify-between gap-3">
+                <div className="bg-white border border-[#D4D4D8] rounded-md p-3 flex flex-col justify-between gap-2.5">
                   <div>
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold text-slate-500 uppercase">Luồng phê duyệt</span>
-                      <span className={`px-1.5 py-0.5 border text-[10px] font-bold ${isWorkflowConfigured ? 'bg-white border-emerald-300 text-emerald-700' : 'bg-white border-slate-200 text-amber-700'}`}>
+                      <span className="text-[11px] font-bold text-[#52525B] uppercase">Luồng phê duyệt</span>
+                      <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-[#D4D4D8] bg-white text-[10px] font-semibold ${isWorkflowConfigured ? 'text-[#15803D]' : 'text-[#B45309]'}`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${isWorkflowConfigured ? 'bg-[#15803D]' : 'bg-[#B45309]'}`} />
                         {isWorkflowConfigured ? 'Đã gán mặc định' : 'Chưa gán'}
                       </span>
                     </div>
-                    <div className="text-sm font-extrabold text-slate-900 mt-2 truncate">
+                    <div className="text-sm font-extrabold text-[#18181B] mt-1.5 truncate">
                       {companyAppSettings.defaultAccountantName || 'Chưa chọn Kế toán mặc định'}
                     </div>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-[11px] text-[#52525B]">
                       {levels.length} cấp bậc phê duyệt đang áp dụng
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => setActiveTab('app_approvals')}
-                    className="text-xs font-bold text-[#002060] hover:underline text-left cursor-pointer"
+                    className="text-xs font-bold text-[#932616] hover:text-[#660700] hover:underline text-left cursor-pointer"
                   >
                     Thiết lập Quy trình duyệt →
                   </button>
@@ -659,9 +616,9 @@ export const AdminConsolePage: React.FC = () => {
               </div>
 
               {/* Quick shortcuts grid */}
-              <div className="bg-white border border-slate-200 p-4 space-y-3">
-                <div className="text-xs font-extrabold text-slate-800 uppercase">Lối tắt Thiết lập Nhanh</div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              <div className="bg-white border border-[#D4D4D8] rounded-md p-3 space-y-2.5">
+                <div className="text-xs font-extrabold text-[#18181B] uppercase">Lối tắt Thiết lập Nhanh</div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
                   {([
                     { key: 'modules', title: '1. Bật/Tắt Module', desc: 'Điều chỉnh 10 nhóm chức năng & tab con', icon: 'view_module' },
                     { key: 'users', title: '2. Tài khoản Người dùng', desc: 'Tạo user, gán vai trò mẫu & phạm vi dự án', icon: 'person_add' },
@@ -672,13 +629,13 @@ export const AdminConsolePage: React.FC = () => {
                       key={card.key}
                       type="button"
                       onClick={() => setActiveTab(card.key)}
-                      className="p-3 border border-slate-200 bg-slate-50/50 hover:bg-white hover:border-[#002060] text-left transition-colors cursor-pointer space-y-1"
+                      className="p-2.5 border border-[#D4D4D8] rounded-md bg-white hover:bg-[#F9FAFB] hover:border-[#932616] text-left transition-colors cursor-pointer space-y-0.5"
                     >
-                      <div className="flex items-center gap-2 text-xs font-bold text-[#002060]">
-                        <span className="material-symbols-outlined text-[18px]">{card.icon}</span>
+                      <div className="flex items-center gap-2 text-xs font-bold text-[#18181B]">
+                        <span className="material-symbols-outlined text-[17px] text-[#932616]">{card.icon}</span>
                         <span>{card.title}</span>
                       </div>
-                      <p className="text-[11px] text-slate-500">{card.desc}</p>
+                      <p className="text-[11px] text-[#52525B]">{card.desc}</p>
                     </button>
                   ))}
                 </div>
@@ -697,23 +654,20 @@ export const AdminConsolePage: React.FC = () => {
 
           {/* Danh mục dùng chung */}
           {activeTab === 'catalog' && (
-            <div className="bg-white border border-slate-200 p-4 space-y-4">
+            <div className="bg-white border border-[#D4D4D8] rounded-md p-3 space-y-3">
               <div>
-                <h2 className="text-sm font-extrabold text-slate-900 uppercase">Danh mục Dùng chung toàn Doanh nghiệp</h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Quản lý các giá trị chuẩn cho Loại dự án, Loại chi phí, Loại vật tư, Loại tài liệu và Trạng thái công việc.
-                </p>
+                <h2 className="text-sm font-extrabold text-[#18181B] uppercase">Danh mục Dùng chung toàn Doanh nghiệp</h2>
               </div>
-              <div className="flex flex-wrap gap-1.5 border-b border-slate-200 pb-2">
+              <div className="flex flex-wrap gap-1.5 border-b border-[#E4E4E7] pb-2">
                 {CATALOG_TYPE_LABELS.map((ct) => (
                   <button
                     key={ct.key}
                     type="button"
                     onClick={() => setActiveCatalogType(ct.key)}
-                    className={`px-3 py-1.5 border text-xs font-bold cursor-pointer ${
+                    className={`px-3 py-1.5 border rounded-md text-xs font-bold cursor-pointer transition-colors ${
                       activeCatalogType === ct.key
-                        ? 'bg-[#002060] text-white border-[#002060]'
-                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                        ? 'bg-white text-[#932616] border-[#932616]'
+                        : 'bg-white text-[#52525B] border-[#D4D4D8] hover:bg-[#F9FAFB] hover:text-[#18181B]'
                     }`}
                   >
                     {ct.label}
@@ -726,24 +680,24 @@ export const AdminConsolePage: React.FC = () => {
                   value={newCatalogValue}
                   onChange={(e) => setNewCatalogValue(e.target.value)}
                   placeholder="Nhập giá trị danh mục mới..."
-                  className="flex-1 max-w-sm h-8 px-2.5 border border-slate-200 text-xs focus:outline-none focus:border-[#002060]"
+                  className="flex-1 max-w-sm h-9 px-3 border border-[#D4D4D8] rounded-md text-xs text-[#18181B] focus:outline-none focus:border-[#932616]"
                 />
                 <button
                   type="submit"
                   disabled={!newCatalogValue.trim() || savingCompanySettings}
-                  className="h-8 px-3.5 bg-[#002060] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                  className="h-9 px-3.5 bg-[#932616] hover:bg-[#781D10] text-white rounded-md text-xs font-bold cursor-pointer disabled:opacity-50"
                 >
                   + Thêm mục
                 </button>
               </form>
-              <div className="divide-y divide-slate-100 border border-slate-200">
+              <div className="divide-y divide-[#E4E4E7] border border-[#D4D4D8] rounded-lg overflow-hidden">
                 {currentCatalogList.map((val) => (
-                  <div key={val} className="px-3 py-2 flex items-center justify-between text-xs bg-white">
-                    <span className="font-semibold text-slate-800">{val}</span>
+                  <div key={val} className="px-3 py-2.5 flex items-center justify-between text-xs bg-white hover:bg-[#F9FAFB]">
+                    <span className="font-semibold text-[#18181B]">{val}</span>
                     <button
                       type="button"
                       onClick={() => void handleRemoveCatalogItem(val)}
-                      className="text-rose-600 hover:underline text-[11px] font-bold cursor-pointer"
+                      className="text-[#932616] hover:underline text-[11px] font-bold cursor-pointer"
                     >
                       Xóa
                     </button>
@@ -764,7 +718,7 @@ export const AdminConsolePage: React.FC = () => {
 
           {/* Tabs cấu hình gom từ SettingsPage */}
           {(activeTab === 'app_company' || activeTab === 'app_org_roles' || activeTab === 'app_approvals') && (
-            <div className="bg-white border border-slate-200">
+            <div className="bg-white border border-[#D4D4D8] rounded-lg overflow-hidden">
               <AppSettingsCompanyTabs
                 activeKey={activeTab}
                 canEditCompany={true}
@@ -879,7 +833,7 @@ export const AdminConsolePage: React.FC = () => {
             activeTab === 'app_inventory' ||
             activeTab === 'app_documents' ||
             activeTab === 'app_projects') && (
-            <div className="bg-white border border-slate-200">
+            <div className="bg-white border border-[#D4D4D8] rounded-lg overflow-hidden">
               <AppSettingsDomainTabs
                 activeKey={activeTab}
                 user={user}
@@ -907,7 +861,7 @@ export const AdminConsolePage: React.FC = () => {
             activeTab === 'app_integrations' ||
             activeTab === 'app_backup' ||
             activeTab === 'app_audit') && (
-            <div className="bg-white border border-slate-200">
+            <div className="bg-white border border-[#D4D4D8] rounded-lg overflow-hidden">
               <AppSettingsSystemTabs
                 activeKey={activeTab}
                 canAccessSystemAdmin={true}

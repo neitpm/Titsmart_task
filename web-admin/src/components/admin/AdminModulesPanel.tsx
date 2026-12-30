@@ -102,23 +102,20 @@ export const AdminModulesPanel: React.FC<AdminModulesPanelProps> = ({ onToast })
   ).length;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       {/* Header action bar */}
-      <div className="bg-white border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="bg-white border border-[#D4D4D8] rounded-md p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
         <div>
-          <h2 className="text-sm font-extrabold text-slate-900 uppercase tracking-tight flex items-center gap-2">
-            <span className="material-symbols-outlined text-[#002060] text-[18px]">view_module</span>
+          <h2 className="text-sm font-extrabold text-[#18181B] uppercase tracking-tight flex items-center gap-2">
+            <span className="material-symbols-outlined text-[#932616] text-[18px]">view_module</span>
             <span>Bật / Tắt Module &amp; Tab con ({enabledModuleCount}/{SYSTEM_MODULE_TREE.length} đang bật)</span>
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Khi tắt một module hoặc tab con, tài khoản Người dùng cuối sẽ tự động ẩn menu/tab tương ứng và chặn truy cập trực tiếp.
-          </p>
         </div>
         <div className="flex items-center gap-2 shrink-0 flex-wrap">
           <button
             type="button"
             onClick={() => handleToggleAll(true)}
-            className="h-10 sm:h-8 px-3 border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
+            className="h-8 px-3 border border-[#D4D4D8] rounded-md bg-white hover:bg-[#F9FAFB] text-xs font-semibold text-[#18181B] cursor-pointer"
           >
             Bật tất cả
           </button>
@@ -126,16 +123,16 @@ export const AdminModulesPanel: React.FC<AdminModulesPanelProps> = ({ onToast })
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="h-10 sm:h-8 px-3.5 bg-[#002060] hover:bg-[#00184a] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+            className="h-8 px-3.5 bg-[#932616] hover:bg-[#781D10] text-white rounded-md text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
           >
-            <span className="material-symbols-outlined text-[15px]">save</span>
+            <span className="material-symbols-outlined text-[16px]">save</span>
             <span>{saving ? 'Đang lưu...' : 'Lưu cấu hình Module'}</span>
           </button>
         </div>
       </div>
 
       {/* Module list */}
-      <div className="bg-white border border-slate-200 divide-y divide-slate-200">
+      <div className="bg-white border border-[#D4D4D8] rounded-md overflow-hidden divide-y divide-[#E4E4E7]">
         {SYSTEM_MODULE_TREE.map((mod) => {
           const licensed = isLicensedModule(mod.key, mod.core);
           const isEnabled = licensed && draftConfig[mod.key] !== false;
@@ -146,34 +143,34 @@ export const AdminModulesPanel: React.FC<AdminModulesPanelProps> = ({ onToast })
             : 0;
 
           return (
-            <div key={mod.key} className={licensed ? 'bg-white' : 'bg-slate-50/70 opacity-75'}>
-              <div className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/70">
+            <div key={mod.key} className={licensed ? 'bg-white' : 'bg-[#F9FAFB] opacity-75'}>
+              <div className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-[#F9FAFB]">
                 <div className="flex items-start gap-3 min-w-0 flex-1">
-                  <span className={`material-symbols-outlined text-[20px] mt-0.5 shrink-0 ${isEnabled ? 'text-[#002060]' : 'text-slate-400'}`}>
+                  <span className={`material-symbols-outlined text-[18px] mt-0.5 shrink-0 ${isEnabled ? 'text-[#932616]' : 'text-[#52525B]'}`}>
                     {mod.icon}
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className={`text-xs font-bold ${isEnabled ? 'text-slate-900' : 'text-slate-400 line-through'}`}>
+                      <span className={`text-xs font-bold ${isEnabled ? 'text-[#18181B]' : 'text-[#52525B] line-through'}`}>
                         {mod.label}
                       </span>
                       {mod.core && (
-                        <span className="px-1.5 py-0.2 border border-slate-200 bg-slate-50 text-[10px] font-semibold text-slate-600">
+                        <span className="px-1.5 py-0.5 rounded border border-[#D4D4D8] bg-white text-[10px] font-semibold text-[#18181B]">
                           Cốt lõi
                         </span>
                       )}
                       {!licensed && (
-                        <span className="px-1.5 py-0.2 border border-amber-200 bg-amber-50 text-[10px] font-bold text-amber-800">
+                        <span className="px-1.5 py-0.5 rounded border border-[#D4D4D8] bg-white text-[10px] font-bold text-[#B45309]">
                           Chưa đăng ký gói
                         </span>
                       )}
                       {hasSubs && (
-                        <span className="text-[11px] font-mono text-slate-500">
+                        <span className="text-[11px] font-mono tabular-nums text-[#52525B]">
                           ({enabledSubCount}/{mod.subTabs!.length} tab con)
                         </span>
                       )}
                     </div>
-                    <p className="text-[11.5px] text-slate-500 mt-0.5">{mod.description}</p>
+                    <p className="text-[11.5px] text-[#52525B] mt-0.5">{mod.description}</p>
                   </div>
                 </div>
 
@@ -182,7 +179,7 @@ export const AdminModulesPanel: React.FC<AdminModulesPanelProps> = ({ onToast })
                     <button
                       type="button"
                       onClick={() => setExpandedKeys((prev) => ({ ...prev, [mod.key]: !prev[mod.key] }))}
-                      className="h-10 sm:h-7 px-2.5 sm:px-2 border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 inline-flex items-center gap-1 cursor-pointer"
+                      className="h-9 sm:h-7 px-2.5 sm:px-2 border border-[#D4D4D8] rounded-md bg-white hover:bg-[#F9FAFB] text-[11px] font-semibold text-[#18181B] inline-flex items-center gap-1 cursor-pointer"
                     >
                       <span>{isExpanded ? 'Thu gọn' : 'Tab con'}</span>
                       <span className="material-symbols-outlined text-[14px]">
@@ -193,9 +190,10 @@ export const AdminModulesPanel: React.FC<AdminModulesPanelProps> = ({ onToast })
 
                   <button
                     type="button"
+                    role="switch"
+                    aria-checked={isEnabled}
                     disabled={mod.core || !licensed}
                     onClick={() => toggleModule(mod.key, mod.core)}
-                    aria-pressed={isEnabled}
                     className={`min-h-[40px] sm:min-h-0 px-1 flex items-center justify-center shrink-0 ${
                       mod.core || !licensed ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
                     }`}
@@ -212,10 +210,10 @@ export const AdminModulesPanel: React.FC<AdminModulesPanelProps> = ({ onToast })
                     <span
                       className={`block w-10 h-5 rounded-full transition-colors relative p-0.5 ${
                         mod.core
-                          ? 'bg-slate-300'
+                          ? 'bg-[#D4D4D8]'
                           : isEnabled
-                          ? 'bg-emerald-600'
-                          : 'bg-slate-300'
+                          ? 'bg-[#932616]'
+                          : 'bg-[#D4D4D8]'
                       }`}
                     >
                       <span
@@ -229,26 +227,26 @@ export const AdminModulesPanel: React.FC<AdminModulesPanelProps> = ({ onToast })
               </div>
 
               {hasSubs && isExpanded && (
-                <div className="bg-slate-50/70 border-t border-slate-200 px-3 sm:px-4 sm:pl-11 py-2.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                <div className="bg-[#F9FAFB] border-t border-[#E4E4E7] px-3 sm:px-4 sm:pl-11 py-2.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                   {mod.subTabs!.map((sub) => {
                     const subOn = draftConfig[`${mod.key}.${sub.key}`] !== false;
                     return (
                       <label
                         key={sub.key}
-                        className={`min-h-[42px] sm:min-h-0 flex items-center justify-between gap-2 px-2.5 py-1.5 border bg-white text-xs cursor-pointer ${
-                          !isEnabled ? 'opacity-50 pointer-events-none' : 'border-slate-200 hover:border-slate-300'
+                        className={`min-h-[42px] sm:min-h-0 flex items-center justify-between gap-2 px-2.5 py-1.5 border rounded-md bg-white text-xs cursor-pointer ${
+                          !isEnabled ? 'opacity-50 pointer-events-none' : 'border-[#D4D4D8] hover:border-[#932616]/50'
                         }`}
                       >
                         <div className="min-w-0">
-                          <div className="font-semibold text-slate-800 truncate">{sub.label}</div>
-                          <div className="text-[10px] font-mono text-slate-400">{sub.key}</div>
+                          <div className="font-semibold text-[#18181B] truncate">{sub.label}</div>
+                          <div className="text-[10px] font-mono text-[#52525B]">{sub.key}</div>
                         </div>
                         <input
                           type="checkbox"
                           checked={subOn}
                           disabled={!isEnabled}
                           onChange={() => toggleSubTab(mod.key, sub.key)}
-                          className="w-3.5 h-3.5 accent-[#002060] cursor-pointer shrink-0"
+                          className="w-3.5 h-3.5 accent-[#932616] cursor-pointer shrink-0"
                         />
                       </label>
                     );

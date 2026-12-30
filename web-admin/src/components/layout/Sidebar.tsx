@@ -161,19 +161,56 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
     const modOn = (mKey: string, subKey?: string) =>
       isModuleAndEntitlementEnabled(navigationConfig, platformEntitlements, platformEntitlementMap, mKey, subKey);
 
-    // Đối với Admin hệ thống kỹ thuật: Chỉ hiển thị không gian Admin Console (/admin), ẩn toàn bộ nghiệp vụ dự án/kho/chấm công/email
+    // Đối với Admin hệ thống kỹ thuật: Hợp nhất toàn bộ 17 mục của Admin Console vào 1 Sidebar duy nhất
     if (isSystemAdminUser) {
-      return [{
-        title: 'Admin Console',
-        collapsible: false,
-        items: [
-          { label: 'Tổng quan thiết lập', path: '/admin', icon: 'admin_panel_settings' },
-          { label: 'Bật/Tắt Module', path: '/admin?tab=modules', icon: 'view_module' },
-          { label: 'Quản lý Tài khoản', path: '/admin?tab=users', icon: 'manage_accounts' },
-          { label: 'Ma trận Phân quyền', path: '/admin?tab=roles', icon: 'verified_user' },
-          { label: 'Nhật ký Audit', path: '/admin?tab=app_audit', icon: 'history' },
-        ]
-      }];
+      const makeAdminItem = (label: string, tabKey: string, icon: string) => ({
+        label,
+        path: tabKey === 'overview' ? '/admin' : `/admin?tab=${tabKey}`,
+        icon,
+        isActive: (pathname: string, search: string) => {
+          if (pathname !== '/admin') return false;
+          const t = new URLSearchParams(search).get('tab');
+          return tabKey === 'overview' ? (!t || t === 'overview') : t === tabKey;
+        },
+      });
+
+      return [
+        {
+          title: 'Thiết lập cốt lõi',
+          collapsible: false,
+          items: [
+            makeAdminItem('Tổng quan Thiết lập', 'overview', 'admin_panel_settings'),
+            makeAdminItem('Bật/Tắt Module & Tab', 'modules', 'view_module'),
+            makeAdminItem('Tài khoản Người dùng', 'users', 'manage_accounts'),
+            makeAdminItem('Ma trận Phân quyền', 'roles', 'verified_user'),
+          ],
+        },
+        {
+          title: 'Cấu hình Doanh nghiệp',
+          collapsible: false,
+          items: [
+            makeAdminItem('Công ty & Thương hiệu', 'app_company', 'domain'),
+            makeAdminItem('Phòng ban & Cấp bậc', 'app_org_roles', 'groups'),
+            makeAdminItem('Danh mục dùng chung', 'catalog', 'category'),
+            makeAdminItem('Quy trình phê duyệt', 'app_approvals', 'approval'),
+            makeAdminItem('Thông số Chấm công', 'app_attendance', 'fingerprint'),
+            makeAdminItem('Thông số Tài chính', 'app_finance', 'account_balance_wallet'),
+            makeAdminItem('Thông số Kho VT', 'app_inventory', 'inventory_2'),
+            makeAdminItem('Thông số Hồ sơ', 'app_documents', 'folder_open'),
+            makeAdminItem('Thông số Dự án', 'app_projects', 'assignment'),
+          ],
+        },
+        {
+          title: 'Giám sát & Dữ liệu',
+          collapsible: false,
+          items: [
+            makeAdminItem('Nhật ký Audit Log', 'app_audit', 'history'),
+            makeAdminItem('Sao lưu / Xuất dữ liệu', 'app_backup', 'download'),
+            makeAdminItem('Đồng bộ dữ liệu', 'app_sync', 'cloud_sync'),
+            makeAdminItem('Tích hợp & Email', 'app_integrations', 'extension'),
+          ],
+        },
+      ];
     }
 
     if (currentProject) {
@@ -705,9 +742,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
             setIsSidebarHovered(false);
           }
         }}
-        className={`${appThemeMode === 'ops_erp' ? 'hidden' : 'hidden md:flex'} fixed left-0 top-0 h-[100dvh] transition-[width,box-shadow] duration-200 ease-out will-change-[width] flex-col border-r border-slate-200 bg-white z-[100] ${
+        className={`${appThemeMode === 'ops_erp' && !isSystemAdminUser ? 'hidden' : 'hidden md:flex'} fixed left-0 top-0 h-[100dvh] transition-[width,box-shadow] duration-200 ease-out will-change-[width] flex-col border-r ${isSystemAdminUser ? 'border-[#D4D4D8]' : 'border-slate-200'} bg-white z-[100] ${
           !isSidebarExpanded && isSidebarHovered ? 'shadow-[4px_0_24px_rgba(0,0,0,0.18)]' : 'shadow-[0_0_15px_rgba(0,0,0,0.05)]'
-        } overflow-x-hidden ${isExpanded ? 'w-[185px]' : 'w-[56px]'}`}
+        } overflow-x-hidden ${isExpanded ? (isSystemAdminUser ? 'w-[228px]' : 'w-[185px]') : 'w-[56px]'}`}
       >
         <div className="relative h-12 px-2 flex items-center border-b border-slate-100 min-w-0 flex-shrink-0">
           <div className="flex-1 flex items-center min-w-0 px-1">
@@ -729,10 +766,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
             </div>
             
             <div className={`min-w-0 flex-1 flex flex-col justify-center ml-2.5 transition-opacity duration-200 overflow-hidden ${isExpanded ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
-              <h1 className={`font-extrabold ${nameFontSizeClass} ${appThemeMode === 'modern' ? 'text-[#0D9488]' : 'text-blue-900'} leading-tight tracking-tight`} title={activeCompanyName}>
+              <h1 className={`font-extrabold ${nameFontSizeClass} ${isSystemAdminUser ? 'text-[#18181B]' : appThemeMode === 'modern' ? 'text-[#0D9488]' : 'text-blue-900'} leading-tight tracking-tight`} title={activeCompanyName}>
                 {activeCompanyName}
               </h1>
-              <p className={`${sloganFontSizeClass} text-slate-500 font-bold uppercase mt-0.5 leading-none`} title={activeCompanySlogan}>
+              <p className={`${sloganFontSizeClass} ${isSystemAdminUser ? 'text-[#52525B]' : 'text-slate-500'} font-bold uppercase mt-0.5 leading-none`} title={activeCompanySlogan}>
                 {activeCompanySlogan}
               </p>
             </div>
@@ -851,18 +888,40 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                               }
                             }
                           }}
-                          className={({ isActive }) =>
-                            `flex items-center rounded-none border-l-[3px] text-xs transition-colors overflow-hidden whitespace-nowrap h-10 w-full px-1 gap-2 cursor-pointer select-none ${
-                              isActive || isParentActive
-                                ? appThemeMode === 'modern'
-                                  ? 'border-l-[#0D9488] text-[#0D9488] bg-teal-50 font-bold'
-                                  : 'border-l-[#002060] text-[#002060] bg-blue-50/90 font-bold'
-                                : 'border-l-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-semibold'
-                            }`
+                          className={
+                            item.isActive
+                              ? (() => {
+                                  const itemIsActive = item.isActive(location.pathname, location.search);
+                                  return `flex items-center rounded-none ${isSystemAdminUser ? 'border-l-2 h-9' : 'border-l-[3px] h-10'} text-xs transition-colors overflow-hidden whitespace-nowrap w-full px-1 gap-2 cursor-pointer select-none ${
+                                    itemIsActive
+                                      ? isSystemAdminUser
+                                        ? 'border-l-[#932616] text-[#932616] bg-[#F9FAFB] font-bold'
+                                        : appThemeMode === 'modern'
+                                          ? 'border-l-[#0D9488] text-[#0D9488] bg-teal-50 font-bold'
+                                          : 'border-l-[#002060] text-[#002060] bg-blue-50/90 font-bold'
+                                      : isSystemAdminUser
+                                        ? 'border-l-transparent text-[#52525B] hover:bg-[#F3F4F6] hover:text-[#18181B] font-medium'
+                                        : 'border-l-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-semibold'
+                                  }`;
+                                })()
+                              : ({ isActive }) => {
+                                  const itemIsActive = isActive || isParentActive;
+                                  return `flex items-center rounded-none ${isSystemAdminUser ? 'border-l-2 h-9' : 'border-l-[3px] h-10'} text-xs transition-colors overflow-hidden whitespace-nowrap w-full px-1 gap-2 cursor-pointer select-none ${
+                                    itemIsActive
+                                      ? isSystemAdminUser
+                                        ? 'border-l-[#932616] text-[#932616] bg-[#F9FAFB] font-bold'
+                                        : appThemeMode === 'modern'
+                                          ? 'border-l-[#0D9488] text-[#0D9488] bg-teal-50 font-bold'
+                                          : 'border-l-[#002060] text-[#002060] bg-blue-50/90 font-bold'
+                                      : isSystemAdminUser
+                                        ? 'border-l-transparent text-[#52525B] hover:bg-[#F3F4F6] hover:text-[#18181B] font-medium'
+                                        : 'border-l-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-semibold'
+                                  }`;
+                                }
                           }
                         >
                           <div className="w-8 h-8 flex-shrink-0 flex items-center justify-center">
-                            <span className="material-symbols-outlined text-[20px]">{item.icon}</span>
+                            <span className={`material-symbols-outlined ${isSystemAdminUser ? 'text-[18px]' : 'text-[20px]'}`}>{item.icon}</span>
                           </div>
                           <span className={`truncate flex-1 font-semibold text-xs transition-opacity duration-200 ${isExpanded ? 'opacity-100' : 'opacity-0'}`}>
                             {item.label}
@@ -969,8 +1028,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
             {/* User Profile */}
             <button
               type="button"
-              onClick={() => navigate('/settings?tab=account')}
-              title={!isExpanded ? (isSystemAdminUser ? "Cài đặt & Quản trị" : "Cài đặt & Tài khoản") : undefined}
+              onClick={() => navigate(isSystemAdminUser ? '/admin' : '/settings?tab=account')}
+              title={!isExpanded ? (isSystemAdminUser ? "Tổng quan Admin Console" : "Cài đặt & Tài khoản") : undefined}
               className="flex items-center rounded-none transition-colors overflow-hidden h-10 w-full px-1 gap-2 hover:bg-slate-100 cursor-pointer"
             >
               <div className="w-8 h-8 flex-shrink-0 flex items-center justify-center text-slate-500 rounded-full overflow-hidden border border-slate-200 bg-slate-50">
@@ -1065,17 +1124,39 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                               }
                               setIsMobileDrawerOpen(false);
                             }}
-                            className={({ isActive }) =>
-                              `flex-1 flex items-center gap-2.5 px-3 py-2 ${item.label === 'Công việc' ? 'rounded-[2px]' : 'rounded-xl'} text-xs font-bold transition-colors ${
-                                isActive || isParentActive
-                                  ? item.label === 'Công việc'
-                                    ? 'bg-blue-50/90 text-[#002060]'
-                                    : 'bg-blue-50 text-primary border border-blue-200/80 shadow-2xs'
-                                  : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
-                              }`
+                            className={
+                              item.isActive
+                                ? (() => {
+                                    const itemIsActive = item.isActive(location.pathname, location.search);
+                                    return `flex-1 flex items-center gap-2.5 px-3 py-2 ${isSystemAdminUser ? 'rounded-none border-l-2' : item.label === 'Công việc' ? 'rounded-[2px]' : 'rounded-xl'} text-xs font-bold transition-colors ${
+                                      itemIsActive
+                                        ? isSystemAdminUser
+                                          ? 'border-l-[#932616] bg-[#F9FAFB] text-[#932616]'
+                                          : item.label === 'Công việc'
+                                            ? 'bg-blue-50/90 text-[#002060]'
+                                            : 'bg-blue-50 text-primary border border-blue-200/80 shadow-2xs'
+                                        : isSystemAdminUser
+                                          ? 'border-l-transparent text-[#52525B] hover:bg-[#F3F4F6] hover:text-[#18181B] font-medium'
+                                          : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                                    }`;
+                                  })()
+                                : ({ isActive }) => {
+                                    const itemIsActive = isActive || isParentActive;
+                                    return `flex-1 flex items-center gap-2.5 px-3 py-2 ${isSystemAdminUser ? 'rounded-none border-l-2' : item.label === 'Công việc' ? 'rounded-[2px]' : 'rounded-xl'} text-xs font-bold transition-colors ${
+                                      itemIsActive
+                                        ? isSystemAdminUser
+                                          ? 'border-l-[#932616] bg-[#F9FAFB] text-[#932616]'
+                                          : item.label === 'Công việc'
+                                            ? 'bg-blue-50/90 text-[#002060]'
+                                            : 'bg-blue-50 text-primary border border-blue-200/80 shadow-2xs'
+                                        : isSystemAdminUser
+                                          ? 'border-l-transparent text-[#52525B] hover:bg-[#F3F4F6] hover:text-[#18181B] font-medium'
+                                          : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                                    }`;
+                                  }
                             }
                           >
-                            <span className="material-symbols-outlined text-lg text-primary">{item.icon}</span>
+                            <span className={`material-symbols-outlined text-lg ${isSystemAdminUser ? '' : 'text-primary'}`}>{item.icon}</span>
                             <span className="truncate">{item.label}</span>
                           </NavLink>
 

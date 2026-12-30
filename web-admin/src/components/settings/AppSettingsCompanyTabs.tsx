@@ -4,6 +4,7 @@ import { useDepartmentStore } from '../../services/departmentStore';
 import { CustomRoleLevel } from '../../services/roleLevelStore';
 import { CompanyAppSettings } from '../../services/appSettingsService';
 import { Permission } from '../../types';
+import { CustomSelect } from '../common/CustomSelect';
 import {
   AccessDeniedPanel,
   DevelopingBadge,
@@ -180,57 +181,57 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
                 value={inputCompanyName}
                 onChange={(e) => setInputCompanyName(e.target.value)}
                 placeholder="Ví dụ: TITSMART..."
-                className="w-full h-9 px-3 bg-white border border-slate-300 rounded text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#002060]"
+                className="w-full h-9 px-3 bg-white border border-[#D4D4D8] rounded-md text-xs font-semibold text-[#18181B] focus:outline-none focus:border-[#932616]"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Slogan / Tiêu ngữ</label>
+              <label className="block text-xs font-bold text-[#18181B] mb-1">Slogan / Tiêu ngữ</label>
               <input
                 type="text"
                 value={inputCompanySlogan}
                 onChange={(e) => setInputCompanySlogan(e.target.value)}
                 placeholder="Ví dụ: Project Manager..."
-                className="w-full h-9 px-3 bg-white border border-slate-300 rounded text-xs font-medium text-slate-700 focus:outline-none focus:border-[#002060]"
+                className="w-full h-9 px-3 bg-white border border-[#D4D4D8] rounded-md text-xs font-medium text-[#18181B] focus:outline-none focus:border-[#932616]"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Hotline liên hệ</label>
+              <label className="block text-xs font-bold text-[#18181B] mb-1">Hotline liên hệ</label>
               <input
                 type="text"
                 value={inputCompanyHotline}
                 onChange={(e) => setInputCompanyHotline(e.target.value)}
                 placeholder="VD: 0979.888.643"
-                className="w-full h-9 px-3 bg-white border border-slate-300 rounded text-xs font-medium text-slate-700 focus:outline-none focus:border-[#002060]"
+                className="w-full h-9 px-3 bg-white border border-[#D4D4D8] rounded-md text-xs font-medium text-[#18181B] focus:outline-none focus:border-[#932616]"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Email đại diện</label>
+              <label className="block text-xs font-bold text-[#18181B] mb-1">Email đại diện</label>
               <input
                 type="email"
                 value={inputCompanyEmail}
                 onChange={(e) => setInputCompanyEmail(e.target.value)}
                 placeholder="VD: contact@doanhnghiep.vn"
-                className="w-full h-9 px-3 bg-white border border-slate-300 rounded text-xs font-medium text-slate-700 focus:outline-none focus:border-[#002060]"
+                className="w-full h-9 px-3 bg-white border border-[#D4D4D8] rounded-md text-xs font-medium text-[#18181B] focus:outline-none focus:border-[#932616]"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Địa chỉ trụ sở</label>
+              <label className="block text-xs font-bold text-[#18181B] mb-1">Địa chỉ trụ sở</label>
               <input
                 type="text"
                 value={inputCompanyAddress}
                 onChange={(e) => setInputCompanyAddress(e.target.value)}
                 placeholder="Số nhà, đường, quận/huyện..."
-                className="w-full h-9 px-3 bg-white border border-slate-300 rounded text-xs font-medium text-slate-700 focus:outline-none focus:border-[#002060]"
+                className="w-full h-9 px-3 bg-white border border-[#D4D4D8] rounded-md text-xs font-medium text-[#18181B] focus:outline-none focus:border-[#932616]"
               />
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-slate-200">
+          <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-[#E4E4E7]">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded border border-slate-200 bg-slate-50 flex items-center justify-center p-1 overflow-hidden shrink-0">
+              <div className="w-12 h-12 rounded-md border border-[#D4D4D8] bg-[#F9FAFB] flex items-center justify-center p-1 overflow-hidden shrink-0">
                 <img src={inputCompanyLogo || './logo.png'} alt="Logo" className="w-full h-full object-contain" />
               </div>
               <div className="space-y-1">
@@ -238,7 +239,7 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
                   <button
                     type="button"
                     onClick={onTriggerLogoUpload}
-                    className="px-2.5 py-1 text-xs font-semibold text-slate-700 border border-slate-300 rounded bg-white hover:bg-slate-50 cursor-pointer"
+                    className="px-2.5 py-1 text-xs font-semibold text-[#18181B] border border-[#D4D4D8] rounded-md bg-white hover:bg-[#F9FAFB] cursor-pointer"
                   >
                     Tải lên logo
                   </button>
@@ -246,13 +247,13 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
                     <button
                       type="button"
                       onClick={onResetLogo}
-                      className="px-2.5 py-1 text-xs font-semibold text-rose-600 border border-rose-200 rounded bg-rose-50 hover:bg-rose-100 cursor-pointer"
+                      className="px-2.5 py-1 text-xs font-semibold text-[#991B1B] border border-[#FECACA] rounded-md bg-[#FEF2F2] hover:bg-[#FEE2E2] cursor-pointer"
                     >
                       Khôi phục mặc định
                     </button>
                   )}
                 </div>
-                <p className="text-[11px] text-slate-500">PNG, JPG, SVG. Tối đa 5MB.</p>
+                <p className="text-[11px] text-[#52525B]">PNG, JPG, SVG. Tối đa 5MB.</p>
               </div>
             </div>
 
@@ -260,7 +261,7 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
               type="button"
               disabled={savingBranding}
               onClick={onSaveBranding}
-              className="px-4 py-2 rounded text-xs font-bold bg-[#002060] text-white hover:bg-blue-900 disabled:opacity-50 cursor-pointer"
+              className="px-4 py-2 rounded-md text-xs font-bold bg-[#932616] hover:bg-[#781D10] text-white disabled:opacity-50 cursor-pointer"
             >
               {savingBranding ? 'Đang lưu Cloud...' : 'Lưu thông tin công ty'}
             </button>
@@ -291,23 +292,23 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
             <button
               type="button"
               onClick={() => navigate('/personnel')}
-              className="px-3 py-1.5 text-xs font-bold text-[#002060] border border-slate-300 rounded bg-white hover:bg-slate-50 cursor-pointer"
+              className="px-3 py-1.5 text-xs font-bold text-[#18181B] border border-[#D4D4D8] rounded-md bg-white hover:bg-[#F9FAFB] cursor-pointer"
             >
-              Mở trang Tổ chức & Nhân sự
+              Mở trang Tổ chức &amp; Nhân sự
             </button>
           }
         />
 
         <SettingsGroupTitle title={`Danh sách phòng ban (${departments.length})`} />
         {deptLoading ? (
-          <div className="px-4 py-6 text-xs text-slate-500 bg-white border-b border-slate-200">Đang tải danh sách phòng ban...</div>
+          <div className="px-4 py-6 text-xs text-[#52525B] bg-white border-b border-[#E4E4E7]">Đang tải danh sách phòng ban...</div>
         ) : departments.length === 0 ? (
-          <div className="px-4 py-6 text-xs text-slate-500 bg-white border-b border-slate-200">Chưa có dữ liệu phòng ban.</div>
+          <div className="px-4 py-6 text-xs text-[#52525B] bg-white border-b border-[#E4E4E7]">Chưa có dữ liệu phòng ban.</div>
         ) : (
-          <div className="overflow-x-auto border-b border-slate-200 bg-white">
+          <div className="overflow-x-auto border-b border-[#E4E4E7] bg-white">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase">
+                <tr className="bg-[#F9FAFB] border-b border-[#E4E4E7] text-[11px] font-bold text-[#52525B] uppercase">
                   <th className="py-2 px-3">Mã</th>
                   <th className="py-2 px-3">Phòng ban</th>
                   <th className="py-2 px-3">Trưởng phòng / Phụ trách</th>
@@ -315,7 +316,7 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
                   <th className="py-2 px-3">Trạng thái</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#E4E4E7]">
                 {departments.map((dept) => {
                   const deptEngineers = engineers.filter(
                     (e) =>
@@ -328,31 +329,30 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
                     <React.Fragment key={dept.id}>
                       <tr
                         onClick={() => setExpandedDeptId(isExpanded ? null : dept.id)}
-                        className="hover:bg-slate-50 cursor-pointer"
+                        className="hover:bg-[#F9FAFB] cursor-pointer"
                       >
-                        <td className="py-2 px-3 font-mono text-slate-600">{dept.code || '—'}</td>
-                        <td className="py-2 px-3 font-bold text-slate-800">{dept.name}</td>
+                        <td className="py-2 px-3 font-mono text-[#52525B]">{dept.code || '—'}</td>
+                        <td className="py-2 px-3 font-bold text-[#18181B]">{dept.name}</td>
                         <td className="py-2 px-3">
                           {dept.managerName ? (
-                            <span className="font-semibold text-slate-700">{dept.managerName}</span>
+                            <span className="font-semibold text-[#18181B]">{dept.managerName}</span>
                           ) : (
-                            <span className="text-amber-700 font-semibold">Chưa có trưởng phòng</span>
+                            <span className="text-[#B45309] font-semibold">Chưa có trưởng phòng</span>
                           )}
                         </td>
-                        <td className="py-2 px-3 text-right font-mono font-bold text-slate-800">{deptEngineers.length}</td>
+                        <td className="py-2 px-3 text-right font-mono tabular-nums font-semibold text-[#18181B]">{deptEngineers.length}</td>
                         <td className="py-2 px-3">
-                          <span className={`text-[11px] font-semibold px-2 py-0.5 rounded border ${
-                            dept.status === 'ACTIVE'
-                              ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                              : 'border-slate-200 bg-slate-50 text-slate-500'
+                          <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded border border-[#D4D4D8] bg-white ${
+                            dept.status === 'ACTIVE' ? 'text-[#15803D]' : 'text-[#52525B]'
                           }`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${dept.status === 'ACTIVE' ? 'bg-[#15803D]' : 'bg-[#52525B]'}`} />
                             {dept.status === 'ACTIVE' ? 'Đang hoạt động' : 'Ngừng hoạt động'}
                           </span>
                         </td>
                       </tr>
                       {isExpanded && (
-                        <tr className="bg-slate-50/70">
-                          <td colSpan={5} className="px-4 py-2 text-[11px] text-slate-600">
+                        <tr className="bg-[#F9FAFB]">
+                          <td colSpan={5} className="px-4 py-2 text-[11px] text-[#52525B]">
                             {deptEngineers.length === 0
                               ? 'Chưa có nhân sự thuộc phòng ban này.'
                               : `Nhân sự (${deptEngineers.length}): ${deptEngineers.map((e) => `${e.name}${e.title ? ` (${e.title})` : ''}`).join(', ')}`}
@@ -368,13 +368,13 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
         )}
 
         <SettingsGroupTitle title={`Chức danh đang sử dụng (${uniqueTitles.length})`} />
-        <div className="bg-white border-b border-slate-200 px-4 py-3 flex flex-wrap gap-2">
+        <div className="bg-white border-b border-[#E4E4E7] px-4 py-3 flex flex-wrap gap-2">
           {uniqueTitles.length === 0 ? (
-            <span className="text-xs text-slate-500">Chưa có dữ liệu chức danh nhân sự.</span>
+            <span className="text-xs text-[#52525B]">Chưa có dữ liệu chức danh nhân sự.</span>
           ) : (
             uniqueTitles.map(([title, count]) => (
-              <span key={title} className="text-xs px-2.5 py-1 rounded border border-slate-200 bg-slate-50 text-slate-700 font-medium">
-                {title} <strong className="font-mono text-[#002060]">({count})</strong>
+              <span key={title} className="text-xs px-2.5 py-1 rounded border border-[#D4D4D8] bg-white text-[#18181B] font-medium">
+                {title} <strong className="font-mono tabular-nums text-[#2D4A6E]">({count})</strong>
               </span>
             ))
           )}
@@ -413,16 +413,16 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
             <button
               type="button"
               onClick={onStartCreateLevel}
-              className="px-3 py-1.5 rounded text-xs font-bold text-white bg-[#002060] hover:bg-blue-900 cursor-pointer"
+              className="px-3 py-1.5 rounded-md text-xs font-bold text-white bg-[#932616] hover:bg-[#781D10] cursor-pointer"
             >
               + Thêm cấp vai trò
             </button>
           }
         />
 
-        <div className="flex flex-col md:flex-row border-b border-slate-200 bg-white">
+        <div className="flex flex-col md:flex-row border-b border-[#E4E4E7] bg-white">
           {/* Danh sách vai trò bên trái */}
-          <div className="w-full md:w-64 border-b md:border-b-0 md:border-r border-slate-200 bg-slate-50/50 divide-y divide-slate-100 shrink-0">
+          <div className="w-full md:w-64 border-b md:border-b-0 md:border-r border-[#E4E4E7] bg-[#F9FAFB] divide-y divide-[#E4E4E7] shrink-0">
             {levels.map((lvl) => {
               const isActive = !isCreatingLevel && lvl.id === currentLevel?.id;
               return (
@@ -432,13 +432,13 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
                     onCancelEditLevel();
                     setActiveLevelId(lvl.id);
                   }}
-                  className={`px-3 py-2.5 cursor-pointer border-l-[3px] flex items-center justify-between gap-2 ${
-                    isActive ? 'border-l-[#002060] bg-blue-50/60' : 'border-l-transparent hover:bg-slate-100/70'
+                  className={`px-3 py-2.5 cursor-pointer border-l-2 flex items-center justify-between gap-2 ${
+                    isActive ? 'border-l-[#932616] bg-white' : 'border-l-transparent hover:bg-[#F9FAFB]'
                   }`}
                 >
                   <div className="min-w-0">
-                    <div className={`text-xs font-bold truncate ${isActive ? 'text-[#002060]' : 'text-slate-800'}`}>{lvl.name}</div>
-                    <div className="text-[11px] text-slate-500 font-mono">{lvl.permissions.length} quyền</div>
+                    <div className={`text-xs font-bold truncate ${isActive ? 'text-[#932616]' : 'text-[#18181B]'}`}>{lvl.name}</div>
+                    <div className="text-[11px] text-[#52525B] font-mono tabular-nums">{lvl.permissions.length} quyền</div>
                   </div>
                   {!lvl.isBuiltin && (
                     <button
@@ -477,7 +477,7 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
                     <button
                       type="submit"
                       disabled={savingLevel}
-                      className="px-3 py-1 text-xs font-bold text-white bg-[#002060] rounded cursor-pointer disabled:opacity-50"
+                      className="px-3 py-1 text-xs font-bold text-white bg-[#932616] hover:bg-[#781D10] rounded-md cursor-pointer disabled:opacity-50"
                     >
                       {savingLevel ? 'Đang lưu...' : 'Lưu Cloud'}
                     </button>
@@ -527,7 +527,7 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
                                   setFormLevelPerms((prev) => prev.filter((k) => k !== item.key));
                                 }
                               }}
-                              className="rounded border-slate-300 text-[#002060]"
+                              className="rounded border-[#D4D4D8] accent-[#932616]"
                             />
                             <span>{item.label}</span>
                           </label>
@@ -547,7 +547,7 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
                   <button
                     type="button"
                     onClick={() => onStartEditLevel(currentLevel)}
-                    className="px-3 py-1.5 text-xs font-bold text-[#002060] border border-slate-300 rounded bg-white hover:bg-slate-50 cursor-pointer"
+                    className="px-3 py-1.5 text-xs font-bold text-[#18181B] border border-[#D4D4D8] rounded-md bg-white hover:bg-[#F9FAFB] cursor-pointer"
                   >
                     Chỉnh sửa quyền
                   </button>
@@ -557,16 +557,16 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
                   {permissionGroups.map((grp) => {
                     const activeItems = grp.items.filter((i) => currentLevel.permissions.includes(i.key));
                     return (
-                      <div key={grp.title} className="border border-slate-200 rounded p-2.5 space-y-1">
-                        <div className="flex items-center justify-between border-b border-slate-100 pb-1">
-                          <span className="text-[11px] font-bold text-slate-700 uppercase">{grp.title}</span>
-                          <span className="text-[10px] font-mono text-slate-500">{activeItems.length}/{grp.items.length}</span>
+                      <div key={grp.title} className="border border-[#D4D4D8] rounded-md p-2.5 space-y-1">
+                        <div className="flex items-center justify-between border-b border-[#E4E4E7] pb-1">
+                          <span className="text-[11px] font-bold text-[#18181B] uppercase">{grp.title}</span>
+                          <span className="text-[10px] font-mono tabular-nums text-[#52525B]">{activeItems.length}/{grp.items.length}</span>
                         </div>
                         {grp.items.map((item) => {
                           const has = currentLevel.permissions.includes(item.key);
                           return (
-                            <div key={item.key} className={`flex items-center gap-1.5 text-[11px] ${has ? 'text-slate-800 font-medium' : 'text-slate-500'}`}>
-                              <span className={`material-symbols-outlined text-[14px] ${has ? 'text-emerald-600' : 'text-slate-300'}`}>
+                            <div key={item.key} className={`flex items-center gap-1.5 text-[11px] ${has ? 'text-[#18181B] font-medium' : 'text-[#52525B]/60'}`}>
+                              <span className={`material-symbols-outlined text-[14px] ${has ? 'text-[#932616]' : 'text-[#D4D4D8]'}`}>
                                 {has ? 'check_circle' : 'remove'}
                               </span>
                               <span>{item.label}</span>
@@ -679,7 +679,8 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
           title="Kế toán phụ trách chuyển khoản mặc định"
           description="Tự động gán kế toán xử lý chi tiền khi nhân viên tạo yêu cầu cấp quỹ."
           control={
-            <select
+            <CustomSelect
+              variant="admin"
               value={companySettings.defaultAccountantId || ''}
               disabled={savingCompanySettings}
               onChange={(e) => {
@@ -690,7 +691,7 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
                   `Cập nhật Kế toán phụ trách mặc định: ${eng?.name || 'Để trống'}`
                 );
               }}
-              className="h-8 w-64 px-2.5 bg-white border border-slate-300 rounded text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#002060]"
+              className="w-64 h-9 text-xs font-semibold"
             >
               <option value="">-- Chọn khi duyệt --</option>
               {engineers
@@ -700,7 +701,7 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
                     {eng.name} ({eng.title || eng.role || 'Nhân sự'})
                   </option>
                 ))}
-            </select>
+            </CustomSelect>
           }
         />
         <FlatSettingRow

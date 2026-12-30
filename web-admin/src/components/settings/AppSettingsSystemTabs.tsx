@@ -4,6 +4,7 @@ import { listMyEmailAccounts, EmailAccount } from '../../services/emailService';
 import { checkBrowserPermissionStates, BrowserPermState } from '../../services/appSettingsService';
 import { exportToStyledExcel } from '../../utils/excelExportUtils';
 import { TablePaginationFooter } from '../common/TablePagination';
+import { CustomSelect } from '../common/CustomSelect';
 import {
   AccessDeniedPanel,
   DevelopingBadge,
@@ -134,7 +135,7 @@ export const AppSettingsSystemTabs: React.FC<SystemTabsProps> = ({
               type="button"
               disabled={syncingNow}
               onClick={handleManualSync}
-              className="px-3 py-1.5 rounded text-xs font-bold text-white bg-[#002060] hover:bg-blue-900 disabled:opacity-50 cursor-pointer"
+              className="px-3 py-1.5 rounded-md text-xs font-bold text-white bg-[#932616] hover:bg-[#781D10] disabled:opacity-50 cursor-pointer"
             >
               {syncingNow ? 'Đang đồng bộ...' : 'Đồng bộ ngay'}
             </button>
@@ -142,17 +143,18 @@ export const AppSettingsSystemTabs: React.FC<SystemTabsProps> = ({
         />
 
         <SettingsGroupTitle title="Trạng thái kết nối Cloud" />
-        <div className="divide-y divide-slate-100 border-b border-slate-200">
+        <div className="divide-y divide-[#E4E4E7] border-b border-[#E4E4E7]">
           <FlatSettingRow
             icon="cloud_sync"
             title="Kết nối dữ liệu Cloud"
             description={syncError ? syncError : 'Đồng bộ thời gian thực qua Supabase Realtime.'}
             control={
-              <span className={`text-[11px] font-semibold px-2 py-0.5 rounded border ${
+              <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded border border-[#D4D4D8] bg-white ${
                 typeof navigator !== 'undefined' && navigator.onLine && !syncError
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                  : 'border-rose-200 bg-rose-50 text-rose-700'
+                  ? 'text-[#15803D]'
+                  : 'text-[#991B1B]'
               }`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${typeof navigator !== 'undefined' && navigator.onLine && !syncError ? 'bg-[#15803D]' : 'bg-[#991B1B]'}`} />
                 {typeof navigator !== 'undefined' && navigator.onLine && !syncError ? 'Trực tuyến' : 'Ngoại tuyến / Lỗi'}
               </span>
             }
@@ -203,7 +205,7 @@ export const AppSettingsSystemTabs: React.FC<SystemTabsProps> = ({
         />
 
         <SettingsGroupTitle title="Dịch vụ đang tích hợp" />
-        <div className="divide-y divide-slate-100 border-b border-slate-200">
+        <div className="divide-y divide-[#E4E4E7] border-b border-[#E4E4E7]">
           <FlatSettingRow
             icon="mail"
             title="Tích hợp Email doanh nghiệp"
@@ -215,11 +217,10 @@ export const AppSettingsSystemTabs: React.FC<SystemTabsProps> = ({
                 : 'Chưa liên kết tài khoản gửi/nhận email cho phiên hiện tại.'
             }
             control={
-              <span className={`text-[11px] font-semibold px-2 py-0.5 rounded border ${
-                activeEmail
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                  : 'border-slate-200 bg-slate-50 text-slate-600'
+              <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded border border-[#D4D4D8] bg-white ${
+                activeEmail ? 'text-[#15803D]' : 'text-[#52525B]'
               }`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${activeEmail ? 'bg-[#15803D]' : 'bg-[#52525B]'}`} />
                 {activeEmail ? 'Đã kết nối' : 'Chưa kết nối'}
               </span>
             }
@@ -229,11 +230,12 @@ export const AppSettingsSystemTabs: React.FC<SystemTabsProps> = ({
             title="Push Notification (Web / Desktop / Mobile)"
             description="Thông báo đẩy qua Service Worker / FCM."
             control={
-              <span className={`text-[11px] font-semibold px-2 py-0.5 rounded border ${
+              <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded border border-[#D4D4D8] bg-white ${
                 isPushRegistered && browserPerms.notifications === 'granted'
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                  : 'border-slate-200 bg-slate-50 text-slate-600'
+                  ? 'text-[#15803D]'
+                  : 'text-[#52525B]'
               }`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${isPushRegistered && browserPerms.notifications === 'granted' ? 'bg-[#15803D]' : 'bg-[#52525B]'}`} />
                 {isPushRegistered && browserPerms.notifications === 'granted' ? 'Đang hoạt động' : 'Chưa kích hoạt'}
               </span>
             }
@@ -243,11 +245,10 @@ export const AppSettingsSystemTabs: React.FC<SystemTabsProps> = ({
             title="Dịch vụ định vị GPS"
             description="Sử dụng API định vị của thiết bị để đối soát chấm công."
             control={
-              <span className={`text-[11px] font-semibold px-2 py-0.5 rounded border ${
-                browserPerms.geolocation === 'granted'
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                  : 'border-slate-200 bg-slate-50 text-slate-600'
+              <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded border border-[#D4D4D8] bg-white ${
+                browserPerms.geolocation === 'granted' ? 'text-[#15803D]' : 'text-[#52525B]'
               }`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${browserPerms.geolocation === 'granted' ? 'bg-[#15803D]' : 'bg-[#52525B]'}`} />
                 {browserPerms.geolocation === 'granted' ? 'Đã cấp quyền' : 'Theo quyền thiết bị'}
               </span>
             }
@@ -257,7 +258,8 @@ export const AppSettingsSystemTabs: React.FC<SystemTabsProps> = ({
             title="Lưu trữ tệp Cloud Storage"
             description="Lưu trữ ảnh hiện trường, logo công ty, chứng từ PDF."
             control={
-              <span className="text-[11px] font-semibold px-2 py-0.5 rounded border border-emerald-200 bg-emerald-50 text-emerald-700">
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded border border-[#D4D4D8] bg-white text-[#15803D]">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#15803D]" />
                 Đang hoạt động
               </span>
             }
@@ -331,7 +333,7 @@ export const AppSettingsSystemTabs: React.FC<SystemTabsProps> = ({
                     }))
                   )
                 }
-                className="px-3 py-1 text-xs font-bold text-[#002060] border border-slate-300 rounded bg-white hover:bg-slate-50 cursor-pointer"
+                className="px-3 py-1 text-xs font-bold text-[#18181B] border border-[#D4D4D8] rounded-md bg-white hover:bg-[#F9FAFB] cursor-pointer"
               >
                 {exportingKey === 'projects' ? 'Đang xuất...' : 'Xuất Excel'}
               </button>
@@ -361,7 +363,7 @@ export const AppSettingsSystemTabs: React.FC<SystemTabsProps> = ({
                     }))
                   )
                 }
-                className="px-3 py-1 text-xs font-bold text-[#002060] border border-slate-300 rounded bg-white hover:bg-slate-50 cursor-pointer"
+                className="px-3 py-1 text-xs font-bold text-[#18181B] border border-[#D4D4D8] rounded-md bg-white hover:bg-[#F9FAFB] cursor-pointer"
               >
                 {exportingKey === 'tasks' ? 'Đang xuất...' : 'Xuất Excel'}
               </button>
@@ -390,7 +392,7 @@ export const AppSettingsSystemTabs: React.FC<SystemTabsProps> = ({
                     }))
                   )
                 }
-                className="px-3 py-1 text-xs font-bold text-[#002060] border border-slate-300 rounded bg-white hover:bg-slate-50 cursor-pointer"
+                className="px-3 py-1 text-xs font-bold text-[#18181B] border border-[#D4D4D8] rounded-md bg-white hover:bg-[#F9FAFB] cursor-pointer"
               >
                 {exportingKey === 'materials' ? 'Đang xuất...' : 'Xuất Excel'}
               </button>
@@ -419,7 +421,7 @@ export const AppSettingsSystemTabs: React.FC<SystemTabsProps> = ({
                     }))
                   )
                 }
-                className="px-3 py-1 text-xs font-bold text-[#002060] border border-slate-300 rounded bg-white hover:bg-slate-50 cursor-pointer"
+                className="px-3 py-1 text-xs font-bold text-[#18181B] border border-[#D4D4D8] rounded-md bg-white hover:bg-[#F9FAFB] cursor-pointer"
               >
                 {exportingKey === 'engineers' ? 'Đang xuất...' : 'Xuất Excel'}
               </button>
@@ -433,7 +435,7 @@ export const AppSettingsSystemTabs: React.FC<SystemTabsProps> = ({
               <button
                 type="button"
                 onClick={onExportLogs}
-                className="px-3 py-1 text-xs font-bold text-[#002060] border border-slate-300 rounded bg-white hover:bg-slate-50 cursor-pointer"
+                className="px-3 py-1 text-xs font-bold text-[#18181B] border border-[#D4D4D8] rounded-md bg-white hover:bg-[#F9FAFB] cursor-pointer"
               >
                 Xuất Excel
               </button>
@@ -468,66 +470,67 @@ export const AppSettingsSystemTabs: React.FC<SystemTabsProps> = ({
           <button
             type="button"
             onClick={onExportLogs}
-            className="px-3 py-1.5 rounded text-xs font-bold text-[#002060] border border-slate-300 bg-white hover:bg-slate-50 cursor-pointer"
+            className="px-3 py-1.5 rounded-md text-xs font-bold text-[#18181B] border border-[#D4D4D8] bg-white hover:bg-[#F9FAFB] cursor-pointer"
           >
             Xuất Excel ({filteredLogs.length})
           </button>
         }
       />
 
-      <div className="bg-white px-4 py-2.5 border-b border-slate-200 flex flex-wrap items-center gap-2">
+      <div className="bg-white px-4 py-2.5 border-b border-[#E4E4E7] flex flex-wrap items-center gap-2">
         <div className="relative flex-1 min-w-[180px]">
-          <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs">search</span>
+          <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-[#52525B] text-[16px]">search</span>
           <input
             type="text"
             value={logSearchQuery}
             onChange={(e) => setLogSearchQuery(e.target.value)}
             placeholder="Tìm hành động, nhân sự, dự án..."
-            className="w-full h-8 pl-8 pr-2 bg-white border border-slate-300 rounded text-xs focus:outline-none focus:border-[#002060]"
+            className="w-full h-9 pl-8 pr-2 bg-white border border-[#D4D4D8] rounded-md text-xs text-[#18181B] focus:outline-none focus:border-[#932616]"
           />
         </div>
 
-        <select
+        <CustomSelect
+          variant="admin"
           value={logModuleFilter}
           onChange={(e) => setLogModuleFilter(e.target.value)}
-          className="h-8 rounded border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-700"
+          className="w-48 h-9 text-xs font-semibold"
         >
           <option value="all">Tất cả phân hệ</option>
           <option value="tasks">Công việc</option>
           <option value="attendance">Chấm công</option>
-          <option value="expenses">Chi phí & Quỹ</option>
+          <option value="expenses">Chi phí &amp; Quỹ</option>
           <option value="field_logs">Nhật ký hiện trường</option>
           <option value="library">Thư viện</option>
           <option value="inventory">Kho</option>
           <option value="documents">Hồ sơ</option>
-        </select>
+        </CustomSelect>
 
-        <div className="flex items-center gap-1 border border-slate-300 rounded px-2 h-8 text-xs bg-white">
-          <span className="text-slate-500">Từ</span>
-          <input type="date" value={logDateFrom} onChange={(e) => setLogDateFrom(e.target.value)} className="text-slate-700 focus:outline-none" />
-          <span className="text-slate-300">|</span>
-          <span className="text-slate-500">Đến</span>
-          <input type="date" value={logDateTo} onChange={(e) => setLogDateTo(e.target.value)} className="text-slate-700 focus:outline-none" />
+        <div className="flex items-center gap-1 border border-[#D4D4D8] rounded-md px-2 h-9 text-xs bg-white">
+          <span className="text-[#52525B]">Từ</span>
+          <input type="date" value={logDateFrom} onChange={(e) => setLogDateFrom(e.target.value)} className="text-[#18181B] focus:outline-none" />
+          <span className="text-[#E4E4E7]">|</span>
+          <span className="text-[#52525B]">Đến</span>
+          <input type="date" value={logDateTo} onChange={(e) => setLogDateTo(e.target.value)} className="text-[#18181B] focus:outline-none" />
         </div>
       </div>
 
       {filteredLogs.length === 0 ? (
-        <div className="px-4 py-8 text-center text-xs text-slate-500 bg-white border-b border-slate-200">
+        <div className="px-4 py-8 text-center text-xs text-[#52525B] bg-white border-b border-[#E4E4E7]">
           Chưa có dữ liệu nhật ký phù hợp với bộ lọc.
         </div>
       ) : (
-        <div className="bg-white border-b border-slate-200">
+        <div className="bg-white border-b border-[#E4E4E7]">
           {/* Mobile Card List View */}
-          <div className="md:hidden w-full bg-white divide-y divide-slate-200">
+          <div className="md:hidden w-full bg-white divide-y divide-[#E4E4E7]">
             {auditPagination.displayedItems.map((log: any, idx: number) => (
-              <div key={log.id || idx} className="p-3 text-xs space-y-1 active:bg-slate-50 transition-colors">
+              <div key={log.id || idx} className="p-3 text-xs space-y-1 active:bg-[#F9FAFB] transition-colors">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-slate-900">{log.user || 'Hệ thống'}</span>
-                  <span className="font-mono text-[10.5px] text-slate-500 shrink-0">{log.timestamp}</span>
+                  <span className="font-semibold text-[#18181B]">{log.user || 'Hệ thống'}</span>
+                  <span className="font-mono tabular-nums text-[10.5px] text-[#52525B] shrink-0">{log.timestamp}</span>
                 </div>
-                <div className="text-slate-700 font-medium line-clamp-2">{log.action}</div>
-                <div className="text-[11px] text-slate-500 font-medium truncate">
-                  📍 Phạm vi: {log.project || 'Toàn hệ thống'}
+                <div className="text-[#18181B] font-medium line-clamp-2">{log.action}</div>
+                <div className="text-[11px] text-[#52525B] font-medium truncate">
+                  Phạm vi: {log.project || 'Toàn hệ thống'}
                 </div>
               </div>
             ))}
@@ -537,20 +540,20 @@ export const AppSettingsSystemTabs: React.FC<SystemTabsProps> = ({
           <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase">
+                <tr className="bg-[#F9FAFB] border-b border-[#E4E4E7] text-[11px] font-bold text-[#52525B] uppercase">
                   <th className="py-2 px-3 w-40">Thời gian</th>
                   <th className="py-2 px-3 w-40">Người thực hiện</th>
                   <th className="py-2 px-3 w-44">Phạm vi / Dự án</th>
                   <th className="py-2 px-3">Hành động chi tiết</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#E4E4E7]">
                 {auditPagination.displayedItems.map((log: any, idx: number) => (
-                  <tr key={log.id || idx} className="hover:bg-slate-50/70">
-                    <td className="py-2 px-3 font-mono text-slate-500 whitespace-nowrap">{log.timestamp}</td>
-                    <td className="py-2 px-3 font-semibold text-slate-800 whitespace-nowrap">{log.user || 'Hệ thống'}</td>
-                    <td className="py-2 px-3 text-slate-600 truncate max-w-[180px]">{log.project || 'Toàn hệ thống'}</td>
-                    <td className="py-2 px-3 text-slate-700">{log.action}</td>
+                  <tr key={log.id || idx} className="hover:bg-[#F9FAFB]">
+                    <td className="py-2 px-3 font-mono tabular-nums text-[#52525B] whitespace-nowrap">{log.timestamp}</td>
+                    <td className="py-2 px-3 font-semibold text-[#18181B] whitespace-nowrap">{log.user || 'Hệ thống'}</td>
+                    <td className="py-2 px-3 text-[#52525B] truncate max-w-[180px]">{log.project || 'Toàn hệ thống'}</td>
+                    <td className="py-2 px-3 text-[#18181B]">{log.action}</td>
                   </tr>
                 ))}
               </tbody>

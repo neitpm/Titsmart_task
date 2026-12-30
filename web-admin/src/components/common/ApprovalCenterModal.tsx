@@ -18,7 +18,7 @@ import {
 import { StandardFilterToolbar } from './StandardFilterToolbar';
 import { api } from '../../services/apiSupabase';
 import { supabase } from '../../lib/supabase';
-import { useAuthStore, isCompanyAdmin } from '../../services/authStore';
+import { useAuthStore, hasPermission, isCompanyAdmin } from '../../services/authStore';
 import { useRealtimeStore } from '../../services/realtimeStore';
 import { getUserRankLevel, isTechnicalAdminUser } from '../../utils/taskPermission';
 import { uploadAttachment } from '../../utils/fileUploadHelper';
@@ -180,11 +180,16 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
   const [fundUsers, setFundUsers] = useState<any[]>([]);
   const storeEngineers = useRealtimeStore((s: any) => s.engineers || []);
   const effectiveFundUsers = fundUsers.length > 0 ? fundUsers : (initialEngineers.length > 0 ? initialEngineers : storeEngineers);
-  const accountingUsers = effectiveFundUsers.filter((u: any) => {
-    const dept = String(u.department || u.departmentName || u.title || u.role || '').toLowerCase();
+  const permTransferUsers = effectiveFundUsers.filter((u: any) => {
     const perms = Array.isArray(u.permissions) ? u.permissions : [];
-    return dept.includes('kế toán') || dept.includes('ke toan') || dept.includes('accountant') || perms.includes('PROCESS_FUND_TRANSFER');
+    return perms.includes('PROCESS_FUND_TRANSFER');
   });
+  const accountingUsers = permTransferUsers.length > 0
+    ? permTransferUsers
+    : effectiveFundUsers.filter((u: any) => {
+        const dept = String(u.department || u.departmentName || u.title || u.role || '').toLowerCase();
+        return dept.includes('kế toán') || dept.includes('ke toan') || dept.includes('accountant');
+      });
   const accountantOptionsList = accountingUsers.length > 0 ? accountingUsers : effectiveFundUsers;
   const [fundFormError, setFundFormError] = useState('');
   const [standaloneFundOnly, setStandaloneFundOnly] = useState(false);
@@ -260,7 +265,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
     const isSelf = Boolean((uid && ((cId && cId === uid) || (rId && rId === uid))) || (uName && cName && uName === cName));
     const isCheck = (!isSelf || isHighest) && (st === 'PENDING_CHECK' || st === 'PENDING') && (fr.checkerId ? (fr.checkerId === currentUser?.id || isHighest) : isHighest);
     const isApprove = (!isSelf || isHighest) && st === 'CHECKED_WAITING_APPROVAL' && (fr.approverId ? (fr.approverId === currentUser?.id || isHighest) : (perms.includes('APPROVE_FUND_REQUEST' as any) || isHighest));
-    const isTransfer = (st === 'APPROVED_WAITING_TRANSFER' || st === 'APPROVED_WAITING_ACCOUNTING' || st === 'ACCOUNTING_PROCESSING') && (fr.accountantId ? (fr.accountantId === currentUser?.id || isHighest) : (perms.includes('PROCESS_FUND_TRANSFER' as any) || isHighest));
+    const isTransfer =
+      (st === 'APPROVED_WAITING_TRANSFER' || st === 'APPROVED_WAITING_ACCOUNTING' || st === 'ACCOUNTING_PROCESSING') &&
+      (isHighest || (hasPermission(currentUser, 'PROCESS_FUND_TRANSFER') && (!fr.accountantId || fr.accountantId === currentUser?.id)));
     const isConfirmReceipt = (st === 'TRANSFERRED_WAITING_CONFIRMATION' || st === 'TRANSFERRED') && (fr.creatorId === currentUser?.id || fr.requesterId === currentUser?.id || (fr.creatorName && (fr.creatorName === currentUser?.name || fr.creatorName === currentUser?.username)) || (fr.requesterName && (fr.requesterName === currentUser?.name || fr.requesterName === currentUser?.username)));
     const statusLabel = getFundStatusMeta(st).label;
     setStandaloneFundOnly(true);
@@ -3392,9 +3399,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                 (detailPaymentItem.raw?.status === 'PAID' ||
                   detailPaymentItem.raw?.paymentStatus === 'PAID_BY_ACCOUNTANT' ||
                   String(detailPaymentItem.statusLabel || '').toLowerCase().includes('đã chi')) &&
-                (isHighest ||
-                  `${user?.title || ''} ${user?.role || ''}`.toLowerCase().includes('kế toán') ||
-                  `${user?.title || ''} ${user?.role || ''}`.toLowerCase().includes('thủ quỹ')) &&
+                (isHighest || hasPermission(user, 'PROCESS_FUND_TRANSFER')) &&
                 detailPaymentItem.raw?.id && (
                   <label className="px-3.5 py-2 rounded-none border border-[#002060] bg-white hover:bg-blue-50 text-[#002060] text-xs font-bold inline-flex items-center gap-1 cursor-pointer">
                     <span className="material-symbols-outlined text-[14px]">upload_file</span>

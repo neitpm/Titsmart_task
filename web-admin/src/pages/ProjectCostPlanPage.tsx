@@ -6925,8 +6925,8 @@ export const ProjectCostPlanPage: React.FC = () => {
                       normalizeStr(req.accountantName).includes('kế toán chung') || 
                       normalizeStr(req.accountantName).includes('bộ phận kế toán');
 
-                    // Kế toán viên chỉ được thao tác nếu: là Kế toán trưởng, hoặc đơn là Kế toán chung, hoặc chính đích danh mình được chỉ định
-                    const canDoTransfer = isHighLeader || isChiefAccountant || (isAccountantRoleOrPerm && (isAccountant || isGeneralAccountantRequest));
+                    // Kế toán chỉ được thao tác chuyển khoản/tải UNC khi có quyền PROCESS_FUND_TRANSFER (trừ lãnh đạo cấp cao nhất)
+                    const canDoTransfer = isHighLeader || (canTransferPerm && (isChiefAccountant || isAccountant || isGeneralAccountantRequest));
                     const canDoConfirm = isHighLeader || isCreator;
 
                     const curProjObj = projects.find(p => p.code === (req.projectCode || selectedProject));
@@ -7440,8 +7440,8 @@ export const ProjectCostPlanPage: React.FC = () => {
                   normalizeStr(req.accountantName).includes('kế toán chung') || 
                   normalizeStr(req.accountantName).includes('bộ phận kế toán');
 
-                // Kế toán viên chỉ được thao tác nếu: là Kế toán trưởng, hoặc đơn là Kế toán chung, hoặc chính đích danh mình được chỉ định
-                const canDoTransfer = isHighLeader || isChiefAccountant || (isAccountantRoleOrPerm && (isAccountant || isGeneralAccountantRequest));
+                // Kế toán chỉ được thao tác chuyển khoản/tải UNC khi có quyền PROCESS_FUND_TRANSFER (trừ lãnh đạo cấp cao nhất)
+                const canDoTransfer = isHighLeader || (canTransferPerm && (isChiefAccountant || isAccountant || isGeneralAccountantRequest));
                 const canDoConfirm = isHighLeader || isCreator;
 
                 const curProjObj = projects.find(p => p.code === (req.projectCode || selectedProject));

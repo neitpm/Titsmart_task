@@ -7,6 +7,7 @@ import {
   PermissionActionType,
   ROLE_TEMPLATES,
 } from '../../utils/permissionCatalog';
+import { CustomSelect } from '../common/CustomSelect';
 
 interface AdminRoleMatrixPanelProps {
   onToast: (msg: string, type?: 'success' | 'info' | 'warning' | 'error') => void;
@@ -113,24 +114,21 @@ export const AdminRoleMatrixPanel: React.FC<AdminRoleMatrixPanelProps> = ({ onTo
   };
 
   return (
-    <div className="space-y-4">
-      <div className="bg-white border border-slate-200 p-4 space-y-3">
+    <div className="space-y-2.5">
+      <div className="bg-white border border-[#D4D4D8] rounded-md p-3 space-y-2.5">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h2 className="text-sm font-extrabold text-slate-900 uppercase tracking-tight flex items-center gap-2">
-              <span className="material-symbols-outlined text-[#002060] text-[18px]">admin_panel_settings</span>
+            <h2 className="text-sm font-extrabold text-[#18181B] uppercase tracking-tight flex items-center gap-2">
+              <span className="material-symbols-outlined text-[#932616] text-[18px]">admin_panel_settings</span>
               <span>Ma trận Phân quyền Chi tiết theo Vai trò</span>
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Cấu hình chi tiết quyền Xem, Thêm, Sửa, Xóa, Duyệt/Nghiệm thu, Import, Xuất báo cáo và Ký số cho từng vai trò doanh nghiệp.
-            </p>
           </div>
-          <div className="inline-flex border border-slate-200 bg-slate-50 p-0.5 shrink-0">
+          <div className="inline-flex border border-[#D4D4D8] rounded-md bg-[#F3F4F6] p-0.5 shrink-0">
             <button
               type="button"
               onClick={() => setViewMode('matrix')}
-              className={`min-h-[40px] sm:min-h-0 px-2.5 py-1 text-xs font-bold cursor-pointer ${
-                viewMode === 'matrix' ? 'bg-white text-[#002060] shadow-2xs' : 'text-slate-600'
+              className={`min-h-[36px] sm:min-h-0 px-2.5 py-1 rounded text-xs font-bold cursor-pointer ${
+                viewMode === 'matrix' ? 'bg-white text-[#660700]' : 'text-[#52525B]'
               }`}
             >
               Ma trận hành động
@@ -138,8 +136,8 @@ export const AdminRoleMatrixPanel: React.FC<AdminRoleMatrixPanelProps> = ({ onTo
             <button
               type="button"
               onClick={() => setViewMode('detailed')}
-              className={`min-h-[40px] sm:min-h-0 px-2.5 py-1 text-xs font-bold cursor-pointer ${
-                viewMode === 'detailed' ? 'bg-white text-[#002060] shadow-2xs' : 'text-slate-600'
+              className={`min-h-[36px] sm:min-h-0 px-2.5 py-1 rounded text-xs font-bold cursor-pointer ${
+                viewMode === 'detailed' ? 'bg-white text-[#660700]' : 'text-[#52525B]'
               }`}
             >
               Chi tiết từng quyền
@@ -148,17 +146,17 @@ export const AdminRoleMatrixPanel: React.FC<AdminRoleMatrixPanelProps> = ({ onTo
         </div>
 
         {/* Role selector + Quick create from template */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 pt-2 border-t border-slate-100">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 pt-2 border-t border-[#E4E4E7]">
           <div className="lg:col-span-5 flex flex-wrap gap-1.5 items-center">
             {levels.map((lvl) => (
               <button
                 key={lvl.id}
                 type="button"
                 onClick={() => setSelectedRoleId(lvl.id)}
-                className={`min-h-[40px] sm:min-h-0 px-2.5 py-1.5 border text-xs font-bold cursor-pointer transition-colors ${
+                className={`min-h-[36px] sm:min-h-0 px-2.5 py-1.5 border rounded-md text-xs font-bold cursor-pointer transition-colors ${
                   activeRole?.id === lvl.id
-                    ? 'border-[#002060] bg-[#002060] text-white'
-                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    ? 'border-[#932616] bg-[#932616] text-white'
+                    : 'border-[#D4D4D8] bg-white text-[#18181B] hover:bg-[#F9FAFB]'
                 }`}
               >
                 {lvl.name} ({(lvl.permissions || []).length})
@@ -167,32 +165,33 @@ export const AdminRoleMatrixPanel: React.FC<AdminRoleMatrixPanelProps> = ({ onTo
           </div>
 
           <form onSubmit={handleCreateCustomRole} className="lg:col-span-7 flex flex-wrap items-center sm:justify-end gap-2">
-            <select
+            <CustomSelect
+              variant="admin"
               value={selectedTemplateId}
               onChange={(e) => {
                 const v = e.target.value;
                 setSelectedTemplateId(v);
                 if (v) void handleApplyTemplateToRole(v);
               }}
-              className="w-full sm:w-auto h-10 sm:h-8 px-2 border border-slate-200 bg-white text-xs font-semibold text-slate-700"
+              className="w-full sm:w-64 h-9 text-xs font-medium"
               title="Áp dụng bộ quyền mẫu cho vai trò đang chọn"
             >
               <option value="">-- Áp dụng nhanh từ 7 vai trò mẫu --</option>
               {ROLE_TEMPLATES.map((t) => (
                 <option key={t.id} value={t.id}>{t.name}</option>
               ))}
-            </select>
+            </CustomSelect>
             <input
               type="text"
               value={newRoleName}
               onChange={(e) => setNewRoleName(e.target.value)}
               placeholder="Tên vai trò mới..."
-              className="flex-1 sm:flex-none h-10 sm:h-8 px-2.5 border border-slate-200 text-xs sm:w-40 focus:outline-none focus:border-[#002060]"
+              className="flex-1 sm:flex-none h-9 px-2.5 border border-[#D4D4D8] rounded-md text-xs text-[#18181B] sm:w-40 focus:outline-none focus:border-[#932616]"
             />
             <button
               type="submit"
               disabled={!newRoleName.trim() || saving}
-              className="h-10 sm:h-8 px-3 border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-800 cursor-pointer disabled:opacity-50"
+              className="h-9 px-3 border border-[#D4D4D8] rounded-md bg-white hover:bg-[#F9FAFB] text-xs font-bold text-[#18181B] cursor-pointer disabled:opacity-50"
             >
               + Thêm vai trò
             </button>
@@ -202,27 +201,27 @@ export const AdminRoleMatrixPanel: React.FC<AdminRoleMatrixPanelProps> = ({ onTo
 
       {/* Matrix / Detailed view */}
       {activeRole && viewMode === 'matrix' && (
-        <div className="bg-white border border-slate-200 overflow-x-auto custom-scrollbar">
+        <div className="bg-white border border-[#D4D4D8] rounded-md overflow-x-auto custom-scrollbar">
           <table className="w-full text-xs border-collapse min-w-[760px]">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase">
+              <tr className="bg-[#F9FAFB] border-b border-[#E4E4E7] text-[11px] font-bold text-[#52525B] uppercase">
                 <th className="py-2.5 px-3 text-left">Phân hệ / Module</th>
                 {ACTION_COLUMNS.map((col) => (
                   <th key={col.type} className="py-2.5 px-2 text-center w-20">{col.label}</th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[#E4E4E7]">
               {ALL_PERMISSION_GROUPS.map((grp) => {
                 const activePerms = new Set(activeRole.permissions || []);
                 return (
-                  <tr key={grp.moduleKey} className="hover:bg-slate-50/70">
-                    <td className="py-2.5 px-3 font-bold text-slate-800">{grp.title}</td>
+                  <tr key={grp.moduleKey} className="hover:bg-[#F9FAFB]">
+                    <td className="py-2.5 px-3 font-bold text-[#18181B]">{grp.title}</td>
                     {ACTION_COLUMNS.map((col) => {
                       const items = grp.items.filter((i) => i.actionType === col.type);
                       if (items.length === 0) {
                         return (
-                          <td key={col.type} className="py-2.5 px-2 text-center text-slate-300">—</td>
+                          <td key={col.type} className="py-2.5 px-2 text-center text-[#52525B]/50">—</td>
                         );
                       }
                       const checkedCount = items.filter((i) => activePerms.has(i.key)).length;
@@ -234,12 +233,12 @@ export const AdminRoleMatrixPanel: React.FC<AdminRoleMatrixPanelProps> = ({ onTo
                             type="button"
                             disabled={saving}
                             onClick={() => handleToggleCellAction(grp.moduleKey, col.type)}
-                            className={`inline-flex items-center justify-center min-w-[44px] h-10 sm:h-6 px-1.5 border text-[11px] font-mono font-bold cursor-pointer ${
+                            className={`inline-flex items-center justify-center min-w-[44px] h-9 sm:h-6 px-1.5 border rounded text-[11px] font-mono tabular-nums font-bold cursor-pointer ${
                               allChecked
-                                ? 'bg-[#002060] text-white border-[#002060]'
+                                ? 'bg-[#932616] text-white border-[#932616]'
                                 : partial
-                                ? 'bg-slate-100 text-[#002060] border-[#002060]'
-                                : 'bg-white text-slate-400 border-slate-200 hover:border-slate-300'
+                                ? 'bg-white text-[#932616] border-[#932616]'
+                                : 'bg-white text-[#52525B] border-[#D4D4D8] hover:border-[#932616]/50'
                             }`}
                             title={items.map((i) => i.label).join('\n')}
                           >
@@ -259,22 +258,22 @@ export const AdminRoleMatrixPanel: React.FC<AdminRoleMatrixPanelProps> = ({ onTo
       {activeRole && viewMode === 'detailed' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {ALL_PERMISSION_GROUPS.map((grp) => (
-            <div key={grp.moduleKey} className="bg-white border border-slate-200 p-3 space-y-2">
-              <div className="text-xs font-extrabold text-[#002060] border-b border-slate-100 pb-1.5">
+            <div key={grp.moduleKey} className="bg-white border border-[#D4D4D8] rounded-lg p-3 space-y-2">
+              <div className="text-xs font-extrabold text-[#660700] border-b border-[#E4E4E7] pb-1.5">
                 {grp.title}
               </div>
               <div className="space-y-1.5">
                 {grp.items.map((item) => {
                   const checked = (activeRole.permissions || []).includes(item.key);
                   return (
-                    <label key={item.key} className="min-h-[40px] sm:min-h-0 flex items-center justify-between gap-2 text-xs cursor-pointer hover:bg-slate-50 px-1 py-0.5">
-                      <span className="text-slate-700">{item.label}</span>
+                    <label key={item.key} className="min-h-[36px] sm:min-h-0 flex items-center justify-between gap-2 text-xs cursor-pointer hover:bg-[#F9FAFB] px-1.5 py-0.5 rounded">
+                      <span className="text-[#18181B]">{item.label}</span>
                       <input
                         type="checkbox"
                         checked={checked}
                         disabled={saving}
                         onChange={() => handleToggleSinglePerm(item.key)}
-                        className="w-3.5 h-3.5 accent-[#002060] cursor-pointer"
+                        className="w-3.5 h-3.5 accent-[#932616] cursor-pointer"
                       />
                     </label>
                   );

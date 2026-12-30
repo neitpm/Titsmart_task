@@ -9,6 +9,7 @@ interface CustomSelectProps extends Omit<React.SelectHTMLAttributes<HTMLSelectEl
   children?: React.ReactNode;
   searchable?: boolean;
   allowCustomInput?: boolean;
+  variant?: 'default' | 'admin';
 }
 
 export const CustomSelect: React.FC<CustomSelectProps> = ({
@@ -20,6 +21,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
   required = false,
   searchable = false,
   allowCustomInput = false,
+  variant = 'default',
   placeholder,
   ...rest
 }) => {
@@ -183,14 +185,27 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
     !['hidden', 'block', 'inline-block'].includes(t)
   ).join(' ');
 
-  const triggerClassName = `relative flex items-center justify-between min-w-0 w-full h-full ${
+  const isAdminVariant = variant === 'admin';
+  const triggerClassName = `relative flex items-center justify-between min-w-0 w-full ${
+    isAdminVariant ? (tokens.some(t => t.startsWith('h-')) ? 'h-full' : 'h-9') : 'h-full'
+  } ${
     hasPadding ? '' : 'px-3 py-1.5'
   } ${hasBg ? '' : 'bg-white'} ${
-    hasBorder ? '' : 'border border-slate-300'
-  } ${hasRounded ? '' : 'rounded-none'} text-left focus:outline-none transition-colors cursor-pointer ${
-    disabled ? 'opacity-60 cursor-not-allowed bg-slate-100 text-slate-500' : 'hover:border-[#002060]/60'
+    hasBorder ? '' : isAdminVariant ? 'border border-[#D4D4D8]' : 'border border-slate-300'
+  } ${hasRounded ? '' : isAdminVariant ? 'rounded-md' : 'rounded-none'} text-left focus:outline-none transition-colors cursor-pointer ${
+    disabled
+      ? isAdminVariant
+        ? 'opacity-60 cursor-not-allowed bg-[#F4F4F5] text-[#52525B]'
+        : 'opacity-60 cursor-not-allowed bg-slate-100 text-slate-500'
+      : isAdminVariant
+        ? 'text-[#18181B] hover:border-[#932616]/60'
+        : 'hover:border-[#002060]/60'
   } ${
-    isOpen ? 'ring-1 ring-[#002060]/20 border-[#002060]' : ''
+    isOpen
+      ? isAdminVariant
+        ? 'ring-1 ring-[#932616]/25 border-[#932616]'
+        : 'ring-1 ring-[#002060]/20 border-[#002060]'
+      : ''
   } ${innerClassName}`.replace(/focus:ring-[^\s]+/g, '');
 
   const extractText = (node: any): string => {
@@ -221,7 +236,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
       style={dropdownStyle}
       onClick={(e) => e.stopPropagation()}
       onMouseDown={(e) => e.stopPropagation()}
-      className="bg-white rounded-none shadow-lg border border-slate-300 py-1 max-h-60 overflow-auto custom-scrollbar text-left"
+      className={`bg-white ${isAdminVariant ? 'rounded-md shadow-sm border border-[#D4D4D8]' : 'rounded-none shadow-lg border border-slate-300'} py-1 max-h-60 overflow-auto custom-scrollbar text-left`}
     >
       
       {filteredOptions.length === 0 ? (
@@ -231,13 +246,17 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
           <div
             key={String(option.value) + idx}
             aria-disabled={option.disabled || undefined}
-            className={`px-2.5 py-1.5 transition-colors text-[11px] leading-snug whitespace-nowrap ${option.className || ''} ${
+            className={`px-2.5 py-1.5 transition-colors text-[12px] leading-snug whitespace-nowrap ${option.className || ''} ${
               option.disabled
                 ? 'opacity-50 cursor-not-allowed bg-slate-50/70 text-rose-500'
                 : String(value) === String(option.value)
-                ? 'bg-blue-50 text-[#002060] font-semibold cursor-pointer'
-                : 'hover:bg-slate-50 cursor-pointer'
-            } ${!option.className && !option.disabled ? 'text-slate-700' : ''}`}
+                ? isAdminVariant
+                  ? 'bg-[#F9FAFB] text-[#932616] font-semibold cursor-pointer'
+                  : 'bg-blue-50 text-[#002060] font-semibold cursor-pointer'
+                : isAdminVariant
+                  ? 'hover:bg-[#F3F4F6] text-[#18181B] cursor-pointer'
+                  : 'hover:bg-slate-50 cursor-pointer'
+            } ${!option.className && !option.disabled && !isAdminVariant ? 'text-slate-700' : ''}`}
             onMouseDown={(e) => {
               e.preventDefault();
               e.stopPropagation();
@@ -305,7 +324,13 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
               toggleDropdown();
             }}
           >
-            <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform duration-200 ${isOpen ? "rotate-180 text-primary" : ""}`} />
+            {isAdminVariant ? (
+              <span className={`material-symbols-outlined text-[18px] text-[#52525B] transition-transform duration-200 ${isOpen ? 'rotate-180 text-[#932616]' : ''}`}>
+                expand_more
+              </span>
+            ) : (
+              <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform duration-200 ${isOpen ? "rotate-180 text-primary" : ""}`} />
+            )}
           </span>
         </div>
       ) : (
@@ -318,9 +343,15 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
           }}
           disabled={disabled}
         >
-          <span className={`block truncate min-w-0 flex-1 ${className.includes('px-1') || className.includes('text-[10px]') || className.includes('text-xs') ? 'pr-3.5' : 'pr-6'}`} title={typeof displayLabel === "string" ? displayLabel : ""}>{displayLabel || "\u00A0"}</span>
-          <span className="absolute inset-y-0 right-0 flex items-center pr-1">
-            <ChevronDown className={`w-3.5 h-3.5 text-slate-500 transition-transform duration-200 ${isOpen ? "rotate-180 text-primary" : ""}`} />
+          <span className={`block truncate min-w-0 flex-1 ${className.includes('px-1') || className.includes('text-[10px]') || className.includes('text-xs') ? 'pr-4' : 'pr-6'}`} title={typeof displayLabel === "string" ? displayLabel : ""}>{displayLabel || "\u00A0"}</span>
+          <span className={`absolute inset-y-0 right-0 flex items-center ${isAdminVariant ? 'pr-2' : 'pr-1'}`}>
+            {isAdminVariant ? (
+              <span className={`material-symbols-outlined text-[18px] text-[#52525B] transition-transform duration-200 ${isOpen ? 'rotate-180 text-[#932616]' : ''}`}>
+                expand_more
+              </span>
+            ) : (
+              <ChevronDown className={`w-3.5 h-3.5 text-slate-500 transition-transform duration-200 ${isOpen ? "rotate-180 text-primary" : ""}`} />
+            )}
           </span>
         </button>
       )}

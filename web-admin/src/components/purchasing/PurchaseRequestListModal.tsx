@@ -5,6 +5,7 @@ import { StatusTransitionPill } from '../common/EnterpriseModalBlocks';
 import { useUIStore } from '../../services/uiStore';
 import { AuditInfoCell } from '../common/AuditInfoCell';
 import { PurchaseRequest, PurchaseRequestStatus } from '../../types';
+import { hasPermission } from '../../services/authStore';
 import { isHighestLevelPerson } from '../../utils/taskPermission';
 import { api } from '../../services/apiSupabase';
 import { supabase } from '../../lib/supabase';
@@ -1067,8 +1068,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                       </span>
                       {(paidAmt > 0 || detailReq.paymentStatus === 'PAID_BY_ACCOUNTANT' || detailReq.paymentStatus === 'SELF_PAID_UNDER_5M' || detailReq.paymentStatus === 'PARTIAL_PAID') &&
                         (isHighestLevelPerson(currentUser) ||
-                          `${currentUser?.title || ''} ${currentUser?.role || ''}`.toLowerCase().includes('kế toán') ||
-                          `${currentUser?.title || ''} ${currentUser?.role || ''}`.toLowerCase().includes('thủ quỹ')) && (
+                          hasPermission(currentUser, 'PROCESS_FUND_TRANSFER')) && (
                           <label className="ml-1 px-2 py-0.5 rounded border border-[#002060] bg-white hover:bg-blue-50 text-[10.5px] font-bold text-[#002060] inline-flex items-center gap-1 cursor-pointer">
                             <span className="material-symbols-outlined text-[13px]">upload_file</span>
                             <span>{isUploadingSuppUnc ? 'Đang tải...' : 'Bổ sung UNC'}</span>

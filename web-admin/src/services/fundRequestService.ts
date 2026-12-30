@@ -263,16 +263,16 @@ export const canAcceptTransferFund = (fr: FundRequest, user: any): boolean => {
   if (!user || !fr) return false;
   if (fr.status !== 'APPROVED_WAITING_ACCOUNTING') return false;
   if (isHighestLevelPerson(user)) return true;
-  if (fr.accountantId && String(fr.accountantId) === String(user.id)) return true;
-  return !fr.accountantId && hasPermission(user, 'PROCESS_FUND_TRANSFER');
+  if (!hasPermission(user, 'PROCESS_FUND_TRANSFER')) return false;
+  return !fr.accountantId || String(fr.accountantId) === String(user.id);
 };
 
 export const canConfirmTransferFund = (fr: FundRequest, user: any): boolean => {
   if (!user || !fr) return false;
   if (!['APPROVED_WAITING_ACCOUNTING', 'ACCOUNTING_PROCESSING'].includes(fr.status)) return false;
   if (isHighestLevelPerson(user)) return true;
-  if (fr.accountantId && String(fr.accountantId) === String(user.id)) return true;
-  return !fr.accountantId && hasPermission(user, 'PROCESS_FUND_TRANSFER');
+  if (!hasPermission(user, 'PROCESS_FUND_TRANSFER')) return false;
+  return !fr.accountantId || String(fr.accountantId) === String(user.id);
 };
 
 export const canConfirmReceiptFund = (fr: FundRequest, user: any): boolean => {
