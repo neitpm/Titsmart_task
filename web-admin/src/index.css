@@ -164,23 +164,81 @@ html[data-ui-theme="ops_erp"] .border-l-\[\#002060\] {
   border-left-color: #932616;
 }
 
-/* Custom Scrollbar Styling */
+/* Custom Scrollbar Styling — Thống nhất toàn hệ thống (không mũi tên ▲/▼) */
+*::-webkit-scrollbar,
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
+*::-webkit-scrollbar:horizontal,
 ::-webkit-scrollbar:horizontal {
   height: 6px;
 }
-::-webkit-scrollbar-track {
+*::-webkit-scrollbar-button,
+::-webkit-scrollbar-button,
+.always-visible-scrollbar::-webkit-scrollbar-button,
+.custom-scrollbar::-webkit-scrollbar-button,
+.table-scrollbar::-webkit-scrollbar-button,
+.table-hscroll::-webkit-scrollbar-button,
+.overflow-x-auto::-webkit-scrollbar-button {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+*::-webkit-scrollbar-corner,
+::-webkit-scrollbar-corner {
   background: transparent;
 }
-::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 6px;
+*::-webkit-scrollbar-track,
+::-webkit-scrollbar-track,
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
 }
-::-webkit-scrollbar-thumb:hover {
+*::-webkit-scrollbar-thumb,
+::-webkit-scrollbar-thumb,
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+*::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:hover,
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
+}
+
+/* Luôn hiện thanh cuộn cho bảng rộng nhưng vẫn mảnh gọn, không dùng scrollbar-width: thin */
+.always-visible-scrollbar::-webkit-scrollbar {
+  width: 7px !important;
+  height: 7px !important;
+}
+.always-visible-scrollbar::-webkit-scrollbar:horizontal {
+  height: 7px !important;
+  display: block !important;
+}
+.always-visible-scrollbar::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 9999px;
+}
+.always-visible-scrollbar::-webkit-scrollbar-thumb {
+  background: #94a3b8;
+  border-radius: 9999px;
+}
+.always-visible-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #64748b;
+}
+
+/* Tương thích theme Công Trường ERP */
+.theme-ops-erp *::-webkit-scrollbar-thumb,
+.theme-ops-erp::-webkit-scrollbar-thumb,
+html[data-ui-theme="ops_erp"] *::-webkit-scrollbar-thumb,
+html[data-ui-theme="ops_erp"] ::-webkit-scrollbar-thumb {
+  background: #a1a1aa;
+}
+.theme-ops-erp *::-webkit-scrollbar-thumb:hover,
+.theme-ops-erp::-webkit-scrollbar-thumb:hover,
+html[data-ui-theme="ops_erp"] *::-webkit-scrollbar-thumb:hover,
+html[data-ui-theme="ops_erp"] ::-webkit-scrollbar-thumb:hover {
+  background: #71717a;
 }
 
 /* Excel HTML Preview Table Styling */
@@ -211,49 +269,6 @@ html[data-ui-theme="ops_erp"] .border-l-\[\#002060\] {
   font-weight: bold;
   font-size: 12px;
   color: #0f172a;
-}
-
-.always-visible-scrollbar::-webkit-scrollbar {
-  width: 10px !important;
-  height: 10px !important;
-}
-.always-visible-scrollbar::-webkit-scrollbar:horizontal {
-  height: 10px !important;
-  display: block !important;
-}
-.always-visible-scrollbar {
-  scrollbar-width: thin;
-  scrollbar-color: #64748b #e2e8f0;
-}
-.always-visible-scrollbar::-webkit-scrollbar-track {
-  background: #e2e8f0;
-  border-radius: 6px;
-}
-.always-visible-scrollbar::-webkit-scrollbar-thumb {
-  background: #64748b;
-  border-radius: 6px;
-  border: 1.5px solid #e2e8f0;
-}
-.always-visible-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #1e293b;
-}
-
-.custom-scrollbar::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-.custom-scrollbar::-webkit-scrollbar:horizontal {
-  height: 6px !important;
-}
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 9999px;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
 }
 
 /* Hide scrollbar utility */
@@ -289,7 +304,7 @@ html[data-ui-theme="ops_erp"] .border-l-\[\#002060\] {
 .table-hscroll::-webkit-scrollbar:horizontal,
 .overflow-x-auto::-webkit-scrollbar:horizontal,
 .always-visible-scrollbar::-webkit-scrollbar:horizontal {
-  height: 9px !important;
+  height: 7px !important;
   display: block !important;
 }
 
@@ -309,7 +324,6 @@ html[data-ui-theme="ops_erp"] .border-l-\[\#002060\] {
 .always-visible-scrollbar::-webkit-scrollbar-thumb:horizontal {
   background: #94a3b8 !important;
   border-radius: 9999px;
-  border: 1.5px solid #f1f5f9;
   min-width: 40px;
   transition: background 0.15s ease;
 }
@@ -319,7 +333,7 @@ html[data-ui-theme="ops_erp"] .border-l-\[\#002060\] {
 .table-hscroll::-webkit-scrollbar-thumb:horizontal:hover,
 .overflow-x-auto::-webkit-scrollbar-thumb:horizontal:hover,
 .always-visible-scrollbar::-webkit-scrollbar-thumb:horizontal:hover {
-  background: #0f294a !important;
+  background: #64748b !important;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:horizontal:active,
@@ -327,24 +341,15 @@ html[data-ui-theme="ops_erp"] .border-l-\[\#002060\] {
 .table-hscroll::-webkit-scrollbar-thumb:horizontal:active,
 .overflow-x-auto::-webkit-scrollbar-thumb:horizontal:active,
 .always-visible-scrollbar::-webkit-scrollbar-thumb:horizontal:active {
-  background: #0a1c33 !important;
+  background: #475569 !important;
 }
 
-.custom-scrollbar,
-.table-scrollbar,
-.table-hscroll,
-.overflow-x-auto,
-.always-visible-scrollbar {
-  scrollbar-width: thin;
-  scrollbar-color: #94a3b8 #f1f5f9;
-}
-
-/* Khi cài đặt bật (mặc định): tay kéo luôn hiện rõ ràng */
+/* Khi cài đặt bật (mặc định): tay kéo luôn hiện mảnh gọn rõ ràng */
 html[data-horizontal-scrollbar="always"] .custom-scrollbar::-webkit-scrollbar:horizontal,
 html[data-horizontal-scrollbar="always"] .table-scrollbar::-webkit-scrollbar:horizontal,
 html[data-horizontal-scrollbar="always"] .table-hscroll::-webkit-scrollbar:horizontal,
 html[data-horizontal-scrollbar="always"] .overflow-x-auto::-webkit-scrollbar:horizontal {
-  height: 10px !important;
+  height: 7px !important;
   display: block !important;
 }
 
@@ -1048,25 +1053,6 @@ button, a, input, select, textarea, [role="button"] {
   }
 }
 
-
-/* Ẩn thanh cuộn ngang trên toàn hệ thống (đã hỗ trợ giữ chuột trái kéo ngang) */
-html body *::-webkit-scrollbar:horizontal,
-.always-visible-scrollbar::-webkit-scrollbar:horizontal,
-.custom-scrollbar::-webkit-scrollbar:horizontal,
-.table-scrollbar::-webkit-scrollbar:horizontal,
-.table-hscroll::-webkit-scrollbar:horizontal,
-.overflow-x-auto::-webkit-scrollbar:horizontal {
-  height: 0 !important;
-  display: none !important;
-}
-html body *,
-.always-visible-scrollbar,
-.custom-scrollbar,
-.table-scrollbar,
-.table-hscroll,
-.overflow-x-auto {
-  scrollbar-width: auto !important;
-}
 
 /* Hide all scrollbars when user enables the setting in Giao diện */
 html.hide-all-scrollbars,
