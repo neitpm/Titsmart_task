@@ -832,8 +832,10 @@ export const directMessagesApi = {
     fileName?: string;
   }) => {
     const missingCols = directMessagesApi._missingCols;
+    const companyId = getCurrentCompanyId();
 
     const payload: Record<string, any> = {
+      ...(companyId ? { company_id: companyId } : {}),
       sender_id: messageData.senderId,
       sender_name: messageData.senderName,
       sender_avatar: messageData.senderAvatar || null,
