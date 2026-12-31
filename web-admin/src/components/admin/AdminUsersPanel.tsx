@@ -4,7 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../services/authStore';
 import { useRealtimeStore } from '../../services/realtimeStore';
 import { useDepartmentStore } from '../../services/departmentStore';
-import { useRoleLevelStore } from '../../services/roleLevelStore';
+import { useRoleLevelStore, resolveNumericRoleLevel } from '../../services/roleLevelStore';
 import { getUserRankLevel, isTechnicalAdminUser } from '../../utils/taskPermission';
 import {
   ALL_PERMISSION_GROUPS,
@@ -31,13 +31,63 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
   const updateProject = useRealtimeStore((s) => s.updateProject);
   const departments = useDepartmentStore((s) => s.departments || []);
   const levels = useRoleLevelStore((s) => s.levels || []);
+  const fetchLevelsFromCloud = useRoleLevelStore((s) => s.fetchLevelsFromCloud);
 
   const [refreshing, setRefreshing] = useState(false);
   const [userToDelete, setUserToDelete] = useState<Engineer | null>(null);
+  const [openLevelUserId, setOpenLevelUserId] = useState<string | null>(null);
+  const [updatingLevelUserId, setUpdatingLevelUserId] = useState<string | null>(null);
 
   useEffect(() => {
     void fetchEngineers();
-  }, [fetchEngineers]);
+    void fetchLevelsFromCloud();
+  }, [fetchEngineers, fetchLevelsFromCloud]);
+
+  const formatRoleLevelLabel = (rawName: string) =>
+    String(rawName || '').replace(/\s*[-–—]\s*$/, '').trim() || rawName;
+
+  const getDisplayRankNum = (u: Engineer): number => {
+    const rawId = String((u as any).roleLevel || (u as any).role_level || '').trim().toLowerCase();
+    if (rawId) {
+      const idx = levels.findIndex((l) => String(l.id || '').toLowerCase() === rawId);
+      if (idx >= 0) {
+        return resolveNumericRoleLevel(levels[idx], idx);
+      }
+    }
+    const lvl = getUserRankLevel(u);
+    return lvl >= 99 ? 3 : lvl;
+  };
+
+  useEffect(() => {
+    if (!openLevelUserId) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenLevelUserId(null);
+    };
+    const handleClickOutside = () => setOpenLevelUserId(null);
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('click', handleClickOutside);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('click', handleClickOutside);
+    };
+  }, [openLevelUserId]);
+
+  const handleInlineRoleLevelChange = async (u: Engineer, targetLevelId: string, targetLevelLabel: string) => {
+    setOpenLevelUserId(null);
+    if ((u as any).roleLevel === targetLevelId) return;
+    setUpdatingLevelUserId(u.id);
+    try {
+      await updateEngineer(u.id, {
+        name: u.name,
+        roleLevel: targetLevelId,
+      } as any);
+      onToast(`Đã đổi "${u.name}" sang ${targetLevelLabel}.`, 'success');
+    } catch (err: any) {
+      onToast(err?.message || 'Không cập nhật được cấp bậc cho tài khoản.', 'error');
+    } finally {
+      setUpdatingLevelUserId(null);
+    }
+  };
 
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('ALL');
@@ -408,7 +458,44 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
                   <span>·</span>
                   <span>{u.departmentName || 'Chưa phân phòng'}</span>
                   <span>·</span>
-                  <span className="font-mono tabular-nums text-[#2D4A6E] font-semibold">Cấp {lvl >= 99 ? 3 : lvl}</span>
+                  <span className="relative inline-block" onClick={(e) => e.stopPropagation()}>
+                    <button
+                      type="button"
+                      disabled={updatingLevelUserId === u.id}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setOpenLevelUserId((prev) => (prev === u.id ? null : u.id));
+                      }}
+                      title="Nhấn để chọn cấp bậc nhanh"
+                      className="font-mono tabular-nums text-[#2D4A6E] font-semibold hover:underline cursor-pointer disabled:opacity-50"
+                    >
+                      {updatingLevelUserId === u.id ? 'Đang lưu...' : `Cấp ${getDisplayRankNum(u)}`}
+                    </button>
+                    {openLevelUserId === u.id && (
+                      <div className="absolute left-0 top-full mt-1 z-50 w-60 bg-white border border-[#D4D4D8] rounded-md shadow-lg py-1 text-left">
+                        {levels.map((l, lIdx) => {
+                          const lvlNum = resolveNumericRoleLevel(l, lIdx);
+                          const isCurrent = (u as any).roleLevel === l.id || (!((u as any).roleLevel) && getDisplayRankNum(u) === lvlNum);
+                          const cleanLabel = formatRoleLevelLabel(l.name);
+                          return (
+                            <button
+                              key={l.id}
+                              type="button"
+                              onClick={() => void handleInlineRoleLevelChange(u, l.id, cleanLabel)}
+                              className={`w-full px-3 py-1.5 text-[11px] text-left flex items-center justify-between gap-2 cursor-pointer ${
+                                isCurrent
+                                  ? 'bg-[#F9FAFB] text-[#932616] font-bold'
+                                  : 'text-[#18181B] font-medium hover:bg-[#F9FAFB]'
+                              }`}
+                            >
+                              <span className="truncate">{cleanLabel}</span>
+                              {isCurrent && <span className="w-1.5 h-1.5 rounded-full bg-[#932616] shrink-0" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </span>
                   <span>·</span>
                   <span className="font-mono tabular-nums text-[#2D4A6E] font-semibold">{permCount} quyền</span>
                 </div>
@@ -450,8 +537,8 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
       </div>
 
       {/* Desktop Table (>= md) */}
-      <div className="hidden md:block bg-white border border-[#D4D4D8] rounded-lg overflow-hidden">
-        <div className="overflow-x-auto custom-scrollbar">
+      <div className="hidden md:block bg-white border border-[#D4D4D8] rounded-lg overflow-visible">
+        <div className="overflow-x-auto overflow-y-visible custom-scrollbar">
           <table className="w-full text-xs text-left border-collapse min-w-[780px]">
             <thead>
               <tr className="bg-[#F9FAFB] border-b border-[#E4E4E7] text-[11px] font-bold text-[#52525B] uppercase">
@@ -472,10 +559,11 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
                   </td>
                 </tr>
               ) : (
-                filteredUsers.map((u) => {
+                filteredUsers.map((u, userIdx) => {
                   const locked = Boolean(u.isLocked || (u as any).is_locked);
                   const lvl = getUserRankLevel(u);
                   const permCount = normalizePermissions(u.permissions).length;
+                  const openUpward = filteredUsers.length >= 4 && userIdx >= filteredUsers.length - 2;
                   return (
                     <tr key={u.id} className="hover:bg-[#F9FAFB]">
                       <td className="py-2.5 px-3 font-bold text-[#18181B]">{u.name}</td>
@@ -487,8 +575,51 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
                         <div className="font-semibold text-[#18181B]">{u.role || u.title || 'Nhân viên'}</div>
                         <div className="text-[11px] text-[#52525B]">{u.departmentName || 'Chưa phân phòng'}</div>
                       </td>
-                      <td className="py-2.5 px-3 text-center font-mono tabular-nums font-semibold text-[#2D4A6E]">
-                        Cấp {lvl >= 99 ? 3 : lvl}
+                      <td className="py-2.5 px-3 text-center" onClick={(e) => e.stopPropagation()}>
+                        <div className="relative inline-block">
+                          <button
+                            type="button"
+                            disabled={updatingLevelUserId === u.id}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setOpenLevelUserId((prev) => (prev === u.id ? null : u.id));
+                            }}
+                            title="Nhấn vào đây để đổi cấp bậc"
+                            className="font-mono tabular-nums font-semibold text-[#2D4A6E] hover:underline cursor-pointer disabled:opacity-50"
+                          >
+                            {updatingLevelUserId === u.id ? 'Đang lưu...' : `Cấp ${getDisplayRankNum(u)}`}
+                          </button>
+                          {openLevelUserId === u.id && (
+                            <div
+                              onClick={(e) => e.stopPropagation()}
+                              className={`absolute left-1/2 -translate-x-1/2 ${
+                                openUpward ? 'bottom-full mb-1' : 'top-full mt-1'
+                              } z-50 w-64 bg-white border border-[#D4D4D8] rounded-md shadow-lg py-1 text-left`}
+                            >
+                              {levels.map((l, lIdx) => {
+                                const lvlNum = resolveNumericRoleLevel(l, lIdx);
+                                const isCurrent =
+                                  (u as any).roleLevel === l.id || (!((u as any).roleLevel) && getDisplayRankNum(u) === lvlNum);
+                                const cleanLabel = formatRoleLevelLabel(l.name);
+                                return (
+                                  <button
+                                    key={l.id}
+                                    type="button"
+                                    onClick={() => void handleInlineRoleLevelChange(u, l.id, cleanLabel)}
+                                    className={`w-full px-3 py-1.5 text-[11px] text-left flex items-center justify-between gap-2 cursor-pointer ${
+                                      isCurrent
+                                        ? 'bg-[#F9FAFB] text-[#932616] font-bold'
+                                        : 'text-[#18181B] font-medium hover:bg-[#F9FAFB]'
+                                    }`}
+                                  >
+                                    <span className="truncate">{cleanLabel}</span>
+                                    {isCurrent && <span className="w-1.5 h-1.5 rounded-full bg-[#932616] shrink-0" />}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
                       </td>
                       <td className="py-2.5 px-3 text-center font-mono tabular-nums font-semibold text-[#18181B]">{permCount}</td>
                       <td className="py-2.5 px-3 text-center">

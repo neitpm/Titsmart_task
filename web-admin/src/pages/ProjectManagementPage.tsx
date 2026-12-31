@@ -738,8 +738,7 @@ export const ProjectManagementPage: React.FC = () => {
               : 'bg-blue-500'
           }`}
         />
-        <span>{prioInfo.shortLabel}</span>
-        <span className="material-symbols-outlined text-[14px] text-slate-500">expand_more</span>
+        <span className="hover:underline">{prioInfo.shortLabel}</span>
       </button>
       {quickPriorityMenuProjectId === project.id && (
         <div
@@ -1922,10 +1921,25 @@ export const ProjectManagementPage: React.FC = () => {
                       : 'bg-[#2563EB]';
 
                   const statusBadge = project.status === 'completed'
-                    ? <span className="px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold bg-emerald-50 text-[#059669] border border-emerald-200 shrink-0">Hoàn thành</span>
+                    ? (
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 shrink-0">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+                        Hoàn thành
+                      </span>
+                    )
                     : project.status === 'on_hold'
-                      ? <span className="px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold bg-slate-50 text-slate-600 border border-slate-300 shrink-0">Tạm dừng</span>
-                      : <span className="px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold bg-blue-50 text-[#002060] border border-blue-200 shrink-0">Đang triển khai</span>;
+                      ? (
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 shrink-0">
+                          <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+                          Tạm dừng
+                        </span>
+                      )
+                      : (
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#002060] shrink-0">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB]" />
+                          Đang triển khai
+                        </span>
+                      );
 
                   return (
                     <div
@@ -2050,12 +2064,19 @@ export const ProjectManagementPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setQuickPriorityMenuProjectId(quickPriorityMenuProjectId === project.id ? null : project.id)}
-                              className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-extrabold border transition-all hover:scale-105 active:scale-95 cursor-pointer ${prioInfo.badgeClass}`}
+                              className={`inline-flex items-center gap-1 text-[11px] font-bold hover:underline cursor-pointer ${
+                                project.priority === 'urgent'
+                                  ? 'text-rose-700'
+                                  : project.priority === 'high'
+                                  ? 'text-amber-700'
+                                  : project.priority === 'low'
+                                  ? 'text-slate-500'
+                                  : 'text-[#002060]'
+                              }`}
                               title="Nhấn để đổi cấp bậc ưu tiên"
                             >
                               <span className="material-symbols-outlined text-[13px]">{prioInfo.icon}</span>
                               <span>{prioInfo.shortLabel}</span>
-                              <span className="material-symbols-outlined text-[10px] opacity-70">arrow_drop_down</span>
                             </button>
                             {quickPriorityMenuProjectId === project.id && (
                               <div
@@ -2088,7 +2109,13 @@ export const ProjectManagementPage: React.FC = () => {
                             )}
                           </div>
 
-                          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${statusCfg.bg} ${statusCfg.text} ${statusCfg.border}`}>
+                          <span className={`inline-flex items-center gap-1.5 text-[11.5px] font-semibold ${
+                            project.status === 'completed'
+                              ? 'text-emerald-700'
+                              : project.status === 'on_hold'
+                              ? 'text-amber-700'
+                              : 'text-[#002060]'
+                          }`}>
                             <span className={`w-1.5 h-1.5 rounded-full ${statusCfg.dot}`} />
                             {statusLabel[project.status]}
                           </span>
@@ -2108,7 +2135,7 @@ export const ProjectManagementPage: React.FC = () => {
                         {project.category && (
                           <p className="text-[11px] text-slate-500 truncate mt-[-4px]" title={project.category}>
                             <span className="font-semibold text-slate-500">Phân loại: </span>
-                            <span className="inline-block bg-white text-slate-700 px-1.5 py-0.2 rounded font-medium text-[10.5px] border border-slate-200">
+                            <span className="text-xs font-medium text-slate-700">
                               {project.category}
                             </span>
                           </p>
@@ -2128,18 +2155,15 @@ export const ProjectManagementPage: React.FC = () => {
                             {project.memberNames?.length ? (
                               <>
                                 {project.memberNames.slice(0, 3).map((name, i) => (
-                                  <div key={i} className="inline-flex items-center gap-1 bg-sky-50/70 border border-sky-100 rounded-full pr-2 pl-0.5 py-0.5 max-w-[130px]">
-                                    <span className="w-3.5 h-3.5 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center shrink-0">
-                                      <span className="material-symbols-outlined text-[10px]">person</span>
-                                    </span>
-                                    <span className="text-[10px] font-semibold text-sky-700 truncate">
-                                      {name}
-                                    </span>
-                                  </div>
+                                  <span key={i} className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700 max-w-[130px]">
+                                    <span className="material-symbols-outlined text-[12px] text-slate-400">person</span>
+                                    <span className="truncate">{name}</span>
+                                    {i < Math.min(2, project.memberNames.length - 1) && <span className="text-slate-300">·</span>}
+                                  </span>
                                 ))}
                                 {project.memberNames.length > 3 && (
-                                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-[10px] font-semibold text-slate-600">
-                                    +{project.memberNames.length - 3}
+                                  <span className="text-[11px] font-semibold text-slate-500 shrink-0">
+                                    (+{project.memberNames.length - 3})
                                   </span>
                                 )}
                               </>
@@ -2266,22 +2290,27 @@ export const ProjectManagementPage: React.FC = () => {
 
                       {/* Hàng 1: Mã dự án & Ưu tiên & Trạng thái & Chuông */}
                       <div className="flex items-center justify-between gap-1 mb-2 pt-0.5">
-                        <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                          <span className="font-mono text-[10px] font-extrabold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200/80 truncate">
+                        <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                          <span className="font-mono text-[10.5px] font-semibold text-slate-500 truncate">
                             {project.code || `#${globalIdx + 1}`}
                           </span>
-                          <span className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.2 text-[9px] font-extrabold border ${prioInfo.badgeClass}`} title={prioInfo.label}>
-                            <span className="material-symbols-outlined text-[11px]">{prioInfo.icon}</span>
+                          <span className={`inline-flex items-center gap-0.5 text-[10.5px] font-semibold ${
+                            project.priority === 'urgent' ? 'text-rose-700' : project.priority === 'high' ? 'text-amber-700' : project.priority === 'low' ? 'text-slate-500' : 'text-[#002060]'
+                          }`} title={prioInfo.label}>
+                            <span className="material-symbols-outlined text-[12px]">{prioInfo.icon}</span>
                             {prioInfo.shortLabel}
                           </span>
-                          <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.2 text-[9px] font-bold border ${statusCfg.bg} ${statusCfg.text} ${statusCfg.border} shrink-0`}>
+                          <span className={`inline-flex items-center gap-1.5 text-[11px] font-semibold ${
+                            project.status === 'completed' ? 'text-emerald-700' : project.status === 'on_hold' ? 'text-amber-700' : 'text-[#002060]'
+                          } shrink-0`}>
                             <span className={`w-1.5 h-1.5 rounded-full ${statusCfg.dot}`} />
                             {statusLabel[project.status]}
                           </span>
                         </div>
 
                         {Boolean((project as any).unreadNotifCount && (project as any).unreadNotifCount > 0) && (
-                          <span className="inline-flex items-center px-1.5 py-0.2 text-[9px] font-extrabold bg-rose-50 text-rose-600 rounded-full border border-rose-200 shrink-0">
+                          <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-rose-600 shrink-0">
+                            <span className="w-1.5 h-1.5 rounded-full bg-rose-600" />
                             {(project as any).unreadNotifCount}
                           </span>
                         )}
@@ -2431,11 +2460,11 @@ export const ProjectManagementPage: React.FC = () => {
                             </td>
                             <td className="py-2.5 px-3 border-r border-slate-200">
                               {project.category ? (
-                                <span className="inline-block bg-white text-slate-700 px-1.5 py-0.5 rounded font-semibold text-[10px] border border-slate-200 max-w-[130px] truncate" title={project.category}>
+                                <span className="text-xs font-medium text-slate-700 max-w-[140px] truncate block" title={project.category}>
                                   {project.category}
                                 </span>
                               ) : (project as any).client ? (
-                                <span className="text-[11px] text-slate-600 truncate block" title={(project as any).client}>
+                                <span className="text-xs font-medium text-slate-700 truncate block" title={(project as any).client}>
                                   {(project as any).client}
                                 </span>
                               ) : (
@@ -2449,8 +2478,8 @@ export const ProjectManagementPage: React.FC = () => {
                                     {project.memberNames[0]}
                                   </span>
                                   {project.memberNames.length > 1 && (
-                                    <span className="text-[10px] px-1 py-0.2 bg-slate-100 text-slate-600 rounded-full font-bold shrink-0">
-                                      +{project.memberNames.length - 1}
+                                    <span className="text-[11px] font-semibold text-slate-500 shrink-0">
+                                      (+{project.memberNames.length - 1})
                                     </span>
                                   )}
                                 </div>
@@ -2473,7 +2502,9 @@ export const ProjectManagementPage: React.FC = () => {
                               </div>
                             </td>
                             <td className="py-2.5 px-3 text-center border-r border-slate-200 whitespace-nowrap">
-                              <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold border ${statusCfg.bg} ${statusCfg.text} ${statusCfg.border}`}>
+                              <span className={`inline-flex items-center gap-1.5 text-[11.5px] font-semibold ${
+                                project.status === 'completed' ? 'text-emerald-700' : project.status === 'on_hold' ? 'text-amber-700' : 'text-[#002060]'
+                              }`}>
                                 <span className={`w-1.5 h-1.5 rounded-full ${statusCfg.dot}`} />
                                 {statusLabel[project.status]}
                               </span>
@@ -2632,11 +2663,11 @@ export const ProjectManagementPage: React.FC = () => {
                             </td>
                             <td className="py-2.5 px-3 border-r border-slate-200">
                               {project.category ? (
-                                <span className="inline-block bg-white text-slate-700 px-1.5 py-0.5 rounded font-semibold text-[10px] border border-slate-200 max-w-[130px] truncate" title={project.category}>
+                                <span className="text-xs font-medium text-slate-700 max-w-[140px] truncate block" title={project.category}>
                                   {project.category}
                                 </span>
                               ) : (project as any).client ? (
-                                <span className="text-[11px] text-slate-600 truncate block" title={(project as any).client}>
+                                <span className="text-xs font-medium text-slate-700 truncate block" title={(project as any).client}>
                                   {(project as any).client}
                                 </span>
                               ) : (
@@ -2659,8 +2690,8 @@ export const ProjectManagementPage: React.FC = () => {
                                     {project.memberNames[0]}
                                   </span>
                                   {project.memberNames.length > 1 && (
-                                    <span className="text-[10px] px-1 py-0.2 bg-slate-100 text-slate-600 rounded-full font-bold shrink-0">
-                                      +{project.memberNames.length - 1}
+                                    <span className="text-[11px] font-semibold text-slate-500 shrink-0">
+                                      (+{project.memberNames.length - 1})
                                     </span>
                                   )}
                                 </div>
@@ -2668,8 +2699,8 @@ export const ProjectManagementPage: React.FC = () => {
                                 <span className="text-slate-500 italic text-[11px]">0 người</span>
                               )}
                             </td>
-                            <td className="py-2.5 px-3 text-center border-r border-slate-200 font-semibold text-slate-700">
-                              <span className="px-2 py-0.5 bg-slate-100 text-slate-700 rounded-full text-[10px] border border-slate-200">
+                            <td className="py-2.5 px-3 text-center border-r border-slate-200">
+                              <span className="font-mono tabular-nums text-xs font-semibold text-slate-700">
                                 {project.completedTasks} / {project.totalTasks}
                               </span>
                             </td>
@@ -2691,7 +2722,9 @@ export const ProjectManagementPage: React.FC = () => {
                               {project.totalCost > 0 ? `${project.totalCost.toLocaleString('vi-VN')} đ` : '—'}
                             </td>
                             <td className="py-2.5 px-3 text-center border-r border-slate-200 whitespace-nowrap">
-                              <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold border ${statusCfg.bg} ${statusCfg.text} ${statusCfg.border}`}>
+                              <span className={`inline-flex items-center gap-1.5 text-[11.5px] font-semibold ${
+                                project.status === 'completed' ? 'text-emerald-700' : project.status === 'on_hold' ? 'text-amber-700' : 'text-[#002060]'
+                              }`}>
                                 <span className={`w-1.5 h-1.5 rounded-full ${statusCfg.dot}`} />
                                 {statusLabel[project.status]}
                               </span>
@@ -2704,15 +2737,15 @@ export const ProjectManagementPage: React.FC = () => {
                                     e.stopPropagation();
                                     setOpenActionMenuProjectId(openActionMenuProjectId === project.id ? null : project.id);
                                   }}
-                                  className="relative w-[84px] inline-flex items-center justify-between gap-1 px-2.5 py-1 bg-white border border-slate-200 hover:border-slate-300 rounded text-[11px] font-semibold text-slate-700 cursor-pointer"
+                                  title="Thao tác"
+                                  className="relative w-7 h-7 rounded-full hover:bg-slate-100 inline-flex items-center justify-center text-slate-600 hover:text-slate-900 cursor-pointer transition-colors"
                                 >
-                                  <span>Thao tác</span>
+                                  <span className="material-symbols-outlined text-[18px]">more_horiz</span>
                                   {Boolean((project as any).unreadNotifCount && (project as any).unreadNotifCount > 0) && (
-                                    <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-[16px] px-1 inline-flex items-center justify-center text-[9px] font-bold bg-rose-600 text-white rounded-full leading-none shadow-2xs">
+                                    <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-1 inline-flex items-center justify-center text-[9px] font-bold bg-rose-600 text-white rounded-full leading-none">
                                       {(project as any).unreadNotifCount > 99 ? '99+' : (project as any).unreadNotifCount}
                                     </span>
                                   )}
-                                  <span className="material-symbols-outlined text-[14px] text-slate-500">expand_more</span>
                                 </button>
                                 {openActionMenuProjectId === project.id && (
                                   <div
@@ -2799,7 +2832,7 @@ export const ProjectManagementPage: React.FC = () => {
                               {col.title}
                             </h3>
                           </div>
-                          <span className="px-2 py-0.5 rounded-full text-xs font-extrabold bg-white border border-slate-200 text-slate-700 shadow-2xs">
+                          <span className="text-xs font-bold text-slate-500 tabular-nums">
                             {colProjects.length}
                           </span>
                         </div>
@@ -2831,17 +2864,20 @@ export const ProjectManagementPage: React.FC = () => {
                                 >
                                   {/* Mã dự án + Ưu tiên + Thông báo */}
                                   <div className="flex items-center justify-between gap-1 text-[10px]">
-                                    <div className="flex items-center gap-1.5 min-w-0">
-                                      <span className="font-mono font-bold text-slate-500 bg-slate-100 px-1.5 py-0.2 rounded border border-slate-200 truncate">
+                                    <div className="flex items-center gap-2 min-w-0">
+                                      <span className="font-mono font-semibold text-slate-500 truncate">
                                         {project.code || 'DA'}
                                       </span>
-                                      <span className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.2 text-[9px] font-extrabold border ${prioInfo.badgeClass}`} title={prioInfo.label}>
-                                        <span className="material-symbols-outlined text-[11px]">{prioInfo.icon}</span>
+                                      <span className={`inline-flex items-center gap-0.5 text-[10.5px] font-semibold ${
+                                        project.priority === 'urgent' ? 'text-rose-700' : project.priority === 'high' ? 'text-amber-700' : project.priority === 'low' ? 'text-slate-500' : 'text-[#002060]'
+                                      }`} title={prioInfo.label}>
+                                        <span className="material-symbols-outlined text-[12px]">{prioInfo.icon}</span>
                                         {prioInfo.shortLabel}
                                       </span>
                                     </div>
                                     {Boolean((project as any).unreadNotifCount && (project as any).unreadNotifCount > 0) && (
-                                      <span className="inline-flex items-center px-1.5 py-0.2 text-[9px] font-bold bg-rose-50 text-rose-600 rounded-full border border-rose-200">
+                                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-600">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-rose-600" />
                                         {(project as any).unreadNotifCount} mới
                                       </span>
                                     )}

@@ -290,16 +290,25 @@ export const getUserRankLevel = (u: any): number => {
   if (rawLevel) {
     const rLevel = rawLevel.toLowerCase();
     const configuredLevels = useRoleLevelStore.getState().levels || [];
-    const matchedConfig = configuredLevels.find(
+    const matchedIdx = configuredLevels.findIndex(
       (l) => String(l.id || '').toLowerCase() === rLevel
     );
-    if (matchedConfig && typeof matchedConfig.level === 'number' && matchedConfig.level > 0) {
-      return matchedConfig.level;
+    if (matchedIdx >= 0) {
+      const matchedConfig = configuredLevels[matchedIdx];
+      if (typeof matchedConfig.level === 'number' && matchedConfig.level > 0 && matchedConfig.level < 99) {
+        return matchedConfig.level;
+      }
+      const nameMatch = String(matchedConfig.name || '').match(/(?:cấp|cap|level)\s*(\d{1,2})/i);
+      if (nameMatch) {
+        const n = Number(nameMatch[1]);
+        if (n > 0 && n < 99) return n;
+      }
+      return matchedIdx + 1;
     }
     if (rLevel === 'level1' || rLevel === '1' || rLevel.includes('cap_1') || rLevel.includes('cấp 1')) return 1;
     if (rLevel === 'level2' || rLevel === '2' || rLevel.includes('cap_2') || rLevel.includes('cấp 2')) return 2;
     if (rLevel === 'level3' || rLevel === '3' || rLevel.includes('cap_3') || rLevel.includes('cấp 3')) return 3;
-    const numericMatch = rLevel.match(/(\d+)/);
+    const numericMatch = rLevel.match(/^level[_-]?(\d{1,2})$/i) || rLevel.match(/^(\d{1,2})$/);
     if (numericMatch) return Math.max(1, Number(numericMatch[1]));
   }
 

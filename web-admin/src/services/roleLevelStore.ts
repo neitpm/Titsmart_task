@@ -78,6 +78,24 @@ interface RoleLevelStoreState {
   resetToDefault: (updatedBy?: string) => Promise<void>;
 }
 
+export const resolveNumericRoleLevel = (lvl: Partial<CustomRoleLevel> | undefined, fallbackIdx = 0): number => {
+  if (!lvl) return fallbackIdx + 1;
+  if (typeof lvl.level === 'number' && lvl.level > 0 && lvl.level < 99) {
+    return lvl.level;
+  }
+  const nameMatch = String(lvl.name || '').match(/(?:cấp|cap|level)\s*(\d{1,2})/i);
+  if (nameMatch) {
+    const n = Number(nameMatch[1]);
+    if (n > 0 && n < 99) return n;
+  }
+  const idMatch = String(lvl.id || '').match(/^level[_-]?(\d{1,2})$/i);
+  if (idMatch) {
+    const n = Number(idMatch[1]);
+    if (n > 0 && n < 99) return n;
+  }
+  return fallbackIdx + 1;
+};
+
 export const useRoleLevelStore = create<RoleLevelStoreState>()(
   persist(
     (set, get) => ({
@@ -93,11 +111,8 @@ export const useRoleLevelStore = create<RoleLevelStoreState>()(
             DEFAULT_ROLE_LEVELS.forEach(lvl => mergedMap.set(lvl.id, lvl));
             cloudLevels.forEach((lvl: CustomRoleLevel, idx: number) => {
               const fallback = mergedMap.get(lvl.id);
-              const parsedMatch = String(lvl.id || '').match(/(\d+)/);
               const numericLevel =
-                typeof lvl.level === 'number' && lvl.level > 0
-                  ? lvl.level
-                  : (fallback?.level ?? (parsedMatch ? Number(parsedMatch[1]) : idx + 1));
+                fallback?.level ?? resolveNumericRoleLevel(lvl, idx);
               mergedMap.set(lvl.id, {
                 ...(fallback || {}),
                 ...lvl,
@@ -122,12 +137,15 @@ export const useRoleLevelStore = create<RoleLevelStoreState>()(
 
       addLevel: async (newLevel, updatedBy) => {
         const id = `level_${Date.now()}`;
+        const existingLevels = get().levels;
+        const resolvedLevel = resolveNumericRoleLevel({ ...newLevel, id }, existingLevels.length);
         const created: CustomRoleLevel = {
           ...newLevel,
+          level: resolvedLevel,
           id,
           isBuiltin: false
         };
-        const nextLevels = [...get().levels, created];
+        const nextLevels = [...existingLevels, created];
         await get().saveLevelsToCloud(nextLevels, updatedBy);
         return created;
       },
