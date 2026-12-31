@@ -11,6 +11,7 @@ import {
 } from 'recharts';
 import { ProjectExpense } from '../../types';
 import { COMPANY_PAYMENT_THRESHOLD, FundRequest } from '../../services/fundRequestService';
+import { useUIStore } from '../../services/uiStore';
 
 interface OfficeCostsOverviewChartsProps {
   expenses: ProjectExpense[];
@@ -19,12 +20,20 @@ interface OfficeCostsOverviewChartsProps {
 
 type RangeKey = 'month' | 'quarter' | 'year' | 'all';
 
-const CATEGORY_COLORS = ['#932616', '#2D4A6E', '#059669', '#D97706', '#4F46E5', '#52525B'];
+const OPS_CATEGORY_COLORS = ['#932616', '#2D4A6E', '#059669', '#D97706', '#4F46E5', '#52525B'];
+const CLASSIC_CATEGORY_COLORS = ['#002060', '#2563EB', '#059669', '#D97706', '#4F46E5', '#64748B'];
 
 export const OfficeCostsOverviewCharts: React.FC<OfficeCostsOverviewChartsProps> = ({
   expenses,
   fundRequests,
 }) => {
+  const isOpsErp = useUIStore((s) => s.appThemeMode) === 'ops_erp';
+  const categoryColors = isOpsErp ? OPS_CATEGORY_COLORS : CLASSIC_CATEGORY_COLORS;
+  const incomeColor = isOpsErp ? '#2D4A6E' : '#2563EB';
+  const expenseColor = isOpsErp ? '#932616' : '#002060';
+  const cardBorderCls = isOpsErp ? 'border-[#E4E4E7]' : 'border-slate-200';
+  const ctrlBorderCls = isOpsErp ? 'border-[#D4D4D8]' : 'border-slate-300';
+  const subtleBgCls = isOpsErp ? 'bg-[#F9FAFB]' : 'bg-slate-50';
   const [range, setRange] = useState<RangeKey>('year');
 
   const filteredExpenses = useMemo(() => {
@@ -87,11 +96,11 @@ export const OfficeCostsOverviewCharts: React.FC<OfficeCostsOverviewChartsProps>
         name,
         amount,
         percent: totalSpent > 0 ? Math.round((amount / totalSpent) * 100) : 0,
-        color: CATEGORY_COLORS[idx % CATEGORY_COLORS.length],
+        color: categoryColors[idx % categoryColors.length],
       }))
       .sort((a, b) => b.amount - a.amount)
       .slice(0, 6);
-  }, [filteredExpenses]);
+  }, [filteredExpenses, categoryColors]);
 
   const requestStats = useMemo(() => {
     let selfPaidCount = 0;
@@ -129,7 +138,7 @@ export const OfficeCostsOverviewCharts: React.FC<OfficeCostsOverviewChartsProps>
       <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
         <div className="min-w-0 max-w-full">
           <h3 className="text-xs font-extrabold text-slate-900 uppercase tracking-wide flex items-center gap-1.5">
-            <span className="material-symbols-outlined text-[16px] text-[#932616] shrink-0">bar_chart</span>
+            <span className={`material-symbols-outlined text-[16px] ${isOpsErp ? 'text-[#932616]' : 'text-[#002060]'} shrink-0`}>bar_chart</span>
             <span className="truncate">Biểu đồ Chi phí &amp; Luồng Thanh toán</span>
           </h3>
           <p className="text-[11px] text-slate-500">
@@ -137,7 +146,7 @@ export const OfficeCostsOverviewCharts: React.FC<OfficeCostsOverviewChartsProps>
           </p>
         </div>
 
-        <div className="inline-flex items-center bg-white border border-[#D4D4D8] p-0.5 text-[11px] font-semibold max-w-full overflow-x-auto no-scrollbar">
+        <div className={`inline-flex items-center bg-white border ${ctrlBorderCls} p-0.5 text-[11px] font-semibold max-w-full overflow-x-auto no-scrollbar`}>
           {(
             [
               { key: 'month', label: 'Tháng này' },
@@ -152,8 +161,10 @@ export const OfficeCostsOverviewCharts: React.FC<OfficeCostsOverviewChartsProps>
               onClick={() => setRange(opt.key)}
               className={`px-2.5 py-1 transition-colors cursor-pointer ${
                 range === opt.key
-                  ? 'bg-[#932616] text-white font-bold'
-                  : 'text-slate-600 hover:bg-[#F9FAFB]'
+                  ? isOpsErp
+                    ? 'bg-[#932616] text-white font-bold'
+                    : 'bg-[#002060] text-white font-bold'
+                  : 'text-slate-600 hover:bg-slate-50'
               }`}
             >
               {opt.label}
@@ -164,15 +175,15 @@ export const OfficeCostsOverviewCharts: React.FC<OfficeCostsOverviewChartsProps>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 min-w-0">
         {/* Biểu đồ 1: Quỹ nhận vs Thực chi theo tháng */}
-        <div className="lg:col-span-7 bg-white border border-[#E4E4E7] p-3 min-w-0 overflow-hidden">
+        <div className={`lg:col-span-7 bg-white border ${cardBorderCls} p-3 min-w-0 overflow-hidden`}>
           <div className="flex flex-wrap items-center justify-between gap-2 mb-2 min-w-0">
             <span className="text-xs font-bold text-slate-800">Quỹ nhận &amp; Thực chi theo tháng</span>
             <div className="flex items-center gap-3 text-[11px] text-slate-600 shrink-0">
               <span className="inline-flex items-center gap-1">
-                <span className="w-2.5 h-2.5 inline-block bg-[#2D4A6E]" /> Quỹ nhận
+                <span className="w-2.5 h-2.5 inline-block" style={{ backgroundColor: incomeColor }} /> Quỹ nhận
               </span>
               <span className="inline-flex items-center gap-1">
-                <span className="w-2.5 h-2.5 inline-block bg-[#932616]" /> Thực chi
+                <span className="w-2.5 h-2.5 inline-block" style={{ backgroundColor: expenseColor }} /> Thực chi
               </span>
             </div>
           </div>
@@ -205,8 +216,8 @@ export const OfficeCostsOverviewCharts: React.FC<OfficeCostsOverviewChartsProps>
                       border: '1px solid #D4D4D8',
                     }}
                   />
-                  <Bar dataKey="income" name="income" fill="#2D4A6E" maxBarSize={26} />
-                  <Bar dataKey="expense" name="expense" fill="#932616" maxBarSize={26} />
+                  <Bar dataKey="income" name="income" fill={incomeColor} maxBarSize={26} />
+                  <Bar dataKey="expense" name="expense" fill={expenseColor} maxBarSize={26} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -214,7 +225,7 @@ export const OfficeCostsOverviewCharts: React.FC<OfficeCostsOverviewChartsProps>
         </div>
 
         {/* Biểu đồ 2: Cơ cấu theo danh mục + Thống kê luồng phiếu */}
-        <div className="lg:col-span-5 bg-white border border-[#E4E4E7] p-3 flex flex-col justify-between gap-3 min-w-0 overflow-hidden">
+        <div className={`lg:col-span-5 bg-white border ${cardBorderCls} p-3 flex flex-col justify-between gap-3 min-w-0 overflow-hidden`}>
           <div className="min-w-0">
             <div className="flex items-center justify-between mb-2 gap-2">
               <span className="text-xs font-bold text-slate-800 truncate">Tỷ trọng theo Loại chi phí</span>
@@ -244,16 +255,16 @@ export const OfficeCostsOverviewCharts: React.FC<OfficeCostsOverviewChartsProps>
             )}
           </div>
 
-          <div className="pt-2.5 border-t border-[#E4E4E7] grid grid-cols-2 gap-2 text-[11px] min-w-0">
-            <div className="p-2 bg-[#F9FAFB] border border-[#E4E4E7] min-w-0 overflow-hidden">
+          <div className={`pt-2.5 border-t ${cardBorderCls} grid grid-cols-2 gap-2 text-[11px] min-w-0`}>
+            <div className={`p-2 ${subtleBgCls} border ${cardBorderCls} min-w-0 overflow-hidden`}>
               <div className="text-slate-500 font-medium truncate">Phiếu Tự chi (&lt; 5tr)</div>
               <div className="mt-0.5 font-mono font-bold text-slate-900 tabular-nums break-words">
                 {requestStats.selfPaidCount} phiếu · {requestStats.selfPaidAmount.toLocaleString('vi-VN')} đ
               </div>
             </div>
-            <div className="p-2 bg-[#F9FAFB] border border-[#E4E4E7] min-w-0 overflow-hidden">
+            <div className={`p-2 ${subtleBgCls} border ${cardBorderCls} min-w-0 overflow-hidden`}>
               <div className="text-slate-500 font-medium truncate">Kế toán &amp; UNC (&ge; 5tr)</div>
-              <div className="mt-0.5 font-mono font-bold text-[#932616] tabular-nums break-words">
+              <div className={`mt-0.5 font-mono font-bold ${isOpsErp ? 'text-[#932616]' : 'text-[#002060]'} tabular-nums break-words`}>
                 {requestStats.over5mCount} phiếu · {requestStats.over5mAmount.toLocaleString('vi-VN')} đ
               </div>
             </div>
@@ -262,7 +273,7 @@ export const OfficeCostsOverviewCharts: React.FC<OfficeCostsOverviewChartsProps>
       </div>
 
       {categoryBreakdown.length > 0 && (
-        <div className="hidden md:block bg-white border border-[#E4E4E7] p-3">
+        <div className={`hidden md:block bg-white border ${cardBorderCls} p-3`}>
           <div className="text-xs font-bold text-slate-800 mb-2">So sánh Chi phí theo Nhóm nội dung</div>
           <div className="h-[150px] w-full">
             <ResponsiveContainer width="100%" height="100%">

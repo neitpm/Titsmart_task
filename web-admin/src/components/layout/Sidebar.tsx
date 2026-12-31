@@ -712,7 +712,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
             }
           },
           {
-            label: 'Phiếu thanh toán & Cấp quỹ',
+            label: 'Phiếu & Quỹ',
             path: '/office-costs?tab=requests',
             icon: 'payments',
             isActive: (pathname: string, search: string) => {
