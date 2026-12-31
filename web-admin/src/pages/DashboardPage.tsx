@@ -28,6 +28,15 @@ import { isTechnicalAdminUser } from '../utils/taskPermission';
 
 type DashboardPeriodPreset = 'ALL' | '7D' | 'MONTH' | 'QUARTER' | 'YEAR' | 'CUSTOM';
 
+function formatTaskPriorityVi(raw?: string): string {
+  const s = String(raw || '').trim().toLowerCase();
+  if (!s || s === 'medium' || s === 'normal' || s === 'bình thường' || s === 'chuẩn') return 'Trung bình';
+  if (s === 'urgent' || s === 'critical' || s.includes('khẩn')) return 'Khẩn cấp';
+  if (s === 'high' || s.includes('cao')) return 'Cao';
+  if (s === 'low' || s.includes('thấp')) return 'Thấp';
+  return String(raw).trim();
+}
+
 function parseYmdLocal(raw?: string): Date | null {
   if (!raw) return null;
   const parts = String(raw).trim().slice(0, 10).split(/[-/]/).map(Number);
@@ -1985,7 +1994,7 @@ export const DashboardPage: React.FC = () => {
                                   style={{ width: `${pct}%` }}
                                 />
                               </div>
-                              <span className="text-[10px] font-semibold text-slate-500">{t.priority || 'Bình thường'}</span>
+                              <span className="text-[10px] font-semibold text-slate-500">{formatTaskPriorityVi(t.priority)}</span>
                             </div>
                           </div>
                         );
@@ -3212,11 +3221,15 @@ export const DashboardPage: React.FC = () => {
                               ? 'text-slate-800'
                               : 'text-amber-700';
                             const dotCls = done ? 'bg-emerald-600' : prog > 0 ? 'bg-[#2563EB]' : 'bg-amber-500';
-                            const prio = String((t as any).priority || 'Cao');
+                            const rawPrio = String((t as any).priority || '').trim();
+                            const prio = formatTaskPriorityVi(rawPrio || 'Medium');
+                            const rawLower = rawPrio.toLowerCase();
                             const isHighPrio =
-                              prio.toLowerCase().includes('high') ||
-                              prio.toLowerCase().includes('cao') ||
-                              prio.toLowerCase().includes('khẩn');
+                              rawLower.includes('high') ||
+                              rawLower.includes('urgent') ||
+                              rawLower.includes('critical') ||
+                              rawLower.includes('cao') ||
+                              rawLower.includes('khẩn');
                             const prioCls = isHighPrio
                               ? 'text-[11.5px] font-semibold text-rose-700'
                               : 'text-[11.5px] font-medium text-slate-600';
