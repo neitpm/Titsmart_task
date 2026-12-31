@@ -422,12 +422,8 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
                         </div>
                       </td>
                       <td className="py-2 px-3">
-                        <span className={`inline-block px-2 py-0.5 rounded text-[11px] font-bold ${
-                          projectList.length > 0
-                            ? 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                            : 'text-slate-500'
-                        }`}>
-                          {projectList.length} dự án {isExpanded ? '(thu gọn)' : '(xem chi tiết)'}
+                        <span className={`text-xs ${projectList.length > 0 ? 'font-semibold text-[#002060] hover:underline' : 'text-slate-500'}`}>
+                          {projectList.length} dự án {projectList.length > 0 && <span className="font-normal text-slate-500">{isExpanded ? '(thu gọn)' : '(xem chi tiết)'}</span>}
                         </span>
                       </td>
                       <td className="py-2 px-3 text-right font-semibold text-slate-800">
@@ -506,7 +502,7 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
                                           <div className="text-[10px] text-slate-500 font-mono">{pCode}</div>
                                         </td>
                                         <td className="py-2 px-3 text-center text-slate-600 text-[11px]">
-                                          <span className="inline-block px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">
+                                          <span className="text-slate-700 font-medium">
                                             {(details as any).lastCreator || 'Chính chủ'}
                                           </span>
                                         </td>
@@ -588,8 +584,8 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
                 <div>
                   <h3 className="font-display font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-2">
                     <span>Phân bổ chi phí: {item.name}</span>
-                    <span className="text-xs px-2 py-0.5 rounded-none font-bold bg-blue-50 border border-blue-200 text-[#002060]">
-                      {projEntries.length} dự án
+                    <span className="text-xs font-semibold text-[#002060]">
+                      · {projEntries.length} dự án
                     </span>
                   </h3>
                   <p className="text-slate-600 text-xs">

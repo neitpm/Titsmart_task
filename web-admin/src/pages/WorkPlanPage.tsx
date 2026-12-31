@@ -824,16 +824,42 @@ export const WorkPlanPage: React.FC = () => {
     ].filter((g) => g.items.length > 0);
   }, [filteredTasks, todayStr]);
 
-  // Priority color badge helper
+  // Priority clean text helper
   const getPriorityBadge = (p?: TaskPriority) => {
     switch (p) {
       case 'High':
-        return <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-white text-rose-700 border border-rose-200">Ưu tiên cao</span>;
+        return <span className="text-[11px] font-bold text-rose-700 shrink-0">Ưu tiên cao</span>;
       case 'Low':
-        return <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-white text-slate-600 border border-slate-200">Thấp</span>;
+        return <span className="text-[11px] font-medium text-slate-500 shrink-0">Thấp</span>;
       default:
-        return <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-white text-blue-700 border border-slate-200">Bình thường</span>;
+        return <span className="text-[11px] font-semibold text-blue-700 shrink-0">Bình thường</span>;
     }
+  };
+
+  // Clean deadline status indicator for agenda rows
+  const renderAgendaDeadlineMeta = (task: typeof filteredTasks[0]) => {
+    if (task.deadlineStatus === 'overdue') {
+      return (
+        <span className="text-[11px] font-bold text-rose-700 shrink-0 whitespace-nowrap">
+          · Trễ {Math.abs(task.diffDays || 0)} ngày
+        </span>
+      );
+    }
+    if (task.deadlineStatus === 'due_today') {
+      return (
+        <span className="text-[11px] font-bold text-amber-700 shrink-0 whitespace-nowrap">
+          · Hạn hôm nay
+        </span>
+      );
+    }
+    if (task.deadlineStatus === 'due_soon') {
+      return (
+        <span className="text-[11px] font-semibold text-slate-600 shrink-0 whitespace-nowrap">
+          · Còn {task.diffDays} ngày
+        </span>
+      );
+    }
+    return null;
   };
 
   // Status Chip Badge helper for Month View
@@ -1218,20 +1244,23 @@ export const WorkPlanPage: React.FC = () => {
         {/* Proactive Alert Banner */}
         {(stats.overdue > 0 || stats.dueSoon > 0 || stats.dueToday > 0) && (
           <div className="bg-slate-50 border-b border-slate-200 px-4 py-1.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
-            <div className="flex items-center gap-2 flex-wrap text-xs font-semibold text-slate-800">
+            <div className="flex items-center gap-3 flex-wrap text-xs font-semibold text-slate-800">
               <span>Cảnh báo thời hạn:</span>
               {stats.overdue > 0 && (
-                <span className="px-1.5 py-0.5 rounded bg-white text-rose-700 border border-rose-200 text-[11px] font-semibold">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-rose-700">
+                  <span className="w-1.5 h-1.5 rounded-full bg-rose-600" />
                   {stats.overdue} Quá hạn
                 </span>
               )}
               {stats.dueToday > 0 && (
-                <span className="px-1.5 py-0.5 rounded bg-white text-amber-800 border border-slate-200 text-[11px] font-semibold">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-800">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                   {stats.dueToday} Đến hạn hôm nay
                 </span>
               )}
               {stats.dueSoon > 0 && (
-                <span className="px-1.5 py-0.5 rounded bg-white text-slate-700 border border-slate-200 text-[11px] font-semibold">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700">
+                  <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
                   {stats.dueSoon} Sắp đến hạn (≤ {formatAlertConfigLabel(alertConfig)})
                 </span>
               )}
@@ -1655,13 +1684,20 @@ export const WorkPlanPage: React.FC = () => {
                               <h3 className="text-[13.5px] font-bold text-slate-900 leading-snug line-clamp-2 flex-1 min-w-0">
                                 {t.name}
                               </h3>
-                              <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${
+                              <span className={`inline-flex items-center gap-1.5 text-[11px] font-semibold shrink-0 whitespace-nowrap ${
                                 isTaskActuallyDone(t)
-                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                  ? 'text-emerald-700'
                                   : t.deadlineStatus === 'overdue'
-                                  ? 'bg-rose-50 text-rose-700 border-rose-200'
-                                  : 'bg-blue-50 text-[#002060] border-blue-200'
+                                  ? 'text-rose-700'
+                                  : 'text-[#002060]'
                               }`}>
+                                <span className={`w-1.5 h-1.5 rounded-full ${
+                                  isTaskActuallyDone(t)
+                                    ? 'bg-emerald-600'
+                                    : t.deadlineStatus === 'overdue'
+                                    ? 'bg-rose-600'
+                                    : 'bg-[#002060]'
+                                }`} />
                                 {t.status || (isTaskActuallyDone(t) ? 'Hoàn thành' : 'Đang làm')}
                               </span>
                             </div>
@@ -2092,10 +2128,6 @@ export const WorkPlanPage: React.FC = () => {
                     {/* Group Items */}
                     <div className="divide-y divide-slate-100">
                       {group.items.map((task) => {
-                        const isOverdue = task.deadlineStatus === 'overdue';
-                        const isToday = task.deadlineStatus === 'due_today';
-                        const isDueSoon = task.deadlineStatus === 'due_soon';
-
                         return (
                           <div
                             key={task.id}
@@ -2120,27 +2152,12 @@ export const WorkPlanPage: React.FC = () => {
                                   </span>
                                 </button>
 
-                                <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-[#002060] truncate max-w-[160px]">
+                                <span className="text-[11.5px] font-bold text-[#002060] truncate max-w-[180px]">
                                   {task.projectName || task.projectCode || 'Cá nhân'}
                                 </span>
 
                                 {getPriorityBadge(task.priority)}
-
-                                {isOverdue && (
-                                  <span className="px-1.5 py-0.2 text-[10px] font-bold rounded bg-rose-50 text-rose-700 border border-rose-200 shrink-0">
-                                    Trễ {Math.abs(task.diffDays || 0)} ngày
-                                  </span>
-                                )}
-                                {isToday && (
-                                  <span className="px-1.5 py-0.2 text-[10px] font-bold rounded bg-amber-50 text-amber-800 border border-amber-200 shrink-0">
-                                    Hạn hôm nay
-                                  </span>
-                                )}
-                                {isDueSoon && (
-                                  <span className="px-1.5 py-0.2 text-[10px] font-bold rounded bg-slate-100 text-slate-700 border border-slate-300 shrink-0">
-                                    Còn {task.diffDays} ngày
-                                  </span>
-                                )}
+                                {renderAgendaDeadlineMeta(task)}
                               </div>
 
                               <span className="material-symbols-outlined text-slate-500 text-[18px] shrink-0">
@@ -2212,10 +2229,6 @@ export const WorkPlanPage: React.FC = () => {
 
                     <div className="divide-y divide-slate-100">
                       {group.items.map((task) => {
-                        const isOverdue = task.deadlineStatus === 'overdue';
-                        const isToday = task.deadlineStatus === 'due_today';
-                        const isDueSoon = task.deadlineStatus === 'due_soon';
-
                         return (
                           <div
                             key={task.id}
@@ -2240,26 +2253,11 @@ export const WorkPlanPage: React.FC = () => {
 
                               <div className="flex-1 min-w-0">
                                 <div className="flex flex-wrap items-center gap-2 mb-1">
-                                  <span className="text-xs font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                                  <span className="text-[11.5px] font-bold text-[#002060] truncate max-w-[180px]">
                                     {task.projectName || task.projectCode}
                                   </span>
                                   {getPriorityBadge(task.priority)}
-
-                                  {isOverdue && (
-                                    <span className="px-1.5 py-0.2 text-[10px] font-bold rounded bg-rose-50 text-rose-700 border border-rose-200">
-                                      Trễ {Math.abs(task.diffDays || 0)} ngày
-                                    </span>
-                                  )}
-                                  {isToday && (
-                                    <span className="px-1.5 py-0.2 text-[10px] font-bold rounded bg-amber-50 text-amber-800 border border-amber-200">
-                                      Hạn hôm nay
-                                    </span>
-                                  )}
-                                  {isDueSoon && (
-                                    <span className="px-1.5 py-0.2 text-[10px] font-bold rounded bg-slate-100 text-slate-700 border border-slate-300">
-                                      Còn {task.diffDays} ngày
-                                    </span>
-                                  )}
+                                  {renderAgendaDeadlineMeta(task)}
                                 </div>
 
                                 <div
