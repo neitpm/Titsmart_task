@@ -17,6 +17,7 @@ import { CostPlanSummaryTable } from './cost-plan/CostPlanSummaryTable';
 import { OfficeCostsOverviewCharts } from './cost-plan/OfficeCostsOverviewCharts';
 import { DirectFundTransferTab } from './cost-plan/DirectFundTransferTab';
 import { ImportExportDropdown } from '../components/common/ImportExportDropdown';
+import { StandardFilterToolbar } from '../components/common/StandardFilterToolbar';
 import { AuditInfoCell } from '../components/common/AuditInfoCell';
 import { parseInvoiceUrls, serializeInvoiceUrls } from '../utils/fileUploadHelper';
 import { CompanyPaymentRequestModal } from '../components/fund/CompanyPaymentRequestModal';
@@ -131,6 +132,7 @@ export const OfficeCostsPage: React.FC = () => {
   const [requestsSubMode, setRequestsSubMode] = useState<'requests' | 'direct'>('requests');
   const [reqFilterSource, setReqFilterSource] = useState<'ALL' | 'OFFICE' | 'PAYROLL'>('ALL');
   const [reqFilterStatus, setReqFilterStatus] = useState<'ALL' | 'PENDING' | 'COMPLETED' | 'REJECTED'>('ALL');
+  const [reqSearchQuery, setReqSearchQuery] = useState('');
   const [highlightExpenseId, setHighlightExpenseId] = useState<string | null>(null);
   const [highlightKeyword, setHighlightKeyword] = useState<string | null>(null);
   const [isHighlightActive, setIsHighlightActive] = useState<boolean>(false);
@@ -252,6 +254,7 @@ export const OfficeCostsPage: React.FC = () => {
   }, [currentProjExpenses, companyFundRequests]);
 
   const filteredCompanyFundRequests = useMemo(() => {
+    const q = reqSearchQuery.trim().toLowerCase();
     return companyFundRequests.filter((fr) => {
       if (reqFilterSource === 'OFFICE' && fr.sourceType === 'PAYROLL') return false;
       if (reqFilterSource === 'PAYROLL' && fr.sourceType !== 'PAYROLL') return false;
@@ -260,9 +263,13 @@ export const OfficeCostsPage: React.FC = () => {
       }
       if (reqFilterStatus === 'COMPLETED' && fr.status !== 'COMPLETED') return false;
       if (reqFilterStatus === 'REJECTED' && fr.status !== 'REJECTED') return false;
+      if (q) {
+        const hay = `${fr.code || ''} ${fr.requestCode || ''} ${fr.purpose || ''} ${fr.note || ''} ${fr.requesterName || ''} ${fr.sourceRef || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
       return true;
     });
-  }, [companyFundRequests, reqFilterSource, reqFilterStatus]);
+  }, [companyFundRequests, reqFilterSource, reqFilterStatus, reqSearchQuery]);
 
   const handleOpenDirectFundModal = () => {
     setOfficeTab('requests');
@@ -937,60 +944,132 @@ export const OfficeCostsPage: React.FC = () => {
         )}
 
         {activeOfficeTab === 'requests' && (
-          <div className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden custom-scrollbar bg-white p-2.5 md:p-3 space-y-2.5 pb-20 md:pb-6">
-            <div className={`flex flex-wrap items-center justify-between gap-2 ${subtleBgCls} border ${cardBorderCls} px-3 py-2`}>
-              <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex-1 min-w-0 bg-white overflow-hidden flex flex-col min-h-0">
+            <StandardFilterToolbar
+              totalCount={filteredCompanyFundRequests.length}
+              totalCountLabel="phiếu"
+              searchQuery={reqSearchQuery}
+              onSearchChange={setReqSearchQuery}
+              searchPlaceholder="Tìm mã phiếu, nội dung, người đề xuất..."
+              selectFilters={
+                requestsSubMode === 'requests'
+                  ? [
+                      {
+                        id: 'source',
+                        label: 'Nguồn',
+                        value: reqFilterSource,
+                        onChange: (val) => setReqFilterSource(val as 'ALL' | 'OFFICE' | 'PAYROLL'),
+                        options: [
+                          { value: 'ALL', label: 'Tất cả nguồn' },
+                          { value: 'OFFICE', label: 'Chi phí / Văn phòng' },
+                          { value: 'PAYROLL', label: 'Lương tháng' },
+                        ],
+                      },
+                      {
+                        id: 'status',
+                        label: 'Trạng thái',
+                        value: reqFilterStatus,
+                        onChange: (val) => setReqFilterStatus(val as 'ALL' | 'PENDING' | 'COMPLETED' | 'REJECTED'),
+                        options: [
+                          { value: 'ALL', label: 'Mọi trạng thái' },
+                          { value: 'PENDING', label: 'Chờ duyệt / UNC' },
+                          { value: 'COMPLETED', label: 'Hoàn tất' },
+                          { value: 'REJECTED', label: 'Từ chối' },
+                        ],
+                      },
+                    ]
+                  : []
+              }
+              onResetFilters={() => {
+                setReqFilterSource('ALL');
+                setReqFilterStatus('ALL');
+                setReqSearchQuery('');
+              }}
+              actionButtons={
+                (canRequestOfficePayment || canDirectFundOffice) ? (
+                  <div className="md:hidden flex items-center gap-1.5 shrink-0">
+                    {canDirectFundOffice && (
+                      <button
+                        type="button"
+                        onClick={handleOpenDirectFundModal}
+                        className="h-9 px-2.5 bg-white border border-slate-300 text-slate-800 text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer"
+                        title="Cấp quỹ trực tiếp"
+                      >
+                        <span className="material-symbols-outlined text-[15px]">account_balance_wallet</span>
+                        <span>Quỹ</span>
+                      </button>
+                    )}
+                    {canRequestOfficePayment && (
+                      <button
+                        type="button"
+                        onClick={() => setIsPaymentReqOpen(true)}
+                        className={`h-9 px-2.5 border text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer ${primaryActiveCls}`}
+                        title="Yêu cầu thanh toán"
+                      >
+                        <span className="material-symbols-outlined text-[15px]">add</span>
+                        <span>YCTT</span>
+                      </button>
+                    )}
+                  </div>
+                ) : undefined
+              }
+            >
+              <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-none shrink-0">
                 <button
                   type="button"
                   onClick={() => setRequestsSubMode('requests')}
-                  className={`px-3 py-1 text-xs font-bold border cursor-pointer transition-colors ${
+                  className={`px-2.5 py-1 rounded-md font-semibold text-xs transition-all cursor-pointer ${
                     requestsSubMode === 'requests'
-                      ? primaryActiveCls
-                      : `bg-white text-slate-700 ${ctrlBorderCls} hover:bg-slate-50`
+                      ? `bg-white shadow-2xs ${accentTextCls} font-bold`
+                      : 'text-slate-500 hover:text-slate-700'
                   }`}
                 >
-                  Phiếu thanh toán &amp; Cấp quỹ ({filteredCompanyFundRequests.length})
+                  Phiếu thanh toán ({filteredCompanyFundRequests.length})
                 </button>
                 <button
                   type="button"
                   onClick={() => setRequestsSubMode('direct')}
-                  className={`px-3 py-1 text-xs font-bold border cursor-pointer transition-colors ${
+                  className={`px-2.5 py-1 rounded-md font-semibold text-xs transition-all cursor-pointer ${
                     requestsSubMode === 'direct'
-                      ? primaryActiveCls
-                      : `bg-white text-slate-700 ${ctrlBorderCls} hover:bg-slate-50`
+                      ? `bg-white shadow-2xs ${accentTextCls} font-bold`
+                      : 'text-slate-500 hover:text-slate-700'
                   }`}
                 >
                   Cấp quỹ trực tiếp
                 </button>
               </div>
+            </StandardFilterToolbar>
 
-              {/* Mobile quick actions (Desktop dùng combobox Chức năng ở header) */}
-              <div className="flex md:hidden flex-wrap items-center gap-2">
-                {canDirectFundOffice && (
-                  <button
-                    type="button"
-                    onClick={handleOpenDirectFundModal}
-                    className={`px-2.5 py-1.5 bg-white border ${ctrlBorderCls} text-slate-800 text-xs font-bold hover:bg-slate-50 flex items-center gap-1 cursor-pointer`}
-                  >
-                    <span className="material-symbols-outlined text-[14px]">account_balance_wallet</span>
-                    <span>Cấp quỹ trực tiếp</span>
-                  </button>
-                )}
-                {canRequestOfficePayment && (
-                  <button
-                    type="button"
-                    onClick={() => setIsPaymentReqOpen(true)}
-                    className={`px-2.5 py-1.5 text-xs font-bold hover:opacity-90 flex items-center gap-1 cursor-pointer border ${primaryActiveCls}`}
-                  >
-                    <span className="material-symbols-outlined text-[14px]">add</span>
-                    <span>Yêu cầu thanh toán</span>
-                  </button>
-                )}
+            {/* Mobile switcher (trên Desktop nằm trong StandardFilterToolbar) */}
+            <div className="md:hidden px-2.5 py-1.5 bg-white border-b border-slate-200 flex items-center gap-1 shrink-0">
+              <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-none w-full">
+                <button
+                  type="button"
+                  onClick={() => setRequestsSubMode('requests')}
+                  className={`flex-1 px-2.5 py-1 rounded-md font-semibold text-xs transition-all cursor-pointer ${
+                    requestsSubMode === 'requests'
+                      ? `bg-white shadow-2xs ${accentTextCls} font-bold`
+                      : 'text-slate-500 hover:text-slate-700'
+                  }`}
+                >
+                  Phiếu thanh toán ({filteredCompanyFundRequests.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRequestsSubMode('direct')}
+                  className={`flex-1 px-2.5 py-1 rounded-md font-semibold text-xs transition-all cursor-pointer ${
+                    requestsSubMode === 'direct'
+                      ? `bg-white shadow-2xs ${accentTextCls} font-bold`
+                      : 'text-slate-500 hover:text-slate-700'
+                  }`}
+                >
+                  Cấp quỹ trực tiếp
+                </button>
               </div>
             </div>
 
             {requestsSubMode === 'direct' ? (
-              <div className={`bg-white border ${cardBorderCls}`}>
+              <div className="flex-1 overflow-auto bg-white custom-scrollbar pb-16 md:pb-0 min-h-0">
                 <DirectFundTransferTab
                   user={user}
                   projects={projects}
@@ -1001,224 +1080,182 @@ export const OfficeCostsPage: React.FC = () => {
               </div>
             ) : (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {(
-                      [
-                        { k: 'ALL', l: 'Tất cả nguồn' },
-                        { k: 'OFFICE', l: 'Chi phí / Văn phòng' },
-                        { k: 'PAYROLL', l: 'Lương tháng' },
-                      ] as const
-                    ).map((opt) => (
-                      <button
-                        key={opt.k}
-                        type="button"
-                        onClick={() => setReqFilterSource(opt.k)}
-                        className={`px-2.5 py-1 border font-semibold cursor-pointer transition-colors ${
-                          reqFilterSource === opt.k
-                            ? secondaryActiveCls
-                            : `bg-white text-slate-700 ${ctrlBorderCls} hover:bg-slate-50`
-                        }`}
-                      >
-                        {opt.l}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {(
-                      [
-                        { k: 'ALL', l: 'Mọi trạng thái' },
-                        { k: 'PENDING', l: 'Chờ duyệt / UNC' },
-                        { k: 'COMPLETED', l: 'Hoàn tất' },
-                        { k: 'REJECTED', l: 'Từ chối' },
-                      ] as const
-                    ).map((opt) => (
-                      <button
-                        key={opt.k}
-                        type="button"
-                        onClick={() => setReqFilterStatus(opt.k)}
-                        className={`px-2.5 py-1 border font-semibold cursor-pointer transition-colors ${
-                          reqFilterStatus === opt.k
-                            ? primaryActiveCls
-                            : `bg-white text-slate-700 ${ctrlBorderCls} hover:bg-slate-50`
-                        }`}
-                      >
-                        {opt.l}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {filteredCompanyFundRequests.length === 0 ? (
-                  <div className={`bg-white border ${cardBorderCls} py-12 text-center text-xs text-slate-500`}>
-                    Chưa có phiếu thanh toán hoặc cấp quỹ nào khớp bộ lọc.
-                  </div>
-                ) : (
-                  <>
-                    {/* Desktop Table */}
-                    <div className={`hidden md:block bg-white border ${cardBorderCls} overflow-x-auto`}>
-                      <table className="w-full text-left border-collapse text-xs">
-                        <thead className={`${subtleBgCls} border-b ${cardBorderCls} text-[11px] font-bold text-slate-600 uppercase`}>
-                          <tr>
-                            <th className="px-3 py-2">Mã phiếu</th>
-                            <th className="px-3 py-2">Nguồn</th>
-                            <th className="px-3 py-2">Nội dung thanh toán</th>
-                            <th className="px-3 py-2 text-right">Số tiền</th>
-                            <th className="px-3 py-2">Luồng chi</th>
-                            <th className="px-3 py-2">Người đề xuất</th>
-                            <th className="px-3 py-2">Trạng thái</th>
-                            <th className="px-3 py-2 text-center">Chứng từ / UNC</th>
-                          </tr>
-                        </thead>
-                        <tbody className={`divide-y ${isOpsErp ? 'divide-[#E4E4E7]' : 'divide-slate-200'}`}>
-                          {filteredCompanyFundRequests.map((fr: FundRequest) => {
-                            const statusMeta = getFundStatusMeta(fr.status);
-                            const isSelfPaid = fr.paymentFlowType === 'SELF_PAID';
-                            const uncFiles = parseInvoiceUrls(fr.transferDocUrl || '');
-                            const attachFiles = parseInvoiceUrls((fr as any).attachmentUrl || '');
-                            const sourceLabel =
-                              fr.sourceType === 'PAYROLL'
-                                ? '[LƯƠNG THÁNG]'
-                                : fr.sourceType === 'OFFICE'
-                                ? '[VĂN PHÒNG]'
-                                : '[CÔNG TY]';
-                            return (
-                              <tr
-                                key={fr.id}
-                                onClick={() => handleOpenFundDetail(fr)}
-                                className={`${isOpsErp ? 'hover:bg-[#F9FAFB]' : 'hover:bg-slate-50'} cursor-pointer transition-colors`}
-                              >
-                                <td className={`px-3 py-2 font-mono font-bold ${accentTextCls} whitespace-nowrap`}>
-                                  {fr.code || fr.requestCode}
-                                </td>
-                                <td className="px-3 py-2 whitespace-nowrap">
-                                  <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-bold bg-white border ${ctrlBorderCls} text-slate-800`}>
-                                    {sourceLabel}
-                                  </span>
-                                  {fr.sourceRef && (
-                                    <span className="ml-1 text-[10px] font-mono text-slate-500">{fr.sourceRef}</span>
-                                  )}
-                                </td>
-                                <td className="px-3 py-2 text-slate-800 max-w-[260px]">
-                                  <div className="font-semibold line-clamp-1" title={fr.purpose}>{fr.purpose || '-'}</div>
-                                  {fr.note && <div className="text-[11px] text-slate-500 line-clamp-1">{fr.note}</div>}
-                                </td>
-                                <td className="px-3 py-2 text-right font-mono font-bold text-slate-900 tabular-nums whitespace-nowrap">
-                                  {Number(fr.amount || 0).toLocaleString('vi-VN')} đ
-                                </td>
-                                <td className="px-3 py-2 whitespace-nowrap">
-                                  <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-bold bg-white border ${ctrlBorderCls} text-slate-800`}>
-                                    <span className={`w-1.5 h-1.5 rounded-full ${isSelfPaid ? 'bg-emerald-600' : Number(fr.amount || 0) >= COMPANY_PAYMENT_THRESHOLD ? (isOpsErp ? 'bg-[#932616]' : 'bg-[#002060]') : 'bg-blue-600'}`} />
-                                    {isSelfPaid ? 'Tự chi (< 5tr)' : 'Kế toán + UNC'}
-                                  </span>
-                                </td>
-                                <td className="px-3 py-2 text-slate-700 whitespace-nowrap">
-                                  {fr.requesterName || '-'}
-                                </td>
-                                <td className="px-3 py-2 whitespace-nowrap">
-                                  <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-bold bg-white border ${ctrlBorderCls} text-slate-800`}>
-                                    <span
-                                      className={`w-1.5 h-1.5 rounded-full ${
-                                        fr.status === 'COMPLETED'
-                                          ? 'bg-emerald-600'
-                                          : fr.status === 'REJECTED'
-                                          ? 'bg-rose-600'
-                                          : 'bg-amber-500'
-                                      }`}
-                                    />
-                                    {statusMeta.label}
-                                  </span>
-                                </td>
-                                <td
-                                  className="px-3 py-2 text-center whitespace-nowrap"
-                                  onClick={(e) => e.stopPropagation()}
-                                >
-                                  {uncFiles.length > 0 ? (
-                                    <button
-                                      type="button"
-                                      onClick={() => openPreview(uncFiles, 0)}
-                                      className={`px-2 py-0.5 bg-white border ${ctrlBorderCls} text-[11px] font-bold ${accentTextCls} hover:bg-slate-50 cursor-pointer`}
-                                    >
-                                      Xem UNC ({uncFiles.length})
-                                    </button>
-                                  ) : attachFiles.length > 0 ? (
-                                    <button
-                                      type="button"
-                                      onClick={() => openPreview(attachFiles, 0)}
-                                      className={`px-2 py-0.5 bg-white border ${ctrlBorderCls} text-[11px] font-bold text-slate-700 hover:bg-slate-50 cursor-pointer`}
-                                    >
-                                      Hồ sơ ({attachFiles.length})
-                                    </button>
-                                  ) : (
-                                    <span className="text-slate-400">-</span>
-                                  )}
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-
-                    {/* Mobile Cards */}
-                    <div className="md:hidden space-y-2">
-                      {filteredCompanyFundRequests.map((fr: FundRequest) => {
-                        const statusMeta = getFundStatusMeta(fr.status);
-                        const isSelfPaid = fr.paymentFlowType === 'SELF_PAID';
-                        const uncFiles = parseInvoiceUrls(fr.transferDocUrl || '');
-                        const sourceLabel =
-                          fr.sourceType === 'PAYROLL'
-                            ? '[LƯƠNG THÁNG]'
-                            : fr.sourceType === 'OFFICE'
-                            ? '[VĂN PHÒNG]'
-                            : '[CÔNG TY]';
-                        return (
-                          <div
-                            key={fr.id}
-                            onClick={() => handleOpenFundDetail(fr)}
-                            className={`bg-white border ${cardBorderCls} p-3 space-y-1.5 active:bg-slate-50`}
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <div className="flex items-center gap-1.5 min-w-0">
-                                <span className={`font-mono text-xs font-bold ${accentTextCls}`}>{fr.code || fr.requestCode}</span>
-                                <span className={`px-1.5 py-0.5 text-[10px] font-bold bg-white border ${ctrlBorderCls} text-slate-700`}>
+                {/* Desktop Full-Height Table */}
+                <div className="hidden md:block flex-1 overflow-auto bg-white custom-scrollbar min-h-0">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200 sticky top-0 z-10 text-[11px] uppercase select-none">
+                      <tr>
+                        <th className="py-2.5 px-3">Mã phiếu</th>
+                        <th className="py-2.5 px-3">Nguồn</th>
+                        <th className="py-2.5 px-3">Nội dung thanh toán</th>
+                        <th className="py-2.5 px-3 text-right">Số tiền</th>
+                        <th className="py-2.5 px-3">Luồng chi</th>
+                        <th className="py-2.5 px-3">Người đề xuất</th>
+                        <th className="py-2.5 px-3">Trạng thái</th>
+                        <th className="py-2.5 px-3 text-center">Chứng từ / UNC</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {filteredCompanyFundRequests.length === 0 ? (
+                        <tr>
+                          <td colSpan={8} className="py-12 text-center text-slate-500 font-medium">
+                            Chưa có phiếu thanh toán hoặc cấp quỹ nào khớp bộ lọc.
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredCompanyFundRequests.map((fr: FundRequest) => {
+                          const statusMeta = getFundStatusMeta(fr.status);
+                          const isSelfPaid = fr.paymentFlowType === 'SELF_PAID';
+                          const uncFiles = parseInvoiceUrls(fr.transferDocUrl || '');
+                          const attachFiles = parseInvoiceUrls((fr as any).attachmentUrl || '');
+                          const sourceLabel =
+                            fr.sourceType === 'PAYROLL'
+                              ? '[LƯƠNG THÁNG]'
+                              : fr.sourceType === 'OFFICE'
+                              ? '[VĂN PHÒNG]'
+                              : '[CÔNG TY]';
+                          return (
+                            <tr
+                              key={fr.id}
+                              onClick={() => handleOpenFundDetail(fr)}
+                              className="hover:bg-slate-50 cursor-pointer transition-colors"
+                            >
+                              <td className={`py-2.5 px-3 font-mono font-bold ${accentTextCls} whitespace-nowrap`}>
+                                {fr.code || fr.requestCode}
+                              </td>
+                              <td className="py-2.5 px-3 whitespace-nowrap">
+                                <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-bold bg-white border ${ctrlBorderCls} text-slate-800`}>
                                   {sourceLabel}
                                 </span>
-                              </div>
-                              <span className="font-mono text-xs font-extrabold text-slate-900 tabular-nums">
+                                {fr.sourceRef && (
+                                  <span className="ml-1 text-[10px] font-mono text-slate-500">{fr.sourceRef}</span>
+                                )}
+                              </td>
+                              <td className="py-2.5 px-3 text-slate-800 max-w-[280px]">
+                                <div className="font-semibold line-clamp-1" title={fr.purpose}>{fr.purpose || '-'}</div>
+                                {fr.note && <div className="text-[11px] text-slate-500 line-clamp-1">{fr.note}</div>}
+                              </td>
+                              <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-900 tabular-nums whitespace-nowrap">
                                 {Number(fr.amount || 0).toLocaleString('vi-VN')} đ
-                              </span>
-                            </div>
-                            <div className="text-xs font-semibold text-slate-900 line-clamp-2">{fr.purpose || '-'}</div>
-                            <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 text-[11px]">
-                              <div className="flex items-center gap-1.5">
-                                <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 bg-white border ${ctrlBorderCls} font-semibold text-slate-800`}>
-                                  <span className={`w-1.5 h-1.5 rounded-full ${isSelfPaid ? 'bg-emerald-600' : (isOpsErp ? 'bg-[#932616]' : 'bg-[#002060]')}`} />
-                                  {isSelfPaid ? 'Tự chi' : 'Kế toán + UNC'}
+                              </td>
+                              <td className="py-2.5 px-3 whitespace-nowrap">
+                                <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-bold bg-white border ${ctrlBorderCls} text-slate-800`}>
+                                  <span className={`w-1.5 h-1.5 rounded-full ${isSelfPaid ? 'bg-emerald-600' : Number(fr.amount || 0) >= COMPANY_PAYMENT_THRESHOLD ? (isOpsErp ? 'bg-[#932616]' : 'bg-[#002060]') : 'bg-blue-600'}`} />
+                                  {isSelfPaid ? 'Tự chi (< 5tr)' : 'Kế toán + UNC'}
                                 </span>
-                                <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 bg-white border ${ctrlBorderCls} font-semibold text-slate-800`}>
+                              </td>
+                              <td className="py-2.5 px-3 text-slate-700 whitespace-nowrap">
+                                {fr.requesterName || '-'}
+                              </td>
+                              <td className="py-2.5 px-3 whitespace-nowrap">
+                                <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-bold bg-white border ${ctrlBorderCls} text-slate-800`}>
+                                  <span
+                                    className={`w-1.5 h-1.5 rounded-full ${
+                                      fr.status === 'COMPLETED'
+                                        ? 'bg-emerald-600'
+                                        : fr.status === 'REJECTED'
+                                        ? 'bg-rose-600'
+                                        : 'bg-amber-500'
+                                    }`}
+                                  />
                                   {statusMeta.label}
                                 </span>
-                              </div>
-                              {uncFiles.length > 0 && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    openPreview(uncFiles, 0);
-                                  }}
-                                  className={`px-2 py-0.5 bg-white border ${ctrlBorderCls} font-bold ${accentTextCls}`}
-                                >
-                                  Xem UNC
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
+                              </td>
+                              <td
+                                className="py-2.5 px-3 text-center whitespace-nowrap"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                {uncFiles.length > 0 ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => openPreview(uncFiles, 0)}
+                                    className={`px-2 py-0.5 bg-white border ${ctrlBorderCls} text-[11px] font-bold ${accentTextCls} hover:bg-slate-50 cursor-pointer`}
+                                  >
+                                    Xem UNC ({uncFiles.length})
+                                  </button>
+                                ) : attachFiles.length > 0 ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => openPreview(attachFiles, 0)}
+                                    className={`px-2 py-0.5 bg-white border ${ctrlBorderCls} text-[11px] font-bold text-slate-700 hover:bg-slate-50 cursor-pointer`}
+                                  >
+                                    Hồ sơ ({attachFiles.length})
+                                  </button>
+                                ) : (
+                                  <span className="text-slate-400">-</span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Mobile Cards */}
+                <div className="md:hidden flex-1 overflow-y-auto bg-slate-50 p-2 space-y-2 pb-20 custom-scrollbar">
+                  {filteredCompanyFundRequests.length === 0 ? (
+                    <div className="py-12 text-center text-slate-500 bg-white border border-slate-200 text-xs font-medium">
+                      Chưa có phiếu thanh toán hoặc cấp quỹ nào khớp bộ lọc.
                     </div>
-                  </>
-                )}
+                  ) : (
+                    filteredCompanyFundRequests.map((fr: FundRequest) => {
+                      const statusMeta = getFundStatusMeta(fr.status);
+                      const isSelfPaid = fr.paymentFlowType === 'SELF_PAID';
+                      const uncFiles = parseInvoiceUrls(fr.transferDocUrl || '');
+                      const sourceLabel =
+                        fr.sourceType === 'PAYROLL'
+                          ? '[LƯƠNG THÁNG]'
+                          : fr.sourceType === 'OFFICE'
+                          ? '[VĂN PHÒNG]'
+                          : '[CÔNG TY]';
+                      return (
+                        <div
+                          key={fr.id}
+                          onClick={() => handleOpenFundDetail(fr)}
+                          className={`bg-white border ${cardBorderCls} p-2.5 space-y-1.5 active:bg-slate-50`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span className={`font-mono text-xs font-bold ${accentTextCls}`}>{fr.code || fr.requestCode}</span>
+                              <span className={`px-1.5 py-0.5 text-[10px] font-bold bg-white border ${ctrlBorderCls} text-slate-700`}>
+                                {sourceLabel}
+                              </span>
+                            </div>
+                            <span className="font-mono text-xs font-extrabold text-slate-900 tabular-nums">
+                              {Number(fr.amount || 0).toLocaleString('vi-VN')} đ
+                            </span>
+                          </div>
+                          <div className="text-xs font-semibold text-slate-900 line-clamp-2">{fr.purpose || '-'}</div>
+                          <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 text-[11px]">
+                            <div className="flex items-center gap-1.5">
+                              <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 bg-white border ${ctrlBorderCls} font-semibold text-slate-800`}>
+                                <span className={`w-1.5 h-1.5 rounded-full ${isSelfPaid ? 'bg-emerald-600' : (isOpsErp ? 'bg-[#932616]' : 'bg-[#002060]')}`} />
+                                {isSelfPaid ? 'Tự chi' : 'Kế toán + UNC'}
+                              </span>
+                              <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 bg-white border ${ctrlBorderCls} font-semibold text-slate-800`}>
+                                {statusMeta.label}
+                              </span>
+                            </div>
+                            {uncFiles.length > 0 && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openPreview(uncFiles, 0);
+                                }}
+                                className={`px-2 py-0.5 bg-white border ${ctrlBorderCls} font-bold ${accentTextCls}`}
+                              >
+                                Xem UNC
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
               </>
             )}
           </div>
