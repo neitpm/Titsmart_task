@@ -114,6 +114,12 @@ export const DashboardPage: React.FC = () => {
   const dashboardLayoutMode = useUIStore(s => s.dashboardLayoutMode);
   const appThemeMode = useUIStore(s => s.appThemeMode);
   const isOpsErp = appThemeMode === 'ops_erp';
+  // Thẻ KPI dùng chung cho mọi hàng KPI trên dashboard: cùng bo góc, viền, khoảng đệm và kiểu chữ
+  const kpiCardBase = 'bg-white border border-slate-300/80 rounded-lg p-4 hover:border-slate-400 transition-colors cursor-pointer flex flex-col justify-between min-w-0';
+  const kpiCardTitle = 'text-[11px] font-bold uppercase tracking-wider text-slate-600 truncate';
+  const kpiCardIcon = 'material-symbols-outlined text-[16px] text-slate-500 shrink-0';
+  const kpiCardValue = 'text-2xl font-extrabold tabular-nums truncate';
+  const kpiCardSub = 'mt-1.5 text-xs text-slate-500 truncate';
   const [selectedProjects, setSelectedProjects] = useState<string[]>(() => {
     const raw = searchParams.get('projects');
     return raw ? raw.split(',').map((s) => s.trim()).filter(Boolean) : [];
@@ -1606,7 +1612,7 @@ export const DashboardPage: React.FC = () => {
       </section>
 
       {/* MAIN CONTENT AREA */}
-      <div className="flex-1 overflow-y-auto overflow-x-hidden p-0 md:p-2 md:bg-[#f1f5f9] space-y-0 md:space-y-2 w-full min-w-0 max-w-full">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden p-0 md:p-2 md:bg-[#f1f5f9] space-y-0 md:space-y-3 w-full min-w-0 max-w-full">
 
         {/* MOBILE DASHBOARD SCREEN (Master Spec Redesign) */}
         <div className="md:hidden w-full overflow-x-hidden bg-white text-[#1E293B] font-sans pb-[calc(7rem+env(safe-area-inset-bottom,0px))] divide-y divide-slate-200">
@@ -2408,25 +2414,25 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* TOP FIXED DESKTOP AREA: 4 Core KPIs + 4-Item Operational Bar */}
-        <div className="hidden md:block space-y-2 w-full min-w-0">
-          {/* Hàng 1: 4 Khối KPI cốt lõi */}
-          <div className="grid grid-cols-2 xl:grid-cols-4 gap-2 w-full min-w-0">
+        <div className="hidden md:block space-y-3 w-full min-w-0">
+          {/* Hàng 1: 4 Khối KPI cốt lõi — cùng kiểu thẻ với hàng KPI bên dưới */}
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 w-full min-w-0">
             {/* Khối 1: Doanh thu thực tế */}
             <div
               onClick={() => {
                 setHealthFilter('HAS_REV');
                 document.getElementById('project-health-table')?.scrollIntoView({ behavior: 'smooth' });
               }}
-              className="bg-white border border-slate-300/80 border-l-[3px] border-l-[#002060] rounded-none p-4 hover:border-slate-400 transition-colors cursor-pointer flex flex-col justify-between min-w-0"
+              className={`${kpiCardBase} border-l-[3px] border-l-[#002060]`}
             >
               <div className="flex items-center justify-between gap-2 mb-1.5">
-                <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-600 truncate">Doanh thu thực tế</h3>
-                <span className="material-symbols-outlined text-[16px] text-slate-500 shrink-0">contract</span>
+                <h3 className={kpiCardTitle}>Doanh thu thực tế</h3>
+                <span className={kpiCardIcon}>contract</span>
               </div>
-              <div className="text-2xl font-extrabold text-slate-900 tabular-nums truncate" title={formatCurrency(financialOverview.totalActualRev)}>
+              <div className={`${kpiCardValue} text-slate-900`} title={formatCurrency(financialOverview.totalActualRev)}>
                 {formatCurrency(financialOverview.totalActualRev)}
               </div>
-              <div className="mt-1.5 text-xs text-slate-500 truncate">
+              <div className={kpiCardSub}>
                 Dự toán: <span className="font-semibold text-slate-700 tabular-nums">{formatCurrency(financialOverview.totalEstimatedRev)}</span> · Đã thu: <span className="font-bold text-slate-800 tabular-nums">{formatCurrency(financialOverview.totalCashInflow)}</span>
               </div>
             </div>
@@ -2443,16 +2449,16 @@ export const DashboardPage: React.FC = () => {
                 }
                 document.getElementById('project-health-table')?.scrollIntoView({ behavior: 'smooth' });
               }}
-              className={`bg-white border border-slate-300/80 border-l-[3px] ${financialOverview.totalEstimatedProfit >= 0 ? 'border-l-emerald-600' : 'border-l-rose-600'} rounded-none p-4 hover:border-slate-400 transition-colors cursor-pointer flex flex-col justify-between min-w-0`}
+              className={`${kpiCardBase} border-l-[3px] ${financialOverview.totalEstimatedProfit >= 0 ? 'border-l-emerald-600' : 'border-l-rose-600'}`}
             >
               <div className="flex items-center justify-between gap-2 mb-1.5">
-                <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-600 truncate">Lợi nhuận tạm tính</h3>
-                <span className="material-symbols-outlined text-[16px] text-slate-500 shrink-0">trending_up</span>
+                <h3 className={kpiCardTitle}>Lợi nhuận tạm tính</h3>
+                <span className={kpiCardIcon}>trending_up</span>
               </div>
-              <div className={`text-2xl font-extrabold tabular-nums truncate ${financialOverview.totalEstimatedProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`} title={formatCurrency(financialOverview.totalEstimatedProfit)}>
+              <div className={`${kpiCardValue} ${financialOverview.totalEstimatedProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`} title={formatCurrency(financialOverview.totalEstimatedProfit)}>
                 {formatCurrency(financialOverview.totalEstimatedProfit)}
               </div>
-              <div className="mt-1.5 text-xs text-slate-500 truncate">
+              <div className={kpiCardSub}>
                 Biên lãi: <span className="font-bold text-slate-800 tabular-nums">{financialOverview.profitMargin}%</span> · Phải thu: <span className="tabular-nums">{formatCurrency(financialOverview.totalReceivables)}</span>
               </div>
             </div>
@@ -2462,16 +2468,16 @@ export const DashboardPage: React.FC = () => {
               onClick={() => {
                 document.getElementById('personnel-cost-summary')?.scrollIntoView({ behavior: 'smooth' });
               }}
-              className={`bg-white border border-slate-300/80 border-l-[3px] ${topMetrics.totalExpenseBalance >= 0 ? 'border-l-[#002060]' : 'border-l-rose-600'} rounded-none p-4 hover:border-slate-400 transition-colors cursor-pointer flex flex-col justify-between min-w-0`}
+              className={`${kpiCardBase} border-l-[3px] ${topMetrics.totalExpenseBalance >= 0 ? 'border-l-[#002060]' : 'border-l-rose-600'}`}
             >
               <div className="flex items-center justify-between gap-2 mb-1.5">
-                <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-600 truncate">Đã chi / Tồn quỹ</h3>
-                <span className="material-symbols-outlined text-[16px] text-slate-500 shrink-0">account_balance_wallet</span>
+                <h3 className={kpiCardTitle}>Đã chi / Tồn quỹ</h3>
+                <span className={kpiCardIcon}>account_balance_wallet</span>
               </div>
-              <div className="text-2xl font-extrabold text-slate-900 tabular-nums truncate" title={formatCurrency(topMetrics.totalExpenseSpent)}>
+              <div className={`${kpiCardValue} text-slate-900`} title={formatCurrency(topMetrics.totalExpenseSpent)}>
                 {formatCurrency(topMetrics.totalExpenseSpent)}
               </div>
-              <div className="mt-1.5 text-xs text-slate-500 truncate" title={`Tồn quỹ: ${formatCurrency(topMetrics.totalExpenseBalance)}`}>
+              <div className={kpiCardSub} title={`Tồn quỹ: ${formatCurrency(topMetrics.totalExpenseBalance)}`}>
                 Tồn quỹ: <span className={`font-bold tabular-nums ${topMetrics.totalExpenseBalance >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>{formatCurrency(topMetrics.totalExpenseBalance)}</span>
               </div>
             </div>
@@ -2482,23 +2488,23 @@ export const DashboardPage: React.FC = () => {
                 setHealthFilter('ALL');
                 document.getElementById('project-health-table')?.scrollIntoView({ behavior: 'smooth' });
               }}
-              className="bg-white border border-slate-300/80 border-l-[3px] border-l-[#002060] rounded-none p-4 hover:border-slate-400 transition-colors cursor-pointer flex flex-col justify-between min-w-0"
+              className={`${kpiCardBase} border-l-[3px] border-l-[#002060]`}
             >
               <div className="flex items-center justify-between gap-2 mb-1.5">
-                <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-600 truncate">Dự án đang triển khai</h3>
-                <span className="material-symbols-outlined text-[16px] text-slate-500 shrink-0">monitoring</span>
+                <h3 className={kpiCardTitle}>Dự án đang triển khai</h3>
+                <span className={kpiCardIcon}>monitoring</span>
               </div>
-              <div className="text-2xl font-extrabold text-slate-900 tabular-nums truncate">
+              <div className={`${kpiCardValue} text-slate-900`}>
                 {topMetrics.activeProjects} <span className="text-base font-bold text-slate-500">/ {topMetrics.totalProjects}</span>
               </div>
-              <div className="mt-1.5 text-xs text-slate-500 truncate">
+              <div className={kpiCardSub}>
                 TB tiến độ: <span className="font-bold text-slate-800 tabular-nums">{avgProjectProgress}%</span> · <span className="text-emerald-700 font-semibold">{topMetrics.completedProjects}</span> hoàn thành
               </div>
             </div>
           </div>
 
           {/* Hàng 2: Thanh 4 chỉ số vận hành */}
-          <div className="grid grid-cols-4 bg-white border border-slate-300/80 rounded-none divide-x divide-slate-200">
+          <div className="grid grid-cols-4 bg-white border border-slate-300/80 rounded-lg overflow-hidden divide-x divide-slate-200">
             <button
               type="button"
               onClick={() => setIsAttendanceModalOpen(true)}
@@ -3114,63 +3120,63 @@ export const DashboardPage: React.FC = () => {
 
           const operationalHeroDesktop = (
             <div className="space-y-3">
-              {/* Row 1: 4 Clean KPI Cards (Mockup style) */}
+              {/* Row 1: 4 KPI cards — cùng kiểu thẻ với hàng KPI phía trên */}
               <div className="grid grid-cols-4 gap-3">
-                <div onClick={() => navigate('/projects')} className={`bg-white border ${isOpsErp ? 'border-[#D4D4D8] hover:border-[#932616]/40' : 'border-slate-200 hover:border-slate-300'} rounded-xl p-4 flex flex-col justify-between cursor-pointer transition-colors`}>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-slate-600">Tổng ngân sách (HĐ)</span>
-                    <span className={`material-symbols-outlined text-[18px] ${isOpsErp ? 'text-[#932616]' : 'text-slate-500'}`}>monetization_on</span>
+                <div onClick={() => navigate('/projects')} className={kpiCardBase}>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <h3 className={kpiCardTitle}>Tổng ngân sách (HĐ)</h3>
+                    <span className={kpiCardIcon}>monetization_on</span>
                   </div>
-                  <div className={`${isOpsErp ? 'font-headline' : 'font-display'} text-2xl font-extrabold text-slate-900 tabular-nums mt-2 truncate`}>
+                  <div className={`${kpiCardValue} text-slate-900`}>
                     {formatCurrency(
                       pnlSummary.totalEstimatedRev > 0
                         ? pnlSummary.totalEstimatedRev
                         : (topMetrics.totalContractValue || pnlSummary.totalRev)
                     )}
                   </div>
-                  <div className="text-[11px] font-medium text-emerald-700 mt-1.5">
+                  <div className={kpiCardSub}>
                     {topMetrics.activeProjects}/{topMetrics.totalProjects} dự án đang triển khai
                   </div>
                 </div>
 
-                <div onClick={() => document.getElementById('project-health-table')?.scrollIntoView({ behavior: 'smooth' })} className={`bg-white border ${isOpsErp ? 'border-[#D4D4D8] hover:border-[#932616]/40' : 'border-slate-200 hover:border-slate-300'} rounded-xl p-4 flex flex-col justify-between cursor-pointer transition-colors`}>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-slate-600">Tiến độ dự án</span>
-                    <span className={`material-symbols-outlined text-[18px] ${isOpsErp ? 'text-[#2D4A6E]' : 'text-slate-500'}`}>bar_chart</span>
+                <div onClick={() => document.getElementById('project-health-table')?.scrollIntoView({ behavior: 'smooth' })} className={kpiCardBase}>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <h3 className={kpiCardTitle}>Tiến độ dự án</h3>
+                    <span className={kpiCardIcon}>bar_chart</span>
                   </div>
-                  <div className={`${isOpsErp ? 'font-headline' : 'font-display'} text-2xl font-extrabold text-slate-900 tabular-nums mt-2`}>
+                  <div className={`${kpiCardValue} text-slate-900`}>
                     {avgProjectProgress}%
                   </div>
                   <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-2">
                     <div className={`h-full rounded-full ${isOpsErp ? 'bg-[#15803D]' : 'bg-[#2563EB]'}`} style={{ width: `${avgProjectProgress}%` }} />
                   </div>
-                  <div className="text-[11px] font-medium text-slate-600 mt-1 tabular-nums">
+                  <div className={kpiCardSub}>
                     {topMetrics.completedTasksCount}/{topMetrics.totalTasksCount} công việc hoàn thành
                   </div>
                 </div>
 
-                <div onClick={() => setIsAttendanceModalOpen(true)} className={`bg-white border ${isOpsErp ? 'border-[#D4D4D8] hover:border-[#932616]/40' : 'border-slate-200 hover:border-slate-300'} rounded-xl p-4 flex flex-col justify-between cursor-pointer transition-colors`}>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-slate-600">Nhân sự hiện trường</span>
-                    <span className={`material-symbols-outlined text-[18px] ${isOpsErp ? 'text-[#00566A]' : 'text-slate-500'}`}>group</span>
+                <div onClick={() => setIsAttendanceModalOpen(true)} className={kpiCardBase}>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <h3 className={kpiCardTitle}>Nhân sự hiện trường</h3>
+                    <span className={kpiCardIcon}>group</span>
                   </div>
-                  <div className={`${isOpsErp ? 'font-headline' : 'font-display'} text-2xl font-extrabold text-slate-900 tabular-nums mt-2`}>
+                  <div className={`${kpiCardValue} text-slate-900`}>
                     {topMetrics.attendanceTodayCount} / {topMetrics.activeEngineers}
                   </div>
-                  <div className="text-[11px] font-medium text-slate-600 mt-1.5">
+                  <div className={kpiCardSub}>
                     Đang hoạt động hôm nay
                   </div>
                 </div>
 
-                <div onClick={() => document.getElementById('profit-summary-table')?.scrollIntoView({ behavior: 'smooth' })} className={`bg-white border ${isOpsErp ? 'border-[#D4D4D8] hover:border-[#932616]/40' : 'border-slate-200 hover:border-slate-300'} rounded-xl p-4 flex flex-col justify-between cursor-pointer transition-colors`}>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-slate-600">Chi phí đã chi</span>
-                    <span className={`material-symbols-outlined text-[18px] ${isOpsErp ? 'text-[#B45309]' : 'text-slate-500'}`}>account_balance_wallet</span>
+                <div onClick={() => document.getElementById('profit-summary-table')?.scrollIntoView({ behavior: 'smooth' })} className={kpiCardBase}>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <h3 className={kpiCardTitle}>Chi phí đã chi</h3>
+                    <span className={kpiCardIcon}>account_balance_wallet</span>
                   </div>
-                  <div className={`${isOpsErp ? 'font-headline' : 'font-display'} text-2xl font-extrabold text-slate-900 tabular-nums mt-2 truncate`}>
+                  <div className={`${kpiCardValue} text-slate-900`}>
                     {formatCurrency(topMetrics.totalActualCost)}
                   </div>
-                  <div className="text-[11px] font-medium text-slate-600 mt-1.5 tabular-nums">
+                  <div className={kpiCardSub}>
                     {topMetrics.costPercent}% ngân sách đã sử dụng
                   </div>
                 </div>
