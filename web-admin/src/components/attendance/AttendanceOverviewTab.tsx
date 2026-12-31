@@ -884,13 +884,14 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
         )}
 
         {/* Tier 2: Single Row with 3 Dropdowns (Phòng ban, Dự án, Nhân sự) */}
-        <div className="grid grid-cols-3 gap-1.5 w-full px-3 py-2 bg-white border-b border-slate-200">
+        <div className="grid grid-cols-3 gap-1.5 w-full px-3 py-1.5 bg-white border-b border-slate-200">
           <CustomSelect
+            variant="toolbar"
             value={filterDepartment}
             onChange={(e) => setFilterDepartment(e.target.value)}
             disabled={!canFilterByScope}
             searchable={false}
-            className="w-full h-8 px-1.5 bg-slate-50 border border-slate-200 rounded-md text-[10px] font-semibold text-slate-700 outline-none focus:border-[#002060]"
+            className="w-full px-1.5 text-[11px]"
           >
             <option value="ALL">Tất cả phòng ban</option>
             {departmentOptions.map((d) => (
@@ -901,10 +902,11 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
           </CustomSelect>
 
           <CustomSelect
+            variant="toolbar"
             value={filterProject}
             onChange={(e) => setFilterProject(e.target.value)}
             searchable={false}
-            className="w-full h-8 px-1.5 bg-slate-50 border border-slate-200 rounded-md text-[10px] font-semibold text-slate-700 outline-none focus:border-[#002060]"
+            className="w-full px-1.5 text-[11px]"
           >
             <option value="ALL">Tất cả dự án</option>
             {projects.map((p) => (
@@ -915,10 +917,11 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
           </CustomSelect>
 
           <CustomSelect
+            variant="toolbar"
             value={filterEmployee}
             onChange={(e) => setFilterEmployee(e.target.value)}
             searchable={false}
-            className="w-full h-8 px-1.5 bg-slate-50 border border-slate-200 rounded-md text-[10px] font-semibold text-slate-700 outline-none focus:border-[#002060]"
+            className="w-full px-1.5 text-[11px]"
           >
             <option value="ALL">Tất cả nhân sự</option>
             {scopedEngineers.map((e) => (
@@ -983,55 +986,52 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
           )}
 
           {canFilterByScope && (
-            <div className="w-40">
-              <CustomSelect
-                value={filterDepartment}
-                onChange={(e) => setFilterDepartment(e.target.value)}
-                searchable
-                className="text-xs py-1.5 px-2.5 !rounded bg-white border border-slate-200"
-              >
-                <option value="ALL">Tất cả phòng ban</option>
-                {departmentOptions.map((d) => (
-                  <option key={d} value={d}>
-                    {d}
-                  </option>
-                ))}
-              </CustomSelect>
-            </div>
-          )}
-
-          <div className="w-44">
             <CustomSelect
-              value={filterProject}
-              onChange={(e) => setFilterProject(e.target.value)}
+              variant="toolbar"
+              value={filterDepartment}
+              onChange={(e) => setFilterDepartment(e.target.value)}
               searchable
-              className="text-xs py-1.5 px-2.5 !rounded bg-white border border-slate-200"
+              className="max-w-[180px]"
             >
-              <option value="ALL">Tất cả dự án</option>
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
+              <option value="ALL">Tất cả phòng ban</option>
+              {departmentOptions.map((d) => (
+                <option key={d} value={d}>
+                  {d}
                 </option>
               ))}
             </CustomSelect>
-          </div>
+          )}
+
+          <CustomSelect
+            variant="toolbar"
+            value={filterProject}
+            onChange={(e) => setFilterProject(e.target.value)}
+            searchable
+            className="max-w-[200px]"
+          >
+            <option value="ALL">Tất cả dự án</option>
+            {projects.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </CustomSelect>
 
           {scopedEngineers.length > 1 && (
-            <div className="w-44">
-              <CustomSelect
-                value={filterEmployee}
-                onChange={(e) => setFilterEmployee(e.target.value)}
-                searchable
-                className="text-xs py-1.5 px-2.5 !rounded bg-white border border-slate-200"
-              >
-                <option value="ALL">Tất cả nhân sự</option>
-                {scopedEngineers.map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {e.name}
-                  </option>
-                ))}
-              </CustomSelect>
-            </div>
+            <CustomSelect
+              variant="toolbar"
+              value={filterEmployee}
+              onChange={(e) => setFilterEmployee(e.target.value)}
+              searchable
+              className="max-w-[190px]"
+            >
+              <option value="ALL">Tất cả nhân sự</option>
+              {scopedEngineers.map((e) => (
+                <option key={e.id} value={e.id}>
+                  {e.name}
+                </option>
+              ))}
+            </CustomSelect>
           )}
         </div>
 

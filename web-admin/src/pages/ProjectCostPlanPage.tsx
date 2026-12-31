@@ -3119,12 +3119,13 @@ export const ProjectCostPlanPage: React.FC = () => {
 
           {/* Project Selector & Actions */}
           <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2 bg-slate-100 p-1.5 rounded-none border border-slate-200">
-              <span className="text-[13px] font-bold text-slate-500 uppercase px-2 whitespace-nowrap">Dự án:</span>
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs font-bold text-slate-500 uppercase whitespace-nowrap">Dự án:</span>
               <CustomSelect
+                variant="toolbar"
                 value={selectedProject}
                 onChange={(e) => setSelectedProject(e.target.value)}
-                className="bg-white border border-slate-200 px-3 py-1.5 rounded-md text-[13px] font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary shadow-xs"
+                className="max-w-[240px]"
               >
                 {projectOptions.length === 0 ? (
                   <option value="">-- Chưa có dự án --</option>

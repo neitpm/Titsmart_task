@@ -472,13 +472,14 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
         {/* Tier 1: Scope & Status */}
         <div className="grid grid-cols-2 gap-2 w-full px-3 py-2 bg-white border-b border-slate-200 text-xs">
           <CustomSelect
+            variant="toolbar"
             value={scopeProject}
             onChange={(e) => {
               if (!isLockedProject) setScopeProject(e.target.value);
             }}
             disabled={isLockedProject}
             searchable={false}
-            className="w-full h-8 px-2 bg-slate-50 border border-slate-200 rounded-md text-xs font-semibold text-slate-800 outline-none focus:border-[#002060]"
+            className="w-full"
           >
             {!isLockedProject && <option value="ALL">Toàn công ty</option>}
             {projects.map((p: any) => (
@@ -489,10 +490,11 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
           </CustomSelect>
 
           <CustomSelect
+            variant="toolbar"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             searchable={false}
-            className="w-full h-8 px-2 bg-slate-50 border border-slate-200 rounded-md text-xs font-semibold text-slate-800 outline-none focus:border-[#002060]"
+            className="w-full"
           >
             <option value="ALL">Tất cả trạng thái</option>
             {availableStatuses.map((st) => (
@@ -584,24 +586,23 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
 
       {/* 1. Header & Filter dùng chung (Desktop Only) */}
       <section className="hidden md:flex px-3 py-2 bg-white flex-wrap items-center gap-2">
-        <div className="w-44">
-          <CustomSelect
-            value={scopeProject}
-            onChange={(e) => {
-              if (!isLockedProject) setScopeProject(e.target.value);
-            }}
-            disabled={isLockedProject}
-            searchable={!isLockedProject}
-            className="text-xs py-1.5 px-2.5 !rounded bg-white border border-slate-200"
-          >
-            {!isLockedProject && <option value="ALL">Phạm vi: Toàn công ty</option>}
-            {projects.map((p: any) => (
-              <option key={p.id} value={p.code || p.id}>
-                {p.name}
-              </option>
-            ))}
-          </CustomSelect>
-        </div>
+        <CustomSelect
+          variant="toolbar"
+          value={scopeProject}
+          onChange={(e) => {
+            if (!isLockedProject) setScopeProject(e.target.value);
+          }}
+          disabled={isLockedProject}
+          searchable={!isLockedProject}
+          className="max-w-[210px]"
+        >
+          {!isLockedProject && <option value="ALL">Phạm vi: Toàn công ty</option>}
+          {projects.map((p: any) => (
+            <option key={p.id} value={p.code || p.id}>
+              {p.name}
+            </option>
+          ))}
+        </CustomSelect>
 
         <div className="inline-flex items-center border-b border-slate-200 text-xs">
           {([
@@ -664,20 +665,19 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
           ))}
         </div>
 
-        <div className="w-40">
-          <CustomSelect
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="text-xs py-1.5 px-2.5 !rounded bg-white border border-slate-200"
-          >
-            <option value="ALL">Tất cả trạng thái</option>
-            {availableStatuses.map((st) => (
-              <option key={st} value={st}>
-                {st}
-              </option>
-            ))}
-          </CustomSelect>
-        </div>
+        <CustomSelect
+          variant="toolbar"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="max-w-[180px]"
+        >
+          <option value="ALL">Tất cả trạng thái</option>
+          {availableStatuses.map((st) => (
+            <option key={st} value={st}>
+              {st}
+            </option>
+          ))}
+        </CustomSelect>
 
         <div className="relative flex-1 min-w-[180px] max-w-xs ml-auto">
           <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-[16px]">

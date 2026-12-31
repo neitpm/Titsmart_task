@@ -432,40 +432,38 @@ export const TaskOverviewPage: React.FC = () => {
           )}
 
           {/* Bộ lọc dự án */}
-          <div className="w-44">
-            <CustomSelect
-              value={filterProject}
-              onChange={(e) => setFilterProject(e.target.value)}
-              searchable
-              className="text-xs py-1.5 px-2.5 !rounded-none bg-white border border-slate-200"
-            >
-              <option value="">Tất cả dự án</option>
-              {scopedProjects.map((p) => (
-                <option key={p.id} value={p.code}>
-                  {p.name}
-                </option>
-              ))}
-            </CustomSelect>
-          </div>
+          <CustomSelect
+            variant="toolbar"
+            value={filterProject}
+            onChange={(e) => setFilterProject(e.target.value)}
+            searchable
+            className="max-w-[190px]"
+          >
+            <option value="">Tất cả dự án</option>
+            {scopedProjects.map((p) => (
+              <option key={p.id} value={p.code}>
+                {p.name}
+              </option>
+            ))}
+          </CustomSelect>
 
           {/* Bộ lọc người phụ trách (Quản lý/Admin) */}
           {isManagerOrAbove && (
-            <div className="w-40">
-              <CustomSelect
-                value={filterAssignee}
-                onChange={(e) => setFilterAssignee(e.target.value)}
-                searchable
-                className="text-xs py-1.5 px-2.5 !rounded-none bg-white border border-slate-200"
-              >
-                <option value="">Tất cả nhân sự</option>
-                <option value="__UNASSIGNED__">Chưa phân công</option>
-                {(engineers || []).map((eng: any) => (
-                  <option key={eng.id} value={eng.id}>
-                    {eng.name || eng.fullName}
-                  </option>
-                ))}
-              </CustomSelect>
-            </div>
+            <CustomSelect
+              variant="toolbar"
+              value={filterAssignee}
+              onChange={(e) => setFilterAssignee(e.target.value)}
+              searchable
+              className="max-w-[180px]"
+            >
+              <option value="">Tất cả nhân sự</option>
+              <option value="__UNASSIGNED__">Chưa phân công</option>
+              {(engineers || []).map((eng: any) => (
+                <option key={eng.id} value={eng.id}>
+                  {eng.name || eng.fullName}
+                </option>
+              ))}
+            </CustomSelect>
           )}
 
           {canAssignTasks && (
@@ -484,9 +482,10 @@ export const TaskOverviewPage: React.FC = () => {
       {/* Mobile Filter Toolbar (Zero-Margin Flat) */}
       <div className="md:hidden w-full bg-white border-b border-slate-200 px-3 py-2 flex items-center gap-2 shrink-0 relative z-10">
         <CustomSelect
+          variant="toolbar"
           value={timePreset}
           onChange={(e) => setTimePreset(e.target.value as any)}
-          className="flex-1 h-9 px-2 bg-slate-50 border border-slate-200 rounded-md text-xs font-medium text-slate-700 outline-none focus:border-[#002060] focus:bg-white"
+          className="flex-1"
         >
           <option value="today">Hôm nay</option>
           <option value="7d">7 ngày qua</option>
@@ -494,10 +493,11 @@ export const TaskOverviewPage: React.FC = () => {
         </CustomSelect>
 
         <CustomSelect
+          variant="toolbar"
           value={filterProject}
           onChange={(e) => setFilterProject(e.target.value)}
           searchable
-          className="flex-1 h-9 px-2 bg-slate-50 border border-slate-200 rounded-md text-xs font-medium text-slate-700 outline-none focus:border-[#002060] focus:bg-white"
+          className="flex-1"
         >
           <option value="">Tất cả dự án</option>
           {scopedProjects.map((p) => (

@@ -9,7 +9,7 @@ interface CustomSelectProps extends Omit<React.SelectHTMLAttributes<HTMLSelectEl
   children?: React.ReactNode;
   searchable?: boolean;
   allowCustomInput?: boolean;
-  variant?: 'default' | 'admin';
+  variant?: 'default' | 'admin' | 'toolbar';
 }
 
 export const CustomSelect: React.FC<CustomSelectProps> = ({
@@ -152,6 +152,9 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
 
   // Tránh dùng Regex Lookbehind (?<=) vì gây UI Crash trên Safari / iOS < 16.4
   const tokens = className.split(/\s+/).filter(Boolean);
+  const isAdminVariant = variant === 'admin';
+  const isToolbarVariant = variant === 'toolbar';
+
   const layoutClasses = tokens.filter(t => 
     t.startsWith('flex-') || 
     t.startsWith('w-') || 
@@ -160,8 +163,8 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
     t.startsWith('max-w-') || 
     t.startsWith('min-h-') || 
     t.startsWith('max-h-') || 
-    ['hidden', 'block', 'inline-block'].includes(t)
-  ).join(' ') || 'inline-block w-full';
+    ['hidden', 'block', 'inline-block', 'shrink-0'].includes(t)
+  ).join(' ') || (isToolbarVariant ? 'inline-block w-auto shrink-0' : 'inline-block w-full');
 
   const fontSizeToken = tokens.find(t => 
     t === 'text-xs' ||
@@ -182,31 +185,42 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
     !t.startsWith('max-w-') && 
     !t.startsWith('min-h-') && 
     !t.startsWith('max-h-') && 
-    !['hidden', 'block', 'inline-block'].includes(t)
+    !['hidden', 'block', 'inline-block', 'shrink-0'].includes(t)
   ).join(' ');
 
-  const isAdminVariant = variant === 'admin';
-  const triggerClassName = `relative flex items-center justify-between min-w-0 w-full ${
-    isAdminVariant ? (tokens.some(t => t.startsWith('h-')) ? 'h-full' : 'h-9') : 'h-full'
-  } ${
-    hasPadding ? '' : 'px-3 py-1.5'
-  } ${hasBg ? '' : 'bg-white'} ${
-    hasBorder ? '' : isAdminVariant ? 'border border-[#D4D4D8]' : 'border border-slate-300'
-  } ${hasRounded ? '' : isAdminVariant ? 'rounded-md' : 'rounded-none'} text-left focus:outline-none transition-colors cursor-pointer ${
-    disabled
-      ? isAdminVariant
-        ? 'opacity-60 cursor-not-allowed bg-[#F4F4F5] text-[#52525B]'
-        : 'opacity-60 cursor-not-allowed bg-slate-100 text-slate-500'
-      : isAdminVariant
-        ? 'text-[#18181B] hover:border-[#932616]/60'
-        : 'hover:border-[#002060]/60'
-  } ${
-    isOpen
-      ? isAdminVariant
-        ? 'ring-1 ring-[#932616]/25 border-[#932616]'
-        : 'ring-1 ring-[#002060]/20 border-[#002060]'
-      : ''
-  } ${innerClassName}`.replace(/focus:ring-[^\s]+/g, '');
+  const triggerClassName = isToolbarVariant
+    ? `relative inline-flex items-center justify-between gap-1.5 min-w-0 whitespace-nowrap ${
+        tokens.some(t => t.startsWith('h-') || t.startsWith('!h-')) ? '' : 'h-9 md:h-8'
+      } ${hasPadding ? '' : 'px-2.5'} ${hasBg ? '' : isOpen ? 'bg-slate-100' : 'bg-transparent'} ${
+        hasBorder ? '' : 'border border-transparent'
+      } ${hasRounded ? '' : 'rounded-md'} text-left text-xs font-semibold focus:outline-none transition-colors cursor-pointer ${
+        disabled
+          ? 'opacity-60 cursor-not-allowed text-slate-400'
+          : isOpen
+            ? 'text-[#002060]'
+            : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+      } ${innerClassName}`.replace(/focus:ring-[^\s]+/g, '')
+    : `relative flex items-center justify-between min-w-0 w-full ${
+        isAdminVariant ? (tokens.some(t => t.startsWith('h-')) ? 'h-full' : 'h-9') : 'h-full'
+      } ${
+        hasPadding ? '' : 'px-3 py-1.5'
+      } ${hasBg ? '' : 'bg-white'} ${
+        hasBorder ? '' : isAdminVariant ? 'border border-[#D4D4D8]' : 'border border-slate-300'
+      } ${hasRounded ? '' : isAdminVariant ? 'rounded-md' : 'rounded-none'} text-left focus:outline-none transition-colors cursor-pointer ${
+        disabled
+          ? isAdminVariant
+            ? 'opacity-60 cursor-not-allowed bg-[#F4F4F5] text-[#52525B]'
+            : 'opacity-60 cursor-not-allowed bg-slate-100 text-slate-500'
+          : isAdminVariant
+            ? 'text-[#18181B] hover:border-[#932616]/60'
+            : 'hover:border-[#002060]/60'
+      } ${
+        isOpen
+          ? isAdminVariant
+            ? 'ring-1 ring-[#932616]/25 border-[#932616]'
+            : 'ring-1 ring-[#002060]/20 border-[#002060]'
+          : ''
+      } ${innerClassName}`.replace(/focus:ring-[^\s]+/g, '');
 
   const extractText = (node: any): string => {
     if (typeof node === "string" || typeof node === "number") return String(node);
@@ -236,7 +250,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
       style={dropdownStyle}
       onClick={(e) => e.stopPropagation()}
       onMouseDown={(e) => e.stopPropagation()}
-      className={`bg-white ${isAdminVariant ? 'rounded-md shadow-sm border border-[#D4D4D8]' : 'rounded-none shadow-lg border border-slate-300'} py-1 max-h-60 overflow-auto custom-scrollbar text-left`}
+      className={`bg-white ${isAdminVariant ? 'rounded-md shadow-sm border border-[#D4D4D8]' : isToolbarVariant ? 'rounded-md shadow-sm border border-slate-200' : 'rounded-none shadow-lg border border-slate-300'} py-1 max-h-60 overflow-auto custom-scrollbar text-left`}
     >
       
       {filteredOptions.length === 0 ? (
@@ -343,14 +357,14 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
           }}
           disabled={disabled}
         >
-          <span className={`block truncate min-w-0 flex-1 ${className.includes('px-1') || className.includes('text-[10px]') || className.includes('text-xs') ? 'pr-4' : 'pr-6'}`} title={typeof displayLabel === "string" ? displayLabel : ""}>{displayLabel || "\u00A0"}</span>
-          <span className={`absolute inset-y-0 right-0 flex items-center ${isAdminVariant ? 'pr-2' : 'pr-1'}`}>
+          <span className={`block truncate min-w-0 flex-1 ${isToolbarVariant ? 'pr-4' : className.includes('px-1') || className.includes('text-[10px]') || className.includes('text-xs') ? 'pr-4' : 'pr-6'}`} title={typeof displayLabel === "string" ? displayLabel : ""}>{displayLabel || "\u00A0"}</span>
+          <span className={`absolute inset-y-0 right-0 flex items-center ${isAdminVariant ? 'pr-2' : isToolbarVariant ? 'pr-1.5' : 'pr-1'}`}>
             {isAdminVariant ? (
               <span className={`material-symbols-outlined text-[18px] text-[#52525B] transition-transform duration-200 ${isOpen ? 'rotate-180 text-[#932616]' : ''}`}>
                 expand_more
               </span>
             ) : (
-              <ChevronDown className={`w-3.5 h-3.5 text-slate-500 transition-transform duration-200 ${isOpen ? "rotate-180 text-primary" : ""}`} />
+              <ChevronDown className={`w-3.5 h-3.5 text-slate-500 transition-transform duration-200 ${isOpen ? (isToolbarVariant ? "rotate-180 text-[#002060]" : "rotate-180 text-primary") : ""}`} />
             )}
           </span>
         </button>

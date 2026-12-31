@@ -2210,11 +2210,15 @@ export const AttendancePage: React.FC = () => {
 
                 {/* User filter if viewing all */}
                 {canViewAll && tab === 'all' && (
-                  <div className="hidden lg:flex items-center gap-1.5">
+                  <div className="hidden lg:flex items-center gap-1">
                     <span className="material-symbols-outlined text-slate-500 text-[18px]">person</span>
-                    <CustomSelect value={filterUser} onChange={e => setFilterUser(e.target.value)}
+                    <CustomSelect
+                      variant="toolbar"
+                      value={filterUser}
+                      onChange={e => setFilterUser(e.target.value)}
                       searchable={true}
-                      className="px-2.5 py-1 border border-slate-200 rounded text-xs focus:ring-1 focus:ring-primary focus:outline-none bg-slate-50 min-w-[140px] h-8">
+                      className="max-w-[190px]"
+                    >
                       <option value="">Tất cả nhân viên</option>
                       {businessEngineers.map(e => (
                         <option key={e.id} value={e.id}>{e.name}</option>

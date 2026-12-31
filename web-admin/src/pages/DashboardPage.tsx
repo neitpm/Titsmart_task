@@ -1390,7 +1390,8 @@ export const DashboardPage: React.FC = () => {
         </div>
         
         <div className="hidden md:flex items-center gap-1.5 relative z-50 no-drag-region electron-no-drag w-auto ml-auto" ref={filterRef} style={{ WebkitAppRegion: 'no-drag' } as any}>
-            <CustomSelect
+              <CustomSelect
+              variant="toolbar"
               value={periodPreset}
               onChange={(e) => {
                 const nextPeriod = e.target.value as DashboardPeriodPreset;
@@ -1405,7 +1406,6 @@ export const DashboardPage: React.FC = () => {
                 }
               }}
               aria-label="Chọn kỳ thời gian"
-              className="w-40 !h-[32px] !py-0 !px-2.5 !bg-white !border-slate-300 !rounded-none !text-xs !font-bold !text-slate-700"
             >
               <option value="ALL">Tất cả thời gian</option>
               <option value="7D">7 ngày qua</option>
@@ -1438,9 +1438,10 @@ export const DashboardPage: React.FC = () => {
               </div>
             )}
             <CustomSelect
+              variant="toolbar"
               value={selectedPm}
               onChange={(e) => setSelectedPm(String(e.target.value || 'ALL'))}
-              className="h-[32px] min-w-[140px] max-w-[185px] px-2.5 bg-white border border-slate-300 rounded-none text-xs font-bold text-slate-700"
+              className="max-w-[185px]"
             >
               <option value="ALL">Tất cả PM</option>
               {pmOptions.map((pm) => (
@@ -1452,13 +1453,13 @@ export const DashboardPage: React.FC = () => {
                 type="button"
                 onClick={() => setIsFilterOpen(!isFilterOpen)} 
                 style={{ WebkitAppRegion: 'no-drag' } as any}
-                className={`flex items-center justify-between w-72 h-[32px] px-3 bg-white border rounded-none text-xs font-bold transition-colors cursor-pointer select-none no-drag-region electron-no-drag ${
+                className={`flex items-center justify-between gap-2 max-w-[260px] h-9 md:h-8 px-2.5 border border-transparent rounded-md text-xs font-semibold transition-colors cursor-pointer select-none whitespace-nowrap no-drag-region electron-no-drag ${
                   selectedProjects.length > 0
-                    ? 'border-[#002060] text-[#002060] bg-blue-50/30'
-                    : 'border-slate-300 text-slate-700 hover:bg-slate-50'
+                    ? 'bg-blue-50/70 text-[#002060]'
+                    : 'bg-transparent text-slate-700 hover:bg-slate-100'
                 }`}
               >
-                <div className="flex items-center gap-2 min-w-0">
+                <div className="flex items-center gap-1.5 min-w-0">
                   <span className="material-symbols-outlined text-[16px] text-slate-500 shrink-0">filter_list</span>
                   <span className="truncate">
                     {selectedProjects.length === 0
@@ -1475,7 +1476,7 @@ export const DashboardPage: React.FC = () => {
                   type="button"
                   onClick={() => setSelectedProjects([])}
                   title="Bỏ lọc, xem tất cả dự án"
-                  className="h-[32px] px-2 bg-white border border-slate-300 rounded-none text-slate-500 hover:text-rose-600 hover:border-rose-300 cursor-pointer flex items-center justify-center"
+                  className="h-9 md:h-8 px-2 bg-transparent border border-transparent rounded-md text-slate-500 hover:text-rose-600 hover:bg-slate-100 cursor-pointer flex items-center justify-center"
                 >
                   <span className="material-symbols-outlined text-[15px]">close</span>
                 </button>

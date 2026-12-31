@@ -2838,12 +2838,13 @@ const hasSyncedRef = useRef(false);
               <div className="flex items-center gap-1.5">
                 <span className="text-slate-500 font-medium whitespace-nowrap text-[11px]">Dự án:</span>
                 <CustomSelect
+                  variant="toolbar"
                   value={selectedProjectCode}
                   onChange={(e) => {
                     setSelectedProjectCode(e.target.value);
                     setSelectedTaskId('all');
                   }}
-                  className="h-7 min-w-[120px] max-w-[180px] rounded border border-slate-200 bg-white px-1.5 text-[11px] font-bold text-slate-700 shadow-xs outline-none transition-colors hover:border-blue-200 hover:bg-slate-50 focus:border-primary"
+                  className="max-w-[200px]"
                 >
                   <option value="all">Tất cả dự án</option>
                   {projects.map((p) => {

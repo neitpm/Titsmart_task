@@ -406,6 +406,7 @@ export const EmailPage: React.FC = () => {
           <div className="min-w-0 flex-1">
             {accounts.length > 0 ? (
               <CustomSelect
+                variant="toolbar"
                 value={account?.id || ''}
                 onChange={async (e: any) => {
                   const nextId = e.target.value;
@@ -414,7 +415,7 @@ export const EmailPage: React.FC = () => {
                   await loadAccountAndEmails(activeFolder);
                 }}
                 searchable={false}
-                className="h-8 w-full max-w-[170px] bg-white border border-slate-200 rounded-md px-2 text-[11px] font-bold text-slate-700 outline-none focus:border-[#002060]"
+                className="w-full max-w-[190px]"
               >
                 {accounts.map((acc) => (
                   <option key={acc.id} value={acc.id}>

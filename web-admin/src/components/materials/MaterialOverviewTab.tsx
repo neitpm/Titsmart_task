@@ -468,39 +468,37 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
 
         {/* 2 Dropdowns Side-by-Side */}
         <div className="grid grid-cols-2 md:flex items-center gap-2 w-full md:w-auto">
-          <div className="w-full md:w-48 min-w-0">
-            <CustomSelect
-              value={selectedScope}
-              onChange={(e) => setSelectedScope(e.target.value)}
-              searchable
-              className="text-xs py-1.5 px-2.5 !rounded bg-white border border-slate-200 w-full"
-            >
-              <option value="ALL">Tất cả kho</option>
-              <option value="MAIN">Kho tổng</option>
-              <option value="PROJECT_ALL">Tất cả kho dự án</option>
-              {projects.map((p) => (
-                <option key={p.id} value={p.code}>
-                  {p.name}
-                </option>
-              ))}
-            </CustomSelect>
-          </div>
+          <CustomSelect
+            variant="toolbar"
+            value={selectedScope}
+            onChange={(e) => setSelectedScope(e.target.value)}
+            searchable
+            className="w-full md:w-auto md:max-w-[210px]"
+          >
+            <option value="ALL">Tất cả kho</option>
+            <option value="MAIN">Kho tổng</option>
+            <option value="PROJECT_ALL">Tất cả kho dự án</option>
+            {projects.map((p) => (
+              <option key={p.id} value={p.code}>
+                {p.name}
+              </option>
+            ))}
+          </CustomSelect>
 
-          <div className="w-full md:w-40 min-w-0">
-            <CustomSelect
-              value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-              searchable
-              className="text-xs py-1.5 px-2.5 !rounded bg-white border border-slate-200 w-full"
-            >
-              <option value="ALL">Tất cả danh mục</option>
-              {categories.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </CustomSelect>
-          </div>
+          <CustomSelect
+            variant="toolbar"
+            value={selectedCategory}
+            onChange={(e) => setSelectedCategory(e.target.value)}
+            searchable
+            className="w-full md:w-auto md:max-w-[180px]"
+          >
+            <option value="ALL">Tất cả danh mục</option>
+            {categories.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </CustomSelect>
         </div>
 
         {/* Time Presets */}

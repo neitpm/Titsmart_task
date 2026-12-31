@@ -582,9 +582,9 @@ export const DocumentCertificateTab: React.FC<DocumentCertificateTabProps> = ({
           </div>
           
           <CustomSelect
+            variant="toolbar"
             value={filterDocStatus}
             onChange={e => setFilterDocStatus(e.target.value)}
-            className="px-3 py-1.5 bg-white border border-slate-200 rounded-none text-[13px] text-slate-700 focus:outline-none min-w-[140px] truncate cursor-pointer hover:bg-slate-50 transition-colors"
           >
             <option value="all">Chứng từ: Tất cả</option>
             <option value="có">Chứng từ: Đã có</option>
@@ -592,9 +592,9 @@ export const DocumentCertificateTab: React.FC<DocumentCertificateTabProps> = ({
           </CustomSelect>
 
           <CustomSelect
+            variant="toolbar"
             value={filterFileStatus}
             onChange={e => setFilterFileStatus(e.target.value)}
-            className="px-3 py-1.5 bg-white border border-slate-200 rounded-none text-[13px] text-slate-700 focus:outline-none min-w-[140px] truncate cursor-pointer hover:bg-slate-50 transition-colors"
           >
             <option value="all">File đính kèm: Tất cả</option>
             <option value="có">File đính kèm: Đã có</option>

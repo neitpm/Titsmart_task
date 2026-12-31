@@ -422,8 +422,12 @@ export const FieldLogsPage: React.FC = () => {
                 />
               </div>
 
-              <CustomSelect value={selectedProject} onChange={e => setSelectedProject(e.target.value)}
-                className="max-w-xs flex-1 h-9 md:h-8 rounded-none border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 md:w-64">
+              <CustomSelect
+                variant="toolbar"
+                value={selectedProject}
+                onChange={e => setSelectedProject(e.target.value)}
+                className="max-w-xs"
+              >
                 <option value="">Tất cả dự án</option>
                 {projects.map(p => <option key={p.code} value={p.code}>{p.name}</option>)}
               </CustomSelect>

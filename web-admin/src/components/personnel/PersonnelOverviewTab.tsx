@@ -373,22 +373,21 @@ export const PersonnelOverviewTab: React.FC<PersonnelOverviewTabProps> = ({
             Phạm vi: Toàn công ty
           </span>
 
-          <div className="flex-1 min-w-[140px] md:w-48">
-            <CustomSelect
-              value={filterDept}
-              onChange={(e) => setFilterDept(e.target.value)}
-              searchable={false}
-              className="text-[11px] h-8 px-2 bg-white border border-slate-200 rounded-md font-medium text-slate-700"
-            >
-              <option value="ALL">Tất cả phòng ban</option>
-              <option value="UNASSIGNED">Chưa phân phòng</option>
-              {activeDepartments.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </CustomSelect>
-          </div>
+          <CustomSelect
+            variant="toolbar"
+            value={filterDept}
+            onChange={(e) => setFilterDept(e.target.value)}
+            searchable={false}
+            className="flex-1 md:flex-initial max-w-[210px]"
+          >
+            <option value="ALL">Tất cả phòng ban</option>
+            <option value="UNASSIGNED">Chưa phân phòng</option>
+            {activeDepartments.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+          </CustomSelect>
 
           <div className="grid grid-cols-3 md:inline-flex w-full md:w-auto border-b border-slate-200 text-xs text-center">
             {(

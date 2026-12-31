@@ -408,21 +408,20 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
     <div className="w-full flex flex-col">
       {/* HEADER: BỘ LỌC THỜI GIAN & CHẾ ĐỘ XEM */}
       <div className="bg-white px-3 sm:px-4 py-2 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2.5 shrink-0 sticky top-0 z-20">
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 bg-slate-100 p-0.5 rounded-md border border-slate-200 text-xs">
-            <span className="material-symbols-outlined text-[17px] text-primary ml-1">calendar_month</span>
-            <span className="font-bold text-slate-700">Tháng:</span>
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <div className="flex items-center gap-1 text-xs">
+            <span className="material-symbols-outlined text-[17px] text-primary">calendar_month</span>
             <div className="relative">
               <button
                 type="button"
                 onClick={() => { setOpenMonthMenu(v => !v); setOpenYearMenu(false); }}
-                className="bg-white border border-slate-200 hover:border-slate-300 rounded px-2 py-0.5 font-bold text-primary flex items-center gap-1 cursor-pointer text-xs"
+                className="h-9 md:h-8 px-2.5 border border-transparent bg-transparent hover:bg-slate-100 rounded-md font-semibold text-[#002060] inline-flex items-center gap-1 cursor-pointer text-xs whitespace-nowrap transition-colors"
               >
                 <span>Tháng {selectedMonth}</span>
-                <span className="material-symbols-outlined text-[14px] text-slate-500">expand_more</span>
+                <span className="material-symbols-outlined text-[15px] text-slate-500">expand_more</span>
               </button>
               {openMonthMenu && (
-                <div className="absolute left-0 top-full mt-1 w-28 max-h-60 overflow-y-auto bg-white border border-slate-200 rounded z-40 py-1">
+                <div className="absolute left-0 top-full mt-1 w-28 max-h-60 overflow-y-auto bg-white border border-slate-200 rounded-md shadow-sm z-40 py-1">
                   {Array.from({ length: 12 }, (_, i) => i + 1).map(m => (
                     <button
                       key={m}
@@ -444,13 +443,13 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
               <button
                 type="button"
                 onClick={() => { setOpenYearMenu(v => !v); setOpenMonthMenu(false); }}
-                className="bg-white border border-slate-200 hover:border-slate-300 rounded px-2 py-0.5 font-bold text-slate-800 flex items-center gap-1 cursor-pointer text-xs"
+                className="h-9 md:h-8 px-2.5 border border-transparent bg-transparent hover:bg-slate-100 rounded-md font-semibold text-slate-700 inline-flex items-center gap-1 cursor-pointer text-xs whitespace-nowrap transition-colors"
               >
                 <span>Năm {selectedYear}</span>
-                <span className="material-symbols-outlined text-[14px] text-slate-500">expand_more</span>
+                <span className="material-symbols-outlined text-[15px] text-slate-500">expand_more</span>
               </button>
               {openYearMenu && (
-                <div className="absolute left-0 top-full mt-1 w-28 bg-white border border-slate-200 rounded z-40 py-1">
+                <div className="absolute left-0 top-full mt-1 w-28 bg-white border border-slate-200 rounded-md shadow-sm z-40 py-1">
                   {[2024, 2025, 2026, 2027].map(y => (
                     <button
                       key={y}
@@ -472,7 +471,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
           <button
             type="button"
             onClick={() => setShowSalaryAmounts(prev => !prev)}
-            className="flex items-center gap-1 px-2.5 py-1 bg-slate-50 hover:bg-slate-100 text-slate-600 rounded-md border border-slate-200 text-xs font-bold transition cursor-pointer"
+            className="ui-btn-toolbar bg-slate-50 hover:bg-slate-100 text-slate-600 rounded-md border border-slate-200 transition cursor-pointer"
             title={showSalaryAmounts ? 'Ẩn số tiền lương bảo mật' : 'Hiển thị số tiền lương'}
           >
             <span className="material-symbols-outlined text-[16px]">
@@ -489,7 +488,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                 await fetchSavedPayrolls();
                 showToast('Đã làm mới dữ liệu chấm công & lương thành công!', 'info');
               }}
-              className="flex items-center gap-1 px-2 py-1 bg-slate-50 hover:bg-slate-100 text-slate-600 rounded-md border border-slate-200 text-xs font-bold transition cursor-pointer"
+              className="ui-btn-toolbar bg-slate-50 hover:bg-slate-100 text-slate-600 rounded-md border border-slate-200 transition cursor-pointer"
               title="Tải lại dữ liệu mới nhất từ máy chủ"
             >
               <span className={`material-symbols-outlined text-[15px] ${isLoading ? 'animate-spin text-primary' : ''}`}>
@@ -506,7 +505,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
             <button
               type="button"
               onClick={handleOpenPayrollPaymentModal}
-              className="h-7 px-2.5 bg-[#932616] hover:bg-[#781D10] text-white rounded-md text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
+              className="ui-btn-toolbar bg-[#932616] hover:bg-[#781D10] text-white rounded-md font-bold cursor-pointer"
             >
               <span className="material-symbols-outlined text-[14px]">payments</span>
               <span>
@@ -546,29 +545,28 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
 
               {/* Selector chọn nhân sự cụ thể */}
               {(viewScope === 'all' || selectedEmployeeId !== 'me') && (
-                <div className="min-w-[120px] max-w-[185px]">
-                  <CustomSelect
-                    value={viewScope === 'all' ? 'all' : selectedEmployeeId}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      if (val === 'all') {
-                        setViewScope('all');
-                      } else {
-                        setSelectedEmployeeId(val);
-                        setViewScope('my');
-                      }
-                    }}
-                    searchable={true}
-                    className="!text-xs !font-medium text-slate-800 bg-white border border-slate-200 !h-8 rounded-md !px-2"
-                  >
-                    <option value="all">Tất cả nhân sự ({adminStats.total})</option>
-                    {engineers.filter((eng) => !isTechnicalAdminUser(eng)).map((eng) => (
-                      <option key={eng.id} value={eng.id}>
-                        {eng.name} ({eng.title || 'NV'})
-                      </option>
-                    ))}
-                  </CustomSelect>
-                </div>
+                <CustomSelect
+                  variant="toolbar"
+                  value={viewScope === 'all' ? 'all' : selectedEmployeeId}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === 'all') {
+                      setViewScope('all');
+                    } else {
+                      setSelectedEmployeeId(val);
+                      setViewScope('my');
+                    }
+                  }}
+                  searchable={true}
+                  className="max-w-[195px]"
+                >
+                  <option value="all">Tất cả nhân sự ({adminStats.total})</option>
+                  {engineers.filter((eng) => !isTechnicalAdminUser(eng)).map((eng) => (
+                    <option key={eng.id} value={eng.id}>
+                      {eng.name} ({eng.title || 'NV'})
+                    </option>
+                  ))}
+                </CustomSelect>
               )}
             </div>
           )}
