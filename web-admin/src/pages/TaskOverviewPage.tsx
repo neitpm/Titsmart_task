@@ -38,22 +38,22 @@ function isTaskDueToday(t: Task, todayStr: string): boolean {
   return Boolean(due && due === todayStr);
 }
 
-const STATUS_BADGE_MAP: Record<string, string> = {
-  'Hoàn thành': 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  'Đang làm': 'bg-blue-50 text-[#002060] border-blue-200',
-  'Chờ nhận việc': 'bg-amber-50 text-amber-700 border-amber-200',
-  'Chờ nghiệm thu': 'bg-indigo-50 text-indigo-700 border-indigo-200',
-  'Có thắc mắc': 'bg-rose-50 text-rose-700 border-rose-200',
-  'Chờ vật tư': 'bg-orange-50 text-orange-700 border-orange-200',
-  'Chờ khách hàng': 'bg-slate-100 text-slate-700 border-slate-200',
-  'Tạm dừng': 'bg-slate-100 text-slate-500 border-slate-200',
-  'Chưa làm': 'bg-slate-50 text-slate-600 border-slate-200',
+const STATUS_BADGE_MAP: Record<string, { textCls: string; dotCls: string }> = {
+  'Hoàn thành': { textCls: 'text-emerald-700', dotCls: 'bg-emerald-600' },
+  'Đang làm': { textCls: 'text-[#002060]', dotCls: 'bg-[#2563EB]' },
+  'Chờ nhận việc': { textCls: 'text-amber-700', dotCls: 'bg-amber-500' },
+  'Chờ nghiệm thu': { textCls: 'text-indigo-700', dotCls: 'bg-indigo-600' },
+  'Có thắc mắc': { textCls: 'text-rose-700', dotCls: 'bg-rose-600' },
+  'Chờ vật tư': { textCls: 'text-orange-700', dotCls: 'bg-orange-500' },
+  'Chờ khách hàng': { textCls: 'text-slate-700', dotCls: 'bg-slate-500' },
+  'Tạm dừng': { textCls: 'text-slate-500', dotCls: 'bg-slate-400' },
+  'Chưa làm': { textCls: 'text-slate-600', dotCls: 'bg-slate-400' },
 };
 
 const PRIORITY_BADGE_MAP: Record<string, { label: string; cls: string }> = {
-  High: { label: 'Cao', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
-  Medium: { label: 'Trung bình', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
-  Low: { label: 'Thấp', cls: 'bg-slate-100 text-slate-600 border-slate-200' },
+  High: { label: 'Cao', cls: 'text-rose-700 font-semibold' },
+  Medium: { label: 'Trung bình', cls: 'text-amber-700 font-semibold' },
+  Low: { label: 'Thấp', cls: 'text-slate-500 font-medium' },
 };
 
 export const TaskOverviewPage: React.FC = () => {
@@ -602,7 +602,7 @@ export const TaskOverviewPage: React.FC = () => {
                     {myActionTasks.map((t) => {
                       const due = parseDay(t.dueDate);
                       const overdue = isTaskOverdue(t, todayStr);
-                      const stCls = STATUS_BADGE_MAP[t.status] || 'bg-slate-50 text-slate-600 border-slate-200';
+                      const stStyle = STATUS_BADGE_MAP[t.status] || { textCls: 'text-slate-600', dotCls: 'bg-slate-400' };
                       const isDirect = t.sectionName === 'Giao việc trực tiếp' || t.projectCode === 'COMPANY' || t.code?.startsWith('TASK-DIRECT');
                       return (
                         <div
@@ -623,7 +623,8 @@ export const TaskOverviewPage: React.FC = () => {
                             <div className="text-xs font-bold text-slate-900 truncate leading-snug mt-0.5">{t.name}</div>
                           </div>
 
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-semibold border shrink-0 ${stCls}`}>
+                          <span className={`inline-flex items-center gap-1.5 text-xs font-semibold shrink-0 ${stStyle.textCls}`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${stStyle.dotCls}`} />
                             {t.status}
                           </span>
                         </div>
@@ -648,7 +649,7 @@ export const TaskOverviewPage: React.FC = () => {
                           const due = parseDay(t.dueDate);
                           const overdue = isTaskOverdue(t, todayStr);
                           const prio = PRIORITY_BADGE_MAP[t.priority || 'Medium'] || PRIORITY_BADGE_MAP.Medium;
-                          const stCls = STATUS_BADGE_MAP[t.status] || 'bg-slate-50 text-slate-600 border-slate-200';
+                          const stStyle = STATUS_BADGE_MAP[t.status] || { textCls: 'text-slate-600', dotCls: 'bg-slate-400' };
                           const isDirect = t.sectionName === 'Giao việc trực tiếp' || t.projectCode === 'COMPANY' || t.code?.startsWith('TASK-DIRECT');
                           return (
                             <tr
@@ -666,12 +667,13 @@ export const TaskOverviewPage: React.FC = () => {
                                 {due ? new Date(due).toLocaleDateString('vi-VN') : '-'}
                               </td>
                               <td className="py-2 px-3 text-center whitespace-nowrap">
-                                <span className={`px-1.5 py-0.5 rounded border text-[10px] font-semibold ${prio.cls}`}>
+                                <span className={`text-xs ${prio.cls}`}>
                                   {prio.label}
                                 </span>
                               </td>
                               <td className="py-2 px-3 text-center whitespace-nowrap">
-                                <span className={`px-2 py-0.5 rounded border text-[10px] font-semibold ${stCls}`}>
+                                <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${stStyle.textCls}`}>
+                                  <span className={`w-1.5 h-1.5 rounded-full ${stStyle.dotCls}`} />
                                   {t.status}
                                 </span>
                               </td>
@@ -726,7 +728,8 @@ export const TaskOverviewPage: React.FC = () => {
                                 </div>
                               </div>
                               {t.priority === 'High' && (
-                                <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-semibold shrink-0">
+                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-700 shrink-0">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-rose-600" />
                                   Ưu tiên
                                 </span>
                               )}
@@ -924,7 +927,8 @@ export const TaskOverviewPage: React.FC = () => {
                     >
                       <div className="flex items-center justify-between text-xs font-bold text-slate-800">
                         <span>{g.title}</span>
-                        <span className="px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[11px] tabular-nums">
+                        <span className="inline-flex items-center gap-1.5 font-mono tabular-nums font-bold text-rose-700 text-xs shrink-0">
+                          <span className="w-1.5 h-1.5 rounded-full bg-rose-600" />
                           {g.items.length}
                         </span>
                       </div>

@@ -425,22 +425,18 @@ export const ProjectManagementPage: React.FC = () => {
   }, [projects, tasks, materialPlans, purchasingPlans, expenses, laborPayrolls, engineers, notifications, currentUser]);
 
   const defaultProjectColWidths = useMemo(() => ({
-    col_stt: 55,
-    col_code: 110,
-    col_priority: 110,
-    col_title: 250,
+    col_priority: 82,
+    col_title: 290,
     col_type: 140,
-    col_pm: 150,
-    col_members: 140,
-    col_tasks: 110,
-    col_progress: 130,
-    col_cost: 130,
+    col_pm: 165,
+    col_progress: 125,
+    col_cost: 135,
     col_status: 120,
-    col_actions: 110,
+    col_actions: 56,
   }), []);
 
   const { widths: colWidths, startResize: startColResize } = useTableColumnResize({
-    tableId: 'table_projects_detailed',
+    tableId: 'table_projects_detailed_v2',
     defaultWidths: defaultProjectColWidths,
   });
 
@@ -2560,19 +2556,16 @@ export const ProjectManagementPage: React.FC = () => {
               </div>
             )}
 
-            {/* Chế độ xem 4: Dạng Bảng Chi Tiết (Detailed Table) */}
+            {/* Chế độ xem 4: Dạng Bảng Chi Tiết (8 Cột Thoáng) */}
             {viewMode === 'table_detailed' && (
               <div className="bg-white border-b border-slate-200 overflow-hidden shadow-xs">
                 <div className="overflow-x-auto table-scrollbar custom-scrollbar min-h-[calc(100vh-48px)]">
-                  <table className="w-full text-left border-collapse text-xs min-w-[1200px] table-fixed">
+                  <table className="w-full text-left border-collapse text-xs min-w-[980px]">
                     <colgroup>
-                      <col style={{ width: colWidths.col_stt }} />
                       <col style={{ width: colWidths.col_priority }} />
-                      <col style={{ width: colWidths.col_title }} />
+                      <col className="min-w-[260px]" />
                       <col style={{ width: colWidths.col_type }} />
                       <col style={{ width: colWidths.col_pm }} />
-                      <col style={{ width: colWidths.col_members }} />
-                      <col style={{ width: colWidths.col_tasks }} />
                       <col style={{ width: colWidths.col_progress }} />
                       <col style={{ width: colWidths.col_cost }} />
                       <col style={{ width: colWidths.col_status }} />
@@ -2580,62 +2573,51 @@ export const ProjectManagementPage: React.FC = () => {
                     </colgroup>
                     <thead className="bg-slate-50 text-slate-600 font-bold text-[11px] uppercase border-b border-slate-200 sticky top-0 z-10 select-none">
                       <tr>
-                        <th className="py-2.5 px-3 text-center border-r border-slate-200 relative group/th">
-                          <span>STT</span>
-                          <ColumnResizeHandle colKey="col_stt" onResizeStart={startColResize} />
-                        </th>
-                        <th className="py-2.5 px-3 text-center border-r border-slate-200 relative group/th">
-                          <span>Ưu tiên</span>
+                        <th className="py-2.5 px-2.5 w-[82px] text-center border-r border-slate-200 relative group/th whitespace-nowrap">
+                          <span>Cấp</span>
                           <ColumnResizeHandle colKey="col_priority" onResizeStart={startColResize} />
                         </th>
-                        <th className="py-2.5 px-4 border-r border-slate-200 relative group/th">
-                          <span>Tên dự án & Địa điểm</span>
+                        <th className="py-2.5 px-4 min-w-[260px] border-r border-slate-200 relative group/th">
+                          <span>Tên dự án &amp; Địa điểm</span>
                           <ColumnResizeHandle colKey="col_title" onResizeStart={startColResize} />
                         </th>
-                        <th className="py-2.5 px-3 border-r border-slate-200 relative group/th">
+                        <th className="py-2.5 px-3 w-[140px] border-r border-slate-200 relative group/th whitespace-nowrap">
                           <span>Phân loại / CĐT</span>
                           <ColumnResizeHandle colKey="col_type" onResizeStart={startColResize} />
                         </th>
-                        <th className="py-2.5 px-3 border-r border-slate-200 relative group/th">
-                          <span>Quản lý / PM</span>
+                        <th className="py-2.5 px-3 w-[165px] border-r border-slate-200 relative group/th whitespace-nowrap">
+                          <span>Phụ trách</span>
                           <ColumnResizeHandle colKey="col_pm" onResizeStart={startColResize} />
                         </th>
-                        <th className="py-2.5 px-3 border-r border-slate-200 relative group/th">
-                          <span>Nhân sự</span>
-                          <ColumnResizeHandle colKey="col_members" onResizeStart={startColResize} />
-                        </th>
-                        <th className="py-2.5 px-3 text-center border-r border-slate-200 relative group/th">
-                          <span>Công việc</span>
-                          <ColumnResizeHandle colKey="col_tasks" onResizeStart={startColResize} />
-                        </th>
-                        <th className="py-2.5 px-3 text-center border-r border-slate-200 relative group/th">
+                        <th className="py-2.5 px-3 w-[125px] text-center border-r border-slate-200 relative group/th whitespace-nowrap">
                           <span>Tiến độ</span>
                           <ColumnResizeHandle colKey="col_progress" onResizeStart={startColResize} />
                         </th>
-                        <th className="py-2.5 px-3 text-right border-r border-slate-200 relative group/th">
+                        <th className="py-2.5 px-3 w-[135px] text-right border-r border-slate-200 relative group/th whitespace-nowrap">
                           <span>Tổng chi phí</span>
                           <ColumnResizeHandle colKey="col_cost" onResizeStart={startColResize} />
                         </th>
-                        <th className="py-2.5 px-3 text-center border-r border-slate-200 relative group/th">
+                        <th className="py-2.5 px-3 w-[120px] text-center border-r border-slate-200 relative group/th whitespace-nowrap">
                           <span>Trạng thái</span>
                           <ColumnResizeHandle colKey="col_status" onResizeStart={startColResize} />
                         </th>
-                        <th className="py-2.5 px-3 text-center">Thao tác</th>
+                        <th className="py-2.5 px-2 w-[56px] text-center whitespace-nowrap">Thao tác</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200 font-medium">
-                      {paginatedProjects.map((project, idx) => {
-                        const globalIdx = (safeCurrentPage - 1) * pageSize + idx;
+                      {paginatedProjects.map((project) => {
                         const prioInfo = getProjectPriorityInfo(project.priority);
                         const statusCfg = project.status === 'completed'
-                          ? { dot: 'bg-emerald-500', text: 'text-emerald-700', bg: 'bg-emerald-50', border: 'border-emerald-200' }
+                          ? { dot: 'bg-emerald-500' }
                           : project.status === 'on_hold'
-                            ? { dot: 'bg-amber-500', text: 'text-amber-700', bg: 'bg-amber-50', border: 'border-amber-200' }
-                            : { dot: 'bg-blue-500', text: 'text-blue-700', bg: 'bg-blue-50', border: 'border-blue-200' };
+                            ? { dot: 'bg-amber-500' }
+                            : { dot: 'bg-blue-500' };
 
                         const barColor = project.progress >= 100 ? 'bg-emerald-500'
                           : project.progress >= 60 ? 'bg-blue-500'
                           : project.progress >= 30 ? 'bg-amber-400' : 'bg-slate-300';
+
+                        const memberTooltip = project.memberNames?.length ? project.memberNames.join(', ') : '';
 
                         return (
                           <tr
@@ -2643,85 +2625,65 @@ export const ProjectManagementPage: React.FC = () => {
                             onClick={() => openProjectTasks(project)}
                             className="hover:bg-blue-50/50 cursor-pointer transition-colors group"
                           >
-                            <td className="py-2.5 px-3 text-center font-mono font-bold text-slate-500 border-r border-slate-200">
-                              {String(globalIdx + 1).padStart(2, '0')}
-                            </td>
-                            <td className="py-2.5 px-3 text-center border-r border-slate-200" onClick={(e) => e.stopPropagation()}>
+                            <td className="py-2.5 px-2.5 text-center border-r border-slate-200 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                               {renderQuickPriorityCell(project, prioInfo)}
                             </td>
-                            <td className="py-2.5 px-4 border-r border-slate-200">
-                              <div className="flex items-center gap-2">
-                                <span className="font-bold text-primary hover:underline leading-snug line-clamp-1" title={project.name}>
-                                  {project.name}
-                                </span>
+                            <td className="py-2.5 px-4 border-r border-slate-200 min-w-[260px]">
+                              <div className="font-semibold text-[#18181B] hover:text-primary hover:underline leading-snug line-clamp-2" title={project.name}>
+                                {project.name}
                               </div>
                               {project.location && (
-                                <div className="text-[10px] text-slate-500 truncate max-w-[280px]">
+                                <div className="text-[11px] text-slate-500 truncate max-w-[320px] mt-0.5" title={project.location}>
                                   {project.location}
                                 </div>
                               )}
                             </td>
-                            <td className="py-2.5 px-3 border-r border-slate-200">
+                            <td className="py-2.5 px-3 border-r border-slate-200 w-[140px] max-w-[140px]">
                               {project.category ? (
-                                <span className="text-xs font-medium text-slate-700 max-w-[140px] truncate block" title={project.category}>
+                                <span className="text-xs text-slate-700 truncate block" title={project.category}>
                                   {project.category}
                                 </span>
                               ) : (project as any).client ? (
-                                <span className="text-xs font-medium text-slate-700 truncate block" title={(project as any).client}>
+                                <span className="text-xs text-slate-700 truncate block" title={(project as any).client}>
                                   {(project as any).client}
                                 </span>
                               ) : (
-                                <span className="text-slate-500 italic font-normal text-[11px]">—</span>
+                                <span className="text-slate-400 italic font-normal text-[11px]">—</span>
                               )}
                             </td>
-                            <td className="py-2.5 px-3 border-r border-slate-200 text-slate-700">
+                            <td className="py-2.5 px-3 border-r border-slate-200 w-[165px] max-w-[165px]" title={memberTooltip || project.managerName || ''}>
                               {project.managerName ? (
-                                <span className="font-semibold text-slate-800 text-[11px] truncate block" title={project.managerName}>
+                                <div className="text-xs font-semibold text-slate-800 truncate">
                                   {project.managerName}
-                                </span>
-                              ) : (
-                                <span className="text-slate-500 italic text-[11px]">Chưa gán</span>
-                              )}
-                            </td>
-                            <td className="py-2.5 px-3 border-r border-slate-200">
-                              {project.memberNames?.length ? (
-                                <div className="flex items-center gap-1 truncate max-w-[160px]" title={project.memberNames.join(', ')}>
-                                  <span className="font-semibold text-slate-700 truncate text-[11px]">
-                                    {project.memberNames[0]}
-                                  </span>
-                                  {project.memberNames.length > 1 && (
-                                    <span className="text-[11px] font-semibold text-slate-500 shrink-0">
-                                      (+{project.memberNames.length - 1})
-                                    </span>
-                                  )}
                                 </div>
                               ) : (
-                                <span className="text-slate-500 italic text-[11px]">0 người</span>
+                                <div className="text-[11px] text-slate-400 italic font-normal">Chưa gán</div>
                               )}
+                              <div className="text-[11px] text-slate-500 truncate mt-0.5">
+                                {project.memberNames?.length ? `${project.memberNames.length} nhân sự` : 'Chưa có nhân sự'}
+                              </div>
                             </td>
-                            <td className="py-2.5 px-3 text-center border-r border-slate-200">
-                              <span className="font-mono tabular-nums text-xs font-semibold text-slate-700">
-                                {project.completedTasks} / {project.totalTasks}
-                              </span>
-                            </td>
-                            <td className="py-2.5 px-3 text-center border-r border-slate-200">
-                              <div className="flex flex-col items-center gap-1 w-24 mx-auto">
-                                <span className={`text-[11px] font-extrabold ${
+                            <td className="py-2.5 px-3 border-r border-slate-200 w-[125px]">
+                              <div className="flex items-center justify-between gap-2 text-[11px] mb-1">
+                                <span className={`font-bold tabular-nums ${
                                   project.progress >= 100 ? 'text-emerald-600'
                                   : project.progress >= 60 ? 'text-blue-600'
                                   : project.progress > 0 ? 'text-amber-600' : 'text-slate-500'
                                 }`}>
                                   {project.progress}%
                                 </span>
-                                <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
-                                  <div className={`h-full rounded-full ${barColor}`} style={{ width: `${project.progress}%` }} />
-                                </div>
+                                <span className="font-mono tabular-nums text-slate-500">
+                                  {project.completedTasks}/{project.totalTasks}
+                                </span>
+                              </div>
+                              <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                                <div className={`h-full rounded-full ${barColor}`} style={{ width: `${project.progress}%` }} />
                               </div>
                             </td>
-                            <td className="py-2.5 px-3 text-right border-r border-slate-200 font-mono text-[11px] font-bold text-slate-700">
-                              {project.totalCost > 0 ? `${project.totalCost.toLocaleString('vi-VN')} đ` : '—'}
+                            <td className="py-2.5 px-3 text-right border-r border-slate-200 w-[135px] whitespace-nowrap tabular-nums font-mono text-[11.5px] font-bold text-slate-700">
+                              {project.totalCost > 0 ? `${Math.round(project.totalCost).toLocaleString('vi-VN')} đ` : '—'}
                             </td>
-                            <td className="py-2.5 px-3 text-center border-r border-slate-200 whitespace-nowrap">
+                            <td className="py-2.5 px-3 text-center border-r border-slate-200 w-[120px] whitespace-nowrap">
                               <span className={`inline-flex items-center gap-1.5 text-[11.5px] font-semibold ${
                                 project.status === 'completed' ? 'text-emerald-700' : project.status === 'on_hold' ? 'text-amber-700' : 'text-[#002060]'
                               }`}>
@@ -2729,7 +2691,7 @@ export const ProjectManagementPage: React.FC = () => {
                                 {statusLabel[project.status]}
                               </span>
                             </td>
-                            <td className="py-2.5 px-3 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                            <td className="py-2.5 px-2 text-center w-[56px] whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                               <div className="relative inline-block">
                                 <button
                                   type="button"
