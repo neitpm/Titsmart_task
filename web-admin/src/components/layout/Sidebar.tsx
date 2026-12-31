@@ -812,7 +812,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
           </div>
         </div>
 
-        <nav className="flex-1 w-full px-2 mt-3 pb-4 space-y-3 overflow-y-auto overflow-x-hidden scrollbar-hide">
+        <nav className="flex-1 w-full px-2 mt-3 pb-4 space-y-3 overflow-y-auto overflow-x-hidden custom-scrollbar">
           {navGroups.map((group, index) => (
             <div key={group.title || index} className="space-y-1">
               {group.title && (
@@ -843,7 +843,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                 </div>
               )}
 
-              <div className={`space-y-1 overflow-hidden transition-all duration-200 ${group.collapsible !== false && collapsedGroups[group.title] && isExpanded ? 'max-h-0 opacity-0' : 'max-h-[1200px] opacity-100'}`}>
+              <div className={`space-y-1 transition-all duration-200 ${group.collapsible !== false && collapsedGroups[group.title] && isExpanded ? 'max-h-0 opacity-0 overflow-hidden' : 'opacity-100'}`}>
                 {group.items.map((item: any) => {
                   const hasChildren = Array.isArray(item.children) && item.children.length > 0;
                   const isTaskSection = (item.label === 'Công việc' || item.path.includes('task')) &&
