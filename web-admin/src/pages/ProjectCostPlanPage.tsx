@@ -2627,14 +2627,16 @@ export const ProjectCostPlanPage: React.FC = () => {
       (p.code && p.code.toLowerCase().replace(/[_\-\s]+/g, ' ').trim() === cleanNorm)
     );
 
-    const isOffice = 
-      clean === 'chi_phi_van_phong' || 
-      clean === 'office' || 
-      clean === 'van_phong' || 
+    const objCodeLower = (projObj?.code || '').trim().toLowerCase();
+    const isOffice =
+      clean === 'chi_phi_van_phong' ||
+      clean === 'office' ||
+      clean === 'van_phong' ||
       clean === 'company' ||
-      projObj?.code?.toLowerCase() === 'chi_phi_van_phong' ||
-      projObj?.code?.toLowerCase() === 'office' ||
-      String(projObj?.name || '').toLowerCase().includes('văn phòng');
+      objCodeLower === 'chi_phi_van_phong' ||
+      objCodeLower === 'office' ||
+      objCodeLower === 'van_phong' ||
+      objCodeLower === 'company';
 
     const validCodes = [
       projCodeOrId,

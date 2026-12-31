@@ -39,10 +39,10 @@ export const getEngineersForProject = (
     searchKey === 'OFFICE' || 
     searchKey === 'VAN_PHONG' || 
     searchKey === 'CHI_PHI_VAN_PHONG' ||
+    pCodeUpper === 'OFFICE' ||
+    pCodeUpper === 'VAN_PHONG' ||
     pCodeUpper === 'CHI_PHI_VAN_PHONG' ||
-    pCodeUpper === 'COMPANY' ||
-    pNameUpper.includes('CHI PHI VAN PHONG') ||
-    pNameUpper.includes('VAN PHONG')
+    pCodeUpper === 'COMPANY'
   ) {
     return engineers || [];
   }
@@ -151,9 +151,7 @@ export const isUserMemberOfProject = (
     pCodeUpper === 'COMPANY' || 
     pCodeUpper === 'OFFICE' || 
     pCodeUpper === 'VAN_PHONG' || 
-    pCodeUpper === 'CHI_PHI_VAN_PHONG' ||
-    pNameUpper.includes('CHI PHI VAN PHONG') ||
-    pNameUpper.includes('VAN PHONG');
+    pCodeUpper === 'CHI_PHI_VAN_PHONG';
   if (isCompanyInternalProject) {
     return true;
   }
