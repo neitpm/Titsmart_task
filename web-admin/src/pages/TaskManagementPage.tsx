@@ -2773,7 +2773,7 @@ const hasSyncedRef = useRef(false);
             <button
               type="button"
               onClick={() => navigate('/projects')}
-              className="relative z-50 inline-flex h-[34px] w-[34px] flex-shrink-0 items-center justify-center rounded-none border border-slate-200 bg-white text-slate-700 shadow-xs transition-all hover:bg-slate-100 active:scale-95 mr-2 no-drag-region electron-no-drag cursor-pointer" style={{ WebkitAppRegion: "no-drag" } as any}
+              className="relative z-50 ui-btn-icon rounded-none border border-slate-200 bg-white text-slate-700 shadow-xs transition-all hover:bg-slate-100 active:scale-95 mr-2 no-drag-region electron-no-drag cursor-pointer" style={{ WebkitAppRegion: "no-drag" } as any}
               title="Quay lại tất cả dự án"
               aria-label="Quay lại tất cả dự án"
             >

@@ -2048,14 +2048,14 @@ export const AttendancePage: React.FC = () => {
           {/* Desktop-only Right controls (My/All switcher + Action Button) pushed to far right */}
           <div className="flex items-center gap-1.5 lg:gap-2 shrink-0 ml-auto">
           {canViewAll && (mainTab !== 'attendance' || attendanceSubTab === 'logs') && (
-            <div className="inline-flex items-center gap-0.5 bg-slate-100 rounded-none p-0.5 border border-slate-200 text-xs shrink-0">
+            <div className="ui-segment-wrap">
               <button
                 onClick={() => setTab('my')}
-                className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${tab === 'my' ? 'bg-white text-slate-900 shadow-xs font-bold ring-1 ring-slate-200/80' : 'text-slate-600 hover:text-slate-900'}`}
+                className={`ui-segment-btn transition-all cursor-pointer ${tab === 'my' ? 'bg-white text-slate-900 shadow-xs font-bold ring-1 ring-slate-200/80' : 'text-slate-600 hover:text-slate-900'}`}
               >Của tôi</button>
               <button
                 onClick={() => setTab('all')}
-                className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${tab === 'all' ? 'bg-white text-slate-900 shadow-xs font-bold ring-1 ring-slate-200/80' : 'text-slate-600 hover:text-slate-900'}`}
+                className={`ui-segment-btn transition-all cursor-pointer ${tab === 'all' ? 'bg-white text-slate-900 shadow-xs font-bold ring-1 ring-slate-200/80' : 'text-slate-600 hover:text-slate-900'}`}
               >Tất cả</button>
             </div>
           )}
@@ -2068,7 +2068,7 @@ export const AttendancePage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowConfigModal(true)}
-                    className="flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs rounded-none border border-indigo-200 transition-colors shrink-0 h-8 cursor-pointer shadow-xs active:scale-95"
+                    className="ui-btn-toolbar bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold rounded-none border border-indigo-200 transition-colors cursor-pointer shadow-xs active:scale-95"
                     title="Cài đặt hình thức chấm công (Theo ca / GPS / Thời gian)"
                   >
                     <span className="material-symbols-outlined text-[16px]">tune</span>
@@ -2096,7 +2096,7 @@ export const AttendancePage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setShowLogsFilterPopover((prev) => !prev)}
-                          className={`h-8 px-2.5 rounded-none text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                          className={`ui-btn-toolbar rounded-none font-bold cursor-pointer transition-colors ${
                             activeCount > 0 || showLogsFilterPopover
                               ? 'bg-blue-50 text-[#002060]'
                               : 'bg-transparent text-slate-600 hover:bg-slate-100'
@@ -2259,7 +2259,7 @@ export const AttendancePage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowConfigModal(true)}
-                    className="flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs rounded-none border border-indigo-200 transition-colors shrink-0 h-8 cursor-pointer shadow-xs active:scale-95"
+                    className="ui-btn-toolbar bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold rounded-none border border-indigo-200 transition-colors cursor-pointer shadow-xs active:scale-95"
                     title="Cài đặt hình thức chấm công (Theo ca / GPS / Thời gian)"
                   >
                     <span className="material-symbols-outlined text-[16px]">tune</span>
@@ -2287,7 +2287,7 @@ export const AttendancePage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setShowLeaveFilterPopover((prev) => !prev)}
-                        className={`h-8 px-2.5 rounded-none text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                        className={`ui-btn-toolbar rounded-none font-bold cursor-pointer transition-colors ${
                           activeCount > 0 || showLeaveFilterPopover
                             ? 'bg-blue-50 text-[#002060]'
                             : 'bg-transparent text-slate-600 hover:bg-slate-100'
@@ -2432,7 +2432,7 @@ export const AttendancePage: React.FC = () => {
               )}
               <button
                 onClick={() => { const todayStr = new Date().toISOString().slice(0, 10); setEditingLeave(null); setLeaveReason(''); setLeaveStartDate(todayStr); setLeaveEndDate(todayStr); setModalError(null); setShowLeaveModal(true); }}
-                className="flex items-center justify-center gap-1.5 px-3.5 py-1 bg-primary hover:bg-blue-800 text-white font-bold text-xs sm:text-sm rounded-none shadow-sm transition-colors shrink-0 cursor-pointer active:scale-95 h-8"
+                className="ui-btn-toolbar bg-primary hover:bg-blue-800 text-white font-bold rounded-none shadow-sm transition-colors cursor-pointer active:scale-95"
                 title="Tạo đơn xin nghỉ"
               >
                 <span className="material-symbols-outlined text-[18px]">add</span>
@@ -2598,7 +2598,7 @@ export const AttendancePage: React.FC = () => {
 
               <button
                 onClick={() => { setEditingAdj(null); setAdjReason(''); setModalError(null); setShowAdjModal(true); }}
-                className="flex items-center justify-center gap-1.5 px-3 py-1 bg-primary hover:bg-blue-800 text-white font-bold text-xs rounded-none shadow-sm transition-colors shrink-0 cursor-pointer active:scale-95 h-8 whitespace-nowrap"
+                className="ui-btn-toolbar bg-primary hover:bg-blue-800 text-white font-bold rounded-none shadow-sm transition-colors cursor-pointer active:scale-95"
                 title="Tạo yêu cầu chấm công bù"
               >
                 <span className="material-symbols-outlined text-[18px]">add</span>
@@ -2611,7 +2611,7 @@ export const AttendancePage: React.FC = () => {
       )}
 
       {isOpsErp && (
-        <div className="hidden md:flex items-center gap-1 px-4 bg-white border-b border-[#D4D4D8] overflow-x-auto no-scrollbar shrink-0">
+        <div className="hidden md:flex ui-tab-bar px-4 border-[#D4D4D8] shrink-0">
           {([
             { key: 'overview', main: 'overview', label: 'Tổng quan', icon: 'analytics' },
             { key: 'timesheet', main: 'attendance', sub: 'timesheet', label: 'Bảng chấm công & Lương', icon: 'calendar_month' },
@@ -2630,10 +2630,10 @@ export const AttendancePage: React.FC = () => {
                   setMainTab(t.main);
                   if ('sub' in t && t.sub) setAttendanceSubTab(t.sub);
                 }}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                className={`ui-tab-btn ${
                   isTabActive
                     ? 'border-[#932616] text-[#932616] font-bold'
-                    : 'border-transparent text-[#52525B] hover:text-[#18181B] font-semibold'
+                    : 'border-transparent text-[#52525B] hover:text-[#18181B]'
                 }`}
               >
                 <span className="material-symbols-outlined text-[15px]">{t.icon}</span>

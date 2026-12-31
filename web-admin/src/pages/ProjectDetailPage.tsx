@@ -235,7 +235,7 @@ export const ProjectDetailPage: React.FC = () => {
 
       {/* Horizontal 8-tab bar on Desktop when ops_erp is active (since left Sidebar is hidden) */}
       {isOpsErp && (
-        <div className="hidden md:flex items-center gap-1 px-4 bg-white border-b border-[#D4D4D8] overflow-x-auto no-scrollbar shrink-0">
+        <div className="hidden md:flex ui-tab-bar px-4 border-[#D4D4D8] shrink-0">
           {tabs.map((tab) => {
             const isTabActive = location.pathname.startsWith(tab.path);
             return (
@@ -243,10 +243,10 @@ export const ProjectDetailPage: React.FC = () => {
                 key={tab.path}
                 href={tab.path}
                 onClick={(e) => handleTabClick(e, tab.path)}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                className={`ui-tab-btn ${
                   isTabActive
                     ? 'border-[#932616] text-[#932616] font-bold'
-                    : 'border-transparent text-[#52525B] hover:text-[#18181B] font-semibold'
+                    : 'border-transparent text-[#52525B] hover:text-[#18181B]'
                 }`}
               >
                 <span className="material-symbols-outlined text-[15px]">{tab.icon}</span>

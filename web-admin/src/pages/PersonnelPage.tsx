@@ -1102,14 +1102,14 @@ export const PersonnelPage: React.FC = () => {
                   placeholder="Tìm nhân sự..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-none pl-8 pr-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white transition-all h-8 md:h-[34px]"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-none pl-8 pr-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white transition-all h-9 md:h-8"
                 />
               </div>
             )}
 
             {activeTab !== 'overview' && (
               <>
-                <span className="h-8 md:h-[34px] px-2.5 md:px-3 rounded-none flex items-center bg-blue-50 text-primary text-xs font-bold border border-blue-100 shrink-0 order-2">
+                <span className="h-9 md:h-8 px-3 rounded-none flex items-center bg-blue-50 text-primary text-xs font-bold border border-blue-100 whitespace-nowrap shrink-0 order-2">
                   {activeTab === 'department'
                     ? `${departments.length} phòng ban`
                     : `${engineers.filter(e => !isTechnicalAdminUser(e)).length} nhân sự`
@@ -1134,7 +1134,7 @@ export const PersonnelPage: React.FC = () => {
                   type="button"
                   onClick={() => setShowAllDeptHistory(true)}
                   title="Lịch sử điều chuyển phòng ban"
-                  className="order-4 h-8 md:h-[34px] px-2.5 md:px-3 rounded-none border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 shadow-2xs shrink-0 cursor-pointer"
+                  className="order-4 ui-btn-toolbar rounded-none border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold shadow-2xs cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[15px] text-primary">history</span>
                   <span className="hidden md:inline">Lịch sử điều chuyển</span>
@@ -1147,7 +1147,7 @@ export const PersonnelPage: React.FC = () => {
               <button
                 onClick={openCreateModal}
                 title="Thêm nhân sự"
-                className="order-4 bg-primary text-white h-8 md:h-[34px] w-8 md:w-auto px-2 md:px-3.5 rounded-none text-xs font-bold hover:opacity-90 flex items-center justify-center gap-1.5 shadow-xs shrink-0 cursor-pointer"
+                className="order-4 bg-primary text-white ui-btn-toolbar w-9 md:w-auto px-0 md:px-3.5 rounded-none font-bold hover:opacity-90 shadow-xs cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[14px]">add</span>
                 <span className="hidden md:inline">Thêm nhân sự</span>
@@ -1158,7 +1158,7 @@ export const PersonnelPage: React.FC = () => {
       </section>
 
       {isOpsErp && (
-        <div className="hidden md:flex items-center gap-1 px-4 bg-white border-b border-[#D4D4D8] overflow-x-auto no-scrollbar shrink-0">
+        <div className="hidden md:flex ui-tab-bar px-4 border-[#D4D4D8] shrink-0">
           {([
             { key: 'overview', label: 'Tổng quan', icon: 'analytics' },
             { key: 'department', label: 'Phòng ban', icon: 'corporate_fare' },
@@ -1175,10 +1175,10 @@ export const PersonnelPage: React.FC = () => {
                   next.set('tab', t.key);
                   setSearchParams(next, { replace: true });
                 }}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                className={`ui-tab-btn ${
                   isTabActive
                     ? 'border-[#932616] text-[#932616] font-bold'
-                    : 'border-transparent text-[#52525B] hover:text-[#18181B] font-semibold'
+                    : 'border-transparent text-[#52525B] hover:text-[#18181B]'
                 }`}
               >
                 <span className="material-symbols-outlined text-[15px]">{t.icon}</span>

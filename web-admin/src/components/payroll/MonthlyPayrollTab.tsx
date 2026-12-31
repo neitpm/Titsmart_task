@@ -518,33 +518,35 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
           )}
 
           {hasViewAllPermission && (
-            <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-0.5 rounded-none border border-slate-200 text-[10px]">
-              <button
-                type="button"
-                onClick={() => { setViewScope('my'); setSelectedEmployeeId('me'); }}
-                className={`px-2 py-0.5 rounded-md font-semibold transition-all cursor-pointer ${
-                  viewScope === 'my' && selectedEmployeeId === 'me'
-                    ? 'bg-white text-primary shadow-xs font-bold'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Của tôi
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewScope('all')}
-                className={`px-2 py-0.5 rounded-md font-semibold transition-all cursor-pointer ${
-                  viewScope === 'all'
-                    ? 'bg-primary text-white shadow-xs font-bold'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Tất cả ({adminStats.total})
-              </button>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <div className="ui-segment-wrap">
+                <button
+                  type="button"
+                  onClick={() => { setViewScope('my'); setSelectedEmployeeId('me'); }}
+                  className={`ui-segment-btn transition-all cursor-pointer ${
+                    viewScope === 'my' && selectedEmployeeId === 'me'
+                      ? 'bg-white text-primary shadow-xs font-bold'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Của tôi
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewScope('all')}
+                  className={`ui-segment-btn transition-all cursor-pointer ${
+                    viewScope === 'all'
+                      ? 'bg-primary text-white shadow-xs font-bold'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Tất cả ({adminStats.total})
+                </button>
+              </div>
 
               {/* Selector chọn nhân sự cụ thể */}
               {(viewScope === 'all' || selectedEmployeeId !== 'me') && (
-                <div className="min-w-[110px] max-w-[170px]">
+                <div className="min-w-[120px] max-w-[185px]">
                   <CustomSelect
                     value={viewScope === 'all' ? 'all' : selectedEmployeeId}
                     onChange={(e) => {
@@ -557,7 +559,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                       }
                     }}
                     searchable={true}
-                    className="!text-[10px] !font-medium text-slate-800 bg-white border border-slate-200 !h-6 rounded-md !px-1.5"
+                    className="!text-xs !font-medium text-slate-800 bg-white border border-slate-200 !h-8 rounded-md !px-2"
                   >
                     <option value="all">Tất cả nhân sự ({adminStats.total})</option>
                     {engineers.filter((eng) => !isTechnicalAdminUser(eng)).map((eng) => (

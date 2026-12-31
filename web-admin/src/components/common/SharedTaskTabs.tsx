@@ -27,14 +27,14 @@ export const SharedTaskTabs: React.FC<SharedTaskTabsProps> = ({
   const isMyTasksTab = activeTab === 'my-tasks' || activeTab === 'my-tasks-completed';
 
   const tabBtnClass = (active: boolean) =>
-    `h-[44px] px-3.5 flex items-center justify-center text-xs transition-colors whitespace-nowrap cursor-pointer select-none relative ${
+    `ui-tab-btn select-none relative ${
       active
-        ? 'text-[#00236F] font-bold border-b-2 border-b-[#00236F]'
-        : 'text-[#64748B] font-medium hover:text-[#0F172A]'
+        ? 'text-[#00236F] font-bold border-b-[#00236F]'
+        : 'text-[#64748B] font-medium border-transparent hover:text-[#0F172A]'
     }`;
 
   return (
-    <div className="h-[44px] w-full max-w-full overflow-x-auto custom-scrollbar flex items-center bg-white border-b border-[#E2E8F0] shrink-0 gap-1 px-2">
+    <div className="ui-tab-bar w-full max-w-full border-[#E2E8F0] shrink-0 px-2">
       <button 
         type="button"
         onClick={() => {

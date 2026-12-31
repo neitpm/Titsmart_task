@@ -602,7 +602,7 @@ export const MyTasksPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowDesktopFilterPopover((prev) => !prev)}
-                    className={`h-[34px] px-2.5 rounded-none text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                    className={`ui-btn-toolbar rounded-none font-bold cursor-pointer transition-colors ${
                       activeCount > 0 || showDesktopFilterPopover
                         ? 'bg-blue-50 text-[#002060]'
                         : 'bg-transparent text-slate-600 hover:bg-slate-100'
@@ -686,7 +686,7 @@ export const MyTasksPage: React.FC = () => {
               placeholder="Tìm công việc, người giao..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-7 py-1.5 bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-200 rounded-none text-xs text-slate-800 placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-primary focus:border-primary transition-all font-medium h-[34px]"
+              className="w-full pl-8 pr-7 py-1 bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-200 rounded-none text-xs text-slate-800 placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-primary focus:border-primary transition-all font-medium h-9 md:h-8"
             />
             {searchQuery && (
               <button

@@ -418,7 +418,7 @@ export const AdminConsolePage: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsMobileNavOpen((v) => !v)}
-            className="md:hidden h-9 px-3 border border-[#D4D4D8] bg-white hover:bg-[#F9FAFB] rounded-md text-xs font-bold text-[#18181B] inline-flex items-center gap-1 cursor-pointer"
+            className="md:hidden ui-btn-toolbar border border-[#D4D4D8] bg-white hover:bg-[#F9FAFB] rounded-md font-bold text-[#18181B] cursor-pointer"
           >
             <span className="material-symbols-outlined text-[16px]">tune</span>
             <span>Mục cấu hình</span>
@@ -429,7 +429,7 @@ export const AdminConsolePage: React.FC = () => {
               await logout();
               navigate('/login', { replace: true });
             }}
-            className="hidden sm:inline-flex h-8 px-3 border border-[#D4D4D8] bg-white hover:bg-[#F9FAFB] hover:text-[#932616] hover:border-[#932616]/40 rounded-md text-xs font-semibold text-[#18181B] items-center gap-1.5 transition-colors cursor-pointer"
+            className="hidden sm:inline-flex ui-btn-toolbar border border-[#D4D4D8] bg-white hover:bg-[#F9FAFB] hover:text-[#932616] hover:border-[#932616]/40 rounded-md text-[#18181B] transition-colors cursor-pointer"
           >
             <span className="material-symbols-outlined text-[16px]">logout</span>
             <span>Đăng xuất</span>
@@ -664,7 +664,7 @@ export const AdminConsolePage: React.FC = () => {
                     key={ct.key}
                     type="button"
                     onClick={() => setActiveCatalogType(ct.key)}
-                    className={`px-3 py-1.5 border rounded-md text-xs font-bold cursor-pointer transition-colors ${
+                    className={`ui-btn-toolbar border rounded-md font-bold cursor-pointer transition-colors ${
                       activeCatalogType === ct.key
                         ? 'bg-white text-[#932616] border-[#932616]'
                         : 'bg-white text-[#52525B] border-[#D4D4D8] hover:bg-[#F9FAFB] hover:text-[#18181B]'

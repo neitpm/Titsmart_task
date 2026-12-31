@@ -110,7 +110,7 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
         <button
           type="button"
           onClick={() => setIsFilterSheetOpen(true)}
-          className="h-9 px-3 rounded-none border border-slate-300 bg-white text-slate-800 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer transition-colors ml-auto"
+          className="ui-btn-toolbar rounded-none border border-slate-300 bg-white text-slate-800 cursor-pointer transition-colors ml-auto"
         >
           <span className="material-symbols-outlined text-sm">tune</span>
           <span>Lọc</span>
@@ -139,7 +139,7 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowDesktopFilterPopover((prev) => !prev)}
-                    className={`h-7 px-2.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                    className={`ui-btn-toolbar rounded-lg font-bold cursor-pointer transition-colors ${
                       activeFilterCount > 0 || showDesktopFilterPopover
                         ? 'bg-blue-50 text-[#002060]'
                         : 'bg-transparent text-slate-600 hover:bg-slate-100'

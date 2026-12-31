@@ -646,7 +646,7 @@ export const OfficeCostsPage: React.FC = () => {
       }}
       aria-expanded={showOfficeActionMenu}
       aria-haspopup="menu"
-      className={`flex items-center justify-center gap-1.5 text-white px-3 text-xs font-bold active:scale-95 transition-all shadow-xs whitespace-nowrap cursor-pointer shrink-0 no-drag-region electron-no-drag ${
+      className={`ui-btn-toolbar text-white font-bold active:scale-95 transition-all shadow-xs cursor-pointer no-drag-region electron-no-drag ${
         isOpsErp
           ? 'bg-[#932616] hover:bg-[#7A1E11] rounded-lg'
           : 'bg-[#002060] hover:bg-[#00184A] rounded-none'
@@ -689,7 +689,7 @@ export const OfficeCostsPage: React.FC = () => {
 
         {activeOfficeTab !== 'overview' && (
         <div className="hidden md:flex items-center gap-2 shrink-0 no-drag-region electron-no-drag">
-          {renderOfficeActionButton('h-[34px]')}
+          {renderOfficeActionButton('')}
         </div>
         )}
       </section>
@@ -807,11 +807,11 @@ export const OfficeCostsPage: React.FC = () => {
 
       {/* 3 Sub-tabs ở chế độ Công Trường ERP (Chế độ Chuẩn dùng Sidebar như các phân hệ khác) */}
       {isOpsErp && (
-      <div className="hidden md:flex shrink-0 bg-white border-b border-[#D4D4D8] px-4 items-center gap-1 overflow-x-auto no-scrollbar">
+      <div className="hidden md:flex shrink-0 ui-tab-bar border-[#D4D4D8] px-4">
         <button
           type="button"
           onClick={() => setOfficeTab('overview')}
-          className={`px-3 py-2 text-xs font-bold border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+          className={`ui-tab-btn font-bold ${
             activeOfficeTab === 'overview'
               ? 'border-[#932616] text-[#932616]'
               : 'border-transparent text-[#52525B] hover:text-[#18181B]'
@@ -823,7 +823,7 @@ export const OfficeCostsPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setOfficeTab('expenses')}
-          className={`px-3 py-2 text-xs font-bold border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+          className={`ui-tab-btn font-bold ${
             activeOfficeTab === 'expenses'
               ? 'border-[#932616] text-[#932616]'
               : 'border-transparent text-[#52525B] hover:text-[#18181B]'
@@ -841,7 +841,7 @@ export const OfficeCostsPage: React.FC = () => {
             setRequestsSubMode('requests');
             setOfficeTab('requests');
           }}
-          className={`px-3 py-2 text-xs font-bold border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+          className={`ui-tab-btn font-bold ${
             activeOfficeTab === 'requests'
               ? 'border-[#932616] text-[#932616]'
               : 'border-transparent text-[#52525B] hover:text-[#18181B]'
@@ -1003,11 +1003,11 @@ export const OfficeCostsPage: React.FC = () => {
                 </div>
               }
             >
-              <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-none shrink-0">
+              <div className="ui-segment-wrap">
                 <button
                   type="button"
                   onClick={() => setRequestsSubMode('requests')}
-                  className={`px-2.5 py-1 rounded-md font-semibold text-xs transition-all cursor-pointer ${
+                  className={`ui-segment-btn transition-all cursor-pointer ${
                     requestsSubMode === 'requests'
                       ? `bg-white shadow-2xs ${accentTextCls} font-bold`
                       : 'text-slate-500 hover:text-slate-700'
@@ -1018,7 +1018,7 @@ export const OfficeCostsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setRequestsSubMode('direct')}
-                  className={`px-2.5 py-1 rounded-md font-semibold text-xs transition-all cursor-pointer ${
+                  className={`ui-segment-btn transition-all cursor-pointer ${
                     requestsSubMode === 'direct'
                       ? `bg-white shadow-2xs ${accentTextCls} font-bold`
                       : 'text-slate-500 hover:text-slate-700'
@@ -1031,11 +1031,11 @@ export const OfficeCostsPage: React.FC = () => {
 
             {/* Mobile switcher (trên Desktop nằm trong StandardFilterToolbar) */}
             <div className="md:hidden px-2.5 py-1.5 bg-white border-b border-slate-200 flex items-center gap-1 shrink-0">
-              <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-none w-full">
+              <div className="ui-segment-wrap w-full">
                 <button
                   type="button"
                   onClick={() => setRequestsSubMode('requests')}
-                  className={`flex-1 px-2.5 py-1 rounded-md font-semibold text-xs transition-all cursor-pointer ${
+                  className={`ui-segment-btn flex-1 transition-all cursor-pointer ${
                     requestsSubMode === 'requests'
                       ? `bg-white shadow-2xs ${accentTextCls} font-bold`
                       : 'text-slate-500 hover:text-slate-700'
@@ -1046,7 +1046,7 @@ export const OfficeCostsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setRequestsSubMode('direct')}
-                  className={`flex-1 px-2.5 py-1 rounded-md font-semibold text-xs transition-all cursor-pointer ${
+                  className={`ui-segment-btn flex-1 transition-all cursor-pointer ${
                     requestsSubMode === 'direct'
                       ? `bg-white shadow-2xs ${accentTextCls} font-bold`
                       : 'text-slate-500 hover:text-slate-700'

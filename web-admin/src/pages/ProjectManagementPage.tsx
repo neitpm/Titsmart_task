@@ -1722,7 +1722,7 @@ export const ProjectManagementPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowFilterPopover((prev) => !prev)}
-                  className={`h-[34px] px-2.5 rounded-none text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  className={`ui-btn-toolbar rounded-none font-bold cursor-pointer transition-colors ${
                     activeCount > 0 || showFilterPopover
                       ? 'bg-blue-50 text-[#002060]'
                       : 'bg-transparent text-slate-600 hover:bg-slate-100'
@@ -1828,7 +1828,7 @@ export const ProjectManagementPage: React.FC = () => {
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
               placeholder={TEXT.searchProject}
-              className="w-full pl-8 pr-7 h-[34px] border border-slate-200 rounded-none text-xs focus:ring-1 focus:ring-primary focus:outline-none bg-slate-50 hover:bg-slate-100/80 focus:bg-white font-medium transition-all"
+              className="w-full pl-8 pr-7 h-9 md:h-8 border border-slate-200 rounded-none text-xs focus:ring-1 focus:ring-primary focus:outline-none bg-slate-50 hover:bg-slate-100/80 focus:bg-white font-medium transition-all"
             />
             {searchQuery && (
               <button
@@ -1860,7 +1860,7 @@ export const ProjectManagementPage: React.FC = () => {
                   setIsNewProjectModalOpen(true);
                 }}
                 title={TEXT.createProject}
-                className={`flex items-center justify-center gap-1 ${isOpsErp ? 'bg-[#932616] hover:bg-[#7A1E11] rounded-lg' : 'bg-primary rounded-none hover:opacity-90'} text-white px-3 h-[34px] text-xs font-bold active:scale-95 shadow-xs whitespace-nowrap shrink-0 cursor-pointer`}
+                className={`ui-btn-toolbar ${isOpsErp ? 'bg-[#932616] hover:bg-[#7A1E11] rounded-lg' : 'bg-primary rounded-none hover:opacity-90'} text-white font-bold active:scale-95 shadow-xs cursor-pointer`}
               >
                 <span className="material-symbols-outlined text-[16px]">add</span>
                 <span className="hidden xs:inline">Tạo dự án mới</span>

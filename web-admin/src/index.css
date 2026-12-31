@@ -73,6 +73,36 @@ html[data-ui-theme] [data-admin-console="true"] .bg-slate-50 {
   }
 }
 
+@layer components {
+  .ui-btn-toolbar {
+    @apply inline-flex items-center justify-center gap-1.5 h-9 md:h-8 min-h-[32px] px-3 text-xs font-semibold whitespace-nowrap shrink-0;
+  }
+
+  .ui-btn-table {
+    @apply inline-flex items-center justify-center gap-1 h-7 px-2.5 text-[11px] font-semibold whitespace-nowrap shrink-0;
+  }
+
+  .ui-btn-icon {
+    @apply inline-flex items-center justify-center w-9 h-9 md:w-8 md:h-8 shrink-0;
+  }
+
+  .ui-segment-wrap {
+    @apply inline-flex items-center h-8 p-0.5 rounded-md border border-slate-200 bg-slate-100 shrink-0;
+  }
+
+  .ui-segment-btn {
+    @apply inline-flex items-center justify-center gap-1 h-7 px-2.5 text-xs font-semibold whitespace-nowrap shrink-0 rounded;
+  }
+
+  .ui-tab-bar {
+    @apply flex items-center gap-1 overflow-x-auto no-scrollbar border-b border-slate-200 bg-white;
+  }
+
+  .ui-tab-btn {
+    @apply inline-flex items-center justify-center gap-1.5 h-10 px-3.5 text-xs font-semibold whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer;
+  }
+}
+
 /* Công Trường ERP (ops_erp) Theme Tokens & Technical Grid */
 html[data-ui-theme="ops_erp"] body {
   background-color: #F3F4F6;

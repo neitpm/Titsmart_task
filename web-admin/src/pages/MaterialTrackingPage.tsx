@@ -2376,7 +2376,7 @@ export const MaterialTrackingPage: React.FC = () => {
                   setTransactionType('IMPORT');
                   setIsTransactionModalOpen(true);
                 }}
-                className="hidden md:flex mr-12 px-3 py-1.5 rounded-none bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold items-center gap-1.5 cursor-pointer shrink-0"
+                className="hidden md:inline-flex mr-12 ui-btn-toolbar rounded-none bg-[#002060] hover:bg-blue-900 text-white font-bold cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[16px]">input</span>
                 Nhập kho
@@ -2387,7 +2387,7 @@ export const MaterialTrackingPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsExportSlipListOpen(true)}
-                  className="px-3 py-1.5 rounded-none border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+                  className="ui-btn-toolbar rounded-none border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[16px]">receipt_long</span>
                   Danh sách phiếu xuất
@@ -2398,7 +2398,7 @@ export const MaterialTrackingPage: React.FC = () => {
                     setViewingExportSlip(null);
                     setIsExportSlipOpen(true);
                   }}
-                  className="px-3 py-1.5 rounded-none bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+                  className="ui-btn-toolbar rounded-none bg-[#002060] hover:bg-blue-900 text-white font-bold cursor-pointer"
                   title="Lập & In Phiếu Xuất Kho (PXK-NB)"
                 >
                   <span className="material-symbols-outlined text-[16px]">output</span>
@@ -2409,7 +2409,7 @@ export const MaterialTrackingPage: React.FC = () => {
           </header>
 
           {isOpsErp && (
-            <div className="hidden md:flex items-center gap-1 px-4 bg-white border-b border-[#D4D4D8] overflow-x-auto no-scrollbar shrink-0">
+            <div className="hidden md:flex ui-tab-bar px-4 border-[#D4D4D8] shrink-0">
               {([
                 { key: 'OVERVIEW', label: 'Tổng quan', icon: 'analytics' },
                 { key: 'STOCK', label: 'Tồn kho', icon: 'inventory_2' },
@@ -2431,10 +2431,10 @@ export const MaterialTrackingPage: React.FC = () => {
                         return next;
                       });
                     }}
-                    className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                    className={`ui-tab-btn ${
                       isTabActive
                         ? 'border-[#932616] text-[#932616] font-bold'
-                        : 'border-transparent text-[#52525B] hover:text-[#18181B] font-semibold'
+                        : 'border-transparent text-[#52525B] hover:text-[#18181B]'
                     }`}
                   >
                     <span className="material-symbols-outlined text-[15px]">{t.icon}</span>

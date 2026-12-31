@@ -1300,7 +1300,7 @@ export const TaskAssignmentPage: React.FC = () => {
 
   return (
     <div className="flex flex-col flex-1 h-full w-full max-w-full min-w-0 bg-slate-50 overflow-x-hidden select-none">
-      <div className="border-b border-slate-200 bg-white shadow-xs pl-3 pr-28 md:pr-20 h-11 md:h-12 flex items-center justify-between gap-2 relative z-50 shrink-0 no-drag-region electron-no-drag" style={{ WebkitAppRegion: 'no-drag' } as any}>
+      <div className="border-b border-slate-200 bg-white shadow-xs pl-3 pr-28 md:pr-20 min-h-[44px] md:min-h-[48px] py-1 md:py-0 flex flex-wrap items-center justify-between gap-2 relative z-50 shrink-0 no-drag-region electron-no-drag" style={{ WebkitAppRegion: 'no-drag' } as any}>
         <div className="flex items-center gap-1.5 shrink-0 min-w-0">
           <MobileMenuTrigger />
           <span className="page-title text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0">
@@ -1358,7 +1358,7 @@ export const TaskAssignmentPage: React.FC = () => {
             <button
               disabled={selectedTaskIds.length === 0}
               onClick={() => setIsModalOpen(true)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-none text-xs font-bold shadow-xs transition-all whitespace-nowrap shrink-0 ${
+              className={`ui-btn-toolbar rounded-none font-bold shadow-xs transition-all ${
                 selectedTaskIds.length > 0 ? 'bg-primary text-white hover:bg-primary/90 cursor-pointer' : 'bg-slate-200 text-slate-500 cursor-not-allowed'
               }`}
             >
@@ -1410,7 +1410,7 @@ export const TaskAssignmentPage: React.FC = () => {
             <button
               type="button"
               onClick={openCreateDirectModal}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-none bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold shadow-xs transition-all whitespace-nowrap shrink-0 cursor-pointer"
+              className="ui-btn-toolbar rounded-none bg-[#002060] hover:bg-blue-900 text-white font-bold shadow-xs transition-all cursor-pointer"
             >
               <span className="material-symbols-outlined text-[15px]">add</span>
               <span>Giao việc</span>

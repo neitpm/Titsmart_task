@@ -374,7 +374,7 @@ export const TaskOverviewPage: React.FC = () => {
   return (
     <div className="flex flex-col flex-1 h-full w-full max-w-full min-w-0 bg-slate-50 overflow-x-hidden select-none">
       {/* A. Thanh đầu trang */}
-      <header className="border-b border-slate-200 bg-white shadow-xs px-3 md:pr-20 h-11 md:h-12 flex justify-between items-center gap-2 relative z-50 shrink-0 no-drag-region electron-no-drag" style={{ WebkitAppRegion: 'no-drag' } as any}>
+      <header className="border-b border-slate-200 bg-white shadow-xs px-3 md:pr-20 min-h-[44px] md:min-h-[48px] py-1 md:py-0 flex flex-wrap justify-between items-center gap-2 relative z-50 shrink-0 no-drag-region electron-no-drag" style={{ WebkitAppRegion: 'no-drag' } as any}>
         <div className="flex items-center gap-1.5 shrink-0 min-w-0">
           <MobileMenuTrigger />
           <span className="page-title text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0">
@@ -391,7 +391,7 @@ export const TaskOverviewPage: React.FC = () => {
         {/* Desktop Filter Toolbar */}
         <div className="hidden md:flex items-center gap-2 ml-auto shrink-0">
           {/* Bộ lọc thời gian */}
-          <div className="inline-flex items-center border-b border-slate-200 text-xs">
+          <div className="inline-flex items-center border-b border-slate-200 text-xs overflow-x-auto no-scrollbar">
             {([
               { id: 'today', label: 'Hôm nay' },
               { id: '7d', label: '7 ngày' },
@@ -402,10 +402,10 @@ export const TaskOverviewPage: React.FC = () => {
                 key={opt.id}
                 type="button"
                 onClick={() => setTimePreset(opt.id)}
-                className={`px-2.5 py-1.5 -mb-px border-b-2 transition-colors cursor-pointer ${
+                className={`ui-tab-btn h-8 px-3 -mb-px transition-colors ${
                   timePreset === opt.id
                     ? 'border-[#002060] text-[#002060] font-bold'
-                    : 'border-transparent text-slate-500 hover:text-slate-800 font-semibold'
+                    : 'border-transparent text-slate-500 hover:text-slate-800'
                 }`}
               >
                 {opt.label}

@@ -918,30 +918,30 @@ export const WorkPlanPage: React.FC = () => {
 
       {/* TOP HEADER BAR */}
       <div 
-        className="border-b border-slate-200 bg-white shadow-xs px-3 md:pr-20 h-11 md:h-12 flex items-center justify-between gap-2 relative z-40 shrink-0 no-drag-region electron-no-drag"
+        className="border-b border-slate-200 bg-white shadow-xs px-3 md:pr-20 min-h-[44px] md:min-h-[48px] py-1 md:py-0 flex flex-wrap items-center justify-between gap-2 relative z-40 shrink-0 no-drag-region electron-no-drag"
         style={{ WebkitAppRegion: 'no-drag' } as any}
       >
         <div className="flex items-center gap-1.5 shrink-0 min-w-0">
           <MobileMenuTrigger />
-          <span className="page-title text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0">
+          <span className="page-title text-sm md:text-base font-extrabold text-slate-900 border-l-4 border-primary pl-2 shrink-0 whitespace-nowrap">
             Công việc
           </span>
           <span className="hidden md:inline material-symbols-outlined text-slate-500 text-[13px] shrink-0 select-none">
             arrow_forward_ios
           </span>
-          <h1 className="hidden md:inline text-sm md:text-base font-bold text-slate-700 shrink-0">
+          <h1 className="hidden md:inline text-sm md:text-base font-bold text-slate-700 shrink-0 whitespace-nowrap">
             Kế hoạch
           </h1>
         </div>
 
         {/* Right Controls: Cài đặt cảnh báo và Chuyển đổi Tháng/Tuần/Lộ trình (Desktop Only) */}
-        <div className="hidden md:flex items-center gap-2 flex-wrap md:flex-nowrap justify-between md:justify-end w-full md:w-auto">
+        <div className="hidden md:flex items-center gap-2 flex-wrap justify-end w-full md:w-auto">
           {/* Cài đặt cảnh báo thời hạn */}
           <div className="relative">
             <button
               type="button"
               onClick={() => setShowAlertSetting(!showAlertSetting)}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold border transition-colors shadow-2xs cursor-pointer ${
+              className={`ui-btn-toolbar rounded-md font-bold border transition-colors shadow-2xs cursor-pointer ${
                 stats.overdue > 0 || stats.dueSoon > 0
                   ? 'bg-white text-amber-800 border-slate-200 hover:bg-slate-50'
                   : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
@@ -1088,19 +1088,19 @@ export const WorkPlanPage: React.FC = () => {
           </div>
 
           {/* Phạm vi kế hoạch */}
-          <div className="flex items-center border-b border-slate-200 gap-1">
-            <button type="button" onClick={() => { setPlanScope('personal'); setSelectedProject('all'); }} className={`px-3 py-1.5 border-b-2 text-xs font-bold transition-colors ${planScope === 'personal' ? 'border-primary text-primary' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>Kế hoạch cá nhân</button>
+          <div className="ui-tab-bar border-b border-slate-200 bg-transparent shrink-0">
+            <button type="button" onClick={() => { setPlanScope('personal'); setSelectedProject('all'); }} className={`ui-tab-btn font-bold ${planScope === 'personal' ? 'border-primary text-primary' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>Kế hoạch cá nhân</button>
             {canViewSharedPlans && <>
-              <button type="button" onClick={() => setPlanScope('project')} className={`px-3 py-1.5 border-b-2 text-xs font-bold transition-colors ${planScope === 'project' ? 'border-primary text-primary' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>Kế hoạch dự án</button>
+              <button type="button" onClick={() => setPlanScope('project')} className={`ui-tab-btn font-bold ${planScope === 'project' ? 'border-primary text-primary' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>Kế hoạch dự án</button>
             </>}
           </div>
 
           {/* View Mode Switcher */}
-          <div className="inline-flex rounded-md border border-slate-200 bg-white p-0.5">
+          <div className="ui-segment-wrap bg-white">
             <button
               type="button"
               onClick={() => handleSetViewMode('month')}
-              className={`flex items-center gap-1 px-2.5 py-1 rounded text-xs font-bold transition-colors ${
+              className={`ui-segment-btn font-bold transition-colors cursor-pointer ${
                 viewMode === 'month' ? 'bg-slate-100 text-primary' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -1110,7 +1110,7 @@ export const WorkPlanPage: React.FC = () => {
             <button
               type="button"
               onClick={() => handleSetViewMode('week')}
-              className={`flex items-center gap-1 px-2.5 py-1 rounded text-xs font-bold transition-colors ${
+              className={`ui-segment-btn font-bold transition-colors cursor-pointer ${
                 viewMode === 'week' ? 'bg-slate-100 text-primary' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -1120,7 +1120,7 @@ export const WorkPlanPage: React.FC = () => {
             <button
               type="button"
               onClick={() => handleSetViewMode('agenda')}
-              className={`flex items-center gap-1 px-2.5 py-1 rounded text-xs font-bold transition-colors ${
+              className={`ui-segment-btn font-bold transition-colors cursor-pointer ${
                 viewMode === 'agenda' ? 'bg-slate-100 text-primary' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -1132,7 +1132,7 @@ export const WorkPlanPage: React.FC = () => {
           <button
             type="button"
             onClick={() => openAddModal()}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-primary hover:bg-blue-700 text-white rounded-md text-xs font-bold transition-colors shadow-sm cursor-pointer whitespace-nowrap"
+            className="ui-btn-toolbar bg-primary hover:bg-blue-700 text-white rounded-md font-bold transition-colors shadow-sm cursor-pointer"
           >
             <span className="material-symbols-outlined text-base">add_task</span>
             <span>Lên kế hoạch</span>
@@ -1144,13 +1144,13 @@ export const WorkPlanPage: React.FC = () => {
 
 
       {/* MOBILE COMPACT CONTROLS - Row 1: Scope & View Switcher */}
-      <div className="md:hidden w-full bg-white border-b border-slate-200 px-3 py-1.5 flex items-center justify-between gap-2 shrink-0 select-none">
+      <div className="md:hidden w-full bg-white border-b border-slate-200 px-3 py-1 flex items-center justify-between gap-2 shrink-0 select-none">
         {/* Scope Tabs: Cá nhân | Dự án */}
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
           <button
             type="button"
             onClick={() => { setPlanScope('personal'); setSelectedProject('all'); }}
-            className={`px-2 py-1 border-b-2 text-xs font-bold transition-colors cursor-pointer ${
+            className={`inline-flex items-center h-9 px-2.5 border-b-2 text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
               planScope === 'personal' ? 'border-[#002060] text-[#002060]' : 'border-transparent text-slate-500'
             }`}
           >
@@ -1160,7 +1160,7 @@ export const WorkPlanPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setPlanScope('project')}
-              className={`px-2 py-1 border-b-2 text-xs font-bold transition-colors cursor-pointer ${
+              className={`inline-flex items-center h-9 px-2.5 border-b-2 text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 planScope === 'project' ? 'border-[#002060] text-[#002060]' : 'border-transparent text-slate-500'
               }`}
             >
@@ -1170,11 +1170,11 @@ export const WorkPlanPage: React.FC = () => {
         </div>
 
         {/* View Switcher: Tháng | Tuần | Lộ trình */}
-        <div className="inline-flex rounded-md border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-bold">
+        <div className="ui-segment-wrap">
           <button
             type="button"
             onClick={() => handleSetViewMode('month')}
-            className={`px-2 py-0.5 rounded transition-all ${
+            className={`ui-segment-btn text-[11px] transition-all cursor-pointer ${
               viewMode === 'month' ? 'bg-white text-[#002060] shadow-2xs font-extrabold' : 'text-slate-600'
             }`}
           >
@@ -1183,7 +1183,7 @@ export const WorkPlanPage: React.FC = () => {
           <button
             type="button"
             onClick={() => handleSetViewMode('week')}
-            className={`px-2 py-0.5 rounded transition-all ${
+            className={`ui-segment-btn text-[11px] transition-all cursor-pointer ${
               viewMode === 'week' ? 'bg-white text-[#002060] shadow-2xs font-extrabold' : 'text-slate-600'
             }`}
           >
@@ -1192,7 +1192,7 @@ export const WorkPlanPage: React.FC = () => {
           <button
             type="button"
             onClick={() => handleSetViewMode('agenda')}
-            className={`px-2 py-0.5 rounded transition-all ${
+            className={`ui-segment-btn text-[11px] transition-all cursor-pointer ${
               viewMode === 'agenda' ? 'bg-white text-[#002060] shadow-2xs font-extrabold' : 'text-slate-600'
             }`}
           >

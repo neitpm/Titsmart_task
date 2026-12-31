@@ -418,20 +418,20 @@ export const FieldLogsPage: React.FC = () => {
                   placeholder="Tìm nhật ký..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-none pl-8 pr-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white transition-all h-9"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-none pl-8 pr-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white transition-all h-9 md:h-8"
                 />
               </div>
 
               <CustomSelect value={selectedProject} onChange={e => setSelectedProject(e.target.value)}
-                className="max-w-xs flex-1 rounded-none border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 md:w-64">
+                className="max-w-xs flex-1 h-9 md:h-8 rounded-none border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 md:w-64">
                 <option value="">Tất cả dự án</option>
                 {projects.map(p => <option key={p.code} value={p.code}>{p.name}</option>)}
               </CustomSelect>
 
               <button onClick={handleExportExcel}
-                className="flex items-center gap-1.5 rounded-none border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-700 shadow-2xs hover:bg-emerald-100 transition-all">
-                <span className="material-symbols-outlined text-lg">download</span>
-                Xuất Excel
+                className="ui-btn-toolbar rounded-none border border-emerald-300 bg-emerald-50 font-bold text-emerald-700 shadow-2xs hover:bg-emerald-100 transition-all cursor-pointer">
+                <span className="material-symbols-outlined text-[16px]">download</span>
+                <span>Xuất Excel</span>
               </button>
             </div>
           </div>

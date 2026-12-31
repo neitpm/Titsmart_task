@@ -3139,7 +3139,7 @@ export const ProjectCostPlanPage: React.FC = () => {
       )}
 
       {isOpsErp && (
-        <div className="hidden md:flex items-center gap-1 px-3 bg-white border border-[#D4D4D8] rounded-md mb-2 overflow-x-auto no-scrollbar shrink-0">
+        <div className="hidden md:flex ui-tab-bar px-3 border border-[#D4D4D8] rounded-md mb-2 shrink-0">
           {([
             { key: 'OVERVIEW', label: 'Tổng quan chi phí', icon: 'analytics' },
             { key: 'TECH', label: 'Đặt hàng', icon: 'shopping_cart' },
@@ -3165,10 +3165,10 @@ export const ProjectCostPlanPage: React.FC = () => {
                     return next;
                   });
                 }}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                className={`ui-tab-btn ${
                   isTabActive
                     ? 'border-[#932616] text-[#932616] font-bold'
-                    : 'border-transparent text-[#52525B] hover:text-[#18181B] font-semibold'
+                    : 'border-transparent text-[#52525B] hover:text-[#18181B]'
                 }`}
               >
                 <span className="material-symbols-outlined text-[15px]">{t.icon}</span>
@@ -3459,7 +3459,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                       e.stopPropagation();
                       setShowExpenseActionMenu(v => !v);
                     }}
-                    className="flex items-center justify-center gap-1 bg-primary text-white px-2.5 sm:px-3 h-8 rounded-none text-xs font-bold hover:bg-primary-dark active:scale-95 transition-all shadow-xs whitespace-nowrap cursor-pointer shrink-0 no-drag-region electron-no-drag"
+                    className="ui-btn-toolbar bg-primary text-white rounded-none font-bold hover:bg-primary-dark active:scale-95 transition-all shadow-xs cursor-pointer no-drag-region electron-no-drag"
                     title="Thêm chi phí hoặc yêu cầu cấp quỹ"
                   >
                     <span className="inline">Chức năng</span>
