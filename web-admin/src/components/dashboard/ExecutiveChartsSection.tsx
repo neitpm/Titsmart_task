@@ -937,10 +937,10 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
               {riskRanking.map((row) => {
                 const riskLevel =
                   (row.overdueTasks ?? 0) >= 3 || row.openIssues >= 3 || row.riskScore >= 10
-                    ? { label: 'Cao', cls: 'bg-rose-50 text-rose-700 border-rose-200' }
+                    ? { label: 'Cao', textCls: 'text-rose-700', dotCls: 'bg-rose-600' }
                     : row.riskScore >= 3
-                    ? { label: 'Trung bình', cls: 'bg-amber-50 text-amber-700 border-amber-200' }
-                    : { label: 'Ổn định', cls: 'bg-slate-50 text-slate-600 border-slate-200' };
+                    ? { label: 'Trung bình', textCls: 'text-amber-700', dotCls: 'bg-amber-500' }
+                    : { label: 'Ổn định', textCls: 'text-slate-600', dotCls: 'bg-slate-400' };
                 const hasDanger = (row.overdueTasks ?? 0) > 0 || row.openIssues > 0;
                 const barWidth = row.progress > 0 ? Math.min(100, row.progress) : 0;
                 return (
@@ -962,14 +962,15 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
                       />
                     </div>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0 text-[10px] font-semibold tabular-nums">
-                    <span className={`px-1.5 py-0.5 rounded border font-bold ${riskLevel.cls}`}>
+                  <div className="flex items-center gap-2.5 shrink-0 text-[11px] font-semibold tabular-nums">
+                    <span className={`inline-flex items-center gap-1 font-bold ${riskLevel.textCls}`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${riskLevel.dotCls}`} />
                       {riskLevel.label}
                     </span>
-                    <span className={`px-1.5 py-0.5 rounded border ${(row.overdueTasks ?? 0) > 0 ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-50 text-slate-500 border-slate-200'}`}>
+                    <span className={(row.overdueTasks ?? 0) > 0 ? 'text-rose-700 font-bold' : 'text-slate-500'}>
                       QH: {row.overdueTasks ?? 0}
                     </span>
-                    <span className={`px-1.5 py-0.5 rounded border ${row.openIssues > 0 ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-slate-50 text-slate-500 border-slate-200'}`}>
+                    <span className={row.openIssues > 0 ? 'text-amber-700 font-bold' : 'text-slate-500'}>
                       VĐ: {row.openIssues}
                     </span>
                   </div>
@@ -1402,14 +1403,17 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
             }
           >
             <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2 text-[10.5px] font-bold tabular-nums">
-                <span className="px-2 py-0.5 border border-slate-200 bg-slate-50 text-[#002060]">
+              <div className="flex flex-wrap items-center gap-4 text-[11px] font-semibold tabular-nums">
+                <span className="inline-flex items-center gap-1.5 text-[#002060]">
+                  <span className="w-2 h-2 rounded-full bg-[#002060]" />
                   Mới: {workloadVolume.totalNew}
                 </span>
-                <span className="px-2 py-0.5 border border-emerald-200 bg-emerald-50 text-emerald-700">
+                <span className="inline-flex items-center gap-1.5 text-emerald-700">
+                  <span className="w-2 h-2 rounded-full bg-emerald-600" />
                   Xong: {workloadVolume.totalDone}
                 </span>
-                <span className={`px-2 py-0.5 border ${workloadVolume.totalOverdue > 0 ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-slate-200 bg-slate-50 text-slate-500'}`}>
+                <span className={`inline-flex items-center gap-1.5 ${workloadVolume.totalOverdue > 0 ? 'text-rose-700' : 'text-slate-500'}`}>
+                  <span className={`w-2 h-2 rounded-full ${workloadVolume.totalOverdue > 0 ? 'bg-rose-600' : 'bg-slate-400'}`} />
                   Quá hạn: {workloadVolume.totalOverdue}
                 </span>
               </div>

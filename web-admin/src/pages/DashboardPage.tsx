@@ -1364,7 +1364,8 @@ export const DashboardPage: React.FC = () => {
                 <span className="md:hidden">Điều hành Dự án</span>
                 <span className="hidden md:inline">Trung tâm Điều hành Dự án</span>
               </h1>
-              <span className="hidden xl:inline-flex items-center px-2 py-0.5 rounded bg-slate-100 text-[#18181B] border border-[#D4D4D8] font-mono text-[11px] font-semibold whitespace-nowrap shrink-0">
+              <span className="hidden xl:inline-flex items-center gap-1.5 text-xs font-semibold text-[#52525B] whitespace-nowrap shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#932616]" />
                 {topMetrics.activeProjects} công trình đang chạy
               </span>
             </div>
@@ -1619,7 +1620,8 @@ export const DashboardPage: React.FC = () => {
                 </span>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-[#002060] border border-blue-100">
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#002060]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB]" />
                   {topMetrics.activeProjects} đang làm
                 </span>
                 <span className="material-symbols-outlined text-slate-500 text-base">expand_more</span>
@@ -1783,11 +1785,16 @@ export const DashboardPage: React.FC = () => {
                         const done = isTaskActuallyDone(t);
                         const prog = getTaskEffectiveProgress(t);
                         const statusText = done ? 'Hoàn thành' : prog > 0 ? 'Đang làm' : 'Chờ xử lý';
-                        const statusCls = done
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        const statusTextCls = done
+                          ? 'text-emerald-700'
                           : prog > 0
-                          ? 'bg-blue-50 text-[#2563EB] border-blue-200'
-                          : 'bg-amber-50 text-amber-700 border-amber-200';
+                          ? 'text-[#2563EB]'
+                          : 'text-amber-700';
+                        const statusDotCls = done
+                          ? 'bg-emerald-600'
+                          : prog > 0
+                          ? 'bg-[#2563EB]'
+                          : 'bg-amber-500';
                         return (
                           <div
                             key={t.id}
@@ -1796,7 +1803,8 @@ export const DashboardPage: React.FC = () => {
                           >
                             <div className="min-w-0 flex-1">
                               <div className="text-xs font-semibold text-slate-900 truncate">{t.name}</div>
-                              <span className={`inline-block mt-1 px-2 py-0.5 rounded-full border text-[10px] font-bold ${statusCls}`}>
+                              <span className={`inline-flex items-center gap-1.5 mt-0.5 text-[11px] font-semibold ${statusTextCls}`}>
+                                <span className={`w-1.5 h-1.5 rounded-full ${statusDotCls}`} />
                                 {statusText}
                               </span>
                             </div>
@@ -2069,7 +2077,8 @@ export const DashboardPage: React.FC = () => {
                                 {formatMoneyMobile(Number(e.totalAmount || 0))}
                               </div>
                             </div>
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 shrink-0">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
                               Đã chi
                             </span>
                           </div>
@@ -2289,11 +2298,14 @@ export const DashboardPage: React.FC = () => {
                         </div>
                         <div className="text-xs font-bold text-slate-900 truncate leading-snug mt-0.5">{t.name}</div>
                       </div>
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-semibold border shrink-0 ${
+                      <span className={`inline-flex items-center gap-1.5 text-[11px] font-semibold shrink-0 ${
                         t.status === 'Hoàn thành'
-                          ? 'bg-emerald-50 text-[#059669] border-emerald-200'
-                          : 'bg-blue-50 text-[#002060] border-blue-200'
+                          ? 'text-emerald-700'
+                          : 'text-[#002060]'
                       }`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${
+                          t.status === 'Hoàn thành' ? 'bg-emerald-600' : 'bg-[#2563EB]'
+                        }`} />
                         {t.status || 'Đang làm'}
                       </span>
                     </div>
@@ -2868,12 +2880,12 @@ export const DashboardPage: React.FC = () => {
                       const margin = rev > 0 ? Math.round((profit / rev) * 100) : 0;
                       const marginBadge =
                         rev === 0 && cost > 0
-                          ? { text: 'Chưa có DT', cls: 'bg-amber-50 text-amber-700 border-amber-200' }
+                          ? { text: 'Chưa có DT', cls: 'text-amber-700' }
                           : rev === 0
-                          ? { text: '-', cls: 'bg-slate-50 text-slate-500 border-slate-200' }
+                          ? { text: '-', cls: 'text-slate-500' }
                           : margin >= 0
-                          ? { text: `Lãi ${margin}%`, cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' }
-                          : { text: `Lỗ ${margin}%`, cls: 'bg-rose-50 text-rose-700 border-rose-200' };
+                          ? { text: `Lãi ${margin}%`, cls: 'text-emerald-700' }
+                          : { text: `Lỗ ${margin}%`, cls: 'text-rose-700' };
 
                       return (
                         <div
@@ -2884,14 +2896,14 @@ export const DashboardPage: React.FC = () => {
                           {/* Row 1: STT + Name + Margin Badge */}
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2 min-w-0 flex-1">
-                              <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-500 font-bold text-[10px] flex items-center justify-center shrink-0">
-                                {rowNumber}
+                              <span className="text-[11px] font-bold text-slate-400 tabular-nums shrink-0">
+                                {rowNumber}.
                               </span>
                               <h4 className="text-[13.5px] font-bold text-slate-900 truncate">
                                 {row.fullName || row.name}
                               </h4>
                             </div>
-                            <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${marginBadge.cls}`}>
+                            <span className={`text-[11px] font-bold tabular-nums shrink-0 ${marginBadge.cls}`}>
                               {marginBadge.text}
                             </span>
                           </div>
@@ -3194,16 +3206,20 @@ export const DashboardPage: React.FC = () => {
                             const done = isTaskActuallyDone(t);
                             const prog = Math.max(0, Math.min(100, Math.round(getTaskEffectiveProgress(t) * 100)));
                             const statusText = done ? 'Hoàn thành' : prog > 0 ? 'Đang làm' : 'Chờ duyệt';
-                            const statusCls = done
-                              ? 'bg-white border border-emerald-300 text-emerald-700'
+                            const statusTextCls = done
+                              ? 'text-emerald-700'
                               : prog > 0
-                              ? 'bg-white border border-slate-200 text-slate-800'
-                              : 'bg-white border border-slate-200 text-amber-700';
+                              ? 'text-slate-800'
+                              : 'text-amber-700';
                             const dotCls = done ? 'bg-emerald-600' : prog > 0 ? 'bg-[#2563EB]' : 'bg-amber-500';
                             const prio = String((t as any).priority || 'Cao');
-                            const prioCls = prio.toLowerCase().includes('high') || prio.toLowerCase().includes('cao')
-                              ? 'bg-white border border-rose-200 text-rose-700'
-                              : 'bg-white border border-slate-200 text-slate-700';
+                            const isHighPrio =
+                              prio.toLowerCase().includes('high') ||
+                              prio.toLowerCase().includes('cao') ||
+                              prio.toLowerCase().includes('khẩn');
+                            const prioCls = isHighPrio
+                              ? 'text-[11.5px] font-semibold text-rose-700'
+                              : 'text-[11.5px] font-medium text-slate-600';
                             const assignee = String(t.assignedEngineerName || '').split('|')[0].trim() || 'Chưa giao';
                             return (
                               <tr
@@ -3213,13 +3229,13 @@ export const DashboardPage: React.FC = () => {
                               >
                                 <td className="py-2 px-3 font-medium text-slate-900 max-w-[240px] truncate">{t.name}</td>
                                 <td className="py-2 px-2 whitespace-nowrap">
-                                  <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold ${statusCls}`}>
+                                  <span className={`inline-flex items-center gap-1.5 text-[11.5px] font-semibold ${statusTextCls}`}>
                                     <span className={`w-1.5 h-1.5 rounded-full ${dotCls}`} />
                                     {statusText}
                                   </span>
                                 </td>
                                 <td className="py-2 px-2 whitespace-nowrap">
-                                  <span className={`px-2 py-0.5 rounded text-[10.5px] font-semibold ${prioCls}`}>{prio}</span>
+                                  <span className={prioCls}>{prio}</span>
                                 </td>
                                 <td className="py-2 px-2 whitespace-nowrap">
                                   <div className="flex items-center gap-1.5">
@@ -3293,13 +3309,11 @@ export const DashboardPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => window.dispatchEvent(new CustomEvent('open-approval-center'))}
-                              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold shrink-0 cursor-pointer ${
-                                isOpsErp
-                                  ? 'bg-[#932616] text-white hover:bg-[#7A1E11] border border-[#932616]'
-                                  : 'border border-slate-200 text-slate-700 hover:bg-slate-50'
+                              className={`text-[11.5px] font-bold hover:underline shrink-0 cursor-pointer ${
+                                isOpsErp ? 'text-[#932616]' : 'text-[#002060]'
                               }`}
                             >
-                              Phê duyệt
+                              Phê duyệt →
                             </button>
                           </div>
                         ))
