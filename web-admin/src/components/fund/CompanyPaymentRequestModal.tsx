@@ -434,7 +434,7 @@ export const CompanyPaymentRequestModal: React.FC<CompanyPaymentRequestModalProp
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-bold text-[#18181B]">Thanh toán tự chi</span>
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded border border-[#D4D4D8] bg-white text-[#52525B]">
+                <span className="text-[11px] font-mono text-[#52525B]">
                   &lt; 5tr
                 </span>
               </div>
@@ -455,7 +455,7 @@ export const CompanyPaymentRequestModal: React.FC<CompanyPaymentRequestModalProp
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-bold text-[#18181B]">Gửi Kế toán chuyển khoản</span>
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded border border-[#D4D4D8] bg-white text-[#932616]">
+                <span className="text-[11px] font-mono font-semibold text-[#932616]">
                   Duyệt &amp; UNC
                 </span>
               </div>

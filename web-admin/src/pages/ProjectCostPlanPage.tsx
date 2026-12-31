@@ -6492,7 +6492,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                         <span>Người duyệt cuối cùng {isCheckerHighest ? <span className="text-slate-500 font-normal">(Không bắt buộc)</span> : <span className="text-rose-500">*</span>}</span>
                       </span>
                       {isCheckerHighest && (
-                        <span className="text-[10px] text-emerald-700 font-semibold bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded flex items-center gap-1">
+                        <span className="text-[10px] text-emerald-700 font-semibold flex items-center gap-1">
                           <span className="material-symbols-outlined text-[12px]">verified</span>
                           Đã chọn thẳng người có cấp cao nhất
                         </span>
@@ -6707,7 +6707,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                 <span className={`material-symbols-outlined text-[15px] ${fundRequestsLoading ? 'animate-spin' : ''}`}>sync</span>
                 <span>Làm mới</span>
               </button>
-              <span className="text-xs font-bold text-slate-700 bg-white border border-slate-200 px-2.5 py-1 rounded-none shadow-2xs">
+              <span className="text-xs font-bold text-slate-700">
               {(() => {
                 const isSystemAdminUser = isSystemAdmin(user);
                 const isDirectorUser = isDirector(user);
@@ -8237,7 +8237,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                     <span>Chỉ định Kế toán xử lý chuyển khoản {isApproverHighest ? <span className="text-slate-500 font-normal">(Không bắt buộc)</span> : <span className="text-rose-500">*</span>}</span>
                   </span>
                   {isApproverHighest && (
-                    <span className="text-[10px] text-emerald-700 font-semibold bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded flex items-center gap-1">
+                    <span className="text-[10px] text-emerald-700 font-semibold flex items-center gap-1">
                       <span className="material-symbols-outlined text-[12px]">verified</span>
                       Cấp cao nhất - Tùy chọn chỉ định
                     </span>

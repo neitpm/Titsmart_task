@@ -2084,7 +2084,7 @@ export const WorkPlanPage: React.FC = () => {
                         }`}>{group.icon}</span>
                         <span className="text-xs font-extrabold text-slate-800 uppercase tracking-tight">{group.label}</span>
                       </div>
-                      <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-sm border border-slate-200 bg-white text-slate-600">
+                      <span className="text-[11px] font-bold text-slate-500 shrink-0">
                         {group.items.length} việc
                       </span>
                     </div>
@@ -2205,7 +2205,7 @@ export const WorkPlanPage: React.FC = () => {
                         }`}>{group.icon}</span>
                         <span className="text-xs font-bold tracking-tight text-slate-800">{group.label}</span>
                       </div>
-                      <span className="text-[11px] font-bold px-1.5 py-0.2 rounded border border-slate-200 bg-white text-slate-600">
+                      <span className="text-[11px] font-bold text-slate-500 shrink-0">
                         {group.items.length} việc
                       </span>
                     </div>
@@ -2523,7 +2523,7 @@ export const WorkPlanPage: React.FC = () => {
                   <div key={projName} className="border border-slate-200 rounded overflow-hidden bg-white">
                     <div className="px-3 py-1.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
                       <span className="text-[11px] font-bold text-[#002060] truncate">{projName}</span>
-                      <span className="text-[10px] font-bold text-slate-500 bg-white border border-slate-200 px-1.5 py-0.5 rounded shrink-0">
+                      <span className="text-[11px] font-bold text-slate-500 shrink-0">
                         {projTasks.length} việc
                       </span>
                     </div>

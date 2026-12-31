@@ -149,7 +149,7 @@ export const AppSettingsSystemTabs: React.FC<SystemTabsProps> = ({
             title="Kết nối dữ liệu Cloud"
             description={syncError ? syncError : 'Đồng bộ thời gian thực qua Supabase Realtime.'}
             control={
-              <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded border border-[#D4D4D8] bg-white ${
+              <span className={`inline-flex items-center gap-1.5 text-[11px] font-semibold ${
                 typeof navigator !== 'undefined' && navigator.onLine && !syncError
                   ? 'text-[#15803D]'
                   : 'text-[#991B1B]'
@@ -217,7 +217,7 @@ export const AppSettingsSystemTabs: React.FC<SystemTabsProps> = ({
                 : 'Chưa liên kết tài khoản gửi/nhận email cho phiên hiện tại.'
             }
             control={
-              <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded border border-[#D4D4D8] bg-white ${
+              <span className={`inline-flex items-center gap-1.5 text-[11px] font-semibold ${
                 activeEmail ? 'text-[#15803D]' : 'text-[#52525B]'
               }`}>
                 <span className={`w-1.5 h-1.5 rounded-full ${activeEmail ? 'bg-[#15803D]' : 'bg-[#52525B]'}`} />
@@ -230,7 +230,7 @@ export const AppSettingsSystemTabs: React.FC<SystemTabsProps> = ({
             title="Push Notification (Web / Desktop / Mobile)"
             description="Thông báo đẩy qua Service Worker / FCM."
             control={
-              <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded border border-[#D4D4D8] bg-white ${
+              <span className={`inline-flex items-center gap-1.5 text-[11px] font-semibold ${
                 isPushRegistered && browserPerms.notifications === 'granted'
                   ? 'text-[#15803D]'
                   : 'text-[#52525B]'
@@ -245,7 +245,7 @@ export const AppSettingsSystemTabs: React.FC<SystemTabsProps> = ({
             title="Dịch vụ định vị GPS"
             description="Sử dụng API định vị của thiết bị để đối soát chấm công."
             control={
-              <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded border border-[#D4D4D8] bg-white ${
+              <span className={`inline-flex items-center gap-1.5 text-[11px] font-semibold ${
                 browserPerms.geolocation === 'granted' ? 'text-[#15803D]' : 'text-[#52525B]'
               }`}>
                 <span className={`w-1.5 h-1.5 rounded-full ${browserPerms.geolocation === 'granted' ? 'bg-[#15803D]' : 'bg-[#52525B]'}`} />
@@ -258,7 +258,7 @@ export const AppSettingsSystemTabs: React.FC<SystemTabsProps> = ({
             title="Lưu trữ tệp Cloud Storage"
             description="Lưu trữ ảnh hiện trường, logo công ty, chứng từ PDF."
             control={
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded border border-[#D4D4D8] bg-white text-[#15803D]">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#15803D]">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#15803D]" />
                 Đang hoạt động
               </span>

@@ -3687,7 +3687,7 @@ const hasSyncedRef = useRef(false);
                         )}
                       </td>
                       <td className="py-1.5 px-2 text-center whitespace-nowrap border-r border-slate-200">
-                        <span title="Tự động đồng bộ từ tab Vật tư và Chi phí" className={`inline-block w-full max-w-[110px] rounded border px-1 py-0.5 text-[10px] font-bold text-center whitespace-nowrap leading-snug ${getStatusColorStyle(t.purchaseStatus || "Chưa đặt hàng")}`}>
+                        <span title="Tự động đồng bộ từ tab Vật tư và Chi phí" className={`inline-block w-full max-w-[110px] rounded px-1 py-0.5 text-[10px] font-bold text-center whitespace-nowrap leading-snug ${getStatusColorStyle(t.purchaseStatus || "Chưa đặt hàng")}`}>
                           {t.purchaseStatus || "Chưa đặt hàng"}
                         </span>
                       </td>
@@ -3708,7 +3708,7 @@ const hasSyncedRef = useRef(false);
                         ) : (
                           <span 
                             title="Tiến độ thi công (được cập nhật theo tiến độ báo cáo và nghiệm thu công việc)" 
-                            className={`inline-block w-full max-w-[110px] rounded border px-1 py-0.5 text-[10px] font-bold text-center whitespace-nowrap leading-snug ${getStatusColorStyle(t.constrStatus || t.status || "Chưa thi công")}`}
+                            className={`inline-block w-full max-w-[110px] rounded px-1 py-0.5 text-[10px] font-bold text-center whitespace-nowrap leading-snug ${getStatusColorStyle(t.constrStatus || t.status || "Chưa thi công")}`}
                           >
                             {t.constrStatus || t.status || "Chưa thi công"}
                           </span>
@@ -3735,8 +3735,8 @@ const hasSyncedRef = useRef(false);
                                   title="Nhấn để mở Trao đổi & Hướng dẫn công việc"
                                 >
                                   {resolvedAssignedNames.map((name: string, i: number) => (
-                                    <span key={i} className="text-[10px] font-bold text-blue-700 bg-white group-hover/name:bg-slate-50 group-hover/name:text-blue-900 border border-slate-200 px-1.5 py-0.5 rounded truncate w-full max-w-[125px] flex items-center justify-center gap-0.5 transition-colors">
-                                      <span className="material-symbols-outlined text-[10px] text-blue-600">chat</span>
+                                    <span key={i} className="text-[11px] font-bold text-blue-700 group-hover/name:text-blue-900 truncate w-full max-w-[125px] flex items-center justify-center gap-0.5 transition-colors">
+                                      <span className="material-symbols-outlined text-[12px] text-blue-600">chat</span>
                                       <span className="truncate">{name.trim()}</span>
                                     </span>
                                   ))}
@@ -3756,7 +3756,7 @@ const hasSyncedRef = useRef(false);
                               const readiness = isTaskReadyForAssignment(t, materialPlans);
                               if (!readiness.ready) {
                                 return (
-                                  <span className="text-[9px] font-bold text-amber-700 bg-white border border-slate-200 px-1.5 py-0.5 rounded truncate w-full max-w-[130px] block leading-tight" title={readiness.reason}>
+                                  <span className="text-[10px] font-semibold text-amber-700 truncate w-full max-w-[130px] block leading-tight" title={readiness.reason}>
                                     Chưa đủ ĐK giao
                                   </span>
                                 );
@@ -4846,7 +4846,7 @@ const hasSyncedRef = useRef(false);
                         </label>
                         <div className="flex items-center gap-2">
                           {!readiness.ready && (
-                            <span className="text-[10px] text-amber-600 font-semibold bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
+                            <span className="text-[11px] text-amber-700 font-semibold">
                               Chưa đủ ĐK giao việc
                             </span>
                           )}

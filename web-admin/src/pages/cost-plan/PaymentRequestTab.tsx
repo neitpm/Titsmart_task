@@ -860,14 +860,16 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
                 {/* Row 1: Code & Recipient / Subject */}
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-start gap-2 min-w-0 flex-1">
-                    <span className="font-mono font-bold text-xs text-primary bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200 shrink-0">
+                    <span className="font-mono font-bold text-xs text-primary shrink-0">
                       {req.code}
                     </span>
                     <h4 className="text-xs font-bold text-slate-900 leading-snug line-clamp-2">
                       {req.content || req.recipientName}
                     </h4>
                   </div>
-                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold border shrink-0 ${statusMeta.badgeClass}`}>
+                  <span className={`text-[11px] font-bold shrink-0 ${
+                    req.status === 'PAID' ? 'text-emerald-700' : req.status === 'REJECTED' ? 'text-rose-700' : 'text-slate-700'
+                  }`}>
                     {statusMeta.label}
                   </span>
                 </div>
@@ -1027,8 +1029,10 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
                     {(req.totalAmount || 0) <= threshold && req.status !== 'DRAFT' && <div className="text-[9px] text-teal-600 font-semibold">≤ Hạn mức quỹ</div>}
                   </td>
                   <td className="py-2.5 px-3 text-center">
-                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold border ${statusMeta.badgeClass}`}>
-                      <span className="material-symbols-outlined text-[11px]">{statusMeta.icon}</span>
+                    <span className={`inline-flex items-center gap-1 text-xs font-semibold ${
+                      req.status === 'PAID' ? 'text-emerald-700' : req.status === 'REJECTED' ? 'text-rose-700' : 'text-slate-700'
+                    }`}>
+                      <span className="material-symbols-outlined text-[13px]">{statusMeta.icon}</span>
                       {statusMeta.label}
                     </span>
                   </td>

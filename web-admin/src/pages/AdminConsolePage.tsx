@@ -524,7 +524,7 @@ export const AdminConsolePage: React.FC = () => {
                   <div>
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-bold text-[#52525B] uppercase">Thông tin công ty</span>
-                      <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-[#D4D4D8] bg-white text-[10px] font-semibold ${isCompanyConfigured ? 'text-[#15803D]' : 'text-[#B45309]'}`}>
+                      <span className={`inline-flex items-center gap-1.5 text-[11px] font-semibold ${isCompanyConfigured ? 'text-[#15803D]' : 'text-[#B45309]'}`}>
                         <span className={`w-1.5 h-1.5 rounded-full ${isCompanyConfigured ? 'bg-[#15803D]' : 'bg-[#B45309]'}`} />
                         {isCompanyConfigured ? 'Đã cấu hình' : 'Mặc định'}
                       </span>
@@ -545,7 +545,7 @@ export const AdminConsolePage: React.FC = () => {
                   <div>
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-bold text-[#52525B] uppercase">Tài khoản người dùng</span>
-                      <span className="px-1.5 py-0.5 rounded border border-[#D4D4D8] bg-white text-[10px] font-mono tabular-nums font-bold text-[#18181B]">
+                      <span className="text-[11px] font-mono tabular-nums font-bold text-[#52525B]">
                         {businessUsers.length} user
                       </span>
                     </div>
@@ -569,7 +569,7 @@ export const AdminConsolePage: React.FC = () => {
                   <div>
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-bold text-[#52525B] uppercase">Module đang bật</span>
-                      <span className="px-1.5 py-0.5 rounded border border-[#D4D4D8] bg-white text-[10px] font-mono tabular-nums font-bold text-[#18181B]">
+                      <span className="text-[11px] font-mono tabular-nums font-bold text-[#52525B]">
                         {enabledModulesCount}/{SYSTEM_MODULE_TREE.length}
                       </span>
                     </div>
@@ -593,7 +593,7 @@ export const AdminConsolePage: React.FC = () => {
                   <div>
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-bold text-[#52525B] uppercase">Luồng phê duyệt</span>
-                      <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-[#D4D4D8] bg-white text-[10px] font-semibold ${isWorkflowConfigured ? 'text-[#15803D]' : 'text-[#B45309]'}`}>
+                      <span className={`inline-flex items-center gap-1.5 text-[11px] font-semibold ${isWorkflowConfigured ? 'text-[#15803D]' : 'text-[#B45309]'}`}>
                         <span className={`w-1.5 h-1.5 rounded-full ${isWorkflowConfigured ? 'bg-[#15803D]' : 'bg-[#B45309]'}`} />
                         {isWorkflowConfigured ? 'Đã gán mặc định' : 'Chưa gán'}
                       </span>

@@ -2742,7 +2742,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                         className="w-4 h-4 text-primary rounded border-slate-300 focus:ring-primary shrink-0 mt-0.5 cursor-pointer"
                       />
                     )}
-                    <span className="font-mono font-bold text-[11px] text-slate-500 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded shrink-0">
+                    <span className="font-mono font-bold text-[11px] text-slate-500 shrink-0">
                       {p.stt || '1.1'}
                     </span>
                     <h4 className="text-xs font-bold text-slate-900 leading-snug line-clamp-2" title={p.jobContent || (p as any).name}>

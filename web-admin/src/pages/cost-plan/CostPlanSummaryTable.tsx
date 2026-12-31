@@ -472,8 +472,8 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-1.5 min-w-0">
                             <span className="font-mono text-[11px] font-bold text-slate-700 shrink-0">{item.code}</span>
-                            <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 truncate">
-                              {item.typeLabel}
+                            <span className="text-[11px] font-semibold text-slate-500 truncate">
+                              · {item.typeLabel}
                             </span>
                           </div>
                           <span className="font-mono font-bold text-xs tabular-nums text-slate-900 shrink-0">
@@ -484,7 +484,8 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                           <p className="text-xs font-semibold text-slate-800 line-clamp-2 min-w-0 flex-1">
                             {item.purpose}
                           </p>
-                          <span className={`inline-block px-2 py-0.5 rounded border text-[10px] font-bold shrink-0 ${item.stBadge}`}>
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold shrink-0 text-slate-700">
+                            <span className={`w-1.5 h-1.5 rounded-full ${item.statusUpper === 'COMPLETED' || item.statusUpper === 'APPROVED' ? 'bg-emerald-600' : item.statusUpper === 'REJECTED' || item.statusUpper === 'REJECTED_BY_CHECKER' ? 'bg-rose-600' : 'bg-amber-500'}`} />
                             {item.stLabel}
                           </span>
                         </div>
@@ -534,7 +535,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                               <td className="px-3 py-2 text-slate-600">{item.dateStr}</td>
                               <td className="px-3 py-2 text-right font-bold text-slate-900">{item.amount.toLocaleString('vi-VN')} đ</td>
                               <td className="px-3 py-2">
-                                <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold ${item.isRequest ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-700'}`}>
+                                <span className={`text-xs font-semibold ${item.isRequest ? 'text-indigo-700' : 'text-slate-700'}`}>
                                   {item.typeLabel}
                                 </span>
                               </td>
@@ -542,7 +543,8 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                               <td className="px-3 py-2 text-slate-700">{item.creator}</td>
                               <td className="px-3 py-2 text-[11px] text-slate-600">{item.approverInfo}</td>
                               <td className="px-3 py-2 text-center">
-                                <span className={`inline-block px-2 py-0.5 rounded border text-[10px] font-bold ${item.stBadge}`}>
+                                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                                  <span className={`w-1.5 h-1.5 rounded-full ${item.statusUpper === 'COMPLETED' || item.statusUpper === 'APPROVED' ? 'bg-emerald-600' : item.statusUpper === 'REJECTED' || item.statusUpper === 'REJECTED_BY_CHECKER' ? 'bg-rose-600' : 'bg-amber-500'}`} />
                                   {item.stLabel}
                                 </span>
                               </td>
@@ -602,13 +604,14 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                           <span className={`font-mono font-bold text-xs tabular-nums ${isOver ? 'text-rose-600' : 'text-emerald-700'}`}>
                             {money(ton)} đ
                           </span>
-                          <span className={`inline-block px-1.5 py-0.5 rounded-full text-[9px] font-bold ${
+                          <span className={`inline-flex items-center gap-1 text-[10px] font-bold ${
                             isOver
-                              ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                              ? 'text-rose-700'
                               : ton === 0
-                                ? 'bg-slate-50 text-slate-600 border border-slate-200'
-                                : 'bg-white text-emerald-700 border border-emerald-300'
+                                ? 'text-slate-500'
+                                : 'text-emerald-700'
                           }`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${isOver ? 'bg-rose-600' : ton === 0 ? 'bg-slate-400' : 'bg-emerald-600'}`} />
                             {isOver ? 'Âm quỹ' : ton === 0 ? 'Hết quỹ' : 'Còn giữ quỹ'}
                           </span>
                         </div>
@@ -733,17 +736,18 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                         </td>
                         <td className="py-2 px-3 text-center">
                           <div className="flex flex-col items-center gap-0.5">
-                            <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
                               isOver 
-                                ? 'bg-rose-50 text-rose-700 border border-rose-200' 
+                                ? 'text-rose-700' 
                                 : ton === 0 
-                                  ? 'bg-slate-50 text-slate-600 border border-slate-200' 
-                                  : 'bg-white text-emerald-700 border border-emerald-300'
+                                  ? 'text-slate-500' 
+                                  : 'text-emerald-700'
                             }`}>
+                              <span className={`w-1.5 h-1.5 rounded-full ${isOver ? 'bg-rose-600' : ton === 0 ? 'bg-slate-400' : 'bg-emerald-600'}`} />
                               {isOver ? 'Âm quỹ' : ton === 0 ? 'Hết quỹ' : 'Còn giữ quỹ'}
                             </span>
                             {isOver && data.transferredOut > 0 && (
-                              <span className="text-[9px] text-slate-700 font-bold bg-slate-50 border border-slate-200 px-1.5 py-0.2 rounded" title={`Nhân sự này đã chuyển ${money(data.transferredOut)} đ sang dự án khác`}>
+                              <span className="text-[10px] text-slate-600 font-semibold" title={`Nhân sự này đã chuyển ${money(data.transferredOut)} đ sang dự án khác`}>
                                 Đã chuyển DA khác {money(data.transferredOut)} đ
                               </span>
                             )}

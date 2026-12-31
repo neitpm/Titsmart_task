@@ -68,7 +68,7 @@ export const FlatToggle: React.FC<{
 );
 
 export const DevelopingBadge: React.FC<{ label?: string }> = ({ label = 'Đang phát triển' }) => (
-  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[#D4D4D8] bg-white text-[#B45309] text-[11px] font-semibold">
+  <span className="inline-flex items-center gap-1.5 text-[#B45309] text-[11px] font-semibold">
     <span className="w-1.5 h-1.5 rounded-full bg-[#B45309]" />
     {label}
   </span>

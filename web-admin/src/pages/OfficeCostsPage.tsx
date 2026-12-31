@@ -1110,10 +1110,10 @@ export const OfficeCostsPage: React.FC = () => {
                           const attachFiles = parseInvoiceUrls((fr as any).attachmentUrl || '');
                           const sourceLabel =
                             fr.sourceType === 'PAYROLL'
-                              ? '[LƯƠNG THÁNG]'
+                              ? 'Lương tháng'
                               : fr.sourceType === 'OFFICE'
-                              ? '[VĂN PHÒNG]'
-                              : '[CÔNG TY]';
+                              ? 'Văn phòng'
+                              : 'Công ty';
                           return (
                             <tr
                               key={fr.id}
@@ -1124,11 +1124,11 @@ export const OfficeCostsPage: React.FC = () => {
                                 {fr.code || fr.requestCode}
                               </td>
                               <td className="py-2.5 px-3 whitespace-nowrap">
-                                <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-bold bg-white border ${ctrlBorderCls} text-slate-800`}>
+                                <span className="text-xs font-semibold text-slate-700">
                                   {sourceLabel}
                                 </span>
                                 {fr.sourceRef && (
-                                  <span className="ml-1 text-[10px] font-mono text-slate-500">{fr.sourceRef}</span>
+                                  <span className="ml-1.5 text-[11px] font-mono text-slate-500">{fr.sourceRef}</span>
                                 )}
                               </td>
                               <td className="py-2.5 px-3 text-slate-800 max-w-[280px]">
@@ -1139,7 +1139,7 @@ export const OfficeCostsPage: React.FC = () => {
                                 {Number(fr.amount || 0).toLocaleString('vi-VN')} đ
                               </td>
                               <td className="py-2.5 px-3 whitespace-nowrap">
-                                <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-bold bg-white border ${ctrlBorderCls} text-slate-800`}>
+                                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
                                   <span className={`w-1.5 h-1.5 rounded-full ${isSelfPaid ? 'bg-emerald-600' : Number(fr.amount || 0) >= COMPANY_PAYMENT_THRESHOLD ? (isOpsErp ? 'bg-[#932616]' : 'bg-[#002060]') : 'bg-blue-600'}`} />
                                   {isSelfPaid ? 'Tự chi (< 5tr)' : 'Kế toán + UNC'}
                                 </span>
@@ -1148,7 +1148,7 @@ export const OfficeCostsPage: React.FC = () => {
                                 {fr.requesterName || '-'}
                               </td>
                               <td className="py-2.5 px-3 whitespace-nowrap">
-                                <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-bold bg-white border ${ctrlBorderCls} text-slate-800`}>
+                                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
                                   <span
                                     className={`w-1.5 h-1.5 rounded-full ${
                                       fr.status === 'COMPLETED'
@@ -1206,10 +1206,10 @@ export const OfficeCostsPage: React.FC = () => {
                       const uncFiles = parseInvoiceUrls(fr.transferDocUrl || '');
                       const sourceLabel =
                         fr.sourceType === 'PAYROLL'
-                          ? '[LƯƠNG THÁNG]'
+                          ? 'Lương tháng'
                           : fr.sourceType === 'OFFICE'
-                          ? '[VĂN PHÒNG]'
-                          : '[CÔNG TY]';
+                          ? 'Văn phòng'
+                          : 'Công ty';
                       return (
                         <div
                           key={fr.id}
@@ -1219,8 +1219,8 @@ export const OfficeCostsPage: React.FC = () => {
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-1.5 min-w-0">
                               <span className={`font-mono text-xs font-bold ${accentTextCls}`}>{fr.code || fr.requestCode}</span>
-                              <span className={`px-1.5 py-0.5 text-[10px] font-bold bg-white border ${ctrlBorderCls} text-slate-700`}>
-                                {sourceLabel}
+                              <span className="text-[11px] font-semibold text-slate-500">
+                                · {sourceLabel}
                               </span>
                             </div>
                             <span className="font-mono text-xs font-extrabold text-slate-900 tabular-nums">
@@ -1229,12 +1229,21 @@ export const OfficeCostsPage: React.FC = () => {
                           </div>
                           <div className="text-xs font-semibold text-slate-900 line-clamp-2">{fr.purpose || '-'}</div>
                           <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 text-[11px]">
-                            <div className="flex items-center gap-1.5">
-                              <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 bg-white border ${ctrlBorderCls} font-semibold text-slate-800`}>
+                            <div className="flex items-center gap-2.5">
+                              <span className="inline-flex items-center gap-1 font-semibold text-slate-700">
                                 <span className={`w-1.5 h-1.5 rounded-full ${isSelfPaid ? 'bg-emerald-600' : (isOpsErp ? 'bg-[#932616]' : 'bg-[#002060]')}`} />
                                 {isSelfPaid ? 'Tự chi' : 'Kế toán + UNC'}
                               </span>
-                              <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 bg-white border ${ctrlBorderCls} font-semibold text-slate-800`}>
+                              <span className="inline-flex items-center gap-1 font-semibold text-slate-700">
+                                <span
+                                  className={`w-1.5 h-1.5 rounded-full ${
+                                    fr.status === 'COMPLETED'
+                                      ? 'bg-emerald-600'
+                                      : fr.status === 'REJECTED'
+                                      ? 'bg-rose-600'
+                                      : 'bg-amber-500'
+                                  }`}
+                                />
                                 {statusMeta.label}
                               </span>
                             </div>

@@ -190,8 +190,8 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
             </span>
             <h2 className="text-xs font-extrabold text-slate-900 uppercase tracking-tight flex items-center gap-2">
               <span>Chi phí & Tồn quỹ theo nhân sự</span>
-              <span className="px-2 py-0.5 rounded-none bg-white border border-slate-300 text-slate-800 text-[11px] font-bold tabular-nums">
-                {summaryData.list.length}
+              <span className="text-slate-500 text-[11px] font-bold tabular-nums">
+                ({summaryData.list.length})
               </span>
             </h2>
           </button>

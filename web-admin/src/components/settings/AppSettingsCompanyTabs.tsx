@@ -342,7 +342,7 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
                         </td>
                         <td className="py-2 px-3 text-right font-mono tabular-nums font-semibold text-[#18181B]">{deptEngineers.length}</td>
                         <td className="py-2 px-3">
-                          <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded border border-[#D4D4D8] bg-white ${
+                          <span className={`inline-flex items-center gap-1.5 text-[11px] font-semibold ${
                             dept.status === 'ACTIVE' ? 'text-[#15803D]' : 'text-[#52525B]'
                           }`}>
                             <span className={`w-1.5 h-1.5 rounded-full ${dept.status === 'ACTIVE' ? 'bg-[#15803D]' : 'bg-[#52525B]'}`} />
@@ -373,7 +373,7 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
             <span className="text-xs text-[#52525B]">Chưa có dữ liệu chức danh nhân sự.</span>
           ) : (
             uniqueTitles.map(([title, count]) => (
-              <span key={title} className="text-xs px-2.5 py-1 rounded border border-[#D4D4D8] bg-white text-[#18181B] font-medium">
+              <span key={title} className="text-xs text-[#18181B] font-medium">
                 {title} <strong className="font-mono tabular-nums text-[#2D4A6E]">({count})</strong>
               </span>
             ))
@@ -388,7 +388,7 @@ export const AppSettingsCompanyTabs: React.FC<CompanyTabsProps> = ({
                 <div className="text-xs font-bold text-slate-800">{lvl.name}</div>
                 <div className="text-[11px] text-slate-500">{lvl.description || lvl.defaultRoleName || 'Cấp quản trị hệ thống'}</div>
               </div>
-              <span className="text-[11px] font-mono text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded">
+              <span className="text-[11px] font-mono text-slate-600">
                 {lvl.permissions.length} quyền
               </span>
             </div>

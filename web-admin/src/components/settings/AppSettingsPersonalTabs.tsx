@@ -640,7 +640,7 @@ export const AppSettingsPersonalTabs: React.FC<PersonalTabsProps> = ({
           icon="devices"
           title="Thiết bị hiện tại"
           description={platformLabel}
-          control={<span className="text-[11px] font-semibold px-2 py-0.5 rounded border border-slate-200 bg-white text-emerald-700">Đang hoạt động</span>}
+          control={<span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700"><span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />Đang hoạt động</span>}
         />
         <FlatSettingRow
           icon="history"

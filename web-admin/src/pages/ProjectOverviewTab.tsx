@@ -824,7 +824,7 @@ export const ProjectOverviewTab: React.FC = () => {
                   <tr key={s.name} className="hover:bg-slate-50">
                     <td className="px-3 py-1.5 text-slate-800 font-medium break-words">
                       {s.name}
-                      {s.total === 0 && <span className="ml-1.5 text-[10px] font-semibold text-slate-500 border border-slate-300 px-1 rounded-sm">Rảnh</span>}
+                      {s.total === 0 && <span className="ml-1.5 text-[10px] font-semibold text-slate-500">(Rảnh)</span>}
                     </td>
                     <td className="px-1 text-right text-[#002060]">{s.inProgress}</td>
                     <td className={`px-1 text-right ${s.overdue > 0 ? 'text-[#DC2626] font-semibold' : 'text-slate-500'}`}>{s.overdue}</td>

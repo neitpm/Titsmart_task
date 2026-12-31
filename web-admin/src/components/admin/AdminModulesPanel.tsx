@@ -155,13 +155,13 @@ export const AdminModulesPanel: React.FC<AdminModulesPanelProps> = ({ onToast })
                         {mod.label}
                       </span>
                       {mod.core && (
-                        <span className="px-1.5 py-0.5 rounded border border-[#D4D4D8] bg-white text-[10px] font-semibold text-[#18181B]">
-                          Cốt lõi
+                        <span className="text-[11px] font-semibold text-[#52525B]">
+                          · Cốt lõi
                         </span>
                       )}
                       {!licensed && (
-                        <span className="px-1.5 py-0.5 rounded border border-[#D4D4D8] bg-white text-[10px] font-bold text-[#B45309]">
-                          Chưa đăng ký gói
+                        <span className="text-[11px] font-bold text-[#B45309]">
+                          · Chưa đăng ký gói
                         </span>
                       )}
                       {hasSubs && (

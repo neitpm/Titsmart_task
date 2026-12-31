@@ -395,7 +395,7 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
                     </div>
                   </div>
                   <span
-                    className={`shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[#D4D4D8] bg-white text-[10px] font-semibold ${
+                    className={`shrink-0 inline-flex items-center gap-1.5 text-[11px] font-semibold ${
                       locked ? 'text-[#991B1B]' : 'text-[#15803D]'
                     }`}
                   >
@@ -493,7 +493,7 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
                       <td className="py-2.5 px-3 text-center font-mono tabular-nums font-semibold text-[#18181B]">{permCount}</td>
                       <td className="py-2.5 px-3 text-center">
                         <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[#D4D4D8] bg-white text-[10.5px] font-semibold ${
+                          className={`inline-flex items-center gap-1.5 text-[11px] font-semibold ${
                             locked ? 'text-[#991B1B]' : 'text-[#15803D]'
                           }`}
                         >

@@ -555,9 +555,9 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
       const projObj = projects.find((p) => p.code === fr.projectCode);
       const sourceBadge =
         fr.sourceType === 'PAYROLL'
-          ? '[LƯƠNG THÁNG]'
+          ? 'Lương tháng'
           : fr.sourceType === 'OFFICE'
-          ? '[VĂN PHÒNG]'
+          ? 'Văn phòng'
           : undefined;
       const projDisplayName =
         fr.sourceType === 'PAYROLL'
@@ -2182,8 +2182,8 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     <td className="px-2.5 py-2 font-semibold text-slate-700 whitespace-nowrap">
                       <span>{item.categoryLabel}</span>
                       {item.sourceBadge && (
-                        <span className="ml-1.5 inline-block px-1.5 py-0.5 text-[9px] font-bold bg-white text-[#932616] border border-[#D4D4D8] rounded-sm">
-                          {item.sourceBadge}
+                        <span className="ml-1.5 text-[11px] font-semibold text-slate-500">
+                          · {item.sourceBadge}
                         </span>
                       )}
                     </td>
@@ -2332,12 +2332,12 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 min-w-0 flex-1">
                     <span className="font-mono text-xs font-bold text-[#002060] shrink-0">{item.code}</span>
-                    <span className="px-1.5 py-0.5 rounded-sm text-[10px] font-bold bg-blue-50 text-[#002060] border border-blue-200 shrink-0">
-                      {item.categoryLabel}
+                    <span className="text-[11px] font-semibold text-slate-600 shrink-0">
+                      · {item.categoryLabel}
                     </span>
                     {item.sourceBadge && (
-                      <span className="px-1.5 py-0.5 rounded-sm text-[9px] font-bold bg-white text-[#932616] border border-[#D4D4D8] shrink-0">
-                        {item.sourceBadge}
+                      <span className="text-[11px] font-semibold text-slate-500 shrink-0">
+                        · {item.sourceBadge}
                       </span>
                     )}
                   </div>

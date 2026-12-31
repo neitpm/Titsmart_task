@@ -216,7 +216,7 @@ export const AppSettingsDomainTabs: React.FC<DomainTabsProps> = ({
                     <div className="font-bold text-[#18181B]">{loc.name}</div>
                     <div className="text-[11px] text-[#52525B]">{loc.address || `${loc.latitude}, ${loc.longitude}`}</div>
                   </div>
-                  <span className="font-mono tabular-nums font-semibold text-[#18181B] bg-white border border-[#D4D4D8] px-2 py-0.5 rounded">
+                  <span className="font-mono tabular-nums font-semibold text-[#18181B]">
                     Bán kính {loc.radiusMeters}m
                   </span>
                 </div>
@@ -443,7 +443,7 @@ export const AppSettingsDomainTabs: React.FC<DomainTabsProps> = ({
             icon="cloud_done"
             title="Kho lưu trữ tệp đính kèm"
             description="Tệp ảnh, PDF, chứng từ được lưu trực tiếp trên Supabase Cloud Storage."
-            control={<span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded border border-[#D4D4D8] bg-white text-[#15803D]"><span className="w-1.5 h-1.5 rounded-full bg-[#15803D]" />Đang hoạt động</span>}
+            control={<span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#15803D]"><span className="w-1.5 h-1.5 rounded-full bg-[#15803D]" />Đang hoạt động</span>}
           />
         </div>
 

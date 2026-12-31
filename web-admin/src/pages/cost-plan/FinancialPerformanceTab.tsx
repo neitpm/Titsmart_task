@@ -356,9 +356,10 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
           <div className="p-3 bg-white relative overflow-hidden">
             <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-1">
               <span>DÒNG TIỀN THỰC TẾ (CASH FLOW)</span>
-              <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold border bg-white ${
-                metrics.workingCapitalStatus === 'SURPLUS' ? 'text-emerald-700 border-slate-200' : 'text-rose-700 border-rose-200'
+              <span className={`inline-flex items-center gap-1 text-[11px] font-bold ${
+                metrics.workingCapitalStatus === 'SURPLUS' ? 'text-emerald-700' : 'text-rose-700'
               }`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${metrics.workingCapitalStatus === 'SURPLUS' ? 'bg-emerald-600' : 'bg-rose-600'}`} />
                 {metrics.workingCapitalStatus === 'SURPLUS' ? 'Dương tiền' : 'Đang ứng vốn'}
               </span>
             </div>
