@@ -1160,12 +1160,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                                     const itemIsActive = item.isActive(location.pathname, location.search);
                                     return `flex-1 flex items-center gap-2.5 px-3 py-2 ${isSystemAdminUser ? 'rounded-none border-l-2' : item.label === 'Công việc' ? 'rounded-[2px]' : 'rounded-xl'} text-xs font-bold transition-colors ${
                                       itemIsActive
-                                        ? isSystemAdminUser
+                                        ? isSystemAdminUser || appThemeMode === 'ops_erp'
                                           ? 'border-l-[#932616] bg-[#F9FAFB] text-[#932616]'
                                           : item.label === 'Công việc'
                                             ? 'bg-blue-50/90 text-[#002060]'
                                             : 'bg-blue-50 text-primary border border-blue-200/80 shadow-2xs'
-                                        : isSystemAdminUser
+                                        : isSystemAdminUser || appThemeMode === 'ops_erp'
                                           ? 'border-l-transparent text-[#52525B] hover:bg-[#F3F4F6] hover:text-[#18181B] font-medium'
                                           : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
                                     }`;
@@ -1174,12 +1174,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                                     const itemIsActive = isActive || isParentActive;
                                     return `flex-1 flex items-center gap-2.5 px-3 py-2 ${isSystemAdminUser ? 'rounded-none border-l-2' : item.label === 'Công việc' ? 'rounded-[2px]' : 'rounded-xl'} text-xs font-bold transition-colors ${
                                       itemIsActive
-                                        ? isSystemAdminUser
+                                        ? isSystemAdminUser || appThemeMode === 'ops_erp'
                                           ? 'border-l-[#932616] bg-[#F9FAFB] text-[#932616]'
                                           : item.label === 'Công việc'
                                             ? 'bg-blue-50/90 text-[#002060]'
                                             : 'bg-blue-50 text-primary border border-blue-200/80 shadow-2xs'
-                                        : isSystemAdminUser
+                                        : isSystemAdminUser || appThemeMode === 'ops_erp'
                                           ? 'border-l-transparent text-[#52525B] hover:bg-[#F3F4F6] hover:text-[#18181B] font-medium'
                                           : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
                                     }`;
@@ -1205,7 +1205,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
 
                         {/* Sub-Items Tree (Vertical Blue Line Indicator) */}
                         {hasChildren && isSubOpen && (
-                          <div className="pl-3.5 pr-1 py-0.5 space-y-1 border-l-2 border-blue-200/80 ml-5 my-0.5 transition-all">
+                          <div className={`pl-3.5 pr-1 py-0.5 space-y-1 border-l-2 ${appThemeMode === 'ops_erp' || isSystemAdminUser ? 'border-[#D4D4D8]' : 'border-blue-200/80'} ml-5 my-0.5 transition-all`}>
                             {item.children.map((child: any, idx: number) => {
                               const active = child.isActive
                                 ? child.isActive(location.pathname, location.search)
@@ -1221,11 +1221,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                                   onClick={() => setIsMobileDrawerOpen(false)}
                                   className={`flex items-center gap-2 px-2.5 py-1.5 rounded-none text-[11.5px] transition-colors border-l-[3px] ${
                                     active
-                                      ? 'border-l-[#002060] bg-blue-50/70 text-[#002060] font-semibold'
+                                      ? appThemeMode === 'ops_erp' || isSystemAdminUser
+                                        ? 'border-l-[#932616] bg-[#F9FAFB] text-[#932616] font-semibold'
+                                        : 'border-l-[#002060] bg-blue-50/70 text-[#002060] font-semibold'
                                       : 'border-l-transparent bg-transparent text-slate-600 hover:bg-slate-100/70 hover:text-slate-900 font-medium'
                                   }`}
                                 >
-                                  <span className={`material-symbols-outlined text-[15px] shrink-0 ${active ? 'text-[#002060]' : 'text-slate-500'}`}>
+                                  <span className={`material-symbols-outlined text-[15px] shrink-0 ${active ? (appThemeMode === 'ops_erp' || isSystemAdminUser ? 'text-[#932616]' : 'text-[#002060]') : 'text-slate-500'}`}>
                                     {child.icon}
                                   </span>
                                   <span className="truncate whitespace-nowrap flex-1">{child.label}</span>

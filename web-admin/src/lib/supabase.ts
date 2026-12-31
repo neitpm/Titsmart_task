@@ -3,12 +3,15 @@ import { Capacitor } from '@capacitor/core';
 
 const LOCAL_LAN_IP = '10.0.2.2'; // IP đại diện cho Host PC trên Android Emulator
 const LOCAL_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0';
+const FALLBACK_CONFIG_URL = 'https://missing-env.supabase.invalid';
+const FALLBACK_CONFIG_KEY = 'missing-vite-supabase-anon-key';
 
 const envUrl = String(import.meta.env.VITE_SUPABASE_URL || '').trim();
 const envKey = String(import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
 
 let supabaseUrl = '';
 let supabaseAnonKey = '';
+let supabaseConfigError: string | null = null;
 
 // Khi lập trình ở môi trường dev (development mode / dev:local) -> Kết nối DB Local hoặc env chỉ định
 if (import.meta.env.MODE === 'development') {
@@ -31,18 +34,20 @@ if (import.meta.env.MODE === 'development') {
 } else {
   // Khi phát hành bản Production (Cloud hoặc VPS Self-Hosted): bắt buộc đọc từ biến môi trường VITE_*
   if (!envUrl || !envKey) {
-    const msg =
-      '[Supabase Config] Thiếu VITE_SUPABASE_URL hoặc VITE_SUPABASE_ANON_KEY trong môi trường production (.env.production / .env.local).';
-    console.error(msg);
-    throw new Error(msg);
+    supabaseConfigError =
+      'Thiếu biến môi trường VITE_SUPABASE_URL hoặc VITE_SUPABASE_ANON_KEY trong môi trường production (.env.production / Netlify Environment Variables).';
+    console.error(`[Supabase Config] ${supabaseConfigError}`);
+    supabaseUrl = (envUrl || FALLBACK_CONFIG_URL).replace(/\/+$/, '');
+    supabaseAnonKey = envKey || FALLBACK_CONFIG_KEY;
+  } else {
+    supabaseUrl = envUrl.replace(/\/+$/, '');
+    supabaseAnonKey = envKey;
   }
-  supabaseUrl = envUrl.replace(/\/+$/, '');
-  supabaseAnonKey = envKey;
 }
 
 const isLoopbackSupabaseUrl = /^https?:\/\/(127\.0\.0\.1|localhost|10\.0\.2\.2)(:\d+)?(\/|$)/i.test(supabaseUrl);
 export const isCloudSupabase = !isLoopbackSupabaseUrl;
-export { supabaseUrl, supabaseAnonKey };
+export { supabaseUrl, supabaseAnonKey, supabaseConfigError };
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
@@ -63,6 +68,7 @@ let authErrorRecoveryInFlight: Promise<boolean> | null = null;
  * Nếu token sắp hết hạn hoặc đã hết hạn, chủ động thử refreshSession() 1 lần.
  */
 export async function hasValidAuthSession(): Promise<boolean> {
+  if (supabaseConfigError) return false;
   if (validSessionCheckInFlight) return validSessionCheckInFlight;
   validSessionCheckInFlight = (async () => {
     try {

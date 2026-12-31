@@ -351,7 +351,7 @@ export const OfficeCostsPage: React.FC = () => {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [showOfficeActionMenu, setShowOfficeActionMenu] = useState(false);
-  const officeActionBtnRef = useRef<HTMLButtonElement>(null);
+  const officeActionBtnRef = useRef<HTMLButtonElement | null>(null);
   const officeActionMenuRef = useRef<HTMLDivElement>(null);
   const [officeActionCoords, setOfficeActionCoords] = useState<{ top: number; left: number } | null>(null);
 
@@ -628,6 +628,38 @@ export const OfficeCostsPage: React.FC = () => {
   const ctrlBorderCls = isOpsErp ? 'border-[#D4D4D8]' : 'border-slate-300';
   const subtleBgCls = isOpsErp ? 'bg-[#F9FAFB]' : 'bg-slate-50';
 
+  const renderOfficeActionButton = (btnClassName = '') => (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        officeActionBtnRef.current = e.currentTarget;
+        const rect = e.currentTarget.getBoundingClientRect();
+        const menuWidth = 224;
+        let left = rect.right - menuWidth;
+        if (left < 8) left = 8;
+        if (left + menuWidth > window.innerWidth - 8) {
+          left = window.innerWidth - 8 - menuWidth;
+        }
+        setOfficeActionCoords({ top: rect.bottom + 6, left });
+        setShowOfficeActionMenu((v) => !v);
+      }}
+      aria-expanded={showOfficeActionMenu}
+      aria-haspopup="menu"
+      className={`flex items-center justify-center gap-1.5 text-white px-3 text-xs font-bold active:scale-95 transition-all shadow-xs whitespace-nowrap cursor-pointer shrink-0 no-drag-region electron-no-drag ${
+        isOpsErp
+          ? 'bg-[#932616] hover:bg-[#7A1E11] rounded-lg'
+          : 'bg-[#002060] hover:bg-[#00184A] rounded-none'
+      } ${btnClassName}`}
+      title="Chức năng chi phí & nhập/xuất dữ liệu"
+    >
+      <span>Chức năng</span>
+      <span className="material-symbols-outlined text-[15px]">
+        {showOfficeActionMenu ? 'expand_less' : 'expand_more'}
+      </span>
+    </button>
+  );
+
   return (
     <div className="flex-1 flex flex-col min-w-0 min-h-0 bg-slate-50 overflow-hidden relative">
       <input
@@ -657,141 +689,121 @@ export const OfficeCostsPage: React.FC = () => {
 
         {activeOfficeTab !== 'overview' && (
         <div className="hidden md:flex items-center gap-2 shrink-0 no-drag-region electron-no-drag">
-          <button
-            ref={officeActionBtnRef}
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setShowOfficeActionMenu((v) => !v);
-            }}
-            aria-expanded={showOfficeActionMenu}
-            aria-haspopup="menu"
-            className={`flex items-center justify-center gap-1.5 text-white px-3 h-[34px] text-xs font-bold active:scale-95 transition-all shadow-xs whitespace-nowrap cursor-pointer shrink-0 no-drag-region electron-no-drag ${
-              isOpsErp
-                ? 'bg-[#932616] hover:bg-[#7A1E11] rounded-lg'
-                : 'bg-[#002060] hover:bg-[#00184A] rounded-none'
-            }`}
-            title="Chức năng chi phí & nhập/xuất dữ liệu"
-          >
-            <span>Chức năng</span>
-            <span className="material-symbols-outlined text-[15px]">
-              {showOfficeActionMenu ? 'expand_less' : 'expand_more'}
-            </span>
-          </button>
-
-          {showOfficeActionMenu &&
-            officeActionCoords &&
-            createPortal(
-              <div
-                ref={officeActionMenuRef}
-                role="menu"
-                onMouseDown={(e) => e.stopPropagation()}
-                style={{
-                  position: 'fixed',
-                  top: `${officeActionCoords.top}px`,
-                  left: `${officeActionCoords.left}px`,
-                  zIndex: 9999999,
-                }}
-                className={`w-56 bg-white border border-slate-200 shadow-2xl py-1.5 animate-in fade-in zoom-in duration-100 no-drag-region electron-no-drag ${
-                  isOpsErp ? 'rounded-xl' : 'rounded-none'
-                }`}
-              >
-                {(canCreateOfficeExpense || canRequestOfficePayment || canDirectFundOffice) && (
-                  <>
-                    <div className="px-3 py-1 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                      Nghiệp vụ chi phí
-                    </div>
-                    {canCreateOfficeExpense && (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setShowOfficeActionMenu(false);
-                          setIsNewExpenseOpen(true);
-                        }}
-                        className="w-full px-3 py-2 text-left text-xs font-bold text-[#002060] hover:bg-blue-50 flex items-center gap-2 cursor-pointer transition-colors"
-                      >
-                        <span className="material-symbols-outlined text-[17px] text-[#002060]">add_circle</span>
-                        <span>Thêm khoản chi</span>
-                      </button>
-                    )}
-                    {canRequestOfficePayment && (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setShowOfficeActionMenu(false);
-                          setIsPaymentReqOpen(true);
-                        }}
-                        className={`w-full px-3 py-2 text-left text-xs font-bold hover:bg-blue-50 flex items-center gap-2 cursor-pointer transition-colors ${isOpsErp ? 'text-[#932616]' : 'text-blue-700'}`}
-                      >
-                        <span className={`material-symbols-outlined text-[17px] ${isOpsErp ? 'text-[#932616]' : 'text-blue-600'}`}>payments</span>
-                        <span>Yêu cầu thanh toán</span>
-                      </button>
-                    )}
-                    {canDirectFundOffice && (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setShowOfficeActionMenu(false);
-                          handleOpenDirectFundModal();
-                        }}
-                        className="w-full px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer transition-colors"
-                      >
-                        <span className="material-symbols-outlined text-[17px] text-slate-600">account_balance_wallet</span>
-                        <span>Cấp quỹ trực tiếp</span>
-                      </button>
-                    )}
-                    <div className="my-1 border-t border-slate-100" />
-                  </>
-                )}
-
-                <div className="px-3 py-1 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                  Nhập / Xuất file
-                </div>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setShowOfficeActionMenu(false);
-                    fileInputRef.current?.click();
-                  }}
-                  className="w-full px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer transition-colors"
-                >
-                  <span className="material-symbols-outlined text-[17px] text-slate-600">upload_file</span>
-                  <span>Nhập từ file (Excel / CSV)</span>
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setShowOfficeActionMenu(false);
-                    void handleExportExcel();
-                  }}
-                  className="w-full px-3 py-2 text-left text-xs font-semibold text-emerald-700 hover:bg-emerald-50 flex items-center gap-2 cursor-pointer transition-colors"
-                >
-                  <span className="material-symbols-outlined text-[17px] text-emerald-600">table_view</span>
-                  <span>Xuất Excel (.xlsx)</span>
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setShowOfficeActionMenu(false);
-                    printCurrentView();
-                  }}
-                  className="w-full px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer transition-colors"
-                >
-                  <span className="material-symbols-outlined text-[17px] text-rose-600">picture_as_pdf</span>
-                  <span>In / Xuất PDF</span>
-                </button>
-              </div>,
-              document.body
-            )}
+          {renderOfficeActionButton('h-[34px]')}
         </div>
         )}
       </section>
+
+      {showOfficeActionMenu &&
+        officeActionCoords &&
+        createPortal(
+          <div
+            ref={officeActionMenuRef}
+            role="menu"
+            onMouseDown={(e) => e.stopPropagation()}
+            style={{
+              position: 'fixed',
+              top: `${officeActionCoords.top}px`,
+              left: `${officeActionCoords.left}px`,
+              zIndex: 9999999,
+            }}
+            className={`w-56 bg-white border border-slate-200 shadow-2xl py-1.5 animate-in fade-in zoom-in duration-100 no-drag-region electron-no-drag ${
+              isOpsErp ? 'rounded-xl' : 'rounded-none'
+            }`}
+          >
+            {(canCreateOfficeExpense || canRequestOfficePayment || canDirectFundOffice) && (
+              <>
+                <div className="px-3 py-1 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                  Nghiệp vụ chi phí
+                </div>
+                {canCreateOfficeExpense && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setShowOfficeActionMenu(false);
+                      setIsNewExpenseOpen(true);
+                    }}
+                    className={`w-full px-3 py-2 text-left text-xs font-bold hover:bg-slate-50 flex items-center gap-2 cursor-pointer transition-colors ${accentTextCls}`}
+                  >
+                    <span className={`material-symbols-outlined text-[17px] ${accentTextCls}`}>add_circle</span>
+                    <span>Thêm khoản chi</span>
+                  </button>
+                )}
+                {canRequestOfficePayment && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setShowOfficeActionMenu(false);
+                      setIsPaymentReqOpen(true);
+                    }}
+                    className={`w-full px-3 py-2 text-left text-xs font-bold hover:bg-slate-50 flex items-center gap-2 cursor-pointer transition-colors ${isOpsErp ? 'text-[#2D4A6E]' : 'text-blue-700'}`}
+                  >
+                    <span className={`material-symbols-outlined text-[17px] ${isOpsErp ? 'text-[#2D4A6E]' : 'text-blue-600'}`}>payments</span>
+                    <span>Yêu cầu thanh toán</span>
+                  </button>
+                )}
+                {canDirectFundOffice && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setShowOfficeActionMenu(false);
+                      handleOpenDirectFundModal();
+                    }}
+                    className="w-full px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[17px] text-slate-600">account_balance_wallet</span>
+                    <span>Cấp quỹ trực tiếp</span>
+                  </button>
+                )}
+                <div className="my-1 border-t border-slate-100" />
+              </>
+            )}
+
+            <div className="px-3 py-1 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+              Nhập / Xuất file
+            </div>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setShowOfficeActionMenu(false);
+                fileInputRef.current?.click();
+              }}
+              className="w-full px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer transition-colors"
+            >
+              <span className="material-symbols-outlined text-[17px] text-slate-600">upload_file</span>
+              <span>Nhập từ file (Excel / CSV)</span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setShowOfficeActionMenu(false);
+                void handleExportExcel();
+              }}
+              className="w-full px-3 py-2 text-left text-xs font-semibold text-emerald-700 hover:bg-emerald-50 flex items-center gap-2 cursor-pointer transition-colors"
+            >
+              <span className="material-symbols-outlined text-[17px] text-emerald-600">table_view</span>
+              <span>Xuất Excel (.xlsx)</span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setShowOfficeActionMenu(false);
+                printCurrentView();
+              }}
+              className="w-full px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer transition-colors"
+            >
+              <span className="material-symbols-outlined text-[17px] text-rose-600">picture_as_pdf</span>
+              <span>In / Xuất PDF</span>
+            </button>
+          </div>,
+          document.body
+        )}
 
       {/* 3 Sub-tabs ở chế độ Công Trường ERP (Chế độ Chuẩn dùng Sidebar như các phân hệ khác) */}
       {isOpsErp && (
@@ -819,8 +831,8 @@ export const OfficeCostsPage: React.FC = () => {
         >
           <span className="material-symbols-outlined text-[15px]">receipt_long</span>
           <span>Sổ chi phí</span>
-          <span className="px-1.5 py-0.5 text-[10px] font-mono bg-white border border-slate-300 text-slate-800 rounded-sm">
-            {currentProjExpenses.length}
+          <span className="text-[11px] font-semibold text-slate-500">
+            ({currentProjExpenses.length})
           </span>
         </button>
         <button
@@ -837,8 +849,8 @@ export const OfficeCostsPage: React.FC = () => {
         >
           <span className="material-symbols-outlined text-[15px]">payments</span>
           <span>Phiếu thanh toán &amp; Cấp quỹ</span>
-          <span className="px-1.5 py-0.5 text-[10px] font-mono bg-white border border-slate-300 text-slate-800 rounded-sm">
-            {pendingCompanyReqCount}/{companyFundRequests.length}
+          <span className="text-[11px] font-semibold text-slate-500">
+            ({pendingCompanyReqCount}/{companyFundRequests.length})
           </span>
         </button>
       </div>
@@ -986,32 +998,9 @@ export const OfficeCostsPage: React.FC = () => {
                 setReqSearchQuery('');
               }}
               actionButtons={
-                (canRequestOfficePayment || canDirectFundOffice) ? (
-                  <div className="md:hidden flex items-center gap-1.5 shrink-0">
-                    {canDirectFundOffice && (
-                      <button
-                        type="button"
-                        onClick={handleOpenDirectFundModal}
-                        className="h-9 px-2.5 bg-white border border-slate-300 text-slate-800 text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer"
-                        title="Cấp quỹ trực tiếp"
-                      >
-                        <span className="material-symbols-outlined text-[15px]">account_balance_wallet</span>
-                        <span>Quỹ</span>
-                      </button>
-                    )}
-                    {canRequestOfficePayment && (
-                      <button
-                        type="button"
-                        onClick={() => setIsPaymentReqOpen(true)}
-                        className={`h-9 px-2.5 border text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer ${primaryActiveCls}`}
-                        title="Yêu cầu thanh toán"
-                      >
-                        <span className="material-symbols-outlined text-[15px]">add</span>
-                        <span>YCTT</span>
-                      </button>
-                    )}
-                  </div>
-                ) : undefined
+                <div className="md:hidden shrink-0">
+                  {renderOfficeActionButton('h-9 px-2.5')}
+                </div>
               }
             >
               <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-none shrink-0">
@@ -1288,7 +1277,7 @@ export const OfficeCostsPage: React.FC = () => {
             </div>
           )}
 
-          {/* Mobile Search + Action Row */}
+          {/* Mobile Search + Unified Chức năng Combobox */}
           <div className="md:hidden flex items-center gap-2 p-2.5 bg-white border-b border-slate-200">
             <div className="relative flex-1 min-w-0">
               <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs">search</span>
@@ -1300,39 +1289,7 @@ export const OfficeCostsPage: React.FC = () => {
                 className="w-full bg-slate-50 border border-slate-200 rounded-none pl-8 pr-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white transition-all h-9"
               />
             </div>
-            {canRequestOfficePayment && (
-              <button
-                onClick={() => setIsPaymentReqOpen(true)}
-                title="Yêu cầu thanh toán"
-                className={`flex items-center justify-center bg-white ${accentTextCls} border ${isOpsErp ? 'border-[#932616]' : 'border-[#002060]'} h-9 px-2.5 rounded-none hover:bg-slate-50 active:scale-95 transition-all text-[11px] font-bold gap-1 shrink-0`}
-              >
-                <span className="material-symbols-outlined text-base">payments</span>
-                <span>YCTT</span>
-              </button>
-            )}
-            {canCreateOfficeExpense && (
-              <button
-                onClick={() => setIsNewExpenseOpen(true)}
-                title="Thêm khoản chi"
-                className="flex items-center justify-center bg-primary text-white h-9 w-9 rounded-none hover:opacity-90 active:scale-95 transition-all shadow-xs shrink-0"
-              >
-                <span className="material-symbols-outlined text-lg">add</span>
-              </button>
-            )}
-            
-            {/* Mobile Export File Button */}
-            <div className="shrink-0">
-              <ImportExportDropdown
-                onImportClick={() => fileInputRef.current?.click()}
-                importLabel="Nhập từ file"
-                onExportExcel={handleExportExcel}
-                onExportCsv={handleExportExcel}
-                onExportPdf={() => printCurrentView()}
-                onExportWord={handleExportExcel}
-                buttonLabel=""
-                buttonClassName="!h-9 !px-2"
-              />
-            </div>
+            {renderOfficeActionButton('h-9 px-2.5')}
           </div>
           
           <div className="flex-1 overflow-auto custom-scrollbar relative pb-16 md:pb-0">

@@ -27,8 +27,16 @@ html[data-ui-theme] [data-admin-console="true"] .bg-slate-50 {
 }
 
 @layer base {
+  body,
+  .font-sans,
+  .font-body,
+  .font-display,
+  .font-headline {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+
   h1, h2, .page-title {
-    font-family: 'Be Vietnam Pro', sans-serif;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
   }
 
   .material-symbols-outlined {
@@ -69,7 +77,7 @@ html[data-ui-theme] [data-admin-console="true"] .bg-slate-50 {
 html[data-ui-theme="ops_erp"] body {
   background-color: #F3F4F6;
   color: #18181B;
-  font-family: 'Reddit Sans', sans-serif;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
   background-image:
     linear-gradient(to right, rgba(212, 212, 216, 0.28) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(212, 212, 216, 0.28) 1px, transparent 1px);
@@ -78,12 +86,19 @@ html[data-ui-theme="ops_erp"] body {
 
 html[data-ui-theme="ops_erp"] h1,
 html[data-ui-theme="ops_erp"] h2,
-html[data-ui-theme="ops_erp"] .page-title {
-  font-family: 'Red Hat Display', sans-serif;
+html[data-ui-theme="ops_erp"] .page-title,
+html[data-ui-theme="ops_erp"] .font-sans,
+html[data-ui-theme="ops_erp"] .font-body,
+html[data-ui-theme="ops_erp"] .font-display,
+html[data-ui-theme="ops_erp"] .font-headline {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
 }
 
-html[data-ui-theme="ops_erp"] .font-mono {
-  font-family: 'Reddit Mono', monospace;
+.font-mono:not(code):not(pre),
+html[data-ui-theme="ops_erp"] .font-mono:not(code):not(pre) {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
 }
 
 .erp-grid-bg {
@@ -330,14 +345,20 @@ html[data-horizontal-scrollbar="auto"] .overflow-x-auto:hover::-webkit-scrollbar
   background: #94a3b8 !important;
 }
 
-.scrollbar-hide::-webkit-scrollbar,
-.no-scrollbar::-webkit-scrollbar {
+html .scrollbar-hide::-webkit-scrollbar,
+html .scrollbar-hide::-webkit-scrollbar:horizontal,
+html .no-scrollbar::-webkit-scrollbar,
+html .no-scrollbar::-webkit-scrollbar:horizontal,
+html[data-horizontal-scrollbar] .scrollbar-hide::-webkit-scrollbar:horizontal,
+html[data-horizontal-scrollbar] .no-scrollbar::-webkit-scrollbar:horizontal {
   display: none !important;
   width: 0px !important;
   height: 0px !important;
 }
-.scrollbar-hide,
-.no-scrollbar {
+html .scrollbar-hide,
+html .no-scrollbar,
+html[data-horizontal-scrollbar] .scrollbar-hide,
+html[data-horizontal-scrollbar] .no-scrollbar {
   -ms-overflow-style: none !important;
   scrollbar-width: none !important;
 }
@@ -455,7 +476,8 @@ input[type="number"] {
 }
 
 .doc-tracking-page .font-mono {
-  font-family: ui-sans-serif, system-ui, sans-serif !important;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
+  font-variant-numeric: tabular-nums;
   letter-spacing: 0;
 }
 
@@ -622,7 +644,8 @@ input[type="number"] {
 }
 
 .materials-page .font-mono {
-  font-family: ui-sans-serif, system-ui, sans-serif !important;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
+  font-variant-numeric: tabular-nums;
   letter-spacing: 0;
 }
 

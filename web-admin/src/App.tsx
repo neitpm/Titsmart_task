@@ -3,6 +3,7 @@ import { Routes, Route, Navigate, Outlet, useNavigate, useLocation } from 'react
 import { useRealtimeStore, setupRealtimeSync } from './services/realtimeStore';
 import { useAuthStore, isSystemAdmin } from './services/authStore';
 import { useUIStore, useModuleEnabled, normalizeThemeMode } from './services/uiStore';
+import { supabaseConfigError } from './lib/supabase';
 import { Layout } from './components/layout/Layout';
 import { LoginPage } from './pages/LoginPage';
 import { LoginPageVariant } from './pages/LoginPageVariant';
@@ -96,7 +97,36 @@ const SystemAdminGuard: React.FC<{ children: React.ReactElement }> = ({ children
   return children;
 };
 
-export const App: React.FC = () => {
+const ConfigMissingScreen: React.FC<{ message: string }> = ({ message }) => (
+  <div className="min-h-screen flex items-center justify-center bg-[#F3F4F6] p-6">
+    <div className="max-w-lg w-full bg-white border border-[#D4D4D8] p-6 space-y-4">
+      <div className="space-y-1">
+        <p className="text-[11px] font-bold uppercase tracking-wider text-[#932616]">Lỗi cấu hình môi trường</p>
+        <h1 className="text-lg font-bold text-[#18181B]">Chưa cấu hình kết nối máy chủ Supabase</h1>
+      </div>
+      <p className="text-xs leading-relaxed text-[#52525B]">{message}</p>
+      <div className="bg-[#F9FAFB] border border-[#E4E4E7] p-3.5 text-xs text-[#18181B] space-y-1.5">
+        <div className="font-semibold">Hướng dẫn khắc phục trên Netlify / Hosting:</div>
+        <ul className="list-disc pl-4 space-y-1 text-[#52525B]">
+          <li>Mở <strong>Site configuration → Environment variables</strong>.</li>
+          <li>Thêm 2 biến bắt buộc: <code className="font-mono text-[#18181B]">VITE_SUPABASE_URL</code> và <code className="font-mono text-[#18181B]">VITE_SUPABASE_ANON_KEY</code>.</li>
+          <li>Chạy <strong>Trigger deploy → Clear cache and deploy site</strong> để build lại ứng dụng.</li>
+        </ul>
+      </div>
+      <div className="flex justify-end">
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="h-9 px-4 bg-[#002060] text-white text-xs font-semibold hover:opacity-95 cursor-pointer"
+        >
+          Tải lại trang
+        </button>
+      </div>
+    </div>
+  </div>
+);
+
+const AppShell: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, isSessionVerified, refreshUser, logout } = useAuthStore();
@@ -624,6 +654,13 @@ export const App: React.FC = () => {
       </React.Suspense>
     </>
   );
+};
+
+export const App: React.FC = () => {
+  if (supabaseConfigError) {
+    return <ConfigMissingScreen message={supabaseConfigError} />;
+  }
+  return <AppShell />;
 };
 
 export default App;

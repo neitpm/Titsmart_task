@@ -29,7 +29,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
   return (
     <div
       data-admin-console={isSysAdmin ? 'true' : undefined}
-      className={`h-[100dvh] w-full ${isSysAdmin ? 'bg-white text-[#18181B] font-sans' : isOpsErp ? 'erp-grid-bg text-[#18181B] font-body' : 'bg-app-bg text-slate-900 font-sans'} flex flex-col overflow-hidden relative`}
+      className={`h-[100dvh] w-full ${isSysAdmin ? 'bg-white text-[#18181B] font-sans' : isOpsErp ? 'erp-grid-bg text-[#18181B] font-sans' : 'bg-app-bg text-slate-900 font-sans'} flex flex-col overflow-hidden relative`}
     >
       <SidebarContainer />
 

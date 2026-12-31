@@ -5,6 +5,7 @@ import { useRoleLevelStore } from '../../services/roleLevelStore';
 import { isHighestLevelPerson } from '../../utils/taskPermission';
 import { DirectFundTransferTab } from './DirectFundTransferTab';
 import { useRealtimeStore } from '../../services/realtimeStore';
+import { useUIStore } from '../../services/uiStore';
 import { Modal } from '../../components/common/Modal';
 import { CustomSelect } from '@/components/common/CustomSelect';
 import { ProjectExpense, LaborPayroll } from '../../types';
@@ -50,6 +51,13 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
   onReviewFundRequest
 }) => {
   const navigate = useNavigate();
+  const isOpsErp = useUIStore((s) => s.appThemeMode) === 'ops_erp';
+  const primaryTextCls = isOpsErp ? 'text-[#932616]' : 'text-[#002060]';
+  const fundTotalTextCls = isOpsErp ? 'text-[#2D4A6E]' : 'text-blue-900';
+  const activeTabTextCls = isOpsErp ? 'bg-white text-[#932616] shadow-xs' : 'bg-white text-[#002060] shadow-xs';
+  const expandBtnCls = isOpsErp
+    ? 'border-[#D4D4D8] bg-white text-[#932616] hover:bg-[#F9FAFB]'
+    : 'border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100';
   const [showAddFundModal, setShowAddFundModal] = useState(false);
   const [fundAmountInput, setFundAmountInput] = useState('');
   const [fundDateInput, setFundDateInput] = useState(new Date().toISOString().split('T')[0]);
@@ -203,7 +211,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
             <span className="truncate">DASHBOARD CHI PHÍ & TỒN QUỸ</span>
           </div>
           {isPersonalFiltered && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800 border border-blue-200 shrink-0 max-w-[160px]">
+            <span className={`inline-flex items-center gap-1 text-[11px] font-bold shrink-0 max-w-[160px] ${primaryTextCls}`}>
               <span className="truncate">Lọc: {selectedSpender}</span>
               <button 
                 onClick={() => onSelectSpender && onSelectSpender('all')}
@@ -217,33 +225,35 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
         </div>
 
         {/* NÚT ĐIỀU HƯỚNG / CHUYỂN CHẾ ĐỘ XEM */}
-        <div className="flex items-center gap-1.5 text-xs w-full md:w-auto min-w-0">
+        <div className="flex items-center justify-between gap-1.5 text-xs w-full md:w-auto min-w-0">
           <div className="flex items-center rounded-none border border-slate-200/90 bg-slate-100/80 p-0.5 gap-0.5 overflow-x-auto flex-nowrap no-scrollbar min-w-0 flex-1 md:flex-initial">
             <button
               type="button"
               onClick={() => setViewMode('grid')}
-              className={`whitespace-nowrap shrink-0 px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+              className={`whitespace-nowrap shrink-0 px-2 sm:px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1 sm:gap-1.5 transition-all cursor-pointer ${
                 viewMode === 'grid'
-                  ? 'bg-white text-[#002060] shadow-xs'
+                  ? activeTabTextCls
                   : 'text-slate-500 hover:text-slate-800 hover:bg-white/50'
               }`}
               title="Xem danh sách bảng dashboard chi tiết từng người"
             >
               <span className="material-symbols-outlined text-[14px]">table_rows</span>
-              <span>Bảng nhân sự</span>
+              <span className="sm:hidden">Nhân sự</span>
+              <span className="hidden sm:inline">Bảng nhân sự</span>
             </button>
             <button
               type="button"
               onClick={() => setViewMode('cards')}
-              className={`whitespace-nowrap shrink-0 px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+              className={`whitespace-nowrap shrink-0 px-2 sm:px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1 sm:gap-1.5 transition-all cursor-pointer ${
                 viewMode === 'cards'
-                  ? 'bg-white text-[#002060] shadow-xs'
+                  ? activeTabTextCls
                   : 'text-slate-500 hover:text-slate-800 hover:bg-white/50'
               }`}
               title="Xem danh sách phiếu chi / yêu cầu xuất quỹ"
             >
               <span className="material-symbols-outlined text-[14px]">receipt_long</span>
-              <span>Danh sách yêu cầu</span>
+              <span className="sm:hidden">Yêu cầu</span>
+              <span className="hidden sm:inline">Danh sách yêu cầu</span>
               {(() => {
                 const pendingCount = (fundRequests || []).filter((fr: any) => {
                   if (currentProjectCode && fr.projectCode !== currentProjectCode) return false;
@@ -280,15 +290,16 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                 <button
                   type="button"
                   onClick={() => setViewMode('direct' as 'grid' | 'cards')}
-                  className={`whitespace-nowrap shrink-0 px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1.5 transition-colors duration-150 cursor-pointer ${
+                  className={`whitespace-nowrap shrink-0 px-2 sm:px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1 sm:gap-1.5 transition-colors duration-150 cursor-pointer ${
                     viewMode === 'direct'
-                      ? 'bg-white text-[#002060] shadow-xs'
+                      ? activeTabTextCls
                       : 'text-slate-500 hover:text-slate-800 hover:bg-white/50'
                   }`}
                   title="Cấp quỹ & điều chuyển trực tiếp (chỉ dành cho cấp cao nhất)"
                 >
                   <span className="material-symbols-outlined text-[14px]">account_balance_wallet</span>
-                  <span>Cấp quỹ trực tiếp</span>
+                  <span className="sm:hidden">Cấp quỹ</span>
+                  <span className="hidden sm:inline">Cấp quỹ trực tiếp</span>
                 </button>
               );
             })()}
@@ -297,7 +308,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
           <button
             type="button"
             onClick={() => setShowPersonalModal(true)}
-            className="shrink-0 px-2.5 py-1 rounded-none border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 text-[11px] font-bold flex items-center gap-1 shadow-2xs cursor-pointer transition-all"
+            className={`shrink-0 px-2 sm:px-2.5 py-1 rounded-none border text-[11px] font-bold flex items-center gap-1 shadow-2xs cursor-pointer transition-all ${expandBtnCls}`}
             title="Mở toàn màn hình bảng tổng hợp theo nhân sự"
           >
             <span className="material-symbols-outlined text-[14px]">open_in_full</span>
@@ -310,7 +321,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
       <div className="md:hidden grid grid-cols-3 divide-x divide-slate-200 border-y border-slate-200 bg-slate-50">
         <div className="px-2 py-2 min-w-0">
           <div className="text-[10px] font-semibold text-slate-500 uppercase truncate">Quỹ nhận</div>
-          <div className="text-xs font-bold font-mono tabular-nums text-blue-900 truncate mt-0.5">
+          <div className={`text-xs font-bold font-mono tabular-nums ${fundTotalTextCls} truncate mt-0.5`}>
             {money(netProjectFund)} đ
           </div>
         </div>
@@ -340,7 +351,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
       {viewMode === 'cards' && (
         <div className="bg-white border border-slate-200 rounded-none overflow-hidden shadow-2xs">
           <div className="px-2.5 sm:px-3 py-2 border-b border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <div className="text-xs font-bold text-[#002060] flex items-center gap-1.5">
+            <div className={`text-xs font-bold ${primaryTextCls} flex items-center gap-1.5`}>
               <span className="material-symbols-outlined text-[15px]">receipt_long</span>
               <span>Danh sách yêu cầu</span>
             </div>
@@ -585,7 +596,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                       key={name}
                       onClick={() => onSelectSpender && onSelectSpender(isSelected ? 'all' : name)}
                       className={`p-2.5 space-y-1.5 cursor-pointer transition-colors ${
-                        isSelected ? 'bg-blue-50/70' : 'active:bg-slate-50'
+                        isSelected ? (isOpsErp ? 'bg-[#F9FAFB]' : 'bg-blue-50/70') : 'active:bg-slate-50'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
@@ -595,8 +606,8 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                           </span>
                           <span className="font-bold text-xs text-slate-900 truncate">{name}</span>
                           {isSelected && (
-                            <span className="text-[10px] px-1.5 py-0.2 bg-blue-100 text-blue-700 rounded-full font-bold shrink-0">
-                              Đang lọc
+                            <span className={`text-[10px] font-bold shrink-0 ${primaryTextCls}`}>
+                              · Đang lọc
                             </span>
                           )}
                         </div>
@@ -663,7 +674,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                   <button
                     type="button"
                     onClick={() => setMobileSpenderExpanded((prev) => !prev)}
-                    className="w-full py-2 text-[11px] font-bold text-[#002060] bg-slate-50 hover:bg-slate-100 flex items-center justify-center gap-1 cursor-pointer"
+                    className={`w-full py-2 text-[11px] font-bold ${primaryTextCls} bg-slate-50 hover:bg-slate-100 flex items-center justify-center gap-1 cursor-pointer`}
                   >
                     <span className="material-symbols-outlined text-[15px]">
                       {mobileSpenderExpanded ? 'expand_less' : 'expand_more'}
@@ -800,7 +811,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                   <td colSpan={2} className="py-2.5 px-3 text-right uppercase text-[11px] text-slate-700">
                     Tổng cộng toàn dự án:
                   </td>
-                  <td className="py-2.5 px-3 text-right text-blue-900 font-bold">
+                  <td className={`py-2.5 px-3 text-right ${fundTotalTextCls} font-bold`}>
                     {money(summary.totalProjectFund - Object.values(summary.bySpender).reduce((s, d) => s + (d.transferredOut || 0), 0))} đ
                   </td>
                   <td className="py-2.5 px-3 text-right text-indigo-900 font-bold">
