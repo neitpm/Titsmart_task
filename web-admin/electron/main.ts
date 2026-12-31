@@ -223,11 +223,15 @@ function setupAutoUpdater() {
   });
 
   ipcMain.on('update:check', () => {
-    autoUpdater.checkForUpdates();
+    autoUpdater.checkForUpdates().catch((err) => {
+      sendToRenderer('update:status', { status: 'error', message: err?.message ?? String(err) });
+    });
   });
 
   ipcMain.on('update:download', () => {
-    autoUpdater.downloadUpdate();
+    autoUpdater.downloadUpdate().catch((err) => {
+      sendToRenderer('update:status', { status: 'error', message: err?.message ?? String(err) });
+    });
   });
 
   ipcMain.on('update:install', () => {
