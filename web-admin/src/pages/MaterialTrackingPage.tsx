@@ -3017,11 +3017,10 @@ export const MaterialTrackingPage: React.FC = () => {
                             )}
                           </div>
                         </div>
-                        <span className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold border shrink-0 ${
-                          isReturned
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                            : 'bg-amber-50 text-amber-700 border-amber-200'
+                        <span className={`inline-flex items-center gap-1.5 text-[11px] font-semibold whitespace-nowrap shrink-0 ${
+                          isReturned ? 'text-emerald-700' : 'text-amber-700'
                         }`}>
+                          <span className={`w-1.5 h-1.5 rounded-full ${isReturned ? 'bg-emerald-600' : 'bg-amber-500'}`} />
                           {isReturned ? 'Đã trả kho' : 'Đang nắm giữ'}
                         </span>
                       </div>
@@ -3741,13 +3740,13 @@ export const MaterialTrackingPage: React.FC = () => {
                           </td>
                           <td className="py-2.5 px-3 text-center whitespace-nowrap">
                             {isReturned ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white text-emerald-700 border border-emerald-300">
-                                <span className="material-symbols-outlined text-[13px]">check_circle</span>
+                              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 whitespace-nowrap">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
                                 Đã trả kho {tx.returnDate ? `(${new Date(tx.returnDate).toLocaleDateString('vi-VN')})` : ''}
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-50 text-amber-700 border border-slate-200">
-                                <span className="material-symbols-outlined text-[13px]">schedule</span>
+                              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 whitespace-nowrap">
+                                <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                                 Đang nắm giữ
                               </span>
                             )}
@@ -3757,7 +3756,7 @@ export const MaterialTrackingPage: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => handleOpenAssetAction(tx)}
-                                className="px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:text-indigo-900 bg-white hover:bg-slate-50 rounded-none border border-slate-200 transition-colors inline-flex items-center gap-1 cursor-pointer"
+                                className="px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:text-indigo-900 bg-white hover:bg-slate-50 rounded-none border border-slate-200 transition-colors inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
                               >
                                 <span className="material-symbols-outlined text-[14px]">swap_horiz</span>
                                 <span>Hoàn trả / Chuyển giao</span>

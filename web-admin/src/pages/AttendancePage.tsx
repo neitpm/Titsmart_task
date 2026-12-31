@@ -2784,7 +2784,7 @@ export const AttendancePage: React.FC = () => {
                                 : ''}
                             </span>
                             {log.checkInWithinRadius === false && (
-                              <span className="px-1.5 py-0.5 rounded-sm bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-sans font-bold">
+                              <span className="text-[11px] font-semibold text-rose-700 whitespace-nowrap">
                                 Ngoài BK
                               </span>
                             )}
@@ -2930,7 +2930,7 @@ export const AttendancePage: React.FC = () => {
                                   : ''}
                               </span>
                               {log.checkInWithinRadius === false && (
-                                <span className="px-1.5 py-0.5 rounded-sm bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-sans font-bold shrink-0">
+                                <span className="text-[11px] font-semibold text-rose-700 whitespace-nowrap shrink-0">
                                   Ngoài BK
                                 </span>
                               )}
@@ -3040,30 +3040,28 @@ export const AttendancePage: React.FC = () => {
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200/80">
-                      <span className="text-[10px] text-slate-500 font-semibold uppercase">Lũy kế:</span>
-                      <span>{myLeaveBalance.totalAccruedToDate} / 12</span>
-                    </div>
-
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200">
-                      <span className="text-[10px] text-emerald-600 font-semibold uppercase">Đã dùng:</span>
-                      <span>{myLeaveBalance.totalPaidLeaveUsed} ngày</span>
-                    </div>
-
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none bg-blue-50 text-blue-800 text-xs font-bold border border-blue-200">
-                      <span className="text-[10px] text-blue-600 font-semibold uppercase">Khả dụng:</span>
-                      <span>{myLeaveBalance.currentRemainingLeave} ngày</span>
-                    </div>
-
-                    <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none text-xs font-bold border ${
-                      myLeaveBalance.totalUnpaidLeave > 0
-                        ? 'bg-rose-50 text-rose-800 border-rose-300'
-                        : 'bg-slate-50 text-slate-500 border-slate-200'
-                    }`}>
-                      <span className="text-[10px] opacity-75 font-semibold uppercase">Vắng (V):</span>
-                      <span>{myLeaveBalance.totalUnpaidLeave} ngày</span>
-                    </div>
+                  <div className="flex flex-wrap items-center gap-3 text-xs tabular-nums">
+                    <span className="text-slate-600 font-medium">
+                      <span className="text-[11px] text-slate-500 font-semibold uppercase mr-1">Lũy kế:</span>
+                      <b className="text-slate-900 font-bold">{myLeaveBalance.totalAccruedToDate}/12</b>
+                    </span>
+                    <span className="text-slate-300">|</span>
+                    <span className="text-slate-600 font-medium">
+                      <span className="text-[11px] text-slate-500 font-semibold uppercase mr-1">Đã dùng:</span>
+                      <b className="text-emerald-700 font-bold">{myLeaveBalance.totalPaidLeaveUsed} ngày</b>
+                    </span>
+                    <span className="text-slate-300">|</span>
+                    <span className="text-slate-600 font-medium">
+                      <span className="text-[11px] text-slate-500 font-semibold uppercase mr-1">Khả dụng:</span>
+                      <b className="text-[#002060] font-bold">{myLeaveBalance.currentRemainingLeave} ngày</b>
+                    </span>
+                    <span className="text-slate-300">|</span>
+                    <span className="text-slate-600 font-medium">
+                      <span className="text-[11px] text-slate-500 font-semibold uppercase mr-1">Vắng (V):</span>
+                      <b className={myLeaveBalance.totalUnpaidLeave > 0 ? 'text-rose-700 font-bold' : 'text-slate-700 font-bold'}>
+                        {myLeaveBalance.totalUnpaidLeave} ngày
+                      </b>
+                    </span>
                   </div>
                 </div>
               </>
@@ -3110,27 +3108,32 @@ export const AttendancePage: React.FC = () => {
                           </div>
                           <div>
                             {l.status === 'PENDING_STEP1' && (
-                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-700 whitespace-nowrap">
+                                <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                                 Chờ Quản lý duyệt
                               </span>
                             )}
                             {l.status === 'PENDING' && (
-                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-700 whitespace-nowrap">
+                                <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                                 {l.step1ReviewerId ? 'Chờ Quản lý duyệt' : 'Chờ Lãnh đạo duyệt'}
                               </span>
                             )}
                             {l.status === 'APPROVED_STEP1' && (
-                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-800 border border-blue-200">
+                              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#002060] whitespace-nowrap">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB]" />
                                 Quản lý đã duyệt • Chờ Lãnh đạo
                               </span>
                             )}
                             {l.status === 'APPROVED' && (
-                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 whitespace-nowrap">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
                                 Đã duyệt hoàn tất
                               </span>
                             )}
                             {l.status === 'REJECTED' && (
-                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-50 text-red-800 border border-red-200">
+                              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-rose-700 whitespace-nowrap">
+                                <span className="w-1.5 h-1.5 rounded-full bg-rose-600" />
                                 Từ chối
                               </span>
                             )}
@@ -3344,27 +3347,32 @@ export const AttendancePage: React.FC = () => {
                           </td>
                           <td className="p-3 text-center whitespace-nowrap">
                             {l.status === 'PENDING_STEP1' && (
-                              <span className="px-2 py-0.5 rounded text-[10px] sm:text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 whitespace-nowrap">
+                                <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                                 Chờ Quản lý duyệt
                               </span>
                             )}
                             {l.status === 'PENDING' && (
-                              <span className="px-2 py-0.5 rounded text-[10px] sm:text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 whitespace-nowrap">
+                                <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                                 {l.step1ReviewerId ? 'Chờ Quản lý duyệt' : 'Chờ Lãnh đạo duyệt'}
                               </span>
                             )}
                             {l.status === 'APPROVED_STEP1' && (
-                              <span className="px-2 py-0.5 rounded text-[10px] sm:text-[11px] font-bold bg-blue-50 text-blue-800 border border-blue-200">
+                              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#002060] whitespace-nowrap">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB]" />
                                 Quản lý đã duyệt • Chờ Lãnh đạo
                               </span>
                             )}
                             {l.status === 'APPROVED' && (
-                              <span className="px-2 py-0.5 rounded text-[10px] sm:text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 whitespace-nowrap">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
                                 Đã duyệt hoàn tất
                               </span>
                             )}
                             {l.status === 'REJECTED' && (
-                              <span className="px-2 py-0.5 rounded text-[10px] sm:text-[11px] font-bold bg-red-50 text-red-800 border border-red-200">
+                              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-700 whitespace-nowrap">
+                                <span className="w-1.5 h-1.5 rounded-full bg-rose-600" />
                                 Từ chối
                               </span>
                             )}
@@ -3513,13 +3521,13 @@ export const AttendancePage: React.FC = () => {
                         <div className="flex items-start justify-between gap-2">
                           <div>
                             <span className="font-bold text-slate-900 text-xs">{adj.userName}</span>
-                            <span className="ml-2 px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">{adj.adjustmentType}</span>
+                            <span className="ml-2 text-[11px] font-semibold text-slate-600 whitespace-nowrap">· {adj.adjustmentType}</span>
                           </div>
-                          {adj.status === 'PENDING_STEP1' && <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">Chờ Quản lý</span>}
-                          {adj.status === 'PENDING' && <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">Chờ duyệt</span>}
-                          {adj.status === 'APPROVED_STEP1' && <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-800 border border-blue-200">QL đã duyệt</span>}
-                          {adj.status === 'APPROVED' && <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">Đã duyệt hoàn tất</span>}
-                          {adj.status === 'REJECTED' && <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-50 text-red-800 border border-red-200">Từ chối</span>}
+                          {adj.status === 'PENDING_STEP1' && <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-700 whitespace-nowrap"><span className="w-1.5 h-1.5 rounded-full bg-amber-500" />Chờ Quản lý</span>}
+                          {adj.status === 'PENDING' && <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-700 whitespace-nowrap"><span className="w-1.5 h-1.5 rounded-full bg-amber-500" />Chờ duyệt</span>}
+                          {adj.status === 'APPROVED_STEP1' && <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#002060] whitespace-nowrap"><span className="w-1.5 h-1.5 rounded-full bg-[#2563EB]" />QL đã duyệt</span>}
+                          {adj.status === 'APPROVED' && <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 whitespace-nowrap"><span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />Đã duyệt hoàn tất</span>}
+                          {adj.status === 'REJECTED' && <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-rose-700 whitespace-nowrap"><span className="w-1.5 h-1.5 rounded-full bg-rose-600" />Từ chối</span>}
                         </div>
 
                         <div className="text-xs text-slate-600 space-y-1 bg-slate-50 p-2.5 rounded-none border border-slate-100">
@@ -3592,8 +3600,8 @@ export const AttendancePage: React.FC = () => {
                         return (
                           <tr key={adj.id} className="hover:bg-slate-50 transition-colors">
                             <td className="p-3 font-bold text-slate-900">{adj.userName}</td>
-                            <td className="p-3">
-                              <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
+                            <td className="p-3 whitespace-nowrap">
+                              <span className="whitespace-nowrap text-xs font-semibold text-slate-700">
                                 {adj.adjustmentType}
                               </span>
                             </td>
@@ -3609,11 +3617,11 @@ export const AttendancePage: React.FC = () => {
                             <td className="p-3 text-slate-600 max-w-[150px] truncate" title={adj.projectName}>{adj.projectName || '—'}</td>
                             <td className="p-3 text-slate-600 max-w-[200px] truncate" title={adj.reason}>{adj.reason}</td>
                             <td className="p-3 text-center whitespace-nowrap">
-                              {adj.status === 'PENDING_STEP1' && <span className="px-2.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">Chờ Quản lý duyệt</span>}
-                              {adj.status === 'PENDING' && <span className="px-2.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">Chờ duyệt</span>}
-                              {adj.status === 'APPROVED_STEP1' && <span className="px-2.5 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-800 border border-blue-200">Quản lý đã duyệt • Chờ BGD</span>}
-                              {adj.status === 'APPROVED' && <span className="px-2.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">Đã duyệt hoàn tất</span>}
-                              {adj.status === 'REJECTED' && <span className="px-2.5 py-0.5 rounded text-[10px] font-bold bg-red-50 text-red-800 border border-red-200">Từ chối</span>}
+                              {adj.status === 'PENDING_STEP1' && <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 whitespace-nowrap"><span className="w-1.5 h-1.5 rounded-full bg-amber-500" />Chờ Quản lý duyệt</span>}
+                              {adj.status === 'PENDING' && <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 whitespace-nowrap"><span className="w-1.5 h-1.5 rounded-full bg-amber-500" />Chờ duyệt</span>}
+                              {adj.status === 'APPROVED_STEP1' && <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#002060] whitespace-nowrap"><span className="w-1.5 h-1.5 rounded-full bg-[#2563EB]" />Quản lý đã duyệt • Chờ BGD</span>}
+                              {adj.status === 'APPROVED' && <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 whitespace-nowrap"><span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />Đã duyệt hoàn tất</span>}
+                              {adj.status === 'REJECTED' && <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-700 whitespace-nowrap"><span className="w-1.5 h-1.5 rounded-full bg-rose-600" />Từ chối</span>}
                             </td>
                             <td className="p-3 text-slate-600">
                               {adj.step1ReviewerName ? (

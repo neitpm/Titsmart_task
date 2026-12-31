@@ -449,11 +449,10 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                     <span className="text-[10.5px] font-mono text-[#002060] font-bold">{dept.code}</span>
                   </div>
 
-                  <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${
-                    dept.status === 'ACTIVE'
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                      : 'bg-slate-100 text-slate-600 border-slate-200'
+                  <span className={`inline-flex items-center gap-1.5 text-[11px] font-semibold whitespace-nowrap shrink-0 ${
+                    dept.status === 'ACTIVE' ? 'text-emerald-700' : 'text-slate-500'
                   }`}>
+                    <span className={`w-1.5 h-1.5 rounded-full ${dept.status === 'ACTIVE' ? 'bg-emerald-600' : 'bg-slate-400'}`} />
                     {dept.status === 'ACTIVE' ? 'Hoạt động' : 'Ngừng dùng'}
                   </span>
                 </div>
@@ -535,11 +534,10 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                               <span className="text-[11px] font-mono text-primary font-bold">{dept.code}</span>
                             </div>
                           </div>
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${
-                            dept.status === 'ACTIVE'
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                              : 'bg-slate-100 text-slate-500 border-slate-200'
+                          <span className={`inline-flex items-center gap-1.5 text-[11px] font-semibold whitespace-nowrap shrink-0 ${
+                            dept.status === 'ACTIVE' ? 'text-emerald-700' : 'text-slate-500'
                           }`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${dept.status === 'ACTIVE' ? 'bg-emerald-600' : 'bg-slate-400'}`} />
                             {dept.status === 'ACTIVE' ? 'Hoạt động' : 'Ngừng dùng'}
                           </span>
                         </div>
@@ -673,7 +671,8 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                             </button>
                           </td>
                           <td className="py-2.5 px-3 text-center">
-                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${dept.status === 'ACTIVE' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
+                            <span className={`inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap ${dept.status === 'ACTIVE' ? 'text-emerald-700' : 'text-slate-500'}`}>
+                              <span className={`w-1.5 h-1.5 rounded-full ${dept.status === 'ACTIVE' ? 'bg-emerald-600' : 'bg-slate-400'}`} />
                               {dept.status === 'ACTIVE' ? 'Hoạt động' : 'Ngừng dùng'}
                             </span>
                           </td>
@@ -744,27 +743,26 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                               <span className="text-slate-500 italic">Chưa bổ nhiệm</span>
                             )}
                           </td>
-                          <td className="py-2.5 px-3 text-center">
+                          <td className="py-2.5 px-3 text-center whitespace-nowrap">
                             <button
                               type="button"
                               onClick={() => setViewingMembersDept(dept)}
-                              className="px-2.5 py-0.5 rounded-full bg-slate-100 hover:bg-primary hover:text-white text-slate-700 font-bold text-[11px] border border-slate-200 transition-colors cursor-pointer"
+                              className="font-mono tabular-nums text-xs font-semibold text-slate-700 hover:text-primary hover:underline cursor-pointer"
                               title="Bấm xem nhân sự"
                             >
                               {memberCount} nhân sự
                             </button>
                           </td>
-                          <td className="py-2.5 px-3 text-center">
+                          <td className="py-2.5 px-3 text-center whitespace-nowrap">
                             <button
                               type="button"
                               disabled={isUnassigned}
                               onClick={() => toggleDepartmentStatus(dept.id)}
-                              className={`px-2 py-0.5 rounded text-[10px] font-bold border transition-colors ${
-                                dept.status === 'ACTIVE'
-                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
-                                  : 'bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200'
-                              } ${isUnassigned ? 'cursor-default opacity-80' : 'cursor-pointer'}`}
+                              className={`inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap transition-opacity ${
+                                dept.status === 'ACTIVE' ? 'text-emerald-700' : 'text-slate-500'
+                              } ${isUnassigned ? 'cursor-default opacity-75' : 'cursor-pointer hover:underline'}`}
                             >
+                              <span className={`w-1.5 h-1.5 rounded-full ${dept.status === 'ACTIVE' ? 'bg-emerald-600' : 'bg-slate-400'}`} />
                               {dept.status === 'ACTIVE' ? 'Hoạt động' : 'Ngừng dùng'}
                             </button>
                           </td>

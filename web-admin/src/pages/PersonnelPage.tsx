@@ -1686,8 +1686,8 @@ export const PersonnelPage: React.FC = () => {
                             const status = (person as any).accountStatus || (person as any).account_status || ((person as any).auth_user_id || (person as any).authUserId ? 'ACTIVE' : 'NOT_CREATED');
                             if (status === 'ACTIVE') {
                               return (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 whitespace-nowrap">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
                                   Đã kích hoạt
                                 </span>
                               );
@@ -1695,8 +1695,8 @@ export const PersonnelPage: React.FC = () => {
                             if (status === 'SYNC_ERROR') {
                               return (
                                 <div className="flex items-center gap-1.5">
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200" title={(person as any).syncError || (person as any).sync_error || 'Lỗi đồng bộ Auth'}>
-                                    <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-700 whitespace-nowrap" title={(person as any).syncError || (person as any).sync_error || 'Lỗi đồng bộ Auth'}>
+                                    <span className="w-1.5 h-1.5 rounded-full bg-rose-600"></span>
                                     Lỗi Auth
                                   </span>
                                   {(hasPermission(user, 'MANAGE_USERS') || hasPermission(user, 'EDIT_USERS')) && (
@@ -1730,7 +1730,7 @@ export const PersonnelPage: React.FC = () => {
                             }
                             return (
                               <div className="flex items-center gap-1.5">
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-white text-slate-700 border border-slate-200">
+                                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 whitespace-nowrap">
                                   <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
                                   Chưa tạo
                                 </span>

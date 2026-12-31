@@ -362,13 +362,11 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-base font-bold text-slate-900 truncate">{user?.name || user?.username || '-'}</span>
                   <span
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
-                      isInactive
-                        ? 'bg-rose-50 text-rose-700 border-rose-200'
-                        : 'bg-white text-emerald-700 border-slate-200'
+                    className={`inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap ${
+                      isInactive ? 'text-rose-700' : 'text-emerald-700'
                     }`}
                   >
-                    <span className={`w-1.5 h-1.5 rounded-full ${isInactive ? 'bg-rose-500' : 'bg-emerald-500'}`} />
+                    <span className={`w-1.5 h-1.5 rounded-full ${isInactive ? 'bg-rose-600' : 'bg-emerald-600'}`} />
                     {isInactive ? 'Đang khóa' : 'Đang hoạt động'}
                   </span>
                 </div>

@@ -352,7 +352,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
               e.stopPropagation();
               setDetailFundReq(req);
             }}
-            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-slate-200 bg-white text-[10.5px] font-bold text-emerald-700 hover:bg-slate-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 hover:underline whitespace-nowrap cursor-pointer"
           >
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
             <span>Đã thanh toán</span>
@@ -382,9 +382,9 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
           e.stopPropagation();
           setDetailFundReq(req);
         }}
-        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-slate-200 bg-white text-[10.5px] font-semibold hover:bg-slate-50 cursor-pointer ${
+        className={`inline-flex items-center gap-1.5 text-[11px] font-semibold hover:underline whitespace-nowrap cursor-pointer ${
           isWaitTransfer ? 'text-[#2D4A6E]' : 'text-amber-700'
-        } ${compact ? 'text-[10px]' : ''}`}
+        } ${compact ? 'text-[10.5px]' : ''}`}
       >
         <span className={`w-1.5 h-1.5 rounded-full ${isWaitTransfer ? 'bg-[#2D4A6E]' : 'bg-amber-600'}`} />
         <span>{isWaitTransfer ? 'Chờ kế toán chuyển' : 'Chờ duyệt chi'}</span>
@@ -1167,13 +1167,20 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                       </span>
                     </div>
 
-                    <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${
+                    <span className={`inline-flex items-center gap-1.5 text-[11px] font-semibold whitespace-nowrap shrink-0 ${
                       item.signatureStatus === 'signed'
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        ? 'text-emerald-700'
                         : item.signatureStatus === 'disputed'
-                        ? 'bg-rose-50 text-rose-700 border-rose-200'
-                        : 'bg-amber-50 text-amber-700 border-amber-200'
+                        ? 'text-rose-700'
+                        : 'text-amber-700'
                     }`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${
+                        item.signatureStatus === 'signed'
+                          ? 'bg-emerald-600'
+                          : item.signatureStatus === 'disputed'
+                          ? 'bg-rose-600'
+                          : 'bg-amber-500'
+                      }`} />
                       {item.signatureStatus === 'signed' ? 'Đã ký' : item.signatureStatus === 'disputed' ? 'Khiếu nại' : 'Chờ ký'}
                     </span>
                   </div>
@@ -1299,13 +1306,20 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                         {showSalaryAmounts ? formatVND(item.netSalary) : '•••••• đ'}
                       </td>
                       <td className="py-2 px-3 text-center whitespace-nowrap">
-                        <span className={`px-2 py-0.5 rounded text-[11px] font-semibold border inline-block ${
+                        <span className={`inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap ${
                           item.signatureStatus === 'signed'
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            ? 'text-emerald-700'
                             : item.signatureStatus === 'disputed'
-                            ? 'bg-rose-50 text-rose-700 border-rose-200'
-                            : 'bg-slate-50 text-slate-600 border-slate-200'
+                            ? 'text-rose-700'
+                            : 'text-slate-600'
                         }`}>
+                          <span className={`w-1.5 h-1.5 rounded-full ${
+                            item.signatureStatus === 'signed'
+                              ? 'bg-emerald-600'
+                              : item.signatureStatus === 'disputed'
+                              ? 'bg-rose-600'
+                              : 'bg-slate-400'
+                          }`} />
                           {item.signatureStatus === 'signed' ? 'Đã ký' : item.signatureStatus === 'disputed' ? 'Khiếu nại' : 'Chờ ký'}
                         </span>
                       </td>
