@@ -464,7 +464,7 @@ export const ChatWidget: React.FC = () => {
   // Mark as read when viewing
   useEffect(() => {
     if (!currentUser || !isOpen || !selectedTarget || currentMessages.length === 0) return;
-    const myIdToMark = currentUser.username || currentUser.id;
+    const myIdToMark = currentUser.id || currentUser.username;
 
     currentMessages.forEach(msg => {
       const sId = String(msg.senderId || '').trim().toLowerCase();
@@ -499,10 +499,10 @@ export const ChatWidget: React.FC = () => {
 
     const content = inputText.trim() || (selectedFile?.type === 'file' ? `Đã gửi tệp: ${selectedFile?.name || 'đính kèm'}` : '');
     const msgData = {
-      senderId: currentUser.username || currentUser.id,
+      senderId: currentUser.id || currentUser.username,
       senderName: currentUser.name || currentUser.username,
       senderAvatar: currentUser.avatar,
-      receiverId: selectedTarget.type === 'user' ? ((selectedTarget as any).username || selectedTarget.id) : undefined,
+      receiverId: selectedTarget.type === 'user' ? (selectedTarget.id || (selectedTarget as any).username) : undefined,
       projectCode: selectedTarget.type === 'project' ? selectedTarget.id : undefined,
       content,
       fileUrl: selectedFile?.url,
