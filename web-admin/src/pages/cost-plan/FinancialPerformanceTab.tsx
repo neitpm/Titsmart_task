@@ -107,7 +107,7 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
             <div className="text-2xl font-black font-mono text-emerald-700">
               {formatMoney(metrics.actualEstimatedProfit)} đ
             </div>
-            <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-xs flex items-center gap-0.5">
+            <span className="text-emerald-700 font-extrabold text-xs flex items-center gap-0.5">
               ▲ {metrics.actualGrossMarginPercent}%
             </span>
           </div>
@@ -220,7 +220,7 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
           <div className="p-3 bg-white relative overflow-hidden">
             <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-1">
               <span>DOANH THU THỰC TẾ</span>
-              <span className="px-1.5 py-0.5 rounded text-[10px] bg-white border border-slate-200 text-slate-700 font-mono">
+              <span className="text-xs font-semibold text-slate-600 font-mono">
                 {currentProject?.progressPercent || 0}% tiến độ
               </span>
             </div>
@@ -290,12 +290,12 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
           <div className="p-3 bg-white relative overflow-hidden">
             <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-1">
               <span>TỔNG GIÁ VỐN THỰC TẾ</span>
-              <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${
+              <span className={`text-xs font-semibold ${
                 metrics.costHealthStatus === 'HEALTHY'
-                  ? 'bg-white text-emerald-700 border-slate-200'
+                  ? 'text-emerald-700'
                   : metrics.costHealthStatus === 'WARNING'
-                    ? 'bg-white text-amber-700 border-slate-200'
-                    : 'bg-white text-rose-700 border-rose-200'
+                    ? 'text-amber-700'
+                    : 'text-rose-700'
               }`}>
                 {metrics.costHealthStatus === 'HEALTHY' ? 'Trong ngân sách' : metrics.costHealthStatus === 'WARNING' ? 'Sát trần' : 'Vượt giá vốn'}
               </span>
@@ -323,7 +323,7 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
           <div className="p-3 bg-white relative overflow-hidden">
             <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-1">
               <span>LỢI NHUẬN THỰC TẾ (TẠM TÍNH)</span>
-              <span className={`px-1.5 py-0.5 rounded text-[10px] bg-white border border-slate-200 font-extrabold ${
+              <span className={`text-xs font-extrabold ${
                 Number(metrics.actualGrossMarginPercent) >= 0 ? 'text-emerald-700' : 'text-rose-700'
               }`}>
                 {metrics.actualGrossMarginPercent}%

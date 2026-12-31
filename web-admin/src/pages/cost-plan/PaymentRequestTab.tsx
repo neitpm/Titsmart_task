@@ -82,9 +82,9 @@ const STATUS_LABELS: Record<PaymentRequestStatus, { label: string; badgeClass: s
   NEED_MORE_INFO:              { label: 'Yêu cầu bổ sung',                badgeClass: 'bg-slate-50 text-amber-700 border-slate-200',    icon: 'info' },
   APPROVED:                    { label: 'Đã duyệt – Chờ chi quỹ',         badgeClass: 'bg-slate-50 text-blue-700 border-slate-200',     icon: 'check_circle' },
   PENDING_PAYMENT:             { label: 'Chờ chi quỹ',                    badgeClass: 'bg-slate-50 text-slate-800 border-slate-200',    icon: 'payments' },
-  PAID:                        { label: 'Đã thanh toán',                  badgeClass: 'bg-white text-emerald-700 border-emerald-300',   icon: 'task_alt' },
-  REJECTED:                    { label: 'Từ chối',                        badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',       icon: 'cancel' },
-  CANCELLED:                   { label: 'Đã hủy',                         badgeClass: 'bg-slate-100 text-slate-500 border-slate-200',   icon: 'block' },
+  PAID:                        { label: 'Đã thanh toán',                  badgeClass: 'text-emerald-700',   icon: 'task_alt' },
+  REJECTED:                    { label: 'Từ chối',                        badgeClass: 'text-rose-700',      icon: 'cancel' },
+  CANCELLED:                   { label: 'Đã hủy',                         badgeClass: 'text-slate-500',     icon: 'block' },
 };
 
 const PAYMENT_TYPE_LABELS: Record<PaymentRequestType, string> = {
@@ -867,9 +867,10 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
                       {req.content || req.recipientName}
                     </h4>
                   </div>
-                  <span className={`text-[11px] font-bold shrink-0 ${
+                  <span className={`inline-flex items-center gap-1.5 text-xs font-semibold shrink-0 whitespace-nowrap ${
                     req.status === 'PAID' ? 'text-emerald-700' : req.status === 'REJECTED' ? 'text-rose-700' : 'text-slate-700'
                   }`}>
+                    {req.status === 'REJECTED' && <span className="w-1.5 h-1.5 rounded-full bg-rose-600 shrink-0" />}
                     {statusMeta.label}
                   </span>
                 </div>
@@ -1029,10 +1030,14 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
                     {(req.totalAmount || 0) <= threshold && req.status !== 'DRAFT' && <div className="text-[9px] text-teal-600 font-semibold">≤ Hạn mức quỹ</div>}
                   </td>
                   <td className="py-2.5 px-3 text-center">
-                    <span className={`inline-flex items-center gap-1 text-xs font-semibold ${
+                    <span className={`inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap ${
                       req.status === 'PAID' ? 'text-emerald-700' : req.status === 'REJECTED' ? 'text-rose-700' : 'text-slate-700'
                     }`}>
-                      <span className="material-symbols-outlined text-[13px]">{statusMeta.icon}</span>
+                      {req.status === 'REJECTED' ? (
+                        <span className="w-1.5 h-1.5 rounded-full bg-rose-600 shrink-0" />
+                      ) : (
+                        <span className="material-symbols-outlined text-[13px]">{statusMeta.icon}</span>
+                      )}
                       {statusMeta.label}
                     </span>
                   </td>
@@ -1223,8 +1228,18 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
             <div className="flex items-center justify-between pb-3 border-b border-slate-200">
               <div>
                 <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider block">Trạng thái</span>
-                <span className={`inline-flex items-center gap-1.5 mt-0.5 px-2.5 py-0.5 rounded text-xs font-bold border ${STATUS_LABELS[detailModalRequest.status]?.badgeClass}`}>
-                  <span className="material-symbols-outlined text-[13px]">{STATUS_LABELS[detailModalRequest.status]?.icon}</span>
+                <span className={`inline-flex items-center gap-1.5 mt-0.5 text-xs font-bold whitespace-nowrap ${
+                  detailModalRequest.status === 'PAID'
+                    ? 'text-emerald-700'
+                    : detailModalRequest.status === 'REJECTED'
+                    ? 'text-rose-700'
+                    : 'text-slate-700'
+                }`}>
+                  {detailModalRequest.status === 'REJECTED' ? (
+                    <span className="w-1.5 h-1.5 rounded-full bg-rose-600 shrink-0" />
+                  ) : (
+                    <span className="material-symbols-outlined text-[14px]">{STATUS_LABELS[detailModalRequest.status]?.icon}</span>
+                  )}
                   {STATUS_LABELS[detailModalRequest.status]?.label}
                 </span>
               </div>

@@ -3,6 +3,7 @@ import { printCurrentView } from '../../utils/nativeFileUtils';
 import { openExternalUrl } from '../../utils/nativeFileUtils';
 import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { useLocation } from 'react-router-dom';
 import { useRealtimeStore } from '../../services/realtimeStore';
 import { pushToUsers } from '../../services/notificationDispatchService';
 import { ProjectMaterialPlan, ProjectPurchasing, getStatusColorStyle, getTextColorStyle, PURCHASE_STATUS_OPTIONS, CONSTRUCTION_STATUS_OPTIONS } from '../../types';
@@ -441,6 +442,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       });
     } catch {}
   };
+  const location = useLocation();
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(() =>
     typeof document !== 'undefined' ? document.getElementById('project-header-actions') : null
   );
@@ -2501,9 +2503,9 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
           }
         />
         );
-        const loc = typeof window !== 'undefined' ? (window.location.pathname + window.location.hash) : '';
-        const isOtherRoute = loc.includes('/tasks') || loc.includes('/documents') || loc.includes('/docs') || loc.includes('/overview') || loc.includes('/reports') || loc.includes('/diagram') || loc.includes('/plan') || loc.includes('/inventory');
-        return (headerSlot && !isOtherRoute) ? createPortal(toolbarEl, headerSlot) : (
+        const loc = typeof window !== 'undefined' ? (location.pathname + window.location.hash) : location.pathname;
+        const isCostPlanRoute = loc.includes('/cost-plan');
+        return (headerSlot && isCostPlanRoute) ? createPortal(toolbarEl, headerSlot) : (
           <div className="flex flex-col border-b border-slate-200 sticky top-0 z-40 bg-slate-50">
             {toolbarEl}
           </div>
@@ -3348,21 +3350,21 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                     // Nếu mục này đã được lập yêu cầu mua hàng, hiển thị huy hiệu tự động cập nhật theo yêu cầu mua hàng
                                     if (linkedPR) {
                                       const autoStatus = linkedPR.itemStatus;
-                                      const badgeStyle = autoStatus === 'Từ chối'
-                                        ? 'bg-rose-50 text-rose-700 border-rose-200'
-                                        : getStatusColorStyle(autoStatus);
+                                      const isRejected = autoStatus === 'Từ chối';
                                       return (
                                         <div
                                           onClick={() => setIsPurchaseRequestListModalOpen(true)}
-                                          className={`w-full min-w-0 rounded border px-1 py-1 text-[10px] font-bold transition-all shadow-2xs flex flex-col items-center justify-center cursor-pointer hover:opacity-90 ${badgeStyle}`}
+                                          className={`inline-flex items-center justify-center gap-1.5 w-full min-w-0 px-1 py-0.5 text-[11px] font-semibold whitespace-nowrap cursor-pointer hover:underline ${
+                                            isRejected ? 'text-rose-700' : getTextColorStyle(autoStatus)
+                                          }`}
                                           title={`Tự động đồng bộ theo Yêu cầu mua hàng [${linkedPR.request.code}]: ${linkedPR.statusLabel}. Click để xem danh sách yêu cầu mua hàng.`}
                                         >
-                                          <div className="flex items-center gap-0.5 leading-tight">
-                                            {autoStatus !== 'Từ chối' && (
-                                              <span className="material-symbols-outlined text-[11px] text-amber-600">receipt_long</span>
-                                            )}
-                                            <span className="truncate">{autoStatus}</span>
-                                          </div>
+                                          {isRejected ? (
+                                            <span className="w-1.5 h-1.5 rounded-full bg-rose-600 shrink-0" />
+                                          ) : (
+                                            <span className="material-symbols-outlined text-[12px] text-amber-600 shrink-0">receipt_long</span>
+                                          )}
+                                          <span className="truncate">{autoStatus}</span>
                                         </div>
                                       );
                                     }
@@ -3659,12 +3661,12 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                 <CustomSelect
                                   value={pRecord?.invoiceStatus || 'Chưa xuất HĐ'}
                                   onChange={(e) => { if (pRecord) onUpdatePurchasing(pRecord.id, { ...pRecord, invoiceStatus: e.target.value }) }}
-                                  className={`w-full min-w-0 rounded border px-1 py-0.5 text-[10px] font-bold focus:ring-2 focus:ring-primary focus:outline-none focus:bg-white transition-colors ${getStatusColorStyle(pRecord?.invoiceStatus || 'Chưa xuất HĐ')}`}
+                                  className={`w-full min-w-0 border-0 bg-transparent rounded px-1 py-0.5 text-[11px] font-semibold hover:bg-slate-100/70 focus:outline-none focus:bg-white transition-colors ${getTextColorStyle(pRecord?.invoiceStatus || 'Chưa xuất HĐ')}`}
                                 >
-                                  <option value="Chưa xuất HĐ" className={getStatusColorStyle('Chưa xuất HĐ')}>Chưa xuất HĐ</option>
-                                  <option value="Đã xuất HĐ" className={getStatusColorStyle('Đã xuất HĐ')}>Đã xuất HĐ</option>
-                                  <option value="Ko có HĐ" className={getStatusColorStyle('Ko có HĐ')}>Ko có HĐ</option>
-                                  <option value="Nhân công" className={getStatusColorStyle('Nhân công')}>Nhân công</option>
+                                  <option value="Chưa xuất HĐ" className={getTextColorStyle('Chưa xuất HĐ')}>Chưa xuất HĐ</option>
+                                  <option value="Đã xuất HĐ" className={getTextColorStyle('Đã xuất HĐ')}>Đã xuất HĐ</option>
+                                  <option value="Ko có HĐ" className={getTextColorStyle('Ko có HĐ')}>Ko có HĐ</option>
+                                  <option value="Nhân công" className={getTextColorStyle('Nhân công')}>Nhân công</option>
                                 </CustomSelect>
                               </td>
                             </>

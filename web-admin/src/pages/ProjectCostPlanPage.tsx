@@ -3859,10 +3859,10 @@ export const ProjectCostPlanPage: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => openPreview(urls, 0)}
-                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 text-[10px] font-bold whitespace-nowrap transition-colors"
+                                    className="inline-flex items-center gap-1 text-[10px] text-primary hover:underline font-bold whitespace-nowrap"
                                     title={`Xem ${urls.length} hóa đơn / chứng từ đính kèm`}
                                   >
-                                    <span className="material-symbols-outlined text-[12px]">attachment</span>
+                                    <span className="material-symbols-outlined text-[13px]">attachment</span>
                                     <span>Xem ({urls.length})</span>
                                   </button>
                                 );
