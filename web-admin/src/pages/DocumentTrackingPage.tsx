@@ -505,13 +505,13 @@ export const DocumentTrackingPage: React.FC = () => {
             {activeMainTab !== 'overview' && flowSummary && (
               <div className="hidden lg:flex items-center gap-2 ml-3 pl-3 border-l border-slate-200 text-xs text-slate-600 font-medium whitespace-nowrap">
                 {flowSummary.overdueCount > 0 && (
-                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-700">
                     <span className="w-1.5 h-1.5 rounded-full bg-rose-600" />
                     {flowSummary.overdueCount} quá hạn
                   </span>
                 )}
                 {flowSummary.warningCount > 0 && (
-                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700">
                     <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                     {flowSummary.warningCount} sắp đến hạn
                   </span>

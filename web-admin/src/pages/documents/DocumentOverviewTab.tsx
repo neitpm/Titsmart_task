@@ -853,15 +853,17 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
                         {doc.contractName || doc.title || doc.contractNo || 'Hồ sơ chứng từ'}
                       </h4>
 
-                      <div className="flex items-center gap-1 shrink-0">
-                        <span className={`px-1.5 py-0.5 rounded-sm text-[10px] font-bold border shrink-0 ${
-                          doc.flowType === 'output' ? 'bg-blue-50 text-[#002060] border-blue-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className={`text-[11px] font-semibold whitespace-nowrap ${
+                          doc.flowType === 'output' ? 'text-[#002060]' : 'text-emerald-700'
                         }`}>
                           {doc.flowType === 'output' ? 'Đầu ra' : 'Đầu vào'}
                         </span>
-                        <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${
-                          due.status === 'overdue' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-700 border-slate-200'
+                        <span className="text-slate-300">·</span>
+                        <span className={`inline-flex items-center gap-1 text-[11px] font-semibold whitespace-nowrap ${
+                          due.status === 'overdue' ? 'text-rose-700' : 'text-slate-700'
                         }`}>
+                          <span className={`w-1.5 h-1.5 rounded-full ${due.status === 'overdue' ? 'bg-rose-600' : 'bg-slate-400'}`} />
                           {doc.docStatus || 'Chờ xử lý'}
                         </span>
                       </div>
@@ -1107,19 +1109,19 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
                     >
                       {/* Row 1: Code + Flow Badge + Status Badge */}
                       <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                        <div className="flex items-center gap-2 min-w-0 flex-1">
                           <span className="font-mono text-xs font-bold text-[#002060] shrink-0">{d.contractNo || 'HS'}</span>
-                          <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${
-                            d.flowType === 'output' ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-amber-50 text-amber-700 border-amber-200'
+                          <span className="text-slate-300">·</span>
+                          <span className={`text-[11px] font-semibold whitespace-nowrap ${
+                            d.flowType === 'output' ? 'text-[#002060]' : 'text-amber-700'
                           }`}>
                             {d.flowType === 'output' ? 'Đầu ra' : 'Đầu vào'}
                           </span>
                         </div>
-                        <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${
-                          due.status === 'overdue'
-                            ? 'bg-rose-50 text-rose-700 border-rose-200'
-                            : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        <span className={`inline-flex items-center gap-1 text-[11px] font-semibold whitespace-nowrap shrink-0 ${
+                          due.status === 'overdue' ? 'text-rose-700' : 'text-emerald-700'
                         }`}>
+                          <span className={`w-1.5 h-1.5 rounded-full ${due.status === 'overdue' ? 'bg-rose-600' : 'bg-emerald-600'}`} />
                           {d.docStatus || (due.status === 'overdue' ? 'Quá hạn' : 'Đang xử lý')}
                         </span>
                       </div>

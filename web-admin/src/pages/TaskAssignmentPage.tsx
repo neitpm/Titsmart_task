@@ -1642,13 +1642,16 @@ export const TaskAssignmentPage: React.FC = () => {
                     <div className="flex items-start justify-between gap-2">
                       <h4 className="text-[13.5px] font-bold text-slate-900 leading-snug line-clamp-2 flex-1 min-w-0">{t.name}</h4>
 
-                      <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${
+                      <span className={`inline-flex items-center gap-1.5 text-[11px] font-semibold shrink-0 ${
                         isDone
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          ? 'text-emerald-700'
                           : t.status === 'Đang làm'
-                            ? 'bg-blue-50 text-[#002060] border-blue-200'
-                            : 'bg-amber-50 text-amber-700 border-amber-200'
+                            ? 'text-[#002060]'
+                            : 'text-amber-700'
                       }`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${
+                          isDone ? 'bg-emerald-600' : t.status === 'Đang làm' ? 'bg-[#2563EB]' : 'bg-amber-500'
+                        }`} />
                         {t.status || (isDone ? 'Hoàn thành' : 'Chờ nhận việc')}
                       </span>
                     </div>
@@ -1755,14 +1758,14 @@ export const TaskAssignmentPage: React.FC = () => {
                           {t.projectCode && t.projectCode !== 'COMPANY' ? (
                             <span 
                               onClick={() => navigate(`/projects/${encodeURIComponent(t.projectCode)}/tasks?taskId=${encodeURIComponent(t.id)}&highlight=${encodeURIComponent(t.name)}`)}
-                              className="px-2 py-0.5 rounded bg-blue-50 text-blue-800 hover:bg-blue-100 hover:underline font-bold text-[10px] border border-blue-200 cursor-pointer inline-flex items-center gap-1 transition-colors"
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-[#002060] hover:underline cursor-pointer transition-colors"
                               title="Bấm để xem trong bảng Tiến độ công việc dự án"
                             >
                               <span>{projects.find(p => p.code === t.projectCode)?.name || t.projectName || t.projectCode}</span>
-                              <span className="material-symbols-outlined text-[11px]">open_in_new</span>
+                              <span className="material-symbols-outlined text-[12px] shrink-0">open_in_new</span>
                             </span>
                           ) : (
-                            <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold text-[10px] border border-slate-200">
+                            <span className="text-xs font-medium text-slate-600">
                               {t.projectCode === 'COMPANY' ? 'Phát sinh công ty' : 'Chưa gán dự án'}
                             </span>
                           )}
@@ -1861,15 +1864,38 @@ export const TaskAssignmentPage: React.FC = () => {
                             );
                           })()}
                         </td>
-                        <td className="py-2.5 px-3 text-center border-r border-slate-200">
-                          <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-                            {t.priority === 'High' ? 'Cao' : t.priority === 'Low' ? 'Thấp' : 'Chuẩn'}
+                        <td className="py-2.5 px-3 text-center border-r border-slate-200 whitespace-nowrap">
+                          <span className={`text-xs ${
+                            t.priority === 'High'
+                              ? 'font-semibold text-rose-700'
+                              : t.priority === 'Low'
+                                ? 'font-medium text-slate-500'
+                                : 'font-semibold text-slate-700'
+                          }`}>
+                            {t.priority === 'High' ? 'Cao' : t.priority === 'Low' ? 'Thấp' : 'Trung bình'}
                           </span>
                         </td>
-                        <td className="py-2.5 px-3 text-center border-r border-slate-200">
-                          <span className="px-2.5 py-1 rounded-md text-[10px] font-semibold inline-block bg-slate-100 text-slate-700 border border-slate-200">
-                            {t.status || 'Chờ nhận việc'}
-                          </span>
+                        <td className="py-2.5 px-3 text-center border-r border-slate-200 whitespace-nowrap">
+                          {(() => {
+                            const done = isTaskActuallyDone(t);
+                            const stText = t.status || (done ? 'Hoàn thành' : 'Chờ nhận việc');
+                            const textCls = done
+                              ? 'text-emerald-700'
+                              : stText === 'Đang làm'
+                                ? 'text-[#002060]'
+                                : 'text-amber-700';
+                            const dotCls = done
+                              ? 'bg-emerald-600'
+                              : stText === 'Đang làm'
+                                ? 'bg-[#2563EB]'
+                                : 'bg-amber-500';
+                            return (
+                              <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${textCls}`}>
+                                <span className={`w-1.5 h-1.5 rounded-full ${dotCls}`} />
+                                {stText}
+                              </span>
+                            );
+                          })()}
                         </td>
                         <td className="py-2.5 px-3 text-center">
                           <div className="flex items-center justify-center gap-1">
@@ -2084,13 +2110,16 @@ export const TaskAssignmentPage: React.FC = () => {
                           </div>
                         </div>
 
-                        <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${
+                        <span className={`inline-flex items-center gap-1.5 text-[11px] font-semibold shrink-0 ${
                           isDone
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            ? 'text-emerald-700'
                             : t.status === 'Đang làm'
-                              ? 'bg-blue-50 text-[#002060] border-blue-200'
-                              : 'bg-amber-50 text-amber-700 border-amber-200'
+                              ? 'text-[#002060]'
+                              : 'text-amber-700'
                         }`}>
+                          <span className={`w-1.5 h-1.5 rounded-full ${
+                            isDone ? 'bg-emerald-600' : t.status === 'Đang làm' ? 'bg-[#2563EB]' : 'bg-amber-500'
+                          }`} />
                           {t.status || (isDone ? 'Hoàn thành' : 'Chờ làm')}
                         </span>
                       </div>

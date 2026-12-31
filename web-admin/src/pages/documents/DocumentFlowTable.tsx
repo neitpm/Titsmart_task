@@ -494,13 +494,20 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                         {doc.contractName || doc.title || 'Hồ sơ chứng từ'}
                       </h4>
                     </div>
-                    <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${
+                    <span className={`inline-flex items-center gap-1.5 text-[11px] font-semibold whitespace-nowrap shrink-0 ${
                       dueInfo.status === 'completed'
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        ? 'text-emerald-700'
                         : dueInfo.status === 'overdue'
-                          ? 'bg-rose-50 text-rose-700 border-rose-200'
-                          : 'bg-amber-50 text-amber-700 border-amber-200'
+                          ? 'text-rose-700'
+                          : 'text-amber-700'
                     }`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${
+                        dueInfo.status === 'completed'
+                          ? 'bg-emerald-600'
+                          : dueInfo.status === 'overdue'
+                            ? 'bg-rose-600'
+                            : 'bg-amber-500'
+                      }`} />
                       {doc.docStatus || dueInfo.text || 'Đang xử lý'}
                     </span>
                   </div>
@@ -539,7 +546,8 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                     <span>•</span>
                     <span>Còn lại: <b className="text-[#002060] font-extrabold">{formatCurrency(remain)}</b></span>
                     {doc.isSettled && (
-                      <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 whitespace-nowrap">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
                         Đã chốt HĐ
                       </span>
                     )}
@@ -800,9 +808,19 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
 
                       {/* Loại chứng từ */}
                       <td className="p-2.5">
-                        <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-700 inline-block border border-slate-200">
-                          {doc.subType || (isUnclassified ? 'Chưa xác định' : (flow === 'input' ? 'Hóa đơn NCC' : 'Hợp đồng CĐT'))}
-                        </span>
+                        {doc.subType ? (
+                          <span className="whitespace-nowrap text-xs text-slate-700 font-medium">
+                            {doc.subType}
+                          </span>
+                        ) : isUnclassified ? (
+                          <span className="whitespace-nowrap text-xs text-slate-500 italic">
+                            Chưa xác định
+                          </span>
+                        ) : (
+                          <span className="whitespace-nowrap text-xs text-slate-700 font-medium">
+                            {flow === 'input' ? 'Hóa đơn NCC' : 'Hợp đồng CĐT'}
+                          </span>
+                        )}
                       </td>
 
                       {/* Trích yếu / Nội dung */}
@@ -880,7 +898,8 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                       <td className={`p-2.5 text-right font-sans tabular-nums whitespace-nowrap font-bold ${remain > 0 ? 'text-amber-800' : 'text-slate-500'}`}>
                         <div>{formatCurrency(remain)}</div>
                         {doc.isSettled && (
-                          <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <span className="inline-flex items-center justify-end gap-1 mt-0.5 text-[10.5px] font-semibold text-emerald-700 whitespace-nowrap">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
                             Đã chốt HĐ
                           </span>
                         )}
@@ -895,10 +914,18 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                       <td className="p-2.5 text-center">
                         {dueInfo.hasDueDate ? (
                           <div className="flex flex-col items-center">
-                            <span className="font-sans tabular-nums text-[11px] text-slate-800">
+                            <span className="font-sans tabular-nums text-[11px] text-slate-800 whitespace-nowrap">
                               {formatDateDisplay(doc.dueDate)}
                             </span>
-                            <span className={`px-1.5 py-0.5 rounded text-[10px] border ${dueInfo.badgeClass}`}>
+                            <span className={`whitespace-nowrap text-[11px] font-semibold ${
+                              dueInfo.status === 'overdue'
+                                ? 'text-rose-700'
+                                : dueInfo.status === 'due_today' || dueInfo.status === 'warning'
+                                  ? 'text-amber-700'
+                                  : dueInfo.status === 'completed'
+                                    ? 'text-emerald-700'
+                                    : 'text-slate-600 font-medium'
+                            }`}>
                               {dueInfo.text}
                             </span>
                           </div>
@@ -914,9 +941,33 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
 
                       {/* Trạng thái */}
                       <td className="p-2.5 text-center">
-                        <span className="inline-block whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-50 text-slate-800 border border-slate-200">
-                          {doc.docStatus || 'Nháp'}
-                        </span>
+                        {(() => {
+                          const st = doc.docStatus || 'Nháp';
+                          const stLow = st.toLowerCase();
+                          const isDoneSt = stLow.includes('đã ký') || stLow.includes('hoàn thành') || stLow.includes('hoàn tất') || stLow.includes('đã thanh toán') || stLow.includes('đã thu');
+                          const isWarnSt = stLow.includes('quá hạn') || stLow.includes('hủy');
+                          const isWaitSt = stLow.includes('chưa ký') || stLow.includes('chờ') || stLow.includes('đang');
+                          const textCls = isDoneSt
+                            ? 'text-emerald-700'
+                            : isWarnSt
+                              ? 'text-rose-700'
+                              : isWaitSt
+                                ? 'text-amber-700'
+                                : 'text-slate-600';
+                          const dotCls = isDoneSt
+                            ? 'bg-emerald-600'
+                            : isWarnSt
+                              ? 'bg-rose-600'
+                              : isWaitSt
+                                ? 'bg-amber-500'
+                                : 'bg-slate-400';
+                          return (
+                            <span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold ${textCls}`}>
+                              <span className={`w-1.5 h-1.5 rounded-full ${dotCls}`} />
+                              {st}
+                            </span>
+                          );
+                        })()}
                       </td>
 
                       {/* Thao tác */}
