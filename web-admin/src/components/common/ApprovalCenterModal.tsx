@@ -4209,7 +4209,7 @@ export const ApprovalCenterButton: React.FC = () => {
           try { localStorage.removeItem('titsmart_approval_btn_pos'); } catch {}
         }}
         style={displayPos ? { position: 'fixed', left: `${displayPos.x}px`, top: `${displayPos.y}px` } : undefined}
-        className={`fixed z-[9990] w-9 h-9 sm:w-12 sm:h-12 rounded-full bg-[#002060] text-white shadow-xs flex items-center justify-center hover:bg-blue-800 hover:scale-105 active:scale-95 transition-all duration-200 cursor-grab active:cursor-grabbing select-none overflow-visible border border-slate-200/80 ${
+        className={`fixed z-[9990] w-9 h-9 sm:w-12 sm:h-12 rounded-full bg-[#002060] text-white shadow-xs flex items-center justify-center hover:bg-blue-800 hover:scale-105 active:scale-95 transition-all duration-200 cursor-grab active:cursor-grabbing select-none overflow-visible ${
           displayPos ? '' : 'top-[calc(env(safe-area-inset-top,0px)+8px)] right-[60px] sm:top-auto sm:left-auto sm:bottom-24 sm:right-5'
         }`}
         title="Trung tâm Phê duyệt (Chạm & vuốt để kéo vị trí, nhấp đúp để đặt lại vị trí)"

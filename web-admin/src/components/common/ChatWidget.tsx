@@ -1122,7 +1122,7 @@ export const ChatWidget: React.FC = () => {
               setPosition(null);
             }}
             title="Nội bộ Titsmart (Nhấn giữ & kéo để di chuyển, nhấp đúp để đặt lại vị trí)"
-            className={`w-11 h-11 sm:w-12 sm:h-12 rounded-full ${chatAccentBtn} text-white shadow-xl flex items-center justify-center hover:scale-105 active:scale-95 transition-all duration-200 cursor-grab active:cursor-grabbing relative overflow-visible border-2 border-white/20`}
+            className={`w-11 h-11 sm:w-12 sm:h-12 rounded-full ${chatAccentBtn} text-white shadow-xl flex items-center justify-center hover:scale-105 active:scale-95 transition-all duration-200 cursor-grab active:cursor-grabbing relative overflow-visible`}
           >
             <span className="material-symbols-outlined text-[20px] sm:text-[22px] pointer-events-none">chat</span>
             {unreadCount > 0 && (
