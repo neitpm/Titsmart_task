@@ -1,6 +1,6 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, CheckCircle2, Info, X, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Info, XCircle } from 'lucide-react';
 import type { ToastType } from '../../services/toastStore';
 
 export interface ToastProps {
@@ -14,52 +14,35 @@ export interface ToastCardProps {
   message: string;
   type?: ToastType;
   onClose?: () => void;
-  onMouseEnter?: () => void;
-  onMouseLeave?: () => void;
 }
 
 const renderToastIcon = (type: ToastType) => {
   switch (type) {
     case 'warning':
-      return <AlertTriangle size={16} strokeWidth={2.2} className="shrink-0 text-[#F59E0B]" />;
+      return <AlertTriangle size={14} strokeWidth={2} className="shrink-0 text-amber-600" />;
     case 'error':
-      return <XCircle size={16} strokeWidth={2.2} className="shrink-0 text-[#EF4444]" />;
+      return <XCircle size={14} strokeWidth={2} className="shrink-0 text-rose-600" />;
     case 'info':
-      return <Info size={16} strokeWidth={2.2} className="shrink-0 text-[#38BDF8]" />;
+      return <Info size={14} strokeWidth={2} className="shrink-0 text-primary" />;
     case 'success':
     default:
-      return <CheckCircle2 size={16} strokeWidth={2.2} className="shrink-0 text-[#22C55E]" />;
+      return <CheckCircle2 size={14} strokeWidth={2} className="shrink-0 text-emerald-600" />;
   }
 };
 
 export const ToastCard: React.FC<ToastCardProps> = ({
   message,
   type = 'success',
-  onClose,
-  onMouseEnter,
-  onMouseLeave,
 }) => (
   <div
     role="status"
     aria-live={type === 'error' ? 'assertive' : 'polite'}
-    onMouseEnter={onMouseEnter}
-    onMouseLeave={onMouseLeave}
-    className="pointer-events-auto inline-flex items-center gap-2.5 px-3.5 py-2 min-h-[38px] max-w-[min(460px,calc(100vw-24px))] bg-[#18181B] text-[#FAFAFA] border border-zinc-700/80 rounded-lg animate-in fade-in slide-in-from-bottom-2 duration-150 box-border"
+    className="pointer-events-none inline-flex items-center gap-2 min-h-[32px] px-3 py-1.5 max-w-[min(380px,calc(100vw-24px))] bg-white text-slate-800 border border-slate-200 rounded-lg shadow-[0_2px_8px_rgba(15,23,42,0.06)] animate-in fade-in slide-in-from-top-1 duration-150 box-border"
   >
     {renderToastIcon(type)}
-    <span className="font-sans text-[13px] font-medium leading-snug text-[#FAFAFA] min-w-0 break-words">
+    <span className="font-sans text-xs font-medium text-slate-800 leading-snug min-w-0 break-words">
       {message}
     </span>
-    {onClose && (
-      <button
-        type="button"
-        onClick={onClose}
-        aria-label="Đóng thông báo"
-        className="ml-1 p-1 rounded-md text-zinc-400 hover:text-white hover:bg-white/10 transition-colors shrink-0 cursor-pointer"
-      >
-        <X size={14} strokeWidth={2.2} className="block" />
-      </button>
-    )}
   </div>
 );
 
@@ -67,7 +50,7 @@ export const Toast: React.FC<ToastProps> = ({ show, message, type = 'success', o
   if (!show) return null;
 
   const toastEl = (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom,0px)+76px)] md:bottom-5 z-[11000] flex justify-center px-3">
+    <div className="pointer-events-none fixed z-[11000] top-[calc(env(safe-area-inset-top,0px)+12px)] right-3 sm:right-4 flex flex-col items-end gap-1.5">
       <ToastCard message={message} type={type} onClose={onClose} />
     </div>
   );

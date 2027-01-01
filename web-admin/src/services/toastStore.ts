@@ -30,7 +30,7 @@ const toastTimers = new Map<string, TimerMeta>();
 let toastSequence = 0;
 
 const getDefaultDuration = (type: ToastType): number =>
-  type === 'warning' || type === 'error' ? 4500 : 2800;
+  type === 'warning' || type === 'error' ? 3800 : 2200;
 
 const clearTimerEntry = (id: string) => {
   const entry = toastTimers.get(id);
@@ -79,7 +79,7 @@ export const useToastStore = create<ToastStoreState>((set, get) => ({
     const nextItem: ToastItem = { id, message, type, duration };
 
     set((state) => {
-      // Prepend newest item so flex-col-reverse displays it closest to bottom
+      // Prepend newest item so top-aligned flex-col displays it at the top
       const combined = [nextItem, ...state.toasts];
       const kept = combined.slice(0, MAX_VISIBLE_TOASTS);
       const dropped = combined.slice(MAX_VISIBLE_TOASTS);

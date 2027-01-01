@@ -5,22 +5,16 @@ import { ToastCard } from './Toast';
 
 export const GlobalNotificationToast: React.FC = () => {
   const toasts = useToastStore((state) => state.toasts);
-  const removeToast = useToastStore((state) => state.removeToast);
-  const pauseToast = useToastStore((state) => state.pauseToast);
-  const resumeToast = useToastStore((state) => state.resumeToast);
 
   if (toasts.length === 0) return null;
 
   const content = (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom,0px)+76px)] md:bottom-5 z-[11000] flex flex-col-reverse items-center gap-2 px-3">
+    <div className="pointer-events-none fixed z-[11000] top-[calc(env(safe-area-inset-top,0px)+12px)] right-3 sm:right-4 flex flex-col items-end gap-1.5">
       {toasts.map((item) => (
         <ToastCard
           key={item.id}
           message={item.message}
           type={item.type}
-          onClose={() => removeToast(item.id)}
-          onMouseEnter={() => pauseToast(item.id)}
-          onMouseLeave={() => resumeToast(item.id)}
         />
       ))}
     </div>
