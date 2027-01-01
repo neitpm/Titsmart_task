@@ -4,6 +4,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { platformAuthClient } from '../services/platformAuthClient';
 import { fetchPlatformEntitlements, PlatformCompanyEntitlements } from '../services/platformEntitlements';
 import { getCompanySettings, updateCompanySettings } from '../services/companySettingsService';
+import { CustomSelect } from '../components/common/CustomSelect';
 
 const apiBase =
   import.meta.env.VITE_PLATFORM_PROVISION_URL ||
@@ -1150,12 +1151,18 @@ const Field = ({ label, value, onChange, placeholder }: { label: string; value: 
 );
 
 const SelectField = ({ label, value, onChange, children }: { label: string; value: string; onChange: (value: string) => void; children: React.ReactNode }) => (
-  <label className="text-sm font-semibold">
-    {label}
-    <select className="mt-2 w-full border p-2 font-normal" value={value} onChange={e => onChange(e.target.value)}>
-      {children}
-    </select>
-  </label>
+  <div className="text-sm font-semibold">
+    <div>{label}</div>
+    <div className="mt-2">
+      <CustomSelect
+        className="w-full h-9 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-800"
+        value={value}
+        onChange={e => onChange(e.target.value)}
+      >
+        {children}
+      </CustomSelect>
+    </div>
+  </div>
 );
 
 const Toggle = ({ title, description, value, onChange }: { title: string; description: string; value: boolean; onChange: (value: boolean) => void }) => (

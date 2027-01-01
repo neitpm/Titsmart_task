@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useRef } from 'react';
 import { Modal, MODAL_Z_INDEX } from '../common/Modal';
+import { CustomSelect } from '../common/CustomSelect';
 import { StandardFilterToolbar } from '../common/StandardFilterToolbar';
 import { RowActionMenu } from '../common/RowActionMenu';
 import { StatusTransitionPill } from '../common/EnterpriseModalBlocks';
@@ -1217,15 +1218,15 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                               />
                             </div>
                             <div className="col-span-2">
-                              <select
+                              <CustomSelect
                                 value={vatVal}
                                 onChange={(e) => setEditItemVats((prev) => ({ ...prev, [k]: Number(e.target.value) || 0 }))}
-                                className="h-7 w-full px-1 border border-slate-300 rounded text-center font-sans tabular-nums text-slate-700 bg-white"
+                                className="h-7 w-full px-1.5 rounded-lg border border-slate-200 bg-white text-center font-sans tabular-nums text-xs font-medium text-slate-800"
                               >
                                 {vatOptions.map((v) => (
                                   <option key={v} value={v}>VAT {v}%</option>
                                 ))}
-                              </select>
+                              </CustomSelect>
                             </div>
                             <div className="col-span-2 text-right font-sans tabular-nums font-bold text-[#002060] whitespace-nowrap">
                               {totalVal > 0 ? `${totalVal.toLocaleString('vi-VN')} đ` : '-'}

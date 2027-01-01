@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useRealtimeStore } from '../../services/realtimeStore';
+import { CustomSelect } from '../../components/common/CustomSelect';
 import { useUIStore } from '../../services/uiStore';
 import { formatCurrency } from '../documents/documentConstants';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
@@ -701,27 +702,29 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
               />
             </div>
 
-            <select
+            <CustomSelect
+              variant="toolbar"
               value={groupFilter}
               onChange={(e) => setGroupFilter(e.target.value as 'ALL' | CostGroupKey)}
-              className="px-2.5 py-1.5 text-xs font-medium text-slate-700 border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-blue-500 cursor-pointer"
+              className="h-8 text-xs font-semibold"
             >
               <option value="ALL">Giai đoạn: Tất cả</option>
               <option value="MATERIAL">Mua sắm vật tư</option>
               <option value="EXPENSE">Chi phí công trình</option>
               <option value="LABOR">Nhân công & Lương</option>
-            </select>
+            </CustomSelect>
 
-            <select
+            <CustomSelect
+              variant="toolbar"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as 'ALL' | 'IN_BUDGET' | 'OVER' | 'PENDING')}
-              className="px-2.5 py-1.5 text-xs font-medium text-slate-700 border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-blue-500 cursor-pointer"
+              className="h-8 text-xs font-semibold"
             >
               <option value="ALL">Trạng thái: Tất cả</option>
               <option value="IN_BUDGET">Trong ngân sách / Hoàn thành</option>
               <option value="PENDING">Đang đối soát / Chờ chi</option>
               <option value="OVER">Vượt ngân sách</option>
-            </select>
+            </CustomSelect>
           </div>
         </div>
 

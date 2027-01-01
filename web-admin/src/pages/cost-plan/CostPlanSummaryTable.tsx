@@ -357,10 +357,11 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
               <span>Danh sách yêu cầu</span>
             </div>
             <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap w-full sm:w-auto">
-              <select
+              <CustomSelect
+                variant="toolbar"
                 value={fundStatusFilter}
                 onChange={(e) => setFundStatusFilter(e.target.value)}
-                className="rounded-none border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-[#002060] cursor-pointer max-w-full"
+                className="h-8 text-xs font-semibold"
               >
                 <option value="ALL">Tất cả trạng thái</option>
                 <option value="Chờ kiểm tra">Chờ kiểm tra</option>
@@ -370,7 +371,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                 <option value="Đã hoàn tất">Đã hoàn tất</option>
                 <option value="Từ chối">Từ chối</option>
                 <option value="Đã chi">Đã chi</option>
-              </select>
+              </CustomSelect>
               <div className="relative flex-1 min-w-[120px] sm:flex-initial">
                 <span className="material-symbols-outlined text-[14px] text-slate-500 absolute left-2 top-1/2 -translate-y-1/2">search</span>
                 <input

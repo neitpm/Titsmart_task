@@ -2412,15 +2412,15 @@ export const WorkPlanPage: React.FC = () => {
               <label className="block text-xs font-bold text-slate-700 mb-1">
                 Mức độ ưu tiên
               </label>
-              <select
+              <CustomSelect
                 value={formPriority}
                 onChange={(e) => setFormPriority(e.target.value as TaskPriority)}
-                className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-md focus:outline-none focus:border-primary bg-white font-medium cursor-pointer"
+                className="w-full h-9 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-800"
               >
                 <option value="High">Ưu tiên cao</option>
                 <option value="Medium">Bình thường</option>
                 <option value="Low">Thấp</option>
-              </select>
+              </CustomSelect>
             </div>
           </div>
 

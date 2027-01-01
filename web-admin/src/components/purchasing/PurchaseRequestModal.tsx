@@ -359,18 +359,18 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
                         />
                       </td>
                       <td className="py-2 px-2 text-center">
-                        <select
+                        <CustomSelect
                           value={vatNum}
                           onChange={(e) => {
                             const val = Number(e.target.value) || 0;
                             setVatRates(prev => ({ ...prev, [item.id]: val }));
                           }}
-                          className="w-16 px-1 py-1 border border-slate-300 bg-white rounded text-center font-sans tabular-nums text-xs text-slate-700 outline-none focus:ring-1 focus:ring-primary"
+                          className="w-16 h-8 mx-auto px-1.5 rounded-lg border border-slate-200 bg-white text-center font-sans tabular-nums text-xs font-medium text-slate-800"
                         >
                           {vatChoices.map(v => (
                             <option key={v} value={v}>{v}%</option>
                           ))}
-                        </select>
+                        </CustomSelect>
                       </td>
                       <td className="py-2 px-2 text-right font-sans tabular-nums font-bold text-[#002060] whitespace-nowrap">
                         {lineTotal > 0 ? `${lineTotal.toLocaleString('vi-VN')} đ` : '-'}

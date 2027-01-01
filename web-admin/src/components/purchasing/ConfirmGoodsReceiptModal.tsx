@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Modal } from '../common/Modal';
+import { CustomSelect } from '../common/CustomSelect';
 import { StatusTransitionPill } from '../common/EnterpriseModalBlocks';
 import { useUIStore } from '../../services/uiStore';
 import { PurchaseRequest } from '../../types';
@@ -150,14 +151,14 @@ export const ConfirmGoodsReceiptModal: React.FC<ConfirmGoodsReceiptModalProps> =
           </div>
           <div className="flex items-center gap-2">
             <span className="text-slate-500">Mô hình nhập kho:</span>
-            <select
+            <CustomSelect
               value={warehouseMode}
               onChange={(e) => setWarehouseMode(e.target.value as 'project_direct' | 'general_then_transfer')}
-              className="h-7 px-2 bg-white border border-slate-300 rounded text-xs font-semibold text-slate-800"
+              className="w-60 h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-800"
             >
               <option value="project_direct">Nhập thẳng kho dự án</option>
               <option value="general_then_transfer">Nhập Kho chung → Chuyển kho dự án</option>
-            </select>
+            </CustomSelect>
           </div>
         </div>
         {submitError && (

@@ -11,6 +11,7 @@ import { Toast } from '../components/common/Toast';
 import { DigitalSignatureModal } from '../components/payroll/DigitalSignatureModal';
 import { PayrollDisputeModal } from '../components/payroll/PayrollDisputeModal';
 import { PayrollSlipViewModal } from '../components/payroll/PayrollSlipViewModal';
+import { CustomSelect } from '../components/common/CustomSelect';
 
 export const AccountPage: React.FC = () => {
   const engineer = useRealtimeStore((state) => state.engineers[0]);
@@ -198,24 +199,26 @@ export const AccountPage: React.FC = () => {
             <div className="flex items-center gap-2">
               <div className="flex items-center gap-1.5 bg-slate-100 p-0.5 rounded-md border border-slate-200 text-xs">
                 <span className="material-symbols-outlined text-[15px] text-primary ml-1">calendar_month</span>
-                <select
+                <CustomSelect
+                  variant="toolbar"
                   value={selectedMonth}
                   onChange={e => setSelectedMonth(Number(e.target.value))}
-                  className="bg-white border border-slate-200 rounded px-2 py-0.5 font-bold text-primary focus:outline-none cursor-pointer"
+                  className="h-7 px-2 font-bold text-primary"
                 >
                   {Array.from({ length: 12 }, (_, i) => i + 1).map(m => (
                     <option key={m} value={m}>Tháng {m}</option>
                   ))}
-                </select>
-                <select
+                </CustomSelect>
+                <CustomSelect
+                  variant="toolbar"
                   value={selectedYear}
                   onChange={e => setSelectedYear(Number(e.target.value))}
-                  className="bg-white border border-slate-200 rounded px-2 py-0.5 font-bold text-slate-800 focus:outline-none cursor-pointer"
+                  className="h-7 px-2 font-bold text-slate-800"
                 >
                   {[2024, 2025, 2026, 2027].map(y => (
                     <option key={y} value={y}>Năm {y}</option>
                   ))}
-                </select>
+                </CustomSelect>
               </div>
 
               <button

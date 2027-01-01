@@ -479,25 +479,25 @@ export const ExportSlipModal: React.FC<ExportSlipModalProps> = ({
 
     if (slipMode === 'EXPORT' && !hasSelectedMaterial) {
       return (
-        <select
+        <CustomSelect
           disabled
           value=""
-          className="w-full border border-slate-200 rounded px-1.5 py-1 bg-slate-100 text-slate-500 cursor-not-allowed text-[11px]"
+          className="w-full h-8 rounded-lg border border-slate-200 px-2 bg-slate-100 text-slate-500 text-xs font-medium"
         >
           <option value="">-- Chọn vật tư trước --</option>
-        </select>
+        </CustomSelect>
       );
     }
 
     if (slipMode === 'EXPORT' && hasHistory && availableSerials.length === 0 && !serials.some(Boolean)) {
       return (
-        <select
+        <CustomSelect
           disabled
           value=""
-          className="w-full border border-slate-200 rounded px-1.5 py-1 bg-slate-100 text-amber-700 cursor-not-allowed text-[11px]"
+          className="w-full h-8 rounded-lg border border-slate-200 px-2 bg-slate-100 text-amber-700 text-xs font-medium"
         >
           <option value="">-- Đã xuất hết Serial --</option>
-        </select>
+        </CustomSelect>
       );
     }
 

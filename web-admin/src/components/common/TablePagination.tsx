@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useUIStore } from '../../services/uiStore';
+import { CustomSelect } from './CustomSelect';
 
 interface CachedTableState {
   visibleLimit: number;
@@ -240,15 +241,15 @@ export const TablePaginationFooter: React.FC<TablePaginationFooterProps> = ({
         <span>
           Hiển thị 1–{totalItems} / {totalItems} {unitLabel}
         </span>
-        <select
+        <CustomSelect
           value={String(pageSize)}
           onChange={(e) => setPageSize(Number(e.target.value))}
-          className="rounded border border-slate-200 bg-white px-2 py-0.5 text-[11px] text-slate-700 outline-none focus:border-[#002060] cursor-pointer"
+          className="w-24 h-7 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-800"
         >
           <option value="25">25 / trang</option>
           <option value="50">50 / trang</option>
           <option value="100">100 / trang</option>
-        </select>
+        </CustomSelect>
       </div>
     );
   }
@@ -262,15 +263,15 @@ export const TablePaginationFooter: React.FC<TablePaginationFooterProps> = ({
         <span>
           Hiển thị {start}–{end} / {totalItems} {unitLabel}
         </span>
-        <select
+        <CustomSelect
           value={String(pageSize)}
           onChange={(e) => setPageSize(Number(e.target.value))}
-          className="rounded border border-slate-200 bg-white px-2 py-0.5 text-[11px] text-slate-700 outline-none focus:border-[#002060] cursor-pointer"
+          className="w-24 h-7 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-800"
         >
           <option value="25">25 / trang</option>
           <option value="50">50 / trang</option>
           <option value="100">100 / trang</option>
-        </select>
+        </CustomSelect>
       </div>
       <div className="flex items-center gap-1">
         <button

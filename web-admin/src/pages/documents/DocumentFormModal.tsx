@@ -613,7 +613,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
               <div className="flex items-center justify-between mb-1 gap-2">
                 <label className="block font-semibold text-slate-700">{partnerLabel}</label>
                 {savedPartners.length > 0 && (
-                  <select
+                  <CustomSelect
                     value=""
                     onChange={(e) => {
                       const picked = savedPartners.find((p) => p.id === e.target.value);
@@ -624,7 +624,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
                         if (picked.partnerContact) setReceiverName(picked.partnerContact);
                       }
                     }}
-                    className="text-[11px] px-2 py-0.5 border border-slate-200 rounded bg-white text-[#002060] font-semibold max-w-[140px] sm:max-w-[220px] truncate shrink-0 cursor-pointer"
+                    className="h-7 px-2.5 rounded-lg border border-slate-200 bg-white text-primary text-xs font-semibold max-w-[160px] sm:max-w-[230px] shrink-0"
                   >
                     <option value="">-- Chọn nhanh đối tác đã lưu --</option>
                     {savedPartners.map((p) => (
@@ -632,7 +632,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
                         {p.partnerName}{p.partnerAddress ? ` (${p.partnerAddress})` : ''}
                       </option>
                     ))}
-                  </select>
+                  </CustomSelect>
                 )}
               </div>
               <CustomSelect
@@ -972,7 +972,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
             <span className="font-bold text-slate-700 text-xs uppercase">Bộ chứng từ yêu cầu ({checklist.length})</span>
             <div className="flex flex-wrap items-center gap-1.5">
               {checklistTemplates.length > 0 && (
-                <select
+                <CustomSelect
                   value=""
                   onChange={(e) => {
                     const tpl = checklistTemplates.find((t) => t.id === e.target.value);
@@ -988,13 +988,13 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
                       );
                     }
                   }}
-                  className="text-[11px] px-2 py-1 border border-slate-200 rounded bg-white text-slate-700 font-semibold"
+                  className="h-8 w-auto min-w-[190px] px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-800"
                 >
                   <option value="">Áp dụng mẫu chứng từ...</option>
                   {checklistTemplates.map((t) => (
                     <option key={t.id} value={t.id}>{t.name} ({t.items.length} mục)</option>
                   ))}
-                </select>
+                </CustomSelect>
               )}
               <input
                 type="text"

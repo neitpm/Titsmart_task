@@ -1460,18 +1460,19 @@ export const OfficeCostsPage: React.FC = () => {
             <div className="px-3 py-2 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0 text-xs text-slate-600">
               <div className="flex items-center gap-2">
                 <span>Hiển thị</span>
-                <select
+                <CustomSelect
+                  variant="toolbar"
                   value={pageSize}
                   onChange={(e) => {
                     setPageSize(Number(e.target.value));
                     setCurrentPage(1);
                   }}
-                  className="px-2 py-1 bg-slate-50 border border-slate-200 rounded text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
+                  className="h-7 text-xs font-semibold"
                 >
                   <option value={20}>20 dòng/trang</option>
                   <option value={50}>50 dòng/trang</option>
                   <option value={100}>100 dòng/trang</option>
-                </select>
+                </CustomSelect>
                 <span className="hidden sm:inline">| Tổng cộng <strong>{filteredExpenses.length}</strong> khoản chi</span>
               </div>
 

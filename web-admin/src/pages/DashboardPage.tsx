@@ -1393,6 +1393,7 @@ export const DashboardPage: React.FC = () => {
         <div className="hidden md:flex items-center gap-1.5 relative z-50 no-drag-region electron-no-drag w-auto ml-auto" ref={filterRef} style={{ WebkitAppRegion: 'no-drag' } as any}>
               <CustomSelect
               variant="toolbar"
+              searchable={false}
               value={periodPreset}
               onChange={(e) => {
                 const nextPeriod = e.target.value as DashboardPeriodPreset;
@@ -1541,10 +1542,19 @@ export const DashboardPage: React.FC = () => {
                     <div className="p-4 text-center text-slate-500 text-xs">Chưa có dự án nào</div>
                   ) : (
                     (() => {
-                      const q = projectSearchQuery.trim().toLowerCase();
-                      const filteredList = enhancedProjects.filter(
-                        (p) => p.name.toLowerCase().includes(q) || p.code.toLowerCase().includes(q)
-                      );
+                      const normSearch = (s: string) =>
+                        s
+                          .normalize('NFD')
+                          .replace(/[\u0300-\u036f]/g, '')
+                          .replace(/đ/g, 'd')
+                          .replace(/Đ/g, 'D')
+                          .toLowerCase();
+                      const q = normSearch(projectSearchQuery.trim());
+                      const filteredList = q
+                        ? enhancedProjects.filter(
+                            (p) => normSearch(p.name).includes(q) || normSearch(p.code).includes(q)
+                          )
+                        : enhancedProjects;
                       if (filteredList.length === 0) {
                         return <div className="p-4 text-center text-slate-500 text-xs">Không tìm thấy dự án</div>;
                       }

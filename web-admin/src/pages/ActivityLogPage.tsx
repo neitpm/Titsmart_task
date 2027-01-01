@@ -11,6 +11,7 @@ import { Modal } from '../components/common/Modal';
 import { PullToRefresh } from '../components/common/PullToRefresh';
 import { getLogNavigatePath, formatAuditDetail } from '../components/common/AuditInfoCell';
 import { useUIStore } from '../services/uiStore';
+import { CustomSelect } from '../components/common/CustomSelect';
 import { ViewModeToolbar, resolveViewMode, AppViewMode } from '../components/common/ViewModeToolbar';
 
 const parseDateKey = (timestamp: string): string => {
@@ -284,10 +285,11 @@ export const ActivityLogPage: React.FC = () => {
             />
           </div>
 
-          <select
+          <CustomSelect
+            variant="toolbar"
             value={moduleFilter}
             onChange={(e) => setModuleFilter(e.target.value as ActivityModule)}
-            className="h-8 rounded-md border border-transparent bg-transparent hover:bg-slate-100 px-2.5 text-xs font-semibold text-slate-700 focus:outline-none cursor-pointer"
+            className="h-8 text-xs font-semibold text-slate-700"
             title="Lọc theo phân hệ"
           >
             <option value="all">Tất cả phân hệ</option>
@@ -298,7 +300,7 @@ export const ActivityLogPage: React.FC = () => {
             <option value="library">Thư viện</option>
             <option value="inventory">Kho</option>
             <option value="documents">Hồ sơ</option>
-          </select>
+          </CustomSelect>
 
           <div className="flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto">
             <div className="flex-1 sm:flex-none flex items-center justify-between bg-white border border-slate-200 rounded-none px-2 h-8 focus-within:ring-1 focus-within:ring-primary transition-all">
