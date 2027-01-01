@@ -9,7 +9,7 @@ import { useRealtimeStore } from '../services/realtimeStore';
 import { deleteStorageFiles, uploadAttachment } from '../utils/fileUploadHelper';
 import { Permission } from '../types';
 import { ChangePasswordModal } from '../components/common/ChangePasswordModal';
-import { Toast } from '../components/common/Toast';
+import { showToast } from '../services/toastStore';
 import { Modal } from '../components/common/Modal';
 import { CustomSelect } from '../components/common/CustomSelect';
 import { registerWebDeviceToken } from '../services/notificationDispatchService';
@@ -391,11 +391,8 @@ export const SettingsPage: React.FC = () => {
     await logout();
     navigate('/login', { replace: true });
   };
-  const [toastState, setToastState] = useState({ show: false, message: '', type: 'success' as 'success' | 'info' | 'warning' | 'error' });
-
   const triggerToast = (message: string, type: 'success' | 'info' | 'warning' | 'error' = 'success') => {
-    setToastState({ show: true, message, type });
-    setTimeout(() => setToastState({ show: false, message: '', type: 'success' }), 3000);
+    showToast(message, type);
   };
 
   // UI Store branding & interface
@@ -1681,14 +1678,6 @@ export const SettingsPage: React.FC = () => {
           </div>
         </Modal>
       )}
-
-      {/* Toast */}
-      <Toast
-        show={toastState.show}
-        message={toastState.message}
-        type={toastState.type}
-        onClose={() => setToastState((prev) => ({ ...prev, show: false }))}
-      />
     </div>
   );
 };

@@ -8,7 +8,7 @@ import { Modal } from './Modal';
 import { StatusTransitionPill } from './EnterpriseModalBlocks';
 import { ChangePasswordModal } from './ChangePasswordModal';
 import { RoleLevelConfigModal } from './RoleLevelConfigModal';
-import { Toast } from './Toast';
+import { showToast } from '../../services/toastStore';
 import { registerWebDeviceToken } from '../../services/notificationDispatchService';
 import { requestSystemNotificationPermission, sendSystemNotification } from '../../services/systemNotificationService';
 
@@ -24,11 +24,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
   const isAdmin = isSystemAdmin(user) || isCompanyAdmin(user) || hasPermission(user, 'MANAGE_SETTINGS' as any);
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
   const [isRoleConfigOpen, setIsRoleConfigOpen] = useState(false);
-  const [toastState, setToastState] = useState({ show: false, message: '', type: 'success' as 'success' | 'info' | 'warning' | 'error' });
-
   const triggerToast = (message: string, type: 'success' | 'info' | 'warning' | 'error' = 'success') => {
-    setToastState({ show: true, message, type });
-    setTimeout(() => setToastState({ show: false, message: '', type: 'success' }), 3000);
+    showToast(message, type);
   };
 
   const {
@@ -432,7 +429,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               <div className="flex items-center bg-slate-200/80 p-0.5 rounded-none border border-slate-200/60 shrink-0">
                 <button
                   type="button"
-                  onClick={() => setTablePaginationMode('infinite')}
+                  onClick={() => {
+                    setTablePaginationMode('infinite');
+                    triggerToast('Đã bật Cuộn tải thêm', 'success');
+                  }}
                   className={`px-2.5 py-1 text-xs font-bold rounded-md transition-all flex items-center gap-1 ${
                     tablePaginationMode === 'infinite' ? 'bg-white text-primary shadow-xs' : 'text-slate-600 hover:text-slate-900'
                   }`}
@@ -443,7 +443,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                 </button>
                 <button
                   type="button"
-                  onClick={() => setTablePaginationMode('pagination')}
+                  onClick={() => {
+                    setTablePaginationMode('pagination');
+                    triggerToast('Đã bật Phân trang', 'success');
+                  }}
                   className={`px-2.5 py-1 text-xs font-bold rounded-md transition-all flex items-center gap-1 ${
                     tablePaginationMode === 'pagination' ? 'bg-white text-primary shadow-xs' : 'text-slate-600 hover:text-slate-900'
                   }`}
@@ -462,7 +465,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                   <button
                     key={size}
                     type="button"
-                    onClick={() => setTablePageSize(size)}
+                    onClick={() => {
+                      setTablePageSize(size);
+                      triggerToast(`Đã đổi số dòng tải mỗi lần thành ${size}`, 'success');
+                    }}
                     className={`px-2 py-0.5 text-xs font-bold rounded-md transition-all ${
                       tablePageSize === size ? 'bg-white text-primary shadow-xs' : 'text-slate-600 hover:text-slate-900'
                     }`}
@@ -486,6 +492,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                 onClick={() => {
                   setSidebarShowToggleButton(true);
                   setSidebarHoverToExpand(false);
+                  triggerToast('Đã chuyển thanh điều hướng sang chế độ Ghim cố định', 'success');
                 }}
                 className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${
                   sidebarShowToggleButton ? 'bg-white text-primary shadow-xs' : 'text-slate-600 hover:text-slate-900'
@@ -498,6 +505,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                 onClick={() => {
                   setSidebarHoverToExpand(true);
                   setSidebarShowToggleButton(false);
+                  triggerToast('Đã chuyển thanh điều hướng sang chế độ Rê chuột', 'success');
                 }}
                 className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${
                   sidebarHoverToExpand ? 'bg-white text-primary shadow-xs' : 'text-slate-600 hover:text-slate-900'
@@ -713,13 +721,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
         isOpen={isChangePasswordOpen}
         onClose={() => setIsChangePasswordOpen(false)}
         onSuccess={() => triggerToast('Đổi mật khẩu tài khoản thành công!', 'success')}
-      />
-
-      <Toast
-        show={toastState.show}
-        message={toastState.message}
-        type={toastState.type}
-        onClose={() => setToastState(prev => ({ ...prev, show: false }))}
       />
     </>
   );
