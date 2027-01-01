@@ -245,20 +245,20 @@ export const IssueResolutionPage: React.FC = () => {
                       {cleanText(issue.title)}
                     </h4>
                   </div>
-                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold border shrink-0 ${statusColor}`}>
+                  <span className={`px-2 py-0.5 rounded text-[11px] font-bold border shrink-0 ${statusColor}`}>
                     {statusLabel(issue.status)}
                   </span>
                 </div>
 
                 {/* Row 2: Location & ReportedBy */}
-                <div className="flex items-center justify-between text-[11px] text-slate-600 bg-slate-50 p-1.5 rounded-none border border-slate-100 font-mono">
+                <div className="flex items-center justify-between text-[11px] text-slate-600 bg-slate-50 p-1.5 rounded-none border border-slate-100 font-sans tabular-nums">
                   <span>{cleanText(issue.location) || 'Công trình'}</span>
                   <span>👤 {cleanText(issue.reportedBy) || 'Kỹ sư'}</span>
                 </div>
 
                 {/* Row 3: Photo & Time */}
-                <div className="flex items-center justify-between text-[10.5px] text-slate-500 pt-0.5">
-                  <span className="font-mono">📅 {cleanText(issue.reportedTime)}</span>
+                <div className="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
+                  <span className="font-sans tabular-nums">📅 {cleanText(issue.reportedTime)}</span>
                   <span className="font-bold text-primary">Xem chi tiết & Chỉ đạo →</span>
                 </div>
               </div>
@@ -286,7 +286,7 @@ export const IssueResolutionPage: React.FC = () => {
           <div className="relative bg-white rounded-t-2xl p-4 space-y-3.5 shadow-2xl z-10 border-t border-slate-200 max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
               <div>
-                <span className="font-mono text-xs font-bold text-primary">{selectedIssue.incidentCode}</span>
+                <span className="font-sans tabular-nums text-xs font-bold text-primary">{selectedIssue.incidentCode}</span>
                 <h3 className="text-sm font-bold text-slate-900 leading-tight">{cleanText(selectedIssue.title)}</h3>
               </div>
               <button type="button" onClick={() => setIsMobileDetailOpen(false)} className="p-1 text-slate-500 hover:text-slate-600">
@@ -393,8 +393,8 @@ export const IssueResolutionPage: React.FC = () => {
                   <IssuePhoto src={issue.photoUrl} title={issue.title} className="w-14 h-14 rounded-none object-cover flex-shrink-0 border border-slate-200" />
                   <div className="flex-1 min-w-0">
                     <h4 className="font-bold text-xs text-slate-900 truncate">{cleanText(issue.title)}</h4>
-                    <span className="text-[10px] text-slate-500 font-mono block mt-0.5">{cleanText(issue.reportedTime)}</span>
-                    <div className="mt-1.5 flex items-center gap-2 text-[10px] font-bold">
+                    <span className="text-[11px] text-slate-500 font-sans tabular-nums block mt-0.5">{cleanText(issue.reportedTime)}</span>
+                    <div className="mt-1.5 flex items-center gap-2 text-[11px] font-bold">
                       <span className={`w-1.5 h-1.5 rounded-full ${issue.status === 'OPEN' ? 'bg-red-500' : issue.status === 'PROCESSING' ? 'bg-amber-500' : 'bg-emerald-600'}`}></span>
                       <span className={issue.status === 'OPEN' ? 'text-red-600' : issue.status === 'PROCESSING' ? 'text-amber-600' : 'text-emerald-700'}>{statusLabel(issue.status)}</span>
                     </div>
@@ -411,7 +411,7 @@ export const IssueResolutionPage: React.FC = () => {
           <div className="max-w-4xl mx-auto w-full space-y-4">
             <div className="bg-white border border-slate-200 p-5 rounded-none flex justify-between items-center shadow-xs">
               <div>
-                <span className="px-2 py-0.5 bg-slate-100 font-mono text-[11px] font-bold text-slate-600 rounded">{selectedIssue.incidentCode}</span>
+                <span className="px-2 py-0.5 bg-slate-100 font-sans tabular-nums text-[11px] font-bold text-slate-600 rounded">{selectedIssue.incidentCode}</span>
                 <h2 className="text-lg font-extrabold text-slate-900 mt-1">{cleanText(selectedIssue.title)}</h2>
                 <span className="text-xs text-slate-500">{cleanText(selectedIssue.location)}</span>
               </div>
@@ -466,7 +466,7 @@ export const IssueResolutionPage: React.FC = () => {
                   <div key={log.id} className="flex items-start gap-3">
                     <span className="w-1.5 h-1.5 rounded-full bg-primary mt-1.5 flex-shrink-0"></span>
                     <div>
-                      <span className="font-mono text-[10px] text-slate-500">{cleanText(log.time)}</span>
+                      <span className="font-sans tabular-nums text-[11px] text-slate-500">{cleanText(log.time)}</span>
                       <p className="text-slate-800 font-medium">{cleanText(log.author)}: {cleanText(log.message)}</p>
                     </div>
                   </div>

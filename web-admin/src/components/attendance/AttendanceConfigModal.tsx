@@ -70,7 +70,7 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
               }
               tone="blue"
             />
-            <span className="text-[11px] font-mono text-slate-500">
+            <span className="text-[11px] font-sans tabular-nums text-slate-500">
               {formConfig.shifts?.filter(s => s.isActive).length || 0} ca hoạt động · {formConfig.gpsRequirement === 'strict' ? 'Bắt buộc GPS' : formConfig.gpsRequirement === 'record_only' ? 'Ghi nhận GPS' : 'Không yêu cầu GPS'}
             </span>
           </div>
@@ -299,10 +299,10 @@ export const AttendanceConfigModal: React.FC<AttendanceConfigModalProps> = ({
                         <span className={`font-bold text-xs sm:text-sm ${shift.isActive ? 'text-slate-800' : 'text-slate-500 line-through'}`}>
                           {shift.name}
                         </span>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-blue-50 text-blue-700 border border-blue-200">
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-black bg-blue-50 text-blue-700 border border-blue-200">
                           {shift.startTime} - {shift.endTime}
                         </span>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">
                           {shift.workWeight} công
                         </span>
                       </div>

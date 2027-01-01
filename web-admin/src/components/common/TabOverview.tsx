@@ -165,7 +165,7 @@ export const TabOverview: React.FC<TabOverviewProps> = ({
                       )}
                     </div>
                     {item.badge && (
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded border shrink-0 ${badgeCls}`}>
+                      <span className={`text-[11px] font-bold px-2 py-0.5 rounded border shrink-0 ${badgeCls}`}>
                         {item.badge}
                       </span>
                     )}

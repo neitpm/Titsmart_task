@@ -36,7 +36,7 @@ export const InlineProgressBar: React.FC<InlineProgressBarProps> = ({
         />
       </div>
       {showLabel && (
-        <span className="text-[12px] font-mono font-bold text-[#1E293B] shrink-0 text-right w-9 select-none">
+        <span className="text-[12px] font-sans tabular-nums font-bold text-[#1E293B] shrink-0 text-right w-9 select-none">
           {normPct}%
         </span>
       )}

@@ -151,7 +151,7 @@ export const ChartKpiItem: React.FC<{ label: string; value: string; valueClass?:
   valueClass = 'text-slate-900',
 }) => (
   <div className="flex-1 min-w-0 px-3 first:pl-0 last:pr-0">
-    <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 truncate">{label}</div>
+    <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 truncate">{label}</div>
     <div className={`text-[13px] font-bold tabular-nums truncate leading-tight mt-1 ${valueClass}`}>{value}</div>
   </div>
 );
@@ -208,7 +208,7 @@ export const InteractiveDonutPanel: React.FC<{
         <div className="pointer-events-none absolute w-[112px] h-[112px] rounded-full border border-slate-100 shadow-inner bg-slate-50/40" />
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-3">
           <span
-            className="text-[9px] font-bold uppercase tracking-wider truncate max-w-[92px]"
+            className="text-[11px] font-bold uppercase tracking-wider truncate max-w-[92px]"
             style={{ color: activeItem ? activeItem.color : '#94a3b8' }}
           >
             {activeItem ? activeItem.name : totalLabel}
@@ -218,7 +218,7 @@ export const InteractiveDonutPanel: React.FC<{
           </span>
           {activeItem && (
             <span
-              className="mt-0.5 rounded-full px-1.5 py-[1px] text-[9px] font-bold text-white tabular-nums"
+              className="mt-0.5 rounded-full px-1.5 py-[1px] text-[11px] font-bold text-white tabular-nums"
               style={{ backgroundColor: activeItem.color }}
             >
               {activePct}%
@@ -307,7 +307,7 @@ export const InteractiveDonutPanel: React.FC<{
                     }}
                   />
                 </div>
-                <span className="text-[10px] font-medium text-slate-500 tabular-nums shrink-0">
+                <span className="text-[11px] font-medium text-slate-500 tabular-nums shrink-0">
                   {valueFormatter(item.value, total).split(' (')[0]}
                 </span>
               </div>

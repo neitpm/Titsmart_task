@@ -295,14 +295,14 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
               toLabel={`${Math.min(100, Math.round(Number(task.progress || 0) <= 1 && Number(task.progress || 0) > 0 ? Number(task.progress) * 100 : Number(task.progress || 0)))}%`}
               tone="blue"
             />
-            {task.dueDate && <span className="font-mono text-[11px] text-slate-500">Hạn: {String(task.dueDate).slice(0, 10)}</span>}
+            {task.dueDate && <span className="font-sans tabular-nums text-[11px] text-slate-500">Hạn: {String(task.dueDate).slice(0, 10)}</span>}
           </div>
         )}
         {/* THẺ TÓM TẮT THÔNG TIN CÔNG VIỆC */}
         <div className="bg-surface-container-low/80 border border-outline-variant/60 rounded-lg p-4 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-mono font-bold text-xs text-primary px-2.5 py-1 bg-white rounded-md border border-blue-200">
+              <span className="font-sans tabular-nums font-bold text-xs text-primary px-2.5 py-1 bg-white rounded-md border border-blue-200">
                 {task.projectCode || 'DỰ ÁN'}
               </span>
               <span className="px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
@@ -393,7 +393,7 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
                         
                         if (displayRole) {
                           return (
-                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
+                            <span className={`text-[11px] font-bold px-2 py-0.5 rounded border ${
                               displayRole === 'Người theo dõi'
                                 ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
                                 : displayRole === 'Người giao việc'
@@ -408,24 +408,24 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
                         return (
                           <>
                             {isAssignNote && (
-                              <span className="text-[10px] font-bold px-2 py-0.5 bg-blue-100 text-blue-800 rounded">
+                              <span className="text-[11px] font-bold px-2 py-0.5 bg-blue-100 text-blue-800 rounded">
                                 Ghi chú giao việc
                               </span>
                             )}
                             {isQuestion && (
-                              <span className="text-[10px] font-bold px-2 py-0.5 bg-orange-100 text-orange-800 rounded">
+                              <span className="text-[11px] font-bold px-2 py-0.5 bg-orange-100 text-orange-800 rounded">
                                 Thắc mắc
                               </span>
                             )}
                             {isReply && (
-                              <span className="text-[10px] font-bold px-2 py-0.5 bg-purple-100 text-purple-800 rounded">
+                              <span className="text-[11px] font-bold px-2 py-0.5 bg-purple-100 text-purple-800 rounded">
                                 Phản hồi hướng dẫn
                               </span>
                             )}
                           </>
                         );
                       })()}
-                      <span className="text-[11px] text-slate-500 font-mono">{formattedTime}</span>
+                      <span className="text-[11px] text-slate-500 font-sans tabular-nums">{formattedTime}</span>
                     </div>
 
                     <div className={`p-3 rounded-lg max-w-[92%] text-xs leading-relaxed ${
@@ -469,7 +469,7 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
                                 <p className="font-semibold text-[11px] truncate leading-tight">
                                   {msg.fileName || 'Tệp đính kèm'}
                                 </p>
-                                <span className={`text-[10px] ${isMsgFromMe ? 'text-blue-200' : 'text-slate-500'}`}>Nhấn để tải về / xem</span>
+                                <span className={`text-[11px] ${isMsgFromMe ? 'text-blue-200' : 'text-slate-500'}`}>Nhấn để tải về / xem</span>
                               </div>
                               <span className="material-symbols-outlined text-[16px] opacity-75 shrink-0">download</span>
                             </a>
@@ -559,7 +559,7 @@ export const TaskDiscussionModal: React.FC<TaskDiscussionModalProps> = ({
                     ? 'Phản hồi hướng dẫn / Ghi chú:'
                     : 'Ghi chú / Trao đổi thêm:'}
               </label>
-              <span className="text-[10px] text-slate-500 font-medium italic">
+              <span className="text-[11px] text-slate-500 font-medium italic">
                 Enter để gửi, Shift + Enter xuống dòng
               </span>
             </div>

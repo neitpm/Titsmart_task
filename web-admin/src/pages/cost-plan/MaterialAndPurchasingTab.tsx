@@ -273,32 +273,32 @@ const MultiDocSelect = ({ plan, onBadgeClick, onFileClick, disabled }: { plan: a
       >
         {plan.docCo && (
           <div className="flex flex-col items-center gap-1">
-            <button type="button" onClick={(e) => { e.stopPropagation(); onBadgeClick(plan, 'CO'); }} className="px-1.5 py-0.5 text-[10px] font-bold rounded border bg-emerald-100 text-emerald-700 border-emerald-300 hover:bg-emerald-200 cursor-pointer transition">CO</button>
+            <button type="button" onClick={(e) => { e.stopPropagation(); onBadgeClick(plan, 'CO'); }} className="px-1.5 py-0.5 text-[11px] font-bold rounded border bg-emerald-100 text-emerald-700 border-emerald-300 hover:bg-emerald-200 cursor-pointer transition">CO</button>
             {renderAutoFilesByType(plan, 'CO', onFileClick)}
           </div>
         )}
         {plan.docCq && (
           <div className="flex flex-col items-center gap-1">
-            <button type="button" onClick={(e) => { e.stopPropagation(); onBadgeClick(plan, 'CQ'); }} className="px-1.5 py-0.5 text-[10px] font-bold rounded border bg-emerald-100 text-emerald-700 border-emerald-300 hover:bg-emerald-200 cursor-pointer transition">CQ</button>
+            <button type="button" onClick={(e) => { e.stopPropagation(); onBadgeClick(plan, 'CQ'); }} className="px-1.5 py-0.5 text-[11px] font-bold rounded border bg-emerald-100 text-emerald-700 border-emerald-300 hover:bg-emerald-200 cursor-pointer transition">CQ</button>
             {renderAutoFilesByType(plan, 'CQ', onFileClick)}
           </div>
         )}
         {plan.docFireInspection && (
           <div className="flex flex-col items-center gap-1">
-            <button type="button" onClick={(e) => { e.stopPropagation(); onBadgeClick(plan, 'PCCC'); }} className="px-1.5 py-0.5 text-[10px] font-bold rounded border bg-emerald-100 text-emerald-700 border-emerald-300 hover:bg-emerald-200 cursor-pointer transition">PCCC</button>
+            <button type="button" onClick={(e) => { e.stopPropagation(); onBadgeClick(plan, 'PCCC'); }} className="px-1.5 py-0.5 text-[11px] font-bold rounded border bg-emerald-100 text-emerald-700 border-emerald-300 hover:bg-emerald-200 cursor-pointer transition">PCCC</button>
             {renderAutoFilesByType(plan, 'PCCC', onFileClick)}
           </div>
         )}
         {hasDocFiles(plan, 'STAMP') && (
           <div className="flex flex-col items-center gap-1">
-            <button type="button" onClick={(e) => { e.stopPropagation(); onBadgeClick(plan, 'STAMP'); }} className="px-1.5 py-0.5 text-[10px] font-bold rounded border bg-emerald-100 text-emerald-700 border-emerald-300 hover:bg-emerald-200 cursor-pointer transition">TKD</button>
+            <button type="button" onClick={(e) => { e.stopPropagation(); onBadgeClick(plan, 'STAMP'); }} className="px-1.5 py-0.5 text-[11px] font-bold rounded border bg-emerald-100 text-emerald-700 border-emerald-300 hover:bg-emerald-200 cursor-pointer transition">TKD</button>
             {renderAutoFilesByType(plan, 'STAMP', onFileClick)}
           </div>
         )}
         
         {getCustomDocs(plan).map(customType => (
           <div key={customType} className="flex flex-col items-center gap-1">
-            <button type="button" onClick={(e) => { e.stopPropagation(); onBadgeClick(plan, customType); }} className="px-1.5 py-0.5 text-[10px] font-bold rounded border bg-emerald-100 text-emerald-700 border-emerald-300 hover:bg-emerald-200 cursor-pointer transition max-w-[60px] truncate" title={customType}>{customType}</button>
+            <button type="button" onClick={(e) => { e.stopPropagation(); onBadgeClick(plan, customType); }} className="px-1.5 py-0.5 text-[11px] font-bold rounded border bg-emerald-100 text-emerald-700 border-emerald-300 hover:bg-emerald-200 cursor-pointer transition max-w-[60px] truncate" title={customType}>{customType}</button>
             {renderAutoFilesByType(plan, customType, onFileClick)}
           </div>
         ))}
@@ -741,41 +741,41 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
 
   // Quản lý độ rộng cột có thể kéo thả dùng chung
   const defaultColWidths = useMemo(() => ({
-    col_content: subTab === 'FINANCE' ? 240 : 230,
-    col_unit: 65,
-    col_contract_qty: 50,
-    col_model: 85,
-    col_origin: 80,
-    col_tech_status: 135,
-    col_tech_brand: 55,
-    col_tech_order_status: 135,
-    col_tech_order_qty: 85,
-    col_tech_expected_date: 140,
-    col_tech_updated_by: 135,
-    col_docs_content: 250,
-    col_docs_status: 140,
-    col_docs_updated_by: 135,
-    col_fin_currency: 65,
-    col_fin_exchange_rate: 90,
-    col_fin_vat_pct: 50,
-    col_fin_pretax: 100,
-    col_fin_vat: 65,
-    col_fin_aftertax: 110,
-    col_fin_status: 140,
-    col_fin_payment_date: 120,
-    col_fin_supplier: 95,
-    col_fin_contract_num: 110,
-    col_fin_contract_val: 120,
-    col_fin_deposit: 105,
-    col_fin_deposit_date: 125,
-    col_fin_debt: 90,
-    col_fin_settle_date: 120,
-    col_fin_invoice_status: 110,
-    col_fin_updated_by: 130,
+    col_content: subTab === 'FINANCE' ? 210 : 200,
+    col_unit: 54,
+    col_contract_qty: 46,
+    col_model: 76,
+    col_origin: 72,
+    col_tech_status: 112,
+    col_tech_brand: 52,
+    col_tech_order_status: 112,
+    col_tech_order_qty: 76,
+    col_tech_expected_date: 108,
+    col_tech_updated_by: 112,
+    col_docs_content: 215,
+    col_docs_status: 112,
+    col_docs_updated_by: 112,
+    col_fin_currency: 56,
+    col_fin_exchange_rate: 80,
+    col_fin_vat_pct: 46,
+    col_fin_pretax: 92,
+    col_fin_vat: 60,
+    col_fin_aftertax: 98,
+    col_fin_status: 112,
+    col_fin_payment_date: 98,
+    col_fin_supplier: 88,
+    col_fin_contract_num: 96,
+    col_fin_contract_val: 106,
+    col_fin_deposit: 94,
+    col_fin_deposit_date: 100,
+    col_fin_debt: 84,
+    col_fin_settle_date: 98,
+    col_fin_invoice_status: 96,
+    col_fin_updated_by: 110,
   }), [subTab]);
 
   const { widths: colWidths, startResize: startColResize, resetWidths: resetColWidths } = useTableColumnResize({
-    tableId: `table_materials_${subTab}`,
+    tableId: `table_materials_${subTab}_v2`,
     defaultWidths: defaultColWidths,
   });
 
@@ -2443,7 +2443,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                             {(() => {
                               const projReqs = selectedProject ? purchaseRequests.filter(r => r.projectCode === selectedProject) : purchaseRequests;
                               return projReqs.length > 0 ? (
-                                <span className="px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-extrabold">{projReqs.length}</span>
+                                <span className="px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[11px] font-extrabold">{projReqs.length}</span>
                               ) : null;
                             })()}
                           </button>
@@ -2518,20 +2518,20 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
         {subTab === 'DOCS' && (
           <div className="grid grid-cols-3 gap-1.5 p-1 bg-white border border-slate-200 rounded-none shadow-2xs">
             <div className="p-2 rounded-none bg-rose-50 border border-rose-200 text-center">
-              <span className="text-[10px] font-bold text-rose-700 block uppercase">Thiếu CO</span>
-              <span className="text-sm font-black text-rose-700 font-mono">
+              <span className="text-[11px] font-bold text-rose-700 block uppercase">Thiếu CO</span>
+              <span className="text-sm font-black text-rose-700 font-sans tabular-nums">
                 {filteredData.filter(p => p.coStatus === 'Thiếu' || p.coStatus === 'Chưa có' || !p.coStatus).length}
               </span>
             </div>
             <div className="p-2 rounded-none bg-amber-50 border border-amber-200 text-center">
-              <span className="text-[10px] font-bold text-amber-700 block uppercase">Thiếu CQ</span>
-              <span className="text-sm font-black text-amber-700 font-mono">
+              <span className="text-[11px] font-bold text-amber-700 block uppercase">Thiếu CQ</span>
+              <span className="text-sm font-black text-amber-700 font-sans tabular-nums">
                 {filteredData.filter(p => p.cqStatus === 'Thiếu' || p.cqStatus === 'Chưa có' || !p.cqStatus).length}
               </span>
             </div>
             <div className="p-2 rounded-none bg-blue-50 border border-blue-200 text-center">
-              <span className="text-[10px] font-bold text-primary block uppercase">Thiếu PCCC</span>
-              <span className="text-sm font-black text-primary font-mono">
+              <span className="text-[11px] font-bold text-primary block uppercase">Thiếu PCCC</span>
+              <span className="text-sm font-black text-primary font-sans tabular-nums">
                 {filteredData.filter(p => p.pcccStatus === 'Thiếu' || p.pcccStatus === 'Chưa có' || !p.pcccStatus).length}
               </span>
             </div>
@@ -2579,7 +2579,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                   {/* Row 1: STT + Tên vật tư */}
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-2 min-w-0 flex-1">
-                      <span className="font-mono font-bold text-xs text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded shrink-0">
+                      <span className="font-sans tabular-nums font-bold text-xs text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded shrink-0">
                         {p.stt || '1.1'}
                       </span>
                       <h4 className="text-xs font-bold text-slate-900 leading-snug line-clamp-2" title={p.jobContent || (p as any).name}>
@@ -2589,7 +2589,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                   </div>
 
                   {/* Row 2: Model & Nhà cung cấp */}
-                  <div className="flex items-center gap-2 text-[11px] font-medium text-slate-600 bg-slate-50 p-1.5 rounded-none border border-slate-100 font-mono">
+                  <div className="flex items-center gap-2 text-[11px] font-medium text-slate-600 bg-slate-50 p-1.5 rounded-none border border-slate-100 font-sans tabular-nums">
                     <span>Model: <b>{p.model || '—'}</b></span>
                     <span>•</span>
                     <span className="truncate">NCC: <b>{p.supplier || '—'}</b></span>
@@ -2597,17 +2597,17 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
 
                   {/* Row 3: CO / CQ / PCCC Status Badges */}
                   <div className="flex items-center gap-1.5 pt-0.5">
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                    <span className={`px-2 py-0.5 rounded text-[11px] font-bold border ${
                       p.coStatus === 'Đủ' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-600 border-rose-200'
                     }`}>
                       CO: {p.coStatus || 'Thiếu'}
                     </span>
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                    <span className={`px-2 py-0.5 rounded text-[11px] font-bold border ${
                       p.cqStatus === 'Đủ' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'
                     }`}>
                       CQ: {p.cqStatus || 'Thiếu'}
                     </span>
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                    <span className={`px-2 py-0.5 rounded text-[11px] font-bold border ${
                       p.pcccStatus === 'Đủ' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-blue-50 text-primary border-blue-200'
                     }`}>
                       PCCC: {p.pcccStatus || 'Thiếu'}
@@ -2654,14 +2654,14 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                   {/* Row 1: Đợt & Tên HĐ/Vật tư */}
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-2 min-w-0 flex-1">
-                      <span className="font-mono font-bold text-xs text-primary bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200 shrink-0">
+                      <span className="font-sans tabular-nums font-bold text-xs text-primary bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200 shrink-0">
                         {p.stt || '1.1'}
                       </span>
                       <h4 className="text-xs font-bold text-slate-900 leading-snug line-clamp-2" title={p.jobContent || (p as any).name}>
                         {p.jobContent || (p as any).name}
                       </h4>
                     </div>
-                    <span className={`px-2 py-0.5 rounded text-[10.5px] font-bold shrink-0 border ${
+                    <span className={`px-2 py-0.5 rounded text-[11px] font-bold shrink-0 border ${
                       isPaidFull
                         ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                         : paidAmt > 0
@@ -2673,7 +2673,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                   </div>
 
                   {/* Row 2: Giá trị & Đã thanh toán */}
-                  <div className="flex items-center justify-between text-xs bg-slate-50 p-2 rounded-none border border-slate-100 font-mono">
+                  <div className="flex items-center justify-between text-xs bg-slate-50 p-2 rounded-none border border-slate-100 font-sans tabular-nums">
                     <div className="flex items-center gap-1 text-slate-700">
                       <span className="material-symbols-outlined text-sm text-primary">payments</span>
                       <span>Tổng: <b>{formatCurrency(totalAmt)}</b></span>
@@ -2685,17 +2685,17 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
 
                   {/* Row 3: Hạn thanh toán & Người ký */}
                   <div className="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
-                    <div className="flex items-center gap-1 font-mono text-[10.5px]">
+                    <div className="flex items-center gap-1 font-sans tabular-nums text-[11px]">
                       <span className="material-symbols-outlined text-xs text-slate-500">event</span>
                       <span>Hạn: {pRecord?.expectedPaymentDate ? pRecord.expectedPaymentDate.split('-').reverse().join('/') : '—'}</span>
                     </div>
-                    <span className="text-[10.5px] font-semibold text-slate-600 truncate max-w-[140px]">
+                    <span className="text-[11px] font-semibold text-slate-600 truncate max-w-[140px]">
                       Ký: {pRecord?.signerName || 'Chờ ký duyệt'}
                     </span>
                   </div>
 
                   {/* Row 4: Timeline Ký duyệt (Vertical Stepper mini) */}
-                  <div className="flex items-center justify-between pt-1 border-t border-slate-100 text-[10.5px] font-semibold text-slate-500">
+                  <div className="flex items-center justify-between pt-1 border-t border-slate-100 text-[11px] font-semibold text-slate-500">
                     <div className="flex items-center gap-1">
                       <span className={`w-2 h-2 rounded-full ${pRecord ? 'bg-emerald-500' : 'bg-slate-300'}`} />
                       <span>Kế toán tạo</span>
@@ -2744,7 +2744,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                         className="w-4 h-4 text-primary rounded border-slate-300 focus:ring-primary shrink-0 mt-0.5 cursor-pointer"
                       />
                     )}
-                    <span className="font-mono font-bold text-[11px] text-slate-500 shrink-0">
+                    <span className="font-sans tabular-nums font-bold text-[11px] text-slate-500 shrink-0">
                       {p.stt || '1.1'}
                     </span>
                     <h4 className="text-xs font-bold text-slate-900 leading-snug line-clamp-2" title={p.jobContent || (p as any).name}>
@@ -2754,7 +2754,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
 
                   <div className="shrink-0">
                     <span
-                      className={`inline-flex items-center text-[10.5px] font-bold ${
+                      className={`inline-flex items-center text-[11px] font-bold ${
                         isOrderedDone
                           ? 'text-emerald-700'
                           : orderStatus.includes('Đang')
@@ -2770,7 +2770,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                 </div>
 
                 {/* Row 2: ĐVT & Khối lượng KH */}
-                <div className="flex items-center gap-3 text-[11px] font-medium text-slate-600 font-mono bg-slate-50 p-1.5 rounded-none border border-slate-100">
+                <div className="flex items-center gap-3 text-[11px] font-medium text-slate-600 font-sans tabular-nums bg-slate-50 p-1.5 rounded-none border border-slate-100">
                   <span>ĐVT: <b>{p.unit || '-'}</b></span>
                   <span>•</span>
                   <span>KH: <b>{p.contractVolume ? p.contractVolume.toLocaleString('vi-VN') : '-'}</b></span>
@@ -2784,12 +2784,12 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
 
                 {/* Row 3: Hạn hàng về & Ghi chú */}
                 <div className="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
-                  <div className="flex items-center gap-1 font-mono text-[10.5px]">
+                  <div className="flex items-center gap-1 font-sans tabular-nums text-[11px]">
                     <span className="material-symbols-outlined text-xs text-slate-500">event</span>
                     <span>Dự kiến: {p.expectedDate ? p.expectedDate.split('-').reverse().join('/') : '—'}</span>
                   </div>
                   {p.coStatus && (
-                    <span className={`px-1.5 py-0.2 rounded text-[9.5px] font-bold border ${
+                    <span className={`px-1.5 py-0.2 rounded text-[11px] font-bold border ${
                       p.coStatus === 'Đủ' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-600 border-rose-200'
                     }`}>
                       CO: {p.coStatus}
@@ -2840,11 +2840,11 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                     {colItems.map((p: any) => (
                       <div key={p.id} className="p-2.5 rounded border border-slate-200 bg-white">
                         <div className="flex items-center justify-between gap-2 mb-1">
-                          <span className="text-[10px] font-bold text-slate-500 font-mono">{p.stt || '—'}</span>
-                          <span className="text-[10px] font-bold text-primary">{p.contractVolume || 0} {p.unit || ''}</span>
+                          <span className="text-[11px] font-bold text-slate-500 font-sans tabular-nums">{p.stt || '—'}</span>
+                          <span className="text-[11px] font-bold text-primary">{p.contractVolume || 0} {p.unit || ''}</span>
                         </div>
                         <div className="text-xs font-semibold text-slate-800 line-clamp-2 mb-1">{p.jobContent || '—'}</div>
-                        <div className="text-[10px] text-slate-500 truncate">{p.supplier || 'Chưa có NCC'}</div>
+                        <div className="text-[11px] text-slate-500 truncate">{p.supplier || 'Chưa có NCC'}</div>
                       </div>
                     ))}
                   </div>
@@ -2857,7 +2857,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
             {data.filter((p: any) => !p.isSectionHeader).map((p: any) => (
               <div key={p.id} className="p-3 rounded-none border border-slate-200 bg-white">
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="text-[11px] font-bold text-slate-500 font-mono">{p.stt || '—'}</span>
+                  <span className="text-[11px] font-bold text-slate-500 font-sans tabular-nums">{p.stt || '—'}</span>
                   <span className="text-[11px] font-bold text-primary">{p.contractVolume || 0} {p.unit || ''}</span>
                 </div>
                 <div className="text-xs font-bold text-slate-800 line-clamp-2 mb-2">{p.jobContent || '—'}</div>
@@ -2916,7 +2916,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
               </>
             )}
           </colgroup>
-          <thead className="sticky top-0 z-30 border-b border-slate-300 bg-slate-50 text-[10px] font-extrabold uppercase tracking-tight text-slate-600">
+          <thead className="sticky top-0 z-30 border-b border-slate-300 bg-slate-50 text-[11px] font-extrabold uppercase tracking-tight text-slate-600">
             <tr className="bg-slate-50">
               <th style={{ width: "var(--stt-width)", minWidth: "var(--stt-width)", maxWidth: "var(--stt-width)", borderRight: '1px solid #94a3b8', borderBottom: '1px solid #94a3b8' }} className="py-2 px-1 text-center font-extrabold whitespace-nowrap bg-slate-50 tracking-tighter">
                 {subTab === 'TECH' && isPurchasingMode ? (
@@ -2985,7 +2985,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                           showToast(`Đã gán Tình trạng "${val}" thành công cho ${targetList.length} vật tư!`, 'success');
                           e.target.value = '';
                         }}
-                        className="h-6 w-full border border-emerald-400 rounded px-1 py-0 bg-emerald-50 text-emerald-800 text-[10px] font-bold shadow-xs hover:bg-emerald-100 transition-colors normal-case cursor-pointer"
+                        className="h-6 w-full border border-emerald-400 rounded px-1 py-0 bg-emerald-50 text-emerald-800 text-[11px] font-bold shadow-xs hover:bg-emerald-100 transition-colors normal-case cursor-pointer"
                       >
                         <option value="" className="bg-white text-slate-700 font-normal">-- Gán nhanh --</option>
                         {['Chưa xác định', 'Đáp ứng', 'Chưa đáp ứng', 'Đang xem xét'].map(opt => (
@@ -3055,7 +3055,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                     const isCollapsed = collapsedSections.has(plan._sectionKey || '');
                     return (
                       <tr key={plan.id} className="group bg-[#eff6ff] border-t-2 border-b border-blue-200 font-bold text-primary">
-                        <td style={{ width: "var(--stt-width)", minWidth: "var(--stt-width)", maxWidth: "var(--stt-width)" }} className="bg-[#eff6ff] border-r border-blue-200 py-1 sm:py-2 px-1 text-center font-mono font-extrabold text-[10.5px] sm:text-[11px] text-primary whitespace-nowrap tracking-tighter" title={String(plan.stt)}>
+                        <td style={{ width: "var(--stt-width)", minWidth: "var(--stt-width)", maxWidth: "var(--stt-width)" }} className="bg-[#eff6ff] border-r border-blue-200 py-1 sm:py-2 px-1 text-center font-sans tabular-nums font-extrabold text-[11px] sm:text-[11px] text-primary whitespace-nowrap tracking-tighter" title={String(plan.stt)}>
                           {subTab === 'TECH' && isPurchasingMode ? (
                             <div className="flex items-center justify-center gap-1">
                               <input
@@ -3100,7 +3100,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                             </span>
                           </div>
                         </td>
-                        <td colSpan={colSpanCount} className="bg-blue-50/90 py-1 sm:py-2 px-1.5 sm:px-2 text-slate-500 truncate text-[10.5px] sm:text-[11px]" title={cleanNotes(plan.notes)}>
+                        <td colSpan={colSpanCount} className="bg-blue-50/90 py-1 sm:py-2 px-1.5 sm:px-2 text-slate-500 truncate text-[11px] sm:text-[11px]" title={cleanNotes(plan.notes)}>
                           {cleanNotes(plan.notes)}
                         </td>
                       </tr>
@@ -3110,19 +3110,19 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                   let rowBg = 'bg-white';
                   let stickyBg = 'bg-white';
                   let fontStyle = 'font-medium text-slate-800 text-[11px] sm:text-[12px] leading-snug';
-                  let sttStyle = 'font-bold text-slate-500 text-[10.5px] sm:text-xs';
+                  let sttStyle = 'font-bold text-slate-500 text-[11px] sm:text-xs';
                   
                   if (depth === 1) {
                     rowBg = 'bg-white';
                     stickyBg = 'bg-white';
                     fontStyle = 'font-semibold text-slate-900 text-[11px] sm:text-[12px] leading-snug';
-                    sttStyle = 'font-bold text-slate-600 text-[10.5px] sm:text-xs';
+                    sttStyle = 'font-bold text-slate-600 text-[11px] sm:text-xs';
                   } else if (depth === 2) {
                     fontStyle = 'font-medium text-slate-800 text-[11px] sm:text-[12px] leading-snug';
-                    sttStyle = 'font-semibold text-slate-500 text-[10px] sm:text-[11px]';
+                    sttStyle = 'font-semibold text-slate-500 text-[11px] sm:text-[11px]';
                   } else if (depth >= 3) {
-                    fontStyle = 'font-normal text-slate-700 text-[10.5px] sm:text-[11.5px] leading-snug';
-                    sttStyle = 'font-medium text-slate-500 text-[9.5px] sm:text-[10.5px]';
+                    fontStyle = 'font-normal text-slate-700 text-[11px] sm:text-xs leading-snug';
+                    sttStyle = 'font-medium text-slate-500 text-[11px] sm:text-[11px]';
                   }
                   
                   const rowClass = `group transition-colors border-b border-slate-50 ${rowBg} hover:bg-slate-100`;
@@ -3138,7 +3138,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                   return (
                     <tr key={plan.id} onDoubleClick={openPlanRow} onTouchEnd={doubleTapTouch(openPlanRow)} className={rowClass}>
                       {/* STT */}
-                      <td style={{ width: "var(--stt-width)", minWidth: "var(--stt-width)", maxWidth: "var(--stt-width)" }} className={`py-0.5 sm:py-1 px-1 ${stickyBg} group-hover:bg-slate-100 border-r border-slate-200 text-center font-mono whitespace-nowrap tracking-tighter ${sttStyle}`}>
+                      <td style={{ width: "var(--stt-width)", minWidth: "var(--stt-width)", maxWidth: "var(--stt-width)" }} className={`py-0.5 sm:py-1 px-1 ${stickyBg} group-hover:bg-slate-100 border-r border-slate-200 text-center font-sans tabular-nums whitespace-nowrap tracking-tighter ${sttStyle}`}>
                         {editingCell?.id === plan.id && editingCell?.field === 'stt' && !editingCell.isPurchasing ? (
                           <input
                             type="text"
@@ -3261,7 +3261,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                       </div>
                                       {inventoryMatch && (
                                         <div className="mt-0.5 opacity-80 group-hover/cell:opacity-100 transition-opacity">
-                                          <span className="text-[9px] bg-green-100 text-green-700 px-1 py-0.5 rounded shadow-sm border border-green-200 font-bold whitespace-nowrap" title={`Tồn kho: ${inventoryMatch.currentStock || 0} ${inventoryMatch.unit || ''}`}>
+                                          <span className="text-[11px] bg-green-100 text-green-700 px-1 py-0.5 rounded shadow-sm border border-green-200 font-bold whitespace-nowrap" title={`Tồn kho: ${inventoryMatch.currentStock || 0} ${inventoryMatch.unit || ''}`}>
                                             Kho: {inventoryMatch.currentStock || 0}
                                           </span>
                                         </div>
@@ -3314,7 +3314,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                            const newNotes = (docNote ? `${currentTech} [DOC-NOTE]${docNote}` : currentTech) + orderTag;
                                            onUpdateMaterial(plan.id, { techSpecStatus: val, notes: newNotes.trim() });
                                          }}
-                                         className={`w-full min-w-0 rounded border px-1 py-0.5 text-[10px] font-bold focus:ring-2 focus:ring-primary focus:outline-none focus:bg-white transition-colors ${style}`}
+                                         className={`w-full min-w-0 rounded border px-1 py-0.5 text-[11px] font-bold focus:ring-2 focus:ring-primary focus:outline-none focus:bg-white transition-colors ${style}`}
                                        >
                                          {['Chưa xác định', 'Đáp ứng', 'Chưa đáp ứng', 'Đang xem xét'].map(opt => (
                                            <option key={opt} value={opt} className={getStatusColorStyle(opt)}>{opt}</option>
@@ -3327,7 +3327,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                             
 
                               {/* KL ĐẶT HÀNG */}
-                              <td className="p-0 align-middle text-center font-mono font-semibold text-slate-900 border-r border-slate-200 whitespace-normal break-words leading-tight">
+                              <td className="p-0 align-middle text-center font-sans tabular-nums font-semibold text-slate-900 border-r border-slate-200 whitespace-normal break-words leading-tight">
                                 {editingCell?.id === plan.id && editingCell?.field === 'orderedVolume' && !editingCell.isPurchasing ? (
                                   <input
                                     type="number" step="any"
@@ -3374,7 +3374,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                     return (
                                       <span
                                         title="Trạng thái được đồng bộ tự động theo Yêu cầu Mua hàng"
-                                        className={`inline-flex items-center justify-center w-full min-w-0 px-1 py-0.5 text-[10.5px] font-bold select-none ${textStyle}`}
+                                        className={`inline-flex items-center justify-center w-full min-w-0 px-1 py-0.5 text-[11px] font-bold select-none ${textStyle}`}
                                       >
                                         {currentStatus}
                                       </span>
@@ -3383,7 +3383,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                 </div>
                               </td>
                               {/* NGÀY CÓ HÀNG */}
-                              <td className="p-0 align-middle text-center font-mono text-slate-600 truncate border-r border-slate-200">
+                              <td className="p-0 align-middle text-center font-sans tabular-nums text-slate-600 truncate border-r border-slate-200">
                                 {editingCell?.id === plan.id && editingCell?.field === 'expectedDate' && !editingCell.isPurchasing ? (
                                   <input
                                     type="date"
@@ -3415,7 +3415,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                           {subTab === 'FINANCE' && (
                             <>
                               {/* KL ĐH */}
-                              <td className="p-0 align-middle text-center font-mono text-slate-600 border-r border-slate-200 leading-tight">
+                              <td className="p-0 align-middle text-center font-sans tabular-nums text-slate-600 border-r border-slate-200 leading-tight">
                                 {editingCell?.id === plan.id && editingCell?.field === 'volumeOrder' && editingCell?.isPurchasing ? (
                                   <input
                                     type="number" step="any"
@@ -3434,7 +3434,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                 })())}
                               </td>
                               {/* ĐƠN GIÁ BÁN */}
-                              <td className="p-0 align-middle text-right font-mono text-slate-600 border-r border-slate-200 leading-tight">
+                              <td className="p-0 align-middle text-right font-sans tabular-nums text-slate-600 border-r border-slate-200 leading-tight">
                                 {editingCell?.id === plan.id && editingCell?.field === 'unitPrice' && editingCell?.isPurchasing ? (
                                   <input
                                     type="number" step="any"
@@ -3453,7 +3453,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                 })())}
                               </td>
                               {/* VAT % */}
-                              <td className="p-0 align-middle text-center font-mono text-slate-600 border-r border-slate-200 leading-tight">
+                              <td className="p-0 align-middle text-center font-sans tabular-nums text-slate-600 border-r border-slate-200 leading-tight">
                                 {editingCell?.id === plan.id && editingCell?.field === 'vatRate' && editingCell?.isPurchasing ? (
                                   <input
                                     type="number" step="any"
@@ -3472,7 +3472,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                 })())}
                               </td>
                               {/* THÀNH TIỀN BÁN */}
-                              <td className="p-1.5 align-middle text-right font-mono font-bold text-slate-800 border-r border-slate-200 leading-tight">
+                              <td className="p-1.5 align-middle text-right font-sans tabular-nums font-bold text-slate-800 border-r border-slate-200 leading-tight">
                                 {(() => {
                                   const effectiveVol = pRecord?.volumeOrder || plan.contractVolume || 0;
                                   const effectivePrice = pRecord?.unitPrice || (plan as any).unitPrice || 0;
@@ -3511,7 +3511,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                               </td>
 
                               {/* ĐÃ THANH TOÁN (GIÁ VỐN) */}
-                              <td className="p-0 align-middle text-right font-mono text-slate-600 border-r border-slate-200 leading-tight">
+                              <td className="p-0 align-middle text-right font-sans tabular-nums text-slate-600 border-r border-slate-200 leading-tight">
                                 {editingCell?.id === plan.id && editingCell?.field === 'costPaidAmount' && editingCell?.isPurchasing ? (
                                   <input
                                     type="number" step="any"
@@ -3544,7 +3544,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                             setFinancePaymentTarget({ req: matchedPR, defaultAmount: rem > 0 ? rem : undefined });
                                           }}
                                           title={`Tạo Yêu cầu thanh toán cho [${matchedPR.code}]`}
-                                          className="px-1.5 py-0.5 rounded bg-white hover:bg-slate-50 text-emerald-700 border border-slate-200 text-[9.5px] font-bold shrink-0 cursor-pointer"
+                                          className="px-1.5 py-0.5 rounded bg-white hover:bg-slate-50 text-emerald-700 border border-slate-200 text-[11px] font-bold shrink-0 cursor-pointer"
                                         >
                                           YCTT
                                         </button>
@@ -3611,7 +3611,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                 )}
                               </td>
                               {/* LỢI NHUẬN (= Thành tiền bán - Giá vốn) */}
-                              <td className="p-1.5 align-middle text-right font-mono font-bold text-emerald-700 border-r border-slate-200 leading-tight">
+                              <td className="p-1.5 align-middle text-right font-sans tabular-nums font-bold text-emerald-700 border-r border-slate-200 leading-tight">
                                 {(() => {
                                   const effectiveVol = pRecord?.volumeOrder || plan.contractVolume || 0;
                                   const effectivePrice = pRecord?.unitPrice || (plan as any).unitPrice || 0;
@@ -3633,7 +3633,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                 <CustomSelect
                                   value={pRecord?.contractStatus || 'Chưa ký'}
                                   onChange={(e) => { if (pRecord) onUpdatePurchasing(pRecord.id, { ...pRecord, contractStatus: e.target.value }) }}
-                                  className={`w-full min-w-0 rounded border px-1 py-0.5 text-[10px] font-bold focus:ring-2 focus:ring-primary focus:outline-none focus:bg-white transition-colors ${getStatusColorStyle(pRecord?.contractStatus || 'Chưa ký')}`}
+                                  className={`w-full min-w-0 rounded border px-1 py-0.5 text-[11px] font-bold focus:ring-2 focus:ring-primary focus:outline-none focus:bg-white transition-colors ${getStatusColorStyle(pRecord?.contractStatus || 'Chưa ký')}`}
                                 >
                                   <option value="Chưa ký" className={getStatusColorStyle('Chưa ký')}>Chưa ký</option>
                                   <option value="Đã ký" className={getStatusColorStyle('Đã ký')}>Đã ký</option>
@@ -3641,7 +3641,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                 </CustomSelect>
                               </td>
                               {/* HẠN THANH TOÁN */}
-                              <td className="p-0 align-middle text-center font-mono text-slate-600 truncate border-r border-slate-200">
+                              <td className="p-0 align-middle text-center font-sans tabular-nums text-slate-600 truncate border-r border-slate-200">
                                 {editingCell?.id === plan.id && editingCell?.field === 'paymentDate' && editingCell?.isPurchasing ? (
                                   <input
                                     type="date"
@@ -3785,13 +3785,13 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                 <td className="border-r border-slate-300 p-1 text-center">-</td>
                 <td className="border-r border-slate-300 p-1 text-center">-</td>
                 <td className="border-r border-slate-300 p-1 text-center">-</td>
-                <td className="border-r border-slate-300 p-1 text-right font-mono font-black text-slate-900 px-1.5">{showNumber(totals.sell) || '0'}</td>
+                <td className="border-r border-slate-300 p-1 text-right font-sans tabular-nums font-black text-slate-900 px-1.5">{showNumber(totals.sell) || '0'}</td>
                 <td className="border-r border-slate-300 p-1 text-center">-</td>
-                <td className="border-r border-slate-300 p-1 text-right font-mono font-black text-slate-900 px-1.5">{showNumber(totals.costPaid) || '0'}</td>
+                <td className="border-r border-slate-300 p-1 text-right font-sans tabular-nums font-black text-slate-900 px-1.5">{showNumber(totals.costPaid) || '0'}</td>
                 <td className="border-r border-slate-300 p-1 text-center">-</td>
                 <td className="border-r border-slate-300 p-1 text-center">-</td>
                 <td className="border-r border-slate-300 p-1 text-center">-</td>
-                <td className="border-r border-slate-300 p-1 text-right font-mono font-black px-1.5">
+                <td className="border-r border-slate-300 p-1 text-right font-sans tabular-nums font-black px-1.5">
                   <span className={totals.profit < 0 ? 'text-rose-600' : 'text-emerald-700'}>
                     {showNumber(totals.profit) || '0'}
                   </span>

@@ -175,7 +175,7 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <StatusTransitionPill fromLabel="Chưa thanh toán" toLabel="Xác nhận thanh toán" tone="emerald" />
-              <span className="text-[11px] font-mono text-slate-500">{purchaseRequest.code}</span>
+              <span className="text-[11px] font-sans tabular-nums text-slate-500">{purchaseRequest.code}</span>
             </div>
             <BeforeAfterDiffCard
               title="Đối chiếu thanh toán (Payment Breakdown)"
@@ -198,15 +198,15 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
         {/* Tóm tắt giá trị đơn hàng */}
         <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 grid grid-cols-3 gap-2 tabular-nums">
           <div>
-            <span className="text-[10px] text-slate-500 block">Tổng giá trị đơn</span>
+            <span className="text-[11px] text-slate-500 block">Tổng giá trị đơn</span>
             <span className="font-bold text-slate-800">{totalOrderAmt.toLocaleString('vi-VN')} đ</span>
           </div>
           <div>
-            <span className="text-[10px] text-slate-500 block">Đã thanh toán</span>
+            <span className="text-[11px] text-slate-500 block">Đã thanh toán</span>
             <span className="font-bold text-emerald-700">{alreadyPaid.toLocaleString('vi-VN')} đ</span>
           </div>
           <div>
-            <span className="text-[10px] text-slate-500 block">Còn phải trả</span>
+            <span className="text-[11px] text-slate-500 block">Còn phải trả</span>
             <span className="font-extrabold text-[#002060]">{computedRemaining.toLocaleString('vi-VN')} đ</span>
           </div>
         </div>

@@ -148,7 +148,7 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
                     <span className="material-symbols-outlined text-[16px]">tune</span>
                     <span>Lọc</span>
                     {activeFilterCount > 0 && (
-                      <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[10px] font-bold">
+                      <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[11px] font-bold">
                         {activeFilterCount}
                       </span>
                     )}

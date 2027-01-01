@@ -829,8 +829,8 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                       onClick={() => setDetailReq(req)}
                       className="hover:bg-slate-50/80 transition-colors cursor-pointer"
                     >
-                      <td className="py-2 px-2.5 text-center font-mono font-bold text-slate-500">{idx + 1}</td>
-                      <td className="py-2 px-2.5 font-mono font-bold text-primary">
+                      <td className="py-2 px-2.5 text-center font-sans tabular-nums font-bold text-slate-500">{idx + 1}</td>
+                      <td className="py-2 px-2.5 font-sans tabular-nums font-bold text-primary">
                         <button
                           type="button"
                           onClick={() => setDetailReq(req)}
@@ -866,7 +866,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                       </td>
                       <td className="py-2 px-2.5 whitespace-nowrap">
                         <div className="font-semibold text-slate-700">{req.creatorName}</div>
-                        <div className="text-[10px] text-slate-500">{formatDate(req.createdAt)}</div>
+                        <div className="text-[11px] text-slate-500">{formatDate(req.createdAt)}</div>
                       </td>
                       <td className="py-2 px-2.5 text-[11px] whitespace-nowrap">
                         <div><span className="text-slate-500">KT:</span> <b>{req.checkerName || '-'}</b></div>
@@ -876,7 +876,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                         {req.neededDate ? formatDate(req.neededDate) : '-'}
                       </td>
                       <td className="py-2 px-2.5 text-center" onClick={(e) => e.stopPropagation()}>
-                        <span className={`inline-flex items-center gap-1 text-[10.5px] font-bold whitespace-nowrap ${cfg.badge}`}>
+                        <span className={`inline-flex items-center gap-1 text-[11px] font-bold whitespace-nowrap ${cfg.badge}`}>
                           <span className="material-symbols-outlined text-[13px]">{cfg.icon}</span>
                           <span>{statusLabel}</span>
                         </span>
@@ -887,12 +887,12 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                           const paidAmt = Number(req.paidAmount || 0);
                           return (
                             <div className="inline-flex flex-col items-center gap-0.5">
-                              <span className={`inline-flex items-center gap-1 text-[10.5px] font-bold whitespace-nowrap ${payMeta.badge}`}>
+                              <span className={`inline-flex items-center gap-1 text-[11px] font-bold whitespace-nowrap ${payMeta.badge}`}>
                                 <span className="material-symbols-outlined text-[12px]">{payMeta.icon}</span>
                                 <span>{payMeta.label}</span>
                               </span>
                               {paidAmt > 0 && (
-                                <span className="text-[10px] font-bold text-emerald-700 tabular-nums">
+                                <span className="text-[11px] font-bold text-emerald-700 tabular-nums">
                                   {paidAmt.toLocaleString('vi-VN')} đ
                                 </span>
                               )}
@@ -1056,7 +1056,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                         <span className="material-symbols-outlined text-[13px]">{payMeta.icon}</span>
                         <span>{payMeta.label}</span>
                         {totalOrder > 0 && (
-                          <span className="ml-1 font-mono text-[10.5px]">
+                          <span className="ml-1 font-sans tabular-nums text-[11px]">
                             {paidAmt > 0
                               ? `(${paidAmt.toLocaleString('vi-VN')} / ${totalOrder.toLocaleString('vi-VN')} đ)`
                               : `(Tổng${hasEstimatedFromPlan ? ' DT' : ''}: ${totalOrder.toLocaleString('vi-VN')} đ)`}
@@ -1070,7 +1070,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                       {(paidAmt > 0 || detailReq.paymentStatus === 'PAID_BY_ACCOUNTANT' || detailReq.paymentStatus === 'SELF_PAID_UNDER_5M' || detailReq.paymentStatus === 'PARTIAL_PAID') &&
                         (isHighestLevelPerson(currentUser) ||
                           hasPermission(currentUser, 'PROCESS_FUND_TRANSFER')) && (
-                          <label className="ml-1 px-2 py-0.5 rounded border border-[#002060] bg-white hover:bg-blue-50 text-[10.5px] font-bold text-[#002060] inline-flex items-center gap-1 cursor-pointer">
+                          <label className="ml-1 px-2 py-0.5 rounded border border-[#002060] bg-white hover:bg-blue-50 text-[11px] font-bold text-[#002060] inline-flex items-center gap-1 cursor-pointer">
                             <span className="material-symbols-outlined text-[13px]">upload_file</span>
                             <span>{isUploadingSuppUnc ? 'Đang tải...' : 'Bổ sung UNC'}</span>
                             <input
@@ -1127,7 +1127,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                               setEditItemVats(nextVats);
                               setIsEditingPurchase((v) => !v);
                             }}
-                            className="ml-1 px-2 py-0.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-[10.5px] font-bold text-slate-700 cursor-pointer"
+                            className="ml-1 px-2 py-0.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-bold text-slate-700 cursor-pointer"
                           >
                             {isEditingPurchase ? 'Đóng sửa' : 'Sửa phiếu'}
                           </button>
@@ -1140,23 +1140,23 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs">
               <div>
-                <div className="text-slate-500 text-[10px] font-bold uppercase">Dự án</div>
+                <div className="text-slate-500 text-[11px] font-bold uppercase">Dự án</div>
                 <div className="font-bold text-slate-800 mt-0.5">
                   {useRealtimeStore.getState().projects.find(p => p.code === detailReq.projectCode || p.id === detailReq.projectCode)?.name || detailReq.projectName || detailReq.projectCode}
                 </div>
               </div>
               <div>
-                <div className="text-slate-500 text-[10px] font-bold uppercase">Người lập</div>
+                <div className="text-slate-500 text-[11px] font-bold uppercase">Người lập</div>
                 <div className="font-semibold text-slate-800 mt-0.5">{detailReq.creatorName}</div>
               </div>
               <div>
-                <div className="text-slate-500 text-[10px] font-bold uppercase">KT / Duyệt</div>
+                <div className="text-slate-500 text-[11px] font-bold uppercase">KT / Duyệt</div>
                 <div className="text-slate-700 mt-0.5">
                   KT: <b>{detailReq.checkerName || '-'}</b> • Duyệt: <b>{detailReq.reviewerName || '-'}</b>
                 </div>
               </div>
               <div>
-                <div className="text-slate-500 text-[10px] font-bold uppercase">Hạn cần</div>
+                <div className="text-slate-500 text-[11px] font-bold uppercase">Hạn cần</div>
                 <div className="font-semibold text-slate-800 mt-0.5">
                   {detailReq.neededDate ? formatDate(detailReq.neededDate) : '-'}
                 </div>
@@ -1202,7 +1202,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                         return (
                           <div key={k} className="grid grid-cols-12 items-center gap-2 px-2.5 py-1.5 text-[11px]">
                             <div className="col-span-5 truncate font-medium text-slate-800" title={it.name}>
-                              <span className="font-mono text-slate-400 mr-1">{it.stt || idx + 1}.</span>
+                              <span className="font-sans tabular-nums text-slate-400 mr-1">{it.stt || idx + 1}.</span>
                               {it.name} <span className="text-slate-400">({qty} {it.unit || ''})</span>
                             </div>
                             <div className="col-span-3">
@@ -1213,21 +1213,21 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                 placeholder="Đơn giá (đ)"
                                 value={upVal}
                                 onChange={(e) => setEditItemPrices((prev) => ({ ...prev, [k]: e.target.value }))}
-                                className="h-7 w-full px-2 border border-slate-300 rounded text-right font-mono font-semibold text-slate-800"
+                                className="h-7 w-full px-2 border border-slate-300 rounded text-right font-sans tabular-nums font-semibold text-slate-800"
                               />
                             </div>
                             <div className="col-span-2">
                               <select
                                 value={vatVal}
                                 onChange={(e) => setEditItemVats((prev) => ({ ...prev, [k]: Number(e.target.value) || 0 }))}
-                                className="h-7 w-full px-1 border border-slate-300 rounded text-center font-mono text-slate-700 bg-white"
+                                className="h-7 w-full px-1 border border-slate-300 rounded text-center font-sans tabular-nums text-slate-700 bg-white"
                               >
                                 {vatOptions.map((v) => (
                                   <option key={v} value={v}>VAT {v}%</option>
                                 ))}
                               </select>
                             </div>
-                            <div className="col-span-2 text-right font-mono font-bold text-[#002060] whitespace-nowrap">
+                            <div className="col-span-2 text-right font-sans tabular-nums font-bold text-[#002060] whitespace-nowrap">
                               {totalVal > 0 ? `${totalVal.toLocaleString('vi-VN')} đ` : '-'}
                             </div>
                           </div>
@@ -1344,7 +1344,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                       {estimatedTotalAll > 0 && (
                         <>
                           <span className="text-slate-300">|</span>
-                          <span className="text-[#002060] font-mono tabular-nums">
+                          <span className="text-[#002060] font-sans tabular-nums">
                             Tổng tiền{anyPlanFallback ? ' (tham chiếu DT)' : ''}: <b>{estimatedTotalAll.toLocaleString('vi-VN')} đ</b>
                           </span>
                         </>
@@ -1432,14 +1432,14 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                     className="mt-0.5 rounded border-slate-300 text-[#002060] focus:ring-[#002060] cursor-pointer"
                                   />
                                 )}
-                                <span className="font-mono text-xs font-bold text-slate-500 shrink-0">#{(it as any).stt || i + 1}</span>
-                                <h4 className="text-[13.5px] font-bold text-slate-900 leading-snug">
+                                <span className="font-sans tabular-nums text-xs font-bold text-slate-500 shrink-0">#{(it as any).stt || i + 1}</span>
+                                <h4 className="text-sm font-bold text-slate-900 leading-snug">
                                   {it.name}
                                 </h4>
                               </div>
 
                               <div className="flex flex-col items-end gap-0.5 shrink-0">
-                                <span className={`text-[10.5px] font-bold whitespace-nowrap ${
+                                <span className={`text-[11px] font-bold whitespace-nowrap ${
                                   st === 'Đã có hàng' || st === 'Đã nhận đủ'
                                     ? 'text-emerald-700'
                                     : st === 'Đang giao hàng'
@@ -1451,7 +1451,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                   {String(detailReq.status || '').startsWith('REJECTED') ? 'Từ chối' : st === 'Chưa đặt hàng' ? (detailReq.status === 'APPROVED' ? 'Đã duyệt mua' : detailReq.status === 'ORDERED' ? 'Đang giao hàng' : detailReq.status === 'RECEIVED' ? 'Đã có hàng' : detailReq.status === 'CHECKED_WAITING_APPROVAL' ? 'Chờ duyệt' : 'Chờ kiểm tra') : st}
                                 </span>
                                 {payLabel && (
-                                  <span className={`text-[10px] font-semibold ${payClass}`}>
+                                  <span className={`text-[11px] font-semibold ${payClass}`}>
                                     {payLabel}
                                   </span>
                                 )}
@@ -1728,28 +1728,28 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                             className="rounded border-slate-300 text-[#002060] focus:ring-[#002060] cursor-pointer disabled:opacity-40"
                           />
                         </td>
-                        <td className="py-2 px-2.5 text-center font-mono text-slate-500 font-semibold">{(it as any).stt || i + 1}</td>
+                        <td className="py-2 px-2.5 text-center font-sans tabular-nums text-slate-500 font-semibold">{(it as any).stt || i + 1}</td>
                         <td className="py-2 px-2.5 font-medium text-slate-800">{it.name}</td>
                         <td className="py-2 px-2.5 text-center text-slate-600">{it.unit || '-'}</td>
-                        <td className="py-2 px-2 text-right font-mono text-slate-700">
+                        <td className="py-2 px-2 text-right font-sans tabular-nums text-slate-700">
                           {(it as any).contractVolume ?? (it as any).planQuantity ?? '-'}
                         </td>
                         <td className="py-2 px-2 text-slate-600">{(it as any).model || (it as any).code || '-'}</td>
                         <td className="py-2 px-2 text-slate-600">{(it as any).origin || '-'}</td>
-                        <td className="py-2 px-2 text-right font-mono font-bold text-slate-700">
+                        <td className="py-2 px-2 text-right font-sans tabular-nums font-bold text-slate-700">
                           {Number(it.quantity || 0).toLocaleString('vi-VN')}
                         </td>
-                        <td className="py-2 px-2 text-right font-mono font-bold text-indigo-700">
+                        <td className="py-2 px-2 text-right font-sans tabular-nums font-bold text-indigo-700">
                           {Number((it as any).actualVolume ?? it.quantity ?? 0).toLocaleString('vi-VN')}
                         </td>
-                        <td className="py-2 px-2 text-right font-mono whitespace-nowrap">
+                        <td className="py-2 px-2 text-right font-sans tabular-nums whitespace-nowrap">
                           {desktopPricing.unitPrice > 0 ? (
                             <div className="flex flex-col items-end leading-tight">
                               <span className="font-semibold text-slate-800">
                                 {desktopPricing.unitPrice.toLocaleString('vi-VN')} đ
                               </span>
                               {(desktopPricing.vatPercent > 0 || desktopPricing.isFromPlan) && (
-                                <span className="text-[10px] text-slate-500">
+                                <span className="text-[11px] text-slate-500">
                                   {desktopPricing.vatPercent > 0 ? `VAT ${desktopPricing.vatPercent}%` : ''}
                                   {desktopPricing.vatPercent > 0 && desktopPricing.isFromPlan ? ' · ' : ''}
                                   {desktopPricing.isFromPlan ? 'DT' : ''}
@@ -1760,7 +1760,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                             <span className="text-slate-400">-</span>
                           )}
                         </td>
-                        <td className="py-2 px-2 text-right font-mono font-bold text-[#002060] whitespace-nowrap">
+                        <td className="py-2 px-2 text-right font-sans tabular-nums font-bold text-[#002060] whitespace-nowrap">
                           {desktopPricing.totalAmount > 0 ? `${desktopPricing.totalAmount.toLocaleString('vi-VN')} đ` : '-'}
                         </td>
                         <td className="py-2 px-2 text-slate-700 whitespace-nowrap">
@@ -1795,7 +1795,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                 >
                                   <span className="material-symbols-outlined text-[18px]">description</span>
                                   {urls.length > 1 && (
-                                    <span className="text-[10px] font-bold">({urls.length})</span>
+                                    <span className="text-[11px] font-bold">({urls.length})</span>
                                   )}
                                 </button>
                                 {urls.length > 1 && openDocRowId === rowKey && (
@@ -1837,7 +1837,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                         </td>
                         <td className="py-2 px-2.5 text-center" onClick={(e) => e.stopPropagation()}>
                           <div className="flex flex-col items-center gap-0.5">
-                            <span className={`inline-block whitespace-nowrap text-[10.5px] font-bold ${
+                            <span className={`inline-block whitespace-nowrap text-[11px] font-bold ${
                               st === 'Đã có hàng' || st === 'Đã nhận đủ'
                                 ? 'text-emerald-700'
                                 : st === 'Đang giao hàng'
@@ -1878,11 +1878,11 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                               if (!payLabel) return null;
                               return (
                                 <>
-                                  <span className={`inline-block whitespace-nowrap text-[10.5px] font-semibold ${payClass}`}>
+                                  <span className={`inline-block whitespace-nowrap text-[11px] font-semibold ${payClass}`}>
                                     {payLabel}
                                   </span>
                                   {itemPaid > 0 && (
-                                    <span className="text-[10px] text-slate-500 tabular-nums whitespace-nowrap">
+                                    <span className="text-[11px] text-slate-500 tabular-nums whitespace-nowrap">
                                       Đã TT: {itemPaid.toLocaleString('vi-VN')}{itemTotal > 0 ? ` / ${itemTotal.toLocaleString('vi-VN')}` : ''} đ
                                     </span>
                                   )}
@@ -2036,7 +2036,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
 
                             if (isDeliveryStage && !canRecvItem && isWaitingAccountant) {
                               return (
-                                <span className="text-[10.5px] font-bold text-amber-700 whitespace-nowrap">
+                                <span className="text-[11px] font-bold text-amber-700 whitespace-nowrap">
                                   Chờ KT chi tiền
                                 </span>
                               );
@@ -2090,7 +2090,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                         <span className="font-bold text-slate-800">{log.actorName || 'Hệ thống'}</span>
                         <span className="text-slate-600"> — {displayAction}</span>
                         {log.prevStatus && log.nextStatus && log.prevStatus !== log.nextStatus && (
-                          <span className="text-[10px] font-mono text-slate-500 ml-1">
+                          <span className="text-[11px] font-sans tabular-nums text-slate-500 ml-1">
                             [{getPurchaseStatusMeta(log.prevStatus).label} → {getPurchaseStatusMeta(log.nextStatus).label}]
                           </span>
                         )}
@@ -2107,7 +2107,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                           </a>
                         )}
                       </div>
-                      <span className="text-slate-500 whitespace-nowrap font-mono">
+                      <span className="text-slate-500 whitespace-nowrap font-sans tabular-nums">
                         {log.timestamp ? formatDate(log.timestamp) : ''}
                       </span>
                     </div>

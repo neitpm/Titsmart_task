@@ -142,7 +142,7 @@ const UploadModal: React.FC<{
                   <img src={url} alt="preview" className="h-full w-full object-cover" />
                   {isAllowedToManage && (
                     <button type="button" onClick={() => removeFile(i)}
-                      className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white shadow hover:bg-red-600 cursor-pointer">
+                      className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[11px] font-bold text-white shadow hover:bg-red-600 cursor-pointer">
                       <span className="material-symbols-outlined text-[12px]">close</span>
                     </button>
                   )}
@@ -153,7 +153,7 @@ const UploadModal: React.FC<{
                   <button type="button" onClick={() => setShowAttachMenu(!showAttachMenu)}
                     className={`h-full w-full flex flex-col items-center justify-center rounded-none border-2 border-dashed transition cursor-pointer ${showAttachMenu ? 'border-primary bg-blue-50 text-primary' : 'border-slate-300 text-slate-500 hover:bg-slate-50 hover:text-primary'}`}>
                     <span className="material-symbols-outlined mb-0.5 text-xl">add_a_photo</span>
-                    <span className="text-[10px] font-bold">Thêm ảnh</span>
+                    <span className="text-[11px] font-bold">Thêm ảnh</span>
                   </button>
 
                   {/* Popover / Menu for Camera or Gallery/Files */}

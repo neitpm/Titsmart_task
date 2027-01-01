@@ -130,7 +130,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
       {modalLayoutMode === 'enterprise' ? (
         <div className="px-3.5 py-2 mb-3 rounded-lg bg-slate-50/80 border border-slate-200 flex items-center justify-between flex-wrap gap-2">
           <StatusTransitionPill fromLabel="Bảo mật" toLabel="Đổi mật khẩu" tone="blue" />
-          <span className="text-[11px] font-mono text-slate-500">{user?.username || user?.email || 'Tài khoản'}</span>
+          <span className="text-[11px] font-sans tabular-nums text-slate-500">{user?.username || user?.email || 'Tài khoản'}</span>
         </div>
       ) : (
         <div className="text-[11px] text-slate-500 mb-3">

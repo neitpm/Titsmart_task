@@ -47,7 +47,7 @@ export const BottomTabBar: React.FC = () => {
         const content = (
           <>
             <span className={`material-symbols-outlined text-[22px] leading-none ${active ? 'font-bold' : ''}`}>{tab.icon}</span>
-            <span className={`text-[10px] leading-tight truncate max-w-full mt-0.5 ${active ? 'font-extrabold' : 'font-semibold'}`}>{tab.label}</span>
+            <span className={`text-[11px] leading-tight truncate max-w-full mt-0.5 ${active ? 'font-extrabold' : 'font-semibold'}`}>{tab.label}</span>
           </>
         );
         const className = `flex-1 min-w-0 flex flex-col items-center justify-center cursor-pointer select-none active:scale-95 transition-all ${

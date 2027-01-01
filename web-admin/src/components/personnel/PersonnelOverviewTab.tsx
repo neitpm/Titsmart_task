@@ -478,7 +478,7 @@ export const PersonnelOverviewTab: React.FC<PersonnelOverviewTabProps> = ({
             >
               <div className="text-[11px] text-slate-500">Tổng nhân sự</div>
               <div className="text-lg font-bold text-[#002060] tabular-nums leading-tight mt-0.5">{kpis.total}</div>
-              <div className="text-[10px] text-slate-500">theo bộ lọc hiện tại</div>
+              <div className="text-[11px] text-slate-500">theo bộ lọc hiện tại</div>
             </button>
 
             <button
@@ -488,7 +488,7 @@ export const PersonnelOverviewTab: React.FC<PersonnelOverviewTabProps> = ({
             >
               <div className="text-[11px] text-slate-500">Đang hoạt động</div>
               <div className="text-lg font-bold text-emerald-700 tabular-nums leading-tight mt-0.5">{kpis.active}</div>
-              <div className="text-[10px] text-slate-500">tài khoản đang mở</div>
+              <div className="text-[11px] text-slate-500">tài khoản đang mở</div>
             </button>
 
             <button
@@ -498,7 +498,7 @@ export const PersonnelOverviewTab: React.FC<PersonnelOverviewTabProps> = ({
             >
               <div className="text-[11px] text-slate-500">Số phòng ban</div>
               <div className="text-lg font-bold text-slate-800 tabular-nums leading-tight mt-0.5">{kpis.deptCount}</div>
-              <div className="text-[10px] text-slate-500">
+              <div className="text-[11px] text-slate-500">
                 {departmentsWithoutManager.length > 0
                   ? `${departmentsWithoutManager.length} phòng chưa có phụ trách`
                   : 'đủ người phụ trách'}
@@ -518,7 +518,7 @@ export const PersonnelOverviewTab: React.FC<PersonnelOverviewTabProps> = ({
               >
                 {kpis.unassigned}
               </div>
-              <div className="text-[10px] text-slate-500">
+              <div className="text-[11px] text-slate-500">
                 {kpis.unassigned > 0 ? 'Cần phân bổ phòng ban' : 'Đã phân phòng đủ'}
               </div>
             </button>
@@ -536,7 +536,7 @@ export const PersonnelOverviewTab: React.FC<PersonnelOverviewTabProps> = ({
               >
                 {kpis.missingTitle}
               </div>
-              <div className="text-[10px] text-slate-500">chức danh / cấp bậc</div>
+              <div className="text-[11px] text-slate-500">chức danh / cấp bậc</div>
             </button>
 
             <button
@@ -552,7 +552,7 @@ export const PersonnelOverviewTab: React.FC<PersonnelOverviewTabProps> = ({
               >
                 {kpis.missingInfo}
               </div>
-              <div className="text-[10px] text-slate-500">email, SĐT, ngày vào, LH khẩn cấp</div>
+              <div className="text-[11px] text-slate-500">email, SĐT, ngày vào, LH khẩn cấp</div>
             </button>
           </section>
 
@@ -637,14 +637,14 @@ export const PersonnelOverviewTab: React.FC<PersonnelOverviewTabProps> = ({
                       {/* Row 1: Name + Dept + Status */}
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0 flex-1">
-                          <span className="font-bold text-slate-900 text-[13.5px] truncate">
+                          <span className="font-bold text-slate-900 text-sm truncate">
                             {row.emp.name}
                           </span>
                           <span className="text-[11px] text-slate-500 truncate">
                             {row.departmentLabel}
                           </span>
                         </div>
-                        <span className={`text-[10.5px] font-bold px-1.5 py-0.5 rounded-sm border shrink-0 ${
+                        <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded-sm border shrink-0 ${
                           row.inactive ? 'bg-slate-100 text-slate-600 border-slate-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'
                         }`}>
                           {row.inactive ? 'Ngừng' : 'Hoạt động'}
@@ -790,7 +790,7 @@ export const PersonnelOverviewTab: React.FC<PersonnelOverviewTabProps> = ({
                                     departmentId: dept.isUnassigned ? 'dept-unassigned' : dept.id,
                                   })
                                 }
-                                className={`text-[13.5px] font-bold text-left truncate block ${
+                                className={`text-sm font-bold text-left truncate block ${
                                   dept.isUnassigned ? 'text-rose-600' : 'text-slate-900'
                                 }`}
                               >
@@ -982,7 +982,7 @@ export const PersonnelOverviewTab: React.FC<PersonnelOverviewTabProps> = ({
                 <div className="text-[11px] font-bold text-[#002060] uppercase tracking-wider">
                   A. Phân bổ theo phòng ban
                 </div>
-                <div className="text-[10px] text-slate-500">Số nhân sự theo phòng ban</div>
+                <div className="text-[11px] text-slate-500">Số nhân sự theo phòng ban</div>
               </div>
               {deptDistribution.length === 0 ? (
                 <div className="py-6 text-center text-xs text-slate-500">Chưa có dữ liệu nhân sự</div>
@@ -1027,7 +1027,7 @@ export const PersonnelOverviewTab: React.FC<PersonnelOverviewTabProps> = ({
                 <div className="text-[11px] font-bold text-[#002060] uppercase tracking-wider">
                   B. Phân bổ theo chức danh / vai trò
                 </div>
-                <div className="text-[10px] text-slate-500">Chỉ hiển thị nhóm có dữ liệu thật</div>
+                <div className="text-[11px] text-slate-500">Chỉ hiển thị nhóm có dữ liệu thật</div>
               </div>
               {roleDistribution.list.length === 0 ? (
                 <div className="py-6 text-center text-xs text-slate-500">Chưa có dữ liệu chức danh</div>

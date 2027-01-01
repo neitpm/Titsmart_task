@@ -120,7 +120,7 @@ export const DashboardPage: React.FC = () => {
   const kpiCardTitle = 'text-[11px] font-bold uppercase tracking-wider text-slate-600 truncate';
   const kpiCardIcon = 'material-symbols-outlined text-[16px] text-slate-500 shrink-0';
   const kpiCardValue = 'text-lg xl:text-[21px] font-extrabold tabular-nums truncate';
-  const kpiCardSub = 'mt-1 text-[11.5px] text-slate-500 truncate';
+  const kpiCardSub = 'mt-1 text-xs text-slate-500 truncate';
   const [selectedProjects, setSelectedProjects] = useState<string[]>(() => {
     const raw = searchParams.get('projects');
     return raw ? raw.split(',').map((s) => s.trim()).filter(Boolean) : [];
@@ -1577,7 +1577,7 @@ export const DashboardPage: React.FC = () => {
                                 {proj.name}
                               </button>
                             </div>
-                            <span className="text-[10.5px] font-bold text-slate-500 tabular-nums shrink-0">
+                            <span className="text-[11px] font-bold text-slate-500 tabular-nums shrink-0">
                               {Math.round(proj.progress || 0)}%
                             </span>
                           </div>
@@ -1697,7 +1697,7 @@ export const DashboardPage: React.FC = () => {
                           />
                           <div className="min-w-0 flex-1 text-xs">
                             <span className="font-bold text-slate-800 truncate block">{proj.name}</span>
-                            <span className="text-[10px] text-slate-500 font-mono">Mã: {proj.code}</span>
+                            <span className="text-[11px] text-slate-500 font-sans tabular-nums">Mã: {proj.code}</span>
                           </div>
                         </label>
                       ))
@@ -1733,7 +1733,7 @@ export const DashboardPage: React.FC = () => {
                   key={mTab.key}
                   type="button"
                   onClick={() => setMobileKpiTab(mTab.key as any)}
-                  className={`flex flex-col items-center justify-center py-2 px-1 gap-0.5 text-[10.5px] leading-tight text-center border-b-2 transition-colors cursor-pointer ${
+                  className={`flex flex-col items-center justify-center py-2 px-1 gap-0.5 text-[11px] leading-tight text-center border-b-2 transition-colors cursor-pointer ${
                     mobileKpiTab === mTab.key
                       ? isOpsErp
                         ? 'border-[#932616] text-[#932616] font-bold bg-[#F3F4F6]'
@@ -1754,14 +1754,14 @@ export const DashboardPage: React.FC = () => {
                 {/* 3 Compact KPI Cards (Mockup style) */}
                 <div className="grid grid-cols-3 gap-2">
                   <div onClick={() => navigate('/projects')} className="bg-white border border-slate-200 rounded-xl p-2.5 flex flex-col justify-between cursor-pointer active:scale-98 transition-all">
-                    <div className="text-[10px] font-semibold text-slate-600 truncate">Tiến độ tổng</div>
+                    <div className="text-[11px] font-semibold text-slate-600 truncate">Tiến độ tổng</div>
                     <div className="font-display text-lg font-extrabold tabular-nums text-slate-900 mt-1">{avgProjectProgress}%</div>
                     <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-1.5">
                       <div className="h-full bg-[#2563EB] rounded-full" style={{ width: `${avgProjectProgress}%` }} />
                     </div>
                   </div>
                   <div onClick={() => navigate('/my-tasks')} className="bg-white border border-slate-200 rounded-xl p-2.5 flex flex-col justify-between cursor-pointer active:scale-98 transition-all">
-                    <div className="text-[10px] font-semibold text-slate-600 truncate">Công việc</div>
+                    <div className="text-[11px] font-semibold text-slate-600 truncate">Công việc</div>
                     <div className="font-display text-lg font-extrabold tabular-nums text-slate-900 mt-1">
                       {topMetrics.completedTasksCount}/{topMetrics.totalTasksCount}
                     </div>
@@ -1770,7 +1770,7 @@ export const DashboardPage: React.FC = () => {
                     </div>
                   </div>
                   <div onClick={() => navigate('/cost-plan?tab=EXPENSE')} className="bg-white border border-slate-200 rounded-xl p-2.5 flex flex-col justify-between cursor-pointer active:scale-98 transition-all">
-                    <div className="text-[10px] font-semibold text-slate-600 truncate">Chi phí</div>
+                    <div className="text-[11px] font-semibold text-slate-600 truncate">Chi phí</div>
                     <div className="font-display text-base font-extrabold tabular-nums text-slate-900 mt-1 truncate">
                       {(() => {
                       const v = Number(topMetrics.totalActualCost || 0);
@@ -1826,10 +1826,10 @@ export const DashboardPage: React.FC = () => {
                               </span>
                             </div>
                             <div className="text-right shrink-0">
-                              <div className="text-[10.5px] font-medium text-slate-600 tabular-nums">
+                              <div className="text-[11px] font-medium text-slate-600 tabular-nums">
                                 {t.dueDate ? String(t.dueDate).slice(0, 10) : '—'}
                               </div>
-                              <div className="text-[10px] text-slate-500 truncate max-w-[90px]">
+                              <div className="text-[11px] text-slate-500 truncate max-w-[90px]">
                                 {String(t.assignedEngineerName || '').split('|')[0] || 'Chưa giao'}
                               </div>
                             </div>
@@ -1858,60 +1858,60 @@ export const DashboardPage: React.FC = () => {
               ) : (
               <div className="grid grid-cols-2 gap-2.5">
                 <div onClick={() => navigate('/projects')} className="bg-white border border-slate-200 border-l-3 border-l-[#2563EB] rounded-lg p-3 shadow-2xs flex flex-col justify-between cursor-pointer active:scale-98 transition-all min-h-[82px]">
-                  <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider truncate">Tổng dự án</div>
+                  <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider truncate">Tổng dự án</div>
                   <div className="text-xl font-extrabold tabular-nums text-slate-900 leading-none">{topMetrics.totalProjects}</div>
-                  <div className="text-[10px] font-semibold text-slate-500 truncate mt-1">
+                  <div className="text-[11px] font-semibold text-slate-500 truncate mt-1">
                     <span className="text-slate-800 font-bold">{topMetrics.activeProjects}</span> đang làm • <span className="text-emerald-700 font-bold">{topMetrics.completedProjects}</span> xong
                   </div>
                 </div>
                 <div onClick={() => navigate('/cost-plan')} className="bg-white border border-slate-200 border-l-3 border-l-[#6366F1] rounded-lg p-3 shadow-2xs flex flex-col justify-between cursor-pointer active:scale-98 transition-all min-h-[82px]">
-                  <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider truncate">Doanh thu thực tế</div>
+                  <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider truncate">Doanh thu thực tế</div>
                   <div className="text-base font-extrabold tabular-nums text-slate-900 leading-none truncate">{formatMoneyMobile(financialOverview.totalActualRev)}</div>
-                  <div className="text-[10px] font-semibold text-slate-500 truncate mt-1">
+                  <div className="text-[11px] font-semibold text-slate-500 truncate mt-1">
                     Dự toán: <span className="text-slate-700 font-bold">{formatMoneyMobile(financialOverview.totalEstimatedRev)}</span>
                   </div>
                 </div>
                 <div onClick={() => navigate('/cost-plan')} className="bg-white border border-slate-200 border-l-3 border-l-[#10B981] rounded-lg p-3 shadow-2xs flex flex-col justify-between cursor-pointer active:scale-98 transition-all min-h-[82px]">
-                  <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider truncate">Lợi nhuận tạm tính</div>
+                  <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider truncate">Lợi nhuận tạm tính</div>
                   <div className={`text-base font-extrabold tabular-nums leading-none truncate ${financialOverview.totalEstimatedProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>{formatMoneyMobile(financialOverview.totalEstimatedProfit)}</div>
-                  <div className="text-[10px] font-semibold text-slate-500 truncate mt-1">
+                  <div className="text-[11px] font-semibold text-slate-500 truncate mt-1">
                     Biên lãi: <span className="font-bold text-slate-800">{financialOverview.profitMargin}%</span>
                   </div>
                 </div>
                 <div onClick={() => navigate('/cost-plan?tab=EXPENSE')} className="bg-white border border-slate-200 border-l-3 border-l-[#F59E0B] rounded-lg p-3 shadow-2xs flex flex-col justify-between cursor-pointer active:scale-98 transition-all min-h-[82px]">
-                  <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider truncate">Đã chi / Tồn quỹ</div>
+                  <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider truncate">Đã chi / Tồn quỹ</div>
                   <div className="text-base font-extrabold tabular-nums text-slate-900 leading-none truncate">{formatMoneyMobile(topMetrics.totalExpenseSpent)}</div>
-                  <div className="text-[10px] font-semibold text-slate-500 truncate mt-1">
+                  <div className="text-[11px] font-semibold text-slate-500 truncate mt-1">
                     Tồn: <span className={`font-bold ${topMetrics.totalExpenseBalance >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>{formatMoneyMobile(topMetrics.totalExpenseBalance)}</span>
                   </div>
                 </div>
                 <div onClick={() => setIsAttendanceModalOpen(true)} className="bg-white border border-slate-200 border-l-3 border-l-[#0EA5E9] rounded-lg p-3 shadow-2xs flex flex-col justify-between cursor-pointer active:scale-98 transition-all min-h-[82px]">
-                  <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider truncate">Chấm công hôm nay</div>
+                  <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider truncate">Chấm công hôm nay</div>
                   <div className="text-xl font-extrabold tabular-nums text-slate-900 leading-none">
                     {topMetrics.attendanceTodayCount} <span className="text-xs font-semibold text-slate-500">/ {topMetrics.activeEngineers}</span>
                   </div>
-                  <div className="text-[10px] font-semibold text-slate-500 truncate mt-1">
+                  <div className="text-[11px] font-semibold text-slate-500 truncate mt-1">
                     <span className="text-slate-800 font-bold">{topMetrics.activeEngineers > 0 ? Math.round((topMetrics.attendanceTodayCount / topMetrics.activeEngineers) * 100) : 0}%</span> điểm danh
                   </div>
                 </div>
                 <div onClick={() => navigate('/document-tracking')} className="bg-white border border-slate-200 border-l-3 border-l-[#F43F5E] rounded-lg p-3 shadow-2xs flex flex-col justify-between cursor-pointer active:scale-98 transition-all min-h-[82px]">
-                  <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider truncate">Hồ sơ pháp lý</div>
+                  <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider truncate">Hồ sơ pháp lý</div>
                   <div className="text-xl font-extrabold tabular-nums text-slate-900 leading-none">{topMetrics.totalDocs}</div>
-                  <div className="text-[10px] font-semibold text-slate-500 truncate mt-1">
+                  <div className="text-[11px] font-semibold text-slate-500 truncate mt-1">
                     <span className="text-emerald-700 font-bold">{topMetrics.completedDocs}</span> đã hoàn thành
                   </div>
                 </div>
                 <div onClick={() => navigate('/materials')} className="bg-white border border-slate-200 border-l-3 border-l-[#8B5CF6] rounded-lg p-3 shadow-2xs flex flex-col justify-between cursor-pointer active:scale-98 transition-all min-h-[82px]">
-                  <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider truncate">Kho & Vật tư</div>
+                  <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider truncate">Kho & Vật tư</div>
                   <div className="text-xl font-extrabold tabular-nums text-slate-900 leading-none">{scopedInventoryCounts.materialsCount}</div>
-                  <div className="text-[10px] font-semibold text-slate-500 truncate mt-1">
+                  <div className="text-[11px] font-semibold text-slate-500 truncate mt-1">
                     <span className="text-slate-800 font-bold">{scopedInventoryCounts.purchasingCount}</span> đơn thu mua
                   </div>
                 </div>
                 <div onClick={() => navigate('/personnel')} className="bg-white border border-slate-200 border-l-3 border-l-[#14B8A6] rounded-lg p-3 shadow-2xs flex flex-col justify-between cursor-pointer active:scale-98 transition-all min-h-[82px]">
-                  <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider truncate">Nhân sự</div>
+                  <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider truncate">Nhân sự</div>
                   <div className="text-xl font-extrabold tabular-nums text-slate-900 leading-none">{engineers.length}</div>
-                  <div className="text-[10px] font-semibold text-slate-500 truncate mt-1">
+                  <div className="text-[11px] font-semibold text-slate-500 truncate mt-1">
                     <span className="text-slate-800 font-bold">{topMetrics.activeEngineers}</span> đang hoạt động
                   </div>
                 </div>
@@ -1985,7 +1985,7 @@ export const DashboardPage: React.FC = () => {
                                 </div>
                               </div>
                               <span
-                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 border ${
+                                className={`px-2 py-0.5 rounded-full text-[11px] font-bold shrink-0 border ${
                                   isDone
                                     ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                     : 'bg-blue-50 text-blue-700 border-blue-200'
@@ -1995,14 +1995,14 @@ export const DashboardPage: React.FC = () => {
                               </span>
                             </div>
                             <div className="flex items-center gap-2">
-                              <span className="font-mono text-[11px] font-bold text-slate-700 w-9">{pct}%</span>
+                              <span className="font-sans tabular-nums text-[11px] font-bold text-slate-700 w-9">{pct}%</span>
                               <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
                                 <div
                                   className={`h-full rounded-full ${isDone ? 'bg-emerald-500' : 'bg-blue-600'}`}
                                   style={{ width: `${pct}%` }}
                                 />
                               </div>
-                              <span className="text-[10px] font-semibold text-slate-500">{formatTaskPriorityVi(t.priority)}</span>
+                              <span className="text-[11px] font-semibold text-slate-500">{formatTaskPriorityVi(t.priority)}</span>
                             </div>
                           </div>
                         );
@@ -2022,19 +2022,19 @@ export const DashboardPage: React.FC = () => {
               ) : (
               <div className="grid grid-cols-2 gap-2.5">
                 <div onClick={() => navigate('/my-tasks')} className="bg-white border border-slate-200 border-l-3 border-l-[#2563EB] rounded-lg p-3 shadow-2xs flex flex-col justify-between cursor-pointer active:scale-98 transition-all min-h-[80px]">
-                  <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider">TỔNG VIỆC</div>
+                  <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">TỔNG VIỆC</div>
                   <div className="text-2xl font-extrabold tabular-nums text-slate-900 leading-none">{myTaskStats.total}</div>
                 </div>
                 <div onClick={() => navigate('/my-tasks?tab=in_progress')} className="bg-white border border-slate-200 border-l-3 border-l-[#002060] rounded-lg p-3 shadow-2xs flex flex-col justify-between cursor-pointer active:scale-98 transition-all min-h-[80px]">
-                  <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider">ĐANG LÀM</div>
+                  <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">ĐANG LÀM</div>
                   <div className="text-2xl font-extrabold tabular-nums text-[#002060] leading-none">{myTaskStats.inProgress}</div>
                 </div>
                 <div onClick={() => navigate('/my-tasks?tab=completed')} className="bg-white border border-slate-200 border-l-3 border-l-[#059669] rounded-lg p-3 shadow-2xs flex flex-col justify-between cursor-pointer active:scale-98 transition-all min-h-[80px]">
-                  <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider">HOÀN THÀNH</div>
+                  <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">HOÀN THÀNH</div>
                   <div className="text-2xl font-extrabold tabular-nums text-[#059669] leading-none">{myTaskStats.completed}</div>
                 </div>
                 <div onClick={() => navigate('/my-tasks?tab=overdue')} className="bg-white border border-slate-200 border-l-3 border-l-[#DC2626] rounded-lg p-3 shadow-2xs flex flex-col justify-between cursor-pointer active:scale-98 transition-all min-h-[80px]">
-                  <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider">TRỄ HẠN</div>
+                  <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">TRỄ HẠN</div>
                   <div className="text-2xl font-extrabold tabular-nums text-[#DC2626] leading-none">{myTaskStats.overdue}</div>
                 </div>
               </div>
@@ -2051,7 +2051,7 @@ export const DashboardPage: React.FC = () => {
                       className="bg-white border border-slate-200 rounded-xl p-3 flex items-center justify-between active:bg-slate-50"
                     >
                       <span className="text-xs font-medium text-slate-500">Tổng đã chi</span>
-                      <span className="text-base font-extrabold font-mono text-slate-900 tabular-nums">
+                      <span className="text-base font-extrabold font-sans text-slate-900 tabular-nums">
                         {formatMoneyMobile(financialOverview.totalActualCosts || topMetrics.totalExpenseSpent)}
                       </span>
                     </div>
@@ -2060,7 +2060,7 @@ export const DashboardPage: React.FC = () => {
                       className="bg-white border border-slate-200 rounded-xl p-3 flex items-center justify-between active:bg-slate-50"
                     >
                       <span className="text-xs font-medium text-slate-500">Quỹ dự kiến / Thu</span>
-                      <span className="text-base font-extrabold font-mono text-[#002060] tabular-nums">
+                      <span className="text-base font-extrabold font-sans text-[#002060] tabular-nums">
                         {formatMoneyMobile(financialOverview.totalApprovedRev || topMetrics.totalExpenseFund)}
                       </span>
                     </div>
@@ -2069,7 +2069,7 @@ export const DashboardPage: React.FC = () => {
                       className="bg-white border border-slate-200 rounded-xl p-3 flex items-center justify-between active:bg-slate-50"
                     >
                       <span className="text-xs font-medium text-slate-500">Thực thu quỹ</span>
-                      <span className="text-base font-extrabold font-mono text-emerald-700 tabular-nums">
+                      <span className="text-base font-extrabold font-sans text-emerald-700 tabular-nums">
                         {formatMoneyMobile(financialOverview.totalCashInflow)}
                       </span>
                     </div>
@@ -2090,7 +2090,7 @@ export const DashboardPage: React.FC = () => {
                           >
                             <div className="min-w-0">
                               <div className="text-xs font-semibold text-slate-800 truncate">{e.description || e.content || 'Chi phí'}</div>
-                              <div className="text-[11px] font-mono text-slate-700 font-bold">
+                              <div className="text-[11px] font-sans tabular-nums text-slate-700 font-bold">
                                 {formatMoneyMobile(Number(e.totalAmount || 0))}
                               </div>
                             </div>
@@ -2116,19 +2116,19 @@ export const DashboardPage: React.FC = () => {
               ) : (
               <div className="grid grid-cols-2 gap-2.5">
                 <div onClick={() => navigate('/cost-plan?tab=EXPENSE')} className="bg-white border border-slate-200 border-l-3 border-l-[#10B981] rounded-lg p-3 shadow-2xs flex flex-col justify-between cursor-pointer active:scale-98 transition-all min-h-[80px]">
-                  <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider">ĐÃ CHI TIÊU</div>
+                  <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">ĐÃ CHI TIÊU</div>
                   <div className="text-base font-extrabold tabular-nums text-slate-900 leading-none truncate">{formatMoneyMobile(financialOverview.totalActualCosts || topMetrics.totalExpenseSpent)}</div>
                 </div>
                 <div onClick={() => navigate('/cost-plan?tab=FINANCE')} className="bg-white border border-slate-200 border-l-3 border-l-[#002060] rounded-lg p-3 shadow-2xs flex flex-col justify-between cursor-pointer active:scale-98 transition-all min-h-[80px]">
-                  <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider">QUỸ DỰ KIẾN</div>
+                  <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">QUỸ DỰ KIẾN</div>
                   <div className="text-base font-extrabold tabular-nums text-[#002060] leading-none truncate">{formatMoneyMobile(financialOverview.totalApprovedRev || topMetrics.totalExpenseFund)}</div>
                 </div>
                 <div onClick={() => navigate('/cost-plan?tab=PROFIT')} className="bg-white border border-slate-200 border-l-3 border-l-[#059669] rounded-lg p-3 shadow-2xs flex flex-col justify-between cursor-pointer active:scale-98 transition-all min-h-[80px]">
-                  <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider">LN DỰ KIẾN</div>
+                  <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">LN DỰ KIẾN</div>
                   <div className="text-base font-extrabold tabular-nums text-[#059669] leading-none truncate">{formatMoneyMobile(financialOverview.totalEstimatedProfit)}</div>
                 </div>
                 <div onClick={() => navigate('/cost-plan?tab=PAYMENT_REQUEST')} className="bg-white border border-slate-200 border-l-3 border-l-[#D97706] rounded-lg p-3 shadow-2xs flex flex-col justify-between cursor-pointer active:scale-98 transition-all min-h-[80px]">
-                  <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider">THỰC THU QUỸ</div>
+                  <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">THỰC THU QUỸ</div>
                   <div className="text-base font-extrabold tabular-nums text-[#D97706] leading-none truncate">{formatMoneyMobile(financialOverview.totalCashInflow)}</div>
                 </div>
               </div>
@@ -2147,19 +2147,19 @@ export const DashboardPage: React.FC = () => {
                     <div className="grid grid-cols-3 gap-2 pt-1">
                       <div>
                         <div className="text-[11px] text-slate-500">Đã điểm danh</div>
-                        <div className="text-base font-extrabold font-mono text-slate-900">
+                        <div className="text-base font-extrabold font-sans tabular-nums text-slate-900">
                           {topMetrics.attendanceTodayCount}/{topMetrics.activeEngineers}
                         </div>
                       </div>
                       <div>
                         <div className="text-[11px] text-slate-500">Tỷ lệ có mặt</div>
-                        <div className="text-base font-extrabold font-mono text-emerald-700">
+                        <div className="text-base font-extrabold font-sans tabular-nums text-emerald-700">
                           {topMetrics.activeEngineers > 0 ? Math.round((topMetrics.attendanceTodayCount / topMetrics.activeEngineers) * 100) : 0}%
                         </div>
                       </div>
                       <div>
                         <div className="text-[11px] text-slate-500">Dự án</div>
-                        <div className="text-base font-extrabold font-mono text-[#002060]">{topMetrics.activeProjects}</div>
+                        <div className="text-base font-extrabold font-sans tabular-nums text-[#002060]">{topMetrics.activeProjects}</div>
                       </div>
                     </div>
                   </div>
@@ -2196,19 +2196,19 @@ export const DashboardPage: React.FC = () => {
               ) : (
               <div className="grid grid-cols-2 gap-2.5">
                 <div onClick={() => navigate('/attendance?tab=attendance')} className="bg-white border border-slate-200 border-l-3 border-l-[#0284C7] rounded-lg p-3 shadow-2xs flex flex-col justify-between cursor-pointer active:scale-98 transition-all min-h-[80px]">
-                  <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider">ĐÃ ĐIỂM DANH</div>
+                  <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">ĐÃ ĐIỂM DANH</div>
                   <div className="text-2xl font-extrabold tabular-nums text-[#002060] leading-none">{topMetrics.attendanceTodayCount} <span className="text-xs font-semibold text-slate-500">/{topMetrics.activeEngineers}</span></div>
                 </div>
                 <div onClick={() => navigate('/attendance?tab=attendance')} className="bg-white border border-slate-200 border-l-3 border-l-[#059669] rounded-lg p-3 shadow-2xs flex flex-col justify-between cursor-pointer active:scale-98 transition-all min-h-[80px]">
-                  <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider">TỶ LỆ CÓ MẶT</div>
+                  <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">TỶ LỆ CÓ MẶT</div>
                   <div className="text-2xl font-extrabold tabular-nums text-[#059669] leading-none">{topMetrics.activeEngineers > 0 ? Math.round((topMetrics.attendanceTodayCount / topMetrics.activeEngineers) * 100) : 0}%</div>
                 </div>
                 <div onClick={() => navigate('/attendance?tab=leave')} className="bg-white border border-slate-200 border-l-3 border-l-[#D97706] rounded-lg p-3 shadow-2xs flex flex-col justify-between cursor-pointer active:scale-98 transition-all min-h-[80px]">
-                  <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider">DỰ ÁN ĐANG LÀM</div>
+                  <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">DỰ ÁN ĐANG LÀM</div>
                   <div className="text-2xl font-extrabold tabular-nums text-[#D97706] leading-none">{topMetrics.activeProjects}</div>
                 </div>
                 <div onClick={() => navigate('/attendance?tab=adjustment')} className="bg-white border border-slate-200 border-l-3 border-l-[#8B5CF6] rounded-lg p-3 shadow-2xs flex flex-col justify-between cursor-pointer active:scale-98 transition-all min-h-[80px]">
-                  <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider">NHÂN SỰ TỔNG</div>
+                  <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">NHÂN SỰ TỔNG</div>
                   <div className="text-2xl font-extrabold tabular-nums text-slate-900 leading-none">{topMetrics.activeEngineers}</div>
                 </div>
               </div>
@@ -2257,19 +2257,19 @@ export const DashboardPage: React.FC = () => {
               ) : (
               <div className="grid grid-cols-2 gap-2.5">
                 <div onClick={() => navigate('/document-tracking')} className="bg-white border border-slate-200 border-l-3 border-l-[#F43F5E] rounded-lg p-3 shadow-2xs flex flex-col justify-between cursor-pointer active:scale-98 transition-all min-h-[80px]">
-                  <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider">HỒ SƠ DỰ ÁN</div>
+                  <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">HỒ SƠ DỰ ÁN</div>
                   <div className="text-2xl font-extrabold tabular-nums text-slate-900 leading-none">{topMetrics.totalDocs}</div>
                 </div>
                 <div onClick={() => navigate('/activity-log')} className="bg-white border border-slate-200 border-l-3 border-l-[#059669] rounded-lg p-3 shadow-2xs flex flex-col justify-between cursor-pointer active:scale-98 transition-all min-h-[80px]">
-                  <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider">NHẬT KÝ HIỆN TRƯỜNG</div>
+                  <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">NHẬT KÝ HIỆN TRƯỜNG</div>
                   <div className="text-2xl font-extrabold tabular-nums text-[#059669] leading-none">{fieldLogs?.length || 0}</div>
                 </div>
                 <div onClick={() => navigate('/material-tracking')} className="bg-white border border-slate-200 border-l-3 border-l-[#8B5CF6] rounded-lg p-3 shadow-2xs flex flex-col justify-between cursor-pointer active:scale-98 transition-all min-h-[80px]">
-                  <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider">MÃ KHO VẬT TƯ</div>
+                  <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">MÃ KHO VẬT TƯ</div>
                   <div className="text-2xl font-extrabold tabular-nums text-[#002060] leading-none">{materials?.length || 0}</div>
                 </div>
                 <div onClick={() => navigate('/projects')} className="bg-white border border-slate-200 border-l-3 border-l-[#2563EB] rounded-lg p-3 shadow-2xs flex flex-col justify-between cursor-pointer active:scale-98 transition-all min-h-[80px]">
-                  <div className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider">DỰ ÁN ĐANG THI CÔNG</div>
+                  <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">DỰ ÁN ĐANG THI CÔNG</div>
                   <div className="text-2xl font-extrabold tabular-nums text-[#002060] leading-none">{topMetrics.activeProjects}</div>
                 </div>
               </div>
@@ -2281,7 +2281,7 @@ export const DashboardPage: React.FC = () => {
           <div className="bg-white">
             <div className="px-3 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
               <span className="border-l-3 border-[#002060] pl-2 text-xs font-extrabold uppercase text-slate-800">VIỆC CỦA TÔI HÔM NAY</span>
-              <span className="w-4 h-4 rounded-full bg-[#DC2626] text-white text-[10px] font-bold flex items-center justify-center">
+              <span className="w-4 h-4 rounded-full bg-[#DC2626] text-white text-[11px] font-bold flex items-center justify-center">
                 {myTasksToday.length}
               </span>
             </div>
@@ -2388,7 +2388,7 @@ export const DashboardPage: React.FC = () => {
                 {fieldLogs.slice(0, 5).map((log: any, lIdx) => (
                   <div key={log.id || lIdx} className="px-3 py-2.5 flex items-center justify-between gap-2 min-h-[44px]">
                     <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                      <div className="w-6 h-6 rounded bg-slate-100 text-slate-700 font-bold text-[10px] flex items-center justify-center shrink-0 uppercase border border-slate-200">
+                      <div className="w-6 h-6 rounded bg-slate-100 text-slate-700 font-bold text-[11px] flex items-center justify-center shrink-0 uppercase border border-slate-200">
                         {log.authorName ? log.authorName.charAt(0) : 'K'}
                       </div>
                       <div className="text-xs font-medium text-slate-800 truncate">
@@ -2652,7 +2652,7 @@ export const DashboardPage: React.FC = () => {
                     5. Cảnh báo rủi ro cần xử lý ({counts.ALL})
                   </h2>
                   {overviewLoading && (
-                    <span className="text-[10.5px] text-slate-500">Đang tải...</span>
+                    <span className="text-[11px] text-slate-500">Đang tải...</span>
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
@@ -2695,12 +2695,12 @@ export const DashboardPage: React.FC = () => {
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                            <span className={`text-[10.5px] font-bold shrink-0 ${meta.typeBadgeCls}`}>
+                            <span className={`text-[11px] font-bold shrink-0 ${meta.typeBadgeCls}`}>
                               {meta.typeLabel}
                             </span>
                             <span className="text-xs font-semibold text-slate-800 truncate">{alert.title}</span>
                           </div>
-                          <span className={`text-[10.5px] font-bold shrink-0 tabular-nums ${
+                          <span className={`text-[11px] font-bold shrink-0 tabular-nums ${
                             meta.isMaterial
                               ? 'text-amber-800'
                               : meta.overdueDays > 0 || meta.isFinance
@@ -2753,19 +2753,19 @@ export const DashboardPage: React.FC = () => {
                 <div className="p-3 space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <div className="border border-slate-200 bg-slate-50/70 px-3 py-2 rounded-none">
-                      <div className="text-[10.5px] font-bold uppercase text-slate-500">Thu dự kiến 30N</div>
+                      <div className="text-[11px] font-bold uppercase text-slate-500">Thu dự kiến 30N</div>
                       <div className="text-sm font-extrabold text-emerald-700 tabular-nums mt-0.5">
                         {formatCurrency(cashflowForecast30d.totalInflow30d)}
                       </div>
                     </div>
                     <div className="border border-slate-200 bg-slate-50/70 px-3 py-2 rounded-none">
-                      <div className="text-[10.5px] font-bold uppercase text-slate-500">Chi dự kiến 30N</div>
+                      <div className="text-[11px] font-bold uppercase text-slate-500">Chi dự kiến 30N</div>
                       <div className="text-sm font-extrabold text-rose-600 tabular-nums mt-0.5">
                         {formatCurrency(cashflowForecast30d.totalOutflow30d)}
                       </div>
                     </div>
                     <div className="border border-slate-200 bg-slate-50/70 px-3 py-2 rounded-none">
-                      <div className="text-[10.5px] font-bold uppercase text-slate-500">Cân đối ròng</div>
+                      <div className="text-[11px] font-bold uppercase text-slate-500">Cân đối ròng</div>
                       <div className={`text-sm font-extrabold tabular-nums mt-0.5 ${cashflowForecast30d.netForecast30d >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
                         {formatCurrency(cashflowForecast30d.netForecast30d)}
                       </div>
@@ -2774,7 +2774,7 @@ export const DashboardPage: React.FC = () => {
                   <div className="overflow-x-auto border border-slate-200">
                     <table className="w-full text-xs border-collapse">
                       <thead>
-                        <tr className="bg-slate-100 border-b border-slate-200 text-[10.5px] uppercase font-bold text-slate-600">
+                        <tr className="bg-slate-100 border-b border-slate-200 text-[11px] uppercase font-bold text-slate-600">
                           <th className="py-1.5 px-3 text-left">Kỳ dự báo</th>
                           <th className="py-1.5 px-3 text-right">Thu dự kiến</th>
                           <th className="py-1.5 px-3 text-right">Chi dự kiến</th>
@@ -2838,21 +2838,21 @@ export const DashboardPage: React.FC = () => {
                 <div className="px-3 py-2.5 bg-slate-50/70 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 flex-1">
                     <div className="bg-white border border-slate-200 rounded-none px-2.5 py-1.5">
-                      <span className="text-[10px] font-bold text-slate-500 uppercase block">Tổng Doanh thu</span>
+                      <span className="text-[11px] font-bold text-slate-500 uppercase block">Tổng Doanh thu</span>
                       <span className="text-xs font-extrabold text-blue-700 tabular-nums">{formatCurrency(pnlSummary.totalRev)}</span>
                     </div>
                     <div className="bg-white border border-slate-200 rounded-none px-2.5 py-1.5">
-                      <span className="text-[10px] font-bold text-slate-500 uppercase block">Tổng Giá vốn / CP</span>
+                      <span className="text-[11px] font-bold text-slate-500 uppercase block">Tổng Giá vốn / CP</span>
                       <span className="text-xs font-extrabold text-rose-600 tabular-nums">{formatCurrency(pnlSummary.totalCost)}</span>
                     </div>
                     <div className="bg-white border border-slate-200 rounded-none px-2.5 py-1.5">
-                      <span className="text-[10px] font-bold text-slate-500 uppercase block">Lợi nhuận tạm tính</span>
+                      <span className="text-[11px] font-bold text-slate-500 uppercase block">Lợi nhuận tạm tính</span>
                       <span className={`text-xs font-extrabold tabular-nums ${pnlSummary.totalProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
                         {formatCurrency(pnlSummary.totalProfit)}
                       </span>
                     </div>
                     <div className="bg-white border border-slate-200 rounded-none px-2.5 py-1.5">
-                      <span className="text-[10px] font-bold text-slate-500 uppercase block">Biên lãi chung</span>
+                      <span className="text-[11px] font-bold text-slate-500 uppercase block">Biên lãi chung</span>
                       <span className={`text-xs font-extrabold tabular-nums ${pnlSummary.totalRev === 0 && pnlSummary.totalCost > 0 ? 'text-amber-700' : pnlSummary.margin >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
                         {pnlSummary.totalRev === 0 && pnlSummary.totalCost > 0 ? 'Chưa có DT' : pnlSummary.totalRev === 0 ? '-' : `${pnlSummary.margin}%`}
                       </span>
@@ -2868,7 +2868,7 @@ export const DashboardPage: React.FC = () => {
                         key={f.key}
                         type="button"
                         onClick={() => setPnlFilter(f.key)}
-                        className={`px-2.5 py-1 rounded-none text-[10.5px] font-bold border transition-colors cursor-pointer ${
+                        className={`px-2.5 py-1 rounded-none text-[11px] font-bold border transition-colors cursor-pointer ${
                           pnlFilter === f.key
                             ? 'bg-[#002060] text-white border-[#002060]'
                             : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
@@ -2916,7 +2916,7 @@ export const DashboardPage: React.FC = () => {
                               <span className="text-[11px] font-bold text-slate-400 tabular-nums shrink-0">
                                 {rowNumber}.
                               </span>
-                              <h4 className="text-[13.5px] font-bold text-slate-900 truncate">
+                              <h4 className="text-sm font-bold text-slate-900 truncate">
                                 {row.fullName || row.name}
                               </h4>
                             </div>
@@ -2926,22 +2926,22 @@ export const DashboardPage: React.FC = () => {
                           </div>
 
                           {/* Row 2: Financial Metrics Grid */}
-                          <div className="grid grid-cols-3 gap-1 mt-2 text-[11px] font-mono bg-slate-50 p-2 rounded-lg border border-slate-100 tabular-nums">
+                          <div className="grid grid-cols-3 gap-1 mt-2 text-[11px] font-sans bg-slate-50 p-2 rounded-lg border border-slate-100 tabular-nums">
                             <div>
-                              <span className="text-slate-500 text-[10px] block">Doanh thu</span>
+                              <span className="text-slate-500 text-[11px] block">Doanh thu</span>
                               <b className="text-blue-700 font-bold">{formatMoneyMobile(rev)}</b>
                               {Number(row['Đã thu'] || 0) > 0 && (
-                                <span className="block text-[9.5px] text-slate-500 font-normal">
+                                <span className="block text-[11px] text-slate-500 font-normal">
                                   Đã thu: {formatMoneyMobile(Number(row['Đã thu']))}
                                 </span>
                               )}
                             </div>
                             <div>
-                              <span className="text-slate-500 text-[10px] block">Chi phí</span>
+                              <span className="text-slate-500 text-[11px] block">Chi phí</span>
                               <b className="text-rose-600 font-bold">{formatMoneyMobile(cost)}</b>
                             </div>
                             <div>
-                              <span className="text-slate-500 text-[10px] block">Lợi nhuận</span>
+                              <span className="text-slate-500 text-[11px] block">Lợi nhuận</span>
                               <b className={profit >= 0 ? 'text-emerald-700 font-bold' : 'text-rose-600 font-bold'}>
                                 {formatMoneyMobile(profit)}
                               </b>
@@ -2956,9 +2956,9 @@ export const DashboardPage: React.FC = () => {
                 {/* Desktop Table View */}
                 <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-xs text-left border-collapse">
-                    <thead className="bg-slate-50 text-slate-600 font-bold uppercase text-[10px] border-b border-slate-200">
+                    <thead className="bg-slate-50 text-slate-600 font-bold uppercase text-[11px] border-b border-slate-200">
                       <tr>
-                        <th className="py-2 px-3 text-center w-10">STT</th>
+                        <th className="py-2 px-2 text-center w-10">STT</th>
                         <th className="py-2 px-3">Dự án</th>
                         {([
                           { key: 'rev', label: 'Doanh thu (VNĐ)' },
@@ -2979,7 +2979,7 @@ export const DashboardPage: React.FC = () => {
                             <span className="inline-flex items-center justify-end gap-1">
                               <span>{col.label}</span>
                               {pnlSort.key === col.key && (
-                                <span className="text-[10px] text-[#002060]">{pnlSort.dir === 'desc' ? '↓' : '↑'}</span>
+                                <span className="text-[11px] text-[#002060]">{pnlSort.dir === 'desc' ? '↓' : '↑'}</span>
                               )}
                             </span>
                           </th>
@@ -3007,21 +3007,21 @@ export const DashboardPage: React.FC = () => {
                               onClick={() => navigate(`/projects/${encodeURIComponent(row.code || row.name)}/cost-plan`)}
                               className="hover:bg-slate-50/80 cursor-pointer"
                             >
-                              <td className="py-2 px-3 text-center text-slate-500 tabular-nums">{rowNumber}</td>
-                              <td className="py-2 px-3 font-bold text-slate-800">{row.fullName || row.name}</td>
-                              <td className="py-2 px-3 text-right tabular-nums text-blue-700 font-semibold">
-                                <div>{formatCurrency(rev)}</div>
+                              <td className="py-1.5 px-2 text-center text-slate-500 tabular-nums">{rowNumber}</td>
+                              <td className="py-1.5 px-3 font-bold text-slate-800">{row.fullName || row.name}</td>
+                              <td className="py-1.5 px-2.5 text-right tabular-nums text-blue-700 font-semibold">
+                                <div className="leading-tight">{formatCurrency(rev)}</div>
                                 {Number(row['Đã thu'] || 0) > 0 && (
-                                  <div className="text-[10px] text-slate-500 font-normal">
+                                  <div className="text-[11px] text-slate-500 font-normal leading-tight">
                                     Đã thu: {formatCurrency(Number(row['Đã thu']))}
                                   </div>
                                 )}
                               </td>
-                              <td className="py-2 px-3 text-right tabular-nums text-rose-600 font-semibold">{formatCurrency(cost)}</td>
-                              <td className={`py-2 px-3 text-right tabular-nums font-bold ${profit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                              <td className="py-1.5 px-2.5 text-right tabular-nums text-rose-600 font-semibold">{formatCurrency(cost)}</td>
+                              <td className={`py-1.5 px-2.5 text-right tabular-nums font-bold ${profit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
                                 {formatCurrency(profit)}
                               </td>
-                              <td className="py-2 px-3 pr-14 md:pr-20 text-right tabular-nums font-bold">
+                              <td className="py-1.5 px-2.5 pr-14 md:pr-20 text-right tabular-nums font-bold">
                                 {rev === 0 && cost > 0 ? (
                                   <span className="text-[11px] text-amber-700 font-bold">
                                     Chưa có DT
@@ -3239,8 +3239,8 @@ export const DashboardPage: React.FC = () => {
                               rawLower.includes('cao') ||
                               rawLower.includes('khẩn');
                             const prioCls = isHighPrio
-                              ? 'text-[11.5px] font-semibold text-rose-700'
-                              : 'text-[11.5px] font-medium text-slate-600';
+                              ? 'text-xs font-semibold text-rose-700'
+                              : 'text-xs font-medium text-slate-600';
                             const assignee = String(t.assignedEngineerName || '').split('|')[0].trim() || 'Chưa giao';
                             return (
                               <tr
@@ -3248,26 +3248,26 @@ export const DashboardPage: React.FC = () => {
                                 onClick={() => navigate(`/projects/${encodeURIComponent(t.projectCode)}/tasks`)}
                                 className="hover:bg-slate-50 cursor-pointer"
                               >
-                                <td className="py-2 px-3 font-medium text-slate-900 max-w-[240px] truncate">{t.name}</td>
-                                <td className="py-2 px-2 whitespace-nowrap">
-                                  <span className={`inline-flex items-center gap-1.5 text-[11.5px] font-semibold ${statusTextCls}`}>
+                                <td className="py-1.5 px-3 font-medium text-slate-900 max-w-[240px] truncate">{t.name}</td>
+                                <td className="py-1.5 px-2 whitespace-nowrap">
+                                  <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${statusTextCls}`}>
                                     <span className={`w-1.5 h-1.5 rounded-full ${dotCls}`} />
                                     {statusText}
                                   </span>
                                 </td>
-                                <td className="py-2 px-2 whitespace-nowrap">
+                                <td className="py-1.5 px-2 whitespace-nowrap">
                                   <span className={prioCls}>{prio}</span>
                                 </td>
-                                <td className="py-2 px-2 whitespace-nowrap">
+                                <td className="py-1.5 px-2 whitespace-nowrap">
                                   <div className="flex items-center gap-1.5">
-                                    <div className="w-16 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                    <div className="w-16 h-1 bg-slate-100 rounded-full overflow-hidden">
                                       <div className={`h-full rounded-full ${done ? 'bg-emerald-600' : prog > 0 ? 'bg-[#2563EB]' : 'bg-amber-500'}`} style={{ width: `${prog}%` }} />
                                     </div>
-                                    <span className="text-[11px] font-mono text-slate-600 tabular-nums">{prog}%</span>
+                                    <span className="text-[11px] font-sans text-slate-600 tabular-nums">{prog}%</span>
                                   </div>
                                 </td>
-                                <td className="py-2 px-2 text-slate-700 max-w-[120px] truncate">{assignee}</td>
-                                <td className="py-2 px-3 text-right font-mono text-[11px] text-slate-600 tabular-nums whitespace-nowrap">
+                                <td className="py-1.5 px-2 text-slate-700 max-w-[120px] truncate">{assignee}</td>
+                                <td className="py-1.5 px-2.5 text-right font-sans text-[11px] text-slate-600 tabular-nums whitespace-nowrap">
                                   {t.dueDate ? String(t.dueDate).slice(0, 10) : '—'}
                                 </td>
                               </tr>
@@ -3286,19 +3286,19 @@ export const DashboardPage: React.FC = () => {
                     <div className="space-y-2 text-xs">
                       <div className="flex items-center justify-between">
                         <span className="flex items-center gap-2 text-slate-600"><span className={`w-2 h-2 rounded-full ${isOpsErp ? 'bg-[#2D4A6E]' : 'bg-[#2563EB]'}`} />Doanh thu thực tế</span>
-                        <span className="font-mono font-bold text-slate-900 tabular-nums">{formatCurrency(pnlSummary.totalRev)}</span>
+                        <span className="font-sans font-bold text-slate-900 tabular-nums">{formatCurrency(pnlSummary.totalRev)}</span>
                       </div>
                       <div className="flex items-center justify-between">
                         <span className="flex items-center gap-2 text-slate-600"><span className="w-2 h-2 rounded-full bg-slate-500" />Nhân sự hiện trường</span>
-                        <span className="font-mono font-bold text-slate-900 tabular-nums">{topMetrics.attendanceTodayCount} / {topMetrics.activeEngineers}</span>
+                        <span className="font-sans font-bold text-slate-900 tabular-nums">{topMetrics.attendanceTodayCount} / {topMetrics.activeEngineers}</span>
                       </div>
                       <div className="flex items-center justify-between">
                         <span className="flex items-center gap-2 text-slate-600"><span className="w-2 h-2 rounded-full bg-amber-500" />Chi phí đã chi</span>
-                        <span className="font-mono font-bold text-slate-900 tabular-nums">{formatCurrency(pnlSummary.totalCost)}</span>
+                        <span className="font-sans font-bold text-slate-900 tabular-nums">{formatCurrency(pnlSummary.totalCost)}</span>
                       </div>
                       <div className="pt-2 border-t border-slate-200 flex items-center justify-between font-bold">
                         <span className="text-slate-900">Lợi nhuận ròng</span>
-                        <span className={`font-mono tabular-nums ${pnlSummary.totalProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                        <span className={`font-sans tabular-nums ${pnlSummary.totalProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
                           {formatCurrency(pnlSummary.totalProfit)}
                         </span>
                       </div>
@@ -3330,7 +3330,7 @@ export const DashboardPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => window.dispatchEvent(new CustomEvent('open-approval-center'))}
-                              className={`text-[11.5px] font-bold hover:underline shrink-0 cursor-pointer ${
+                              className={`text-xs font-bold hover:underline shrink-0 cursor-pointer ${
                                 isOpsErp ? 'text-[#932616]' : 'text-[#002060]'
                               }`}
                             >
@@ -3446,15 +3446,15 @@ export const DashboardPage: React.FC = () => {
                 {/* Thanh Summary 3 số */}
                 <div className="grid grid-cols-3 divide-x divide-slate-200 border-b border-slate-200 bg-slate-50/70 text-xs">
                   <div className="px-4 py-2">
-                    <span className="text-[10.5px] font-bold uppercase text-slate-500 block">Tổng Doanh thu</span>
+                    <span className="text-[11px] font-bold uppercase text-slate-500 block">Tổng Doanh thu</span>
                     <span className="text-sm font-extrabold text-slate-900 tabular-nums">{formatCurrency(healthSummary.totalRev)}</span>
                   </div>
                   <div className="px-4 py-2">
-                    <span className="text-[10.5px] font-bold uppercase text-slate-500 block">Tổng Chi phí</span>
+                    <span className="text-[11px] font-bold uppercase text-slate-500 block">Tổng Chi phí</span>
                     <span className="text-sm font-extrabold text-rose-600 tabular-nums">{formatCurrency(healthSummary.totalCost)}</span>
                   </div>
                   <div className="px-4 py-2">
-                    <span className="text-[10.5px] font-bold uppercase text-slate-500 block">Tổng Lợi nhuận tạm tính</span>
+                    <span className="text-[11px] font-bold uppercase text-slate-500 block">Tổng Lợi nhuận tạm tính</span>
                     <span className={`text-sm font-extrabold tabular-nums ${healthSummary.totalProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
                       {formatCurrency(healthSummary.totalProfit)}
                     </span>
@@ -3471,9 +3471,9 @@ export const DashboardPage: React.FC = () => {
                 {/* Bảng Sức khỏe Dự án (Header dính khi cuộn) */}
                 <div className="overflow-auto max-h-[460px] custom-scrollbar">
                   <table className="w-full text-xs text-left border-collapse">
-                    <thead className="sticky top-0 z-10 bg-slate-100 text-slate-700 font-bold uppercase text-[10px] border-b border-slate-200">
+                    <thead className="sticky top-0 z-10 bg-slate-100 text-slate-700 font-bold uppercase text-[11px] border-b border-slate-200">
                         <tr>
-                          <th className="py-2 px-3 text-center w-10">STT</th>
+                          <th className="py-2 px-2 text-center w-10">STT</th>
                           <th className="py-2 px-3">Dự án</th>
                           <th
                             onClick={() => setHealthSort((prev) => prev.key === 'progress' ? { key: 'progress', dir: prev.dir === 'desc' ? 'asc' : 'desc' } : { key: 'progress', dir: 'desc' })}
@@ -3481,7 +3481,7 @@ export const DashboardPage: React.FC = () => {
                           >
                             <span className="inline-flex items-center gap-1">
                               <span>Tiến độ</span>
-                              {healthSort.key === 'progress' && <span className="text-[10px] text-[#002060]">{healthSort.dir === 'desc' ? '↓' : '↑'}</span>}
+                              {healthSort.key === 'progress' && <span className="text-[11px] text-[#002060]">{healthSort.dir === 'desc' ? '↓' : '↑'}</span>}
                             </span>
                           </th>
                           <th
@@ -3490,7 +3490,7 @@ export const DashboardPage: React.FC = () => {
                           >
                             <span className="inline-flex items-center gap-1">
                               <span>Quá hạn / Vấn đề</span>
-                              {healthSort.key === 'risk' && <span className="text-[10px] text-[#002060]">{healthSort.dir === 'desc' ? '↓' : '↑'}</span>}
+                              {healthSort.key === 'risk' && <span className="text-[11px] text-[#002060]">{healthSort.dir === 'desc' ? '↓' : '↑'}</span>}
                             </span>
                           </th>
                           <th className="py-2 px-3 text-right whitespace-nowrap">
@@ -3502,7 +3502,7 @@ export const DashboardPage: React.FC = () => {
                           >
                             <span className="inline-flex items-center justify-end gap-1">
                               <span>DT Thực tế (VNĐ)</span>
-                              {healthSort.key === 'rev' && <span className="text-[10px] text-[#002060]">{healthSort.dir === 'desc' ? '↓' : '↑'}</span>}
+                              {healthSort.key === 'rev' && <span className="text-[11px] text-[#002060]">{healthSort.dir === 'desc' ? '↓' : '↑'}</span>}
                             </span>
                           </th>
                           <th
@@ -3511,7 +3511,7 @@ export const DashboardPage: React.FC = () => {
                           >
                             <span className="inline-flex items-center justify-end gap-1">
                               <span>Chi phí (VNĐ)</span>
-                              {healthSort.key === 'cost' && <span className="text-[10px] text-[#002060]">{healthSort.dir === 'desc' ? '↓' : '↑'}</span>}
+                              {healthSort.key === 'cost' && <span className="text-[11px] text-[#002060]">{healthSort.dir === 'desc' ? '↓' : '↑'}</span>}
                             </span>
                           </th>
                           <th
@@ -3520,7 +3520,7 @@ export const DashboardPage: React.FC = () => {
                           >
                             <span className="inline-flex items-center justify-end gap-1">
                               <span>Lợi nhuận / Biên %</span>
-                              {healthSort.key === 'profit' && <span className="text-[10px] text-[#002060]">{healthSort.dir === 'desc' ? '↓' : '↑'}</span>}
+                              {healthSort.key === 'profit' && <span className="text-[11px] text-[#002060]">{healthSort.dir === 'desc' ? '↓' : '↑'}</span>}
                             </span>
                           </th>
                           <th className="py-2 px-2 text-center w-[56px] whitespace-nowrap">Thao tác</th>
@@ -3544,14 +3544,14 @@ export const DashboardPage: React.FC = () => {
                                 onClick={() => navigate(`/projects/${encodeURIComponent(row.code || row.id)}/overview`)}
                                 className="hover:bg-slate-50/80 cursor-pointer"
                               >
-                                <td className="py-2 px-3 text-center text-slate-500 tabular-nums">{rowNumber}</td>
-                                <td className="py-2 px-3 min-w-[180px] max-w-[240px]">
-                                  <div className="font-bold text-slate-900 truncate" title={row.name}>{row.name}</div>
-                                  <div className="text-[10.5px] text-slate-500 font-mono truncate">{row.code}</div>
+                                <td className="py-1.5 px-2 text-center text-slate-500 tabular-nums">{rowNumber}</td>
+                                <td className="py-1.5 px-3 min-w-[180px] max-w-[240px]">
+                                  <div className="font-bold text-slate-900 leading-tight truncate" title={row.name}>{row.name}</div>
+                                  <div className="text-[11px] text-slate-500 font-sans tabular-nums leading-tight truncate">{row.code}</div>
                                 </td>
-                                <td className="py-2 px-3">
+                                <td className="py-1.5 px-2.5">
                                   <div className="flex items-center gap-2">
-                                    <div className="flex-1 h-1.5 bg-slate-100 rounded-none overflow-hidden min-w-[48px]">
+                                    <div className="flex-1 h-1 bg-slate-100 rounded-none overflow-hidden min-w-[48px]">
                                       <div
                                         className={`h-full ${row.overdueTasks > 0 ? 'bg-rose-600' : 'bg-[#002060]'}`}
                                         style={{ width: `${row.progress}%` }}
@@ -3560,7 +3560,7 @@ export const DashboardPage: React.FC = () => {
                                     <span className="text-[11px] font-bold text-slate-800 tabular-nums w-8 text-right">{row.progress}%</span>
                                   </div>
                                 </td>
-                                <td className="py-2 px-3 whitespace-nowrap tabular-nums">
+                                <td className="py-1.5 px-2.5 whitespace-nowrap tabular-nums">
                                   {row.overdueTasks === 0 && row.openIssues === 0 ? (
                                     <span className="text-slate-500">-</span>
                                   ) : (
@@ -3570,35 +3570,35 @@ export const DashboardPage: React.FC = () => {
                                     </div>
                                   )}
                                 </td>
-                                <td className="py-2 px-3 text-right tabular-nums whitespace-nowrap text-slate-600 font-medium">
+                                <td className="py-1.5 px-2.5 text-right tabular-nums whitespace-nowrap text-slate-600 font-medium">
                                   {formatCurrency(row.estimatedRevenue)}
                                 </td>
-                                <td className="py-2 px-3 text-right tabular-nums whitespace-nowrap">
-                                  <div className="font-semibold text-slate-900">{formatCurrency(row.revenue)}</div>
+                                <td className="py-1.5 px-2.5 text-right tabular-nums whitespace-nowrap">
+                                  <div className="font-semibold text-slate-900 leading-tight">{formatCurrency(row.revenue)}</div>
                                   {row.collected > 0 && (
-                                    <div className="text-[10px] text-slate-500">Đã thu: {formatCurrency(row.collected)}</div>
+                                    <div className="text-[11px] text-slate-500 leading-tight">Đã thu: {formatCurrency(row.collected)}</div>
                                   )}
                                 </td>
-                                <td className="py-2 px-3 text-right tabular-nums font-medium text-rose-600 whitespace-nowrap">
+                                <td className="py-1.5 px-2.5 text-right tabular-nums font-medium text-rose-600 whitespace-nowrap">
                                   {formatCurrency(row.cost)}
                                 </td>
-                                <td className="py-2 px-3 text-right tabular-nums whitespace-nowrap">
-                                  <div className={`font-bold ${row.profit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                                <td className="py-1.5 px-2.5 text-right tabular-nums whitespace-nowrap">
+                                  <div className={`font-bold leading-tight ${row.profit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
                                     {formatCurrency(row.profit)}
                                   </div>
-                                  <div className="mt-0.5">
+                                  <div className="leading-tight">
                                     {row.revenue === 0 && row.cost > 0 ? (
-                                      <span className="text-[10px] font-bold text-amber-700">Chưa có DT</span>
+                                      <span className="text-[11px] font-bold text-amber-700">Chưa có DT</span>
                                     ) : row.revenue === 0 ? (
-                                      <span className="text-[10px] text-slate-500">-</span>
+                                      <span className="text-[11px] text-slate-500">-</span>
                                     ) : (
-                                      <span className={`text-[10px] font-bold ${row.margin >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                                      <span className={`text-[11px] font-bold ${row.margin >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
                                         {row.margin}%
                                       </span>
                                     )}
                                   </div>
                                 </td>
-                                <td className="py-2 px-2 text-center w-[56px] whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                                <td className="py-1.5 px-1.5 text-center w-[48px] whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                                   <RowActionMenu
                                     items={[
                                       {
@@ -3720,7 +3720,7 @@ export const DashboardPage: React.FC = () => {
                       <div className="font-bold text-slate-800 truncate">{e.name}</div>
                       <div className="text-[11px] text-slate-500 truncate">{e.department}</div>
                     </div>
-                    <span className="text-[10.5px] font-bold text-rose-600 shrink-0">Chưa chấm</span>
+                    <span className="text-[11px] font-bold text-rose-600 shrink-0">Chưa chấm</span>
                   </div>
                 ))
               )}

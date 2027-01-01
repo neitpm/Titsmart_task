@@ -1021,7 +1021,7 @@ export const SettingsPage: React.FC = () => {
             <div className="absolute left-0 right-0 top-full z-[9995] bg-white border-b border-slate-200 shadow-xl max-h-[65vh] overflow-y-auto divide-y divide-slate-100 custom-scrollbar text-xs">
               {/* NHÓM CÁ NHÂN */}
               <div className="p-2 space-y-1">
-                <div className="text-[10.5px] font-extrabold text-slate-500 uppercase tracking-wider px-2 py-1">
+                <div className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider px-2 py-1">
                   CÁ NHÂN
                 </div>
                 {([
@@ -1060,7 +1060,7 @@ export const SettingsPage: React.FC = () => {
 
               {/* NHÓM CÀI ĐẶT ỨNG DỤNG */}
               <div className="p-2 space-y-1">
-                <div className="text-[10.5px] font-extrabold text-slate-500 uppercase tracking-wider px-2 py-1">
+                <div className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider px-2 py-1">
                   CÀI ĐẶT ỨNG DỤNG
                 </div>
                 {([
@@ -1230,8 +1230,8 @@ export const SettingsPage: React.FC = () => {
 
           <div className="p-2.5 bg-slate-50 rounded border border-slate-200 text-[11px] text-slate-500 mt-3">
             <div className="font-bold text-slate-700 truncate">{companyName}</div>
-            <div className="text-[10px] text-slate-500 truncate">{companySlogan}</div>
-            <div className="mt-0.5 font-mono text-[10px] text-[#002060]">v{import.meta.env.VITE_APP_VERSION || '3.9.175'}</div>
+            <div className="text-[11px] text-slate-500 truncate">{companySlogan}</div>
+            <div className="mt-0.5 font-sans tabular-nums text-[11px] text-[#002060]">v{import.meta.env.VITE_APP_VERSION || '3.9.175'}</div>
           </div>
         </aside>
 
@@ -1410,8 +1410,8 @@ export const SettingsPage: React.FC = () => {
                     </div>
                     <div>
                       <h3 className="text-sm font-bold text-slate-900">{user?.name || user?.username}</h3>
-                      <p className="text-xs text-slate-500">Tên đăng nhập: <strong className="font-mono text-slate-700">{user?.username}</strong></p>
-                      <span className="inline-block mt-1 px-2 py-0.5 text-[10px] font-bold bg-blue-50 text-[#002060] border border-blue-200">
+                      <p className="text-xs text-slate-500">Tên đăng nhập: <strong className="font-sans tabular-nums text-slate-700">{user?.username}</strong></p>
+                      <span className="inline-block mt-1 px-2 py-0.5 text-[11px] font-bold bg-blue-50 text-[#002060] border border-blue-200">
                         {user?.role === 'admin' ? 'Quản trị viên (Admin)' : (user?.title || user?.role || 'Nhân viên')}
                       </span>
                     </div>
@@ -1424,7 +1424,7 @@ export const SettingsPage: React.FC = () => {
                       ['emergencyContactName', 'Liên hệ khẩn cấp', 'text'], ['emergencyPhone', 'SĐT khẩn cấp', 'tel'],
                     ] as const).map(([key, label, type]) => (
                       <label key={key} className="block">
-                        <span className="mb-1 block text-[10px] font-bold uppercase text-slate-500">{label}</span>
+                        <span className="mb-1 block text-[11px] font-bold uppercase text-slate-500">{label}</span>
                         <input type={type} value={profileDraft[key]} onChange={e => setProfileDraft(prev => ({ ...prev, [key]: e.target.value }))} className="w-full border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:border-[#002060]" />
                       </label>
                     ))}
@@ -1544,7 +1544,7 @@ export const SettingsPage: React.FC = () => {
             </div>
             <div className="p-3 bg-slate-50 rounded-none border border-slate-200 text-xs">
               <span className="text-slate-500 font-bold block mb-0.5">Thời gian:</span>
-              <span className="font-mono text-slate-700">{selectedDetailLog.timestamp}</span>
+              <span className="font-sans tabular-nums text-slate-700">{selectedDetailLog.timestamp}</span>
             </div>
             <div className="flex justify-end pt-2">
               <button
@@ -1668,7 +1668,7 @@ export const SettingsPage: React.FC = () => {
               >
                 <div>
                   <div className="text-xs font-bold">{item.label}</div>
-                  <div className="text-[10.5px] text-slate-500 font-normal">{item.desc}</div>
+                  <div className="text-[11px] text-slate-500 font-normal">{item.desc}</div>
                 </div>
                 {fontSize === item.key && (
                   <span className={`material-symbols-outlined text-base font-bold ${appThemeMode === 'ops_erp' ? 'text-[#932616]' : 'text-[#002060]'}`}>check</span>

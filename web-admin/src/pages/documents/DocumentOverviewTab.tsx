@@ -772,7 +772,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
                   </div>
                 </button>
                 <button type="button" onClick={() => applyMetricFilter('input', 'no_due')} className="p-2 text-left hover:bg-slate-50 cursor-pointer min-w-0">
-                  <div className="text-[10.5px] font-semibold text-slate-500 truncate">Chưa định hạn</div>
+                  <div className="text-[11px] font-semibold text-slate-500 truncate">Chưa định hạn</div>
                   <div className="text-xs sm:text-sm font-bold text-slate-700 tabular-nums truncate block">{inputStats.noDueCount} hồ sơ</div>
                 </button>
               </div>
@@ -796,7 +796,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
                 <button type="button" onClick={() => applyMetricFilter('output', 'all')} className="p-2 text-left hover:bg-slate-50 cursor-pointer min-w-0">
                   <div className="text-[11px] text-slate-500 truncate">DT Dự toán / Thực tế</div>
                   <div className="text-xs sm:text-sm font-bold text-slate-900 tabular-nums truncate block" title={formatCurrency(outputStats.totalMustCollect)}>{formatCurrency(outputStats.totalMustCollect)}</div>
-                  <div className="text-[10.5px] font-bold text-blue-700 tabular-nums truncate">
+                  <div className="text-[11px] font-bold text-blue-700 tabular-nums truncate">
                     TT: {formatCurrency(outputStats.totalActualRevenue)}{' '}
                     {outputStats.totalMustCollect > 0 ? `(${Math.round((outputStats.totalActualRevenue / outputStats.totalMustCollect) * 100)}%)` : ''}
                   </div>
@@ -820,7 +820,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
                   </div>
                 </button>
                 <button type="button" onClick={() => applyMetricFilter('output', 'no_due')} className="p-2 text-left hover:bg-slate-50 cursor-pointer min-w-0">
-                  <div className="text-[10.5px] font-semibold text-slate-500 truncate">Chưa định hạn</div>
+                  <div className="text-[11px] font-semibold text-slate-500 truncate">Chưa định hạn</div>
                   <div className="text-xs sm:text-sm font-bold text-slate-700 tabular-nums truncate block">{outputStats.noDueCount} hồ sơ</div>
                 </button>
               </div>
@@ -849,7 +849,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
                   >
                     {/* Row 1: Name (Full Width) + Badges */}
                     <div className="flex items-start justify-between gap-2">
-                      <h4 className="text-[13.5px] font-bold text-slate-900 leading-snug line-clamp-2 flex-1 min-w-0 pr-1">
+                      <h4 className="text-sm font-bold text-slate-900 leading-snug line-clamp-2 flex-1 min-w-0 pr-1">
                         {doc.contractName || doc.title || doc.contractNo || 'Hồ sơ chứng từ'}
                       </h4>
 
@@ -872,7 +872,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
                     {/* Row 2: Code + Project + Company */}
                     <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-1.5 text-[11px] text-slate-600">
                       {doc.contractNo && (
-                        <span className="inline-flex items-center gap-1 shrink-0 font-mono text-[#002060] font-bold">
+                        <span className="inline-flex items-center gap-1 shrink-0 font-sans tabular-nums text-[#002060] font-bold">
                           <span>Mã: {doc.contractNo}</span>
                         </span>
                       )}
@@ -900,7 +900,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
                     </div>
 
                     {reasons.length > 0 && (
-                      <div className="mt-1 text-[10.5px] font-semibold text-rose-700 truncate">
+                      <div className="mt-1 text-[11px] font-semibold text-rose-700 truncate">
                         • {reasons.join(' · ')}
                       </div>
                     )}
@@ -913,14 +913,14 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
                 <table className="w-full text-left border-collapse text-xs">
                   <thead className="sticky top-0 z-10 bg-slate-50 text-slate-500 font-bold text-[11px] border-b border-slate-200">
                     <tr>
-                      <th className="py-2 px-3">Mã hồ sơ</th>
-                      <th className="py-2 px-3">Loại</th>
-                      <th className="py-2 px-3">Dự án</th>
-                      <th className="py-2 px-3">Đối tác</th>
-                      <th className="py-2 px-3 text-right">Còn phải trả/thu</th>
-                      <th className="py-2 px-3">Hạn</th>
-                      <th className="py-2 px-3">Trạng thái</th>
-                      <th className="py-2 px-3">Lý do cảnh báo</th>
+                      <th className="py-2 px-2.5">Mã hồ sơ</th>
+                      <th className="py-2 px-2">Loại</th>
+                      <th className="py-2 px-2.5">Dự án</th>
+                      <th className="py-2 px-2.5">Đối tác</th>
+                      <th className="py-2 px-2.5 text-right">Còn phải trả/thu</th>
+                      <th className="py-2 px-2">Hạn</th>
+                      <th className="py-2 px-2">Trạng thái</th>
+                      <th className="py-2 px-2.5">Lý do cảnh báo</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -930,16 +930,16 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
                         onClick={() => onViewDetail(doc)}
                         className="hover:bg-slate-50 cursor-pointer"
                       >
-                        <td className="py-2 px-3 font-bold text-[#002060] whitespace-nowrap">{doc.contractNo || '-'}</td>
-                        <td className="py-2 px-3 whitespace-nowrap">{doc.flowType === 'output' ? 'Đầu ra' : 'Đầu vào'}</td>
-                        <td className="py-2 px-3 max-w-[160px] truncate">{projectNameMap.get(String(doc.projectCode || doc.projectId || '')) || doc.projectCode || '-'}</td>
-                        <td className="py-2 px-3 max-w-[160px] truncate">{doc.company || '-'}</td>
-                        <td className="py-2 px-3 text-right font-bold tabular-nums whitespace-nowrap">{formatCurrency(remaining)}</td>
-                        <td className={`py-2 px-3 whitespace-nowrap ${due.status === 'overdue' ? 'text-rose-600 font-semibold' : 'text-slate-600'}`}>
+                        <td className="py-1.5 px-2.5 font-bold text-[#002060] whitespace-nowrap">{doc.contractNo || '-'}</td>
+                        <td className="py-1.5 px-2 whitespace-nowrap">{doc.flowType === 'output' ? 'Đầu ra' : 'Đầu vào'}</td>
+                        <td className="py-1.5 px-2.5 max-w-[160px] truncate">{projectNameMap.get(String(doc.projectCode || doc.projectId || '')) || doc.projectCode || '-'}</td>
+                        <td className="py-1.5 px-2.5 max-w-[160px] truncate">{doc.company || '-'}</td>
+                        <td className="py-1.5 px-2.5 text-right font-bold tabular-nums whitespace-nowrap">{formatCurrency(remaining)}</td>
+                        <td className={`py-1.5 px-2 whitespace-nowrap ${due.status === 'overdue' ? 'text-rose-600 font-semibold' : 'text-slate-600'}`}>
                           {doc.dueDate ? formatDateDisplay(doc.dueDate) : 'Chưa ấn định'}
                         </td>
-                        <td className="py-2 px-3 whitespace-nowrap text-slate-700">{doc.docStatus || '-'}</td>
-                        <td className="py-2 px-3 text-rose-700 font-medium">{reasons.join(' · ')}</td>
+                        <td className="py-1.5 px-2 whitespace-nowrap text-slate-700">{doc.docStatus || '-'}</td>
+                        <td className="py-1.5 px-2.5 text-rose-700 font-medium">{reasons.join(' · ')}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -957,7 +957,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
               <div className="flex items-center justify-between gap-2 mb-2">
                 <div>
                   <div className="text-[11px] font-bold text-[#002060] uppercase tracking-wider">A. Công nợ đến hạn</div>
-                  <div className="text-[10px] text-slate-500">Số tiền còn lại thực tế (VND)</div>
+                  <div className="text-[11px] text-slate-500">Số tiền còn lại thực tế (VND)</div>
                 </div>
                 <div className="inline-flex border-b border-slate-200 text-[11px]">
                   {(['input', 'output'] as const).map((f) => (
@@ -1030,7 +1030,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
               <div className="flex items-center justify-between gap-2 mb-2">
                 <div>
                   <div className="text-[11px] font-bold text-[#002060] uppercase tracking-wider">C. Cơ cấu công nợ</div>
-                  <div className="text-[10px] text-slate-500">Giá trị còn phải trả/thu cao nhất</div>
+                  <div className="text-[11px] text-slate-500">Giá trị còn phải trả/thu cao nhất</div>
                 </div>
                 <div className="inline-flex border-b border-slate-200 text-[11px]">
                   {(['project', 'partner'] as const).map((g) => (
@@ -1110,7 +1110,7 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
                       {/* Row 1: Code + Flow Badge + Status Badge */}
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0 flex-1">
-                          <span className="font-mono text-xs font-bold text-[#002060] shrink-0">{d.contractNo || 'HS'}</span>
+                          <span className="font-sans tabular-nums text-xs font-bold text-[#002060] shrink-0">{d.contractNo || 'HS'}</span>
                           <span className="text-slate-300">·</span>
                           <span className={`text-[11px] font-semibold whitespace-nowrap ${
                             d.flowType === 'output' ? 'text-[#002060]' : 'text-amber-700'
@@ -1136,17 +1136,17 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
                       </div>
 
                       {/* Row 3: Financial Metrics Grid */}
-                      <div className="grid grid-cols-3 gap-1 mt-2 text-[11px] font-mono bg-slate-50 p-2 rounded-none border border-slate-100 tabular-nums">
+                      <div className="grid grid-cols-3 gap-1 mt-2 text-[11px] font-sans bg-slate-50 p-2 rounded-none border border-slate-100 tabular-nums">
                         <div>
-                          <span className="text-slate-500 text-[10px] block">{d.flowType === 'output' ? 'Phải thu' : 'Phải trả'}</span>
+                          <span className="text-slate-500 text-[11px] block">{d.flowType === 'output' ? 'Phải thu' : 'Phải trả'}</span>
                           <b className="text-slate-800 font-bold">{formatCurrency(approved)}</b>
                         </div>
                         <div>
-                          <span className="text-slate-500 text-[10px] block">{d.flowType === 'output' ? 'Đã thu' : 'Đã chi'}</span>
+                          <span className="text-slate-500 text-[11px] block">{d.flowType === 'output' ? 'Đã thu' : 'Đã chi'}</span>
                           <b className="text-emerald-700 font-bold">{formatCurrency(paid)}</b>
                         </div>
                         <div>
-                          <span className="text-slate-500 text-[10px] block">Còn tồn</span>
+                          <span className="text-slate-500 text-[11px] block">Còn tồn</span>
                           <b className={remaining > 0 ? 'text-[#002060] font-bold' : 'text-slate-600 font-bold'}>
                             {formatCurrency(remaining)}
                           </b>
@@ -1162,17 +1162,17 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
                 <table className="w-full text-left border-collapse text-xs">
                   <thead className="sticky top-0 z-10 bg-slate-50 text-slate-600 font-bold text-[11px] border-b border-slate-200">
                     <tr>
-                      <th className="py-2 px-3 cursor-pointer" onClick={() => toggleSort('code')}>Mã hồ sơ</th>
-                      <th className="py-2 px-3">Loại</th>
-                      <th className="py-2 px-3">Dự án</th>
-                      <th className="py-2 px-3">Đối tác</th>
-                      <th className="py-2 px-3 text-right">Đề nghị ban đầu</th>
-                      <th className="py-2 px-3 text-right cursor-pointer" onClick={() => toggleSort('approved')}>Đã duyệt</th>
-                      <th className="py-2 px-3 text-right">Đã chi/thu</th>
-                      <th className="py-2 px-3 text-right cursor-pointer" onClick={() => toggleSort('remaining')}>Còn lại</th>
-                      <th className="py-2 px-3 cursor-pointer" onClick={() => toggleSort('dueDate')}>Hạn</th>
-                      <th className="py-2 px-3">Trạng thái</th>
-                      <th className="py-2 px-3">Người phụ trách</th>
+                      <th className="py-2 px-2.5 cursor-pointer" onClick={() => toggleSort('code')}>Mã hồ sơ</th>
+                      <th className="py-2 px-2">Loại</th>
+                      <th className="py-2 px-2.5">Dự án</th>
+                      <th className="py-2 px-2.5">Đối tác</th>
+                      <th className="py-2 px-2.5 text-right">Đề nghị ban đầu</th>
+                      <th className="py-2 px-2.5 text-right cursor-pointer" onClick={() => toggleSort('approved')}>Đã duyệt</th>
+                      <th className="py-2 px-2.5 text-right">Đã chi/thu</th>
+                      <th className="py-2 px-2.5 text-right cursor-pointer" onClick={() => toggleSort('remaining')}>Còn lại</th>
+                      <th className="py-2 px-2 cursor-pointer" onClick={() => toggleSort('dueDate')}>Hạn</th>
+                      <th className="py-2 px-2">Trạng thái</th>
+                      <th className="py-2 px-2.5">Người phụ trách</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -1181,19 +1181,19 @@ export const DocumentOverviewTab: React.FC<DocumentOverviewTabProps> = ({
                       const due = calculateDocumentDueInfo(d);
                       return (
                         <tr key={d.id} onClick={() => onViewDetail(d)} className="hover:bg-slate-50 cursor-pointer">
-                          <td className="py-2 px-3 font-bold text-[#002060] whitespace-nowrap">{d.contractNo || '-'}</td>
-                          <td className="py-2 px-3 whitespace-nowrap">{d.flowType === 'output' ? 'Đầu ra' : 'Đầu vào'}</td>
-                          <td className="py-2 px-3 max-w-[150px] truncate">{projectNameMap.get(String(d.projectCode || d.projectId || '')) || d.projectCode || '-'}</td>
-                          <td className="py-2 px-3 max-w-[150px] truncate">{d.company || '-'}</td>
-                          <td className="py-2 px-3 text-right tabular-nums whitespace-nowrap">{formatCurrency(proposed)}</td>
-                          <td className="py-2 px-3 text-right tabular-nums whitespace-nowrap">{formatCurrency(approved)}</td>
-                          <td className="py-2 px-3 text-right tabular-nums text-emerald-700 font-semibold whitespace-nowrap">{formatCurrency(paid)}</td>
-                          <td className="py-2 px-3 text-right tabular-nums text-[#002060] font-bold whitespace-nowrap">{formatCurrency(remaining)}</td>
-                          <td className={`py-2 px-3 whitespace-nowrap ${due.status === 'overdue' ? 'text-rose-600 font-semibold' : 'text-slate-600'}`}>
+                          <td className="py-1.5 px-2.5 font-bold text-[#002060] whitespace-nowrap">{d.contractNo || '-'}</td>
+                          <td className="py-1.5 px-2 whitespace-nowrap">{d.flowType === 'output' ? 'Đầu ra' : 'Đầu vào'}</td>
+                          <td className="py-1.5 px-2.5 max-w-[150px] truncate">{projectNameMap.get(String(d.projectCode || d.projectId || '')) || d.projectCode || '-'}</td>
+                          <td className="py-1.5 px-2.5 max-w-[150px] truncate">{d.company || '-'}</td>
+                          <td className="py-1.5 px-2.5 text-right tabular-nums whitespace-nowrap">{formatCurrency(proposed)}</td>
+                          <td className="py-1.5 px-2.5 text-right tabular-nums whitespace-nowrap">{formatCurrency(approved)}</td>
+                          <td className="py-1.5 px-2.5 text-right tabular-nums text-emerald-700 font-semibold whitespace-nowrap">{formatCurrency(paid)}</td>
+                          <td className="py-1.5 px-2.5 text-right tabular-nums text-[#002060] font-bold whitespace-nowrap">{formatCurrency(remaining)}</td>
+                          <td className={`py-1.5 px-2 whitespace-nowrap ${due.status === 'overdue' ? 'text-rose-600 font-semibold' : 'text-slate-600'}`}>
                             {d.dueDate ? formatDateDisplay(d.dueDate) : 'Chưa ấn định'}
                           </td>
-                          <td className="py-2 px-3 whitespace-nowrap">{d.docStatus || '-'}</td>
-                          <td className="py-2 px-3 whitespace-nowrap text-slate-600">{d.receiverName || d.createdByName || d.updatedBy || '-'}</td>
+                          <td className="py-1.5 px-2 whitespace-nowrap">{d.docStatus || '-'}</td>
+                          <td className="py-1.5 px-2.5 whitespace-nowrap text-slate-600">{d.receiverName || d.createdByName || d.updatedBy || '-'}</td>
                         </tr>
                       );
                     })}

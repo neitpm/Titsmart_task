@@ -114,7 +114,7 @@ export const ImportExportDropdown: React.FC<ImportExportDropdownProps> = ({
         >
           {hasImport && (
             <>
-              <div className="px-3 py-1 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+              <div className="px-3 py-1 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                 Nhập dữ liệu
               </div>
               <button
@@ -138,7 +138,7 @@ export const ImportExportDropdown: React.FC<ImportExportDropdownProps> = ({
 
           {hasExport && (
             <>
-              <div className="px-3 py-1 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+              <div className="px-3 py-1 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                 Xuất dữ liệu
               </div>
 

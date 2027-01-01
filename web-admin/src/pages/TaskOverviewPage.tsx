@@ -568,10 +568,10 @@ export const TaskOverviewPage: React.FC = () => {
                     key={m.label}
                     type="button"
                     onClick={() => openTaskFilter(m.path)}
-                    className={`text-left px-3.5 py-2.5 transition-colors hover:bg-slate-50 cursor-pointer ${m.tone}`}
+                    className={`text-left px-3 py-2 transition-colors hover:bg-slate-50 cursor-pointer ${m.tone}`}
                   >
                     <div className="text-[11px] font-semibold opacity-80 truncate">{m.label}</div>
-                    <div className="text-lg font-bold tabular-nums mt-0.5">{m.count}</div>
+                    <div className="text-lg font-bold tabular-nums leading-tight">{m.count}</div>
                   </button>
                 ))}
               </div>
@@ -581,7 +581,7 @@ export const TaskOverviewPage: React.FC = () => {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 w-full min-w-0 max-w-full overflow-x-hidden">
               {/* C. Việc cần tôi xử lý */}
               <section className="lg:col-span-7 bg-white flex flex-col w-full min-w-0 max-w-full overflow-x-hidden">
-                <div className="px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between">
+                <div className="px-3 py-2 border-b border-slate-200 flex items-center justify-between">
                   <h2 className="text-xs font-bold text-[#002060] uppercase tracking-wider">
                     Việc cần tôi xử lý ({myActionTasks.length})
                   </h2>
@@ -611,7 +611,7 @@ export const TaskOverviewPage: React.FC = () => {
                           className="px-3 py-2.5 flex items-center justify-between gap-3 active:bg-slate-50 transition-colors cursor-pointer"
                         >
                           <div className="min-w-0 flex-1 pr-2">
-                            <div className="flex items-center gap-1.5 text-[11px] text-slate-500 font-mono min-w-0 truncate">
+                            <div className="flex items-center gap-1.5 text-[11px] text-slate-500 font-sans tabular-nums min-w-0 truncate">
                               <span className="font-bold text-[#002060] truncate">{t.projectName || t.projectCode || 'PROJ'}</span>
                               {due && (
                                 <>
@@ -638,10 +638,10 @@ export const TaskOverviewPage: React.FC = () => {
                       <thead className="sticky top-0 z-10 bg-slate-50 text-slate-500 font-bold text-[11px] border-b border-slate-200">
                         <tr>
                           <th className="py-2 px-3">Công việc</th>
-                          <th className="py-2 px-3">Dự án</th>
-                          <th className="py-2 px-3 whitespace-nowrap">Hạn</th>
-                          <th className="py-2 px-3 text-center whitespace-nowrap">Ưu tiên</th>
-                          <th className="py-2 px-3 text-center whitespace-nowrap">Trạng thái</th>
+                          <th className="py-2 px-2.5">Dự án</th>
+                          <th className="py-2 px-2.5 whitespace-nowrap">Hạn</th>
+                          <th className="py-2 px-2 text-center whitespace-nowrap">Ưu tiên</th>
+                          <th className="py-2 px-2.5 text-center whitespace-nowrap">Trạng thái</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
@@ -657,21 +657,21 @@ export const TaskOverviewPage: React.FC = () => {
                               onClick={() => navigate(`/my-tasks?scope=assigned&taskId=${encodeURIComponent(t.id)}&highlight=${encodeURIComponent(t.name)}&category=${isDirect ? 'direct' : 'project'}`)}
                               className="hover:bg-slate-50 cursor-pointer"
                             >
-                              <td className="py-2 px-3 font-semibold text-slate-800 max-w-[240px] truncate" title={t.name}>
+                              <td className="py-1.5 px-3 font-semibold text-slate-800 max-w-[240px] truncate" title={t.name}>
                                 {t.name}
                               </td>
-                              <td className="py-2 px-3 text-slate-600 max-w-[160px] truncate" title={t.projectName || t.projectCode}>
+                              <td className="py-1.5 px-2.5 text-slate-600 max-w-[160px] truncate" title={t.projectName || t.projectCode}>
                                 {t.projectName || t.projectCode || '-'}
                               </td>
-                              <td className={`py-2 px-3 whitespace-nowrap tabular-nums ${overdue ? 'text-rose-600 font-bold' : 'text-slate-600'}`}>
+                              <td className={`py-1.5 px-2.5 whitespace-nowrap tabular-nums ${overdue ? 'text-rose-600 font-bold' : 'text-slate-600'}`}>
                                 {due ? new Date(due).toLocaleDateString('vi-VN') : '-'}
                               </td>
-                              <td className="py-2 px-3 text-center whitespace-nowrap">
+                              <td className="py-1.5 px-2 text-center whitespace-nowrap">
                                 <span className={`text-xs ${prio.cls}`}>
                                   {prio.label}
                                 </span>
                               </td>
-                              <td className="py-2 px-3 text-center whitespace-nowrap">
+                              <td className="py-1.5 px-2.5 text-center whitespace-nowrap">
                                 <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${stStyle.textCls}`}>
                                   <span className={`w-1.5 h-1.5 rounded-full ${stStyle.dotCls}`} />
                                   {t.status}
@@ -692,7 +692,7 @@ export const TaskOverviewPage: React.FC = () => {
 
               {/* E. Kế hoạch 7 ngày tới */}
               <section className="lg:col-span-5 bg-white flex flex-col w-full min-w-0 max-w-full overflow-x-hidden">
-                <div className="px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between">
+                <div className="px-3 py-2 border-b border-slate-200 flex items-center justify-between">
                   <h2 className="text-xs font-bold text-[#002060] uppercase tracking-wider">
                     Kế hoạch 7 ngày tới
                   </h2>
@@ -768,7 +768,7 @@ export const TaskOverviewPage: React.FC = () => {
                         }`} />
                         <div className="min-w-0 flex-1">
                           <div className="text-xs font-bold text-slate-900 truncate">{row.name}</div>
-                          <div className="text-[10.5px] text-slate-500 font-mono mt-0.5">
+                          <div className="text-[11px] text-slate-500 font-sans tabular-nums mt-0.5">
                             <span className="font-bold text-slate-700">{row.total}</span> việc · <span className="text-[#002060] font-bold">{row.inProgress}</span> đang làm · <span className="text-emerald-700 font-bold">{row.done}</span> xong
                           </div>
                         </div>
@@ -790,12 +790,12 @@ export const TaskOverviewPage: React.FC = () => {
                     <thead className="sticky top-0 z-10 bg-slate-50 text-slate-500 font-bold text-[11px] border-b border-slate-200">
                       <tr>
                         <th className="py-2 px-3">Dự án</th>
-                        <th className="py-2 px-3 text-right">Tổng việc</th>
-                        <th className="py-2 px-3 text-right">Đang làm</th>
-                        <th className="py-2 px-3 text-right">Quá hạn</th>
-                        <th className="py-2 px-3 text-right">Chờ nghiệm thu</th>
-                        <th className="py-2 px-3 text-right">Hoàn thành</th>
-                        <th className="py-2 px-3 w-40">Tiến độ</th>
+                        <th className="py-2 px-2 text-right">Tổng việc</th>
+                        <th className="py-2 px-2 text-right">Đang làm</th>
+                        <th className="py-2 px-2 text-right">Quá hạn</th>
+                        <th className="py-2 px-2 text-right">Chờ nghiệm thu</th>
+                        <th className="py-2 px-2 text-right">Hoàn thành</th>
+                        <th className="py-2 px-2.5 w-36">Tiến độ</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -805,17 +805,17 @@ export const TaskOverviewPage: React.FC = () => {
                           onClick={() => navigate(`/projects/${row.id}/tasks`)}
                           className="hover:bg-slate-50 cursor-pointer"
                         >
-                          <td className="py-2 px-3 font-semibold text-slate-800">{row.name}</td>
-                          <td className="py-2 px-3 text-right tabular-nums font-semibold">{row.total}</td>
-                          <td className="py-2 px-3 text-right tabular-nums text-[#002060]">{row.inProgress}</td>
-                          <td className={`py-2 px-3 text-right tabular-nums font-bold ${row.overdue > 0 ? 'text-rose-600' : 'text-slate-500'}`}>
+                          <td className="py-1.5 px-3 font-semibold text-slate-800">{row.name}</td>
+                          <td className="py-1.5 px-2 text-right tabular-nums font-semibold">{row.total}</td>
+                          <td className="py-1.5 px-2 text-right tabular-nums text-[#002060]">{row.inProgress}</td>
+                          <td className={`py-1.5 px-2 text-right tabular-nums font-bold ${row.overdue > 0 ? 'text-rose-600' : 'text-slate-500'}`}>
                             {row.overdue}
                           </td>
-                          <td className="py-2 px-3 text-right tabular-nums text-indigo-700">{row.waitingReview}</td>
-                          <td className="py-2 px-3 text-right tabular-nums text-emerald-700 font-semibold">{row.done}</td>
-                          <td className="py-2 px-3">
+                          <td className="py-1.5 px-2 text-right tabular-nums text-indigo-700">{row.waitingReview}</td>
+                          <td className="py-1.5 px-2 text-right tabular-nums text-emerald-700 font-semibold">{row.done}</td>
+                          <td className="py-1.5 px-2.5">
                             <div className="flex items-center gap-2">
-                              <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                              <div className="flex-1 h-1 bg-slate-100 rounded-full overflow-hidden">
                                 <div className="h-full bg-[#002060]" style={{ width: `${row.progress}%` }} />
                               </div>
                               <span className="text-[11px] font-bold text-slate-700 tabular-nums w-8 text-right">
@@ -927,7 +927,7 @@ export const TaskOverviewPage: React.FC = () => {
                     >
                       <div className="flex items-center justify-between text-xs font-bold text-slate-800">
                         <span>{g.title}</span>
-                        <span className="inline-flex items-center gap-1.5 font-mono tabular-nums font-bold text-rose-700 text-xs shrink-0">
+                        <span className="inline-flex items-center gap-1.5 font-sans tabular-nums font-bold text-rose-700 text-xs shrink-0">
                           <span className="w-1.5 h-1.5 rounded-full bg-rose-600" />
                           {g.items.length}
                         </span>

@@ -344,14 +344,14 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
             className="bg-white border border-slate-200 rounded-none p-3.5 shadow-2xs flex flex-col justify-between h-[110px] cursor-pointer active:scale-98 transition-all"
           >
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase text-slate-600">Thực tế</span>
+              <span className="text-[11px] font-bold uppercase text-slate-600">Thực tế</span>
               <span className="material-symbols-outlined text-[16px] text-slate-500">account_balance_wallet</span>
             </div>
             <div>
               <div className="font-display text-base font-extrabold text-slate-900 tabular-nums truncate" title={formatCurrency(classicActualCost)}>
                 {formatCurrency(classicActualCost)}
               </div>
-              <div className="text-[10.5px] font-medium text-slate-600 mt-0.5 truncate">Tổng chi phí thực tế</div>
+              <div className="text-[11px] font-medium text-slate-600 mt-0.5 truncate">Tổng chi phí thực tế</div>
             </div>
           </div>
 
@@ -360,14 +360,14 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
             className="bg-white border border-slate-200 rounded-none p-3.5 shadow-2xs flex flex-col justify-between h-[110px] cursor-pointer active:scale-98 transition-all"
           >
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase text-[#002060]">Vật tư</span>
+              <span className="text-[11px] font-bold uppercase text-[#002060]">Vật tư</span>
               <span className="material-symbols-outlined text-[16px] text-slate-500">shopping_cart</span>
             </div>
             <div>
               <div className="font-display text-base font-extrabold text-slate-900 tabular-nums truncate" title={formatCurrency(classicMaterialCost)}>
                 {formatCurrency(classicMaterialCost)}
               </div>
-              <div className="text-[10.5px] font-medium text-slate-600 mt-0.5 truncate">HĐ Mua sắm vật tư</div>
+              <div className="text-[11px] font-medium text-slate-600 mt-0.5 truncate">HĐ Mua sắm vật tư</div>
             </div>
           </div>
 
@@ -376,14 +376,14 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
             className="bg-white border border-slate-200 rounded-none p-3.5 shadow-2xs flex flex-col justify-between h-[110px] cursor-pointer active:scale-98 transition-all"
           >
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase text-amber-700">Sổ CP</span>
+              <span className="text-[11px] font-bold uppercase text-amber-700">Sổ CP</span>
               <span className="material-symbols-outlined text-[16px] text-slate-500">receipt_long</span>
             </div>
             <div>
               <div className="font-display text-base font-extrabold text-slate-900 tabular-nums truncate" title={formatCurrency(classicExpenseCost + classicLaborCost)}>
                 {formatCurrency(classicExpenseCost + classicLaborCost)}
               </div>
-              <div className="text-[10.5px] font-medium text-slate-600 mt-0.5 truncate">Lương &amp; Chi phí khác</div>
+              <div className="text-[11px] font-medium text-slate-600 mt-0.5 truncate">Lương &amp; Chi phí khác</div>
             </div>
           </div>
 
@@ -392,14 +392,14 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
             className="bg-white border border-slate-200 rounded-none p-3.5 shadow-2xs flex flex-col justify-between h-[110px] cursor-pointer active:scale-98 transition-all"
           >
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase text-emerald-700">Tiến độ</span>
+              <span className="text-[11px] font-bold uppercase text-emerald-700">Tiến độ</span>
               <span className="material-symbols-outlined text-[16px] text-slate-500">inventory_2</span>
             </div>
             <div>
               <div className="font-display text-base font-extrabold text-slate-900 tabular-nums truncate">
                 {completedMaterials} / {totalMaterials}
               </div>
-              <div className="text-[10.5px] font-medium text-slate-600 mt-0.5 truncate">Hạng mục đã có hàng</div>
+              <div className="text-[11px] font-medium text-slate-600 mt-0.5 truncate">Hạng mục đã có hàng</div>
             </div>
           </div>
         </div>
@@ -407,7 +407,7 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
         <div className="bg-white border border-slate-200 rounded-none p-4 shadow-2xs space-y-3">
           <div className="flex items-center justify-between border-b border-slate-100 pb-2">
             <h3 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Cơ cấu chi phí dự án</h3>
-            <span className="text-[11px] font-mono font-bold text-primary">{formatCurrency(classicActualCost)}</span>
+            <span className="text-[11px] font-sans tabular-nums font-bold text-primary">{formatCurrency(classicActualCost)}</span>
           </div>
           <div className="h-44 w-full relative flex items-center justify-center">
             <ResponsiveContainer width="100%" height="100%">
@@ -421,11 +421,11 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
               </PieChart>
             </ResponsiveContainer>
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-              <span className="text-[10px] font-bold text-slate-500 uppercase">Tổng chi</span>
+              <span className="text-[11px] font-bold text-slate-500 uppercase">Tổng chi</span>
               <span className="text-xs font-black text-slate-900">{formatCurrency(classicActualCost)}</span>
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-1 pt-1 text-[10.5px] font-semibold text-slate-600 border-t border-slate-100">
+          <div className="grid grid-cols-3 gap-1 pt-1 text-[11px] font-semibold text-slate-600 border-t border-slate-100">
             <div className="flex items-center gap-1">
               <span className="w-2.5 h-2.5 rounded-full bg-[#2563EB] shrink-0" />
               <span className="truncate">Mua sắm</span>
@@ -450,16 +450,16 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
           </div>
           <div className="grid grid-cols-3 gap-2">
             <div onClick={() => onNavigateTab('DOCS')} className="p-2.5 rounded-none bg-rose-50 border border-rose-200 text-center cursor-pointer active:scale-95 transition-all">
-              <span className="text-[10px] font-bold text-rose-700 block uppercase">Thiếu CO</span>
-              <span className="text-lg font-black text-rose-700 font-mono">{missingCO}</span>
+              <span className="text-[11px] font-bold text-rose-700 block uppercase">Thiếu CO</span>
+              <span className="text-lg font-black text-rose-700 font-sans tabular-nums">{missingCO}</span>
             </div>
             <div onClick={() => onNavigateTab('DOCS')} className="p-2.5 rounded-none bg-amber-50 border border-amber-200 text-center cursor-pointer active:scale-95 transition-all">
-              <span className="text-[10px] font-bold text-amber-700 block uppercase">Thiếu CQ</span>
-              <span className="text-lg font-black text-amber-700 font-mono">{missingCQ}</span>
+              <span className="text-[11px] font-bold text-amber-700 block uppercase">Thiếu CQ</span>
+              <span className="text-lg font-black text-amber-700 font-sans tabular-nums">{missingCQ}</span>
             </div>
             <div onClick={() => onNavigateTab('DOCS')} className="p-2.5 rounded-none bg-blue-50 border border-blue-200 text-center cursor-pointer active:scale-95 transition-all">
-              <span className="text-[10px] font-bold text-primary block uppercase">Thiếu PCCC</span>
-              <span className="text-lg font-black text-primary font-mono">{missingPCCC}</span>
+              <span className="text-[11px] font-bold text-primary block uppercase">Thiếu PCCC</span>
+              <span className="text-lg font-black text-primary font-sans tabular-nums">{missingPCCC}</span>
             </div>
           </div>
         </div>
@@ -470,7 +470,7 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
           </div>
           <div className="overflow-x-auto custom-scrollbar border border-slate-200 rounded-none">
             <table className="w-full text-left border-collapse text-xs min-w-[340px]">
-              <thead className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 text-[10.5px] uppercase">
+              <thead className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 text-[11px] uppercase">
                 <tr>
                   <th className="p-2 border-r border-slate-200">Hạng mục</th>
                   <th className="p-2 text-right border-r border-slate-200">Kế hoạch</th>
@@ -478,7 +478,7 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
                   <th className="p-2 text-right">Chênh lệch</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 font-mono text-[11px]">
+              <tbody className="divide-y divide-slate-100 font-sans tabular-nums text-[11px]">
                 <tr>
                   <td className="p-2 font-sans font-semibold text-slate-800">Mua sắm vật tư</td>
                   <td className="p-2 text-right text-slate-600">{formatCurrency(currentProject?.contractValue || 0)}</td>
@@ -506,9 +506,9 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
   }
 
   return (
-    <div className="p-3 md:p-5 space-y-4 overflow-y-auto bg-[#F8FAFC] flex-1 pb-20 custom-scrollbar">
+    <div className="p-2 sm:p-3 space-y-2.5 overflow-y-auto bg-[#F8FAFC] flex-1 pb-16 custom-scrollbar">
       {/* QUICK NAVIGATION PILLS & DOC WARNINGS */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 bg-white border border-slate-200 rounded-xl px-4 py-2.5 shadow-2xs">
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2 shadow-2xs">
         <div className="flex items-center gap-2 overflow-x-auto custom-scrollbar pb-1 lg:pb-0">
           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#002060] text-white text-xs font-bold whitespace-nowrap">
             <span className="w-1.5 h-1.5 rounded-full bg-blue-300" />
@@ -548,21 +548,21 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
       </div>
 
       {/* ROW 1: 4 KPI CARDS */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
         {/* Card 1: Tổng ngân sách phê duyệt */}
-        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs flex flex-col justify-between min-h-[126px]">
+        <div className="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs flex flex-col justify-between min-h-[112px]">
           <div className="text-xs font-semibold text-slate-500">Tổng ngân sách phê duyệt (HĐ / Dự toán)</div>
-          <div className="font-display text-xl md:text-2xl font-extrabold text-slate-900 tabular-nums mt-1.5 truncate" title={formatCurrency(approvedBudget)}>
+          <div className="font-display text-xl md:text-2xl font-extrabold text-slate-900 tabular-nums mt-1 truncate" title={formatCurrency(approvedBudget)}>
             {formatCurrency(approvedBudget)}
           </div>
-          <div className="mt-3 space-y-1.5">
+          <div className="mt-2 space-y-1">
             <div className="flex items-center justify-between text-[11px]">
               <span className="text-slate-500 font-medium">
                 {currentProject?.code ? `Mã DA: ${currentProject.code}` : 'Ngân sách chuẩn'}
               </span>
-              <span className="font-mono font-bold text-slate-700">100%</span>
+              <span className="font-sans tabular-nums font-bold text-slate-700">100%</span>
             </div>
-            <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+            <div className="h-1 w-full bg-slate-100 rounded-full overflow-hidden">
               <div className="h-full bg-slate-400 rounded-full w-full" />
             </div>
           </div>
@@ -571,20 +571,20 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
         {/* Card 2: Thực tế đã chi */}
         <div
           onClick={() => onNavigateTab('EXPENSE')}
-          className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs flex flex-col justify-between min-h-[126px] cursor-pointer hover:border-blue-300 transition-colors"
+          className="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs flex flex-col justify-between min-h-[112px] cursor-pointer hover:border-blue-300 transition-colors"
         >
           <div className="text-xs font-semibold text-slate-500">Thực tế đã chi (Spent to Date)</div>
-          <div className="font-display text-xl md:text-2xl font-extrabold text-slate-900 tabular-nums mt-1.5 truncate" title={formatCurrency(totalSpent)}>
+          <div className="font-display text-xl md:text-2xl font-extrabold text-slate-900 tabular-nums mt-1 truncate" title={formatCurrency(totalSpent)}>
             {formatCurrency(totalSpent)}
           </div>
-          <div className="mt-3 space-y-1.5">
+          <div className="mt-2 space-y-1">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-semibold text-blue-700">
                 {spentPct.toFixed(1)}% đã giải ngân
               </span>
-              <span className="font-mono text-[11px] font-bold text-slate-700">{spentPct.toFixed(1)}%</span>
+              <span className="font-sans tabular-nums text-[11px] font-bold text-slate-700">{spentPct.toFixed(1)}%</span>
             </div>
-            <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+            <div className="h-1 w-full bg-slate-100 rounded-full overflow-hidden">
               <div className="h-full bg-blue-600 rounded-full transition-all" style={{ width: `${Math.min(100, spentPct)}%` }} />
             </div>
           </div>
@@ -593,13 +593,13 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
         {/* Card 3: Cam kết / Sắp chi */}
         <div
           onClick={() => onNavigateTab('FINANCE')}
-          className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs flex flex-col justify-between min-h-[126px] cursor-pointer hover:border-amber-300 transition-colors"
+          className="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs flex flex-col justify-between min-h-[112px] cursor-pointer hover:border-amber-300 transition-colors"
         >
           <div className="text-xs font-semibold text-slate-500">Cam kết / Sắp chi (Committed)</div>
-          <div className="font-display text-xl md:text-2xl font-extrabold text-slate-900 tabular-nums mt-1.5 truncate" title={formatCurrency(totalCommitted)}>
+          <div className="font-display text-xl md:text-2xl font-extrabold text-slate-900 tabular-nums mt-1 truncate" title={formatCurrency(totalCommitted)}>
             {formatCurrency(totalCommitted)}
           </div>
-          <div className="mt-3">
+          <div className="mt-2">
             <span className="text-[11px] font-semibold text-amber-700">
               {committedPct.toFixed(1)}% đang đối soát / chờ chi
             </span>
@@ -609,18 +609,18 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
         {/* Card 4: Ngân sách còn lại */}
         <div
           onClick={() => onNavigateTab('PROFIT')}
-          className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs flex flex-col justify-between min-h-[126px] cursor-pointer hover:border-emerald-300 transition-colors"
+          className="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs flex flex-col justify-between min-h-[112px] cursor-pointer hover:border-emerald-300 transition-colors"
         >
           <div className="text-xs font-semibold text-slate-500">Ngân sách còn lại (Remaining)</div>
           <div
-            className={`font-display text-xl md:text-2xl font-extrabold tabular-nums mt-1.5 truncate ${
+            className={`font-display text-xl md:text-2xl font-extrabold tabular-nums mt-1 truncate ${
               remainingBudget < 0 ? 'text-rose-600' : 'text-slate-900'
             }`}
             title={formatCurrency(remainingBudget)}
           >
             {formatCurrency(remainingBudget)}
           </div>
-          <div className="mt-3">
+          <div className="mt-2">
             <span
               className={`text-[11px] font-semibold ${
                 remainingBudget < 0 ? 'text-rose-700' : 'text-emerald-700'
@@ -633,10 +633,10 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
       </div>
 
       {/* ROW 2: TIẾN ĐỘ GIẢI NGÂN THEO GIAI ĐOẠN */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs space-y-3">
+      <div className="bg-white border border-slate-200 rounded-xl p-3 shadow-2xs space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-slate-900">Tiến độ giải ngân theo giai đoạn (Disbursement Progress)</h3>
-          <span className="text-xs font-mono text-slate-500">
+          <span className="text-xs font-sans tabular-nums text-slate-500">
             Tổng: <strong className="text-slate-800">{formatCurrency(approvedBudget)}</strong>
           </span>
         </div>
@@ -730,14 +730,14 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
           <table className="w-full text-left border-collapse text-xs">
             <thead className="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
               <tr>
-                <th className="py-2.5 px-4">Hạng mục (Item / Phase)</th>
-                <th className="py-2.5 px-3 whitespace-nowrap">Mã CP</th>
-                <th className="py-2.5 px-3 text-right whitespace-nowrap">Ngân sách</th>
-                <th className="py-2.5 px-3 text-right whitespace-nowrap">Thực tế chi</th>
-                <th className="py-2.5 px-3 text-right whitespace-nowrap">Cam kết</th>
-                <th className="py-2.5 px-3 text-right whitespace-nowrap">Còn lại</th>
-                <th className="py-2.5 px-3 whitespace-nowrap">Tiến độ chi</th>
-                <th className="py-2.5 px-4 text-center whitespace-nowrap">Trạng thái</th>
+                <th className="py-2 px-3">Hạng mục (Item / Phase)</th>
+                <th className="py-2 px-2.5 whitespace-nowrap">Mã CP</th>
+                <th className="py-2 px-2.5 text-right whitespace-nowrap">Ngân sách</th>
+                <th className="py-2 px-2.5 text-right whitespace-nowrap">Thực tế chi</th>
+                <th className="py-2 px-2.5 text-right whitespace-nowrap">Cam kết</th>
+                <th className="py-2 px-2.5 text-right whitespace-nowrap">Còn lại</th>
+                <th className="py-2 px-2.5 whitespace-nowrap">Tiến độ chi</th>
+                <th className="py-2 px-2.5 text-center whitespace-nowrap">Trạng thái</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -750,7 +750,7 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
                       onClick={() => toggleGroup(group.key)}
                       className="bg-slate-50/70 hover:bg-slate-100/80 cursor-pointer transition-colors"
                     >
-                      <td className="py-2.5 px-4 font-bold text-slate-900">
+                      <td className="py-1.5 px-3 font-bold text-slate-900">
                         <div className="flex items-center gap-1.5">
                           <span className="material-symbols-outlined text-[16px] text-slate-500">
                             {isExpanded ? 'arrow_drop_down' : 'arrow_right'}
@@ -759,34 +759,34 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
                           <span className="text-[11px] font-normal text-slate-400">({group.items.length})</span>
                         </div>
                       </td>
-                      <td className="py-2.5 px-3 text-slate-400 font-mono">—</td>
-                      <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-900 tabular-nums">
+                      <td className="py-1.5 px-2.5 text-slate-400 font-sans tabular-nums">—</td>
+                      <td className="py-1.5 px-2.5 text-right font-sans font-bold text-slate-900 tabular-nums">
                         {formatCurrency(group.budget)}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-900 tabular-nums">
+                      <td className="py-1.5 px-2.5 text-right font-sans font-bold text-slate-900 tabular-nums">
                         {formatCurrency(group.spent)}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-900 tabular-nums">
+                      <td className="py-1.5 px-2.5 text-right font-sans font-bold text-slate-900 tabular-nums">
                         {formatCurrency(group.committed)}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-900 tabular-nums">
+                      <td className="py-1.5 px-2.5 text-right font-sans font-bold text-slate-900 tabular-nums">
                         {formatCurrency(group.remaining)}
                       </td>
-                      <td className="py-2.5 px-3">
-                        <div className="flex items-center gap-2 min-w-[110px]">
-                          <div className="flex-1 h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                      <td className="py-1.5 px-2.5">
+                        <div className="flex items-center gap-2 min-w-[100px]">
+                          <div className="flex-1 h-1 bg-slate-200 rounded-full overflow-hidden">
                             <div
                               className="h-full bg-blue-600 rounded-full"
                               style={{ width: `${Math.min(100, group.progressPct)}%` }}
                             />
                           </div>
-                          <span className="font-mono font-semibold text-slate-700 w-10 text-right tabular-nums">
+                          <span className="font-sans font-semibold text-slate-700 w-10 text-right tabular-nums">
                             {group.progressPct}%
                           </span>
                         </div>
                       </td>
-                      <td className="py-2.5 px-4 text-center">
-                        <span className={`inline-flex items-center gap-1.5 text-[11.5px] font-semibold whitespace-nowrap ${getStatusDotAndText(group.statusTone).textClass}`}>
+                      <td className="py-1.5 px-2.5 text-center">
+                        <span className={`inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap ${getStatusDotAndText(group.statusTone).textClass}`}>
                           <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${getStatusDotAndText(group.statusTone).dotClass}`} />
                           {group.statusLabel}
                         </span>
@@ -801,29 +801,29 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
                           onClick={() => onNavigateTab(item.targetTab)}
                           className="hover:bg-blue-50/30 cursor-pointer transition-colors"
                         >
-                          <td className="py-2.5 pl-10 pr-4 text-slate-700 font-medium max-w-[280px] truncate" title={item.name}>
+                          <td className="py-1.5 pl-8 pr-3 text-slate-700 font-medium max-w-[280px] truncate" title={item.name}>
                             {item.name}
                           </td>
-                          <td className="py-2.5 px-3 font-mono text-slate-500 whitespace-nowrap">{item.code}</td>
-                          <td className="py-2.5 px-3 text-right font-mono text-slate-700 tabular-nums">
+                          <td className="py-1.5 px-2.5 font-sans tabular-nums text-slate-500 whitespace-nowrap">{item.code}</td>
+                          <td className="py-1.5 px-2.5 text-right font-sans text-slate-700 tabular-nums">
                             {formatCurrency(item.budget)}
                           </td>
-                          <td className="py-2.5 px-3 text-right font-mono text-slate-700 tabular-nums">
+                          <td className="py-1.5 px-2.5 text-right font-sans text-slate-700 tabular-nums">
                             {formatCurrency(item.spent)}
                           </td>
-                          <td className="py-2.5 px-3 text-right font-mono text-slate-700 tabular-nums">
+                          <td className="py-1.5 px-2.5 text-right font-sans text-slate-700 tabular-nums">
                             {formatCurrency(item.committed)}
                           </td>
                           <td
-                            className={`py-2.5 px-3 text-right font-mono tabular-nums ${
+                            className={`py-1.5 px-2.5 text-right font-sans tabular-nums ${
                               item.remaining < 0 ? 'text-rose-600 font-semibold' : 'text-slate-700'
                             }`}
                           >
                             {formatCurrency(item.remaining)}
                           </td>
-                          <td className="py-2.5 px-3">
-                            <div className="flex items-center gap-2 min-w-[110px]">
-                              <div className="flex-1 h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                          <td className="py-1.5 px-2.5">
+                            <div className="flex items-center gap-2 min-w-[100px]">
+                              <div className="flex-1 h-1 bg-slate-200 rounded-full overflow-hidden">
                                 <div
                                   className={`h-full rounded-full ${
                                     item.statusTone === 'rose' ? 'bg-rose-500' : 'bg-blue-600'
@@ -831,13 +831,13 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
                                   style={{ width: `${Math.min(100, item.progressPct)}%` }}
                                 />
                               </div>
-                              <span className="font-mono text-slate-600 w-10 text-right tabular-nums">
+                              <span className="font-sans text-slate-600 w-10 text-right tabular-nums">
                                 {item.progressPct}%
                               </span>
                             </div>
                           </td>
-                          <td className="py-2.5 px-4 text-center">
-                            <span className={`inline-flex items-center gap-1.5 text-[11.5px] font-semibold whitespace-nowrap ${getStatusDotAndText(item.statusTone).textClass}`}>
+                          <td className="py-1.5 px-2.5 text-center">
+                            <span className={`inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap ${getStatusDotAndText(item.statusTone).textClass}`}>
                               <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${getStatusDotAndText(item.statusTone).dotClass}`} />
                               {item.statusLabel}
                             </span>
@@ -858,29 +858,29 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
             </tbody>
             <tfoot className="bg-slate-50 border-t-2 border-slate-200 font-bold text-slate-900">
               <tr>
-                <td className="py-3 px-4 uppercase tracking-wide">TỔNG CỘNG</td>
-                <td className="py-3 px-3" />
-                <td className="py-3 px-3 text-right font-mono tabular-nums">{formatCurrency(approvedBudget)}</td>
-                <td className="py-3 px-3 text-right font-mono tabular-nums">{formatCurrency(totalSpent)}</td>
-                <td className="py-3 px-3 text-right font-mono tabular-nums">{formatCurrency(totalCommitted)}</td>
+                <td className="py-2 px-3 uppercase tracking-wide">TỔNG CỘNG</td>
+                <td className="py-2 px-2.5" />
+                <td className="py-2 px-2.5 text-right font-sans tabular-nums">{formatCurrency(approvedBudget)}</td>
+                <td className="py-2 px-2.5 text-right font-sans tabular-nums">{formatCurrency(totalSpent)}</td>
+                <td className="py-2 px-2.5 text-right font-sans tabular-nums">{formatCurrency(totalCommitted)}</td>
                 <td
-                  className={`py-3 px-3 text-right font-mono tabular-nums ${
+                  className={`py-2 px-2.5 text-right font-sans tabular-nums ${
                     remainingBudget < 0 ? 'text-rose-600' : 'text-slate-900'
                   }`}
                 >
                   {formatCurrency(remainingBudget)}
                 </td>
-                <td className="py-3 px-3">
-                  <div className="flex items-center gap-2 min-w-[110px]">
-                    <div className="flex-1 h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                <td className="py-2 px-2.5">
+                  <div className="flex items-center gap-2 min-w-[100px]">
+                    <div className="flex-1 h-1 bg-slate-200 rounded-full overflow-hidden">
                       <div className="h-full bg-blue-600 rounded-full" style={{ width: `${Math.min(100, spentPct)}%` }} />
                     </div>
-                    <span className="font-mono text-slate-800 w-10 text-right tabular-nums">
+                    <span className="font-sans text-slate-800 w-10 text-right tabular-nums">
                       {spentPct.toFixed(1)}%
                     </span>
                   </div>
                 </td>
-                <td className="py-3 px-4" />
+                <td className="py-2 px-2.5" />
               </tr>
             </tfoot>
           </table>
@@ -904,7 +904,7 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
                       </span>
                       <span className="truncate">{group.title}</span>
                     </div>
-                    <div className="text-[11px] font-mono text-slate-600 pl-5 mt-0.5">
+                    <div className="text-[11px] font-sans tabular-nums text-slate-600 pl-5 mt-0.5">
                       Đã chi: <strong className="text-slate-900">{formatCurrency(group.spent)}</strong> / {formatCurrency(group.budget)}
                     </div>
                   </div>
@@ -929,7 +929,7 @@ export const ProjectCostOverviewTab: React.FC<ProjectCostOverviewTabProps> = ({
                             {item.statusLabel}
                           </span>
                         </div>
-                        <div className="flex items-center justify-between text-[11px] font-mono text-slate-600">
+                        <div className="flex items-center justify-between text-[11px] font-sans tabular-nums text-slate-600">
                           <span>{item.code}</span>
                           <span>
                             Chi: <strong className="text-slate-900">{formatCurrency(item.spent)}</strong>

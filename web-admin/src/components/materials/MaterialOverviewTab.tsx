@@ -645,17 +645,17 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
                     className="w-full px-3 py-3 active:bg-slate-50 transition-colors cursor-pointer relative"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-bold text-[#002060]">{r.code || '—'}</span>
-                      <span className="px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                      <span className="font-sans tabular-nums text-xs font-bold text-[#002060]">{r.code || '—'}</span>
+                      <span className="px-1.5 py-0.5 rounded-sm text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
                         {r.status}
                       </span>
                     </div>
                     <div className="mt-1 text-xs font-bold text-slate-900 line-clamp-2">{r.name}</div>
                     <div className="flex items-center justify-between gap-2 mt-1 text-[11px] text-slate-500">
                       <span className="truncate">📍 {r.warehouseOrProject}</span>
-                      <span className="font-mono font-bold text-slate-800 shrink-0">Tồn: {r.stockText}</span>
+                      <span className="font-sans tabular-nums font-bold text-slate-800 shrink-0">Tồn: {r.stockText}</span>
                     </div>
-                    <div className="mt-1 text-[10.5px] font-semibold text-rose-700 line-clamp-1">
+                    <div className="mt-1 text-[11px] font-semibold text-rose-700 line-clamp-1">
                       • {r.reason}
                     </div>
                   </div>
@@ -706,7 +706,7 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
             <div className="p-3 flex flex-col">
               <div className="mb-2">
                 <div className="text-[11px] font-bold text-[#002060] uppercase tracking-wider">A. Nhập – xuất theo thời gian</div>
-                <div className="text-[10px] text-slate-500">
+                <div className="text-[11px] text-slate-500">
                   {txTimeSeries.useCountMode
                     ? 'Đơn vị: Số lượt giao dịch (nhiều ĐVT khác nhau)'
                     : `Đơn vị: Số lượng (${txTimeSeries.singleUnit || 'đơn vị'})`}
@@ -735,7 +735,7 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
             <div className="p-3 flex flex-col">
               <div className="mb-2">
                 <div className="text-[11px] font-bold text-[#002060] uppercase tracking-wider">B. Vật tư cần bổ sung</div>
-                <div className="text-[10px] text-slate-500">Tồn thực tế so với mức tồn tối thiểu</div>
+                <div className="text-[11px] text-slate-500">Tồn thực tế so với mức tồn tối thiểu</div>
               </div>
               {!stockSummary.hasMinConfig ? (
                 <div className="py-6 text-center text-xs text-slate-500">Chưa cấu hình mức tồn tối thiểu</div>
@@ -768,7 +768,7 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
               <div className="flex items-center justify-between gap-2 mb-2">
                 <div>
                   <div className="text-[11px] font-bold text-[#002060] uppercase tracking-wider">C. Phân bổ tài sản</div>
-                  <div className="text-[10px] text-slate-500">Bấm để mở danh sách tài sản cấp phát</div>
+                  <div className="text-[11px] text-slate-500">Bấm để mở danh sách tài sản cấp phát</div>
                 </div>
                 <div className="inline-flex border-b border-slate-200 text-[11px]">
                   {(['holder', 'project'] as const).map((g) => (
@@ -844,8 +844,8 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
                       className="w-full px-3 py-3 active:bg-slate-50 transition-colors cursor-pointer relative"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-xs font-bold text-[#002060]">{m.code || '—'}</span>
-                        <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border ${
+                        <span className="font-sans tabular-nums text-xs font-bold text-[#002060]">{m.code || '—'}</span>
+                        <span className={`px-1.5 py-0.5 rounded-sm text-[11px] font-bold border ${
                           stock < 0 ? 'bg-rose-50 text-rose-700 border-rose-200' : stock === 0 ? 'bg-rose-50 text-rose-600 border-rose-200' : min !== null && stock <= min ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'
                         }`}>
                           {stock < 0 ? 'Tồn âm' : stock === 0 ? 'Hết tồn' : min !== null && stock <= min ? 'Dưới ngưỡng' : 'Còn tồn'}
@@ -854,10 +854,10 @@ export const MaterialOverviewTab: React.FC<MaterialOverviewTabProps> = ({
                       <div className="mt-1 text-xs font-bold text-slate-900 line-clamp-2">{m.name}</div>
                       <div className="flex items-center justify-between gap-2 mt-1 text-[11px] text-slate-500">
                         <span className="truncate">📍 {loc}</span>
-                        <span className="font-mono font-bold text-slate-900 shrink-0">Tồn: {stock.toLocaleString('vi-VN')} {m.unit || ''}</span>
+                        <span className="font-sans tabular-nums font-bold text-slate-900 shrink-0">Tồn: {stock.toLocaleString('vi-VN')} {m.unit || ''}</span>
                       </div>
                       {holders.length > 0 && (
-                        <div className="mt-1 text-[10.5px] font-semibold text-blue-700 truncate">
+                        <div className="mt-1 text-[11px] font-semibold text-blue-700 truncate">
                           👤 Người giữ: {holders.join(', ')}
                         </div>
                       )}

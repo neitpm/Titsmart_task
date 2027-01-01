@@ -188,20 +188,20 @@ export const PersonnelOverviewModal: React.FC<PersonnelOverviewModalProps> = ({
         {useUIStore.getState().modalLayoutMode === 'enterprise' && profileData && (
           <div className="px-3 md:px-4 py-2 bg-slate-50/70 border-b border-slate-200 grid grid-cols-4 gap-2 text-center shrink-0">
             <div className="bg-white border border-slate-200 rounded-lg py-1.5 px-2">
-              <div className="text-[10px] text-slate-500">Chấm công</div>
-              <div className="text-xs font-extrabold text-slate-900 font-mono">{profileData.attendanceLogs.length}</div>
+              <div className="text-[11px] text-slate-500">Chấm công</div>
+              <div className="text-xs font-extrabold text-slate-900 font-sans tabular-nums">{profileData.attendanceLogs.length}</div>
             </div>
             <div className="bg-white border border-slate-200 rounded-lg py-1.5 px-2">
-              <div className="text-[10px] text-slate-500">Dự án</div>
-              <div className="text-xs font-extrabold text-slate-900 font-mono">{profileData.projects.length}</div>
+              <div className="text-[11px] text-slate-500">Dự án</div>
+              <div className="text-xs font-extrabold text-slate-900 font-sans tabular-nums">{profileData.projects.length}</div>
             </div>
             <div className="bg-white border border-slate-200 rounded-lg py-1.5 px-2">
-              <div className="text-[10px] text-slate-500">Công việc</div>
-              <div className="text-xs font-extrabold text-slate-900 font-mono">{profileData.tasks.length}</div>
+              <div className="text-[11px] text-slate-500">Công việc</div>
+              <div className="text-xs font-extrabold text-slate-900 font-sans tabular-nums">{profileData.tasks.length}</div>
             </div>
             <div className="bg-white border border-slate-200 rounded-lg py-1.5 px-2">
-              <div className="text-[10px] text-slate-500">Hiện trường</div>
-              <div className="text-xs font-extrabold text-slate-900 font-mono">{profileData.fieldLogs.length}</div>
+              <div className="text-[11px] text-slate-500">Hiện trường</div>
+              <div className="text-xs font-extrabold text-slate-900 font-sans tabular-nums">{profileData.fieldLogs.length}</div>
             </div>
           </div>
         )}
@@ -242,7 +242,7 @@ export const PersonnelOverviewModal: React.FC<PersonnelOverviewModalProps> = ({
                     {currentActiveTab.label}
                   </span>
                   {typeof currentActiveTab.badge === 'number' && currentActiveTab.badge > 0 && (
-                    <span className="px-1.5 py-0.2 text-[10px] bg-blue-100 text-[#002060] font-bold rounded border border-blue-200 shrink-0">
+                    <span className="px-1.5 py-0.2 text-[11px] bg-blue-100 text-[#002060] font-bold rounded border border-blue-200 shrink-0">
                       {currentActiveTab.badge}
                     </span>
                   )}
@@ -272,7 +272,7 @@ export const PersonnelOverviewModal: React.FC<PersonnelOverviewModalProps> = ({
                           <div className="flex items-center gap-2 min-w-0 flex-1">
                             <span className="truncate">{t.label}</span>
                             {typeof t.badge === 'number' && t.badge > 0 && (
-                              <span className={`px-1.5 py-0.2 text-[10px] rounded border shrink-0 ${
+                              <span className={`px-1.5 py-0.2 text-[11px] rounded border shrink-0 ${
                                 active ? 'bg-[#002060] text-white border-[#002060]' : 'bg-slate-100 text-slate-600 border-slate-200'
                               }`}>
                                 {t.badge}
@@ -311,7 +311,7 @@ export const PersonnelOverviewModal: React.FC<PersonnelOverviewModalProps> = ({
               >
                 <span>{t.label}</span>
                 {typeof t.badge === 'number' && t.badge > 0 && (
-                  <span className="px-1.5 py-0.2 text-[10px] bg-slate-100 text-slate-700 border border-slate-200 shrink-0">
+                  <span className="px-1.5 py-0.2 text-[11px] bg-slate-100 text-slate-700 border border-slate-200 shrink-0">
                     {t.badge}
                   </span>
                 )}

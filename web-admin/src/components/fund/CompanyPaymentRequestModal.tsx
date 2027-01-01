@@ -378,7 +378,7 @@ export const CompanyPaymentRequestModal: React.FC<CompanyPaymentRequestModalProp
               value={amountInput}
               onChange={(e) => setAmountInput(formatNumericInput(e.target.value))}
               placeholder="VD: 650.000 hoặc 6.000.000"
-              className="w-full h-9 px-3 border border-[#D4D4D8] rounded-md bg-white font-mono tabular-nums font-bold text-[#18181B] focus:outline-none focus:border-[#932616]"
+              className="w-full h-9 px-3 border border-[#D4D4D8] rounded-md bg-white font-sans tabular-nums font-bold text-[#18181B] focus:outline-none focus:border-[#932616]"
             />
             {numericAmount > 0 && (
               <div className="mt-1 text-[11px] text-[#52525B] truncate">
@@ -404,13 +404,13 @@ export const CompanyPaymentRequestModal: React.FC<CompanyPaymentRequestModalProp
             <label className="font-bold text-[#18181B]">
               Phân luồng thanh toán (Ngưỡng 5.000.000 đ)
             </label>
-            <span className="font-mono text-[11px] text-[#52525B]">
+            <span className="font-sans tabular-nums text-[11px] text-[#52525B]">
               {isOverOrEqualThreshold ? '>= 5.000.000 đ' : '< 5.000.000 đ'}
             </span>
           </div>
 
           {isOverOrEqualThreshold && (
-            <div className="px-3 py-2 rounded-md border border-[#D4D4D8] border-l-2 border-l-[#B45309] bg-white text-[11.5px] font-semibold text-[#B45309] flex items-center gap-2">
+            <div className="px-3 py-2 rounded-md border border-[#D4D4D8] border-l-2 border-l-[#B45309] bg-white text-xs font-semibold text-[#B45309] flex items-center gap-2">
               <span className="material-symbols-outlined text-[16px] shrink-0">warning</span>
               <span>Khoản từ 5.000.000 đ trở lên bắt buộc qua Kế toán xử lý &amp; Upload UNC</span>
             </div>
@@ -434,7 +434,7 @@ export const CompanyPaymentRequestModal: React.FC<CompanyPaymentRequestModalProp
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-bold text-[#18181B]">Thanh toán tự chi</span>
-                <span className="text-[11px] font-mono text-[#52525B]">
+                <span className="text-[11px] font-sans tabular-nums text-[#52525B]">
                   &lt; 5tr
                 </span>
               </div>
@@ -455,7 +455,7 @@ export const CompanyPaymentRequestModal: React.FC<CompanyPaymentRequestModalProp
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-bold text-[#18181B]">Gửi Kế toán chuyển khoản</span>
-                <span className="text-[11px] font-mono font-semibold text-[#932616]">
+                <span className="text-[11px] font-sans tabular-nums font-semibold text-[#932616]">
                   Duyệt &amp; UNC
                 </span>
               </div>

@@ -132,7 +132,7 @@ export const AccountPage: React.FC = () => {
           {/* Left Panel */}
           <div className="bg-white rounded-none shadow-sm border border-slate-200 p-8 flex flex-col items-center justify-center min-h-[360px]">
             <div className="w-28 h-28 rounded-md bg-slate-100 text-slate-500 border border-slate-200 flex items-center justify-center shadow-sm mb-6 overflow-hidden">
-              {(myEngineer as any)?.avatar ? <img src={(myEngineer as any).avatar} alt="Ảnh người dùng" className="w-full h-full object-cover" /> : <span className="material-symbols-outlined text-[64px]">person</span>}
+              {(myEngineer as any)?.avatar ? <img src={(myEngineer as any).avatar} alt="Ảnh người dùng" className="w-full h-full object-cover" /> : <span className="material-symbols-outlined" style={{ fontSize: 64 }}>person</span>}
             </div>
             <h3 className="text-lg font-extrabold text-slate-900 mb-2">
               {user?.name || engineer?.name || 'Admin'}
@@ -263,7 +263,7 @@ export const AccountPage: React.FC = () => {
                           ? 'Đang có phản hồi khiếu nại'
                           : 'Chờ bạn ký xác nhận tháng này'}
                       </span>
-                      <span className="text-[10.5px] font-bold px-2 py-0.5 rounded bg-white/80 border">
+                      <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-white/80 border">
                         Tháng {selectedMonth}/{selectedYear}
                       </span>
                     </div>
@@ -315,24 +315,24 @@ export const AccountPage: React.FC = () => {
               {/* 4 THẺ SỐ LIỆU */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 <div className="p-3 rounded-none border border-slate-200 bg-slate-50/70">
-                  <span className="text-[10.5px] uppercase font-bold text-slate-500 block mb-1">Công thực tế</span>
+                  <span className="text-[11px] uppercase font-bold text-slate-500 block mb-1">Công thực tế</span>
                   <div className="flex items-baseline gap-1">
                     <span className="text-xl font-black text-slate-800">{myAccountPayroll.actualWorkingDays}</span>
                     <span className="text-xs text-slate-500 font-medium">/ {myAccountPayroll.standardWorkingDays} công</span>
                   </div>
                 </div>
                 <div className="p-3 rounded-none border border-slate-200 bg-slate-50/70">
-                  <span className="text-[10.5px] uppercase font-bold text-slate-500 block mb-1">Công trường / Đi ngoài</span>
+                  <span className="text-[11px] uppercase font-bold text-slate-500 block mb-1">Công trường / Đi ngoài</span>
                   <div className="text-xl font-black text-amber-700">{myAccountPayroll.fieldWorkDays} <span className="text-xs text-slate-500 font-medium">ngày</span></div>
                 </div>
                 <div className="p-3 rounded-none border border-slate-200 bg-slate-50/70">
-                  <span className="text-[10.5px] uppercase font-bold text-slate-500 block mb-1">Làm thêm giờ (OT)</span>
+                  <span className="text-[11px] uppercase font-bold text-slate-500 block mb-1">Làm thêm giờ (OT)</span>
                   <div className="text-xl font-black text-indigo-700">
                     {myAccountPayroll.otHoursNormal + myAccountPayroll.otHoursSunday + myAccountPayroll.otHoursHoliday} <span className="text-xs text-slate-500 font-medium">giờ</span>
                   </div>
                 </div>
                 <div className="p-3 rounded-none border border-emerald-300 bg-emerald-50/50">
-                  <span className="text-[10.5px] uppercase font-bold text-emerald-700 block mb-1">THỰC LĨNH THÁNG</span>
+                  <span className="text-[11px] uppercase font-bold text-emerald-700 block mb-1">THỰC LĨNH THÁNG</span>
                   <div className="text-xl font-black text-emerald-800">
                     {showSalaryAmounts ? formatVND(myAccountPayroll.netSalary) : '•••••••• đ'}
                   </div>
@@ -462,7 +462,7 @@ const Info = ({ label, value, icon }: { label: string; value: string; icon: stri
   <div className="rounded-none border border-slate-200 bg-slate-50/80 p-4 flex items-start gap-4 transition-all duration-300 hover:shadow-sm hover:bg-white hover:border-blue-200 group">
     <span className="material-symbols-outlined text-primary text-lg group-hover:scale-110 transition-transform">{icon}</span>
     <div className="min-w-0 flex-1">
-      <div className="text-[10px] uppercase font-bold text-slate-500 tracking-wider mb-1">{label}</div>
+      <div className="text-[11px] uppercase font-bold text-slate-500 tracking-wider mb-1">{label}</div>
       <div className="text-[15px] font-extrabold text-slate-800 break-words">{value}</div>
     </div>
   </div>

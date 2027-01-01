@@ -215,7 +215,7 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
         {useUIStore((s) => s.modalLayoutMode) === 'enterprise' && (
           <div className="px-3 py-2 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between flex-wrap gap-2 shrink-0">
             <StatusTransitionPill fromLabel="Phân quyền" toLabel={isCreating ? 'Tạo cấp mới' : 'Chỉnh sửa'} tone="blue" />
-            <span className="text-[11px] font-mono text-slate-500">{levels.length} cấp phân quyền</span>
+            <span className="text-[11px] font-sans tabular-nums text-slate-500">{levels.length} cấp phân quyền</span>
           </div>
         )}
         <div className="flex flex-col md:flex-row flex-1 min-h-0">
@@ -261,7 +261,7 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
                         </span>
                       </div>
                       {lvl.defaultRoleName && (
-                        <span className="text-[10px] text-slate-500 font-medium pl-3.5 block truncate">
+                        <span className="text-[11px] text-slate-500 font-medium pl-3.5 block truncate">
                           Chức danh: {lvl.defaultRoleName}
                         </span>
                       )}
@@ -281,7 +281,7 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
                       </button>
                     )}
                   </div>
-                  <div className="mt-1 pl-3.5 text-[10px] text-slate-500 font-mono">
+                  <div className="mt-1 pl-3.5 text-[11px] text-slate-500 font-sans tabular-nums">
                     {lvl.permissions.length} quyền được gán
                   </div>
                 </div>
@@ -430,7 +430,7 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
                     <div className="flex items-center gap-2">
                       <h3 className="text-base font-extrabold text-slate-900">{currentLevel.name}</h3>
                       {currentLevel.isBuiltin && (
-                        <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-blue-100 text-blue-700">
+                        <span className="px-2 py-0.5 text-[11px] font-bold rounded-full bg-blue-100 text-blue-700">
                           Mặc định
                         </span>
                       )}
@@ -467,7 +467,7 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
                 <div className="p-4 flex-1 overflow-y-auto space-y-3 custom-scrollbar">
                   <div className="flex items-center justify-between text-xs text-slate-500 pb-2 border-b border-slate-100">
                     <span>
-                      Đang kích hoạt: <strong className="text-primary font-mono">{currentLevel.permissions.length}</strong> quyền
+                      Đang kích hoạt: <strong className="text-primary font-sans tabular-nums">{currentLevel.permissions.length}</strong> quyền
                     </span>
                     {currentLevel.defaultRoleName && (
                       <span>
@@ -488,7 +488,7 @@ export const RoleLevelConfigModal: React.FC<RoleLevelConfigModalProps> = ({
                         >
                           <div className="flex items-center justify-between border-b border-slate-200/70 pb-1 mb-1">
                             <span className="text-[11px] font-bold text-slate-700 uppercase">{grp.title}</span>
-                            <span className="text-[10px] font-mono text-slate-500">
+                            <span className="text-[11px] font-sans tabular-nums text-slate-500">
                               {activeInGroup.length}/{grp.items.length}
                             </span>
                           </div>

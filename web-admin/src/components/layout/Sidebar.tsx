@@ -82,7 +82,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
 
   const nameFontSizeClass =
     nameLength > 24
-      ? 'text-[10px]'
+      ? 'text-[11px]'
       : nameLength > 18
       ? 'text-[11px]'
       : nameLength > 12
@@ -93,12 +93,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
 
   const sloganFontSizeClass =
     sloganLength > 26
-      ? 'text-[6px] tracking-[0.03em]'
+      ? 'text-[11px] tracking-normal'
       : sloganLength > 18
-      ? 'text-[7px] tracking-[0.06em]'
+      ? 'text-[11px] tracking-normal'
       : sloganLength > 13
-      ? 'text-[7.5px] tracking-[0.08em]'
-      : 'text-[8px] tracking-[0.15em]';
+      ? 'text-[11px] tracking-wider'
+      : 'text-[11px] tracking-wider';
 
   const handleLogout = async () => {
     try {
@@ -1078,7 +1078,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                 <span className="block font-bold text-xs text-slate-800 truncate" title={user?.name}>
                   {user?.name ? user.name.trim().split(' ').pop() : (isSystemAdminUser ? 'Admin' : 'Nhân sự')}
                 </span>
-                <span className="block text-[10px] text-slate-500 truncate" title={user?.title}>{user?.title || (isSystemAdminUser ? 'Quản trị hệ thống' : 'Nhân viên')}</span>
+                <span className="block text-[11px] text-slate-500 truncate" title={user?.title}>{user?.title || (isSystemAdminUser ? 'Quản trị hệ thống' : 'Nhân viên')}</span>
               </div>
               {isExpanded && (
                 <span className="material-symbols-outlined text-base text-slate-500 hover:text-primary shrink-0 mr-1">
@@ -1219,7 +1219,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                                   <NavLink
                                     to={child.path}
                                   onClick={() => setIsMobileDrawerOpen(false)}
-                                  className={`flex items-center gap-2 px-2.5 py-1.5 rounded-none text-[11.5px] transition-colors border-l-[3px] ${
+                                  className={`flex items-center gap-2 px-2.5 py-1.5 rounded-none text-xs transition-colors border-l-[3px] ${
                                     active
                                       ? appThemeMode === 'ops_erp' || isSystemAdminUser
                                         ? 'border-l-[#932616] bg-[#F9FAFB] text-[#932616] font-semibold'
@@ -1262,7 +1262,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isExpanded: isExpandedProp, to
                   </div>
                   <div className="truncate">
                     <div className="text-xs font-bold text-slate-800 truncate">{user.name || user.username}</div>
-                    <div className="text-[10px] text-slate-500 font-medium truncate">{user.title || (isSystemAdminUser ? 'Quản trị hệ thống' : 'Giám đốc')}</div>
+                    <div className="text-[11px] text-slate-500 font-medium truncate">{user.title || (isSystemAdminUser ? 'Quản trị hệ thống' : 'Giám đốc')}</div>
                   </div>
                 </div>
 

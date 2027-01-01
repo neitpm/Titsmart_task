@@ -231,7 +231,7 @@ export const OcrUploadPanel: React.FC<OcrUploadPanelProps> = ({ onExtracted, com
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {previewRows.map((row) => (
               <div key={row.label} className="rounded-md border border-slate-100 bg-slate-50 px-3 py-2">
-                <p className="text-[10px] font-bold uppercase text-slate-500">{row.label}</p>
+                <p className="text-[11px] font-bold uppercase text-slate-500">{row.label}</p>
                 <p className="mt-1 line-clamp-2 font-semibold text-slate-800">{row.value}</p>
               </div>
             ))}

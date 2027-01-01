@@ -205,9 +205,9 @@ export const AdminRoleMatrixPanel: React.FC<AdminRoleMatrixPanelProps> = ({ onTo
           <table className="w-full text-xs border-collapse min-w-[760px]">
             <thead>
               <tr className="bg-[#F9FAFB] border-b border-[#E4E4E7] text-[11px] font-bold text-[#52525B] uppercase">
-                <th className="py-2.5 px-3 text-left">Phân hệ / Module</th>
+                <th className="py-2 px-3 text-left">Phân hệ / Module</th>
                 {ACTION_COLUMNS.map((col) => (
-                  <th key={col.type} className="py-2.5 px-2 text-center w-20">{col.label}</th>
+                  <th key={col.type} className="py-2 px-2 text-center w-20">{col.label}</th>
                 ))}
               </tr>
             </thead>
@@ -216,24 +216,24 @@ export const AdminRoleMatrixPanel: React.FC<AdminRoleMatrixPanelProps> = ({ onTo
                 const activePerms = new Set(activeRole.permissions || []);
                 return (
                   <tr key={grp.moduleKey} className="hover:bg-[#F9FAFB]">
-                    <td className="py-2.5 px-3 font-bold text-[#18181B]">{grp.title}</td>
+                    <td className="py-1.5 px-3 font-bold text-[#18181B]">{grp.title}</td>
                     {ACTION_COLUMNS.map((col) => {
                       const items = grp.items.filter((i) => i.actionType === col.type);
                       if (items.length === 0) {
                         return (
-                          <td key={col.type} className="py-2.5 px-2 text-center text-[#52525B]/50">—</td>
+                          <td key={col.type} className="py-1.5 px-2 text-center text-[#52525B]/50">—</td>
                         );
                       }
                       const checkedCount = items.filter((i) => activePerms.has(i.key)).length;
                       const allChecked = checkedCount === items.length;
                       const partial = checkedCount > 0 && !allChecked;
                       return (
-                        <td key={col.type} className="py-2.5 px-2 text-center">
+                        <td key={col.type} className="py-1.5 px-2 text-center">
                           <button
                             type="button"
                             disabled={saving}
                             onClick={() => handleToggleCellAction(grp.moduleKey, col.type)}
-                            className={`inline-flex items-center justify-center min-w-[44px] h-9 sm:h-6 px-1.5 border rounded text-[11px] font-mono tabular-nums font-bold cursor-pointer ${
+                            className={`inline-flex items-center justify-center min-w-[44px] h-9 sm:h-6 px-1.5 border rounded text-[11px] font-sans tabular-nums font-bold cursor-pointer ${
                               allChecked
                                 ? 'bg-[#932616] text-white border-[#932616]'
                                 : partial

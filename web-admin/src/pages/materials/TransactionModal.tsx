@@ -75,7 +75,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({ isOpen, type
               tone={type === 'IMPORT' ? 'emerald' : 'amber'}
             />
             {selectedMaterial && (
-              <span className="font-mono text-[11px] text-slate-600">
+              <span className="font-sans tabular-nums text-[11px] text-slate-600">
                 Tồn: {formatNumber(materialCurrentStock(selectedMaterial))} {selectedMaterial.unit}
               </span>
             )}

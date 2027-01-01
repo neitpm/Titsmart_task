@@ -685,7 +685,7 @@ export const AppSettingsPersonalTabs: React.FC<PersonalTabsProps> = ({
               ? `Ghi nhận từ nhật ký hệ thống: ${lastLoginLog.timestamp}`
               : 'Chưa ghi nhận mốc đăng nhập trước đó trong nhật ký hiện tại.'
           }
-          control={<span className="text-xs font-mono text-slate-600">{lastLoginLog?.timestamp ? 'Đã ghi nhận' : '—'}</span>}
+          control={<span className="text-xs font-sans tabular-nums text-slate-600">{lastLoginLog?.timestamp ? 'Đã ghi nhận' : '—'}</span>}
         />
         <FlatSettingRow
           icon={<BellRing size={16} />}

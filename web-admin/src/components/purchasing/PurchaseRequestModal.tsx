@@ -257,7 +257,7 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
           <div>
             <span className="font-semibold text-slate-500">Dự án: </span>
             <span className="font-bold">{projectName || projectCode}</span>
-            <span className="font-mono text-slate-500 ml-1.5">({projectCode})</span>
+            <span className="font-sans tabular-nums text-slate-500 ml-1.5">({projectCode})</span>
           </div>
           <div>
             <span className="font-semibold text-slate-500">Người lập: </span>
@@ -271,7 +271,7 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
             <label className="block text-xs font-bold text-slate-700">
               Danh sách vật tư đề nghị mua ({selectedItems.length} mục) <span className="text-rose-500">*</span>
             </label>
-            <div className="text-xs font-bold text-[#002060] font-mono tabular-nums">
+            <div className="text-xs font-bold text-[#002060] font-sans tabular-nums">
               Tổng dự kiến:{' '}
               {selectedItems
                 .reduce((sum, item) => {
@@ -313,17 +313,17 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
 
                   return (
                     <tr key={item.id} className="hover:bg-slate-50">
-                      <td className="py-2 px-2 text-center font-mono font-bold text-slate-500">{item.stt || idx + 1}</td>
+                      <td className="py-2 px-2 text-center font-sans tabular-nums font-bold text-slate-500">{item.stt || idx + 1}</td>
                       <td className="py-2 px-2 font-medium text-slate-800">
                         <span>{item.jobContent}</span>
                         {isSupplementItem(item) && (
-                          <span className="ml-1.5 inline-block px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold whitespace-nowrap">
+                          <span className="ml-1.5 inline-block px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-bold whitespace-nowrap">
                             Mua bổ sung
                           </span>
                         )}
                       </td>
                       <td className="py-2 px-2 text-center text-slate-600 font-semibold">{item.unit || '-'}</td>
-                      <td className="py-2 px-2 text-right font-mono font-bold text-slate-600">
+                      <td className="py-2 px-2 text-right font-sans tabular-nums font-bold text-slate-600">
                         {planQty.toLocaleString('vi-VN')}
                       </td>
                       <td className="py-2 px-2 text-right">
@@ -336,7 +336,7 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
                             const val = parseFloat(e.target.value) || 0;
                             setQuantities(prev => ({ ...prev, [item.id]: val }));
                           }}
-                          className={`w-20 px-2 py-1 border rounded text-right font-mono font-bold outline-none transition-all ${
+                          className={`w-20 px-2 py-1 border rounded text-right font-sans tabular-nums font-bold outline-none transition-all ${
                             diff > 0 
                               ? 'border-amber-400 bg-amber-50/50 text-amber-900 focus:ring-1 focus:ring-amber-500' 
                               : diff < 0 
@@ -355,7 +355,7 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
                           onChange={(e) => {
                             setUnitPrices(prev => ({ ...prev, [item.id]: e.target.value }));
                           }}
-                          className="w-28 px-2 py-1 border border-slate-300 bg-white rounded text-right font-mono font-semibold text-slate-800 focus:ring-1 focus:ring-primary outline-none"
+                          className="w-28 px-2 py-1 border border-slate-300 bg-white rounded text-right font-sans tabular-nums font-semibold text-slate-800 focus:ring-1 focus:ring-primary outline-none"
                         />
                       </td>
                       <td className="py-2 px-2 text-center">
@@ -365,30 +365,30 @@ export const PurchaseRequestModal: React.FC<PurchaseRequestModalProps> = ({
                             const val = Number(e.target.value) || 0;
                             setVatRates(prev => ({ ...prev, [item.id]: val }));
                           }}
-                          className="w-16 px-1 py-1 border border-slate-300 bg-white rounded text-center font-mono text-xs text-slate-700 outline-none focus:ring-1 focus:ring-primary"
+                          className="w-16 px-1 py-1 border border-slate-300 bg-white rounded text-center font-sans tabular-nums text-xs text-slate-700 outline-none focus:ring-1 focus:ring-primary"
                         >
                           {vatChoices.map(v => (
                             <option key={v} value={v}>{v}%</option>
                           ))}
                         </select>
                       </td>
-                      <td className="py-2 px-2 text-right font-mono font-bold text-[#002060] whitespace-nowrap">
+                      <td className="py-2 px-2 text-right font-sans tabular-nums font-bold text-[#002060] whitespace-nowrap">
                         {lineTotal > 0 ? `${lineTotal.toLocaleString('vi-VN')} đ` : '-'}
                       </td>
                       <td className="py-2 px-2 text-center">
                         {diff === 0 ? (
-                          <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-500">
+                          <span className="inline-block px-1.5 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-500">
                             Chuẩn KH
                           </span>
                         ) : diff > 0 ? (
-                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800" title={`Vượt ${diff.toLocaleString('vi-VN')} so với kế hoạch (${diffPercent}%)`}>
+                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800" title={`Vượt ${diff.toLocaleString('vi-VN')} so với kế hoạch (${diffPercent}%)`}>
                             <span>▲ +{diff.toLocaleString('vi-VN')}</span>
-                            <span className="text-[9px] opacity-80">(+{diffPercent}%)</span>
+                            <span className="text-[11px] opacity-80">(+{diffPercent}%)</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800" title={`Thấp hơn ${Math.abs(diff).toLocaleString('vi-VN')} so với kế hoạch (${diffPercent}%)`}>
+                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-bold bg-sky-100 text-sky-800" title={`Thấp hơn ${Math.abs(diff).toLocaleString('vi-VN')} so với kế hoạch (${diffPercent}%)`}>
                             <span>▼ {diff.toLocaleString('vi-VN')}</span>
-                            <span className="text-[9px] opacity-80">({diffPercent}%)</span>
+                            <span className="text-[11px] opacity-80">({diffPercent}%)</span>
                           </span>
                         )}
                       </td>

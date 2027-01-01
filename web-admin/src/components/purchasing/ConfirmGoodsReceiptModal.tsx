@@ -136,7 +136,7 @@ export const ConfirmGoodsReceiptModal: React.FC<ConfirmGoodsReceiptModalProps> =
         {useUIStore.getState().modalLayoutMode === 'enterprise' && (
           <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/80 text-xs">
             <StatusTransitionPill fromLabel="Đang giao hàng" toLabel="Xác nhận nhập kho" tone="emerald" />
-            <span className="font-mono text-[11px] text-slate-600">
+            <span className="font-sans tabular-nums text-[11px] text-slate-600">
               {request.code} · {items.filter(i => i.selected).length}/{items.length} mục nhận
             </span>
           </div>
@@ -184,7 +184,7 @@ export const ConfirmGoodsReceiptModal: React.FC<ConfirmGoodsReceiptModalProps> =
                 <tr key={item.id || idx} className={`hover:bg-slate-50/50 ${!item.selected ? 'opacity-50' : ''}`}>
                   <td className="p-2.5 text-center">
                     {item.alreadyReceived ? (
-                      <span className={`text-[10px] font-bold rounded px-1.5 py-0.5 whitespace-nowrap border ${(item as any).currentStatus === 'Đã có hàng' ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-slate-600 bg-slate-100 border-slate-200'}`}>
+                      <span className={`text-[11px] font-bold rounded px-1.5 py-0.5 whitespace-nowrap border ${(item as any).currentStatus === 'Đã có hàng' ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-slate-600 bg-slate-100 border-slate-200'}`}>
                         {(item as any).currentStatus === 'Đã có hàng' ? 'Đã nhận' : ((item as any).currentStatus || 'Chưa đặt')}
                       </span>
                     ) : (

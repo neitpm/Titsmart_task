@@ -493,7 +493,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
               tone="blue"
             />
             {documentData?.contractNo && (
-              <span className="font-mono text-[11px] text-slate-600">{documentData.contractNo}</span>
+              <span className="font-sans tabular-nums text-[11px] text-slate-600">{documentData.contractNo}</span>
             )}
           </div>
         )}
@@ -690,7 +690,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
                 placeholder="Chọn số cũ hoặc gõ 09xx..."
                 value={phone}
                 onChange={e => setPhone(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-200 bg-white rounded focus:ring-1 focus:ring-primary font-mono"
+                className="w-full px-3 py-2 border border-slate-200 bg-white rounded focus:ring-1 focus:ring-primary font-sans tabular-nums"
               >
                 {phoneOptions.map(ph => (
                   <option key={ph} value={ph}>{ph}</option>
@@ -902,7 +902,7 @@ export const DocumentFormModal: React.FC<DocumentFormModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setDueDate('')}
-                    className="text-[10px] text-rose-600 hover:underline font-semibold cursor-pointer"
+                    className="text-[11px] text-rose-600 hover:underline font-semibold cursor-pointer"
                   >
                     Xóa hạn (Để trống)
                   </button>

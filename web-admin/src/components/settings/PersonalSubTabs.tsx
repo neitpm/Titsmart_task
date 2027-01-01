@@ -621,8 +621,8 @@ export const PersonalProjectsSubTab: React.FC<PersonalProjectsSubTabProps> = ({
                 className="w-full px-3 py-3 active:bg-slate-50 transition-colors cursor-pointer relative"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] font-bold text-slate-500">{r.project.code || '—'}</span>
-                  <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${
+                  <span className="font-sans tabular-nums text-[11px] font-bold text-slate-500">{r.project.code || '—'}</span>
+                  <span className={`px-1.5 py-0.5 rounded-sm text-[11px] font-bold border shrink-0 ${
                     r.project.status === 'completed'
                       ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                       : r.project.status === 'on_hold'

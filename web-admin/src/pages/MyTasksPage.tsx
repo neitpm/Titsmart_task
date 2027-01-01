@@ -612,7 +612,7 @@ export const MyTasksPage: React.FC = () => {
                     <span className="material-symbols-outlined text-[16px]">tune</span>
                     <span>Lọc</span>
                     {activeCount > 0 && (
-                      <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[10px] font-bold">
+                      <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[11px] font-bold">
                         {activeCount}
                       </span>
                     )}
@@ -736,7 +736,7 @@ export const MyTasksPage: React.FC = () => {
           }`}
         >
           <div className="text-base font-extrabold tabular-nums text-slate-900 leading-tight">{stats.all}</div>
-          <div className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">Tổng việc</div>
+          <div className="text-[11px] font-semibold text-slate-500 truncate mt-0.5">Tổng việc</div>
         </button>
 
         <button
@@ -747,7 +747,7 @@ export const MyTasksPage: React.FC = () => {
           }`}
         >
           <div className="text-base font-extrabold tabular-nums text-[#002060] leading-tight">{stats.inProgress}</div>
-          <div className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">Đang làm</div>
+          <div className="text-[11px] font-semibold text-slate-500 truncate mt-0.5">Đang làm</div>
         </button>
 
         <button
@@ -758,7 +758,7 @@ export const MyTasksPage: React.FC = () => {
           }`}
         >
           <div className="text-base font-extrabold tabular-nums text-emerald-600 leading-tight">{stats.completed}</div>
-          <div className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">Hoàn thành</div>
+          <div className="text-[11px] font-semibold text-slate-500 truncate mt-0.5">Hoàn thành</div>
         </button>
 
         <button
@@ -769,7 +769,7 @@ export const MyTasksPage: React.FC = () => {
           }`}
         >
           <div className="text-base font-extrabold tabular-nums text-rose-600 leading-tight">{stats.overdue}</div>
-          <div className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">Quá hạn</div>
+          <div className="text-[11px] font-semibold text-slate-500 truncate mt-0.5">Quá hạn</div>
         </button>
       </div>
 
@@ -877,15 +877,15 @@ export const MyTasksPage: React.FC = () => {
                   {!isCollapsed && (
                     <div className="hidden md:block bg-white border border-slate-200 overflow-x-auto">
                       <table className="w-full text-xs text-left border-collapse">
-                        <thead className="bg-slate-50 text-slate-600 font-bold uppercase text-[10px] border-b border-slate-200 whitespace-nowrap">
+                        <thead className="bg-slate-50 text-slate-600 font-bold uppercase text-[11px] border-b border-slate-200 whitespace-nowrap">
                           <tr>
-                            <th className="py-2 px-3 text-center w-10">STT</th>
+                            <th className="py-2 px-2 text-center w-10">STT</th>
                             <th className="py-2 px-3">Công việc</th>
-                            <th className="py-2 px-3 w-36">Người giao</th>
-                            <th className="py-2 px-3 w-36">Người nhận</th>
-                            <th className="py-2 px-3 w-28 text-right">Khối lượng</th>
-                            <th className="py-2 px-3 w-32 text-center">Trạng thái</th>
-                            <th className="py-2 px-2 w-[56px] text-center">Thao tác</th>
+                            <th className="py-2 px-2.5 w-32">Người giao</th>
+                            <th className="py-2 px-2.5 w-32">Người nhận</th>
+                            <th className="py-2 px-2.5 w-24 text-right">Khối lượng</th>
+                            <th className="py-2 px-2.5 w-28 text-center">Trạng thái</th>
+                            <th className="py-2 px-1.5 w-[48px] text-center">Thao tác</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -900,17 +900,17 @@ export const MyTasksPage: React.FC = () => {
                             const assignerLabel = (t.assignerName ? String(t.assignerName).split('|')[0].trim() : '') || rawAssignerFromNote || assignerFromId || 'Quản lý';
                             return (
                               <tr key={t.id} className="hover:bg-slate-50/80 transition-colors">
-                                <td className="py-2 px-3 text-center text-slate-500 font-mono">{idx + 1}</td>
-                                <td className="py-2 px-3">
-                                  <div className="font-bold text-slate-800 line-clamp-2">{t.name}</div>
-                                  {t.category && <div className="text-[10px] text-slate-500 uppercase mt-0.5">{t.category}</div>}
+                                <td className="py-1.5 px-2 text-center text-slate-500 font-sans tabular-nums">{idx + 1}</td>
+                                <td className="py-1.5 px-3">
+                                  <div className="font-bold text-slate-800 leading-tight line-clamp-2">{t.name}</div>
+                                  {t.category && <div className="text-[11px] text-slate-500 uppercase leading-tight">{t.category}</div>}
                                 </td>
-                                <td className="py-2 px-3 text-slate-600 truncate max-w-[140px]">{assignerLabel}</td>
-                                <td className="py-2 px-3 font-medium text-slate-700 truncate max-w-[140px]">{assigneeLabel}</td>
-                                <td className="py-2 px-3 text-right font-mono text-slate-600 whitespace-nowrap">
+                                <td className="py-1.5 px-2.5 text-slate-600 truncate max-w-[130px]">{assignerLabel}</td>
+                                <td className="py-1.5 px-2.5 font-medium text-slate-700 truncate max-w-[130px]">{assigneeLabel}</td>
+                                <td className="py-1.5 px-2.5 text-right font-sans tabular-nums text-slate-600 whitespace-nowrap">
                                   {t.volume ? `${t.volume} ${t.unit || ''}` : '—'}
                                 </td>
-                                <td className="py-2 px-3 text-center whitespace-nowrap">
+                                <td className="py-1.5 px-2.5 text-center whitespace-nowrap">
                                   <span className={`text-[11px] font-bold ${
                                     isCompleted ? 'text-emerald-700' :
                                     isDoing ? 'text-blue-700' :
@@ -920,7 +920,7 @@ export const MyTasksPage: React.FC = () => {
                                     {t.status}
                                   </span>
                                 </td>
-                                <td className="py-2 px-2 text-center w-[56px] whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                                <td className="py-1.5 px-1.5 text-center w-[48px] whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                                   <RowActionMenu
                                     items={[
                                       {
@@ -991,7 +991,7 @@ export const MyTasksPage: React.FC = () => {
                                     navigate(`/projects/${encodeURIComponent(t.projectCode)}/tasks?taskId=${encodeURIComponent(t.id)}&highlight=${encodeURIComponent(t.name)}`);
                                   }
                                 }}
-                                className={`text-[13.5px] font-bold text-slate-900 leading-snug line-clamp-2 w-full ${
+                                className={`text-sm font-bold text-slate-900 leading-snug line-clamp-2 w-full ${
                                   t.projectCode && t.projectCode !== 'COMPANY' ? 'hover:text-[#002060] hover:underline cursor-pointer' : ''
                                 }`}
                               >

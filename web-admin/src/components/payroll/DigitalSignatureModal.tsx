@@ -230,7 +230,7 @@ export const DigitalSignatureModal: React.FC<DigitalSignatureModalProps> = ({
               toLabel="Xác thực chữ ký"
               tone="emerald"
             />
-            <span className="text-[11px] font-mono text-slate-500 inline-flex items-center gap-1">
+            <span className="text-[11px] font-sans tabular-nums text-slate-500 inline-flex items-center gap-1">
               <span className="material-symbols-outlined text-[13px] text-emerald-600">verified_user</span>
               {payrollItem.userName} · SHA-256
             </span>
@@ -260,7 +260,7 @@ export const DigitalSignatureModal: React.FC<DigitalSignatureModalProps> = ({
             </div>
             <div className="bg-white p-2.5 rounded border border-slate-200">
               <span className="text-slate-500 block text-[11px]">Thực lĩnh (Net):</span>
-              <span className="font-bold text-slate-900 text-sm font-mono">
+              <span className="font-bold text-slate-900 text-sm font-sans tabular-nums">
                 {formatVND(payrollItem.netSalary)}
               </span>
             </div>
@@ -348,7 +348,7 @@ export const DigitalSignatureModal: React.FC<DigitalSignatureModalProps> = ({
               <div className="text-[11px] text-slate-500 mt-2 font-medium">
                 Xác thực số hóa tài khoản: <span className="font-bold text-slate-700">{payrollItem.userCode || payrollItem.userId}</span>
               </div>
-              <div className="text-[10px] text-slate-500 mt-0.5">
+              <div className="text-[11px] text-slate-500 mt-0.5">
                 Thời gian: {new Date().toLocaleString('vi-VN')}
               </div>
             </div>

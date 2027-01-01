@@ -405,36 +405,36 @@ export const AttendancePage: React.FC = () => {
   }, [latestNotif]);
   // Column widths for Attendance Logs Table
   const defaultAttendanceColWidths = React.useMemo(() => ({
-    col_user: 160,
-    col_shift: 150,
-    col_time: 140,
-    col_gps: 180,
-    col_project: 150,
-    col_notes: 150,
-    col_image: 90,
-    col_status: 60,
+    col_user: 145,
+    col_shift: 135,
+    col_time: 120,
+    col_gps: 160,
+    col_project: 135,
+    col_notes: 135,
+    col_image: 65,
+    col_status: 52,
   }), []);
 
   const { widths: colWidths, startResize: startColResize } = useTableColumnResize({
-    tableId: 'table_attendance_logs',
+    tableId: 'table_attendance_logs_v2',
     defaultWidths: defaultAttendanceColWidths,
   });
 
   const defaultLeaveColWidths = React.useMemo(() => ({
-    col_emp: 150,
-    col_type: 120,
-    col_date_range: 160,
-    col_days: 80,
-    col_reason: 220,
-    col_follower: 130,
-    col_status: 120,
-    col_mgr: 130,
-    col_director: 130,
-    col_actions: 90,
+    col_emp: 135,
+    col_type: 105,
+    col_date_range: 140,
+    col_days: 60,
+    col_reason: 195,
+    col_follower: 115,
+    col_status: 105,
+    col_mgr: 115,
+    col_director: 115,
+    col_actions: 48,
   }), []);
 
   const { widths: leaveColWidths, startResize: startLeaveResize } = useTableColumnResize({
-    tableId: 'table_leave_requests',
+    tableId: 'table_leave_requests_v2',
     defaultWidths: defaultLeaveColWidths,
   });
 
@@ -2106,7 +2106,7 @@ export const AttendancePage: React.FC = () => {
                           <span className="material-symbols-outlined text-[16px]">tune</span>
                           <span>Lọc</span>
                           {activeCount > 0 && (
-                            <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[10px] font-bold">
+                            <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[11px] font-bold">
                               {activeCount}
                             </span>
                           )}
@@ -2303,7 +2303,7 @@ export const AttendancePage: React.FC = () => {
                         <span className="material-symbols-outlined text-[16px]">tune</span>
                         <span>Lọc</span>
                         {activeCount > 0 && (
-                          <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[10px] font-bold">
+                          <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[11px] font-bold">
                             {activeCount}
                           </span>
                         )}
@@ -2476,7 +2476,7 @@ export const AttendancePage: React.FC = () => {
                           <span className="material-symbols-outlined text-[16px]">tune</span>
                           <span>Lọc</span>
                           {activeCount > 0 && (
-                            <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[10px] font-bold">
+                            <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[11px] font-bold">
                               {activeCount}
                             </span>
                           )}
@@ -2734,31 +2734,31 @@ export const AttendancePage: React.FC = () => {
                       {/* Row 1: Employee + Shift + Time */}
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1 flex items-center flex-wrap gap-1.5">
-                          <span className="text-[13.5px] font-bold text-slate-900">{log.userName}</span>
+                          <span className="text-sm font-bold text-slate-900">{log.userName}</span>
                           {log.shiftName ? (
                             <>
-                              <span className="text-[10.5px] font-bold px-1.5 py-0.5 rounded-sm bg-slate-100 text-slate-700 border border-slate-200">
+                              <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-sm bg-slate-100 text-slate-700 border border-slate-200">
                                 {log.shiftName}
                               </span>
                               {log.shiftStatus === 'late' && (
-                                <span className="px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold bg-white text-amber-700 border border-slate-200">
+                                <span className="px-1.5 py-0.5 rounded-sm text-[11px] font-bold bg-white text-amber-700 border border-slate-200">
                                   Trễ {log.shiftLateMinutes || ''}p
                                 </span>
                               )}
                               {log.shiftStatus === 'on_time' && (
-                                <span className="px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold bg-white text-emerald-700 border border-slate-200">
+                                <span className="px-1.5 py-0.5 rounded-sm text-[11px] font-bold bg-white text-emerald-700 border border-slate-200">
                                   Đúng giờ
                                 </span>
                               )}
                             </>
                           ) : (
-                            <span className="text-[10.5px] font-medium px-1.5 py-0.5 rounded-sm bg-slate-100 text-slate-600 border border-slate-200">
+                            <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-sm bg-slate-100 text-slate-600 border border-slate-200">
                               Theo giờ
                             </span>
                           )}
                         </div>
 
-                        <span className="shrink-0 text-right text-[11.5px] font-semibold tabular-nums text-slate-700 whitespace-nowrap">
+                        <span className="shrink-0 text-right text-xs font-semibold tabular-nums text-slate-700 whitespace-nowrap">
                           {formatDateTime(log.checkInTime)}
                         </span>
                       </div>
@@ -2777,7 +2777,7 @@ export const AttendancePage: React.FC = () => {
                             href={getGoogleMapsLink(log.checkInLat, log.checkInLng)}
                             target="_blank"
                             rel="noreferrer"
-                            className={`inline-flex w-fit items-center gap-1.5 text-xs font-mono tabular-nums hover:underline ${
+                            className={`inline-flex w-fit items-center gap-1.5 text-xs font-sans tabular-nums hover:underline ${
                               log.checkInWithinRadius === false ? 'text-rose-700 font-bold' : 'text-slate-800 font-semibold'
                             }`}
                           >
@@ -2858,53 +2858,53 @@ export const AttendancePage: React.FC = () => {
                     {isAdmin && <col style={{ width: colWidths.col_status }} />}
                   </colgroup>
                   <thead>
-                    <tr className="border-b border-slate-200 bg-slate-100/70 text-slate-600 font-bold uppercase sticky top-0 z-10 text-[10px] sm:text-xs select-none">
-                      <th className="px-2 py-2 sm:p-3 leading-tight break-words relative group/th">
+                    <tr className="border-b border-slate-200 bg-slate-100/70 text-slate-600 font-bold uppercase sticky top-0 z-10 text-[11px] sm:text-xs select-none">
+                      <th className="py-2 px-2.5 leading-tight break-words relative group/th">
                         <span>Nhân viên</span>
                         <ColumnResizeHandle colKey="col_user" onResizeStart={startColResize} />
                       </th>
-                      <th className="px-2 py-2 sm:p-3 leading-tight break-words relative group/th">
+                      <th className="py-2 px-2.5 leading-tight break-words relative group/th">
                         <span>Hình thức / Ca</span>
                         <ColumnResizeHandle colKey="col_shift" onResizeStart={startColResize} />
                       </th>
-                      <th className="px-2 py-2 sm:p-3 leading-tight break-words relative group/th">
+                      <th className="py-2 px-2.5 leading-tight break-words relative group/th">
                         <span>Thời gian</span>
                         <ColumnResizeHandle colKey="col_time" onResizeStart={startColResize} />
                       </th>
-                      <th className="px-2 py-2 sm:p-3 leading-tight break-words relative group/th">
+                      <th className="py-2 px-2.5 leading-tight break-words relative group/th">
                         <span>Vị trí GPS</span>
                         <ColumnResizeHandle colKey="col_gps" onResizeStart={startColResize} />
                       </th>
-                      <th className="px-2 py-2 sm:p-3 leading-tight break-words relative group/th">
+                      <th className="py-2 px-2.5 leading-tight break-words relative group/th">
                         <span>Dự án</span>
                         <ColumnResizeHandle colKey="col_project" onResizeStart={startColResize} />
                       </th>
-                      <th className="px-2 py-2 sm:p-3 leading-tight break-words relative group/th">
+                      <th className="py-2 px-2.5 leading-tight break-words relative group/th">
                         <span>Ghi chú</span>
                         <ColumnResizeHandle colKey="col_notes" onResizeStart={startColResize} />
                       </th>
-                      <th className="px-2 py-2 sm:p-3 text-center leading-tight break-words relative group/th">
+                      <th className="py-2 px-2 text-center leading-tight break-words relative group/th">
                         <span>Hình ảnh</span>
                         <ColumnResizeHandle colKey="col_image" onResizeStart={startColResize} />
                       </th>
-                      {isAdmin && <th className="px-2 py-2 sm:p-3 text-center leading-tight">TT</th>}
+                      {isAdmin && <th className="py-2 px-1.5 text-center leading-tight">TT</th>}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {logsPagination.displayedItems.map((log) => (
                       <tr key={log.id} className="hover:bg-slate-50 transition-colors">
-                        <td className="p-3 font-bold text-slate-800">{log.userName}</td>
-                        <td className="p-3 whitespace-nowrap">
+                        <td className="py-1.5 px-2.5 font-bold text-slate-800">{log.userName}</td>
+                        <td className="py-1.5 px-2.5 whitespace-nowrap">
                           {log.shiftName ? (
                             <div className="flex items-center gap-1.5">
                               <span className="font-bold text-slate-800 text-xs">{log.shiftName}</span>
                               {log.shiftStatus === 'late' && (
-                                <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-white text-amber-700 border border-slate-200">
+                                <span className="px-1.5 py-0.2 rounded text-[11px] font-bold bg-white text-amber-700 border border-slate-200">
                                   Trễ {log.shiftLateMinutes || ''}p
                                 </span>
                               )}
                               {log.shiftStatus === 'on_time' && (
-                                <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-white text-emerald-700 border border-slate-200">
+                                <span className="px-1.5 py-0.2 rounded text-[11px] font-bold bg-white text-emerald-700 border border-slate-200">
                                   Đúng giờ
                                 </span>
                               )}
@@ -2913,16 +2913,16 @@ export const AttendancePage: React.FC = () => {
                             <span className="text-slate-500 font-medium text-xs">Theo giờ</span>
                           )}
                         </td>
-                        <td className="p-3 text-slate-700 font-medium whitespace-nowrap">
+                        <td className="py-1.5 px-2.5 text-slate-700 font-medium whitespace-nowrap">
                           {formatDateTime(log.checkInTime)}
                         </td>
-                        <td className="p-3 max-w-0">
+                        <td className="py-1.5 px-2.5 max-w-0">
                           {log.checkInLat && log.checkInLng ? (
                             <a
                               href={getGoogleMapsLink(log.checkInLat, log.checkInLng)}
                               target="_blank"
                               rel="noreferrer"
-                              className={`inline-flex max-w-full items-center gap-1.5 text-xs font-mono tabular-nums hover:underline ${
+                              className={`inline-flex max-w-full items-center gap-1.5 text-xs font-sans tabular-nums hover:underline ${
                                 log.checkInWithinRadius === false ? 'text-rose-700 font-bold' : 'text-slate-800 font-semibold'
                               }`}
                               title={`Xem vị trí trên Google Maps (${log.checkInLocationName || ''} - Cách VP ${formatDistance(log.checkInDistanceMeters)})`}
@@ -2952,13 +2952,13 @@ export const AttendancePage: React.FC = () => {
                             <span className="text-slate-300">—</span>
                           )}
                         </td>
-                        <td className="p-3 text-slate-600 max-w-[200px] truncate" title={log.projectName}>
+                        <td className="py-1.5 px-2.5 text-slate-600 max-w-[200px] truncate" title={log.projectName}>
                           {log.projectName || <span className="text-slate-500">—</span>}
                         </td>
-                        <td className="p-3 text-slate-600 max-w-[200px] truncate" title={log.notes}>
+                        <td className="py-1.5 px-2.5 text-slate-600 max-w-[200px] truncate" title={log.notes}>
                           {log.notes || <span className="text-slate-500">—</span>}
                         </td>
-                        <td className="p-3 text-center whitespace-nowrap">
+                        <td className="py-1.5 px-2 text-center whitespace-nowrap">
                           {log.checkInImage || log.checkOutImage ? (
                             <button
                               onClick={() => {
@@ -2975,7 +2975,7 @@ export const AttendancePage: React.FC = () => {
                           )}
                         </td>
                         {isAdmin && (
-                          <td className="p-3 text-center whitespace-nowrap">
+                          <td className="py-1.5 px-1.5 text-center whitespace-nowrap">
                             <button onClick={() => setDeleteId(log.id)} className="w-7 h-7 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-red-500 hover:bg-red-50 transition-colors">
                               <span className="material-symbols-outlined text-[18px]">delete</span>
                             </button>
@@ -3012,25 +3012,25 @@ export const AttendancePage: React.FC = () => {
                     <div className="text-sm font-extrabold tabular-nums text-slate-900 leading-tight">
                       {myLeaveBalance.totalAccruedToDate} / 12
                     </div>
-                    <div className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">Lũy kế</div>
+                    <div className="text-[11px] font-semibold text-slate-500 truncate mt-0.5">Lũy kế</div>
                   </div>
                   <div className="px-1 text-center">
                     <div className="text-sm font-extrabold tabular-nums text-emerald-700 leading-tight">
                       {myLeaveBalance.totalPaidLeaveUsed}
                     </div>
-                    <div className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">Đã dùng</div>
+                    <div className="text-[11px] font-semibold text-slate-500 truncate mt-0.5">Đã dùng</div>
                   </div>
                   <div className="px-1 text-center">
                     <div className="text-sm font-extrabold tabular-nums text-[#002060] leading-tight">
                       {myLeaveBalance.currentRemainingLeave}
                     </div>
-                    <div className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">Khả dụng</div>
+                    <div className="text-[11px] font-semibold text-slate-500 truncate mt-0.5">Khả dụng</div>
                   </div>
                   <div className="px-1 text-center">
                     <div className={`text-sm font-extrabold tabular-nums leading-tight ${myLeaveBalance.totalUnpaidLeave > 0 ? 'text-rose-600' : 'text-slate-700'}`}>
                       {myLeaveBalance.totalUnpaidLeave}
                     </div>
-                    <div className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">Vắng (V)</div>
+                    <div className="text-[11px] font-semibold text-slate-500 truncate mt-0.5">Vắng (V)</div>
                   </div>
                 </div>
 
@@ -3109,7 +3109,7 @@ export const AttendancePage: React.FC = () => {
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-center gap-2">
-                            <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-500 font-bold text-[10px] flex items-center justify-center shrink-0">
+                            <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-500 font-bold text-[11px] flex items-center justify-center shrink-0">
                               {idx + 1}
                             </span>
                             <div>
@@ -3169,9 +3169,9 @@ export const AttendancePage: React.FC = () => {
                                 <div>
                                   <span className="font-bold text-slate-700">{l.step1ReviewerName}</span>
                                   {l.step1ReviewedAt ? (
-                                    <span className="ml-1 text-[10px] font-bold text-emerald-600">✓ Đã duyệt</span>
+                                    <span className="ml-1 text-[11px] font-bold text-emerald-600">✓ Đã duyệt</span>
                                   ) : (
-                                    <span className="ml-1 text-[10px] text-amber-600">(Đang chờ)</span>
+                                    <span className="ml-1 text-[11px] text-amber-600">(Đang chờ)</span>
                                   )}
                                 </div>
                               ) : (
@@ -3184,20 +3184,20 @@ export const AttendancePage: React.FC = () => {
                                 <div>
                                   <span className="font-bold text-slate-700">{getStep2ReviewerDisplayName(l.step2ReviewerName || l.reviewerName)}</span>
                                   {l.status === 'APPROVED' ? (
-                                    <span className="ml-1 text-[10px] font-bold text-emerald-600">✓ Đã duyệt</span>
+                                    <span className="ml-1 text-[11px] font-bold text-emerald-600">✓ Đã duyệt</span>
                                   ) : (
-                                    <span className="ml-1 text-[10px] text-slate-500">(Chờ duyệt)</span>
+                                    <span className="ml-1 text-[11px] text-slate-500">(Chờ duyệt)</span>
                                   )}
                                 </div>
                               ) : (
                                 <div>
                                   <span className="font-semibold text-slate-700">{highestRankDisplayName}</span>
                                   {l.status === 'APPROVED' ? (
-                                    <span className="ml-1 text-[10px] font-bold text-emerald-600">✓ Đã duyệt</span>
+                                    <span className="ml-1 text-[11px] font-bold text-emerald-600">✓ Đã duyệt</span>
                                   ) : l.status === 'APPROVED_STEP1' ? (
-                                    <span className="ml-1 text-[10px] font-bold text-amber-600">(Chờ duyệt)</span>
+                                    <span className="ml-1 text-[11px] font-bold text-amber-600">(Chờ duyệt)</span>
                                   ) : (
-                                    <span className="ml-1 text-[10px] text-slate-500 italic">—</span>
+                                    <span className="ml-1 text-[11px] text-slate-500 italic">—</span>
                                   )}
                                 </div>
                               )}
@@ -3295,16 +3295,16 @@ export const AttendancePage: React.FC = () => {
                     </colgroup>
                     <thead>
                       <tr className="border-b border-slate-200 bg-slate-100/70 text-slate-600 font-bold uppercase sticky top-0 z-10">
-                        <th className="p-3 relative">Nhân viên<ColumnResizeHandle onMouseDown={(e) => startLeaveResize('col_emp', e)} /></th>
-                        <th className="p-3 relative">Loại nghỉ<ColumnResizeHandle onMouseDown={(e) => startLeaveResize('col_type', e)} /></th>
-                        <th className="p-3 relative">Thời gian nghỉ<ColumnResizeHandle onMouseDown={(e) => startLeaveResize('col_date_range', e)} /></th>
-                        <th className="p-3 text-center relative">Số ngày<ColumnResizeHandle onMouseDown={(e) => startLeaveResize('col_days', e)} /></th>
-                        <th className="p-3 relative">Lý do<ColumnResizeHandle onMouseDown={(e) => startLeaveResize('col_reason', e)} /></th>
-                        <th className="p-3 relative">Người theo dõi<ColumnResizeHandle onMouseDown={(e) => startLeaveResize('col_follower', e)} /></th>
-                        <th className="p-3 text-center relative">Trạng thái<ColumnResizeHandle onMouseDown={(e) => startLeaveResize('col_status', e)} /></th>
-                        <th className="p-3 relative">Quản lý duyệt<ColumnResizeHandle onMouseDown={(e) => startLeaveResize('col_mgr', e)} /></th>
-                        <th className="p-3 relative">Lãnh đạo duyệt<ColumnResizeHandle onMouseDown={(e) => startLeaveResize('col_director', e)} /></th>
-                        <th className="p-2 text-center w-[56px] relative">Thao tác<ColumnResizeHandle onMouseDown={(e) => startLeaveResize('col_actions', e)} /></th>
+                        <th className="py-2 px-2.5 relative">Nhân viên<ColumnResizeHandle onMouseDown={(e) => startLeaveResize('col_emp', e)} /></th>
+                        <th className="py-2 px-2.5 relative">Loại nghỉ<ColumnResizeHandle onMouseDown={(e) => startLeaveResize('col_type', e)} /></th>
+                        <th className="py-2 px-2.5 relative">Thời gian nghỉ<ColumnResizeHandle onMouseDown={(e) => startLeaveResize('col_date_range', e)} /></th>
+                        <th className="py-2 px-2 text-center relative">Số ngày<ColumnResizeHandle onMouseDown={(e) => startLeaveResize('col_days', e)} /></th>
+                        <th className="py-2 px-2.5 relative">Lý do<ColumnResizeHandle onMouseDown={(e) => startLeaveResize('col_reason', e)} /></th>
+                        <th className="py-2 px-2.5 relative">Người theo dõi<ColumnResizeHandle onMouseDown={(e) => startLeaveResize('col_follower', e)} /></th>
+                        <th className="py-2 px-2.5 text-center relative">Trạng thái<ColumnResizeHandle onMouseDown={(e) => startLeaveResize('col_status', e)} /></th>
+                        <th className="py-2 px-2.5 relative">Quản lý duyệt<ColumnResizeHandle onMouseDown={(e) => startLeaveResize('col_mgr', e)} /></th>
+                        <th className="py-2 px-2.5 relative">Lãnh đạo duyệt<ColumnResizeHandle onMouseDown={(e) => startLeaveResize('col_director', e)} /></th>
+                        <th className="py-2 px-1.5 text-center w-[48px] relative">Thao tác<ColumnResizeHandle onMouseDown={(e) => startLeaveResize('col_actions', e)} /></th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -3324,32 +3324,32 @@ export const AttendancePage: React.FC = () => {
                               : 'hover:bg-slate-50'
                           }`}
                         >
-                          <td className="p-3 font-bold text-slate-800">{l.userName}</td>
-                          <td className="p-3 font-semibold text-slate-700">{l.leaveType}</td>
-                          <td className="p-3 whitespace-nowrap text-slate-700">
+                          <td className="py-1.5 px-2.5 font-bold text-slate-800">{l.userName}</td>
+                          <td className="py-1.5 px-2.5 font-semibold text-slate-700">{l.leaveType}</td>
+                          <td className="py-1.5 px-2.5 whitespace-nowrap text-slate-700">
                             {formatDate(l.startDate)} → {formatDate(l.endDate)}
                           </td>
-                          <td className="p-3 text-center whitespace-nowrap">
+                          <td className="py-1.5 px-2 text-center whitespace-nowrap">
                             <span className="font-bold text-slate-800">{l.totalDays} ngày</span>
                             {l.session === 'MORNING' && (
-                              <span className="block text-[10px] font-bold text-amber-700 bg-amber-50 rounded px-1 mt-0.5 border border-amber-200">Sáng</span>
+                              <span className="block text-[11px] font-bold text-amber-700 bg-amber-50 rounded px-1 mt-0.5 border border-amber-200">Sáng</span>
                             )}
                             {l.session === 'AFTERNOON' && (
-                              <span className="block text-[10px] font-bold text-blue-700 bg-blue-50 rounded px-1 mt-0.5 border border-blue-200">Chiều</span>
+                              <span className="block text-[11px] font-bold text-blue-700 bg-blue-50 rounded px-1 mt-0.5 border border-blue-200">Chiều</span>
                             )}
                           </td>
-                          <td className="p-3 text-slate-700 min-w-[200px] max-w-[320px] whitespace-normal break-words leading-relaxed">
+                          <td className="py-1.5 px-2.5 text-slate-700 min-w-[180px] max-w-[300px] whitespace-normal break-words leading-tight">
                             {l.reason}
                           </td>
                           {/* Cột Người theo dõi */}
-                          <td className="p-3 text-slate-600 max-w-[160px]">
+                          <td className="py-1.5 px-2.5 text-slate-600 max-w-[150px]">
                             {l.followerNames && l.followerNames.length > 0 ? (
                               <div className="flex items-center gap-1.5 whitespace-nowrap" title={l.followerNames.join(', ')}>
                                 <span className="text-xs font-medium text-slate-700 truncate max-w-[115px]">
                                   {l.followerNames[0]}
                                 </span>
                                 {l.followerNames.length > 1 && (
-                                  <span className="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold shrink-0">
+                                  <span className="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold shrink-0">
                                     +{l.followerNames.length - 1}
                                   </span>
                                 )}
@@ -3358,7 +3358,7 @@ export const AttendancePage: React.FC = () => {
                               <span className="text-slate-500 italic">—</span>
                             )}
                           </td>
-                          <td className="p-3 text-center whitespace-nowrap">
+                          <td className="py-1.5 px-2.5 text-center whitespace-nowrap">
                             {l.status === 'PENDING_STEP1' && (
                               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 whitespace-nowrap">
                                 <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
@@ -3391,16 +3391,16 @@ export const AttendancePage: React.FC = () => {
                             )}
                           </td>
                           {/* Cột Quản lý */}
-                          <td className="p-3 text-slate-600">
+                          <td className="py-1.5 px-2.5 text-slate-600">
                             {l.step1ReviewerName ? (
                               <div>
                                 <span className="font-bold text-slate-800">{l.step1ReviewerName}</span>
                                 {l.step1ReviewedAt ? (
-                                  <span className="ml-1 text-[10px] font-bold text-emerald-600">✓ Đã duyệt</span>
+                                  <span className="ml-1 text-[11px] font-bold text-emerald-600">✓ Đã duyệt</span>
                                 ) : l.status === 'REJECTED' ? (
-                                  <span className="ml-1 text-[10px] font-bold text-red-600">✗ Từ chối</span>
+                                  <span className="ml-1 text-[11px] font-bold text-red-600">✗ Từ chối</span>
                                 ) : (
-                                  <span className="ml-1 text-[10px] font-medium text-amber-600">(Đang chờ)</span>
+                                  <span className="ml-1 text-[11px] font-medium text-amber-600">(Đang chờ)</span>
                                 )}
                                 {l.step1ReviewNote && <p className="text-[11px] text-slate-500 italic truncate max-w-[150px]" title={l.step1ReviewNote}>{l.step1ReviewNote}</p>}
                               </div>
@@ -3409,16 +3409,16 @@ export const AttendancePage: React.FC = () => {
                             )}
                           </td>
                           {/* Cột Lãnh đạo duyệt */}
-                          <td className="p-3 text-slate-600">
+                          <td className="py-1.5 px-2.5 text-slate-600">
                             {l.step2ReviewerName || (l.reviewerName && !l.step1ReviewerName) ? (
                               <div>
                                 <span className="font-bold text-slate-800">{getStep2ReviewerDisplayName(l.step2ReviewerName || l.reviewerName)}</span>
                                 {l.status === 'APPROVED' ? (
-                                  <span className="ml-1 text-[10px] font-bold text-emerald-600">✓ Phê duyệt</span>
+                                  <span className="ml-1 text-[11px] font-bold text-emerald-600">✓ Phê duyệt</span>
                                 ) : l.status === 'REJECTED' && !l.step1ReviewedAt ? (
-                                  <span className="ml-1 text-[10px] font-bold text-red-600">✗ Từ chối</span>
+                                  <span className="ml-1 text-[11px] font-bold text-red-600">✗ Từ chối</span>
                                 ) : (
-                                  <span className="ml-1 text-[10px] font-medium text-slate-500">(Chờ duyệt)</span>
+                                  <span className="ml-1 text-[11px] font-medium text-slate-500">(Chờ duyệt)</span>
                                 )}
                                 {(l.step2ReviewNote || l.reviewNote) && <p className="text-[11px] text-slate-500 italic truncate max-w-[150px]" title={l.step2ReviewNote || l.reviewNote}>{l.step2ReviewNote || l.reviewNote}</p>}
                               </div>
@@ -3426,11 +3426,11 @@ export const AttendancePage: React.FC = () => {
                               <div>
                                 <span className="font-semibold text-slate-700">{highestRankDisplayName}</span>
                                 {l.status === 'APPROVED_STEP1' ? (
-                                  <span className="ml-1 text-[10px] font-bold text-amber-600 animate-pulse">(Chờ duyệt)</span>
+                                  <span className="ml-1 text-[11px] font-bold text-amber-600 animate-pulse">(Chờ duyệt)</span>
                                 ) : l.status === 'APPROVED' ? (
-                                  <span className="ml-1 text-[10px] font-bold text-emerald-600">✓ Đã duyệt</span>
+                                  <span className="ml-1 text-[11px] font-bold text-emerald-600">✓ Đã duyệt</span>
                                 ) : (
-                                  <span className="ml-1 text-[10px] text-slate-500 italic">—</span>
+                                  <span className="ml-1 text-[11px] text-slate-500 italic">—</span>
                                 )}
                               </div>
                             )}
@@ -3585,18 +3585,18 @@ export const AttendancePage: React.FC = () => {
                 <div className="hidden md:block overflow-x-auto table-scrollbar custom-scrollbar">
                   <table className="w-full text-left border-collapse text-xs min-w-[900px]">
                     <thead>
-                      <tr className="border-b border-slate-200 bg-slate-100/70 text-slate-600 font-bold uppercase sticky top-0 z-10 text-[10px]">
-                        <th className="p-3 w-40 whitespace-nowrap">Nhân viên</th>
-                        <th className="p-3 w-28 whitespace-nowrap">Loại bù</th>
-                        <th className="p-3 w-32 whitespace-nowrap">Ngày tạo</th>
-                        <th className="p-3 w-28 whitespace-nowrap">Ngày cần bù</th>
-                        <th className="p-3 w-32 whitespace-nowrap">Giờ vào/ra</th>
-                        <th className="p-3 w-36 whitespace-nowrap">Dự án</th>
-                        <th className="p-3 min-w-[160px]">Lý do giải trình</th>
-                        <th className="p-3 text-center w-36 whitespace-nowrap">Trạng thái</th>
-                        <th className="p-3 w-36 whitespace-nowrap">Quản lý duyệt</th>
-                        <th className="p-3 w-36 whitespace-nowrap">Ban Giám Đốc</th>
-                        <th className="p-2 text-center w-[56px] whitespace-nowrap">Thao tác</th>
+                      <tr className="border-b border-slate-200 bg-slate-100/70 text-slate-600 font-bold uppercase sticky top-0 z-10 text-[11px]">
+                        <th className="py-2 px-2.5 w-36 whitespace-nowrap">Nhân viên</th>
+                        <th className="py-2 px-2.5 w-24 whitespace-nowrap">Loại bù</th>
+                        <th className="py-2 px-2.5 w-28 whitespace-nowrap">Ngày tạo</th>
+                        <th className="py-2 px-2.5 w-24 whitespace-nowrap">Ngày cần bù</th>
+                        <th className="py-2 px-2.5 w-28 whitespace-nowrap">Giờ vào/ra</th>
+                        <th className="py-2 px-2.5 w-32 whitespace-nowrap">Dự án</th>
+                        <th className="py-2 px-2.5 min-w-[150px]">Lý do giải trình</th>
+                        <th className="py-2 px-2.5 text-center w-32 whitespace-nowrap">Trạng thái</th>
+                        <th className="py-2 px-2.5 w-32 whitespace-nowrap">Quản lý duyệt</th>
+                        <th className="py-2 px-2.5 w-32 whitespace-nowrap">Ban Giám Đốc</th>
+                        <th className="py-2 px-1.5 text-center w-[48px] whitespace-nowrap">Thao tác</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -3605,49 +3605,49 @@ export const AttendancePage: React.FC = () => {
 
                         return (
                           <tr key={adj.id} className="hover:bg-slate-50 transition-colors">
-                            <td className="p-3 font-bold text-slate-900">{adj.userName}</td>
-                            <td className="p-3 whitespace-nowrap">
+                            <td className="py-1.5 px-2.5 font-bold text-slate-900">{adj.userName}</td>
+                            <td className="py-1.5 px-2.5 whitespace-nowrap">
                               <span className="whitespace-nowrap text-xs font-semibold text-slate-700">
                                 {adj.adjustmentType}
                               </span>
                             </td>
-                            <td className="p-3 text-slate-500 whitespace-nowrap font-medium text-[11px]">
+                            <td className="py-1.5 px-2.5 text-slate-500 whitespace-nowrap font-medium text-[11px]">
                               {formatDateTime(adj.createdAt)}
                             </td>
-                            <td className="p-3 font-bold text-slate-800 whitespace-nowrap">{formatDate(adj.adjustmentDate)}</td>
-                            <td className="p-3 font-medium text-slate-700 whitespace-nowrap">
+                            <td className="py-1.5 px-2.5 font-bold text-slate-800 whitespace-nowrap">{formatDate(adj.adjustmentDate)}</td>
+                            <td className="py-1.5 px-2.5 font-medium text-slate-700 whitespace-nowrap">
                               {adj.checkInTime ? formatTime(adj.checkInTime) : '—'}
                               {' → '}
                               {adj.checkOutTime ? formatTime(adj.checkOutTime) : '—'}
                             </td>
-                            <td className="p-3 text-slate-600 max-w-[150px] truncate" title={adj.projectName}>{adj.projectName || '—'}</td>
-                            <td className="p-3 text-slate-600 max-w-[200px] truncate" title={adj.reason}>{adj.reason}</td>
-                            <td className="p-3 text-center whitespace-nowrap">
+                            <td className="py-1.5 px-2.5 text-slate-600 max-w-[150px] truncate" title={adj.projectName}>{adj.projectName || '—'}</td>
+                            <td className="py-1.5 px-2.5 text-slate-600 max-w-[200px] truncate" title={adj.reason}>{adj.reason}</td>
+                            <td className="py-1.5 px-2.5 text-center whitespace-nowrap">
                               {adj.status === 'PENDING_STEP1' && <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 whitespace-nowrap"><span className="w-1.5 h-1.5 rounded-full bg-amber-500" />Chờ Quản lý duyệt</span>}
                               {adj.status === 'PENDING' && <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 whitespace-nowrap"><span className="w-1.5 h-1.5 rounded-full bg-amber-500" />Chờ duyệt</span>}
                               {adj.status === 'APPROVED_STEP1' && <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#002060] whitespace-nowrap"><span className="w-1.5 h-1.5 rounded-full bg-[#2563EB]" />Quản lý đã duyệt • Chờ BGD</span>}
                               {adj.status === 'APPROVED' && <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 whitespace-nowrap"><span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />Đã duyệt hoàn tất</span>}
                               {adj.status === 'REJECTED' && <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-700 whitespace-nowrap"><span className="w-1.5 h-1.5 rounded-full bg-rose-600" />Từ chối</span>}
                             </td>
-                            <td className="p-3 text-slate-600">
+                            <td className="py-1.5 px-2.5 text-slate-600">
                               {adj.step1ReviewerName ? (
                                 <div>
                                   <span className="font-bold text-slate-800">{adj.step1ReviewerName}</span>
-                                  {adj.step1ReviewedAt ? <span className="ml-1 text-[10px] font-bold text-emerald-600">✓ Đã duyệt</span> : <span className="ml-1 text-[10px] text-amber-600">(Đang chờ)</span>}
+                                  {adj.step1ReviewedAt ? <span className="ml-1 text-[11px] font-bold text-emerald-600">✓ Đã duyệt</span> : <span className="ml-1 text-[11px] text-amber-600">(Đang chờ)</span>}
                                   {adj.step1ReviewNote && <p className="text-[11px] text-slate-500 italic truncate max-w-[130px]">{adj.step1ReviewNote}</p>}
                                 </div>
                               ) : <span className="text-slate-500 italic">—</span>}
                             </td>
-                            <td className="p-3 text-slate-600">
+                            <td className="py-1.5 px-2.5 text-slate-600">
                               {adj.step2ReviewerName ? (
                                 <div>
                                   <span className="font-bold text-slate-800">{getStep2ReviewerDisplayName(adj.step2ReviewerName)}</span>
-                                  {adj.status === 'APPROVED' ? <span className="ml-1 text-[10px] font-bold text-emerald-600">✓ Phê duyệt</span> : <span className="ml-1 text-[10px] text-slate-500">(Chờ)</span>}
+                                  {adj.status === 'APPROVED' ? <span className="ml-1 text-[11px] font-bold text-emerald-600">✓ Phê duyệt</span> : <span className="ml-1 text-[11px] text-slate-500">(Chờ)</span>}
                                   {adj.step2ReviewNote && <p className="text-[11px] text-slate-500 italic truncate max-w-[130px]">{adj.step2ReviewNote}</p>}
                                 </div>
                               ) : <span className="text-slate-500 italic">—</span>}
                             </td>
-                            <td className="p-2 text-center w-[56px] whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                            <td className="py-1.5 px-1.5 text-center w-[48px] whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                               <RowActionMenu
                                 items={[
                                   {
@@ -3758,7 +3758,7 @@ export const AttendancePage: React.FC = () => {
                     <span className="material-symbols-outlined text-[16px] text-primary">person_check</span>
                     <span>Quản lý trực tiếp duyệt</span>
                   </span>
-                  <span className="text-[10px] font-normal text-slate-500">(Tùy chọn)</span>
+                  <span className="text-[11px] font-normal text-slate-500">(Tùy chọn)</span>
                 </label>
                 <CustomSelect
                   value={adjStep1ReviewerId}
@@ -3777,7 +3777,7 @@ export const AttendancePage: React.FC = () => {
                   ))}
                 </CustomSelect>
               </div>
-              <p className="text-[10px] text-slate-500 italic mt-1">* Để trống thì chuyển thẳng lên người có cấp bậc cao nhất duyệt</p>
+              <p className="text-[11px] text-slate-500 italic mt-1">* Để trống thì chuyển thẳng lên người có cấp bậc cao nhất duyệt</p>
             </div>
 
             {/* Ô Người theo dõi (Follow / CC) */}
@@ -3787,7 +3787,7 @@ export const AttendancePage: React.FC = () => {
                   <span className="material-symbols-outlined text-[16px] text-primary">visibility</span>
                   <span>Người theo dõi (Follow / CC)</span>
                 </span>
-                <span className="text-[10px] font-normal text-slate-500">(Tùy chọn)</span>
+                <span className="text-[11px] font-normal text-slate-500">(Tùy chọn)</span>
               </label>
 
               <div className="space-y-2">
@@ -3830,7 +3830,7 @@ export const AttendancePage: React.FC = () => {
                             className="w-3.5 h-3.5 rounded-full bg-blue-200/70 hover:bg-red-100 hover:text-red-600 inline-flex items-center justify-center transition-colors text-slate-600 cursor-pointer"
                             title="Bỏ chọn"
                           >
-                            <span className="material-symbols-outlined text-[10px]">close</span>
+                            <span className="material-symbols-outlined text-[11px]">close</span>
                           </button>
                         </span>
                       );
@@ -4051,7 +4051,7 @@ export const AttendancePage: React.FC = () => {
                     <span className="material-symbols-outlined text-[16px] text-primary">person_check</span>
                     <span>Quản lý trực tiếp duyệt</span>
                   </span>
-                  <span className="text-[10px] font-normal text-slate-500">(Tùy chọn)</span>
+                  <span className="text-[11px] font-normal text-slate-500">(Tùy chọn)</span>
                 </label>
                 <CustomSelect
                   value={step1ReviewerId}
@@ -4070,7 +4070,7 @@ export const AttendancePage: React.FC = () => {
                   ))}
                 </CustomSelect>
               </div>
-              <p className="text-[10px] text-slate-500 italic mt-1">* Để trống thì chuyển thẳng lên người có cấp bậc cao nhất duyệt</p>
+              <p className="text-[11px] text-slate-500 italic mt-1">* Để trống thì chuyển thẳng lên người có cấp bậc cao nhất duyệt</p>
             </div>
 
             {/* Ô Người theo dõi (Follow / CC) */}
@@ -4080,7 +4080,7 @@ export const AttendancePage: React.FC = () => {
                   <span className="material-symbols-outlined text-[16px] text-primary">visibility</span>
                   <span>Người theo dõi (Follow / CC)</span>
                 </span>
-                <span className="text-[10px] font-normal text-slate-500">(Tùy chọn)</span>
+                <span className="text-[11px] font-normal text-slate-500">(Tùy chọn)</span>
               </label>
 
               <div className="space-y-2">
@@ -4123,7 +4123,7 @@ export const AttendancePage: React.FC = () => {
                             className="w-3.5 h-3.5 rounded-full bg-blue-200/70 hover:bg-red-100 hover:text-red-600 inline-flex items-center justify-center transition-colors text-slate-600 cursor-pointer"
                             title="Bỏ chọn"
                           >
-                            <span className="material-symbols-outlined text-[10px]">close</span>
+                            <span className="material-symbols-outlined text-[11px]">close</span>
                           </button>
                         </span>
                       );
@@ -4429,7 +4429,7 @@ export const AttendancePage: React.FC = () => {
                     </div>
                     
                     <div className="text-[11px] mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-700">
-                      <span>Tọa độ của bạn: <b className="font-mono">{gpsData.lat.toFixed(5)}, {gpsData.lng.toFixed(5)}</b></span>
+                      <span>Tọa độ của bạn: <b className="font-sans tabular-nums">{gpsData.lat.toFixed(5)}, {gpsData.lng.toFixed(5)}</b></span>
                       {distanceToTarget !== null && (
                         <span className="font-semibold text-slate-600">
                           (Cách dự án <b>{formatDistance(distanceToTarget)}</b> / bán kính ≤ {targetRadius}m)
@@ -4461,7 +4461,7 @@ export const AttendancePage: React.FC = () => {
                     />
 
                     {!hasProjectCoords && (
-                      <div className="text-[10.5px] text-blue-800 mt-1.5 bg-blue-100/70 p-2 rounded flex flex-wrap items-center justify-between gap-2">
+                      <div className="text-[11px] text-blue-800 mt-1.5 bg-blue-100/70 p-2 rounded flex flex-wrap items-center justify-between gap-2">
                         <span>Dự án này chưa lưu tọa độ GPS cố định. Hệ thống sẽ ghi nhận tọa độ GPS thực tế của bạn.</span>
                         {(isAdmin || canViewAll) && (
                           <button
@@ -4481,7 +4481,7 @@ export const AttendancePage: React.FC = () => {
                                 showToast('Không thể lưu tọa độ dự án: ' + (err?.message || 'Lỗi kết nối'), 'error');
                               }
                             }}
-                            className="px-2 py-1 bg-primary hover:bg-primary-hover text-white text-[10.5px] font-bold rounded-none inline-flex items-center gap-1 cursor-pointer shrink-0"
+                            className="px-2 py-1 bg-primary hover:bg-primary-hover text-white text-[11px] font-bold rounded-none inline-flex items-center gap-1 cursor-pointer shrink-0"
                           >
                             <span className="material-symbols-outlined text-[13px]">push_pin</span>
                             <span>Ghim tọa độ này cho dự án</span>

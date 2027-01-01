@@ -260,7 +260,7 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
               toLabel={`${newPct}%`}
               tone="blue"
             />
-            <span className="text-[11px] font-mono text-slate-500 truncate max-w-[160px]">
+            <span className="text-[11px] font-sans tabular-nums text-slate-500 truncate max-w-[160px]">
               {String(task.assignedEngineerName || '').split('|')[0].trim() || task.projectCode || ''}
             </span>
           </div>
@@ -301,26 +301,26 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
               <div className="space-y-2">
                 <div className="grid grid-cols-3 divide-x divide-slate-200 border border-slate-200 rounded-lg bg-slate-50/70 text-xs">
                   <div className="px-2.5 py-2 min-w-0">
-                    <div className="text-[10.5px] text-slate-500 font-medium">Đã thực hiện</div>
+                    <div className="text-[11px] text-slate-500 font-medium">Đã thực hiện</div>
                     <div className="font-bold text-slate-800 tabular-nums truncate mt-0.5">
                       {preview.newCumulativeVolume} / {totalVolume} {unitLabel}{' '}
                       <span className="text-primary font-bold">({newPct}%)</span>
                     </div>
                   </div>
                   <div className="px-2.5 py-2 min-w-0">
-                    <div className="text-[10.5px] text-slate-500 font-medium">Còn lại</div>
+                    <div className="text-[11px] text-slate-500 font-medium">Còn lại</div>
                     <div className="font-bold text-slate-800 tabular-nums truncate mt-0.5">
                       {remainingVolume} {unitLabel}
                     </div>
                   </div>
                   <div className="px-2.5 py-2 min-w-0">
-                    <div className="text-[10.5px] text-slate-500 font-medium">Kế hoạch / Trạng thái</div>
+                    <div className="text-[11px] text-slate-500 font-medium">Kế hoạch / Trạng thái</div>
                     <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
-                      <span className={`px-1.5 py-0.5 rounded border text-[10px] font-bold whitespace-nowrap ${paceMeta.cls}`}>
+                      <span className={`px-1.5 py-0.5 rounded border text-[11px] font-bold whitespace-nowrap ${paceMeta.cls}`}>
                         {paceMeta.label}
                       </span>
                       {hasExpectedMarker && (
-                        <span className="text-[10.5px] text-slate-600 tabular-nums">
+                        <span className="text-[11px] text-slate-600 tabular-nums">
                           KH: <strong>{expectedPct}%</strong>
                         </span>
                       )}
@@ -635,7 +635,7 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
                           const metTarget = plannedDaily <= 0 || d.value >= plannedDaily;
                           return (
                             <div key={d.date} className="flex-1 flex flex-col items-center justify-end h-full min-w-0">
-                              <span className="text-[10px] font-bold text-slate-700 tabular-nums leading-none mb-1">
+                              <span className="text-[11px] font-bold text-slate-700 tabular-nums leading-none mb-1">
                                 +{d.value}
                               </span>
                               <div
@@ -644,7 +644,7 @@ export const TaskProgressReportModal: React.FC<TaskProgressReportModalProps> = (
                                 }`}
                                 style={{ height: `${barH}px` }}
                               />
-                              <span className="text-[10px] font-medium text-slate-500 tabular-nums mt-1">
+                              <span className="text-[11px] font-medium text-slate-500 tabular-nums mt-1">
                                 {d.label}
                               </span>
                             </div>

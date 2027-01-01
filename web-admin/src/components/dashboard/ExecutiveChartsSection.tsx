@@ -163,13 +163,13 @@ const ExecutivePanel: React.FC<PanelProps> = ({
 }) => {
   return (
     <div className="bg-white border border-slate-300/80 rounded-none flex flex-col min-w-0 h-full overflow-hidden">
-      <div className="px-4 py-2.5 border-b border-slate-200 border-l-4 border-l-[#002060] bg-slate-100/90 flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <div className="px-3 py-2 border-b border-slate-200 border-l-4 border-l-[#002060] bg-slate-100/90 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="min-w-0 flex-1">
           <div className="text-xs font-extrabold text-slate-900 uppercase tracking-tight truncate">
             {title}
           </div>
           {subtitle && (
-            <div className="mt-0.5 text-[10.5px] text-slate-500 truncate">
+            <div className="mt-0.5 text-[11px] text-slate-500 truncate">
               {subtitle}
             </div>
           )}
@@ -269,7 +269,7 @@ export const ProjectRiskRankingPanel: React.FC<{
         <div className="flex items-center gap-2">
           {riskyProjects.length > 0 && (
             <span
-              className={`text-[10.5px] font-bold tabular-nums ${
+              className={`text-[11px] font-bold tabular-nums ${
                 highRiskCount > 0 ? 'text-rose-700' : 'text-amber-700'
               }`}
             >
@@ -322,14 +322,14 @@ export const ProjectRiskRankingPanel: React.FC<{
                     <span className="font-semibold text-slate-800 truncate">{row.name}</span>
                     <span className="text-[11px] font-bold text-[#002060] tabular-nums shrink-0">{row.progress}%</span>
                   </div>
-                  <div className="mt-1 h-1.5 w-full bg-slate-100 rounded-none overflow-hidden">
+                  <div className="mt-0.5 h-1 w-full bg-slate-100 rounded-none overflow-hidden">
                     <div
                       className={`h-full ${hasDanger ? 'bg-rose-600' : 'bg-[#002060]'}`}
                       style={{ width: `${barWidth}%` }}
                     />
                   </div>
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0 text-[10px] font-semibold tabular-nums">
+                <div className="flex items-center gap-1.5 shrink-0 text-[11px] font-semibold tabular-nums">
                   <span className={`font-bold ${riskLevel.cls}`}>{riskLevel.label}</span>
                   <span className={(row.overdueTasks ?? 0) > 0 ? 'text-rose-700 font-bold' : 'text-slate-500'}>
                     QH:{row.overdueTasks ?? 0}
@@ -767,7 +767,7 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
             isEmpty={progressPanelMode === 'bars' && !planVsActual.hasData}
             emptyText="Chưa có dữ liệu dự án để hiển thị tiến độ"
             rightSlot={
-              <div className="inline-flex flex-wrap border border-slate-300 bg-slate-100 p-0.5 text-[10px]">
+              <div className="inline-flex flex-wrap border border-slate-300 bg-slate-100 p-0.5 text-[11px]">
                 <button
                   type="button"
                   onClick={() => setProgressPanelMode('radar')}
@@ -913,7 +913,7 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
                   ).length;
                   return (
                     <span
-                      className={`text-[10.5px] font-bold tabular-nums ${
+                      className={`text-[11px] font-bold tabular-nums ${
                         highRiskCount > 0
                           ? 'text-rose-700'
                           : 'text-emerald-700'
@@ -955,7 +955,7 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
                       <span className="font-semibold text-slate-800 truncate">{row.name}</span>
                       <span className="text-[11px] font-bold text-[#002060] tabular-nums shrink-0">{row.progress}%</span>
                     </div>
-                    <div className="mt-1 h-1.5 w-full bg-slate-100 rounded-sm overflow-hidden">
+                    <div className="mt-0.5 h-1 w-full bg-slate-100 rounded-sm overflow-hidden">
                       <div
                         className={`h-full ${hasDanger ? 'bg-rose-600' : 'bg-[#002060]'}`}
                         style={{ width: `${barWidth}%` }}
@@ -1001,7 +1001,7 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
             emptyText="Chưa có dữ liệu tài chính"
             rightSlot={
               <div className="flex items-center gap-2">
-                <div className="inline-flex border border-slate-300 bg-slate-100 p-0.5 text-[10px]">
+                <div className="inline-flex border border-slate-300 bg-slate-100 p-0.5 text-[11px]">
                   <button
                     type="button"
                     onClick={() => setFinanceChartMode('funnel')}
@@ -1053,19 +1053,19 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
             <div className="space-y-2.5 min-w-0">
               <div className="grid grid-cols-3 divide-x divide-slate-200 border border-slate-200 rounded-none bg-slate-50/40 text-[11px]">
                 <div className="min-w-0 px-3 py-1.5">
-                  <div className="text-slate-500 text-[10px] font-medium">Doanh thu</div>
+                  <div className="text-slate-500 text-[11px] font-medium">Doanh thu</div>
                   <div className="font-bold text-[#002060] tabular-nums truncate">
                     {formatCurrency(pnlChartState.totalRev)}
                   </div>
                 </div>
                 <div className="min-w-0 px-3 py-1.5">
-                  <div className="text-slate-500 text-[10px] font-medium truncate">Chi phí / GV</div>
+                  <div className="text-slate-500 text-[11px] font-medium truncate">Chi phí / GV</div>
                   <div className="font-bold text-rose-600 tabular-nums truncate">
                     {formatCurrency(pnlChartState.totalCost)}
                   </div>
                 </div>
                 <div className="min-w-0 px-3 py-1.5">
-                  <div className="text-slate-500 text-[10px] font-medium">Lợi nhuận</div>
+                  <div className="text-slate-500 text-[11px] font-medium">Lợi nhuận</div>
                   <div
                     className={`font-bold tabular-nums truncate ${
                       pnlChartState.totalProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'
@@ -1098,7 +1098,7 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
                             <span className="font-semibold text-slate-800">{st.label}</span>
                             <span className="font-bold text-slate-900 tabular-nums">
                               {formatCurrency(st.val)}{' '}
-                              <span className="text-[10.5px] font-semibold text-slate-500">({st.pct}%)</span>
+                              <span className="text-[11px] font-semibold text-slate-500">({st.pct}%)</span>
                             </span>
                           </div>
                           <div className="h-3.5 w-full bg-slate-100 border border-slate-200">
@@ -1384,7 +1384,7 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
             isEmpty={!workloadVolume.hasAny}
             emptyText="Chưa có dữ liệu khối lượng công việc"
             rightSlot={
-              <div className="inline-flex border border-slate-300 bg-slate-100 p-0.5 text-[10px]">
+              <div className="inline-flex border border-slate-300 bg-slate-100 p-0.5 text-[11px]">
                 {([7, 14] as const).map((d) => (
                   <button
                     key={d}
@@ -1497,7 +1497,7 @@ export const ExecutiveChartsSection: React.FC<ExecutiveChartsSectionProps> = ({
               ) : (
                 <div className="border border-slate-200 overflow-x-auto max-h-[380px] overflow-y-auto custom-scrollbar">
                   <table className="w-full text-left border-collapse text-xs">
-                    <thead className="bg-slate-100 border-b border-slate-200 sticky top-0 text-[10.5px] uppercase text-slate-600">
+                    <thead className="bg-slate-100 border-b border-slate-200 sticky top-0 text-[11px] uppercase text-slate-600">
                       <tr>
                         <th className="py-2 px-2 font-bold">Ngày</th>
                         <th className="py-2 px-2 font-bold">Dự án</th>

@@ -132,11 +132,15 @@ html[data-ui-theme="ops_erp"] .font-headline {
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
 }
 
-.font-mono,
 .font-data-mono,
-html[data-ui-theme="ops_erp"] .font-mono,
 html[data-ui-theme="ops_erp"] .font-data-mono {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace !important;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.font-mono,
+html[data-ui-theme="ops_erp"] .font-mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
   font-variant-numeric: tabular-nums;
 }
 
@@ -266,7 +270,7 @@ html[data-ui-theme="ops_erp"] ::-webkit-scrollbar-thumb:hover {
 .excel-viewer-table th {
   border: 1px solid #94a3b8;
   padding: 5px 10px;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.4;
   white-space: pre-wrap;
   word-break: break-word;
@@ -422,16 +426,16 @@ input[type="number"] {
   text-transform: uppercase !important;
   font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
   font-size: 1.125rem !important;
-  line-height: 2rem !important;
-  font-weight: 800 !important;
-  letter-spacing: 0 !important;
+  line-height: 1.5rem !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.015em !important;
   color: #0f172a !important;
 }
 
 /* Shared tab typography */
 .app-tab-button {
   font-size: 12px !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
   letter-spacing: 0 !important;
 }
 
@@ -455,8 +459,8 @@ input[type="number"] {
   color: #243244;
   background: #f5f7fb;
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 13px;
+  line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -477,12 +481,11 @@ input[type="number"] {
 .doc-tracking-page textarea,
 .doc-tracking-page button {
   font-family: inherit;
-  font-size: 13px;
 }
 
 .doc-tracking-page table {
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: 12px;
+  line-height: 1.35;
   color: #334155;
   background: #ffffff;
 }
@@ -491,21 +494,19 @@ input[type="number"] {
   position: sticky;
   top: 0;
   z-index: 10;
-  background: #eef3f8 !important;
-  color: #475569 !important;
-  font-size: 12px !important;
-  letter-spacing: 0 !important;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 11px;
+  letter-spacing: 0.025em;
 }
 
 .doc-tracking-page th {
-  padding: 12px 14px !important;
   border-bottom: 1px solid #cbd5e1;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
 
 .doc-tracking-page td {
-  padding: 13px 14px !important;
   border-bottom: 1px solid #e5e7eb;
   vertical-align: top;
 }
@@ -516,27 +517,6 @@ input[type="number"] {
 
 .doc-tracking-page tbody tr:hover {
   background: #eef6ff !important;
-}
-
-.doc-tracking-page .font-extrabold,
-.doc-tracking-page .font-black {
-  font-weight: 700 !important;
-}
-
-.doc-tracking-page .text-\[10px\],
-.doc-tracking-page .text-\[11px\] {
-  font-size: 12px !important;
-}
-
-.doc-tracking-page td .text-\[10px\],
-.doc-tracking-page td .text-\[11px\] {
-  font-size: 12px !important;
-}
-
-.doc-tracking-page td span.rounded-full {
-  padding: 4px 9px !important;
-  border-radius: 6px !important;
-  font-weight: 650 !important;
 }
 
 .doc-tracking-page .text-rose-600 {
@@ -618,8 +598,8 @@ input[type="number"] {
   color: #243244;
   background: #f5f7fb;
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 13px;
+  line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -630,7 +610,7 @@ input[type="number"] {
 
 .materials-page h2 {
   color: #172033;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: 0;
 }
 
@@ -639,12 +619,11 @@ input[type="number"] {
 .materials-page textarea,
 .materials-page button {
   font-family: inherit;
-  font-size: 13px;
 }
 
 .materials-page table {
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: 12px;
+  line-height: 1.35;
   color: #334155;
   background: #ffffff;
 }
@@ -653,21 +632,19 @@ input[type="number"] {
   position: sticky;
   top: 0;
   z-index: 10;
-  background: #eef3f8 !important;
-  color: #475569 !important;
-  font-size: 12px !important;
-  letter-spacing: 0 !important;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 11px;
+  letter-spacing: 0.025em;
 }
 
 .materials-page th {
-  padding: 12px 14px !important;
   border-bottom: 1px solid #cbd5e1;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
 
 .materials-page td {
-  padding: 13px 14px !important;
   border-bottom: 1px solid #e5e7eb;
   vertical-align: top;
 }
@@ -678,27 +655,6 @@ input[type="number"] {
 
 .materials-page tbody tr:hover {
   background: #eef6ff !important;
-}
-
-.materials-page .font-extrabold,
-.materials-page .font-black {
-  font-weight: 700 !important;
-}
-
-.materials-page .text-\[10px\],
-.materials-page .text-\[11px\] {
-  font-size: 12px !important;
-}
-
-.materials-page td .text-\[10px\],
-.materials-page td .text-\[11px\] {
-  font-size: 12px !important;
-}
-
-.materials-page td span.rounded-full {
-  padding: 4px 9px !important;
-  border-radius: 6px !important;
-  font-weight: 650 !important;
 }
 
 .materials-page .text-rose-600 {
@@ -818,8 +774,8 @@ input[type="number"] {
   border-radius: 6px;
   border: 1px solid transparent;
   padding: 3px 6px;
-  font-size: 10px;
-  font-weight: 800;
+  font-size: 11px;
+  font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
 }
@@ -877,15 +833,15 @@ input[type="number"] {
 
 .project-meta dt {
   color: #64748b;
-  font-size: 10.5px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .project-meta dd {
   min-width: 0;
   color: #334155;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
   line-height: 1.25;
   margin: 0;
   text-align: right;
@@ -932,8 +888,8 @@ input[type="number"] {
   border-radius: 6px;
   background: #f5f7fb;
   color: #475569;
-  font-size: 10px;
-  font-weight: 800;
+  font-size: 11px;
+  font-weight: 700;
   line-height: 1.2;
   padding: 5px 4px;
   text-align: center;
@@ -1030,7 +986,8 @@ button, a, input, select, textarea, [role="button"] {
 
   /* Page title padding and font size on mobile */
   .page-title {
-    font-size: 15px !important;
+    font-size: 1rem !important;
+    line-height: 1.35rem !important;
   }
 
   /* Single column cards on small mobile */

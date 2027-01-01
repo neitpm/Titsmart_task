@@ -85,7 +85,7 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
   return (
     <div className="flex-1 flex flex-col h-full bg-white overflow-hidden text-slate-800 p-0 m-0 w-full">
       {/* MOBILE FINANCIAL PERFORMANCE SCREEN (Master Spec) */}
-      <div className="md:hidden space-y-4 p-3 bg-slate-50 flex-1 overflow-y-auto pb-16 custom-scrollbar">
+      <div className="md:hidden space-y-2.5 p-2 sm:p-3 bg-slate-50 flex-1 overflow-y-auto pb-16 custom-scrollbar">
 
         {/* Top Export Button Bar */}
         <div className="flex items-center justify-between bg-white border border-slate-200 rounded-none p-2.5 shadow-2xs">
@@ -101,10 +101,10 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
         </div>
 
         {/* BLOCK 1: PROFIT MARGIN CARD */}
-        <div className="bg-white border border-slate-200 rounded-none p-4 shadow-2xs space-y-2.5">
+        <div className="bg-white border border-slate-200 rounded-none p-3 shadow-2xs space-y-2">
           <div className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">Lợi nhuận ước tính (P&L)</div>
           <div className="flex items-baseline justify-between">
-            <div className="text-2xl font-black font-mono text-emerald-700">
+            <div className="text-2xl font-black font-sans tabular-nums text-emerald-700">
               {formatMoney(metrics.actualEstimatedProfit)} đ
             </div>
             <span className="text-emerald-700 font-extrabold text-xs flex items-center gap-0.5">
@@ -121,7 +121,7 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
         </div>
 
         {/* BLOCK 2: REVENUE vs COST (Grouped Bar Chart) */}
-        <div className="bg-white border border-slate-200 rounded-none p-4 shadow-2xs space-y-3">
+        <div className="bg-white border border-slate-200 rounded-none p-3 shadow-2xs space-y-2.5">
           <div className="text-xs font-extrabold text-slate-900 uppercase tracking-wider border-b border-slate-100 pb-2">
             Doanh thu HĐ vs Chi phí thực tế
           </div>
@@ -139,7 +139,7 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
         </div>
 
         {/* BLOCK 3: COST BREAKDOWN PIE CHART */}
-        <div className="bg-white border border-slate-200 rounded-none p-4 shadow-2xs space-y-3">
+        <div className="bg-white border border-slate-200 rounded-none p-3 shadow-2xs space-y-2.5">
           <div className="text-xs font-extrabold text-slate-900 uppercase tracking-wider border-b border-slate-100 pb-2">
             Cơ cấu chi phí giá vốn
           </div>
@@ -155,7 +155,7 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
               </PieChart>
             </ResponsiveContainer>
           </div>
-          <div className="grid grid-cols-3 gap-1 pt-1 text-[10.5px] font-semibold text-slate-600 border-t border-slate-100">
+          <div className="grid grid-cols-3 gap-1 pt-1 text-[11px] font-semibold text-slate-600 border-t border-slate-100">
             {costBreakdownData.map((d) => (
               <div key={d.name} className="flex items-center gap-1">
                 <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: d.color }} />
@@ -173,7 +173,7 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
 
           <div className="overflow-x-auto custom-scrollbar border border-slate-200 rounded-none">
             <table className="w-full text-left border-collapse text-xs min-w-[360px]">
-              <thead className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 text-[10.5px] uppercase">
+              <thead className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 text-[11px] uppercase">
                 <tr>
                   <th className="p-2 border-r border-slate-200">Hạng mục</th>
                   <th className="p-2 text-right border-r border-slate-200">Kế hoạch</th>
@@ -181,7 +181,7 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
                   <th className="p-2 text-right">Chênh lệch</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 font-mono text-[11px]">
+              <tbody className="divide-y divide-slate-100 font-sans tabular-nums text-[11px]">
                 <tr>
                   <td className="p-2 font-sans font-semibold text-slate-800">1. Doanh thu HĐ</td>
                   <td className="p-2 text-right text-slate-600">{formatMoney(metrics.totalApprovedRevenue)} đ</td>
@@ -220,7 +220,7 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
           <div className="p-3 bg-white relative overflow-hidden">
             <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-1">
               <span>DOANH THU THỰC TẾ</span>
-              <span className="text-xs font-semibold text-slate-600 font-mono">
+              <span className="text-xs font-semibold text-slate-600 font-sans tabular-nums">
                 {currentProject?.progressPercent || 0}% tiến độ
               </span>
             </div>
@@ -248,12 +248,12 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
                     <button
                       type="button"
                       onClick={handleSaveContractValue}
-                      className="px-1.5 py-0.5 bg-primary text-white rounded text-[10px] font-bold"
+                      className="px-1.5 py-0.5 bg-primary text-white rounded text-[11px] font-bold"
                     >Lưu</button>
                     <button
                       type="button"
                       onClick={() => setIsEditingContract(false)}
-                      className="px-1 py-0.5 text-slate-500 hover:text-slate-600 text-[10px]"
+                      className="px-1 py-0.5 text-slate-500 hover:text-slate-600 text-[11px]"
                     >✕</button>
                   </div>
                 ) : (
@@ -345,7 +345,7 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
                   {metrics.costVariance >= 0 ? 'Tiết kiệm: +' : 'Bội chi: '}{formatMoney(Math.abs(metrics.costVariance))} đ
                 </b>
               </div>
-              <div className="flex justify-between text-[10px] text-slate-500 pt-0.5">
+              <div className="flex justify-between text-[11px] text-slate-500 pt-0.5">
                 <span>Bảo hành tạm giữ (5%):</span>
                 <span>{formatMoney(metrics.retentionMoneyAmount)} đ</span>
               </div>
@@ -454,119 +454,119 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
                 <table className="w-full text-xs text-left border-collapse">
                   <thead>
                     <tr className="bg-slate-100/80 text-slate-700 font-bold border-b border-slate-200">
-                      <th className="py-2.5 px-3">CHỈ TIÊU KINH TẾ</th>
-                      <th className="py-2.5 px-3 text-right">KẾ HOẠCH / DỰ TOÁN</th>
-                      <th className="py-2.5 px-3 text-right">THỰC TẾ / TẠM TÍNH</th>
-                      <th className="py-2.5 px-3 text-right">CHÊNH LỆCH</th>
-                      <th className="py-2.5 px-3 text-center">GHI CHÚ / QUY TẮC TÍNH</th>
+                      <th className="py-2 px-3">CHỈ TIÊU KINH TẾ</th>
+                      <th className="py-2 px-2.5 text-right">KẾ HOẠCH / DỰ TOÁN</th>
+                      <th className="py-2 px-2.5 text-right">THỰC TẾ / TẠM TÍNH</th>
+                      <th className="py-2 px-2.5 text-right">CHÊNH LỆCH</th>
+                      <th className="py-2 px-2.5 text-center">GHI CHÚ / QUY TẮC TÍNH</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-slate-700">
                     {/* KHỐI 1: DOANH THU */}
                     <tr className="bg-blue-50/30 font-bold text-blue-950">
-                      <td className="py-2.5 px-3">I. TỔNG DOANH THU ĐẦU RA</td>
-                      <td className="py-2.5 px-3 text-right font-extrabold">{formatMoney(metrics.totalApprovedRevenue)}</td>
-                      <td className="py-2.5 px-3 text-right font-extrabold text-blue-700">{formatMoney(metrics.acceptedRevenue)}</td>
-                      <td className="py-2.5 px-3 text-right text-slate-500">
+                      <td className="py-1.5 px-3">I. TỔNG DOANH THU ĐẦU RA</td>
+                      <td className="py-1.5 px-2.5 text-right font-extrabold">{formatMoney(metrics.totalApprovedRevenue)}</td>
+                      <td className="py-1.5 px-2.5 text-right font-extrabold text-blue-700">{formatMoney(metrics.acceptedRevenue)}</td>
+                      <td className="py-1.5 px-2.5 text-right text-slate-500">
                         {formatMoney(metrics.acceptedRevenue - metrics.totalApprovedRevenue)}
                       </td>
-                      <td className="py-2.5 px-3 text-[11px] text-slate-500 text-center">
+                      <td className="py-1.5 px-2.5 text-[11px] text-slate-500 text-center">
                         Nghiệm thu đạt {metrics.totalApprovedRevenue > 0 ? Math.round((metrics.acceptedRevenue / metrics.totalApprovedRevenue) * 100) : 0}%
                       </td>
                     </tr>
                     <tr>
-                      <td className="py-2 px-3 pl-7">1. Giá trị hợp đồng gốc với CĐT</td>
-                      <td className="py-2 px-3 text-right font-medium">{formatMoney(metrics.contractOutputBase)}</td>
-                      <td className="py-2 px-3 text-right font-medium">{formatMoney(metrics.contractOutputBase)}</td>
-                      <td className="py-2 px-3 text-right text-slate-500">-</td>
-                      <td className="py-2 px-3 text-[11px] text-slate-500 text-center">Hợp đồng kinh tế ban đầu</td>
+                      <td className="py-1.5 px-3 pl-6">1. Giá trị hợp đồng gốc với CĐT</td>
+                      <td className="py-1.5 px-2.5 text-right font-medium">{formatMoney(metrics.contractOutputBase)}</td>
+                      <td className="py-1.5 px-2.5 text-right font-medium">{formatMoney(metrics.contractOutputBase)}</td>
+                      <td className="py-1.5 px-2.5 text-right text-slate-500">-</td>
+                      <td className="py-1.5 px-2.5 text-[11px] text-slate-500 text-center">Hợp đồng kinh tế ban đầu</td>
                     </tr>
                     <tr>
-                      <td className="py-2 px-3 pl-7">2. Phụ lục đầu ra tăng/giảm (VO)</td>
-                      <td className="py-2 px-3 text-right font-medium">{formatMoney(metrics.appendicesOutputAmount)}</td>
-                      <td className="py-2 px-3 text-right font-medium">{formatMoney(metrics.appendicesOutputAmount)}</td>
-                      <td className="py-2 px-3 text-right text-slate-500">-</td>
-                      <td className="py-2 px-3 text-[11px] text-slate-500 text-center">Phụ lục điều chỉnh doanh thu</td>
+                      <td className="py-1.5 px-3 pl-6">2. Phụ lục đầu ra tăng/giảm (VO)</td>
+                      <td className="py-1.5 px-2.5 text-right font-medium">{formatMoney(metrics.appendicesOutputAmount)}</td>
+                      <td className="py-1.5 px-2.5 text-right font-medium">{formatMoney(metrics.appendicesOutputAmount)}</td>
+                      <td className="py-1.5 px-2.5 text-right text-slate-500">-</td>
+                      <td className="py-1.5 px-2.5 text-[11px] text-slate-500 text-center">Phụ lục điều chỉnh doanh thu</td>
                     </tr>
                     <tr>
-                      <td className="py-2 px-3 pl-7">3. Khối lượng thi công dở dang (WIP)</td>
-                      <td className="py-2 px-3 text-right font-medium text-slate-500">-</td>
-                      <td className="py-2 px-3 text-right font-medium text-amber-700">{formatMoney(metrics.unacceptedRevenue)}</td>
-                      <td className="py-2 px-3 text-right text-slate-500">-</td>
-                      <td className="py-2 px-3 text-[11px] text-slate-500 text-center">Đang thi công chưa làm thủ tục nghiệm thu</td>
+                      <td className="py-1.5 px-3 pl-6">3. Khối lượng thi công dở dang (WIP)</td>
+                      <td className="py-1.5 px-2.5 text-right font-medium text-slate-500">-</td>
+                      <td className="py-1.5 px-2.5 text-right font-medium text-amber-700">{formatMoney(metrics.unacceptedRevenue)}</td>
+                      <td className="py-1.5 px-2.5 text-right text-slate-500">-</td>
+                      <td className="py-1.5 px-2.5 text-[11px] text-slate-500 text-center">Đang thi công chưa làm thủ tục nghiệm thu</td>
                     </tr>
 
                     {/* KHỐI 2: GIÁ VỐN */}
                     <tr className="bg-amber-50/30 font-bold text-amber-950">
-                      <td className="py-2.5 px-3">II. TỔNG GIÁ VỐN CÔNG TRÌNH (COGS)</td>
-                      <td className="py-2.5 px-3 text-right font-extrabold">{formatMoney(metrics.totalPlannedCost)}</td>
-                      <td className="py-2.5 px-3 text-right font-extrabold text-amber-800">{formatMoney(metrics.totalActualCost)}</td>
-                      <td className="py-2.5 px-3 text-right font-bold text-emerald-700">
+                      <td className="py-1.5 px-3">II. TỔNG GIÁ VỐN CÔNG TRÌNH (COGS)</td>
+                      <td className="py-1.5 px-2.5 text-right font-extrabold">{formatMoney(metrics.totalPlannedCost)}</td>
+                      <td className="py-1.5 px-2.5 text-right font-extrabold text-amber-800">{formatMoney(metrics.totalActualCost)}</td>
+                      <td className="py-1.5 px-2.5 text-right font-bold text-emerald-700">
                         {metrics.costVariance >= 0 ? '+' : ''}{formatMoney(metrics.costVariance)}
                       </td>
-                      <td className="py-2.5 px-3 text-[11px] text-slate-500 text-center">
+                      <td className="py-1.5 px-2.5 text-[11px] text-slate-500 text-center">
                         {metrics.costVariance >= 0 ? 'Tiết kiệm so với dự toán' : 'Vượt định mức kế hoạch'}
                       </td>
                     </tr>
                     <tr>
-                      <td className="py-2 px-3 pl-7">1. Mua sắm vật tư & Thầu phụ</td>
-                      <td className="py-2 px-3 text-right font-medium">{formatMoney(metrics.plannedPurchasingCost)}</td>
-                      <td className="py-2 px-3 text-right font-medium">{formatMoney(metrics.actualPurchasingCommitted)}</td>
-                      <td className="py-2 px-3 text-right font-medium text-slate-600">
+                      <td className="py-1.5 px-3 pl-6">1. Mua sắm vật tư & Thầu phụ</td>
+                      <td className="py-1.5 px-2.5 text-right font-medium">{formatMoney(metrics.plannedPurchasingCost)}</td>
+                      <td className="py-1.5 px-2.5 text-right font-medium">{formatMoney(metrics.actualPurchasingCommitted)}</td>
+                      <td className="py-1.5 px-2.5 text-right font-medium text-slate-600">
                         {formatMoney(metrics.plannedPurchasingCost - metrics.actualPurchasingCommitted)}
                       </td>
-                      <td className="py-2 px-3 text-[11px] text-slate-500 text-center">Đơn đặt hàng & Hợp đồng NCC</td>
+                      <td className="py-1.5 px-2.5 text-[11px] text-slate-500 text-center">Đơn đặt hàng & Hợp đồng NCC</td>
                     </tr>
                     <tr>
-                      <td className="py-2 px-3 pl-7">2. Nhân công công nhật & Khoán ngoài</td>
-                      <td className="py-2 px-3 text-right font-medium">{formatMoney(metrics.plannedLaborCost)}</td>
-                      <td className="py-2 px-3 text-right font-medium">{formatMoney(metrics.actualLaborCost)}</td>
-                      <td className="py-2 px-3 text-right font-medium text-slate-600">
+                      <td className="py-1.5 px-3 pl-6">2. Nhân công công nhật & Khoán ngoài</td>
+                      <td className="py-1.5 px-2.5 text-right font-medium">{formatMoney(metrics.plannedLaborCost)}</td>
+                      <td className="py-1.5 px-2.5 text-right font-medium">{formatMoney(metrics.actualLaborCost)}</td>
+                      <td className="py-1.5 px-2.5 text-right font-medium text-slate-600">
                         {formatMoney(metrics.plannedLaborCost - metrics.actualLaborCost)}
                       </td>
-                      <td className="py-2 px-3 text-[11px] text-slate-500 text-center">Lương công nhật dự án</td>
+                      <td className="py-1.5 px-2.5 text-[11px] text-slate-500 text-center">Lương công nhật dự án</td>
                     </tr>
                     <tr>
-                      <td className="py-2 px-3 pl-7">3. Chi phí hiện trường & Tiếp khách, lán trại</td>
-                      <td className="py-2 px-3 text-right font-medium">{formatMoney(metrics.plannedExpenseCost)}</td>
-                      <td className="py-2 px-3 text-right font-medium">{formatMoney(metrics.actualExpenseCost)}</td>
-                      <td className="py-2 px-3 text-right font-medium text-slate-600">
+                      <td className="py-1.5 px-3 pl-6">3. Chi phí hiện trường & Tiếp khách, lán trại</td>
+                      <td className="py-1.5 px-2.5 text-right font-medium">{formatMoney(metrics.plannedExpenseCost)}</td>
+                      <td className="py-1.5 px-2.5 text-right font-medium">{formatMoney(metrics.actualExpenseCost)}</td>
+                      <td className="py-1.5 px-2.5 text-right font-medium text-slate-600">
                         {formatMoney(metrics.plannedExpenseCost - metrics.actualExpenseCost)}
                       </td>
-                      <td className="py-2 px-3 text-[11px] text-slate-500 text-center">Chi phí phát sinh công trình</td>
+                      <td className="py-1.5 px-2.5 text-[11px] text-slate-500 text-center">Chi phí phát sinh công trình</td>
                     </tr>
                     <tr>
-                      <td className="py-2 px-3 pl-7">4. Dự phòng phát sinh & Biến động giá (5%)</td>
-                      <td className="py-2 px-3 text-right font-medium">{formatMoney(metrics.plannedContingencyCost)}</td>
-                      <td className="py-2 px-3 text-right font-medium text-slate-500">0</td>
-                      <td className="py-2 px-3 text-right font-medium text-slate-500">-</td>
-                      <td className="py-2 px-3 text-[11px] text-slate-500 text-center">Khoản đệm dự phòng rủi ro</td>
+                      <td className="py-1.5 px-3 pl-6">4. Dự phòng phát sinh & Biến động giá (5%)</td>
+                      <td className="py-1.5 px-2.5 text-right font-medium">{formatMoney(metrics.plannedContingencyCost)}</td>
+                      <td className="py-1.5 px-2.5 text-right font-medium text-slate-500">0</td>
+                      <td className="py-1.5 px-2.5 text-right font-medium text-slate-500">-</td>
+                      <td className="py-1.5 px-2.5 text-[11px] text-slate-500 text-center">Khoản đệm dự phòng rủi ro</td>
                     </tr>
 
                     {/* KHỐI 3: LỢI NHUẬN */}
-                    <tr className="bg-emerald-50/50 font-extrabold text-emerald-950 text-sm">
-                      <td className="py-3 px-3">III. LỢI NHUẬN GỘP DỰ ÁN (GROSS PROFIT)</td>
-                      <td className="py-3 px-3 text-right font-black text-emerald-800">{formatMoney(metrics.plannedGrossProfit)}</td>
-                      <td className={`py-3 px-3 text-right font-black ${
+                    <tr className="bg-emerald-50/50 font-extrabold text-emerald-950 text-xs">
+                      <td className="py-2 px-3">III. LỢI NHUẬN GỘP DỰ ÁN (GROSS PROFIT)</td>
+                      <td className="py-2 px-2.5 text-right font-black text-emerald-800">{formatMoney(metrics.plannedGrossProfit)}</td>
+                      <td className={`py-2 px-2.5 text-right font-black ${
                         metrics.actualEstimatedProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'
                       }`}>
                         {formatMoney(metrics.actualEstimatedProfit)}
                       </td>
-                      <td className="py-3 px-3 text-right text-slate-600">
+                      <td className="py-2 px-2.5 text-right text-slate-600">
                         {formatMoney(metrics.actualEstimatedProfit - metrics.plannedGrossProfit)}
                       </td>
-                      <td className="py-3 px-3 text-[11px] text-center font-bold text-emerald-800">
+                      <td className="py-2 px-2.5 text-[11px] text-center font-bold text-emerald-800">
                         {metrics.actualGrossMarginPercent}% biên lợi nhuận
                       </td>
                     </tr>
                     <tr className="bg-slate-50 font-bold text-slate-700">
-                      <td className="py-2 px-3 pl-7">Tỷ suất biên lợi nhuận (%)</td>
-                      <td className="py-2 px-3 text-right">{metrics.plannedGrossMarginPercent}%</td>
-                      <td className="py-2 px-3 text-right">{metrics.actualGrossMarginPercent}%</td>
-                      <td className="py-2 px-3 text-right text-slate-500">
+                      <td className="py-1.5 px-3 pl-6">Tỷ suất biên lợi nhuận (%)</td>
+                      <td className="py-1.5 px-2.5 text-right">{metrics.plannedGrossMarginPercent}%</td>
+                      <td className="py-1.5 px-2.5 text-right">{metrics.actualGrossMarginPercent}%</td>
+                      <td className="py-1.5 px-2.5 text-right text-slate-500">
                         {(metrics.actualGrossMarginPercent - metrics.plannedGrossMarginPercent).toFixed(1)}%
                       </td>
-                      <td className="py-2 px-3 text-[11px] text-slate-500 text-center">LN / Doanh thu tương ứng</td>
+                      <td className="py-1.5 px-2.5 text-[11px] text-slate-500 text-center">LN / Doanh thu tương ứng</td>
                     </tr>
                   </tbody>
                 </table>
@@ -669,11 +669,11 @@ export const FinancialPerformanceTab: React.FC<FinancialPerformanceTabProps> = (
                       <li className="flex flex-col text-[11px] text-slate-500 pl-3 border-b border-blue-100 pb-1 space-y-0.5">
                         <div className="flex justify-between">
                           <span>↳ Phụ lục trước VAT:</span>
-                          <span className="font-mono">{formatMoney(metrics.appendicesOutputPreTax)} đ</span>
+                          <span className="font-sans tabular-nums">{formatMoney(metrics.appendicesOutputPreTax)} đ</span>
                         </div>
                         <div className="flex justify-between">
                           <span>↳ Tiền VAT phụ lục:</span>
-                          <span className="font-mono text-slate-600">{formatMoney(metrics.appendicesOutputVat)} đ</span>
+                          <span className="font-sans tabular-nums text-slate-600">{formatMoney(metrics.appendicesOutputVat)} đ</span>
                         </div>
                       </li>
                     )}

@@ -17,7 +17,7 @@ const CustomLightbox: React.FC<{ images: string[]; index: number; onClose: () =>
     <button onClick={(e) => { e.stopPropagation(); onPrev(); }} disabled={index === 0} className="absolute left-4 text-white hover:text-primary disabled:opacity-50"><span className="material-symbols-outlined text-5xl">chevron_left</span></button>
     <img src={images[index]} className="max-w-full max-h-[90vh] object-contain" onClick={e => e.stopPropagation()} />
     <button onClick={(e) => { e.stopPropagation(); onNext(); }} disabled={index === images.length - 1} className="absolute right-4 text-white hover:text-primary disabled:opacity-50"><span className="material-symbols-outlined text-5xl">chevron_right</span></button>
-    <div className="absolute bottom-4 left-1/2 -translate-x-1/2 text-white font-mono">{index + 1} / {images.length}</div>
+    <div className="absolute bottom-4 left-1/2 -translate-x-1/2 text-white font-sans tabular-nums">{index + 1} / {images.length}</div>
   </div>,
   document.body
 );
@@ -91,7 +91,7 @@ const TaskLogsModal: React.FC<{ task: Task; logs: FieldLog[]; onClose: () => voi
                               const parent = (e.target as HTMLElement).parentElement;
                               if (parent && !parent.querySelector('.img-missing')) {
                                 const placeholder = document.createElement('div');
-                                placeholder.className = 'img-missing w-full h-full flex flex-col items-center justify-center text-slate-500 text-[10px] text-center p-1 bg-slate-100';
+                                placeholder.className = 'img-missing w-full h-full flex flex-col items-center justify-center text-slate-500 text-[11px] text-center p-1 bg-slate-100';
                                 placeholder.innerHTML = '<span class="material-symbols-outlined text-lg mb-0.5">broken_image</span><span>Ảnh bị lỗi</span>';
                                 parent.appendChild(placeholder);
                               }
@@ -430,18 +430,18 @@ export const FieldLogsTaskTable: React.FC<FieldLogsTaskTableProps> = ({ selected
   };
 
   const defaultColWidths = useMemo(() => ({
-    col_stt: 50,
-    col_task: 200,
-    col_project: 140,
-    col_date: 110,
-    col_assignee: 130,
-    col_note: 200,
-    col_images: 100,
-    col_actions: 70,
+    col_stt: 44,
+    col_task: 190,
+    col_project: 130,
+    col_date: 90,
+    col_assignee: 115,
+    col_note: 180,
+    col_images: 60,
+    col_actions: 46,
   }), []);
 
   const { widths: colWidths, startResize } = useTableColumnResize({
-    tableId: 'table_field_logs',
+    tableId: 'table_field_logs_v2',
     defaultWidths: defaultColWidths,
   });
 
@@ -474,7 +474,7 @@ export const FieldLogsTaskTable: React.FC<FieldLogsTaskTableProps> = ({ selected
                       <span className={`material-symbols-outlined text-base text-primary transition-transform ${isCollapsed ? '-rotate-90' : ''}`}>
                         expand_more
                       </span>
-                      <span className="font-mono text-[11px] font-bold text-primary">{t.computedStt || t.stt}</span>
+                      <span className="font-sans tabular-nums text-[11px] font-bold text-primary">{t.computedStt || t.stt}</span>
                       <span className="text-xs font-extrabold text-primary uppercase truncate">{t.name}</span>
                     </div>
                   </button>
@@ -496,12 +496,12 @@ export const FieldLogsTaskTable: React.FC<FieldLogsTaskTableProps> = ({ selected
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-1.5 min-w-0">
-                      <span className="font-mono text-[11px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded shrink-0">
+                      <span className="font-sans tabular-nums text-[11px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded shrink-0">
                         {t.computedStt || t.stt}
                       </span>
                       <span className="text-xs font-bold text-slate-900 line-clamp-2">{t.name}</span>
                     </div>
-                    <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-mono font-bold shrink-0">
+                    <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-sans tabular-nums font-bold shrink-0">
                       {taskLogs.length} log
                     </span>
                   </div>
@@ -509,7 +509,7 @@ export const FieldLogsTaskTable: React.FC<FieldLogsTaskTableProps> = ({ selected
                   <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1">
                     <div className="flex items-center gap-2 min-w-0 truncate">
                       {latestLog?.timestamp && (
-                        <span className="font-mono">
+                        <span className="font-sans tabular-nums">
                           {new Date(latestLog.timestamp).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })}
                         </span>
                       )}
@@ -525,7 +525,7 @@ export const FieldLogsTaskTable: React.FC<FieldLogsTaskTableProps> = ({ selected
                           e.stopPropagation();
                           onAddLogClick(t);
                         }}
-                        className="px-2 py-0.5 rounded bg-primary text-white text-[10px] font-bold"
+                        className="px-2 py-0.5 rounded bg-primary text-white text-[11px] font-bold"
                       >
                         + Báo cáo
                       </button>
@@ -547,7 +547,7 @@ export const FieldLogsTaskTable: React.FC<FieldLogsTaskTableProps> = ({ selected
           <col style={{ width: colWidths.col_assignee }} />
           <col style={{ width: colWidths.col_actions }} />
         </colgroup>
-        <thead className="bg-slate-50 text-[10px] md:text-xs uppercase text-slate-500 font-bold sticky top-0 z-20 shadow-sm border-b border-slate-200">
+        <thead className="bg-slate-50 text-[11px] md:text-xs uppercase text-slate-500 font-bold sticky top-0 z-20 shadow-sm border-b border-slate-200">
           <tr>
             <th style={{ width: "var(--stt-width)", minWidth: "var(--stt-width)", maxWidth: "var(--stt-width)" }} className="relative py-2 px-0 bg-slate-50 text-center border-b border-r border-slate-200 whitespace-nowrap tracking-tighter">STT<ColumnResizeHandle onMouseDown={(e) => startResize('col_stt', e)} /></th>
             <th className="relative sticky left-0 z-30 py-2 px-2 min-w-[150px] bg-slate-50 border-b border-r border-slate-200 whitespace-normal font-bold shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)]">NỘI DUNG CÔNG VIỆC<ColumnResizeHandle onMouseDown={(e) => startResize('col_task', e)} /></th>
@@ -572,7 +572,7 @@ export const FieldLogsTaskTable: React.FC<FieldLogsTaskTableProps> = ({ selected
                 const isCollapsed = collapsedSections.has(t._sectionKey || '');
                 return (
                   <tr key={t.id} id={`field-log-task-row-${t.id}`} className={`group border-t-2 border-b border-blue-200 font-bold text-primary transition-all duration-500 ${isHighlighted ? 'bg-amber-100 ring-2 ring-amber-400 animate-pulse' : 'bg-[#eff6ff]'}`}>
-                    <td style={{ width: "var(--stt-width)", minWidth: "var(--stt-width)", maxWidth: "var(--stt-width)" }} className={`py-2 px-0 border-r border-blue-200 text-center font-mono font-extrabold text-[11px] text-primary whitespace-nowrap tracking-tighter ${isHighlighted ? 'bg-amber-100' : 'bg-[#eff6ff]'}`} title={String(t.computedStt || t.stt)}>{t.computedStt || t.stt}</td>
+                    <td style={{ width: "var(--stt-width)", minWidth: "var(--stt-width)", maxWidth: "var(--stt-width)" }} className={`py-2 px-0 border-r border-blue-200 text-center font-sans tabular-nums font-extrabold text-[11px] text-primary whitespace-nowrap tracking-tighter ${isHighlighted ? 'bg-amber-100' : 'bg-[#eff6ff]'}`} title={String(t.computedStt || t.stt)}>{t.computedStt || t.stt}</td>
                     <td className={`sticky left-0 z-10 py-2 px-2 uppercase tracking-tight font-extrabold text-xs text-primary border-r border-blue-200 min-w-[150px] shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] ${isHighlighted ? 'bg-amber-100' : 'bg-[#eff6ff]'}`}>
                       <div className="flex items-center gap-1 min-w-0 w-full overflow-hidden">
                         <button
@@ -614,7 +614,7 @@ export const FieldLogsTaskTable: React.FC<FieldLogsTaskTableProps> = ({ selected
 
               return (
                 <tr key={t.id} id={`field-log-task-row-${t.id}`} onClick={(e) => { e.stopPropagation(); setViewAllLogsTask(t); }} className={`transition-all duration-500 group cursor-pointer border-b border-slate-100 ${isHighlighted ? 'bg-amber-100/90 font-bold ring-2 ring-amber-400 animate-pulse' : 'hover:bg-blue-50/30'}`}>
-                  <td style={{ width: "var(--stt-width)", minWidth: "var(--stt-width)", maxWidth: "var(--stt-width)" }} className={`py-1 px-0 border-r border-slate-200 text-center font-mono text-[11px] whitespace-nowrap tracking-tighter ${isHighlighted ? 'bg-amber-100' : 'bg-white group-hover:bg-blue-50/40'} ${depth === 1 ? 'font-bold text-slate-700' : 'text-slate-500'}`}>
+                  <td style={{ width: "var(--stt-width)", minWidth: "var(--stt-width)", maxWidth: "var(--stt-width)" }} className={`py-1 px-0 border-r border-slate-200 text-center font-sans tabular-nums text-[11px] whitespace-nowrap tracking-tighter ${isHighlighted ? 'bg-amber-100' : 'bg-white group-hover:bg-blue-50/40'} ${depth === 1 ? 'font-bold text-slate-700' : 'text-slate-500'}`}>
                     {t.computedStt || t.stt}
                   </td>
                   <td className={`sticky left-0 z-10 py-1 px-2 border-r border-slate-200 ${fontStyle} shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] ${isHighlighted ? 'bg-amber-100' : 'bg-white group-hover:bg-blue-50/40'}`}>
@@ -622,7 +622,7 @@ export const FieldLogsTaskTable: React.FC<FieldLogsTaskTableProps> = ({ selected
                       {depth > 1 && <span className="material-symbols-outlined text-slate-500 text-[12px] shrink-0">subdirectory_arrow_right</span>}
                       <span className="text-slate-800 leading-snug break-words flex-1 min-w-0" title={t.name}>{t.name}</span>
                       {taskLogs.length > 0 && (
-                        <span className="ml-auto text-[10px] font-semibold px-1.5 py-0.2 rounded bg-blue-50 text-blue-700 border border-blue-200/80 shrink-0" title={`${taskLogs.length} lần cập nhật`}>
+                        <span className="ml-auto text-[11px] font-semibold px-1.5 py-0.2 rounded bg-blue-50 text-blue-700 border border-blue-200/80 shrink-0" title={`${taskLogs.length} lần cập nhật`}>
                           {taskLogs.length}
                         </span>
                       )}
@@ -640,9 +640,9 @@ export const FieldLogsTaskTable: React.FC<FieldLogsTaskTableProps> = ({ selected
                         title={`Xem chi tiết nhật ký ngày ${dateEntries[0][0]}`}
                       >
                         <span className="material-symbols-outlined text-[13px] text-blue-600">calendar_today</span>
-                        <span className="font-mono">{dateEntries[0][0]}</span>
+                        <span className="font-sans tabular-nums">{dateEntries[0][0]}</span>
                         {dateEntries.length > 1 && (
-                          <span className="text-[9px] bg-blue-600 text-white rounded-full w-3.5 h-3.5 inline-flex items-center justify-center font-bold">
+                          <span className="text-[11px] bg-blue-600 text-white rounded-full w-3.5 h-3.5 inline-flex items-center justify-center font-bold">
                             +{dateEntries.length - 1}
                           </span>
                         )}
@@ -669,7 +669,7 @@ export const FieldLogsTaskTable: React.FC<FieldLogsTaskTableProps> = ({ selected
                             </div>
                           ))}
                           {allImagesForTask.length > 2 && (
-                            <div onClick={(e) => { e.stopPropagation(); openLightbox(allImagesForTask, 2); }} className="w-6 h-6 rounded bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center text-[10px] font-bold cursor-pointer hover:bg-blue-100 shadow-2xs shrink-0">
+                            <div onClick={(e) => { e.stopPropagation(); openLightbox(allImagesForTask, 2); }} className="w-6 h-6 rounded bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center text-[11px] font-bold cursor-pointer hover:bg-blue-100 shadow-2xs shrink-0">
                               +{allImagesForTask.length - 2}
                             </div>
                           )}

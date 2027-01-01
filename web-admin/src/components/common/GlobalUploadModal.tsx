@@ -90,7 +90,7 @@ export const GlobalUploadModal: React.FC = () => {
 
           {currentFileName ? (
             <div
-              className="text-xs text-slate-600 font-mono truncate px-2"
+              className="text-xs text-slate-600 font-sans tabular-nums truncate px-2"
               title={currentFileName}
             >
               {currentFileName}

@@ -470,7 +470,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
             <span className="material-symbols-outlined text-[15px]">checklist</span>
             <span>Chứng từ & Chữ ký</span>
             {checklist.some(c => c.isRequired && c.status !== 'HOP_LE' && c.status !== 'DA_TAI_LEN') && (
-              <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-rose-100 text-rose-700">
+              <span className="px-1.5 py-0.2 rounded-full text-[11px] bg-rose-100 text-rose-700">
                 Thiếu
               </span>
             )}
@@ -534,7 +534,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
             <span className="material-symbols-outlined text-[16px]">checklist</span>
             <span>Chứng từ & Chữ ký</span>
             {checklist.some(c => c.isRequired && c.status !== 'HOP_LE' && c.status !== 'DA_TAI_LEN') && (
-              <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-rose-100 text-rose-700">
+              <span className="px-1.5 py-0.2 rounded-full text-[11px] bg-rose-100 text-rose-700">
                 Thiếu
               </span>
             )}
@@ -571,7 +571,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                     toLabel={documentData.isSettled ? 'Đã chốt xong HĐ' : documentData.status || 'Đang theo dõi'}
                     tone={documentData.isSettled ? 'emerald' : 'blue'}
                   />
-                  <span className="text-[11px] font-mono text-slate-500">{documentData.contractNo}</span>
+                  <span className="text-[11px] font-sans tabular-nums text-slate-500">{documentData.contractNo}</span>
                 </div>
                 <BeforeAfterDiffCard
                   title="Đối chiếu Giá trị Hợp đồng & Thực tế"
@@ -599,15 +599,15 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
             {/* 0. THÔNG TIN ĐỐI TÁC & ĐỊA CHỈ */}
             <div className="bg-white border-b border-slate-200 grid grid-cols-1 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 text-xs">
               <div className="px-3 py-2 min-w-0">
-                <div className="text-[10px] font-semibold uppercase text-slate-500">Đối tác / Đơn vị</div>
+                <div className="text-[11px] font-semibold uppercase text-slate-500">Đối tác / Đơn vị</div>
                 <div className="font-bold text-slate-800 truncate mt-0.5">{documentData.company || '---'}</div>
               </div>
               <div className="px-3 py-2 min-w-0 sm:col-span-2">
-                <div className="text-[10px] font-semibold uppercase text-slate-500">Địa chỉ</div>
+                <div className="text-[11px] font-semibold uppercase text-slate-500">Địa chỉ</div>
                 <div className="font-medium text-slate-700 break-words mt-0.5">{documentData.address || '---'}</div>
               </div>
               <div className="px-3 py-2 min-w-0">
-                <div className="text-[10px] font-semibold uppercase text-slate-500">Liên hệ / SĐT</div>
+                <div className="text-[11px] font-semibold uppercase text-slate-500">Liên hệ / SĐT</div>
                 <div className="font-medium text-slate-700 truncate mt-0.5">
                   {documentData.receiverName || '---'}{documentData.phone ? ` • ${documentData.phone}` : ''}
                 </div>
@@ -691,34 +691,34 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                 <table className="w-full text-xs text-left">
                 <thead className="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
                   <tr>
-                    <th className="py-2 px-3.5">Chỉ tiêu tài chính</th>
-                    <th className="py-2 px-3.5 text-right whitespace-nowrap">Giá trị (VNĐ)</th>
-                    <th className="hidden md:table-cell py-2 px-3.5">Ý nghĩa đối soát & phân loại</th>
+                    <th className="py-2 px-3">Chỉ tiêu tài chính</th>
+                    <th className="py-2 px-2.5 text-right whitespace-nowrap">Giá trị (VNĐ)</th>
+                    <th className="hidden md:table-cell py-2 px-2.5">Ý nghĩa đối soát & phân loại</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {/* Dòng 1: Giá trị ban đầu */}
                   <tr className="hover:bg-slate-50">
-                    <td className="py-2.5 px-3.5 font-bold text-slate-900">
+                    <td className="py-1.5 px-3 font-bold text-slate-900">
                       1. {documentData.flowType === 'output' ? 'Doanh thu dự toán / Hợp đồng ban đầu (V1)' : 'Giá trị đề nghị / hợp đồng ban đầu (V1)'}
                     </td>
-                    <td className="py-2.5 px-3.5 text-right font-sans tabular-nums font-bold text-slate-900 whitespace-nowrap">
+                    <td className="py-1.5 px-2.5 text-right font-sans tabular-nums font-bold text-slate-900 whitespace-nowrap">
                       {formatCurrency(initialProposedAmount)}
                     </td>
-                    <td className="hidden md:table-cell py-2.5 px-3.5 text-slate-500">
+                    <td className="hidden md:table-cell py-1.5 px-2.5 text-slate-500">
                       Số tiền đề nghị ban đầu (Cố định, không bị ghi đè khi duyệt giảm)
                     </td>
                   </tr>
 
                   {documentData.flowType === 'output' && (documentData.isSettled || documentData.actualRevenue != null) && (
                     <tr className="bg-emerald-50/30 hover:bg-emerald-50/50">
-                      <td className="py-2 px-3.5 font-bold text-emerald-900">
+                      <td className="py-1.5 px-3 font-bold text-emerald-900">
                         ↳ Doanh thu thực tế {documentData.isSettled ? '(Đã chốt xong HĐ)' : ''}
                       </td>
-                      <td className="py-2 px-3.5 text-right font-sans tabular-nums font-bold text-emerald-800 whitespace-nowrap">
+                      <td className="py-1.5 px-2.5 text-right font-sans tabular-nums font-bold text-emerald-800 whitespace-nowrap">
                         {formatCurrency(documentData.actualRevenue ?? confirmedInstallmentPaid)}
                       </td>
-                      <td className="hidden md:table-cell py-2 px-3.5 text-emerald-800">
+                      <td className="hidden md:table-cell py-1.5 px-2.5 text-emerald-800">
                         {documentData.isSettled
                           ? 'Hợp đồng đã chốt quyết toán xong — công nợ còn lại = 0 đ'
                           : 'Giá trị doanh thu thực tế ghi nhận'}
@@ -728,39 +728,39 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
 
                   {/* Dòng 2: Được duyệt */}
                   <tr className="bg-blue-50/20 hover:bg-blue-50/40">
-                    <td className="py-2 px-3.5 font-semibold text-blue-900 pl-6">
+                    <td className="py-1.5 px-3 font-semibold text-blue-900 pl-6">
                       ↳ Được duyệt thanh toán
                     </td>
-                    <td className="py-2 px-3.5 text-right font-sans tabular-nums font-bold text-blue-900 whitespace-nowrap">
+                    <td className="py-1.5 px-2.5 text-right font-sans tabular-nums font-bold text-blue-900 whitespace-nowrap">
                       {formatCurrency(approvedAmount)}
                     </td>
-                    <td className="hidden md:table-cell py-2 px-3.5 text-blue-800">
+                    <td className="hidden md:table-cell py-1.5 px-2.5 text-blue-800">
                       Mức tối đa được phép chi trả / thu theo phê duyệt
                     </td>
                   </tr>
 
                   {/* Dòng 3: Chưa được duyệt */}
                   <tr className="bg-rose-50/20 hover:bg-rose-50/40">
-                    <td className="py-2 px-3.5 font-semibold text-rose-800 pl-6">
+                    <td className="py-1.5 px-3 font-semibold text-rose-800 pl-6">
                       ↳ Chưa được duyệt (Cắt giảm / Giữ lại)
                     </td>
-                    <td className="py-2 px-3.5 text-right font-sans tabular-nums font-bold text-rose-700 whitespace-nowrap">
+                    <td className="py-1.5 px-2.5 text-right font-sans tabular-nums font-bold text-rose-700 whitespace-nowrap">
                       {formatCurrency(unapprovedAmount)}
                     </td>
-                    <td className="hidden md:table-cell py-2 px-3.5 text-rose-700">
+                    <td className="hidden md:table-cell py-1.5 px-2.5 text-rose-700">
                       Phần không được duyệt hoặc cần lập đề nghị bổ sung riêng
                     </td>
                   </tr>
 
                   {/* Dòng 4: Đã thanh toán / Tạm ứng */}
                   <tr className="bg-emerald-50/20 hover:bg-emerald-50/40">
-                    <td className="py-2.5 px-3.5 font-bold text-emerald-900">
+                    <td className="py-1.5 px-3 font-bold text-emerald-900">
                       2. Tiền đã thanh toán & ký xác nhận chính thức
                     </td>
-                    <td className="py-2.5 px-3.5 text-right font-sans tabular-nums font-bold text-emerald-800 whitespace-nowrap">
+                    <td className="py-1.5 px-2.5 text-right font-sans tabular-nums font-bold text-emerald-800 whitespace-nowrap">
                       {formatCurrency(confirmedInstallmentPaid)}
                     </td>
-                    <td className="hidden md:table-cell py-2.5 px-3.5 text-emerald-800">
+                    <td className="hidden md:table-cell py-1.5 px-2.5 text-emerald-800">
                       Đã ký nhận đủ tiền • <b>Được cộng chính thức vào chi phí/doanh thu thực tế</b>
                     </td>
                   </tr>
@@ -768,14 +768,14 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                   {/* Dòng 4.1: Tiền đã chuyển nhưng đang chờ ký */}
                   {pendingConfirmationAmount > 0 && (
                     <tr className="bg-amber-50/40 hover:bg-amber-50/60">
-                      <td className="py-2 px-3.5 font-semibold text-amber-900 pl-6 flex items-center gap-1.5">
+                      <td className="py-1.5 px-3 font-semibold text-amber-900 pl-6 flex items-center gap-1.5">
                         <span className="material-symbols-outlined text-[15px] text-amber-600">hourglass_top</span>
                         <span>↳ Tiền đã chuyển – Đang chờ bên nhận ký xác nhận</span>
                       </td>
-                      <td className="py-2 px-3.5 text-right font-sans tabular-nums font-bold text-amber-800 whitespace-nowrap">
+                      <td className="py-1.5 px-2.5 text-right font-sans tabular-nums font-bold text-amber-800 whitespace-nowrap">
                         {formatCurrency(pendingConfirmationAmount)}
                       </td>
-                      <td className="hidden md:table-cell py-2 px-3.5 text-amber-800 font-medium italic">
+                      <td className="hidden md:table-cell py-1.5 px-2.5 text-amber-800 font-medium italic">
                         Tiền đã xuất khỏi quỹ nhưng tạm giữ chờ chữ ký biên nhận để hoàn tất thủ tục
                       </td>
                     </tr>
@@ -783,36 +783,36 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
 
                   {/* Dòng 5: Còn được thanh toán theo mức duyệt */}
                   <tr className="bg-amber-50/20 hover:bg-amber-50/40">
-                    <td className="py-2 px-3.5 font-bold text-amber-900 pl-6">
+                    <td className="py-1.5 px-3 font-bold text-amber-900 pl-6">
                       ↳ Còn được thanh toán theo mức duyệt
                     </td>
-                    <td className="py-2 px-3.5 text-right font-sans tabular-nums font-bold text-amber-900 whitespace-nowrap">
+                    <td className="py-1.5 px-2.5 text-right font-sans tabular-nums font-bold text-amber-900 whitespace-nowrap">
                       {formatCurrency(remainingPayableUnderApproval)}
                     </td>
-                    <td className="hidden md:table-cell py-2 px-3.5 text-amber-800">
+                    <td className="hidden md:table-cell py-1.5 px-2.5 text-amber-800">
                       Hạn mức còn lại được chi tiếp trong phần Lãnh đạo đã phê duyệt
                     </td>
                   </tr>
 
                   {/* Dòng 6: Đã quyết toán */}
                   <tr className="hover:bg-slate-50">
-                    <td className="py-2.5 px-3.5 font-bold text-slate-800">
+                    <td className="py-1.5 px-3 font-bold text-slate-800">
                       3. Đã quyết toán thực tế
                     </td>
-                    <td className="py-2.5 px-3.5 text-right font-sans tabular-nums font-bold text-slate-800 whitespace-nowrap">
+                    <td className="py-1.5 px-2.5 text-right font-sans tabular-nums font-bold text-slate-800 whitespace-nowrap">
                       {formatCurrency(settledAmount)}
                     </td>
-                    <td className="hidden md:table-cell py-2.5 px-3.5 text-slate-500">
+                    <td className="hidden md:table-cell py-1.5 px-2.5 text-slate-500">
                       Đã có đầy đủ hóa đơn chứng từ nghiệm thu quyết toán
                     </td>
                   </tr>
 
                   {/* Dòng 7: Còn phải quyết toán */}
                   <tr className="bg-slate-50/70 hover:bg-slate-100/70">
-                    <td className="py-2 px-3.5 font-semibold text-slate-700 pl-6">
+                    <td className="py-1.5 px-3 font-semibold text-slate-700 pl-6">
                       ↳ Còn phải quyết toán / Hoàn ứng
                     </td>
-                    <td className="py-2 px-3.5 text-right font-sans tabular-nums font-bold text-slate-700 whitespace-nowrap">
+                    <td className="py-1.5 px-2.5 text-right font-sans tabular-nums font-bold text-slate-700 whitespace-nowrap">
                       {formatCurrency(pendingSettlementAmount)}
                     </td>
                     <td className="hidden md:table-cell py-2 px-3.5 text-slate-600">
@@ -1035,7 +1035,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
 
                       <div className="flex items-center gap-3">
                         <div className="text-right">
-                          <span className="text-[10px] text-slate-500 block">Số tiền</span>
+                          <span className="text-[11px] text-slate-500 block">Số tiền</span>
                           <span className="font-sans tabular-nums font-bold text-sm text-emerald-800">
                             {formatCurrency(inst.amount)}
                           </span>
@@ -1148,7 +1148,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                           const next = checklist.map((c, i) => (i === idx ? { ...c, isRequired: !c.isRequired } : c));
                           await onUpdate({ checklist: next });
                         }}
-                        className={`px-1.5 py-0.2 rounded text-[10px] font-bold border cursor-pointer ${
+                        className={`px-1.5 py-0.2 rounded text-[11px] font-bold border cursor-pointer ${
                           item.isRequired
                             ? 'bg-rose-50 text-rose-700 border-rose-200'
                             : 'bg-slate-50 text-slate-500 border-slate-200'
@@ -1163,7 +1163,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                           const next = checklist.filter((_, i) => i !== idx);
                           await onUpdate({ checklist: next });
                         }}
-                        className="px-1 text-[10px] text-slate-500 hover:text-rose-600 cursor-pointer"
+                        className="px-1 text-[11px] text-slate-500 hover:text-rose-600 cursor-pointer"
                         title="Xóa mục"
                       >
                         ✕
@@ -1186,7 +1186,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                       </div>
                     )}
                     {item.checkedBy && (
-                      <div className="text-[10px] text-slate-500 mt-0.5">
+                      <div className="text-[11px] text-slate-500 mt-0.5">
                         Kiểm tra bởi: {item.checkedBy} lúc {formatDateDisplay(item.checkedAt)}
                       </div>
                     )}

@@ -371,7 +371,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
                   </span>
                 </div>
                 <div className="text-xs text-slate-500 truncate">
-                  Mã NV: <span className="font-mono text-slate-700">{empCode}</span> · {empTitle} · {departmentLabel}
+                  Mã NV: <span className="font-sans tabular-nums text-slate-700">{empCode}</span> · {empTitle} · {departmentLabel}
                 </div>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
                   <span className="inline-flex items-center gap-1">
@@ -392,7 +392,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
                 className="cursor-pointer hover:opacity-80"
               >
                 <div className="text-[11px] text-slate-500">Công trong tháng</div>
-                <div className="text-base md:text-lg font-extrabold text-slate-900 font-mono tabular-nums mt-0.5">
+                <div className="text-base md:text-lg font-extrabold text-slate-900 font-sans tabular-nums mt-0.5">
                   {monthlyAttendanceDays} ngày
                 </div>
               </div>
@@ -401,7 +401,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
                 className="cursor-pointer hover:opacity-80"
               >
                 <div className="text-[11px] text-slate-500">Phép năm còn lại</div>
-                <div className="text-base md:text-lg font-extrabold text-slate-900 font-mono tabular-nums mt-0.5">
+                <div className="text-base md:text-lg font-extrabold text-slate-900 font-sans tabular-nums mt-0.5">
                   {remainingLeaveDays} ngày
                 </div>
               </div>
@@ -410,7 +410,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
                 className="cursor-pointer hover:opacity-80"
               >
                 <div className="text-[11px] text-slate-500">Dự án phụ trách</div>
-                <div className="text-base md:text-lg font-extrabold text-slate-900 font-mono tabular-nums mt-0.5">
+                <div className="text-base md:text-lg font-extrabold text-slate-900 font-sans tabular-nums mt-0.5">
                   {personalProjects.length}
                 </div>
               </div>
@@ -460,10 +460,10 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
                               onClick={() => navigate(`/projects/${task.projectCode || ''}/tasks`)}
                               className="hover:bg-slate-50 cursor-pointer transition-colors"
                             >
-                              <td className="py-2.5 pr-3 font-semibold text-slate-800 max-w-[240px] truncate" title={task.name}>
+                              <td className="py-1.5 pr-3 font-semibold text-slate-800 max-w-[240px] truncate" title={task.name}>
                                 {task.name}
                               </td>
-                              <td className="py-2.5 px-2 whitespace-nowrap">
+                              <td className="py-1.5 px-2 whitespace-nowrap">
                                 <span
                                   className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
                                     isDone ? 'bg-white text-emerald-700 border-slate-200' : 'bg-slate-50 text-slate-700 border-slate-200'
@@ -472,15 +472,15 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
                                   {isDone ? 'Hoàn thành' : task.status || 'Đang làm'}
                                 </span>
                               </td>
-                              <td className="py-2.5 px-2">
+                              <td className="py-1.5 px-2">
                                 <div className="flex items-center gap-2 min-w-[90px]">
-                                  <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                  <div className="flex-1 h-1 bg-slate-100 rounded-full overflow-hidden">
                                     <div className="h-full bg-blue-600 rounded-full" style={{ width: `${pct}%` }} />
                                   </div>
-                                  <span className="font-mono text-[11px] text-slate-600 w-8 text-right">{pct}%</span>
+                                  <span className="font-sans tabular-nums text-[11px] text-slate-600 w-8 text-right">{pct}%</span>
                                 </div>
                               </td>
-                              <td className="py-2.5 pl-2 text-right font-mono text-slate-500 whitespace-nowrap">
+                              <td className="py-1.5 pl-2 text-right font-sans tabular-nums text-slate-500 whitespace-nowrap">
                                 {toDayStr(task.dueDate) || '—'}
                               </td>
                             </tr>
@@ -504,7 +504,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
                           <div className="flex items-start justify-between gap-2">
                             <span className="text-xs font-semibold text-slate-800 line-clamp-2">{task.name}</span>
                             <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 border ${
+                              className={`px-2 py-0.5 rounded-full text-[11px] font-semibold shrink-0 border ${
                                 isDone ? 'bg-white text-emerald-700 border-slate-200' : 'bg-slate-50 text-slate-700 border-slate-200'
                               }`}
                             >
@@ -515,8 +515,8 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
                             <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
                               <div className="h-full bg-blue-600 rounded-full" style={{ width: `${pct}%` }} />
                             </div>
-                            <span className="font-mono font-semibold text-slate-700">{pct}%</span>
-                            <span className="font-mono">{toDayStr(task.dueDate) || '—'}</span>
+                            <span className="font-sans tabular-nums font-semibold text-slate-700">{pct}%</span>
+                            <span className="font-sans tabular-nums">{toDayStr(task.dueDate) || '—'}</span>
                           </div>
                         </div>
                       );
@@ -538,22 +538,22 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
                 <div className="sm:col-span-3">
                   <div className="text-[11px] text-slate-500">Công trong tháng</div>
-                  <div className="text-base font-extrabold text-slate-900 font-mono">{monthlyAttendanceDays} ngày</div>
+                  <div className="text-base font-extrabold text-slate-900 font-sans tabular-nums">{monthlyAttendanceDays} ngày</div>
                 </div>
                 <div className="sm:col-span-2">
                   <div className="text-[11px] text-slate-500">Phép còn lại</div>
-                  <div className="text-base font-extrabold text-slate-900 font-mono">{remainingLeaveDays} ngày</div>
+                  <div className="text-base font-extrabold text-slate-900 font-sans tabular-nums">{remainingLeaveDays} ngày</div>
                 </div>
                 <div className="sm:col-span-2">
                   <div className="text-[11px] text-slate-500">Chờ duyệt</div>
-                  <div className="text-base font-extrabold text-slate-900 font-mono">
+                  <div className="text-base font-extrabold text-slate-900 font-sans tabular-nums">
                     {pendingLeavesCount + pendingAdjustmentsCount}
                   </div>
                 </div>
                 <div className="sm:col-span-5 space-y-1">
                   <div className="flex justify-between text-[11px] text-slate-500">
                     <span>Tiến độ ngày công tháng</span>
-                    <span className="font-mono font-bold text-slate-700">{attendancePct}%</span>
+                    <span className="font-sans tabular-nums font-bold text-slate-700">{attendancePct}%</span>
                   </div>
                   <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
                     <div className="h-full bg-blue-600 rounded-full transition-all" style={{ width: `${attendancePct}%` }} />
@@ -569,13 +569,13 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 flex-1">
                   <div>
                     <div className="text-[11px] text-slate-500">Hợp đồng</div>
-                    <div className="text-xs font-bold text-slate-900 mt-0.5 font-mono">
+                    <div className="text-xs font-bold text-slate-900 mt-0.5 font-sans tabular-nums">
                       {(currentEngineer as any)?.contractCode || 'HĐLĐ'}
                     </div>
                   </div>
                   <div>
                     <div className="text-[11px] text-slate-500">Ngày vào làm</div>
-                    <div className="text-xs font-bold text-slate-900 mt-0.5 font-mono">
+                    <div className="text-xs font-bold text-slate-900 mt-0.5 font-sans tabular-nums">
                       {toDayStr(currentEngineer?.joinDate) || '—'}
                     </div>
                   </div>
@@ -585,7 +585,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
                   </div>
                   <div>
                     <div className="text-[11px] text-slate-500">Thực nhận (Net)</div>
-                    <div className="text-xs font-extrabold text-emerald-700 mt-0.5 font-mono">
+                    <div className="text-xs font-extrabold text-emerald-700 mt-0.5 font-sans tabular-nums">
                       {latestNetPay > 0 ? formatCurrency(latestNetPay) : '—'}
                     </div>
                   </div>
@@ -618,7 +618,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
                 <div className="divide-y divide-slate-100">
                   {personalActivityLogs.slice(0, 4).map((log, idx) => (
                     <div key={log.id || idx} className="py-2 flex items-start gap-3 text-xs">
-                      <span className="font-mono text-[11px] text-slate-400 whitespace-nowrap">
+                      <span className="font-sans tabular-nums text-[11px] text-slate-400 whitespace-nowrap">
                         {formatDateTimeVN(log.timestamp)}
                       </span>
                       <span className="text-slate-700 font-medium line-clamp-1">
@@ -649,7 +649,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
                       <span className="material-symbols-outlined text-[16px] text-slate-500">event_busy</span>
                       Đăng ký xin nghỉ phép
                     </span>
-                    <span className="px-2 py-0.5 rounded-full bg-slate-100 text-[10px] font-bold text-slate-600">
+                    <span className="px-2 py-0.5 rounded-full bg-slate-100 text-[11px] font-bold text-slate-600">
                       Còn {remainingLeaveDays} ngày
                     </span>
                   </button>
@@ -710,10 +710,10 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
                         >
                           <div className="min-w-0">
                             <div className="text-xs font-semibold text-slate-800 truncate">{req.title}</div>
-                            {req.sub && <div className="text-[11px] font-mono text-slate-400">{req.sub}</div>}
+                            {req.sub && <div className="text-[11px] font-sans tabular-nums text-slate-400">{req.sub}</div>}
                           </div>
                           <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 border ${
+                            className={`px-2 py-0.5 rounded-full text-[11px] font-semibold shrink-0 border ${
                               isApproved
                                 ? 'bg-white text-emerald-700 border-slate-200'
                                 : isRejected
@@ -761,7 +761,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
                 </span>
               </div>
               <div className="text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                <span className="font-mono text-slate-700">@{user?.username || '-'}</span>
+                <span className="font-sans tabular-nums text-slate-700">@{user?.username || '-'}</span>
                 <span>·</span>
                 <span>{user?.title || currentEngineer?.title || user?.role || 'Nhân viên'}</span>
                 <span>·</span>
@@ -852,7 +852,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
           >
             {todayAttendanceStatus.label}
           </div>
-          <div className="text-[10px] text-[#002060] mt-0.5">Mở chấm công cá nhân →</div>
+          <div className="text-[11px] text-[#002060] mt-0.5">Mở chấm công cá nhân →</div>
         </button>
 
         <button
@@ -868,7 +868,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
           >
             {pendingLeavesCount + pendingAdjustmentsCount}
           </div>
-          <div className="text-[10px] text-slate-500">
+          <div className="text-[11px] text-slate-500">
             {pendingLeavesCount} nghỉ phép · {pendingAdjustmentsCount} bù công
           </div>
         </button>
@@ -880,7 +880,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
         >
           <div className="text-[11px] text-slate-500">Công việc đang giao</div>
           <div className="text-base font-bold text-[#002060] tabular-nums mt-0.5">{personalTaskSummary.openCount}</div>
-          <div className="text-[10px] text-rose-600">
+          <div className="text-[11px] text-rose-600">
             {personalTaskSummary.urgentCount > 0
               ? `${personalTaskSummary.urgentCount} việc quá hạn / đến hạn 3 ngày`
               : 'Không có việc gấp'}
@@ -900,7 +900,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
           >
             {unreadNotificationsCount}
           </div>
-          <div className="text-[10px] text-[#002060] mt-0.5">Cài đặt thông báo →</div>
+          <div className="text-[11px] text-[#002060] mt-0.5">Cài đặt thông báo →</div>
         </button>
       </section>
       )}

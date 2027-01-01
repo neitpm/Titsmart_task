@@ -539,25 +539,25 @@ export const MaterialTrackingPage: React.FC = () => {
 
   // Column widths for Inventory Stock Table
   const defaultStockColWidths = useMemo(() => ({
-    col_project: 140,
-    col_category: 120,
-    col_date: 95,
-    col_name: 200,
-    col_code: 120,
-    col_specs: 160,
-    col_unit: 65,
-    col_initial: 85,
-    col_import: 85,
-    col_export: 85,
-    col_stock: 95,
-    col_unit_price: 105,
-    col_stock_value: 120,
-    col_notes: 120,
-    col_actions: 90,
+    col_project: 125,
+    col_category: 105,
+    col_date: 90,
+    col_name: 190,
+    col_code: 105,
+    col_specs: 145,
+    col_unit: 56,
+    col_initial: 80,
+    col_import: 80,
+    col_export: 80,
+    col_stock: 85,
+    col_unit_price: 98,
+    col_stock_value: 112,
+    col_notes: 110,
+    col_actions: 48,
   }), []);
 
   const { widths: colWidths, startResize: startColResize } = useTableColumnResize({
-    tableId: 'table_inventory_stock',
+    tableId: 'table_inventory_stock_v2',
     defaultWidths: defaultStockColWidths,
   });
 
@@ -2067,16 +2067,16 @@ export const MaterialTrackingPage: React.FC = () => {
                           }
                         >
                           <td className="py-2 px-2.5 text-center text-slate-500">{idx + 1}</td>
-                          <td className="py-2 px-2.5 font-mono font-bold text-[#002060]">{s.slipNo}</td>
+                          <td className="py-2 px-2.5 font-sans tabular-nums font-bold text-[#002060]">{s.slipNo}</td>
                           <td className="py-2 px-2.5 text-slate-600">{s.exportDate ? new Date(s.exportDate).toLocaleDateString('vi-VN') : '-'}</td>
                           <td className="py-2 px-2.5 text-slate-700 font-medium">{s.projectName || s.projectCode || 'Kho Tổng'}</td>
                           <td className="py-2 px-2.5 text-slate-700">{s.receiverName || '-'}</td>
                           <td className="py-2 px-2.5 text-center font-bold">{(s.goodsItems?.length || 0) + (s.equipmentItems?.length || 0)}</td>
                           <td className="py-2 px-2.5 text-center">
                             {s.receiverSignature && s.keeperSignature ? (
-                              <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">Đã ký đủ</span>
+                              <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">Đã ký đủ</span>
                             ) : (
-                              <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">Chờ ký</span>
+                              <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-bold">Chờ ký</span>
                             )}
                           </td>
                           <td className="py-2 px-2.5 text-center" onClick={(e) => e.stopPropagation()}>
@@ -2109,7 +2109,7 @@ export const MaterialTrackingPage: React.FC = () => {
             <div className="space-y-4">
               <p className="text-sm text-slate-600">
                 Bạn có chắc chắn muốn xóa phiếu xuất kho{' '}
-                <span className="font-mono font-bold text-[#002060]">{confirmDeleteSlip.slipNo}</span>?
+                <span className="font-sans tabular-nums font-bold text-[#002060]">{confirmDeleteSlip.slipNo}</span>?
                 Số lượng vật tư đã xuất trong phiếu sẽ được hoàn trả lại tồn kho.
               </p>
               <div className="flex items-center justify-end gap-2 pt-2">
@@ -2665,7 +2665,7 @@ export const MaterialTrackingPage: React.FC = () => {
                       <span className="material-symbols-outlined text-[16px]">tune</span>
                       Lọc
                       {activeCount > 0 && (
-                        <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[10px] font-bold">
+                        <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[11px] font-bold">
                           {activeCount}
                         </span>
                       )}
@@ -2897,14 +2897,14 @@ export const MaterialTrackingPage: React.FC = () => {
                       {/* Row 1: Icon & Name (Full Width) */}
                       <div className="flex items-start gap-2 min-w-0 w-full">
                         <span className="material-symbols-outlined text-[18px] text-[#002060] shrink-0 mt-0.5">inventory_2</span>
-                        <h4 className="text-[13.5px] font-bold text-slate-900 leading-snug line-clamp-2 w-full flex-1 min-w-0" title={mat.name}>
+                        <h4 className="text-sm font-bold text-slate-900 leading-snug line-clamp-2 w-full flex-1 min-w-0" title={mat.name}>
                           {mat.name}
                         </h4>
                       </div>
 
                       {/* Row 2: Metadata (Mã, Stock, Unit, Import, Export) */}
                       <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-1.5 text-[11px] tabular-nums text-slate-600">
-                        <span>Mã: <b className="font-mono text-[#002060]">{mat.code}</b></span>
+                        <span>Mã: <b className="font-sans tabular-nums text-[#002060]">{mat.code}</b></span>
                         <span>•</span>
                         <span>Tồn kho: <b className="text-emerald-700 font-bold">{stock.toLocaleString('vi-VN')} {mat.unit || 'cái'}</b></span>
                         <span>•</span>
@@ -3014,11 +3014,11 @@ export const MaterialTrackingPage: React.FC = () => {
                         <div className="flex items-start gap-1.5 min-w-0 flex-1">
                           <span className="material-symbols-outlined text-base text-indigo-700 shrink-0 mt-0.5">devices</span>
                           <div className="min-w-0 flex-1">
-                            <h4 className="text-[13.5px] font-bold text-slate-900 leading-snug line-clamp-2">
+                            <h4 className="text-sm font-bold text-slate-900 leading-snug line-clamp-2">
                               {tx.materialName || tx.materialCode}
                             </h4>
                             {tx.materialCode && (
-                              <div className="text-[11px] font-mono text-indigo-700 font-bold mt-0.5">
+                              <div className="text-[11px] font-sans tabular-nums text-indigo-700 font-bold mt-0.5">
                                 Mã TB: {cleanCodeString(tx.materialCode, tx.materialName)}
                               </div>
                             )}
@@ -3044,7 +3044,7 @@ export const MaterialTrackingPage: React.FC = () => {
                           <span className="truncate max-w-[150px]">{tx.sourceOrProject || 'Tại công trình'}</span>
                         </span>
 
-                        <span className="inline-flex items-center gap-1 shrink-0 font-mono font-bold text-indigo-700">
+                        <span className="inline-flex items-center gap-1 shrink-0 font-sans tabular-nums font-bold text-indigo-700">
                           <span>SL: {tx.quantity?.toLocaleString('vi-VN')} {tx.unit}</span>
                         </span>
 
@@ -3104,11 +3104,11 @@ export const MaterialTrackingPage: React.FC = () => {
                           <span className={`material-symbols-outlined text-base mt-0.5 shrink-0 ${tx.type === 'IMPORT' ? 'text-blue-600' : 'text-amber-600'}`}>
                             {tx.type === 'IMPORT' ? 'login' : 'logout'}
                           </span>
-                          <h4 className="text-[13.5px] font-bold text-slate-900 leading-snug line-clamp-2">
+                          <h4 className="text-sm font-bold text-slate-900 leading-snug line-clamp-2">
                             {tx.materialName || tx.materialCode}
                           </h4>
                         </div>
-                        <span className={`px-1.5 py-0.5 rounded-sm text-[10.5px] font-bold border shrink-0 ${
+                        <span className={`px-1.5 py-0.5 rounded-sm text-[11px] font-bold border shrink-0 ${
                           tx.type === 'IMPORT' ? 'bg-blue-50 text-[#002060] border-blue-200' : 'bg-amber-50 text-amber-800 border-amber-200'
                         }`}>
                           {tx.type === 'IMPORT' ? 'Phiếu Nhập' : 'Phiếu Xuất'}
@@ -3171,7 +3171,7 @@ export const MaterialTrackingPage: React.FC = () => {
                 <span>Tìm thấy <b className="text-slate-900">{filteredMaterials.length}</b> mặt hàng</span>
               </div>
               <div className="flex items-center gap-3 font-medium">
-                <div>Tổng giá trị tồn kho: <b className="text-emerald-700 font-mono font-bold">{filteredMaterials.reduce((sum, m) => sum + (m.currentStock ?? m.initialStock ?? 0) * (m.unitPrice || 0), 0).toLocaleString('vi-VN')} đ</b></div>
+                <div>Tổng giá trị tồn kho: <b className="text-emerald-700 font-sans tabular-nums font-bold">{filteredMaterials.reduce((sum, m) => sum + (m.currentStock ?? m.initialStock ?? 0) * (m.unitPrice || 0), 0).toLocaleString('vi-VN')} đ</b></div>
               </div>
             </div>
             <PullToRefresh onRefresh={async () => { await refreshMaterials(); }} className="overflow-auto table-scrollbar custom-scrollbar flex-1 pb-16 md:pb-0">
@@ -3180,7 +3180,7 @@ export const MaterialTrackingPage: React.FC = () => {
                   {filteredMaterials.map((m: any) => (
                     <div key={m.id} className="p-3 rounded-none border border-slate-200 bg-white">
                       <div className="flex items-center justify-between gap-2 mb-1">
-                        <span className="text-[11px] font-bold text-slate-500 font-mono">{m.code || '—'}</span>
+                        <span className="text-[11px] font-bold text-slate-500 font-sans tabular-nums">{m.code || '—'}</span>
                         <span className="text-[11px] font-bold text-primary">Tồn: {m.quantityInStock ?? 0} {m.unit || ''}</span>
                       </div>
                       <div className="text-xs font-bold text-slate-800 line-clamp-2 mb-2">{m.name}</div>
@@ -3212,7 +3212,7 @@ export const MaterialTrackingPage: React.FC = () => {
                 </colgroup>
                  <thead 
                    style={{ top: 0 }}
-                   className="bg-slate-50 border-b border-slate-200 text-[10px] md:text-[11px] font-bold text-slate-500 uppercase tracking-wider sticky z-10 shadow-[0_4px_6px_-1px_rgba(0,0,0,0.05)] before:absolute before:inset-0 before:border-b before:border-slate-200 select-none"
+                   className="bg-slate-50 border-b border-slate-200 text-[11px] md:text-[11px] font-bold text-slate-500 uppercase tracking-wider sticky z-10 shadow-[0_4px_6px_-1px_rgba(0,0,0,0.05)] before:absolute before:inset-0 before:border-b before:border-slate-200 select-none"
                  >
                  <tr>
                    {!projectId && (
@@ -3289,35 +3289,35 @@ export const MaterialTrackingPage: React.FC = () => {
                             ? projects.find(p => p.code === material.projectCode)?.name
                             : undefined) || material.projectName || 'Kho Tổng';
                           return (
-                            <td className="p-2 md:p-3.5">
-                              <span className="px-1.5 py-0.5 rounded font-bold text-[10px] bg-slate-100 text-slate-600 inline-block" title={projName}>
+                            <td className="py-1.5 px-2">
+                              <span className="px-1.5 py-0.5 rounded font-bold text-[11px] bg-slate-100 text-slate-600 inline-block" title={projName}>
                                 {projName}
                               </span>
                             </td>
                           );
                         })()}
-                        <td className="p-2 md:p-3.5 text-slate-600 text-xs">{material.category || 'Vật tư chung'}</td>
-                        <td className="p-2 md:p-3.5 text-center text-slate-600 text-xs font-medium whitespace-nowrap">
+                        <td className="py-1.5 px-2 text-slate-600 text-xs">{material.category || 'Vật tư chung'}</td>
+                        <td className="py-1.5 px-2 text-center text-slate-600 text-xs font-medium whitespace-nowrap">
                           {material.lastTransactionDate || material.updatedAt || material.createdAt 
                             ? new Date(material.lastTransactionDate || material.updatedAt || material.createdAt || '').toLocaleDateString('vi-VN') 
                             : '-'}
                         </td>
-                        <td className="p-2 md:p-3.5">
-                          <div className="font-bold text-slate-900 leading-snug">{material.name}</div>
+                        <td className="py-1.5 px-2.5">
+                          <div className="font-bold text-slate-900 leading-tight">{material.name}</div>
                         </td>
-                        <td className="p-2 md:p-3.5 font-mono text-slate-500 text-xs">{cleanCodeString(material.code, material.name)}</td>
-                        <td className="p-2 md:p-3.5 text-slate-600 text-xs">
+                        <td className="py-1.5 px-2 font-sans tabular-nums text-slate-500 text-xs">{cleanCodeString(material.code, material.name)}</td>
+                        <td className="py-1.5 px-2 text-slate-600 text-xs">
                           {material.specs || '-'}
                         </td>
-                        <td className="p-2 md:p-3.5 text-center text-slate-600">{material.unit}</td>
-                        <td className="p-2 md:p-3.5 text-right text-slate-500">{material.initialStock || 0}</td>
-                        <td className="p-2 md:p-3.5 text-right text-emerald-600 font-bold">+{material.totalImport || 0}</td>
-                        <td className="p-2 md:p-3.5 text-right text-amber-600 font-bold">-{material.totalExport || 0}</td>
-                        <td className="p-2 md:p-3.5 text-right font-bold text-primary text-sm">{currentStock.toLocaleString('vi-VN')}</td>
-                        <td className="p-2 md:p-3.5 text-right font-mono font-medium text-slate-700">{unitPrice > 0 ? unitPrice.toLocaleString('vi-VN') : '-'}</td>
-                        <td className="p-2 md:p-3.5 text-right font-mono font-bold text-emerald-700">{stockValue > 0 ? stockValue.toLocaleString('vi-VN') : '0'}</td>
-                        <td className="p-2 md:p-3.5 text-slate-600 text-xs max-w-xs truncate" title={material.notes || ''}>{material.notes || '-'}</td>
-                        <td className="p-2 text-center w-[56px]" onClick={(event) => event.stopPropagation()}>
+                        <td className="py-1.5 px-1.5 text-center text-slate-600">{material.unit}</td>
+                        <td className="py-1.5 px-2 text-right text-slate-500">{material.initialStock || 0}</td>
+                        <td className="py-1.5 px-2 text-right text-emerald-600 font-bold">+{material.totalImport || 0}</td>
+                        <td className="py-1.5 px-2 text-right text-amber-600 font-bold">-{material.totalExport || 0}</td>
+                        <td className="py-1.5 px-2 text-right font-bold text-primary text-sm">{currentStock.toLocaleString('vi-VN')}</td>
+                        <td className="py-1.5 px-2 text-right font-sans tabular-nums font-medium text-slate-700">{unitPrice > 0 ? unitPrice.toLocaleString('vi-VN') : '-'}</td>
+                        <td className="py-1.5 px-2 text-right font-sans tabular-nums font-bold text-emerald-700">{stockValue > 0 ? stockValue.toLocaleString('vi-VN') : '0'}</td>
+                        <td className="py-1.5 px-2 text-slate-600 text-xs max-w-xs truncate" title={material.notes || ''}>{material.notes || '-'}</td>
+                        <td className="py-1.5 px-1.5 text-center w-[48px]" onClick={(event) => event.stopPropagation()}>
                           <RowActionMenu
                             items={[
                               {
@@ -3477,9 +3477,9 @@ export const MaterialTrackingPage: React.FC = () => {
                               </span>
                             )}
                           </td>
-                          <td className="p-2.5 font-mono text-[11px] text-slate-500 whitespace-nowrap">{tx.materialCode || '-'}</td>
+                          <td className="p-2.5 font-sans tabular-nums text-[11px] text-slate-500 whitespace-nowrap">{tx.materialCode || '-'}</td>
                           <td className="p-2.5 font-semibold text-slate-900">{tx.materialName || '-'}</td>
-                          <td className="p-2.5 font-mono text-[11px] text-slate-600">{tx.specs || '-'}</td>
+                          <td className="p-2.5 font-sans tabular-nums text-[11px] text-slate-600">{tx.specs || '-'}</td>
                           <td className="p-2.5 text-slate-600 whitespace-nowrap">{tx.unit || '-'}</td>
                           <td className={`p-2.5 text-right font-bold tabular-nums whitespace-nowrap ${isImp ? 'text-emerald-600' : 'text-amber-600'}`}>
                             {isImp ? `+${tx.quantity}` : `-${tx.quantity}`}
@@ -3532,20 +3532,20 @@ export const MaterialTrackingPage: React.FC = () => {
             <table className="w-full text-left border-collapse min-w-[950px]">
               <thead 
                 style={{ top: 0 }}
-                className="bg-slate-50 border-b border-slate-200 text-[10px] md:text-[11px] font-bold text-slate-500 uppercase tracking-wider sticky z-10 shadow-[0_4px_6px_-1px_rgba(0,0,0,0.05)] before:absolute before:inset-0 before:border-b before:border-slate-200"
+                className="bg-slate-50 border-b border-slate-200 text-[11px] md:text-[11px] font-bold text-slate-500 uppercase tracking-wider sticky z-10 shadow-[0_4px_6px_-1px_rgba(0,0,0,0.05)] before:absolute before:inset-0 before:border-b before:border-slate-200"
               >
                 <tr>
-                  <th className="p-1.5 md:p-3.5 bg-slate-50 whitespace-nowrap">Ngày Nhập</th>
-                  <th className="p-1.5 md:p-3.5 bg-slate-50 whitespace-nowrap">Mã Vật Tư</th>
-                  <th className="p-1.5 md:p-3.5 min-w-32 md:min-w-64 bg-slate-50 whitespace-nowrap">Tên Vật Tư</th>
-                  <th className="p-1.5 md:p-3.5 text-slate-500 bg-slate-50 whitespace-nowrap">Quy Cách</th>
-                  <th className="p-1.5 md:p-3.5 text-right bg-slate-50 whitespace-nowrap">S.Lượng Nhập</th>
-                  <th className="p-1.5 md:p-3.5 text-center bg-slate-50 whitespace-nowrap">ĐVT</th>
-                  <th className="p-1.5 md:p-3.5 text-right bg-slate-50 whitespace-nowrap">Đơn Giá (đ)</th>
-                  <th className="p-1.5 md:p-3.5 text-right bg-slate-50 whitespace-nowrap">Thành Tiền (đ)</th>
-                  {!projectId && <th className="p-1.5 md:p-3.5 bg-slate-50 whitespace-nowrap">Thuộc Dự Án</th>}
-                  <th className="p-1.5 md:p-3.5 bg-slate-50 whitespace-nowrap">Nguồn / Nhà Cung Cấp</th>
-                  <th className="p-1.5 md:p-3.5 min-w-32 md:min-w-40 bg-slate-50 whitespace-nowrap">Ghi chú</th>
+                  <th className="py-2 px-2 bg-slate-50 whitespace-nowrap">Ngày Nhập</th>
+                  <th className="py-2 px-2 bg-slate-50 whitespace-nowrap">Mã Vật Tư</th>
+                  <th className="py-2 px-2.5 min-w-32 md:min-w-56 bg-slate-50 whitespace-nowrap">Tên Vật Tư</th>
+                  <th className="py-2 px-2 text-slate-500 bg-slate-50 whitespace-nowrap">Quy Cách</th>
+                  <th className="py-2 px-2 text-right bg-slate-50 whitespace-nowrap">S.Lượng Nhập</th>
+                  <th className="py-2 px-1.5 text-center bg-slate-50 whitespace-nowrap">ĐVT</th>
+                  <th className="py-2 px-2 text-right bg-slate-50 whitespace-nowrap">Đơn Giá (đ)</th>
+                  <th className="py-2 px-2 text-right bg-slate-50 whitespace-nowrap">Thành Tiền (đ)</th>
+                  {!projectId && <th className="py-2 px-2 bg-slate-50 whitespace-nowrap">Thuộc Dự Án</th>}
+                  <th className="py-2 px-2 bg-slate-50 whitespace-nowrap">Nguồn / Nhà Cung Cấp</th>
+                  <th className="py-2 px-2 min-w-32 md:min-w-36 bg-slate-50 whitespace-nowrap">Ghi chú</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs font-medium text-slate-700">
@@ -3555,17 +3555,17 @@ export const MaterialTrackingPage: React.FC = () => {
                   const totalPrice = tx.totalPrice !== undefined ? tx.totalPrice : (tx.quantity * unitPrice);
                   return (
                     <tr key={tx.id} className="hover:bg-slate-50 transition-colors">
-                      <td className="p-2 md:p-3.5 font-bold text-slate-900 whitespace-nowrap">{tx.date ? new Date(tx.date).toLocaleDateString("vi-VN") : "-"}</td>
-                      <td className="p-2 md:p-3.5 font-mono text-slate-500">{cleanCodeString(tx.materialCode, tx.materialName)}</td>
-                      <td className="p-2 md:p-3.5 font-bold text-slate-800">{tx.materialName}</td>
-                      <td className="p-2 md:p-3.5 text-slate-500">{tx.specs || '-'}</td>
-                      <td className="p-2 md:p-3.5 text-right font-bold text-emerald-600">+{tx.quantity.toLocaleString('vi-VN')}</td>
-                      <td className="p-2 md:p-3.5 text-center text-slate-500">{tx.unit}</td>
-                      <td className="p-2 md:p-3.5 text-right font-mono font-medium text-slate-700">{unitPrice > 0 ? unitPrice.toLocaleString('vi-VN') : '-'}</td>
-                      <td className="p-2 md:p-3.5 text-right font-mono font-bold text-emerald-700">{totalPrice > 0 ? totalPrice.toLocaleString('vi-VN') : '0'}</td>
-                      {!projectId && <td className="p-2 md:p-3.5 text-slate-600 font-medium">{(txMat?.projectName) || 'Kho Tổng'}</td>}
-                      <td className="p-2 md:p-3.5 text-slate-600">{tx.sourceOrProject || '-'}</td>
-                      <td className="p-2 md:p-3.5 text-slate-500 italic">{tx.notes || '-'}</td>
+                      <td className="py-1.5 px-2 font-bold text-slate-900 whitespace-nowrap">{tx.date ? new Date(tx.date).toLocaleDateString("vi-VN") : "-"}</td>
+                      <td className="py-1.5 px-2 font-sans tabular-nums text-slate-500">{cleanCodeString(tx.materialCode, tx.materialName)}</td>
+                      <td className="py-1.5 px-2.5 font-bold text-slate-800">{tx.materialName}</td>
+                      <td className="py-1.5 px-2 text-slate-500">{tx.specs || '-'}</td>
+                      <td className="py-1.5 px-2 text-right font-bold text-emerald-600">+{tx.quantity.toLocaleString('vi-VN')}</td>
+                      <td className="py-1.5 px-1.5 text-center text-slate-500">{tx.unit}</td>
+                      <td className="py-1.5 px-2 text-right font-sans tabular-nums font-medium text-slate-700">{unitPrice > 0 ? unitPrice.toLocaleString('vi-VN') : '-'}</td>
+                      <td className="py-1.5 px-2 text-right font-sans tabular-nums font-bold text-emerald-700">{totalPrice > 0 ? totalPrice.toLocaleString('vi-VN') : '0'}</td>
+                      {!projectId && <td className="py-1.5 px-2 text-slate-600 font-medium">{(txMat?.projectName) || 'Kho Tổng'}</td>}
+                      <td className="py-1.5 px-2 text-slate-600">{tx.sourceOrProject || '-'}</td>
+                      <td className="py-1.5 px-2 text-slate-500 italic">{tx.notes || '-'}</td>
                     </tr>
                   );
                 })}
@@ -3580,7 +3580,7 @@ export const MaterialTrackingPage: React.FC = () => {
             <table className="w-full text-left border-collapse min-w-[950px]">
               <thead 
                 style={{ top: 0 }}
-                className="bg-slate-50 border-b border-slate-200 text-[10px] md:text-[11px] font-bold text-slate-500 uppercase tracking-wider sticky z-10 shadow-[0_4px_6px_-1px_rgba(0,0,0,0.05)] before:absolute before:inset-0 before:border-b before:border-slate-200"
+                className="bg-slate-50 border-b border-slate-200 text-[11px] md:text-[11px] font-bold text-slate-500 uppercase tracking-wider sticky z-10 shadow-[0_4px_6px_-1px_rgba(0,0,0,0.05)] before:absolute before:inset-0 before:border-b before:border-slate-200"
               >
                 <tr>
                   <th className="px-2.5 py-2 bg-slate-50 whitespace-nowrap">Ngày Xuất</th>
@@ -3603,17 +3603,17 @@ export const MaterialTrackingPage: React.FC = () => {
                   const totalPrice = tx.totalPrice !== undefined ? tx.totalPrice : (tx.quantity * unitPrice);
                   return (
                     <tr key={tx.id} className="hover:bg-slate-50 transition-colors">
-                      <td className="p-3.5 font-bold text-slate-900">{tx.date ? new Date(tx.date).toLocaleDateString("vi-VN") : "-"}</td>
-                      <td className="p-3.5 font-mono text-slate-500">{cleanCodeString(tx.materialCode, tx.materialName)}</td>
-                      <td className="p-3.5 font-bold text-slate-800">{tx.materialName}</td>
-                      <td className="p-3.5 text-slate-500">{tx.specs || '-'}</td>
-                      <td className="p-3.5 text-right font-bold text-amber-600">-{tx.quantity.toLocaleString('vi-VN')}</td>
-                      <td className="p-3.5 text-center text-slate-500">{tx.unit}</td>
-                      <td className="p-3.5 text-right font-mono font-medium text-slate-700">{unitPrice > 0 ? unitPrice.toLocaleString('vi-VN') : '-'}</td>
-                      <td className="p-3.5 text-right font-mono font-bold text-amber-700">{totalPrice > 0 ? totalPrice.toLocaleString('vi-VN') : '0'}</td>
-                      <td className="p-3.5 font-bold text-slate-700">{tx.sourceOrProject || '-'}</td>
-                      <td className="p-3.5 text-slate-600">{tx.receiverName || '-'}</td>
-                      <td className="p-3.5 text-slate-500 italic">{tx.notes || '-'}</td>
+                      <td className="py-1.5 px-2 font-bold text-slate-900">{tx.date ? new Date(tx.date).toLocaleDateString("vi-VN") : "-"}</td>
+                      <td className="py-1.5 px-2 font-sans tabular-nums text-slate-500">{cleanCodeString(tx.materialCode, tx.materialName)}</td>
+                      <td className="py-1.5 px-2.5 font-bold text-slate-800">{tx.materialName}</td>
+                      <td className="py-1.5 px-2 text-slate-500">{tx.specs || '-'}</td>
+                      <td className="py-1.5 px-2 text-right font-bold text-amber-600">-{tx.quantity.toLocaleString('vi-VN')}</td>
+                      <td className="py-1.5 px-1.5 text-center text-slate-500">{tx.unit}</td>
+                      <td className="py-1.5 px-2 text-right font-sans tabular-nums font-medium text-slate-700">{unitPrice > 0 ? unitPrice.toLocaleString('vi-VN') : '-'}</td>
+                      <td className="py-1.5 px-2 text-right font-sans tabular-nums font-bold text-amber-700">{totalPrice > 0 ? totalPrice.toLocaleString('vi-VN') : '0'}</td>
+                      <td className="py-1.5 px-2 font-bold text-slate-700">{tx.sourceOrProject || '-'}</td>
+                      <td className="py-1.5 px-2 text-slate-600">{tx.receiverName || '-'}</td>
+                      <td className="py-1.5 px-2 text-slate-500 italic">{tx.notes || '-'}</td>
                     </tr>
                   );
                 })}
@@ -3669,16 +3669,16 @@ export const MaterialTrackingPage: React.FC = () => {
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-slate-200 text-slate-600 font-bold text-[11px] uppercase tracking-wider sticky top-0 shadow-2xs z-10 bg-slate-50">
-                      <th className="py-2.5 px-3 whitespace-nowrap">Người lập</th>
-                      <th className="py-2.5 px-3 whitespace-nowrap">Ngày giao</th>
-                      <th className="py-2.5 px-3 whitespace-nowrap">Mã thiết bị</th>
-                      <th className="py-2.5 px-3 min-w-[220px]">Tên tài sản / thiết bị</th>
-                      <th className="py-2.5 px-3 text-right whitespace-nowrap">SL</th>
-                      <th className="py-2.5 px-3 text-center whitespace-nowrap">ĐVT</th>
-                      <th className="py-2.5 px-3 whitespace-nowrap">Dự án / Nơi sử dụng</th>
-                      <th className="py-2.5 px-3 whitespace-nowrap">Nhân sự phụ trách</th>
-                      <th className="py-2.5 px-3 text-center whitespace-nowrap">Trạng thái</th>
-                      <th className="py-2.5 px-2 text-center w-[56px] whitespace-nowrap">Thao tác</th>
+                      <th className="py-2 px-2.5 whitespace-nowrap">Người lập</th>
+                      <th className="py-2 px-2.5 whitespace-nowrap">Ngày giao</th>
+                      <th className="py-2 px-2.5 whitespace-nowrap">Mã thiết bị</th>
+                      <th className="py-2 px-3 min-w-[200px]">Tên tài sản / thiết bị</th>
+                      <th className="py-2 px-2 text-right whitespace-nowrap">SL</th>
+                      <th className="py-2 px-1.5 text-center whitespace-nowrap">ĐVT</th>
+                      <th className="py-2 px-2.5 whitespace-nowrap">Dự án / Nơi sử dụng</th>
+                      <th className="py-2 px-2.5 whitespace-nowrap">Nhân sự phụ trách</th>
+                      <th className="py-2 px-2.5 text-center whitespace-nowrap">Trạng thái</th>
+                      <th className="py-2 px-1.5 text-center w-[48px] whitespace-nowrap">Thao tác</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
@@ -3700,26 +3700,26 @@ export const MaterialTrackingPage: React.FC = () => {
                       }
                       return (
                         <tr key={tx.id} className={`hover:bg-slate-50/80 transition-colors ${isReturned ? 'bg-slate-50/50 opacity-75' : ''}`}>
-                          <td className="py-2.5 px-3 whitespace-nowrap text-slate-600">
+                          <td className="py-1.5 px-2.5 whitespace-nowrap text-slate-600">
                             {tx.performedByName || tx.performedBy || tx.createdByName || tx.creatorName || '-'}
                           </td>
-                          <td className="py-2.5 px-3 font-semibold text-slate-800 whitespace-nowrap">{tx.date ? new Date(tx.date).toLocaleDateString("vi-VN") : "-"}</td>
-                          <td className="py-2.5 px-3 font-mono text-indigo-700 font-semibold whitespace-nowrap">{cleanCodeString(tx.materialCode, tx.materialName)}</td>
-                          <td className="py-2.5 px-3">
-                            <div className="font-semibold text-slate-800">{tx.materialName}</div>
-                            {tx.specs && <div className="text-[11px] text-slate-500 mt-0.5">{tx.specs}</div>}
-                            {cleanNote && <div className="text-[11px] text-slate-500 italic mt-0.5">{cleanNote}</div>}
+                          <td className="py-1.5 px-2.5 font-semibold text-slate-800 whitespace-nowrap">{tx.date ? new Date(tx.date).toLocaleDateString("vi-VN") : "-"}</td>
+                          <td className="py-1.5 px-2.5 font-sans tabular-nums text-indigo-700 font-semibold whitespace-nowrap">{cleanCodeString(tx.materialCode, tx.materialName)}</td>
+                          <td className="py-1.5 px-3">
+                            <div className="font-semibold text-slate-800 leading-tight">{tx.materialName}</div>
+                            {tx.specs && <div className="text-[11px] text-slate-500 leading-tight">{tx.specs}</div>}
+                            {cleanNote && <div className="text-[11px] text-slate-500 italic leading-tight">{cleanNote}</div>}
                           </td>
-                          <td className="py-2.5 px-3 text-right font-bold text-indigo-700 whitespace-nowrap">{tx.quantity.toLocaleString('vi-VN')}</td>
-                          <td className="py-2.5 px-3 text-center text-slate-500 whitespace-nowrap">{tx.unit}</td>
-                          <td className="py-2.5 px-3 font-medium text-slate-800">{tx.sourceOrProject || 'Tại công trình'}</td>
-                          <td className="py-2.5 px-3 whitespace-nowrap">
+                          <td className="py-1.5 px-2 text-right font-bold text-indigo-700 whitespace-nowrap">{tx.quantity.toLocaleString('vi-VN')}</td>
+                          <td className="py-1.5 px-1.5 text-center text-slate-500 whitespace-nowrap">{tx.unit}</td>
+                          <td className="py-1.5 px-2.5 font-medium text-slate-800">{tx.sourceOrProject || 'Tại công trình'}</td>
+                          <td className="py-1.5 px-2.5 whitespace-nowrap">
                             <div className="font-semibold text-slate-800 flex items-center gap-1.5">
                               <span className="material-symbols-outlined text-[15px] text-slate-500">person</span>
                               <span>{resolvedReceiver || 'Chưa chỉ định'}</span>
                             </div>
                           </td>
-                          <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                          <td className="py-1.5 px-2.5 text-center whitespace-nowrap">
                             {isReturned ? (
                               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 whitespace-nowrap">
                                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
@@ -3732,7 +3732,7 @@ export const MaterialTrackingPage: React.FC = () => {
                               </span>
                             )}
                           </td>
-                          <td className="py-2.5 px-2 text-center w-[56px] whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                          <td className="py-1.5 px-1.5 text-center w-[48px] whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                             {!isReturned ? (
                               <RowActionMenu
                                 items={[
@@ -4309,7 +4309,7 @@ export const MaterialTrackingPage: React.FC = () => {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Mã vật tư</label>
-                <input type="text" value={editCode} onChange={(e) => setEditCode(e.target.value)} onBlur={() => setEditCode(cleanCodeString(editCode))} className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white font-mono" />
+                <input type="text" value={editCode} onChange={(e) => setEditCode(e.target.value)} onBlur={() => setEditCode(cleanCodeString(editCode))} className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white font-sans tabular-nums" />
               </div>
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Danh mục vật tư</label>
@@ -4376,7 +4376,7 @@ export const MaterialTrackingPage: React.FC = () => {
                     <div key={dup.id} className="flex items-center justify-between p-2 bg-white border border-amber-200 rounded-none text-[11px]">
                       <div className="min-w-0 pr-2">
                         <div className="font-bold text-slate-800 truncate">[{dup.code}] {dup.name}</div>
-                        <div className="text-slate-500 text-[10px] truncate">{dup.specs || 'Không có mô tả'} • <span className="font-semibold text-primary">{loc}</span> • Tồn kho: <strong className="text-emerald-700">{currentStock.toLocaleString('vi-VN')} {dup.unit}</strong></div>
+                        <div className="text-slate-500 text-[11px] truncate">{dup.specs || 'Không có mô tả'} • <span className="font-semibold text-primary">{loc}</span> • Tồn kho: <strong className="text-emerald-700">{currentStock.toLocaleString('vi-VN')} {dup.unit}</strong></div>
                       </div>
                       <button
                         type="button"
@@ -4391,7 +4391,7 @@ export const MaterialTrackingPage: React.FC = () => {
                           setIsTransactionModalOpen(true);
                           triggerToast(`Đã chọn vật tư có sẵn: ${dup.name}`, 'info');
                         }}
-                        className="flex-shrink-0 px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-md shadow-xs text-[10px] flex items-center gap-1 transition-colors"
+                        className="flex-shrink-0 px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-md shadow-xs text-[11px] flex items-center gap-1 transition-colors"
                       >
                         <span className="material-symbols-outlined text-[13px]">input</span>
                         Nhập kho vật tư này
@@ -4403,7 +4403,7 @@ export const MaterialTrackingPage: React.FC = () => {
             </div>
           )}
 
-          <div><label className="block font-bold text-slate-700 mb-1">Mã vật tư (Tùy chọn)</label><input type="text" placeholder="Bỏ trống để tự động tạo (VD: MAT-186)" value={newMatCode} onChange={(event) => setNewMatCode(event.target.value)} onBlur={() => setNewMatCode(cleanCodeString(newMatCode))} className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white font-mono" /></div>
+          <div><label className="block font-bold text-slate-700 mb-1">Mã vật tư (Tùy chọn)</label><input type="text" placeholder="Bỏ trống để tự động tạo (VD: MAT-186)" value={newMatCode} onChange={(event) => setNewMatCode(event.target.value)} onBlur={() => setNewMatCode(cleanCodeString(newMatCode))} className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white font-sans tabular-nums" /></div>
           <div className="grid grid-cols-2 gap-3">
             <div><label className="block font-bold text-slate-700 mb-1">Tên vật tư / thiết bị *</label><input type="text" required placeholder="VD: Cáp Cu/XLPE/PVC 2x2.5mm2" value={matName} onChange={(event) => setMatName(event.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white font-bold" /></div>
             <div><label className="block font-bold text-slate-700 mb-1">Danh mục vật tư</label><input type="text" placeholder="VD: Thiết bị, Cáp điện, Vật tư phụ..." value={addCategory} onChange={(event) => setAddCategory(event.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white" /></div>
@@ -4548,7 +4548,7 @@ export const MaterialTrackingPage: React.FC = () => {
                       className={`w-full px-2.5 py-1.5 border rounded bg-white font-medium outline-none focus:border-[#002060] ${isExportErr ? 'border-[#DC2626] bg-rose-50/40 text-[#DC2626]' : 'border-slate-300'}`}
                     />
                     {isExportErr && (
-                      <div className="text-[10px] text-[#DC2626] mt-0.5 leading-tight">
+                      <div className="text-[11px] text-[#DC2626] mt-0.5 leading-tight">
                         Tồn kho không đủ (Hiện còn: {avail} {selMat?.unit || ''}, không được xuất âm)
                       </div>
                     )}
@@ -4558,7 +4558,7 @@ export const MaterialTrackingPage: React.FC = () => {
             </div>
             <div>
               <label className="block font-semibold text-slate-700 mb-1">Đơn giá (đ)</label>
-              <input type="number" step="any" min="0" value={txUnitPrice || ''} placeholder="0" onChange={(e) => setTxUnitPrice(Number(e.target.value))} className="w-full px-2.5 py-1.5 border border-slate-300 rounded bg-white font-mono outline-none focus:border-[#002060]" />
+              <input type="number" step="any" min="0" value={txUnitPrice || ''} placeholder="0" onChange={(e) => setTxUnitPrice(Number(e.target.value))} className="w-full px-2.5 py-1.5 border border-slate-300 rounded bg-white font-sans tabular-nums outline-none focus:border-[#002060]" />
             </div>
             <div>
               <label className="block font-semibold text-slate-700 mb-1">Thành tiền (đ)</label>
@@ -4566,7 +4566,7 @@ export const MaterialTrackingPage: React.FC = () => {
                 type="text"
                 readOnly
                 value={`${(Number(txQuantity || 0) * Number(txUnitPrice || 0)).toLocaleString('vi-VN')} đ`}
-                className="w-full px-2.5 py-1.5 border border-slate-200 rounded bg-slate-50 font-mono font-bold text-slate-800 text-right outline-none"
+                className="w-full px-2.5 py-1.5 border border-slate-200 rounded bg-slate-50 font-sans tabular-nums font-bold text-slate-800 text-right outline-none"
               />
             </div>
           </div>
@@ -4712,7 +4712,7 @@ export const MaterialTrackingPage: React.FC = () => {
                     placeholder="Nhập số lượng..."
                   />
                   {(avail <= 0 || Number(transferQuantity) > avail) && (
-                    <div className="text-[10px] text-[#DC2626] mt-1">
+                    <div className="text-[11px] text-[#DC2626] mt-1">
                       Tồn kho không đủ (Hiện còn: {avail} {transferMaterial?.unit || ''}, không được chuyển âm).
                     </div>
                   )}
@@ -4735,7 +4735,7 @@ export const MaterialTrackingPage: React.FC = () => {
         {mergeSourceMaterial && (
           <form onSubmit={handleMergeMaterials} className="space-y-4 text-xs">
             <div className="p-3 bg-indigo-50 border border-indigo-200 rounded-none space-y-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600">Vật tư cần gộp (sẽ được chuyển và xóa):</span>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Vật tư cần gộp (sẽ được chuyển và xóa):</span>
               <div className="font-bold text-slate-900 text-sm">[{mergeSourceMaterial.code}] {mergeSourceMaterial.name}</div>
               <div className="text-slate-600 text-[11px]">{mergeSourceMaterial.specs || 'Không có mô tả'} • {mergeSourceMaterial.projectName || 'Kho Tổng'}</div>
               <div className="text-indigo-800 font-semibold text-[11px]">

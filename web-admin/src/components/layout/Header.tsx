@@ -235,7 +235,7 @@ export const Header: React.FC = () => {
             <div className="font-headline font-bold text-sm text-[#18181B] tracking-tight">
               {companyName}
             </div>
-            <div className="text-[10px] font-mono font-semibold text-[#932616] tracking-wider uppercase">
+            <div className="text-[11px] font-sans tabular-nums font-semibold text-[#932616] tracking-wider uppercase">
               {companySlogan}
             </div>
           </div>
@@ -347,7 +347,7 @@ export const Header: React.FC = () => {
               <div className="text-[11px] font-bold text-[#18181B] max-w-[110px] truncate">
                 {user?.name || user?.username || 'Người dùng'}
               </div>
-              <div className="text-[10px] text-[#52525B] max-w-[110px] truncate">
+              <div className="text-[11px] text-[#52525B] max-w-[110px] truncate">
                 {user?.title || user?.role || 'Nhân sự'}
               </div>
             </div>

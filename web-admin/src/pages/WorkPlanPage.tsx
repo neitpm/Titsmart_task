@@ -898,7 +898,7 @@ export const WorkPlanPage: React.FC = () => {
           {(task.projectName || task.projectCode) && (
             <>
               <span className="mx-1 text-slate-500">·</span>
-              <span className="text-[10px] opacity-75">{task.projectName || task.projectCode}</span>
+              <span className="text-[11px] opacity-75">{task.projectName || task.projectCode}</span>
             </>
           )}
         </span>
@@ -981,7 +981,7 @@ export const WorkPlanPage: React.FC = () => {
                   </div>
                   <div className="grid grid-cols-3 gap-2">
                     <div>
-                      <label className="block text-[10px] font-medium text-slate-500 mb-1 text-center">Ngày</label>
+                      <label className="block text-[11px] font-medium text-slate-500 mb-1 text-center">Ngày</label>
                       <div className="relative">
                         <input
                           type="number"
@@ -995,11 +995,11 @@ export const WorkPlanPage: React.FC = () => {
                           }}
                           className="w-full text-center px-1 py-1.5 pr-6 rounded-md border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:border-primary focus:ring-1 focus:ring-primary outline-none"
                         />
-                        <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] text-slate-500 pointer-events-none">ng</span>
+                        <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[11px] text-slate-500 pointer-events-none">ng</span>
                       </div>
                     </div>
                     <div>
-                      <label className="block text-[10px] font-medium text-slate-500 mb-1 text-center">Giờ</label>
+                      <label className="block text-[11px] font-medium text-slate-500 mb-1 text-center">Giờ</label>
                       <div className="relative">
                         <input
                           type="number"
@@ -1013,11 +1013,11 @@ export const WorkPlanPage: React.FC = () => {
                           }}
                           className="w-full text-center px-1 py-1.5 pr-6 rounded-md border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:border-primary focus:ring-1 focus:ring-primary outline-none"
                         />
-                        <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] text-slate-500 pointer-events-none">giờ</span>
+                        <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[11px] text-slate-500 pointer-events-none">giờ</span>
                       </div>
                     </div>
                     <div>
-                      <label className="block text-[10px] font-medium text-slate-500 mb-1 text-center">Phút</label>
+                      <label className="block text-[11px] font-medium text-slate-500 mb-1 text-center">Phút</label>
                       <div className="relative">
                         <input
                           type="number"
@@ -1031,7 +1031,7 @@ export const WorkPlanPage: React.FC = () => {
                           }}
                           className="w-full text-center px-1 py-1.5 pr-6 rounded-md border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:border-primary focus:ring-1 focus:ring-primary outline-none"
                         />
-                        <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] text-slate-500 pointer-events-none">ph</span>
+                        <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[11px] text-slate-500 pointer-events-none">ph</span>
                       </div>
                     </div>
                   </div>
@@ -1039,7 +1039,7 @@ export const WorkPlanPage: React.FC = () => {
 
                 {/* Chọn nhanh */}
                 <div className="mb-3">
-                  <div className="text-[10px] text-slate-500 mb-1.5 font-medium">Hoặc bấm chọn nhanh mốc phổ biến:</div>
+                  <div className="text-[11px] text-slate-500 mb-1.5 font-medium">Hoặc bấm chọn nhanh mốc phổ biến:</div>
                   <div className="grid grid-cols-4 gap-1.5">
                     {ALERT_PRESETS.map((p) => {
                       const isSel = tempConfig.days === p.days && tempConfig.hours === p.hours && tempConfig.minutes === p.minutes;
@@ -1048,7 +1048,7 @@ export const WorkPlanPage: React.FC = () => {
                           key={p.label}
                           type="button"
                           onClick={() => handleQuickPreset(p)}
-                          className={`px-1.5 py-1 rounded text-[10px] font-bold transition-all text-center cursor-pointer ${
+                          className={`px-1.5 py-1 rounded text-[11px] font-bold transition-all text-center cursor-pointer ${
                             isSel
                               ? 'bg-primary text-white shadow-xs'
                               : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -1080,7 +1080,7 @@ export const WorkPlanPage: React.FC = () => {
                   </button>
                 </div>
 
-                <div className="text-[10px] text-slate-500 italic text-center mt-2">
+                <div className="text-[11px] text-slate-500 italic text-center mt-2">
                   Cài đặt lưu riêng cho tài khoản của bạn
                 </div>
               </div>
@@ -1302,7 +1302,7 @@ export const WorkPlanPage: React.FC = () => {
             }`}
           >
             <div className="text-base font-extrabold tabular-nums text-rose-600 leading-tight">{stats.overdue}</div>
-            <div className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">Quá hạn</div>
+            <div className="text-[11px] font-semibold text-slate-500 truncate mt-0.5">Quá hạn</div>
           </button>
 
           <button
@@ -1313,7 +1313,7 @@ export const WorkPlanPage: React.FC = () => {
             }`}
           >
             <div className="text-base font-extrabold tabular-nums text-amber-600 leading-tight">{stats.dueToday}</div>
-            <div className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">Hôm nay</div>
+            <div className="text-[11px] font-semibold text-slate-500 truncate mt-0.5">Hôm nay</div>
           </button>
 
           <button
@@ -1324,7 +1324,7 @@ export const WorkPlanPage: React.FC = () => {
             }`}
           >
             <div className="text-base font-extrabold tabular-nums text-[#002060] leading-tight">{stats.dueSoon}</div>
-            <div className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">≤ 3 ngày</div>
+            <div className="text-[11px] font-semibold text-slate-500 truncate mt-0.5">≤ 3 ngày</div>
           </button>
 
           <button
@@ -1335,7 +1335,7 @@ export const WorkPlanPage: React.FC = () => {
             }`}
           >
             <div className="text-base font-extrabold tabular-nums text-slate-900 leading-tight">{stats.upcoming}</div>
-            <div className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">Đang làm</div>
+            <div className="text-[11px] font-semibold text-slate-500 truncate mt-0.5">Đang làm</div>
           </button>
 
           <button
@@ -1346,7 +1346,7 @@ export const WorkPlanPage: React.FC = () => {
             }`}
           >
             <div className="text-base font-extrabold tabular-nums text-emerald-600 leading-tight">{stats.completed}</div>
-            <div className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">Xong</div>
+            <div className="text-[11px] font-semibold text-slate-500 truncate mt-0.5">Xong</div>
           </button>
         </div>
 
@@ -1390,7 +1390,7 @@ export const WorkPlanPage: React.FC = () => {
                       <span className="material-symbols-outlined text-[16px]">tune</span>
                       <span>Lọc</span>
                       {activeCount > 0 && (
-                        <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[10px] font-bold">
+                        <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[11px] font-bold">
                           {activeCount}
                         </span>
                       )}
@@ -1627,7 +1627,7 @@ export const WorkPlanPage: React.FC = () => {
                             {hasInProgress && !hasOverdue && <span className="w-1.5 h-1.5 rounded-full bg-[#002060] shrink-0" />}
                             {hasCompleted && <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0" />}
                             {cell.tasks.length > 1 && (
-                              <span className="text-[9px] font-bold text-slate-500 tabular-nums ml-0.5">
+                              <span className="text-[11px] font-bold text-slate-500 tabular-nums ml-0.5">
                                 ·{cell.tasks.length}
                               </span>
                             )}
@@ -1684,7 +1684,7 @@ export const WorkPlanPage: React.FC = () => {
 
                             {/* Row 1: Name + Status Badge */}
                             <div className="flex items-start justify-between gap-2 pl-1">
-                              <h3 className="text-[13.5px] font-bold text-slate-900 leading-snug line-clamp-2 flex-1 min-w-0">
+                              <h3 className="text-sm font-bold text-slate-900 leading-snug line-clamp-2 flex-1 min-w-0">
                                 {t.name}
                               </h3>
                               <span className={`inline-flex items-center gap-1.5 text-[11px] font-semibold shrink-0 whitespace-nowrap ${
@@ -1706,7 +1706,7 @@ export const WorkPlanPage: React.FC = () => {
                             </div>
 
                             {/* Row 2: Project + Time info */}
-                            <div className="text-[11px] text-slate-500 font-mono mt-1 pl-1 flex items-center justify-between gap-2 truncate">
+                            <div className="text-[11px] text-slate-500 font-sans tabular-nums mt-1 pl-1 flex items-center justify-between gap-2 truncate">
                               <span className="font-bold text-[#002060] truncate max-w-[200px]">
                                 {t.projectName || t.projectCode || 'Cá nhân'}
                               </span>
@@ -1801,7 +1801,7 @@ export const WorkPlanPage: React.FC = () => {
                               e.stopPropagation();
                               setDayDetailModalDate(cell.dateStr);
                             }}
-                            className="w-full text-center py-0.5 text-[10px] font-bold text-primary hover:underline bg-blue-50/60 rounded cursor-pointer"
+                            className="w-full text-center py-0.5 text-[11px] font-bold text-primary hover:underline bg-blue-50/60 rounded cursor-pointer"
                           >
                             + {cell.tasks.length - 3} việc khác
                           </button>
@@ -1870,7 +1870,7 @@ export const WorkPlanPage: React.FC = () => {
                         col.isToday ? 'bg-blue-50/30' : 'bg-white'
                       }`}
                     >
-                      <span className="text-[10px] font-semibold text-slate-500">{col.dayName}</span>
+                      <span className="text-[11px] font-semibold text-slate-500">{col.dayName}</span>
                       <span
                         className={`text-xs font-bold w-6 h-6 flex items-center justify-center rounded-md ${
                           isSelected
@@ -1914,7 +1914,7 @@ export const WorkPlanPage: React.FC = () => {
                             {col.dayName}, {col.displayDate}
                           </span>
                           {col.isToday && (
-                            <span className="px-1.5 py-0.5 rounded-sm bg-[#002060] text-white text-[10px] font-bold shrink-0">
+                            <span className="px-1.5 py-0.5 rounded-sm bg-[#002060] text-white text-[11px] font-bold shrink-0">
                               Hôm nay
                             </span>
                           )}
@@ -1944,7 +1944,7 @@ export const WorkPlanPage: React.FC = () => {
                             >
                               <div className="min-w-0 flex-1 pr-2">
                                 <div className="flex items-center gap-2 mb-0.5">
-                                  <span className="text-[10.5px] font-bold text-[#002060] truncate max-w-[180px]">
+                                  <span className="text-[11px] font-bold text-[#002060] truncate max-w-[180px]">
                                     {task.projectName || task.projectCode || 'Cá nhân'}
                                   </span>
                                   {getPriorityBadge(task.priority)}
@@ -1956,7 +1956,7 @@ export const WorkPlanPage: React.FC = () => {
                                   {task.name}
                                 </div>
 
-                                <div className="text-[11px] text-slate-500 font-mono mt-1 flex items-center gap-2">
+                                <div className="text-[11px] text-slate-500 font-sans tabular-nums mt-1 flex items-center gap-2">
                                   <span className="truncate">
                                     {formatAssigneeDisplayName(task.assignedEngineerName, 'Chưa giao')}
                                   </span>
@@ -2011,7 +2011,7 @@ export const WorkPlanPage: React.FC = () => {
                         {col.displayDate}
                       </div>
                       {col.isToday && (
-                        <span className="inline-block px-2 py-0.5 mt-1 text-[10px] font-bold rounded bg-white/20 text-white">
+                        <span className="inline-block px-2 py-0.5 mt-1 text-[11px] font-bold rounded bg-white/20 text-white">
                           Hôm nay
                         </span>
                       )}
@@ -2038,7 +2038,7 @@ export const WorkPlanPage: React.FC = () => {
                             }`}
                           >
                             <div className="flex items-start justify-between gap-1 mb-1">
-                              <span className="text-[10px] font-bold text-slate-500 truncate max-w-[110px]">
+                              <span className="text-[11px] font-bold text-slate-500 truncate max-w-[110px]">
                                 {task.projectName || task.projectCode}
                               </span>
                               {getPriorityBadge(task.priority)}
@@ -2155,7 +2155,7 @@ export const WorkPlanPage: React.FC = () => {
                                   </span>
                                 </button>
 
-                                <span className="text-[11.5px] font-bold text-[#002060] truncate max-w-[180px]">
+                                <span className="text-xs font-bold text-[#002060] truncate max-w-[180px]">
                                   {task.projectName || task.projectCode || 'Cá nhân'}
                                 </span>
 
@@ -2169,7 +2169,7 @@ export const WorkPlanPage: React.FC = () => {
                             </div>
 
                             {/* Row 2: Task Name (Full Width Left Aligned) */}
-                            <div className={`text-[13.5px] font-bold text-slate-900 leading-snug line-clamp-2 mt-1 pr-6 ${
+                            <div className={`text-sm font-bold text-slate-900 leading-snug line-clamp-2 mt-1 pr-6 ${
                               task.isDone ? 'line-through text-slate-500' : ''
                             }`}>
                               {task.name}
@@ -2256,7 +2256,7 @@ export const WorkPlanPage: React.FC = () => {
 
                               <div className="flex-1 min-w-0">
                                 <div className="flex flex-wrap items-center gap-2 mb-1">
-                                  <span className="text-[11.5px] font-bold text-[#002060] truncate max-w-[180px]">
+                                  <span className="text-xs font-bold text-[#002060] truncate max-w-[180px]">
                                     {task.projectName || task.projectCode}
                                   </span>
                                   {getPriorityBadge(task.priority)}
@@ -2553,7 +2553,7 @@ export const WorkPlanPage: React.FC = () => {
                               </div>
                             </div>
                             <div className="flex items-center gap-1.5 shrink-0">
-                              <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${task.isDone ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-blue-700'}`}>
+                              <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${task.isDone ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-blue-700'}`}>
                                 {task.isDone ? 'Hoàn thành' : (task.status || 'Đang làm')}
                               </span>
                               {getPriorityBadge(task.priority)}

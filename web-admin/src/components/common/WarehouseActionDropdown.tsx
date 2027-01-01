@@ -103,7 +103,7 @@ export const WarehouseActionDropdown: React.FC<WarehouseActionDropdownProps> = (
           }}
           className="w-48 bg-white rounded-xl shadow-2xl border border-slate-200 py-1.5 animate-in fade-in zoom-in duration-100 no-drag-region electron-no-drag"
         >
-          <div className="px-3 py-1 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+          <div className="px-3 py-1 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
             Nghiệp vụ kho
           </div>
           <button

@@ -46,7 +46,7 @@ export const WebUpdateNotification: React.FC = () => {
               <h3 className="font-extrabold text-sm text-primary leading-tight">Có phiên bản mới!</h3>
             </div>
           </div>
-          <span className="text-[11px] font-bold text-primary font-mono px-2 py-0.5 bg-blue-50 border border-blue-200/80 rounded-md">
+          <span className="text-[11px] font-bold text-primary font-sans tabular-nums px-2 py-0.5 bg-blue-50 border border-blue-200/80 rounded-md">
             v{newVersionInfo.version}
           </span>
         </div>

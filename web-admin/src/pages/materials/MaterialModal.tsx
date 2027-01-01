@@ -82,7 +82,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({ isOpen, material, 
               tone="blue"
             />
             {material?.code && (
-              <span className="font-mono text-[11px] text-slate-600">
+              <span className="font-sans tabular-nums text-[11px] text-slate-600">
                 {material.code} · {unit || material.unit}
               </span>
             )}
@@ -95,7 +95,7 @@ export const MaterialModal: React.FC<MaterialModalProps> = ({ isOpen, material, 
           </div>
         )}
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Mã Vật Tư"><input value={code} onChange={(event) => setCode(event.target.value)} placeholder="Tạo tự động theo tên" className={`${inputClass} font-mono`} /></Field>
+          <Field label="Mã Vật Tư"><input value={code} onChange={(event) => setCode(event.target.value)} placeholder="Tạo tự động theo tên" className={`${inputClass} font-sans tabular-nums`} /></Field>
           <Field label="Danh mục"><input value={category} onChange={(event) => setCategory(event.target.value)} className={inputClass} /></Field>
         </div>
         <Field label="Tên Vật Tư / Thiết Bị *"><input required value={name} onChange={(event) => setName(event.target.value)} className={`${inputClass} font-bold`} /></Field>

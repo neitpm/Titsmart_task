@@ -153,7 +153,7 @@ export const EmailPage: React.FC = () => {
                 <span className="material-symbols-outlined text-[16px] text-amber-500 shrink-0">description</span>
                 <span className="font-semibold truncate max-w-[200px]">{att.name || `Tệp ${idx + 1}`}</span>
                 {typeof att.size === 'number' && att.size > 0 && (
-                  <span className="text-[10px] text-slate-500 shrink-0">
+                  <span className="text-[11px] text-slate-500 shrink-0">
                     ({att.size >= 1024 * 1024 ? `${(att.size / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(att.size / 1024))} KB`})
                   </span>
                 )}
@@ -494,7 +494,7 @@ export const EmailPage: React.FC = () => {
                   setActiveFolder(f.key);
                   setSelectedEmail(null);
                 }}
-                className={`flex flex-col items-center justify-center py-2 px-1 gap-0.5 text-[10.5px] leading-tight text-center border-b-2 border-r border-slate-200 last:border-r-0 transition-colors cursor-pointer ${
+                className={`flex flex-col items-center justify-center py-2 px-1 gap-0.5 text-[11px] leading-tight text-center border-b-2 border-r border-slate-200 last:border-r-0 transition-colors cursor-pointer ${
                   active
                     ? 'border-[#002060] text-[#002060] font-bold bg-blue-50/30'
                     : 'border-transparent text-slate-500 hover:text-slate-900 font-semibold bg-white'
@@ -577,7 +577,7 @@ export const EmailPage: React.FC = () => {
                     <span className="font-semibold text-slate-800">CC:</span> {selectedEmail.cc_emails.join(', ')}
                   </div>
                 )}
-                <div className="text-[11px] text-slate-500 font-mono">
+                <div className="text-[11px] text-slate-500 font-sans tabular-nums">
                   {new Date(selectedEmail.sent_at).toLocaleString('vi-VN')}
                 </div>
               </div>
@@ -652,14 +652,14 @@ export const EmailPage: React.FC = () => {
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0 flex-1">
-                          <div className="w-6 h-6 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px] flex items-center justify-center uppercase shrink-0">
+                          <div className="w-6 h-6 rounded-full bg-slate-100 text-slate-700 font-bold text-[11px] flex items-center justify-center uppercase shrink-0">
                             {senderName ? senderName.charAt(0) : 'E'}
                           </div>
                           <h4 className={`text-xs truncate ${!em.is_read ? 'font-black text-slate-900' : 'font-bold text-slate-700'}`}>
                             {senderName}
                           </h4>
                         </div>
-                        <span className="text-[10px] font-mono text-slate-500 shrink-0">
+                        <span className="text-[11px] font-sans tabular-nums text-slate-500 shrink-0">
                           {new Date(em.sent_at).toLocaleDateString('vi-VN')}
                         </span>
                       </div>
@@ -869,7 +869,7 @@ export const EmailPage: React.FC = () => {
                       <span className="text-xs font-bold text-slate-800 truncate">
                         {activeFolder === 'sent' ? `Đến: ${em.to_emails.join(', ')}` : em.from_name || em.from_email}
                       </span>
-                      <span className="text-[10px] text-slate-500 shrink-0">
+                      <span className="text-[11px] text-slate-500 shrink-0">
                         {new Date(em.sent_at).toLocaleDateString('vi-VN')}
                       </span>
                     </div>
@@ -1094,7 +1094,7 @@ export const EmailPage: React.FC = () => {
               </div>
               <div className="relative flex py-1 items-center">
                 <div className="flex-grow border-t border-slate-200" />
-                <span className="shrink mx-2 text-[10px] font-semibold text-slate-500 uppercase">Hoặc kết nối Email công ty (IMAP/SMTP)</span>
+                <span className="shrink mx-2 text-[11px] font-semibold text-slate-500 uppercase">Hoặc kết nối Email công ty (IMAP/SMTP)</span>
                 <div className="flex-grow border-t border-slate-200" />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

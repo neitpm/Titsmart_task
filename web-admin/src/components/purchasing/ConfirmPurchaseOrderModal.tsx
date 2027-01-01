@@ -244,7 +244,7 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2 px-1">
               <StatusTransitionPill fromLabel="Chờ đặt hàng" toLabel="Đã đặt hàng (PO)" tone="emerald" />
-              <span className="text-[11px] font-mono text-slate-500">{request.code}</span>
+              <span className="text-[11px] font-sans tabular-nums text-slate-500">{request.code}</span>
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5">
               <div className="lg:col-span-7">
@@ -363,12 +363,12 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
                       />
                     </div>
 
-                    <div className="w-9 pt-5 text-center font-mono text-xs font-bold text-slate-500 shrink-0">
+                    <div className="w-9 pt-5 text-center font-sans tabular-nums text-xs font-bold text-slate-500 shrink-0">
                       #{idx + 1}
                     </div>
 
                     <div className="flex-1 min-w-[220px]">
-                      <div className="text-[10px] font-bold uppercase tracking-wide text-slate-500 mb-0.5">
+                      <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500 mb-0.5">
                         Tên vật tư / Thiết bị
                       </div>
                       <div className="text-xs font-semibold text-slate-800 leading-snug break-words">
@@ -379,15 +379,15 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
                           {item.unit || '-'}
                         </span>
                         <span>•</span>
-                        <span>KH: <strong className="font-mono text-slate-700">{planQty > 0 ? planQty.toLocaleString('vi-VN') : '-'}</strong></span>
+                        <span>KH: <strong className="font-sans tabular-nums text-slate-700">{planQty > 0 ? planQty.toLocaleString('vi-VN') : '-'}</strong></span>
                         <span>•</span>
-                        <span>ĐX: <strong className="font-mono text-slate-800">{reqQty.toLocaleString('vi-VN')}</strong></span>
+                        <span>ĐX: <strong className="font-sans tabular-nums text-slate-800">{reqQty.toLocaleString('vi-VN')}</strong></span>
                       </div>
                     </div>
 
                     {/* KL Mua * + So ĐX */}
                     <div className="w-[84px] shrink-0">
-                      <label className="block text-[10px] font-bold text-slate-500 mb-1">KL Mua *</label>
+                      <label className="block text-[11px] font-bold text-slate-500 mb-1">KL Mua *</label>
                       <input
                         type="number"
                         step="any"
@@ -403,19 +403,19 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
                             recalcForward(item.id, val, up, itemVatRates[item.id] ?? 0);
                           }
                         }}
-                        className="w-full px-2 py-1.5 border border-indigo-300 rounded text-right text-xs font-mono font-bold text-indigo-900 bg-indigo-50/30 focus:ring-1 focus:ring-indigo-500 outline-none disabled:bg-slate-100"
+                        className="w-full px-2 py-1.5 border border-indigo-300 rounded text-right text-xs font-sans tabular-nums font-bold text-indigo-900 bg-indigo-50/30 focus:ring-1 focus:ring-indigo-500 outline-none disabled:bg-slate-100"
                       />
                       <div className="mt-1 text-center">
                         {diffFromReq === 0 ? (
-                          <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-500">
+                          <span className="inline-block px-1.5 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-500">
                             Khớp ĐX
                           </span>
                         ) : diffFromReq > 0 ? (
-                          <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800" title={`Mua nhiều hơn đề xuất +${diffFromReq.toLocaleString('vi-VN')}`}>
+                          <span className="inline-block px-1.5 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800" title={`Mua nhiều hơn đề xuất +${diffFromReq.toLocaleString('vi-VN')}`}>
                             ▲ +{diffFromReq.toLocaleString('vi-VN')}
                           </span>
                         ) : (
-                          <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800" title={`Mua ít hơn đề xuất ${diffFromReq.toLocaleString('vi-VN')}`}>
+                          <span className="inline-block px-1.5 py-0.5 rounded text-[11px] font-bold bg-sky-100 text-sky-800" title={`Mua ít hơn đề xuất ${diffFromReq.toLocaleString('vi-VN')}`}>
                             ▼ {diffFromReq.toLocaleString('vi-VN')}
                           </span>
                         )}
@@ -424,7 +424,7 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
 
                     {/* Đơn giá (trước VAT) */}
                     <div className="w-[130px] shrink-0">
-                      <label className="block text-[10px] font-bold text-slate-500 mb-1 text-right">Đơn giá (trước VAT)</label>
+                      <label className="block text-[11px] font-bold text-slate-500 mb-1 text-right">Đơn giá (trước VAT)</label>
                       <input
                         type="text"
                         inputMode="numeric"
@@ -442,7 +442,7 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
 
                     {/* VAT (%) */}
                     <div className="w-[92px] shrink-0">
-                      <label className="block text-[10px] font-bold text-slate-500 mb-1 text-center">VAT (%)</label>
+                      <label className="block text-[11px] font-bold text-slate-500 mb-1 text-center">VAT (%)</label>
                       <div className="relative">
                         <input
                           type="text"
@@ -519,14 +519,14 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
                         </>,
                         document.body
                       )}
-                      <div className="text-[10px] text-slate-500 tabular-nums text-right mt-1 truncate">
+                      <div className="text-[11px] text-slate-500 tabular-nums text-right mt-1 truncate">
                         +{vatAmt.toLocaleString('vi-VN')} đ
                       </div>
                     </div>
 
                     {/* Tổng tiền (sau VAT) */}
                     <div className="w-[135px] shrink-0">
-                      <label className="block text-[10px] font-bold text-slate-500 mb-1 text-right">Tổng tiền (sau VAT)</label>
+                      <label className="block text-[11px] font-bold text-slate-500 mb-1 text-right">Tổng tiền (sau VAT)</label>
                       <input
                         type="text"
                         inputMode="numeric"
@@ -548,7 +548,7 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
 
                     {/* Đã thanh toán */}
                     <div className="w-[130px] shrink-0">
-                      <label className="block text-[10px] font-bold text-slate-500 mb-1 text-right">Đã thanh toán</label>
+                      <label className="block text-[11px] font-bold text-slate-500 mb-1 text-right">Đã thanh toán</label>
                       <input
                         type="text"
                         inputMode="numeric"
@@ -567,7 +567,7 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
                   {/* Hàng 2: Ngày có hàng, NCC / Ghi chú & Hồ sơ đính kèm */}
                   <div className="flex flex-wrap lg:flex-nowrap items-end gap-2.5 pl-0 sm:pl-[82px]">
                     <div className="w-[140px] shrink-0">
-                      <label className="block text-[10px] font-bold text-slate-500 mb-1">Ngày có hàng</label>
+                      <label className="block text-[11px] font-bold text-slate-500 mb-1">Ngày có hàng</label>
                       <input
                         type="date"
                         disabled={!canOrder || !isSelected}
@@ -578,7 +578,7 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
                     </div>
 
                     <div className="w-[170px] shrink-0">
-                      <label className="block text-[10px] font-bold text-slate-500 mb-1">Điều khoản TT</label>
+                      <label className="block text-[11px] font-bold text-slate-500 mb-1">Điều khoản TT</label>
                       <CustomSelect
                         disabled={!canOrder || !isSelected}
                         value={itemPaymentTerms[item.id] || 'PREPAID'}
@@ -591,7 +591,7 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
                     </div>
 
                     <div className="flex-1 min-w-[200px]">
-                      <label className="block text-[10px] font-bold text-slate-500 mb-1">NCC / Số HĐ / Ghi chú</label>
+                      <label className="block text-[11px] font-bold text-slate-500 mb-1">NCC / Số HĐ / Ghi chú</label>
                       <input
                         type="text"
                         disabled={!canOrder || !isSelected}
@@ -604,7 +604,7 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
 
                     <div className="w-full lg:w-auto flex flex-wrap sm:flex-nowrap items-end gap-1.5 shrink-0">
                       <div className="relative w-[180px] shrink-0">
-                        <label className="block text-[10px] font-bold text-slate-500 mb-1">Loại hồ sơ</label>
+                        <label className="block text-[11px] font-bold text-slate-500 mb-1">Loại hồ sơ</label>
                         <div className="relative">
                           <input
                             type="text"
@@ -751,19 +751,19 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
         {/* Thanh tổng hợp trước VAT / VAT / Sau VAT / Đã thanh toán */}
         <div className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs tabular-nums">
           <div>
-            <span className="text-[10px] text-slate-500 block">Tổng trước VAT</span>
+            <span className="text-[11px] text-slate-500 block">Tổng trước VAT</span>
             <span className="font-bold text-slate-800">{summaryTotals.sumPreVat.toLocaleString('vi-VN')} đ</span>
           </div>
           <div>
-            <span className="text-[10px] text-slate-500 block">Tổng tiền VAT</span>
+            <span className="text-[11px] text-slate-500 block">Tổng tiền VAT</span>
             <span className="font-bold text-amber-700">{summaryTotals.sumVat.toLocaleString('vi-VN')} đ</span>
           </div>
           <div>
-            <span className="text-[10px] text-slate-500 block">Tổng sau VAT</span>
+            <span className="text-[11px] text-slate-500 block">Tổng sau VAT</span>
             <span className="font-extrabold text-[#002060]">{summaryTotals.sumTotal.toLocaleString('vi-VN')} đ</span>
           </div>
           <div>
-            <span className="text-[10px] text-slate-500 block">Đã thanh toán</span>
+            <span className="text-[11px] text-slate-500 block">Đã thanh toán</span>
             <span className="font-bold text-emerald-700">{summaryTotals.sumPaid.toLocaleString('vi-VN')} đ</span>
           </div>
         </div>

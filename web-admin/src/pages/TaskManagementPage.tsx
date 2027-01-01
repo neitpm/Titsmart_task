@@ -708,23 +708,23 @@ const hasSyncedRef = useRef(false);
   // Collapsed sections state: Set of sectionName strings that are collapsed
   // Quản lý kéo thay đổi độ rộng cột bảng công việc
   const defaultTaskColWidths = React.useMemo(() => ({
-    col_stt: 50,
-    col_content: 320,
+    col_stt: 44,
+    col_content: 280,
     col_qty: 45,
-    col_unit: 60,
-    col_percent: 52,
-    col_order_status: 125,
-    col_progress: 125,
-    col_assign: 165,
-    col_start_date: 130,
-    col_deadline: 120,
-    col_finish_date: 110,
-    col_note: 90,
-    col_updated_by: 135,
+    col_unit: 54,
+    col_percent: 48,
+    col_order_status: 112,
+    col_progress: 112,
+    col_assign: 145,
+    col_start_date: 105,
+    col_deadline: 105,
+    col_finish_date: 100,
+    col_note: 85,
+    col_updated_by: 120,
   }), []);
 
   const { widths: colWidths, startResize: startTaskColResize, resetWidths: resetTaskColWidths } = useTableColumnResize({
-    tableId: 'table_tasks_list',
+    tableId: 'table_tasks_list_v2',
     defaultWidths: defaultTaskColWidths,
   });
 
@@ -2738,7 +2738,7 @@ const hasSyncedRef = useRef(false);
                     <div className="flex-1 min-w-0">
                       <div className="flex justify-between items-start gap-2 mb-0.5">
                         <span className="font-bold text-slate-800 truncate">{notification.title}</span>
-                        <span className="text-[10px] text-slate-500 font-mono flex-shrink-0">{notification.timestamp}</span>
+                        <span className="text-[11px] text-slate-500 font-sans tabular-nums flex-shrink-0">{notification.timestamp}</span>
                       </div>
                       <p className="text-slate-600 leading-tight">{cleanMsg}</p>
                     </div>
@@ -2781,7 +2781,7 @@ const hasSyncedRef = useRef(false);
             </button>
           )}
           <div className="min-w-0 flex-1 flex items-center gap-2 flex-wrap sm:flex-nowrap">
-            <h2 className="page-title text-base lg:text-lg font-extrabold text-slate-900 border-l-4 border-primary pl-2 whitespace-nowrap flex-shrink-0">Quản lý tiến độ công việc <span className="text-[10px] text-slate-500 font-mono font-normal tracking-normal lowercase ml-1">v1.1.88</span></h2>
+            <h2 className="page-title text-base lg:text-lg font-extrabold text-slate-900 border-l-4 border-primary pl-2 whitespace-nowrap flex-shrink-0">Quản lý tiến độ công việc <span className="text-[11px] text-slate-500 font-sans tabular-nums font-normal tracking-normal lowercase ml-1">v1.1.88</span></h2>
             {selectedProjectFromUrl && (
               <div className="inline-flex min-w-0 items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-bold text-slate-700">
                 <span className="truncate">Dự án: {currentProject?.name || selectedProjectFromUrl}</span>
@@ -2885,7 +2885,7 @@ const hasSyncedRef = useRef(false);
                       <span className="material-symbols-outlined text-[16px]">tune</span>
                       <span>Lọc</span>
                       {activeCount > 0 && (
-                        <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[10px] font-bold">
+                        <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#002060] text-white text-[11px] font-bold">
                           {activeCount}
                         </span>
                       )}
@@ -3119,7 +3119,7 @@ const hasSyncedRef = useRef(false);
                       </span>
                       <span className="truncate">{formatSectionTitle(t.stt, t.name)}</span>
                     </div>
-                    <span className="text-[10.5px] text-slate-500 font-mono shrink-0 ml-2">{sectionChildCount} việc</span>
+                    <span className="text-[11px] text-slate-500 font-sans tabular-nums shrink-0 ml-2">{sectionChildCount} việc</span>
                   </div>
                 );
               }
@@ -3139,7 +3139,7 @@ const hasSyncedRef = useRef(false);
                   {/* Row 1: STT + Tên hạng mục + % Progress Badge */}
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-2 min-w-0 flex-1">
-                      <span className="font-mono font-bold text-xs text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded shrink-0">
+                      <span className="font-sans tabular-nums font-bold text-xs text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded shrink-0">
                         {(t as any).computedStt || t.stt || '1.1'}
                       </span>
                       <h4 className="text-xs font-bold text-slate-900 leading-snug line-clamp-2" title={t.name}>
@@ -3154,7 +3154,7 @@ const hasSyncedRef = useRef(false);
                         setSliderTask(t);
                         setSliderProgressVal(pct);
                       }}
-                      className={`px-2 py-0.5 rounded text-xs font-mono font-bold shrink-0 cursor-pointer active:scale-95 ${
+                      className={`px-2 py-0.5 rounded text-xs font-sans tabular-nums font-bold shrink-0 cursor-pointer active:scale-95 ${
                         isFinished
                           ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                           : pct > 0
@@ -3168,7 +3168,7 @@ const hasSyncedRef = useRef(false);
                   </div>
 
                   {/* Row 2: Khối lượng & ĐVT */}
-                  <div className="flex items-center gap-3 text-[11px] font-medium text-slate-600 font-mono bg-slate-50 p-1.5 rounded-none border border-slate-100">
+                  <div className="flex items-center gap-3 text-[11px] font-medium text-slate-600 font-sans tabular-nums bg-slate-50 p-1.5 rounded-none border border-slate-100">
                     <span>KL: <b>{t.volume ? t.volume.toLocaleString('vi-VN') : '-'}</b></span>
                     <span>•</span>
                     <span>ĐVT: <b>{t.unit || '-'}</b></span>
@@ -3184,7 +3184,7 @@ const hasSyncedRef = useRef(false);
                         style={{ width: `${pct}%` }}
                       />
                     </div>
-                    <div className="flex items-center justify-between text-[10.5px] font-medium text-slate-500">
+                    <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
                       <div className="flex items-center gap-1">
                         <span className={`w-1.5 h-1.5 rounded-full ${isFinished ? 'bg-emerald-500' : pct > 0 ? 'bg-primary' : 'bg-slate-400'}`} />
                         <span>{t.constrStatus || t.status || (isFinished ? 'Đã hoàn thành' : 'Đang thi công')}</span>
@@ -3208,7 +3208,7 @@ const hasSyncedRef = useRef(false);
                           .join(', ') || 'Chưa giao'}
                       </span>
                     </div>
-                    <div className="flex items-center gap-1 font-mono text-[10.5px] shrink-0">
+                    <div className="flex items-center gap-1 font-sans tabular-nums text-[11px] shrink-0">
                       <span className="material-symbols-outlined text-xs text-slate-500">calendar_today</span>
                       <span>
                         {t.startDate ? t.startDate.split('-').reverse().slice(0, 2).join('/') : '—'}
@@ -3229,7 +3229,7 @@ const hasSyncedRef = useRef(false);
             <div className="relative bg-white rounded-t-2xl p-4 space-y-4 shadow-2xl z-10 border-t border-slate-200">
               <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                 <div className="min-w-0 flex-1 pr-2">
-                  <span className="font-mono text-xs font-bold text-slate-500 block">{sliderTask.stt}</span>
+                  <span className="font-sans tabular-nums text-xs font-bold text-slate-500 block">{sliderTask.stt}</span>
                   <h4 className="text-xs font-bold text-slate-900 truncate">{sliderTask.name}</h4>
                 </div>
                 <button type="button" onClick={() => setSliderTask(null)} className="p-1 text-slate-500 hover:text-slate-600">
@@ -3248,7 +3248,7 @@ const hasSyncedRef = useRef(false);
                       max="100"
                       value={sliderProgressVal}
                       onChange={(e) => setSliderProgressVal(Math.min(100, Math.max(0, Number(e.target.value) || 0)))}
-                      className="w-16 h-8 border border-slate-200 rounded-none text-center font-mono font-bold text-sm text-primary focus:outline-none focus:border-primary"
+                      className="w-16 h-8 border border-slate-200 rounded-none text-center font-sans tabular-nums font-bold text-sm text-primary focus:outline-none focus:border-primary"
                     />
                     <span className="font-bold text-xs text-slate-600">%</span>
                   </div>
@@ -3270,7 +3270,7 @@ const hasSyncedRef = useRef(false);
                       key={v}
                       type="button"
                       onClick={() => setSliderProgressVal(v)}
-                      className={`py-1.5 rounded-none text-xs font-bold font-mono transition-colors cursor-pointer ${
+                      className={`py-1.5 rounded-none text-xs font-bold font-sans tabular-nums transition-colors cursor-pointer ${
                         sliderProgressVal === v
                           ? 'bg-primary text-white shadow-2xs'
                           : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -3354,11 +3354,11 @@ const hasSyncedRef = useRef(false);
                           className="p-2.5 rounded border border-slate-200 hover:border-primary bg-white cursor-pointer transition-colors"
                         >
                           <div className="flex items-center justify-between gap-2 mb-1">
-                            <span className="text-[10px] font-bold text-slate-500 font-mono">{t.stt || '—'}</span>
-                            <span className="text-[10px] font-bold text-primary">{Math.round((t.progress || 0) * 100)}%</span>
+                            <span className="text-[11px] font-bold text-slate-500 font-sans tabular-nums">{t.stt || '—'}</span>
+                            <span className="text-[11px] font-bold text-primary">{Math.round((t.progress || 0) * 100)}%</span>
                           </div>
                           <div className="text-xs font-semibold text-slate-800 line-clamp-2 mb-1.5">{t.name}</div>
-                          <div className="text-[10px] text-slate-500 truncate">{cleanStaffName(t.assignedEngineerName) || 'Chưa giao'}</div>
+                          <div className="text-[11px] text-slate-500 truncate">{cleanStaffName(t.assignedEngineerName) || 'Chưa giao'}</div>
                         </div>
                       ))}
                     </div>
@@ -3375,7 +3375,7 @@ const hasSyncedRef = useRef(false);
                   className="p-3 rounded-none border border-slate-200 bg-white hover:border-primary cursor-pointer transition-colors"
                 >
                   <div className="flex items-center justify-between gap-2 mb-1">
-                    <span className="text-[11px] font-bold text-slate-500 font-mono">{t.stt || '—'}</span>
+                    <span className="text-[11px] font-bold text-slate-500 font-sans tabular-nums">{t.stt || '—'}</span>
                     <span className="text-[11px] font-bold text-primary">{Math.round((t.progress || 0) * 100)}%</span>
                   </div>
                   <div className="text-xs font-bold text-slate-800 line-clamp-2 mb-2">{t.name}</div>
@@ -3407,7 +3407,7 @@ const hasSyncedRef = useRef(false);
               <col style={{ width: colWidths.col_note }} />
               <col style={{ width: colWidths.col_updated_by }} />
             </colgroup>
-            <thead className="sticky top-0 z-30 bg-slate-50 border-b border-slate-200 text-[10px] font-bold text-slate-500 uppercase">
+            <thead className="sticky top-0 z-30 bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
               <tr>
                 <th style={{ width: "var(--stt-width)", minWidth: "var(--stt-width)", maxWidth: "var(--stt-width)" }} className="relative py-2 px-0 bg-slate-50 text-center border-b border-r border-slate-200 whitespace-nowrap tracking-tighter">STT<ColumnResizeHandle onMouseDown={(e) => startTaskColResize('col_stt', e)} /></th>
                 <th className="relative sticky left-0 z-30 py-2 px-2 min-w-[260px] bg-slate-50 border-b border-r border-slate-200 whitespace-normal shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)]">NỘI DUNG<ColumnResizeHandle onMouseDown={(e) => startTaskColResize('col_content', e)} /></th>
@@ -3462,7 +3462,7 @@ const hasSyncedRef = useRef(false);
                     const isCollapsed = collapsedSections.has(t._sectionKey || '');
                     return (
                       <tr key={t.id} className="group bg-[#eff6ff] border-t-2 border-b border-blue-200 font-bold text-primary">
-                        <td onClick={() => handleOpenEditModal(t)} style={{ width: "var(--stt-width)", minWidth: "var(--stt-width)", maxWidth: "var(--stt-width)" }} className="py-2 px-0 bg-[#eff6ff] border-r border-blue-200 text-center font-mono font-extrabold text-[11px] text-primary cursor-pointer hover:underline whitespace-nowrap tracking-tighter" title={String((t as any).computedStt || t.stt)}>{(t as any).computedStt || t.stt}</td>
+                        <td onClick={() => handleOpenEditModal(t)} style={{ width: "var(--stt-width)", minWidth: "var(--stt-width)", maxWidth: "var(--stt-width)" }} className="py-2 px-0 bg-[#eff6ff] border-r border-blue-200 text-center font-sans tabular-nums font-extrabold text-[11px] text-primary cursor-pointer hover:underline whitespace-nowrap tracking-tighter" title={String((t as any).computedStt || t.stt)}>{(t as any).computedStt || t.stt}</td>
                         <td className="sticky left-0 z-10 py-2 px-2 bg-[#eff6ff] uppercase tracking-tight font-extrabold text-xs text-primary border-r border-blue-200 min-w-[260px] shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] relative">
                           <div className="flex items-center gap-1.5 min-w-0 w-full">
                             <button
@@ -3490,7 +3490,7 @@ const hasSyncedRef = useRef(false);
                                     setAssignNote('');
                                     setAssigningUserIds([]);
                                   }}
-                                  className="px-1.5 py-0.5 rounded bg-primary text-white hover:bg-primary/90 text-[10px] font-bold transition-all inline-flex items-center gap-0.5 shadow-xs cursor-pointer whitespace-nowrap"
+                                  className="px-1.5 py-0.5 rounded bg-primary text-white hover:bg-primary/90 text-[11px] font-bold transition-all inline-flex items-center gap-0.5 shadow-xs cursor-pointer whitespace-nowrap"
                                   title="Giao toàn bộ công việc trong đầu mục này"
                                 >
                                   <span className="material-symbols-outlined text-[12px]">assignment_ind</span>
@@ -3527,7 +3527,7 @@ const hasSyncedRef = useRef(false);
                     fontStyle = "font-medium text-slate-800 text-[12px] leading-snug";
                     sttStyle = "font-semibold text-slate-500 text-[11px]";
                   } else if (depth >= 3) {
-                    fontStyle = "font-normal text-slate-700 text-[11.5px] leading-snug";
+                    fontStyle = "font-normal text-slate-700 text-xs leading-snug";
                     sttStyle = "font-medium text-slate-500 text-[11px]";
                   }
                   
@@ -3601,9 +3601,9 @@ const hasSyncedRef = useRef(false);
 
                   return (
                     <tr key={t.id} className={rowClass} onDoubleClick={() => handleOpenEditModal(t)} onTouchEnd={doubleTapTouch(() => handleOpenEditModal(t))}>
-                      <td style={{ width: "var(--stt-width)", minWidth: "var(--stt-width)", maxWidth: "var(--stt-width)" }} className={`py-1.5 px-0 ${stickyBg} group-hover:bg-slate-100 border-r border-slate-200 font-mono text-center whitespace-nowrap tracking-tighter text-[11px] ${sttStyle}`}>
+                      <td style={{ width: "var(--stt-width)", minWidth: "var(--stt-width)", maxWidth: "var(--stt-width)" }} className={`py-1.5 px-0 ${stickyBg} group-hover:bg-slate-100 border-r border-slate-200 font-sans tabular-nums text-center whitespace-nowrap tracking-tighter text-[11px] ${sttStyle}`}>
                         {editingCell?.id === t.id && editingCell?.field === 'stt' ? (
-                          <input type="text" value={tempValue} onChange={(e) => setTempValue(e.target.value)} onBlur={() => saveEditing(t)} onKeyDown={(e) => { if (e.key === 'Enter') saveEditing(t); if (e.key === 'Escape') setEditingCell(null); }} autoFocus className="w-full text-center border rounded px-0 py-0.5 bg-white text-slate-900 font-bold focus:outline-primary text-[10px]" />
+                          <input type="text" value={tempValue} onChange={(e) => setTempValue(e.target.value)} onBlur={() => saveEditing(t)} onKeyDown={(e) => { if (e.key === 'Enter') saveEditing(t); if (e.key === 'Escape') setEditingCell(null); }} autoFocus className="w-full text-center border rounded px-0 py-0.5 bg-white text-slate-900 font-bold focus:outline-primary text-[11px]" />
                         ) : (
                           <span onClick={() => startEditing(t.id, 'stt', (t as any).computedStt || t.stt)} className="cursor-pointer hover:bg-slate-200/50 block w-full px-0 whitespace-nowrap tracking-tighter text-center" title={String((t as any).computedStt || t.stt || idx + 1)}>{(t as any).computedStt || t.stt || idx + 1}</span>
                         )}
@@ -3651,16 +3651,16 @@ const hasSyncedRef = useRef(false);
                           </div>
                         )}
                       </td>
-                      <td className="py-1.5 px-1 text-center font-mono font-semibold text-slate-900 whitespace-nowrap border-r border-slate-200">
+                      <td className="py-1.5 px-1 text-center font-sans tabular-nums font-semibold text-slate-900 whitespace-nowrap border-r border-slate-200">
                         {editingCell?.id === t.id && editingCell?.field === 'volume' ? (
-                          <input type="number" step="any" value={tempValue} onChange={(e) => setTempValue(e.target.value)} onBlur={() => saveEditing(t)} onKeyDown={(e) => { if (e.key === 'Enter') saveEditing(t); if (e.key === 'Escape') setEditingCell(null); }} autoFocus className="w-full text-center border rounded px-0.5 py-0.5 bg-white text-slate-900 font-bold focus:outline-primary text-[10px]" />
+                          <input type="number" step="any" value={tempValue} onChange={(e) => setTempValue(e.target.value)} onBlur={() => saveEditing(t)} onKeyDown={(e) => { if (e.key === 'Enter') saveEditing(t); if (e.key === 'Escape') setEditingCell(null); }} autoFocus className="w-full text-center border rounded px-0.5 py-0.5 bg-white text-slate-900 font-bold focus:outline-primary text-[11px]" />
                         ) : (
                           <span onClick={() => startEditing(t.id, 'volume', t.volume)} className="cursor-pointer hover:text-blue-600 hover:bg-slate-100 block w-full px-1">{t.volume ? t.volume.toLocaleString('vi-VN') : '-'}</span>
                         )}
                       </td>
-                      <td className="py-1.5 px-1 text-center font-mono text-slate-500 whitespace-normal break-words leading-tight border-r border-slate-200">
+                      <td className="py-1.5 px-1 text-center font-sans tabular-nums text-slate-500 whitespace-normal break-words leading-tight border-r border-slate-200">
                         {editingCell?.id === t.id && editingCell?.field === 'unit' ? (
-                          <input type="text" value={tempValue} onChange={(e) => setTempValue(e.target.value)} onBlur={() => saveEditing(t)} onKeyDown={(e) => { if (e.key === 'Enter') saveEditing(t); if (e.key === 'Escape') setEditingCell(null); }} autoFocus className="w-full text-center border rounded px-0.5 py-0.5 bg-white text-slate-900 focus:outline-primary text-[10px]" />
+                          <input type="text" value={tempValue} onChange={(e) => setTempValue(e.target.value)} onBlur={() => saveEditing(t)} onKeyDown={(e) => { if (e.key === 'Enter') saveEditing(t); if (e.key === 'Escape') setEditingCell(null); }} autoFocus className="w-full text-center border rounded px-0.5 py-0.5 bg-white text-slate-900 focus:outline-primary text-[11px]" />
                         ) : (
                           <span onClick={() => startEditing(t.id, 'unit', t.unit)} className="cursor-pointer hover:bg-slate-100 block w-full">{t.unit || '-'}</span>
                         )}
@@ -3680,20 +3680,20 @@ const hasSyncedRef = useRef(false);
                               if (e.key === 'Escape') setEditingCell(null);
                             }}
                             autoFocus
-                            className="w-full text-center border border-primary rounded px-0 py-0.5 bg-white text-slate-900 font-bold focus:outline-primary text-[10px]"
+                            className="w-full text-center border border-primary rounded px-0 py-0.5 bg-white text-slate-900 font-bold focus:outline-primary text-[11px]"
                           />
                         ) : (
                           <span
                             onClick={() => startEditing(t.id, 'progress', t.progress)}
                             title="Nhấp chuột để chỉnh sửa tiến độ (%)"
-                            className={'inline-flex min-w-[38px] items-center justify-center px-1 py-0.5 font-mono font-bold text-[10px] rounded border cursor-pointer hover:ring-1 hover:ring-primary transition-all ' + (isFinished ? 'border-emerald-300 bg-white text-emerald-700' : pct > 0 ? 'border-slate-200 bg-white text-blue-700' : 'border-slate-200 bg-white text-slate-600')}
+                            className={'inline-flex min-w-[38px] items-center justify-center px-1 py-0.5 font-sans tabular-nums font-bold text-[11px] rounded border cursor-pointer hover:ring-1 hover:ring-primary transition-all ' + (isFinished ? 'border-emerald-300 bg-white text-emerald-700' : pct > 0 ? 'border-slate-200 bg-white text-blue-700' : 'border-slate-200 bg-white text-slate-600')}
                           >
                             {pct}%
                           </span>
                         )}
                       </td>
                       <td className="py-1.5 px-2 text-center whitespace-nowrap border-r border-slate-200">
-                        <span title="Tự động đồng bộ từ tab Vật tư và Chi phí" className={`inline-block w-full max-w-[110px] rounded px-1 py-0.5 text-[10px] font-bold text-center whitespace-nowrap leading-snug ${getStatusColorStyle(t.purchaseStatus || "Chưa đặt hàng")}`}>
+                        <span title="Tự động đồng bộ từ tab Vật tư và Chi phí" className={`inline-block w-full max-w-[110px] rounded px-1 py-0.5 text-[11px] font-bold text-center whitespace-nowrap leading-snug ${getStatusColorStyle(t.purchaseStatus || "Chưa đặt hàng")}`}>
                           {t.purchaseStatus || "Chưa đặt hàng"}
                         </span>
                       </td>
@@ -3706,7 +3706,7 @@ const hasSyncedRef = useRef(false);
                               handleApproveTask(t);
                             }}
                             title="Nhấn để nghiệm thu hoàn thành ngay (hoặc bấm Nghiệm thu / Từ chối ở cột Giao việc)" 
-                            className="inline-flex items-center justify-center gap-1 w-full max-w-[115px] rounded border border-purple-300 bg-white hover:bg-purple-600 hover:text-white px-1.5 py-0.5 text-[10px] font-bold text-purple-700 text-center whitespace-nowrap leading-snug cursor-pointer shadow-2xs transition-all"
+                            className="inline-flex items-center justify-center gap-1 w-full max-w-[115px] rounded border border-purple-300 bg-white hover:bg-purple-600 hover:text-white px-1.5 py-0.5 text-[11px] font-bold text-purple-700 text-center whitespace-nowrap leading-snug cursor-pointer shadow-2xs transition-all"
                           >
                             <span className="material-symbols-outlined text-[13px]">verified</span>
                             Chờ nghiệm thu
@@ -3714,7 +3714,7 @@ const hasSyncedRef = useRef(false);
                         ) : (
                           <span 
                             title="Tiến độ thi công (được cập nhật theo tiến độ báo cáo và nghiệm thu công việc)" 
-                            className={`inline-block w-full max-w-[110px] rounded px-1 py-0.5 text-[10px] font-bold text-center whitespace-nowrap leading-snug ${getStatusColorStyle(t.constrStatus || t.status || "Chưa thi công")}`}
+                            className={`inline-block w-full max-w-[110px] rounded px-1 py-0.5 text-[11px] font-bold text-center whitespace-nowrap leading-snug ${getStatusColorStyle(t.constrStatus || t.status || "Chưa thi công")}`}
                           >
                             {t.constrStatus || t.status || "Chưa thi công"}
                           </span>
@@ -3762,7 +3762,7 @@ const hasSyncedRef = useRef(false);
                               const readiness = isTaskReadyForAssignment(t, materialPlans);
                               if (!readiness.ready) {
                                 return (
-                                  <span className="text-[10px] font-semibold text-amber-700 truncate w-full max-w-[130px] block leading-tight" title={readiness.reason}>
+                                  <span className="text-[11px] font-semibold text-amber-700 truncate w-full max-w-[130px] block leading-tight" title={readiness.reason}>
                                     Chưa đủ ĐK giao
                                   </span>
                                 );
@@ -3774,7 +3774,7 @@ const hasSyncedRef = useRef(false);
                                     e.stopPropagation();
                                     if (hasPermission(authStore.user, 'ASSIGN_TASKS')) openAssignModal(t);
                                   }}
-                                  className="text-[10px] text-slate-500 font-medium hover:text-primary transition-colors cursor-pointer"
+                                  className="text-[11px] text-slate-500 font-medium hover:text-primary transition-colors cursor-pointer"
                                   title="Giao việc cho nhân viên"
                                 >
                                   + Giao việc
@@ -3785,7 +3785,7 @@ const hasSyncedRef = useRef(false);
                             {t.status === 'Có thắc mắc' && (
                               <button 
                                 onClick={(e) => { e.stopPropagation(); setDiscussionTask(t); }} 
-                                className="text-[9px] bg-amber-500 hover:bg-amber-600 text-white px-2 py-0.5 rounded shadow-xs w-full max-w-[155px] flex items-center justify-center gap-0.5 font-bold animate-pulse cursor-pointer"
+                                className="text-[11px] bg-amber-500 hover:bg-amber-600 text-white px-2 py-0.5 rounded shadow-xs w-full max-w-[155px] flex items-center justify-center gap-0.5 font-bold animate-pulse cursor-pointer"
                                 title="Xem thắc mắc của nhân sự và phản hồi"
                               >
                                 <span className="material-symbols-outlined text-[11px]">question_answer</span>
@@ -3800,8 +3800,8 @@ const hasSyncedRef = useRef(false);
                               t.status !== 'Hoàn thành' && 
                               (t.status === 'Chờ nhận việc' || t.status === 'Có thắc mắc' || (t.status === 'Chưa làm' && t.assignedEngineerId)) && (
                               <div className="flex items-center justify-center gap-1 w-full max-w-[155px]">
-                                <button onClick={(e) => { e.stopPropagation(); handleAcceptTask(t); }} className="text-[9px] bg-emerald-500 hover:bg-emerald-600 text-white px-1.5 py-0.5 rounded shadow-xs flex-1 font-bold cursor-pointer whitespace-nowrap text-center">Nhận việc</button>
-                                <button onClick={(e) => { e.stopPropagation(); setDiscussionTask(t); }} className="text-[9px] bg-amber-500 hover:bg-amber-600 text-white px-1.5 py-0.5 rounded shadow-xs flex-1 font-bold cursor-pointer whitespace-nowrap text-center">Thắc mắc</button>
+                                <button onClick={(e) => { e.stopPropagation(); handleAcceptTask(t); }} className="text-[11px] bg-emerald-500 hover:bg-emerald-600 text-white px-1.5 py-0.5 rounded shadow-xs flex-1 font-bold cursor-pointer whitespace-nowrap text-center">Nhận việc</button>
+                                <button onClick={(e) => { e.stopPropagation(); setDiscussionTask(t); }} className="text-[11px] bg-amber-500 hover:bg-amber-600 text-white px-1.5 py-0.5 rounded shadow-xs flex-1 font-bold cursor-pointer whitespace-nowrap text-center">Thắc mắc</button>
                               </div>
                             )}
                             {isUserTaskAssignee(authStore.user, t, engineers) && 
@@ -3812,15 +3812,15 @@ const hasSyncedRef = useRef(false);
                               <div className="flex items-center justify-center gap-1 w-full max-w-[155px]">
                                 <button 
                                   onClick={(e) => { e.stopPropagation(); setDiscussionTask(t); }} 
-                                  className="text-[9px] bg-amber-500 hover:bg-amber-600 text-white px-1.5 py-0.5 rounded shadow-xs font-bold cursor-pointer whitespace-nowrap flex items-center justify-center gap-0.5 shrink-0"
+                                  className="text-[11px] bg-amber-500 hover:bg-amber-600 text-white px-1.5 py-0.5 rounded shadow-xs font-bold cursor-pointer whitespace-nowrap flex items-center justify-center gap-0.5 shrink-0"
                                   title="Trao đổi hoặc gửi thắc mắc khi đang làm việc"
                                 >
-                                  <span className="material-symbols-outlined text-[10px]">chat</span>
+                                  <span className="material-symbols-outlined text-[11px]">chat</span>
                                   Trao đổi
                                 </button>
                                 <button 
                                   onClick={(e) => { e.stopPropagation(); handleReportDone(t); }} 
-                                  className="text-[9px] bg-blue-500 hover:bg-blue-600 text-white px-1.5 py-0.5 rounded shadow-xs flex-1 font-bold cursor-pointer whitespace-nowrap text-center"
+                                  className="text-[11px] bg-blue-500 hover:bg-blue-600 text-white px-1.5 py-0.5 rounded shadow-xs flex-1 font-bold cursor-pointer whitespace-nowrap text-center"
                                   title="Báo cáo hoàn thành công việc"
                                 >
                                   Báo cáo xong
@@ -3829,10 +3829,10 @@ const hasSyncedRef = useRef(false);
                             )}
                             {canApproveTask(authStore.user, t) && (
                               <div className="grid grid-cols-2 gap-1 w-full max-w-[155px]">
-                                <button onClick={(e) => { e.stopPropagation(); handleApproveTask(t); }} className="text-[9px] bg-purple-600 hover:bg-purple-700 text-white px-1 py-0.5 rounded shadow-xs min-w-0 font-bold flex items-center justify-center gap-0.5 animate-pulse cursor-pointer whitespace-nowrap" title="Nghiệm thu hoàn thành công việc">
+                                <button onClick={(e) => { e.stopPropagation(); handleApproveTask(t); }} className="text-[11px] bg-purple-600 hover:bg-purple-700 text-white px-1 py-0.5 rounded shadow-xs min-w-0 font-bold flex items-center justify-center gap-0.5 animate-pulse cursor-pointer whitespace-nowrap" title="Nghiệm thu hoàn thành công việc">
                                   Nghiệm thu
                                 </button>
-                                <button onClick={(e) => { e.stopPropagation(); setDiscussionTask(t); }} className="text-[9px] bg-rose-500 hover:bg-rose-600 text-white px-1 py-0.5 rounded shadow-xs min-w-0 font-bold flex items-center justify-center gap-0.5 cursor-pointer whitespace-nowrap" title="Từ chối nghiệm thu và yêu cầu thực hiện lại">
+                                <button onClick={(e) => { e.stopPropagation(); setDiscussionTask(t); }} className="text-[11px] bg-rose-500 hover:bg-rose-600 text-white px-1 py-0.5 rounded shadow-xs min-w-0 font-bold flex items-center justify-center gap-0.5 cursor-pointer whitespace-nowrap" title="Từ chối nghiệm thu và yêu cầu thực hiện lại">
                                   Từ chối
                                 </button>
                               </div>
@@ -3844,7 +3844,7 @@ const hasSyncedRef = useRef(false);
                       {(hasPermission(authStore.user, 'ASSIGN_TASKS') || isUserTaskAssignee(authStore.user, t, engineers)) && (
                         <>
                           {/* Cột Ngày bắt đầu nhận việc */}
-                          <td className="py-1.5 px-1 text-center whitespace-nowrap border-r border-slate-200 font-mono text-[10px] text-slate-700">
+                          <td className="py-1.5 px-1 text-center whitespace-nowrap border-r border-slate-200 font-sans tabular-nums text-[11px] text-slate-700">
                             {(() => {
                               const bounds = getTaskTimeBounds(t);
                               const isWorking = t.status === 'Đang làm' || t.constrStatus === 'Đang thi công' || t.status === 'Chờ nghiệm thu' || isTaskActuallyDone(t);
@@ -3861,7 +3861,7 @@ const hasSyncedRef = useRef(false);
                           </td>
 
                           {/* Cột Hạn hoàn thành (Deadline) */}
-                          <td className="py-1.5 px-1 text-center whitespace-nowrap border-r border-slate-200 font-mono text-[10px]">
+                          <td className="py-1.5 px-1 text-center whitespace-nowrap border-r border-slate-200 font-sans tabular-nums text-[11px]">
                             {editingCell?.id === t.id && editingCell?.field === 'dueDate' ? (
                               <input
                                 type="date"
@@ -3873,7 +3873,7 @@ const hasSyncedRef = useRef(false);
                                   if (e.key === 'Escape') setEditingCell(null);
                                 }}
                                 autoFocus
-                                className="w-full text-center border rounded px-0.5 py-0.5 bg-white text-slate-900 font-bold focus:outline-primary text-[10px] cursor-pointer"
+                                className="w-full text-center border rounded px-0.5 py-0.5 bg-white text-slate-900 font-bold focus:outline-primary text-[11px] cursor-pointer"
                               />
                             ) : (() => {
                               const isDone = isTaskActuallyDone(t);
@@ -3905,7 +3905,7 @@ const hasSyncedRef = useRef(false);
                           </td>
 
                           {/* Cột Thời gian hoàn thành */}
-                          <td className="py-1.5 px-1 text-center whitespace-nowrap border-r border-slate-200 font-mono text-[10px]">
+                          <td className="py-1.5 px-1 text-center whitespace-nowrap border-r border-slate-200 font-sans tabular-nums text-[11px]">
                             {(() => {
                               const isDone = isTaskActuallyDone(t);
                               const bounds = getTaskTimeBounds(t);
@@ -3924,7 +3924,7 @@ const hasSyncedRef = useRef(false);
                       )}
                       <td className="py-1.5 px-1 group-hover:bg-slate-100 border-r border-slate-200 text-slate-500 whitespace-normal break-words leading-tight" title={cleanNotes(t.notes)}>
                         {editingCell?.id === t.id && editingCell?.field === 'notes' ? (
-                          <input type="text" value={tempValue} onChange={(e) => setTempValue(e.target.value)} onBlur={() => saveEditing(t)} onKeyDown={(e) => { if (e.key === 'Enter') saveEditing(t); if (e.key === 'Escape') setEditingCell(null); }} autoFocus className="w-full border rounded px-0.5 py-0.5 bg-white text-slate-700 font-bold focus:outline-primary text-[10px]" />
+                          <input type="text" value={tempValue} onChange={(e) => setTempValue(e.target.value)} onBlur={() => saveEditing(t)} onKeyDown={(e) => { if (e.key === 'Enter') saveEditing(t); if (e.key === 'Escape') setEditingCell(null); }} autoFocus className="w-full border rounded px-0.5 py-0.5 bg-white text-slate-700 font-bold focus:outline-primary text-[11px]" />
                         ) : (
                           <span onClick={() => startEditing(t.id, 'notes', cleanNotes(t.notes))} className="cursor-pointer hover:underline hover:bg-slate-100 block w-full px-1">{cleanNotes(t.notes) || <span className="text-slate-300">-</span>}</span>
                         )}
@@ -4036,7 +4036,7 @@ const hasSyncedRef = useRef(false);
                   <span className="material-symbols-outlined text-primary text-[16px]">assignment_ind</span>
                   Người đảm nhiệm
                   {assigningUserIds.length > 0 && (
-                    <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-blue-100 text-blue-800">
+                    <span className="px-1.5 py-0.2 rounded-full text-[11px] font-sans tabular-nums bg-blue-100 text-blue-800">
                       {assigningUserIds.length}
                     </span>
                   )}
@@ -4063,7 +4063,7 @@ const hasSyncedRef = useRef(false);
                         : 'Chọn tất cả'}
                     </button>
                   )}
-                  <span className="text-[10px] text-slate-500 font-normal">(Bắt buộc)</span>
+                  <span className="text-[11px] text-slate-500 font-normal">(Bắt buộc)</span>
                 </div>
               </div>
               <div className="relative mb-1.5">
@@ -4125,7 +4125,7 @@ const hasSyncedRef = useRef(false);
                   <span className="material-symbols-outlined text-amber-600 text-[16px]">visibility</span>
                   Người theo dõi (CC)
                   {assigningFollowerIds.length > 0 && (
-                    <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-amber-100 text-amber-900">
+                    <span className="px-1.5 py-0.2 rounded-full text-[11px] font-sans tabular-nums bg-amber-100 text-amber-900">
                       {assigningFollowerIds.length}
                     </span>
                   )}
@@ -4150,7 +4150,7 @@ const hasSyncedRef = useRef(false);
                         : 'Chọn tất cả'}
                     </button>
                   )}
-                  <span className="text-[10px] text-slate-500 font-normal">(Tùy chọn)</span>
+                  <span className="text-[11px] text-slate-500 font-normal">(Tùy chọn)</span>
                 </div>
               </div>
               <div className="relative mb-1.5">
@@ -4196,7 +4196,7 @@ const hasSyncedRef = useRef(false);
                         <div>
                           <div className="text-xs font-bold text-slate-700 flex items-center gap-1">
                             <span>{eng.name}</span>
-                            {isAssigned && <span className="text-[10px] text-blue-600 bg-blue-50 px-1 rounded font-normal">(Đảm nhiệm)</span>}
+                            {isAssigned && <span className="text-[11px] text-blue-600 bg-blue-50 px-1 rounded font-normal">(Đảm nhiệm)</span>}
                           </div>
                           <div className="text-[11px] text-slate-500">{eng.title || 'Nhân viên'}</div>
                         </div>
@@ -4212,7 +4212,7 @@ const hasSyncedRef = useRef(false);
           <div className="flex flex-col gap-1.5">
             <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
               <span>Hạn hoàn thành (Deadline)</span>
-              <span className="text-[10px] font-normal text-slate-500">(Tùy chọn)</span>
+              <span className="text-[11px] font-normal text-slate-500">(Tùy chọn)</span>
             </label>
             <div className="relative flex items-center">
               <input
@@ -4595,7 +4595,7 @@ const hasSyncedRef = useRef(false);
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
                   <span>2. Hạn hoàn thành (Deadline)</span>
-                  <span className="text-[10px] font-normal text-slate-500">(Tùy chọn)</span>
+                  <span className="text-[11px] font-normal text-slate-500">(Tùy chọn)</span>
                 </label>
                 <div className="relative flex items-center">
                   <input
@@ -4787,7 +4787,7 @@ const hasSyncedRef = useRef(false);
       >
         <form onSubmit={async (e) => { e.preventDefault(); if (loading || isSubmittingRef.current) return; isSubmittingRef.current = true; setLoading(true); try { await handleSaveEditTask(e); } finally { isSubmittingRef.current = false; setLoading(false); } }} className="space-y-3 text-xs">
           <div className="grid grid-cols-3 gap-3">
-            <div><label className="block font-bold text-slate-700 mb-1">STT / Mã</label><input type="text" value={editStt} onChange={(e) => setEditStt(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white font-mono font-bold" /></div>
+            <div><label className="block font-bold text-slate-700 mb-1">STT / Mã</label><input type="text" value={editStt} onChange={(e) => setEditStt(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white font-sans tabular-nums font-bold" /></div>
             <div className="col-span-2"><label className="block font-bold text-slate-700 mb-1">Dự án</label><input type="text" disabled value={editingTask?.projectName || ''} className="w-full px-3 py-2 border border-slate-200 rounded-none bg-slate-100 font-bold text-slate-500 cursor-not-allowed" /></div>
           </div>
           {editingTask && !editingTask.isSectionHeader && (
@@ -4814,7 +4814,7 @@ const hasSyncedRef = useRef(false);
           )}
           <div><label className="block font-bold text-slate-700 mb-1">Nội dung Công việc *</label><textarea required rows={4} value={editName} onChange={(e) => setEditName(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white font-bold" /></div>
           {editingTask && !editingTask.isSectionHeader && (<>
-            <div className="grid grid-cols-2 gap-3"><div><label className="block font-bold text-slate-700 mb-1">Khối lượng</label><input type="number" step="any" value={editVolume} onChange={(e) => setEditVolume(Number(e.target.value))} className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white font-mono" /></div><div><label className="block font-bold text-slate-700 mb-1">Đơn vị tính (ĐVT)</label><input type="text" value={editUnit} onChange={(e) => setEditUnit(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white font-mono" /></div></div>
+            <div className="grid grid-cols-2 gap-3"><div><label className="block font-bold text-slate-700 mb-1">Khối lượng</label><input type="number" step="any" value={editVolume} onChange={(e) => setEditVolume(Number(e.target.value))} className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white font-sans tabular-nums" /></div><div><label className="block font-bold text-slate-700 mb-1">Đơn vị tính (ĐVT)</label><input type="text" value={editUnit} onChange={(e) => setEditUnit(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white font-sans tabular-nums" /></div></div>
             <div className="grid grid-cols-2 gap-3"><div><label className="block font-bold text-slate-700 mb-1">TT Đặt hàng</label><CustomSelect disabled title="Được đồng bộ tự động từ tab Vật tư" value={editPurchaseStatus} onChange={(e) => setEditPurchaseStatus(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-slate-50 opacity-80">{PURCHASE_STATUS_OPTIONS.map((option) => (<option key={option} value={option}>{option}</option>))}</CustomSelect></div><div><label className="block font-bold text-slate-700 mb-1">Tình trạng thi công</label><CustomSelect disabled title="Được cập nhật tự động theo tiến độ báo cáo và nghiệm thu công việc" value={editConstrStatus} onChange={(e) => setEditConstrStatus(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-slate-50 opacity-80">{CONSTRUCTION_STATUS_OPTIONS.map((option) => (<option key={option} value={option}>{option}</option>))}</CustomSelect></div></div>
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -4909,7 +4909,7 @@ const hasSyncedRef = useRef(false);
                                 />
                                 <div className="flex-1 min-w-0 flex items-center justify-between">
                                   <span className="text-xs font-bold text-slate-700 truncate">{eng.name}</span>
-                                  <span className="text-[10px] text-slate-500">{eng.title || 'Nhân viên'}</span>
+                                  <span className="text-[11px] text-slate-500">{eng.title || 'Nhân viên'}</span>
                                 </div>
                               </label>
                             );
@@ -4929,12 +4929,12 @@ const hasSyncedRef = useRef(false);
             <div className="grid grid-cols-3 gap-3">
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Tiến độ tự tính (%)</label>
-                <div className="w-full px-3 py-2 border border-slate-200 rounded-none bg-slate-50 font-mono font-bold text-slate-700 flex items-center justify-between">
+                <div className="w-full px-3 py-2 border border-slate-200 rounded-none bg-slate-50 font-sans tabular-nums font-bold text-slate-700 flex items-center justify-between">
                   <span>{calculateAutoProgressPercent(editPurchaseStatus, editConstrStatus)}%</span>
                   <button
                     type="button"
                     onClick={() => setEditProgressCustom(calculateAutoProgressPercent(editPurchaseStatus, editConstrStatus))}
-                    className="text-[10px] text-blue-600 hover:underline font-semibold cursor-pointer"
+                    className="text-[11px] text-blue-600 hover:underline font-semibold cursor-pointer"
                     title="Gán lại theo công thức tự động"
                   >
                     Lấy theo TT
@@ -4954,7 +4954,7 @@ const hasSyncedRef = useRef(false);
                     const val = e.target.value === '' ? '' : Math.max(0, Math.min(100, Number(e.target.value)));
                     setEditProgressCustom(val);
                   }}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-none bg-white font-mono font-bold text-primary focus:ring-1 focus:ring-primary outline-none"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-none bg-white font-sans tabular-nums font-bold text-primary focus:ring-1 focus:ring-primary outline-none"
                 />
               </div>
               <div>
@@ -5073,7 +5073,7 @@ const hasSyncedRef = useRef(false);
                 placeholder="Nhập STT"
                 value={stt}
                 onChange={(e) => setStt(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white font-mono"
+                className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white font-sans tabular-nums"
               />
             </div>
             <div className="col-span-3">
@@ -5094,11 +5094,11 @@ const hasSyncedRef = useRef(false);
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">{'Kh\u1ed1i l\u01b0\u1ee3ng'}</label>
-                  <input type="number" step="any" value={volume} onChange={(e) => setVolume(Number(e.target.value))} className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white font-mono" />
+                  <input type="number" step="any" value={volume} onChange={(e) => setVolume(Number(e.target.value))} className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white font-sans tabular-nums" />
                 </div>
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">{'\u0110\u01a1n v\u1ecb t\u00ednh (\u0110VT)'}</label>
-                  <input type="text" placeholder="VD: cai, bo, m..." value={unit} onChange={(e) => setUnit(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white font-mono" />
+                  <input type="text" placeholder="VD: cai, bo, m..." value={unit} onChange={(e) => setUnit(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white font-sans tabular-nums" />
                 </div>
               </div>
 
@@ -5175,7 +5175,7 @@ const hasSyncedRef = useRef(false);
                     <div className="grid grid-cols-2 gap-3 mt-3">
                       <div>
                         <label className="block font-bold text-slate-700 mb-1">Tiến độ tự tính (%)</label>
-                        <div className="w-full px-3 py-2 border border-slate-200 rounded-none bg-slate-50 font-mono font-bold text-slate-800">
+                        <div className="w-full px-3 py-2 border border-slate-200 rounded-none bg-slate-50 font-sans tabular-nums font-bold text-slate-800">
                           {calculateAutoProgressPercent(purchaseStatus, constrStatus)}%
                         </div>
                       </div>
@@ -5194,7 +5194,7 @@ const hasSyncedRef = useRef(false);
                 value={ocrIssueDraft}
                 onChange={(e) => setOcrIssueDraft(e.target.value)}
                 rows={4}
-                className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-slate-50 text-xs font-mono leading-5"
+                className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-slate-50 text-xs font-sans tabular-nums leading-5"
               />
             </div>
           )}

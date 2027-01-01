@@ -18,13 +18,13 @@ export const BarsView: React.FC<{ rows: AltRow[]; max?: number }> = ({ rows, max
       <tbody className="divide-y divide-slate-200">
         {data.map((r, i) => (
           <tr key={`${r.label}-${i}`} className="hover:bg-slate-50">
-            <td className="px-3 py-2 text-slate-700 font-medium break-words">{r.label}</td>
+            <td className="px-2.5 py-1.5 text-slate-700 font-medium break-words">{r.label}</td>
             <td className="px-1 w-28">
-              <div className="w-full h-2 bg-slate-100">
+              <div className="w-full h-1.5 bg-slate-100">
                 <div className="h-full" style={{ width: `${Math.min(100, Math.round((Math.abs(r.value) / top) * 100))}%`, background: r.color }} />
               </div>
             </td>
-            <td className="px-3 text-right font-semibold text-slate-800 whitespace-nowrap">{fmt(r)}</td>
+            <td className="px-2.5 text-right font-semibold text-slate-800 whitespace-nowrap">{fmt(r)}</td>
           </tr>
         ))}
       </tbody>

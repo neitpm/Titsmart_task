@@ -357,7 +357,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
           }}
           disabled={disabled}
         >
-          <span className={`block truncate min-w-0 flex-1 ${isToolbarVariant ? 'pr-4' : className.includes('px-1') || className.includes('text-[10px]') || className.includes('text-xs') ? 'pr-4' : 'pr-6'}`} title={typeof displayLabel === "string" ? displayLabel : ""}>{displayLabel || "\u00A0"}</span>
+          <span className={`block truncate min-w-0 flex-1 ${isToolbarVariant ? 'pr-4' : className.includes('px-1') || className.includes('text-[11px]') || className.includes('text-xs') ? 'pr-4' : 'pr-6'}`} title={typeof displayLabel === "string" ? displayLabel : ""}>{displayLabel || "\u00A0"}</span>
           <span className={`absolute inset-y-0 right-0 flex items-center ${isAdminVariant ? 'pr-2' : isToolbarVariant ? 'pr-1.5' : 'pr-1'}`}>
             {isAdminVariant ? (
               <span className={`material-symbols-outlined text-[18px] text-[#52525B] transition-transform duration-200 ${isOpen ? 'rotate-180 text-[#932616]' : ''}`}>

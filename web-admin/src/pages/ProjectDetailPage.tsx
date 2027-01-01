@@ -219,7 +219,7 @@ export const ProjectDetailPage: React.FC = () => {
             )}
             {activeTab?.path.endsWith('/overview') && (
               <div className="ml-auto flex items-center gap-2 min-w-0">
-                <span className={`shrink-0 px-1.5 py-0.5 text-[10px] font-bold rounded-sm uppercase border ${project.status === 'active' ? 'border-[#059669] text-[#059669]' : 'border-slate-300 text-slate-600'}`}>
+                <span className={`shrink-0 px-1.5 py-0.5 text-[11px] font-bold rounded-sm uppercase border ${project.status === 'active' ? 'border-[#059669] text-[#059669]' : 'border-slate-300 text-slate-600'}`}>
                   {project.status === 'active' ? 'Đang triển khai' : 'Hoàn thành'}
                 </span>
                 <span className="text-slate-500 text-[11px] truncate">

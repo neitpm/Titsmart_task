@@ -128,7 +128,7 @@ export const PayrollSlipViewModal: React.FC<PayrollSlipViewModalProps> = ({
                 <p className="text-xs font-bold text-primary">
                   Tháng {payrollItem.month} / Năm {payrollItem.year}
                 </p>
-                <p className="text-[10px] text-slate-500 mt-0.5">Mã số: {payrollItem.id}</p>
+                <p className="text-[11px] text-slate-500 mt-0.5">Mã số: {payrollItem.id}</p>
               </div>
             </div>
 
@@ -299,9 +299,9 @@ export const PayrollSlipViewModal: React.FC<PayrollSlipViewModalProps> = ({
                       <span className="text-[11px] font-bold uppercase tracking-wider block text-slate-900">
                         THỰC LĨNH TIỀN LƯƠNG:
                       </span>
-                      <span className="text-[10px] text-slate-500">Chuyển khoản tài khoản cá nhân</span>
+                      <span className="text-[11px] text-slate-500">Chuyển khoản tài khoản cá nhân</span>
                     </div>
-                    <span className="text-lg font-bold font-mono tracking-tight text-slate-900">
+                    <span className="text-lg font-bold font-sans tabular-nums tracking-tight text-slate-900">
                       {formatVND(payrollItem.netSalary)}
                     </span>
                   </div>
@@ -316,7 +316,7 @@ export const PayrollSlipViewModal: React.FC<PayrollSlipViewModalProps> = ({
                 <div className="flex flex-col items-center justify-between min-h-[160px] p-2 bg-slate-50/50 rounded-lg border border-slate-100">
                   <div>
                     <h5 className="text-xs font-bold text-slate-800 uppercase">NGƯỜI LAO ĐỘNG</h5>
-                    <p className="text-[10px] text-slate-500 italic">(Ký, ghi rõ họ tên)</p>
+                    <p className="text-[11px] text-slate-500 italic">(Ký, ghi rõ họ tên)</p>
                   </div>
 
                   <div className="my-2 flex flex-col items-center justify-center min-h-[70px]">
@@ -327,7 +327,7 @@ export const PayrollSlipViewModal: React.FC<PayrollSlipViewModalProps> = ({
                           alt="Chữ ký người lao động"
                           className="max-h-16 max-w-[160px] object-contain drop-shadow-xs"
                         />
-                        <span className="text-[9.5px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 mt-1">
+                        <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 mt-1">
                           Đã ký số: {payrollItem.signedAt ? new Date(payrollItem.signedAt).toLocaleDateString('vi-VN') : ''}
                         </span>
                       </div>
@@ -356,12 +356,12 @@ export const PayrollSlipViewModal: React.FC<PayrollSlipViewModalProps> = ({
                 <div className="flex flex-col items-center justify-between min-h-[160px] p-2 bg-slate-50/50 rounded-lg border border-slate-100">
                   <div>
                     <h5 className="text-xs font-bold text-slate-800 uppercase">NGƯỜI LẬP BIỂU / KẾ TOÁN</h5>
-                    <p className="text-[10px] text-slate-500 italic">(Ký, họ tên)</p>
+                    <p className="text-[11px] text-slate-500 italic">(Ký, họ tên)</p>
                   </div>
 
                   <div className="my-2 flex flex-col items-center justify-center min-h-[70px]">
                     <span className="text-sm font-serif italic text-blue-900 font-bold">Kế toán tiền lương</span>
-                    <span className="text-[9.5px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200 mt-1">
+                    <span className="text-[11px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200 mt-1">
                       Đã đối soát số liệu
                     </span>
                   </div>
@@ -373,11 +373,11 @@ export const PayrollSlipViewModal: React.FC<PayrollSlipViewModalProps> = ({
                 <div className="flex flex-col items-center justify-between min-h-[160px] p-2 bg-slate-50/50 rounded-lg border border-slate-100">
                   <div>
                     <h5 className="text-xs font-bold text-slate-800 uppercase">GIÁM ĐỐC DUYỆT</h5>
-                    <p className="text-[10px] text-slate-500 italic">(Ký, đóng dấu)</p>
+                    <p className="text-[11px] text-slate-500 italic">(Ký, đóng dấu)</p>
                   </div>
 
                   <div className="my-2 flex flex-col items-center justify-center min-h-[70px]">
-                    <div className="w-12 h-12 rounded-full border-2 border-red-500/80 text-red-600 flex items-center justify-center text-[9px] font-black uppercase text-center leading-tight rotate-[-12deg] shadow-xs">
+                    <div className="w-12 h-12 rounded-full border-2 border-red-500/80 text-red-600 flex items-center justify-center text-[11px] font-black uppercase text-center leading-tight rotate-[-12deg] shadow-xs">
                       TITSMART<br/>ĐÃ DUYỆT
                     </div>
                   </div>

@@ -105,28 +105,28 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
   // Độ rộng cột tối ưu cho Laptop 15.6" (1366x768 / 1536x864)
   const defaultColWidths = useMemo(() => ({
     col_stt: 44,
-    col_code: 115,
-    col_type: 135,
-    col_name: 220,
-    col_partner: 190,
-    col_project: 140,
-    col_invoice_no: 110,
-    col_pre_tax: 120,
-    col_vat: 105,
-    col_total: 125,
-    col_paid: 125,
-    col_remaining: 125,
-    col_send_date: 98,
-    col_due_date: 120,
-    col_actual_date: 100,
-    col_status: 110,
-    col_files: 60,
-    col_audit: 120,
-    col_actions: 90
+    col_code: 105,
+    col_type: 120,
+    col_name: 210,
+    col_partner: 170,
+    col_project: 130,
+    col_invoice_no: 105,
+    col_pre_tax: 108,
+    col_vat: 95,
+    col_total: 112,
+    col_paid: 112,
+    col_remaining: 112,
+    col_send_date: 90,
+    col_due_date: 105,
+    col_actual_date: 92,
+    col_status: 105,
+    col_files: 54,
+    col_audit: 110,
+    col_actions: 48
   }), []);
 
   const { widths: colWidths, startResize, resetWidths } = useTableColumnResize({
-    tableId: `table_doc_flow_${flow}`,
+    tableId: `table_doc_flow_${flow}_v2`,
     defaultWidths: defaultColWidths
   });
 
@@ -443,15 +443,15 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
         {/* MOBILE FINANCIAL SUMMARY STRIP */}
         <div className="md:hidden grid grid-cols-3 w-full bg-slate-50 border-b border-slate-200 divide-x divide-slate-200 text-xs py-2 px-3 shrink-0 select-none">
           <div className="text-center">
-            <div className="text-[10px] font-semibold text-slate-500">Tổng Sau VAT</div>
+            <div className="text-[11px] font-semibold text-slate-500">Tổng Sau VAT</div>
             <div className="text-xs font-extrabold tabular-nums text-slate-900 mt-0.5">{formatCurrency(stats.totalValue)}</div>
           </div>
           <div className="text-center">
-            <div className="text-[10px] font-semibold text-slate-500">{flow === 'input' ? 'Đã thanh toán' : (flow === 'output' ? 'Đã thu' : 'Đã TT')}</div>
+            <div className="text-[11px] font-semibold text-slate-500">{flow === 'input' ? 'Đã thanh toán' : (flow === 'output' ? 'Đã thu' : 'Đã TT')}</div>
             <div className="text-xs font-extrabold tabular-nums text-emerald-700 mt-0.5">{formatCurrency(stats.totalPaid)}</div>
           </div>
           <div className="text-center">
-            <div className="text-[10px] font-semibold text-slate-500">{flow === 'input' ? 'Còn phải trả' : (flow === 'output' ? 'Còn phải thu' : 'Còn lại')}</div>
+            <div className="text-[11px] font-semibold text-slate-500">{flow === 'input' ? 'Còn phải trả' : (flow === 'output' ? 'Còn phải thu' : 'Còn lại')}</div>
             <div className="text-xs font-extrabold tabular-nums text-[#002060] mt-0.5">{formatCurrency(stats.totalRemain)}</div>
           </div>
         </div>
@@ -491,7 +491,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-1.5 min-w-0 flex-1">
                       <span className="material-symbols-outlined text-base text-[#002060] shrink-0 mt-0.5">description</span>
-                      <h4 className="text-[13.5px] font-bold text-slate-900 leading-snug line-clamp-2">
+                      <h4 className="text-sm font-bold text-slate-900 leading-snug line-clamp-2">
                         {doc.contractName || doc.title || 'Hồ sơ chứng từ'}
                       </h4>
                     </div>
@@ -517,7 +517,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                   <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-1.5 text-[11px] text-slate-600">
                     <span className="inline-flex items-center gap-1 shrink-0">
                       <span className="material-symbols-outlined text-[14px] text-slate-500 shrink-0">tag</span>
-                      <span>Mã: <b className="text-[#002060] font-mono font-bold">{doc.contractNo || doc.code || '—'}</b></span>
+                      <span>Mã: <b className="text-[#002060] font-sans tabular-nums font-bold">{doc.contractNo || doc.code || '—'}</b></span>
                     </span>
 
                     {doc.company && (
@@ -552,7 +552,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                         Đã chốt HĐ
                       </span>
                     )}
-                    <span className="inline-flex items-center gap-1 shrink-0 ml-auto text-[10.5px] text-slate-500">
+                    <span className="inline-flex items-center gap-1 shrink-0 ml-auto text-[11px] text-slate-500">
                       <span className="material-symbols-outlined text-[13px] text-slate-500">calendar_today</span>
                       <span>{formatDateDisplay(doc.dueDate || doc.expectedDate || doc.sendDate)}</span>
                     </span>
@@ -638,11 +638,11 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                       {colDocs.map(doc => (
                         <div key={doc.id} onClick={() => onViewDetail?.(doc)} className="p-2.5 rounded border border-slate-200 hover:border-primary bg-white cursor-pointer transition-colors">
                           <div className="flex items-center justify-between gap-2 mb-1">
-                            <span className="text-[10px] font-bold text-slate-500 font-sans tabular-nums">{doc.docNumber || doc.docCode || '—'}</span>
-                            <span className="text-[10px] font-bold text-slate-700 font-sans tabular-nums">{formatCurrency(doc.totalValue || 0)}</span>
+                            <span className="text-[11px] font-bold text-slate-500 font-sans tabular-nums">{doc.docNumber || doc.docCode || '—'}</span>
+                            <span className="text-[11px] font-bold text-slate-700 font-sans tabular-nums">{formatCurrency(doc.totalValue || 0)}</span>
                           </div>
                           <div className="text-xs font-semibold text-slate-800 line-clamp-2 mb-1">{doc.docName || 'Chưa có tên'}</div>
-                          <div className="text-[10px] text-slate-500 truncate">{doc.partnerName || 'Chưa có đối tác'}</div>
+                          <div className="text-[11px] text-slate-500 truncate">{doc.partnerName || 'Chưa có đối tác'}</div>
                         </div>
                       ))}
                     </div>
@@ -670,82 +670,82 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
           <table className="w-full text-xs text-left border-collapse min-w-[1680px]">
             <thead className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 uppercase text-[11px] whitespace-nowrap sticky top-0 z-20 shadow-2xs">
               <tr>
-                <th style={{ width: colWidths.col_stt }} className="p-2.5 text-center relative">
+                <th style={{ width: colWidths.col_stt }} className="py-2 px-1.5 text-center relative">
                   STT
                   <ColumnResizeHandle colKey="col_stt" onResizeStart={startResize} />
                 </th>
-                <th style={{ width: colWidths.col_audit }} className="p-2.5 text-center relative">
+                <th style={{ width: colWidths.col_audit }} className="py-2 px-2 text-center relative">
                   Người tạo
                   <ColumnResizeHandle colKey="col_audit" onResizeStart={startResize} />
                 </th>
-                <th style={{ width: colWidths.col_code }} className="p-2.5 relative">
+                <th style={{ width: colWidths.col_code }} className="py-2 px-2 relative">
                   Mã hồ sơ
                   <ColumnResizeHandle colKey="col_code" onResizeStart={startResize} />
                 </th>
-                <th style={{ width: colWidths.col_type }} className="p-2.5 relative">
+                <th style={{ width: colWidths.col_type }} className="py-2 px-2 relative">
                   Loại chứng từ
                   <ColumnResizeHandle colKey="col_type" onResizeStart={startResize} />
                 </th>
-                <th style={{ width: colWidths.col_name }} className="p-2.5 relative">
+                <th style={{ width: colWidths.col_name }} className="py-2 px-2.5 relative">
                   Trích yếu / Nội dung
                   <ColumnResizeHandle colKey="col_name" onResizeStart={startResize} />
                 </th>
-                <th style={{ width: colWidths.col_partner }} className="p-2.5 relative">
+                <th style={{ width: colWidths.col_partner }} className="py-2 px-2 relative">
                   {partnerHeader}
                   <ColumnResizeHandle colKey="col_partner" onResizeStart={startResize} />
                 </th>
                 {!isLockedProject && (
-                  <th style={{ width: colWidths.col_project }} className="p-2.5 relative">
+                  <th style={{ width: colWidths.col_project }} className="py-2 px-2 relative">
                     Dự án
                     <ColumnResizeHandle colKey="col_project" onResizeStart={startResize} />
                   </th>
                 )}
-                <th style={{ width: colWidths.col_invoice_no }} className="p-2.5 relative">
+                <th style={{ width: colWidths.col_invoice_no }} className="py-2 px-2 relative">
                   Số HĐ / Chứng từ
                   <ColumnResizeHandle colKey="col_invoice_no" onResizeStart={startResize} />
                 </th>
-                <th style={{ width: colWidths.col_pre_tax }} className="p-2.5 text-right relative">
+                <th style={{ width: colWidths.col_pre_tax }} className="py-2 px-2 text-right relative">
                   Trước VAT
                   <ColumnResizeHandle colKey="col_pre_tax" onResizeStart={startResize} />
                 </th>
-                <th style={{ width: colWidths.col_vat }} className="p-2.5 text-right relative">
+                <th style={{ width: colWidths.col_vat }} className="py-2 px-2 text-right relative">
                   VAT
                   <ColumnResizeHandle colKey="col_vat" onResizeStart={startResize} />
                 </th>
-                <th style={{ width: colWidths.col_total }} className="p-2.5 text-right relative">
+                <th style={{ width: colWidths.col_total }} className="py-2 px-2 text-right relative">
                   {flow === 'output' ? 'DT Dự toán (Sau VAT)' : `${totalHeader} (Sau VAT)`}
                   <ColumnResizeHandle colKey="col_total" onResizeStart={startResize} />
                 </th>
                 {flow !== 'input' && (
-                  <th className="p-2.5 text-right whitespace-nowrap">
+                  <th className="py-2 px-2 text-right whitespace-nowrap">
                     DT Thực tế
                   </th>
                 )}
-                <th style={{ width: colWidths.col_paid }} className="p-2.5 text-right relative">
+                <th style={{ width: colWidths.col_paid }} className="py-2 px-2 text-right relative">
                   {paidHeader}
                   <ColumnResizeHandle colKey="col_paid" onResizeStart={startResize} />
                 </th>
-                <th style={{ width: colWidths.col_remaining }} className="p-2.5 text-right relative">
+                <th style={{ width: colWidths.col_remaining }} className="py-2 px-2 text-right relative">
                   {remainHeader}
                   <ColumnResizeHandle colKey="col_remaining" onResizeStart={startResize} />
                 </th>
-                <th style={{ width: colWidths.col_send_date }} className="p-2.5 text-center relative">
+                <th style={{ width: colWidths.col_send_date }} className="py-2 px-2 text-center relative">
                   Ngày lập
                   <ColumnResizeHandle colKey="col_send_date" onResizeStart={startResize} />
                 </th>
-                <th style={{ width: colWidths.col_due_date }} className="p-2.5 text-center relative">
+                <th style={{ width: colWidths.col_due_date }} className="py-2 px-2 text-center relative">
                   {dueHeader}
                   <ColumnResizeHandle colKey="col_due_date" onResizeStart={startResize} />
                 </th>
-                <th style={{ width: colWidths.col_actual_date }} className="p-2.5 text-center relative">
+                <th style={{ width: colWidths.col_actual_date }} className="py-2 px-2 text-center relative">
                   {actualHeader}
                   <ColumnResizeHandle colKey="col_actual_date" onResizeStart={startResize} />
                 </th>
-                <th style={{ width: colWidths.col_status }} className="p-2.5 text-center relative">
+                <th style={{ width: colWidths.col_status }} className="py-2 px-2 text-center relative">
                   Trạng thái
                   <ColumnResizeHandle colKey="col_status" onResizeStart={startResize} />
                 </th>
-                <th className="p-2 text-center w-[56px]">
+                <th className="py-2 px-1.5 text-center w-[48px]">
                   Thao tác
                 </th>
               </tr>
@@ -787,12 +787,12 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                       }`}
                     >
                       {/* # STT */}
-                      <td className="p-2.5 text-center text-slate-500 font-sans tabular-nums">
+                      <td className="py-1.5 px-1.5 text-center text-slate-500 font-sans tabular-nums">
                         {idx + 1}
                       </td>
 
                       {/* Người tạo / Audit */}
-                      <td className="p-2.5 text-center">
+                      <td className="py-1.5 px-2 text-center">
                         <AuditInfoCell
                           updatedBy={doc.updatedBy || doc.createdByName}
                           updatedAt={doc.updatedAt || doc.createdAt}
@@ -802,12 +802,12 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                       </td>
 
                       {/* Mã hồ sơ */}
-                      <td className="p-2.5 font-sans tabular-nums font-bold text-slate-800">
+                      <td className="py-1.5 px-2 font-sans tabular-nums font-bold text-slate-800">
                         {doc.contractNo || '-'}
                       </td>
 
                       {/* Loại chứng từ */}
-                      <td className="p-2.5">
+                      <td className="py-1.5 px-2">
                         {doc.subType ? (
                           <span className="whitespace-nowrap text-xs text-slate-700 font-medium">
                             {doc.subType}
@@ -824,81 +824,81 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                       </td>
 
                       {/* Trích yếu / Nội dung */}
-                      <td className="p-2.5 font-semibold text-slate-900 max-w-[260px] truncate" title={doc.contractName}>
+                      <td className="py-1.5 px-2.5 font-semibold text-slate-900 max-w-[240px] truncate" title={doc.contractName}>
                         {doc.contractName}
                         {doc.notes && (
-                          <div className="text-[10px] text-slate-500 font-normal truncate" title={doc.notes}>
+                          <div className="text-[11px] text-slate-500 font-normal leading-tight truncate" title={doc.notes}>
                             {doc.notes}
                           </div>
                         )}
                       </td>
 
                       {/* Đối tác */}
-                      <td className="p-2.5 font-medium text-slate-700 max-w-[220px] truncate" title={doc.company}>
+                      <td className="py-1.5 px-2 font-medium text-slate-700 max-w-[200px] truncate" title={doc.company}>
                         {doc.company || '-'}
                         {doc.receiverName && (
-                          <div className="text-[10px] text-slate-500">LH: {doc.receiverName}</div>
+                          <div className="text-[11px] text-slate-500 leading-tight">LH: {doc.receiverName}</div>
                         )}
                       </td>
 
                       {/* Dự án nếu ở cấp toàn công ty */}
                       {!isLockedProject && (
-                        <td className="p-2.5 text-slate-600 font-medium">
+                        <td className="py-1.5 px-2 text-slate-600 font-medium">
                           {doc.projectCode === 'COMPANY' ? '🏢 Công ty' : ((useRealtimeStore.getState().projects || []).find((p: any) => p.code === doc.projectCode || p.id === doc.projectCode)?.name || doc.projectCode || '-')}
                         </td>
                       )}
 
                       {/* Số HĐ / Chứng từ */}
-                      <td className="p-2.5 font-sans tabular-nums text-slate-700">
+                      <td className="py-1.5 px-2 font-sans tabular-nums text-slate-700">
                         {doc.invoiceNo || '-'}
                       </td>
 
                       {/* Trước VAT */}
-                      <td className="p-2.5 text-right font-sans tabular-nums whitespace-nowrap text-slate-700">
+                      <td className="py-1.5 px-2 text-right font-sans tabular-nums whitespace-nowrap text-slate-700">
                         {formatCurrency(beforeTax)}
                       </td>
 
                       {/* Thuế & Tiền VAT */}
-                      <td className="p-2.5 text-right font-sans tabular-nums whitespace-nowrap text-slate-600 text-[11px]">
+                      <td className="py-1.5 px-2 text-right font-sans tabular-nums whitespace-nowrap text-slate-600 text-[11px]">
                         <div>{formatCurrency(vatAmount)}</div>
-                        <div className="text-[10px] text-slate-500">({vatRate}%)</div>
+                        <div className="text-[11px] text-slate-500">({vatRate}%)</div>
                       </td>
 
                       {/* Tổng tiền sau VAT / DT Dự toán */}
-                      <td className="p-2.5 text-right font-sans tabular-nums whitespace-nowrap font-bold text-slate-900">
+                      <td className="py-1.5 px-2 text-right font-sans tabular-nums whitespace-nowrap font-bold text-slate-900">
                         {formatCurrency(val)}
                       </td>
 
                       {/* DT Thực tế */}
                       {flow !== 'input' && (
-                        <td className="p-2.5 text-right font-sans tabular-nums whitespace-nowrap font-bold text-blue-700">
+                        <td className="py-1.5 px-2 text-right font-sans tabular-nums whitespace-nowrap font-bold text-blue-700">
                           {doc.flowType === 'input' ? '-' : formatCurrency(actualRev)}
                         </td>
                       )}
 
                       {/* Đã thanh toán / Đã thu */}
-                      <td className="p-2.5 text-right font-sans tabular-nums whitespace-nowrap font-semibold">
-                        <div className="text-emerald-700 font-bold">
+                      <td className="py-1.5 px-2 text-right font-sans tabular-nums whitespace-nowrap font-semibold">
+                        <div className="text-emerald-700 font-bold leading-tight">
                           {formatCurrency(paid)}
                         </div>
                         {doc.signatureStatus === 'CHO_KY_XAC_NHAN' && (
-                          <div className="text-[10px] text-amber-700 font-sans font-medium flex items-center justify-end gap-1 mt-0.5">
+                          <div className="text-[11px] text-amber-700 font-sans font-medium flex items-center justify-end gap-1 leading-tight">
                             <span className="material-symbols-outlined text-[13px] text-amber-600">hourglass_top</span>
                             <span>Chờ ký</span>
                           </div>
                         )}
                         {doc.signatureStatus === 'DA_KY' && paid > 0 && (
-                          <div className="text-[10px] text-emerald-600 font-sans font-semibold flex items-center justify-end gap-0.5 mt-0.5">
+                          <div className="text-[11px] text-emerald-600 font-sans font-semibold flex items-center justify-end gap-0.5 leading-tight">
                             <span>✓ Đã ký nhận</span>
                           </div>
                         )}
                       </td>
 
                       {/* Còn phải trả / Còn phải thu */}
-                      <td className={`p-2.5 text-right font-sans tabular-nums whitespace-nowrap font-bold ${remain > 0 ? 'text-amber-800' : 'text-slate-500'}`}>
+                      <td className={`py-1.5 px-2 text-right font-sans tabular-nums whitespace-nowrap font-bold ${remain > 0 ? 'text-amber-800' : 'text-slate-500'}`}>
                         <div>{formatCurrency(remain)}</div>
                         {doc.isSettled && (
-                          <span className="inline-flex items-center justify-end gap-1 mt-0.5 text-[10.5px] font-semibold text-emerald-700 whitespace-nowrap">
+                          <span className="inline-flex items-center justify-end gap-1 text-[11px] font-semibold text-emerald-700 whitespace-nowrap leading-tight">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
                             Đã chốt HĐ
                           </span>
@@ -906,12 +906,12 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                       </td>
 
                       {/* Ngày lập */}
-                      <td className="p-2.5 text-center font-sans tabular-nums text-slate-600">
+                      <td className="py-1.5 px-2 text-center font-sans tabular-nums text-slate-600">
                         {formatDateDisplay(doc.sendDate)}
                       </td>
 
                       {/* Hạn thanh toán theo quy tắc chuẩn: Nếu không có hạn -> hiện 'Chưa xác định hạn' */}
-                      <td className="p-2.5 text-center">
+                      <td className="py-1.5 px-2 text-center">
                         {dueInfo.hasDueDate ? (
                           <div className="flex flex-col items-center">
                             <span className="font-sans tabular-nums text-[11px] text-slate-800 whitespace-nowrap">
@@ -935,12 +935,12 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                       </td>
 
                       {/* Ngày thực tế */}
-                      <td className="p-2.5 text-center font-sans tabular-nums text-slate-600">
+                      <td className="py-1.5 px-2 text-center font-sans tabular-nums text-slate-600">
                         {formatDateDisplay(doc.actualPaymentDate)}
                       </td>
 
                       {/* Trạng thái */}
-                      <td className="p-2.5 text-center">
+                      <td className="py-1.5 px-2 text-center">
                         {(() => {
                           const st = doc.docStatus || 'Nháp';
                           const stLow = st.toLowerCase();
@@ -971,7 +971,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                       </td>
 
                       {/* Thao tác */}
-                      <td className="p-2 text-center w-[56px]" onClick={(e) => e.stopPropagation()}>
+                      <td className="py-1.5 px-1.5 text-center w-[48px]" onClick={(e) => e.stopPropagation()}>
                         <RowActionMenu
                           items={[
                             {

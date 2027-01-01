@@ -73,7 +73,7 @@ export const BottomNav: React.FC = () => {
                 {item.icon}
               </span>
             </div>
-            <span className={`text-[10px] font-medium leading-none ${isActive ? (useAdminErpColor ? 'font-bold text-[#932616]' : 'font-bold text-[#002060]') : 'text-slate-500'}`}>
+            <span className={`text-[11px] font-medium leading-none ${isActive ? (useAdminErpColor ? 'font-bold text-[#932616]' : 'font-bold text-[#002060]') : 'text-slate-500'}`}>
               {item.label}
             </span>
           </NavLink>

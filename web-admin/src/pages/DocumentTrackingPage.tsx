@@ -519,8 +519,8 @@ export const DocumentTrackingPage: React.FC = () => {
                 <span>Tổng: <b className="text-slate-900 font-bold">{formatCurrency(flowSummary.totalValue)}</b></span>
                 {activeMainTab !== 'unclassified' && (
                   <>
-                    <span>| {activeMainTab === 'input' ? 'Đã thanh toán' : 'Đã thu'}: <b className="text-emerald-700 font-mono">{formatCurrency(flowSummary.totalPaid)}</b></span>
-                    <span>| {activeMainTab === 'input' ? 'Còn phải trả' : 'Còn phải thu'}: <b className="text-amber-700 font-mono">{formatCurrency(flowSummary.totalRemain)}</b></span>
+                    <span>| {activeMainTab === 'input' ? 'Đã thanh toán' : 'Đã thu'}: <b className="text-emerald-700 font-sans tabular-nums">{formatCurrency(flowSummary.totalPaid)}</b></span>
+                    <span>| {activeMainTab === 'input' ? 'Còn phải trả' : 'Còn phải thu'}: <b className="text-amber-700 font-sans tabular-nums">{formatCurrency(flowSummary.totalRemain)}</b></span>
                   </>
                 )}
               </div>

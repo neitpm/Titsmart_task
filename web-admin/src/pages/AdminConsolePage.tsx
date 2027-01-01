@@ -403,7 +403,7 @@ export const AdminConsolePage: React.FC = () => {
           <MobileMenuTrigger />
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-white text-[#18181B] border border-[#D4D4D8] uppercase tracking-wider shrink-0">
+              <span className="font-sans tabular-nums text-[11px] font-bold px-2 py-0.5 rounded bg-white text-[#18181B] border border-[#D4D4D8] uppercase tracking-wider shrink-0">
                 ADMIN CONSOLE
               </span>
               <h1 className="text-sm sm:text-base font-extrabold text-[#18181B] truncate">
@@ -545,11 +545,11 @@ export const AdminConsolePage: React.FC = () => {
                   <div>
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-bold text-[#52525B] uppercase">Tài khoản người dùng</span>
-                      <span className="text-[11px] font-mono tabular-nums font-bold text-[#52525B]">
+                      <span className="text-[11px] font-sans tabular-nums font-bold text-[#52525B]">
                         {businessUsers.length} user
                       </span>
                     </div>
-                    <div className="text-lg font-extrabold font-mono tabular-nums text-[#18181B] mt-1.5">
+                    <div className="text-lg font-extrabold font-sans tabular-nums text-[#18181B] mt-1.5">
                       {activeUsersCount} hoạt động
                     </div>
                     <div className="text-[11px] text-[#52525B]">
@@ -569,11 +569,11 @@ export const AdminConsolePage: React.FC = () => {
                   <div>
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-bold text-[#52525B] uppercase">Module đang bật</span>
-                      <span className="text-[11px] font-mono tabular-nums font-bold text-[#52525B]">
+                      <span className="text-[11px] font-sans tabular-nums font-bold text-[#52525B]">
                         {enabledModulesCount}/{SYSTEM_MODULE_TREE.length}
                       </span>
                     </div>
-                    <div className="text-lg font-extrabold font-mono tabular-nums text-[#18181B] mt-1.5">
+                    <div className="text-lg font-extrabold font-sans tabular-nums text-[#18181B] mt-1.5">
                       {enabledModulesCount} phân hệ
                     </div>
                     <div className="text-[11px] text-[#52525B]">

@@ -125,7 +125,7 @@ export default {
         label: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
         'label-caps': ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
         mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
-        'data-mono': ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+        'data-mono': ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
       },
       fontSize: {
         "title-md": ["18px", { lineHeight: "24px", fontWeight: "600" }],

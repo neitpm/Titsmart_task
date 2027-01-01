@@ -108,7 +108,7 @@ export const RowActionMenu: React.FC<RowActionMenuProps> = ({
       >
         <span className="material-symbols-outlined text-[18px]">more_horiz</span>
         {badgeCount > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-[15px] h-[15px] px-1 rounded-full bg-rose-600 text-white text-[9px] font-bold leading-none inline-flex items-center justify-center tabular-nums">
+          <span className="absolute -top-1 -right-1 min-w-[15px] h-[15px] px-1 rounded-full bg-rose-600 text-white text-[11px] font-bold leading-none inline-flex items-center justify-center tabular-nums">
             {badgeText}
           </span>
         )}
@@ -169,7 +169,7 @@ export const RowActionMenu: React.FC<RowActionMenuProps> = ({
                   <span className="truncate">{item.label}</span>
                 </span>
                 {typeof item.badgeCount === 'number' && item.badgeCount > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold leading-none tabular-nums shrink-0">
+                  <span className="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-bold leading-none tabular-nums shrink-0">
                     {item.badgeCount > 99 ? '99+' : item.badgeCount}
                   </span>
                 )}

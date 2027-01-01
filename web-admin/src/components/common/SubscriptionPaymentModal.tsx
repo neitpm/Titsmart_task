@@ -227,18 +227,18 @@ export const SubscriptionPaymentModal: React.FC<SubscriptionPaymentModalProps> =
 
               <div className="space-y-2.5">
                 <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-                  <div className="text-[10px] uppercase font-bold text-slate-500">Số tiền thanh toán</div>
-                  <div className="text-lg font-black font-mono text-primary">
+                  <div className="text-[11px] uppercase font-bold text-slate-500">Số tiền thanh toán</div>
+                  <div className="text-lg font-black font-sans tabular-nums text-primary">
                     {Math.round(Number(invoice.amount_vnd || 0)).toLocaleString('vi-VN')} VNĐ
                   </div>
                 </div>
 
                 <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-between gap-2">
                   <div>
-                    <div className="text-[10px] uppercase font-bold text-amber-800">
+                    <div className="text-[11px] uppercase font-bold text-amber-800">
                       Nội dung chuyển khoản (Bắt buộc đúng mã)
                     </div>
-                    <div className="text-sm font-black font-mono text-amber-950">{invoice.invoice_code}</div>
+                    <div className="text-sm font-black font-sans tabular-nums text-amber-950">{invoice.invoice_code}</div>
                   </div>
                   <button
                     type="button"
@@ -257,12 +257,12 @@ export const SubscriptionPaymentModal: React.FC<SubscriptionPaymentModalProps> =
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-500">Số tài khoản:</span>
                     <div className="flex items-center gap-1.5">
-                      <span className="font-mono font-bold text-slate-900">{invoice.account_no || '—'}</span>
+                      <span className="font-sans tabular-nums font-bold text-slate-900">{invoice.account_no || '—'}</span>
                       {invoice.account_no && (
                         <button
                           type="button"
                           onClick={() => copyText('acc', invoice.account_no || '')}
-                          className="text-[10px] font-bold text-primary hover:underline cursor-pointer"
+                          className="text-[11px] font-bold text-primary hover:underline cursor-pointer"
                         >
                           {copiedKey === 'acc' ? 'Đã chép' : 'Copy'}
                         </button>

@@ -268,7 +268,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
           {modalLayoutMode === 'enterprise' && (
             <div className="px-3.5 py-2.5 rounded-xl bg-slate-50/80 border border-slate-200 flex items-center justify-between flex-wrap gap-2">
               <StatusTransitionPill fromLabel="Hệ thống" toLabel={isAdmin ? 'Cấu hình Admin' : 'Cài đặt cá nhân'} tone="blue" />
-              <span className="text-[11px] font-mono text-slate-500">{user?.name || user?.username || ''}</span>
+              <span className="text-[11px] font-sans tabular-nums text-slate-500">{user?.name || user?.username || ''}</span>
             </div>
           )}
 
@@ -389,7 +389,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                       <span
                         className={`font-bold text-primary block leading-tight truncate ${
                           inputCompanyName.length > 20
-                            ? 'text-[10px]'
+                            ? 'text-[11px]'
                             : inputCompanyName.length > 14
                             ? 'text-[11px]'
                             : 'text-xs'
@@ -397,7 +397,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                       >
                         {inputCompanyName.trim() || 'TITSMART'}
                       </span>
-                      <span className="text-slate-500 font-medium text-[10px] block truncate leading-tight mt-0.5">
+                      <span className="text-slate-500 font-medium text-[11px] block truncate leading-tight mt-0.5">
                         {inputCompanySlogan.trim() || 'Project Manager'}
                       </span>
                     </div>
@@ -637,7 +637,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
 
           {/* Version info */}
           <div className="text-center pt-1">
-            <span className="text-[11px] font-mono text-slate-400 font-medium">
+            <span className="text-[11px] font-sans tabular-nums text-slate-400 font-medium">
               Phiên bản v{import.meta.env.VITE_APP_VERSION || '1.0.0'}
             </span>
           </div>

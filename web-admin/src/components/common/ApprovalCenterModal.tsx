@@ -1197,8 +1197,8 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     }`}
                   >
                     <div className="font-bold text-[11px]">{s.label}</div>
-                    <div className="text-[10px] truncate mt-0.5" title={s.actor}>{s.actor}</div>
-                    <div className="text-[10px] font-semibold mt-0.5">
+                    <div className="text-[11px] truncate mt-0.5" title={s.actor}>{s.actor}</div>
+                    <div className="text-[11px] font-semibold mt-0.5">
                       {s.done ? '✓ Đã xong' : s.active ? '● Đang xử lý' : isRejected ? '✕ Đã hủy' : '○ Chờ'}
                     </div>
                   </div>
@@ -1232,7 +1232,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 pt-2 text-center text-[11px]">
               <div>
                 <div className="font-bold text-slate-800">Người đề xuất</div>
-                <div className="italic text-slate-500 text-[10px]">(Ký, họ tên)</div>
+                <div className="italic text-slate-500 text-[11px]">(Ký, họ tên)</div>
                 {fr.creatorSignature && (
                   <img src={fr.creatorSignature} alt="Chữ ký người đề xuất" className="h-12 mx-auto object-contain my-1" />
                 )}
@@ -1240,7 +1240,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
               </div>
               <div>
                 <div className="font-bold text-slate-800">Người kiểm tra</div>
-                <div className="italic text-slate-500 text-[10px]">(Ký, họ tên)</div>
+                <div className="italic text-slate-500 text-[11px]">(Ký, họ tên)</div>
                 {fr.checkerSignature && (
                   <img src={fr.checkerSignature} alt="Chữ ký người kiểm tra" className="h-12 mx-auto object-contain my-1" />
                 )}
@@ -1250,7 +1250,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
               </div>
               <div>
                 <div className="font-bold text-slate-800">Giám đốc / Người duyệt</div>
-                <div className="italic text-slate-500 text-[10px]">(Ký, họ tên)</div>
+                <div className="italic text-slate-500 text-[11px]">(Ký, họ tên)</div>
                 {fr.reviewerSignature && (
                   <img src={fr.reviewerSignature} alt="Chữ ký người duyệt" className="h-12 mx-auto object-contain my-1" />
                 )}
@@ -1260,7 +1260,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
               </div>
               <div>
                 <div className="font-bold text-slate-800">Kế toán</div>
-                <div className="italic text-slate-500 text-[10px]">(Ký, họ tên)</div>
+                <div className="italic text-slate-500 text-[11px]">(Ký, họ tên)</div>
                 {fr.accountantSignature && (
                   <img src={fr.accountantSignature} alt="Chữ ký kế toán" className="h-12 mx-auto object-contain my-1" />
                 )}
@@ -1270,7 +1270,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
               </div>
               <div>
                 <div className="font-bold text-slate-800">Người nhận tiền</div>
-                <div className="italic text-slate-500 text-[10px]">(Ký, họ tên)</div>
+                <div className="italic text-slate-500 text-[11px]">(Ký, họ tên)</div>
                 {fr.receiverSignature && (
                   <img src={fr.receiverSignature} alt="Chữ ký người nhận tiền" className="h-12 mx-auto object-contain my-1" />
                 )}
@@ -2178,7 +2178,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     } ${(item.category === 'FUND' || item.category === 'PAYMENT' || item.category === 'PURCHASE' || item.category === 'ADJUSTMENT' || item.category === 'LEAVE' || item.category === 'ASSET') ? 'cursor-pointer' : ''}`}
                   >
                     <td className="px-2.5 py-2 text-center text-slate-500 whitespace-nowrap">{idx + 1}</td>
-                    <td className="px-2.5 py-2 font-mono font-bold text-[#002060] whitespace-nowrap">{item.code}</td>
+                    <td className="px-2.5 py-2 font-sans tabular-nums font-bold text-[#002060] whitespace-nowrap">{item.code}</td>
                     <td className="px-2.5 py-2 font-semibold text-slate-700 whitespace-nowrap">
                       <span>{item.categoryLabel}</span>
                       {item.sourceBadge && (
@@ -2194,7 +2194,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                       {(item.neededDate || item.createdAt) ? new Date(item.neededDate || item.createdAt).toLocaleDateString('vi-VN') : '-'}
                     </td>
                     <td className="px-2.5 py-2 text-center whitespace-nowrap">
-                      <span className={`inline-block whitespace-nowrap px-2 py-0.5 rounded border text-[10px] font-bold ${getApprovalStatusBadgeClass(item.statusLabel, item.isPending)}`}>
+                      <span className={`inline-block whitespace-nowrap px-2 py-0.5 rounded border text-[11px] font-bold ${getApprovalStatusBadgeClass(item.statusLabel, item.isPending)}`}>
                         {item.statusLabel}
                       </span>
                     </td>
@@ -2213,7 +2213,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                             return (
                               <div className="flex flex-col items-center justify-center leading-tight">
                                 <span className="text-[11px] font-bold text-slate-800">{actor}</span>
-                                <span className="text-[10px] font-mono text-slate-500 tabular-nums">{timeStr}</span>
+                                <span className="text-[11px] font-sans text-slate-500 tabular-nums">{timeStr}</span>
                               </div>
                             );
                           })()}
@@ -2331,7 +2331,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                 {/* Dòng 1: [Mã phiếu] [Loại] · Số tiền đậm bên phải */}
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                    <span className="font-mono text-xs font-bold text-[#002060] shrink-0">{item.code}</span>
+                    <span className="font-sans tabular-nums text-xs font-bold text-[#002060] shrink-0">{item.code}</span>
                     <span className="text-[11px] font-semibold text-slate-600 shrink-0">
                       · {item.categoryLabel}
                     </span>
@@ -2342,11 +2342,11 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     )}
                   </div>
                   {rawAmt > 0 ? (
-                    <span className="font-mono text-xs font-extrabold text-slate-900 tabular-nums shrink-0">
+                    <span className="font-sans text-xs font-extrabold text-slate-900 tabular-nums shrink-0">
                       {rawAmt.toLocaleString('vi-VN')} đ
                     </span>
                   ) : (
-                    <span className={`px-1.5 py-0.5 rounded-sm text-[10px] font-bold border shrink-0 ${getApprovalStatusBadgeClass(item.statusLabel, item.isPending)}`}>
+                    <span className={`px-1.5 py-0.5 rounded-sm text-[11px] font-bold border shrink-0 ${getApprovalStatusBadgeClass(item.statusLabel, item.isPending)}`}>
                       {item.statusLabel}
                     </span>
                   )}
@@ -2358,7 +2358,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                     {item.title}
                   </h4>
                   {rawAmt > 0 && (
-                    <span className={`px-1.5 py-0.5 rounded-sm text-[10px] font-bold border shrink-0 mt-0.5 ${getApprovalStatusBadgeClass(item.statusLabel, item.isPending)}`}>
+                    <span className={`px-1.5 py-0.5 rounded-sm text-[11px] font-bold border shrink-0 mt-0.5 ${getApprovalStatusBadgeClass(item.statusLabel, item.isPending)}`}>
                       {item.statusLabel}
                     </span>
                   )}
@@ -2368,7 +2368,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                 <div className="mt-1.5 text-[11px] text-slate-600 truncate">
                   <span>{item.project}</span>
                   <span> · {item.requester}</span>
-                  {item.neededDate && <span className="font-mono text-[10.5px] text-slate-500"> · {item.neededDate}</span>}
+                  {item.neededDate && <span className="font-sans tabular-nums text-[11px] text-slate-500"> · {item.neededDate}</span>}
                 </div>
 
                 {/* Cụm nút hành động 2x2 cân đối (không rớt nút lẻ) */}
@@ -3347,7 +3347,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
           >
             <div className="bg-white border-b border-slate-200 px-5 py-3.5 flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                   PHÊ DUYỆT THANH TOÁN
                 </div>
                 <div className="text-sm font-bold text-primary truncate">
@@ -3382,7 +3382,7 @@ export const ApprovalCenterModal: React.FC<ApprovalCenterModalProps> = ({
                 {detailPaymentItem.raw?.purchaseRequestCode && (
                   <div>
                     <span className="text-slate-500 block text-[11px]">Phiếu mua hàng</span>
-                    <strong className="font-mono text-[#002060]">
+                    <strong className="font-sans tabular-nums text-[#002060]">
                       {detailPaymentItem.raw.purchaseRequestCode}
                     </strong>
                   </div>
@@ -4216,7 +4216,7 @@ export const ApprovalCenterButton: React.FC = () => {
       >
         <span className="material-symbols-outlined text-[20px] sm:text-[22px] pointer-events-none">fact_check</span>
         {pendingCount > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] sm:min-w-[20px] sm:h-[20px] px-1 rounded-full bg-red-500 text-white text-[9px] sm:text-[10px] font-bold leading-none flex items-center justify-center border-2 border-white pointer-events-none z-20">
+          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] sm:min-w-[20px] sm:h-[20px] px-1 rounded-full bg-red-500 text-white text-[11px] sm:text-[11px] font-bold leading-none flex items-center justify-center border-2 border-white pointer-events-none z-20">
             {pendingCount > 9 ? '9+' : pendingCount}
           </span>
         )}

@@ -1706,7 +1706,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
                         <div className="flex items-center justify-between gap-2 text-[11px] text-slate-600">
                           <span className="truncate">{parsed.projectName || n.title}</span>
                           {parsed.dueDate && (
-                            <span className="font-mono tabular-nums shrink-0">Hạn: {parsed.dueDate}</span>
+                            <span className="font-sans tabular-nums shrink-0">Hạn: {parsed.dueDate}</span>
                           )}
                         </div>
                       </div>
@@ -1789,7 +1789,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
           >
             <span>Thông báo</span>
             {unreadDirectCount > 0 && (
-              <span className="px-1.5 py-0.2 bg-slate-100 text-slate-700 border border-slate-300 rounded-full text-[10px] font-bold">
+              <span className="px-1.5 py-0.2 bg-slate-100 text-slate-700 border border-slate-300 rounded-full text-[11px] font-bold">
                 {unreadDirectCount}
               </span>
             )}
@@ -1806,7 +1806,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
           >
             <span>Cảnh báo</span>
             {unreadAlertCount > 0 && (
-              <span className="px-1.5 py-0.2 bg-amber-100 text-amber-800 border border-amber-300 rounded-full text-[10px] font-bold">
+              <span className="px-1.5 py-0.2 bg-amber-100 text-amber-800 border border-amber-300 rounded-full text-[11px] font-bold">
                 {unreadAlertCount}
               </span>
             )}
@@ -1876,9 +1876,9 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
                     <span className={`font-bold truncate ${!notification.read ? 'text-slate-900' : 'text-slate-700'}`}>
                       {formatNotificationTitle(notification.title)}
                     </span>
-                    <span className="text-[10px] text-slate-500 font-mono flex-shrink-0">{dateStr}</span>
+                    <span className="text-[11px] text-slate-500 font-sans tabular-nums flex-shrink-0">{dateStr}</span>
                   </div>
-                  <p className={`leading-tight text-[11.5px] ${!notification.read ? 'text-slate-700' : 'text-slate-500'}`}>{formatNotificationMessage(notification.message)}</p>
+                  <p className={`leading-tight text-xs ${!notification.read ? 'text-slate-700' : 'text-slate-500'}`}>{formatNotificationMessage(notification.message)}</p>
                 </div>
                 <div className="flex flex-col items-center justify-between flex-shrink-0">
                   {!notification.read ? (
@@ -1924,7 +1924,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
           <div className="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center text-slate-600 bg-slate-100 shadow-xs border border-slate-200 relative">
             <span className="material-symbols-outlined text-[20px]">notifications</span>
             {unreadCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 bg-red-500 text-white rounded-full text-[9px] font-black flex items-center justify-center border-2 border-white">
+              <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 bg-red-500 text-white rounded-full text-[11px] font-black flex items-center justify-center border-2 border-white">
                 {unreadCount > 99 ? '99+' : unreadCount}
               </span>
             )}
@@ -1933,12 +1933,12 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
             <span className="block font-bold text-xs text-slate-800 truncate">
               Thông báo
             </span>
-            <span className="block text-[10px] text-slate-500 truncate">
+            <span className="block text-[11px] text-slate-500 truncate">
               {unreadCount > 0 ? `${unreadCount} tin mới` : 'Không có tin mới'}
             </span>
           </div>
           {unreadCount > 0 && isExpanded && (
-            <span className="flex-shrink-0 px-1.5 py-0.5 bg-red-100 text-red-700 text-[10px] font-black rounded-full">
+            <span className="flex-shrink-0 px-1.5 py-0.5 bg-red-100 text-red-700 text-[11px] font-black rounded-full">
               {unreadCount}
             </span>
           )}
@@ -2003,7 +2003,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
         >
           <span className="material-symbols-outlined text-[20px] pointer-events-none">notifications</span>
           {unreadCount > 0 && (
-            <span className={`absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 ${isOpsErp ? 'bg-[#932616] font-mono tabular-nums font-bold' : 'bg-red-500 font-black'} text-white rounded-full text-[10px] flex items-center justify-center border-2 border-white pointer-events-none shadow-xs`}>
+            <span className={`absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 ${isOpsErp ? 'bg-[#932616] font-sans tabular-nums font-bold' : 'bg-red-500 font-black'} text-white rounded-full text-[11px] flex items-center justify-center border-2 border-white pointer-events-none shadow-xs`}>
               {unreadCount > 99 ? '99+' : unreadCount}
             </span>
           )}

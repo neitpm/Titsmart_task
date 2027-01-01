@@ -157,7 +157,7 @@ const ModelBlock: React.FC<ModelBlockProps> = ({
           ['origin', 'Xuất xứ', 'VD: Việt Nam, Nhật...'],
       ] as [keyof Omit<ModelEntry,'docs'>, string, string][]).map(([field, label, ph]) => (
         <div key={field}>
-          <label className="block text-[10px] font-bold text-slate-500 mb-1">{label}</label>
+          <label className="block text-[11px] font-bold text-slate-500 mb-1">{label}</label>
           <input type="text" className={`w-full ${inp}`} value={entry[field]}
             onChange={e => onChange(index, field, e.target.value)} placeholder={ph} />
         </div>
@@ -167,7 +167,7 @@ const ModelBlock: React.FC<ModelBlockProps> = ({
     {/* Chứng từ động */}
     <div className="space-y-3 pt-2 border-t border-slate-200">
       <div className="flex items-center justify-between">
-        <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Chứng từ đi kèm</p>
+        <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Chứng từ đi kèm</p>
         <button type="button" onClick={() => onAddDoc(index)}
           className="flex items-center gap-0.5 text-[11px] font-bold text-primary hover:underline">
           <span className="material-symbols-outlined text-sm">add</span>
@@ -493,7 +493,7 @@ export const DocumentCertificateTab: React.FC<DocumentCertificateTabProps> = ({
         {models.map((m, i) => !hasAnyDoc(m) ? null : (
           <div key={i} className={i > 0 ? 'pt-2 border-t border-slate-100' : ''}>
             {models.length > 1 && m.model && (
-              <p className="text-[10px] font-extrabold text-slate-500 uppercase mb-0.5">{m.model}</p>
+              <p className="text-[11px] font-extrabold text-slate-500 uppercase mb-0.5">{m.model}</p>
             )}
             <div className="space-y-1">
               {m.docs.map((d, j) => (
@@ -522,7 +522,7 @@ export const DocumentCertificateTab: React.FC<DocumentCertificateTabProps> = ({
           return (
             <div key={i} className={i > 0 ? 'pt-2 border-t border-slate-100' : ''}>
               {models.length > 1 && m.model && (
-                <p className="text-[10px] font-extrabold text-slate-500 uppercase mb-0.5">{m.model}</p>
+                <p className="text-[11px] font-extrabold text-slate-500 uppercase mb-0.5">{m.model}</p>
               )}
               <div className="space-y-1">
                 {m.docs.map((d, j) => {
@@ -539,7 +539,7 @@ export const DocumentCertificateTab: React.FC<DocumentCertificateTabProps> = ({
                         if (isPdf) {
                           return (
                             <a key={uIdx} href={url} target="_blank" rel="noreferrer" 
-                              className="flex items-center gap-2 rounded bg-slate-100 px-1.5 py-1 text-[10px] font-bold text-slate-600 hover:bg-slate-200 hover:text-primary transition"
+                              className="flex items-center gap-2 rounded bg-slate-100 px-1.5 py-1 text-[11px] font-bold text-slate-600 hover:bg-slate-200 hover:text-primary transition"
                               title="Xem tệp đính kèm"
                             >
                               <span className="material-symbols-outlined text-[12px] text-rose-500">picture_as_pdf</span>
@@ -553,7 +553,7 @@ export const DocumentCertificateTab: React.FC<DocumentCertificateTabProps> = ({
                             e.stopPropagation();
                             setPreviewImage(url);
                           }}
-                            className="flex items-center gap-2 rounded bg-slate-100 px-1.5 py-1 text-[10px] font-bold text-slate-600 hover:bg-slate-200 hover:text-primary transition"
+                            className="flex items-center gap-2 rounded bg-slate-100 px-1.5 py-1 text-[11px] font-bold text-slate-600 hover:bg-slate-200 hover:text-primary transition"
                             title="Xem tệp đính kèm"
                           >
                             <span className="material-symbols-outlined text-[12px] text-rose-500">image</span>
@@ -624,35 +624,35 @@ export const DocumentCertificateTab: React.FC<DocumentCertificateTabProps> = ({
             <col className="w-12" /><col className="w-[200px]" /><col className="w-[220px]" />
             <col className="w-[160px]" /><col className="w-[140px]" /><col className="w-20" />
           </colgroup>
-          <thead className="sticky top-0 z-20 border-b border-slate-200 bg-slate-50 text-[10px] font-extrabold uppercase tracking-tight text-slate-600">
+          <thead className="sticky top-0 z-20 border-b border-slate-200 bg-slate-50 text-[11px] font-extrabold uppercase tracking-tight text-slate-600">
             <tr>
-              <th className="sticky left-0 z-20 w-10 min-w-[40px] bg-slate-50 bg-clip-padding px-2 py-3 text-center border-r border-slate-200/70">TT</th>
-              <th className="sticky left-[40px] z-20 bg-slate-50 bg-clip-padding px-2 py-3 border-r border-slate-200/70 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)]">Tên thiết bị / Hàng hóa</th>
-              <th className="px-2 py-3 text-center">ĐV</th>
-              <th className="px-2 py-3 text-right">SL</th>
-              <th className="px-2 py-3">Model / Xuất xứ</th>
-              <th className="px-2 py-3">Chứng từ</th>
-              <th className="px-2 py-3">File đính kèm</th>
-              <th className="px-2 py-3">Ghi chú</th>
-              <th className="px-2 py-3 text-center w-[56px]">Thao tác</th>
+              <th className="sticky left-0 z-20 w-10 min-w-[40px] bg-slate-50 bg-clip-padding px-1.5 py-2 text-center border-r border-slate-200/70">TT</th>
+              <th className="sticky left-[40px] z-20 bg-slate-50 bg-clip-padding px-2.5 py-2 border-r border-slate-200/70 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)]">Tên thiết bị / Hàng hóa</th>
+              <th className="px-1.5 py-2 text-center">ĐV</th>
+              <th className="px-1.5 py-2 text-right">SL</th>
+              <th className="px-2 py-2">Model / Xuất xứ</th>
+              <th className="px-2 py-2">Chứng từ</th>
+              <th className="px-2 py-2">File đính kèm</th>
+              <th className="px-2 py-2">Ghi chú</th>
+              <th className="px-1.5 py-2 text-center w-[48px]">Thao tác</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 bg-white text-xs text-slate-700">
             {rows.map((item, index) => (
               <tr key={item.id} onDoubleClick={() => openEdit(item)} onTouchEnd={doubleTapTouch(() => openEdit(item))} className="group align-top hover:bg-slate-50/60 cursor-pointer">
-                <td className="sticky left-0 z-10 w-10 min-w-[40px] bg-white group-hover:bg-slate-50/60 border-r border-slate-100 px-2 py-2.5 text-center font-mono font-bold text-slate-500">{index + 1}</td>
-                <td className="sticky left-[40px] z-10 bg-white group-hover:bg-slate-50/60 border-r border-slate-100 px-2 py-2.5 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] font-bold text-slate-900">
-                  <div className="w-[165px] line-clamp-3 break-words leading-snug" title={item.jobContent}>{item.jobContent}</div>
+                <td className="sticky left-0 z-10 w-10 min-w-[40px] bg-white group-hover:bg-slate-50/60 border-r border-slate-100 px-1.5 py-1.5 text-center font-sans tabular-nums font-bold text-slate-500">{index + 1}</td>
+                <td className="sticky left-[40px] z-10 bg-white group-hover:bg-slate-50/60 border-r border-slate-100 px-2.5 py-1.5 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] font-bold text-slate-900">
+                  <div className="w-[165px] line-clamp-3 break-words leading-tight" title={item.jobContent}>{item.jobContent}</div>
                 </td>
-                <td className="px-2 py-2.5 text-center font-mono text-slate-500 whitespace-nowrap">{item.unit || '-'}</td>
-                <td className="px-2 py-2.5 text-right font-mono font-semibold text-slate-900 whitespace-nowrap">
+                <td className="px-1.5 py-1.5 text-center font-sans tabular-nums text-slate-500 whitespace-nowrap">{item.unit || '-'}</td>
+                <td className="px-1.5 py-1.5 text-right font-sans tabular-nums font-semibold text-slate-900 whitespace-nowrap">
                   {item.contractVolume ? Number(item.contractVolume).toLocaleString('vi-VN') : '-'}
                 </td>
-                <td className="px-2 py-2.5">{renderModelCell(item)}</td>
-                <td className="px-2 py-2.5">{renderDocsCell(item)}</td>
-                <td className="px-2 py-2.5">{renderFilesCell(item)}</td>
-                <td className="px-2 py-2.5 text-[11px] text-slate-500 break-words">{cleanNotes(item.notes) || '-'}</td>
-                <td className="px-2 py-2.5 text-center w-[56px] whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                <td className="px-2 py-1.5">{renderModelCell(item)}</td>
+                <td className="px-2 py-1.5">{renderDocsCell(item)}</td>
+                <td className="px-2 py-1.5">{renderFilesCell(item)}</td>
+                <td className="px-2 py-1.5 text-[11px] text-slate-500 break-words">{cleanNotes(item.notes) || '-'}</td>
+                <td className="px-1.5 py-1.5 text-center w-[48px] whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                   <RowActionMenu
                     items={[
                       {

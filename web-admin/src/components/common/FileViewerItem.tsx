@@ -526,7 +526,7 @@ export const FileViewerItem: React.FC<FileViewerItemProps> = ({ url, index }) =>
                   }`}
                 >
                   <img src={thumb} alt={`Page ${idx + 1}`} className="w-full h-auto bg-white rounded shadow-sm object-contain" />
-                  <span className="text-[10px] font-bold text-slate-300 mt-1">{idx + 1}</span>
+                  <span className="text-[11px] font-bold text-slate-300 mt-1">{idx + 1}</span>
                 </div>
               ))}
             </div>
@@ -606,7 +606,7 @@ export const FileViewerItem: React.FC<FileViewerItemProps> = ({ url, index }) =>
               <button
                 onClick={handleReset}
                 title="Khôi phục mặc định"
-                className="px-1.5 py-0.5 text-[10px] font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-200 rounded transition-colors border-l border-slate-200 ml-0.5"
+                className="px-1.5 py-0.5 text-[11px] font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-200 rounded transition-colors border-l border-slate-200 ml-0.5"
               >
                 100%
               </button>
@@ -726,7 +726,7 @@ export const FileViewerItem: React.FC<FileViewerItemProps> = ({ url, index }) =>
 
                         {/* Bảng dữ liệu hiển thị mượt mà */}
                         <div className="flex-1 overflow-auto bg-white p-2">
-                          <table className="border-collapse w-max min-w-full text-xs font-mono select-text">
+                          <table className="border-collapse w-max min-w-full text-xs font-sans tabular-nums select-text">
                             <tbody>
                               {displayedRows.map((row, rIdx) => {
                                 const isHeader = rIdx === 0;
@@ -735,7 +735,7 @@ export const FileViewerItem: React.FC<FileViewerItemProps> = ({ url, index }) =>
                                     key={rIdx}
                                     className={isHeader ? 'bg-slate-100 font-bold sticky top-0 shadow-xs z-10' : 'hover:bg-blue-50/50 transition-colors'}
                                   >
-                                    <td className="border border-slate-300 px-2 py-1 text-center bg-slate-50 text-slate-500 font-sans text-[10px] select-none min-w-[36px]">
+                                    <td className="border border-slate-300 px-2 py-1 text-center bg-slate-50 text-slate-500 font-sans text-[11px] select-none min-w-[36px]">
                                       {rIdx + 1}
                                     </td>
                                     {Array.from({ length: maxCols }).map((_, cIdx) => {

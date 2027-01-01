@@ -195,7 +195,7 @@ const renderChangeBadge = (val: string, type: 'before' | 'after') => {
   // Nhóm trạng thái cần làm / chưa làm / tồn đọng (tạo nên số thông báo dự án)
   if (clean === 'chưa làm' || clean.includes('chưa làm')) {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-rose-50 text-rose-700 border border-rose-300 shadow-2xs">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-300 shadow-2xs">
         <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
         {val}
       </span>
@@ -203,7 +203,7 @@ const renderChangeBadge = (val: string, type: 'before' | 'after') => {
   }
   if (clean === 'chờ nhận việc' || clean.includes('chờ nhận việc')) {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-amber-50 text-amber-700 border border-amber-300 shadow-2xs">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-300 shadow-2xs">
         <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
         {val}
       </span>
@@ -211,7 +211,7 @@ const renderChangeBadge = (val: string, type: 'before' | 'after') => {
   }
   if (clean === 'chờ nghiệm thu' || clean.includes('chờ nghiệm thu')) {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-purple-50 text-purple-700 border border-purple-300 shadow-2xs">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-purple-50 text-purple-700 border border-purple-300 shadow-2xs">
         <span className="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
         {val}
       </span>
@@ -219,7 +219,7 @@ const renderChangeBadge = (val: string, type: 'before' | 'after') => {
   }
   if (clean === 'có thắc mắc' || clean.includes('thắc mắc') || clean.includes('vướng mắc')) {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-amber-100 text-amber-800 border border-amber-400 shadow-2xs">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-400 shadow-2xs">
         <span className="material-symbols-outlined text-[12px] text-amber-700">warning</span>
         {val}
       </span>
@@ -227,7 +227,7 @@ const renderChangeBadge = (val: string, type: 'before' | 'after') => {
   }
   if (clean === 'hoàn thành' || clean.includes('đã hoàn thành') || clean.includes('đáp ứng') || clean === 'đã có hàng') {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-300 shadow-2xs">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-300 shadow-2xs">
         <span className="material-symbols-outlined text-[12px] text-emerald-600">check_circle</span>
         {val}
       </span>
@@ -235,7 +235,7 @@ const renderChangeBadge = (val: string, type: 'before' | 'after') => {
   }
   if (clean === 'đang làm' || clean.includes('đang thi công') || clean === 'in progress') {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-blue-50 text-blue-700 border border-blue-300 shadow-2xs">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-300 shadow-2xs">
         <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
         {val}
       </span>
@@ -353,7 +353,7 @@ const renderActionText = (text: string, timestamp?: string) => {
         return (
           <div className="leading-snug">
             <span className="font-semibold text-slate-800">Thực hiện chấm công / điểm danh</span>
-            <div className="text-[10.5px] text-slate-500 font-mono mt-0.5">
+            <div className="text-[11px] text-slate-500 font-sans tabular-nums mt-0.5">
               Vào ca: <strong>{inTime}</strong>{outTime ? ` • Ra ca: ${outTime}` : ''}
             </div>
           </div>
@@ -453,8 +453,8 @@ const renderActionText = (text: string, timestamp?: string) => {
           <div className="border-t border-slate-200 bg-slate-50 px-2.5 py-2 text-slate-600">
             {changeRows.length > 0 ? (
               <div className="overflow-x-auto rounded border border-slate-200 bg-white">
-                <table className="w-full min-w-[520px] border-collapse text-[10.5px]">
-                  <thead className="bg-slate-100 text-left text-[10px] font-bold uppercase text-slate-500">
+                <table className="w-full min-w-[520px] border-collapse text-[11px]">
+                  <thead className="bg-slate-100 text-left text-[11px] font-bold uppercase text-slate-500">
                     <tr>
                       <th className="border-b border-slate-200 px-2 py-1.5">Nội dung</th>
                       <th className="border-b border-slate-200 px-2 py-1.5">Trước đây</th>
@@ -468,7 +468,7 @@ const renderActionText = (text: string, timestamp?: string) => {
                         <td className="px-2.5 py-1.5 font-semibold text-slate-700 whitespace-nowrap">{row.field}</td>
                         <td className="px-2.5 py-1.5">{renderChangeBadge(row.before, 'before')}</td>
                         <td className="px-2.5 py-1.5">{renderChangeBadge(row.after, 'after')}</td>
-                        <td className="px-2.5 py-1.5 whitespace-nowrap text-slate-500 font-mono text-[10px]">{formatAuditDateTime(timestamp)}</td>
+                        <td className="px-2.5 py-1.5 whitespace-nowrap text-slate-500 font-sans tabular-nums text-[11px]">{formatAuditDateTime(timestamp)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -921,21 +921,21 @@ const AuditInfoCellModal: React.FC<{
                           <div className="flex items-center gap-2">
                             <span className="font-bold text-xs text-slate-900 truncate">{user.name}</span>
                             {isLatest && (
-                              <span className="px-1.5 py-0.5 text-[9px] font-bold bg-blue-50 text-blue-700 rounded border border-blue-200 shrink-0">
+                              <span className="px-1.5 py-0.5 text-[11px] font-bold bg-blue-50 text-blue-700 rounded border border-blue-200 shrink-0">
                                 Vừa cập nhật
                               </span>
                             )}
                           </div>
-                          {user.title && <p className="text-[10.5px] text-slate-500 truncate mt-0.5">{user.title}</p>}
+                          {user.title && <p className="text-[11px] text-slate-500 truncate mt-0.5">{user.title}</p>}
                         </div>
                       </div>
                       <div className="text-right shrink-0 flex flex-col items-end gap-0.5">
                         {user.lastTime && (
-                          <span className="text-[11px] text-slate-600 font-mono font-bold">
+                          <span className="text-[11px] text-slate-600 font-sans tabular-nums font-bold">
                             {user.lastTime}
                           </span>
                         )}
-                        <span className="text-[10px] font-medium text-slate-500">
+                        <span className="text-[11px] font-medium text-slate-500">
                           Tổng cộng {user.logs.length} nhật ký
                         </span>
                       </div>
@@ -946,7 +946,7 @@ const AuditInfoCellModal: React.FC<{
                       <div className="overflow-x-auto border border-slate-100 rounded-lg">
                         <table className="w-full text-xs text-left border-collapse">
                           <thead>
-                            <tr className="text-[10px] uppercase font-bold text-slate-500 bg-slate-50/70 border-b border-slate-100">
+                            <tr className="text-[11px] uppercase font-bold text-slate-500 bg-slate-50/70 border-b border-slate-100">
                               <th className="py-2 px-3 font-semibold">Nội dung cập nhật</th>
                               <th className="py-2 px-3 font-semibold text-right w-36 whitespace-nowrap">Thời gian</th>
                             </tr>
@@ -978,14 +978,14 @@ const AuditInfoCellModal: React.FC<{
                                     }
                                   }}
                                 >
-                                  <td className="py-2.5 px-3 text-slate-800 text-[11px] align-top">
+                                  <td className="py-1.5 px-2.5 text-slate-800 text-[11px] align-top">
                                     <div className="flex items-start gap-2">
                                       <span className={`material-symbols-outlined text-[15px] shrink-0 mt-0.5 p-0.5 rounded border ${badge.color}`}>
                                         {badge.icon}
                                       </span>
                                       <div className="min-w-0 flex-1 break-words">
                                         {(log as any).isUnread && (
-                                          <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full text-[9px] font-extrabold bg-rose-50 text-rose-600 border border-rose-200 mr-1.5 shadow-2xs">
+                                          <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full text-[11px] font-extrabold bg-rose-50 text-rose-600 border border-rose-200 mr-1.5 shadow-2xs">
                                             <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
                                             Mới
                                           </span>
@@ -1014,7 +1014,7 @@ const AuditInfoCellModal: React.FC<{
                                       </div>
                                     </div>
                                   </td>
-                                  <td className="py-2.5 px-3 text-right font-mono text-[10.5px] text-slate-500 whitespace-nowrap align-top font-medium">
+                                  <td className="py-1.5 px-2.5 text-right font-sans tabular-nums text-[11px] text-slate-500 whitespace-nowrap align-top font-medium">
                                     {formatAuditDateTime(log.timestamp)}
                                   </td>
                                 </tr>
@@ -1081,7 +1081,7 @@ export const AuditInfoCell: React.FC<AuditInfoCellProps> = React.memo(({
   const isSystemOrEmpty = !updatedBy || updatedBy.trim() === '';
 
   if (isSystemOrEmpty && !formattedTime && !hideTrigger && !forceOpen) {
-    return <div className="text-center w-full"><span className="text-slate-300 italic text-[10px]">-</span></div>;
+    return <div className="text-center w-full"><span className="text-slate-300 italic text-[11px]">-</span></div>;
   }
 
   return (
@@ -1093,13 +1093,13 @@ export const AuditInfoCell: React.FC<AuditInfoCellProps> = React.memo(({
             setShowModal(true);
           }}
           title="Click để xem danh sách người cập nhật và lịch sử chi tiết"
-          className={`flex flex-col items-center justify-center text-center text-[10px] leading-tight w-full cursor-pointer hover:bg-slate-100/80 p-1 rounded transition-colors group/audit ${className}`}
+          className={`flex flex-col items-center justify-center text-center text-[11px] leading-tight w-full cursor-pointer hover:bg-slate-100/80 p-1 rounded transition-colors group/audit ${className}`}
         >
           <span className="font-bold text-slate-700 truncate w-full group-hover/audit:text-primary underline decoration-dotted decoration-slate-300 underline-offset-2">
             {updatedBy}
           </span>
           {formattedTime && (
-            <span className="text-slate-500 font-mono text-[9px] mt-0.5" title={formattedTime}>
+            <span className="text-slate-500 font-sans tabular-nums text-[11px] mt-0.5" title={formattedTime}>
               {formattedTime}
             </span>
           )}

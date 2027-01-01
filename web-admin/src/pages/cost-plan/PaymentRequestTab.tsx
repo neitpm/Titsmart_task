@@ -153,10 +153,10 @@ const ApprovalTimeline: React.FC<{ req: PaymentRequest; threshold: number }> = (
             )}
           </div>
           <div className="mt-1 text-center">
-            <div className={`text-[10px] font-bold ${step.status === 'active' ? 'text-blue-600' : step.status === 'done' ? 'text-emerald-600' : 'text-slate-500'}`}>
+            <div className={`text-[11px] font-bold ${step.status === 'active' ? 'text-blue-600' : step.status === 'done' ? 'text-emerald-600' : 'text-slate-500'}`}>
               {step.label}
             </div>
-            {step.detail && <div className="text-[9px] text-slate-500 mt-0.5">{step.detail}</div>}
+            {step.detail && <div className="text-[11px] text-slate-500 mt-0.5">{step.detail}</div>}
           </div>
         </div>
       ))}
@@ -214,19 +214,19 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
   const [activeTab, setActiveTab] = useState<'all' | 'mine' | 'need_action'>('all');
 
   const defaultColWidths = useMemo(() => ({
-    col_code: 112,
-    col_due_date: 96,
-    col_project: 144,
-    col_recipient: 176,
-    col_content: 220,
-    col_amount: 128,
-    col_status: 144,
-    col_requester: 112,
-    col_action: 96,
+    col_code: 96,
+    col_due_date: 88,
+    col_project: 132,
+    col_recipient: 155,
+    col_content: 210,
+    col_amount: 118,
+    col_status: 120,
+    col_requester: 105,
+    col_action: 48,
   }), []);
 
   const { widths: colWidths, startResize: startColResize, resetWidths: resetColWidths } = useTableColumnResize({
-    tableId: 'table_payment_requests',
+    tableId: 'table_payment_requests_v2',
     defaultWidths: defaultColWidths,
   });
 
@@ -671,10 +671,10 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
                 <div key={idx} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
                   <div className="w-full flex items-end justify-center gap-1.5 h-32">
                     <div style={{ height: `${reqH}%` }} className="w-1/2 max-w-[24px] bg-amber-400 rounded-t transition-all hover:opacity-80 relative group">
-                      <div className="absolute -top-7 left-1/2 -translate-x-1/2 hidden group-hover:block bg-slate-800 text-white text-[10px] py-0.5 px-1.5 rounded whitespace-nowrap z-20">Đề nghị: {item.requested.toLocaleString('vi-VN')} đ</div>
+                      <div className="absolute -top-7 left-1/2 -translate-x-1/2 hidden group-hover:block bg-slate-800 text-white text-[11px] py-0.5 px-1.5 rounded whitespace-nowrap z-20">Đề nghị: {item.requested.toLocaleString('vi-VN')} đ</div>
                     </div>
                     <div style={{ height: `${paidH}%` }} className="w-1/2 max-w-[24px] bg-emerald-500 rounded-t transition-all hover:opacity-80 relative group">
-                      <div className="absolute -top-7 left-1/2 -translate-x-1/2 hidden group-hover:block bg-slate-800 text-white text-[10px] py-0.5 px-1.5 rounded whitespace-nowrap z-20">Thực chi: {item.paid.toLocaleString('vi-VN')} đ</div>
+                      <div className="absolute -top-7 left-1/2 -translate-x-1/2 hidden group-hover:block bg-slate-800 text-white text-[11px] py-0.5 px-1.5 rounded whitespace-nowrap z-20">Thực chi: {item.paid.toLocaleString('vi-VN')} đ</div>
                     </div>
                   </div>
                   <span className="text-[11px] font-bold text-slate-500">{item.month}</span>
@@ -832,7 +832,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
                 <span className="material-symbols-outlined text-amber-600 text-lg">pending_actions</span>
                 <span>{pendingCount} yêu cầu chi đang chờ duyệt</span>
               </div>
-              <span className="px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 font-mono text-[10px] font-black">
+              <span className="px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 font-sans tabular-nums text-[11px] font-black">
                 {pendingCount}
               </span>
             </div>
@@ -861,7 +861,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
                 {/* Row 1: Code & Recipient / Subject */}
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-start gap-2 min-w-0 flex-1">
-                    <span className="font-mono font-bold text-xs text-primary shrink-0">
+                    <span className="font-sans tabular-nums font-bold text-xs text-primary shrink-0">
                       {req.code}
                     </span>
                     <h4 className="text-xs font-bold text-slate-900 leading-snug line-clamp-2">
@@ -877,12 +877,12 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
                 </div>
 
                 {/* Row 2: Amount & Project */}
-                <div className="flex items-center justify-between text-xs bg-slate-50 p-2 rounded-none border border-slate-100 font-mono">
+                <div className="flex items-center justify-between text-xs bg-slate-50 p-2 rounded-none border border-slate-100 font-sans tabular-nums">
                   <div className="flex items-center gap-1 text-slate-800">
                     <span className="material-symbols-outlined text-sm text-primary">payments</span>
                     <span>Yêu cầu: <b className="text-slate-900 font-black">{(req.totalAmount || 0).toLocaleString('vi-VN')} đ</b></span>
                   </div>
-                  <span className="text-[10px] font-bold text-slate-500 font-sans truncate max-w-[100px]">
+                  <span className="text-[11px] font-bold text-slate-500 font-sans truncate max-w-[100px]">
                     {req.projectCode === 'COMPANY' ? 'Công ty' : req.projectCode}
                   </span>
                 </div>
@@ -890,7 +890,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
                 {/* Row 3: Requester & Due Date */}
                 <div className="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
                   <span className="truncate max-w-[140px]">👤 Người đề nghị: <b>{req.creatorName}</b></span>
-                  <span className="font-mono text-[10.5px]">📅 {req.dueDate || req.createdAt?.slice(0, 10)}</span>
+                  <span className="font-sans tabular-nums text-[11px]">📅 {req.dueDate || req.createdAt?.slice(0, 10)}</span>
                 </div>
 
                 {/* Row 4: Action Buttons (Approve / Reject / Pay) */}
@@ -963,44 +963,44 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
           </colgroup>
           <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200 sticky top-0 z-10 select-none">
             <tr>
-              <th className="py-2.5 px-3 relative group/th">
+              <th className="py-2 px-2.5 relative group/th">
                 <span>Mã YC</span>
                 <ColumnResizeHandle colKey="col_code" onResizeStart={startColResize} />
               </th>
-              <th className="py-2.5 px-3 relative group/th">
+              <th className="py-2 px-2.5 relative group/th">
                 <span>Hạn TT</span>
                 <ColumnResizeHandle colKey="col_due_date" onResizeStart={startColResize} />
               </th>
-              <th className="py-2.5 px-3 relative group/th">
+              <th className="py-2 px-2.5 relative group/th">
                 <span>Dự án</span>
                 <ColumnResizeHandle colKey="col_project" onResizeStart={startColResize} />
               </th>
-              <th className="py-2.5 px-3 relative group/th">
+              <th className="py-2 px-2.5 relative group/th">
                 <span>Người nhận / NCC</span>
                 <ColumnResizeHandle colKey="col_recipient" onResizeStart={startColResize} />
               </th>
-              <th className="py-2.5 px-3 relative group/th">
+              <th className="py-2 px-3 relative group/th">
                 <span>Nội dung</span>
                 <ColumnResizeHandle colKey="col_content" onResizeStart={startColResize} />
               </th>
-              <th className="py-2.5 px-3 text-right relative group/th">
+              <th className="py-2 px-2.5 text-right relative group/th">
                 <span>Tổng tiền</span>
                 <ColumnResizeHandle colKey="col_amount" onResizeStart={startColResize} />
               </th>
-              <th className="py-2.5 px-3 text-center relative group/th">
+              <th className="py-2 px-2.5 text-center relative group/th">
                 <span>Trạng thái</span>
                 <ColumnResizeHandle colKey="col_status" onResizeStart={startColResize} />
               </th>
-              <th className="py-2.5 px-3 relative group/th">
+              <th className="py-2 px-2.5 relative group/th">
                 <span>Người đề nghị</span>
                 <ColumnResizeHandle colKey="col_requester" onResizeStart={startColResize} />
               </th>
-              <th className="py-2.5 px-2 text-center w-[56px]">Thao tác</th>
+              <th className="py-2 px-1.5 text-center w-[48px]">Thao tác</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {filteredRequests.length === 0 ? (
-              <tr><td colSpan={9} className="py-12 text-center text-slate-500 font-medium">{loading ? 'Đang nạp danh sách...' : 'Không tìm thấy yêu cầu thanh toán nào.'}</td></tr>
+              <tr><td colSpan={9} className="py-10 text-center text-slate-500 font-medium">{loading ? 'Đang nạp danh sách...' : 'Không tìm thấy yêu cầu thanh toán nào.'}</td></tr>
             ) : filteredRequests.map(req => {
               const today = new Date().toISOString().split('T')[0];
               const isOverdue = !['PAID', 'REJECTED', 'CANCELLED'].includes(req.status) && req.dueDate && req.dueDate < today;
@@ -1009,28 +1009,28 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
 
               return (
                 <tr key={req.id} onClick={() => setDetailModalRequest(req)} className={`hover:bg-slate-50 cursor-pointer transition-colors ${isOverdue ? 'bg-rose-50/20' : ''} ${myAction ? 'border-l-2 border-l-blue-400' : ''}`}>
-                  <td className="py-2.5 px-3 font-mono font-bold text-slate-800">{req.code}</td>
-                  <td className="py-2.5 px-3">
-                    <div className={`font-semibold ${isOverdue ? 'text-rose-600 font-bold' : 'text-slate-700'}`}>{req.dueDate}</div>
-                    {isOverdue && <span className="text-[10px] text-rose-500 font-bold">Quá hạn</span>}
+                  <td className="py-1.5 px-2.5 font-sans tabular-nums font-bold text-slate-800">{req.code}</td>
+                  <td className="py-1.5 px-2.5">
+                    <div className={`font-semibold leading-tight ${isOverdue ? 'text-rose-600 font-bold' : 'text-slate-700'}`}>{req.dueDate}</div>
+                    {isOverdue && <span className="text-[11px] text-rose-500 font-bold leading-tight">Quá hạn</span>}
                   </td>
-                  <td className="py-2.5 px-3 font-medium text-slate-700 truncate max-w-[140px]" title={req.projectName || req.projectCode}>
+                  <td className="py-1.5 px-2.5 font-medium text-slate-700 truncate max-w-[132px]" title={req.projectName || req.projectCode}>
                     {req.projectCode === 'COMPANY' ? '🏢 Công ty' : (req.projectName || req.projectCode)}
                   </td>
-                  <td className="py-2.5 px-3 font-bold text-slate-800">
-                    <div className="truncate max-w-[170px]" title={req.recipientName}>{req.recipientName}</div>
-                    <span className="text-[10px] text-slate-500 font-normal">{PAYMENT_TYPE_LABELS[req.paymentType] || req.paymentType}</span>
+                  <td className="py-1.5 px-2.5 font-bold text-slate-800">
+                    <div className="truncate max-w-[150px] leading-tight" title={req.recipientName}>{req.recipientName}</div>
+                    <span className="text-[11px] text-slate-500 font-normal leading-tight">{PAYMENT_TYPE_LABELS[req.paymentType] || req.paymentType}</span>
                   </td>
-                  <td className="py-2.5 px-3 text-slate-600">
-                    <div className="line-clamp-2" title={req.content}>{req.content}</div>
-                    {req.attachments?.length > 0 && <div className="flex items-center gap-1 text-[10px] text-primary mt-0.5"><span className="material-symbols-outlined text-[12px]">attach_file</span><span>{req.attachments.length} đính kèm</span></div>}
+                  <td className="py-1.5 px-3 text-slate-600">
+                    <div className="line-clamp-2 leading-tight" title={req.content}>{req.content}</div>
+                    {req.attachments?.length > 0 && <div className="flex items-center gap-1 text-[11px] text-primary leading-tight"><span className="material-symbols-outlined text-[12px]">attach_file</span><span>{req.attachments.length} đính kèm</span></div>}
                   </td>
-                  <td className="py-2.5 px-3 text-right">
-                    <div className="font-extrabold text-slate-900">{(req.totalAmount || 0).toLocaleString('vi-VN')} đ</div>
-                    {(req.vatAmount || 0) > 0 && <span className="text-[10px] text-slate-500">VAT: {req.vatAmount.toLocaleString('vi-VN')} đ</span>}
-                    {(req.totalAmount || 0) <= threshold && req.status !== 'DRAFT' && <div className="text-[9px] text-teal-600 font-semibold">≤ Hạn mức quỹ</div>}
+                  <td className="py-1.5 px-2.5 text-right">
+                    <div className="font-extrabold text-slate-900 leading-tight">{(req.totalAmount || 0).toLocaleString('vi-VN')} đ</div>
+                    {(req.vatAmount || 0) > 0 && <span className="text-[11px] text-slate-500 leading-tight">VAT: {req.vatAmount.toLocaleString('vi-VN')} đ</span>}
+                    {(req.totalAmount || 0) <= threshold && req.status !== 'DRAFT' && <div className="text-[11px] text-teal-600 font-semibold leading-tight">≤ Hạn mức quỹ</div>}
                   </td>
-                  <td className="py-2.5 px-3 text-center">
+                  <td className="py-1.5 px-2.5 text-center">
                     <span className={`inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap ${
                       req.status === 'PAID' ? 'text-emerald-700' : req.status === 'REJECTED' ? 'text-rose-700' : 'text-slate-700'
                     }`}>
@@ -1042,11 +1042,11 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
                       {statusMeta.label}
                     </span>
                   </td>
-                  <td className="py-2.5 px-3 text-slate-600">
-                    <div className="font-semibold text-slate-800 truncate">{req.creatorName}</div>
-                    <span className="text-[10px] text-slate-500">{req.createdAt?.slice(0, 10)}</span>
+                  <td className="py-1.5 px-2.5 text-slate-600">
+                    <div className="font-semibold text-slate-800 truncate leading-tight">{req.creatorName}</div>
+                    <span className="text-[11px] text-slate-500 leading-tight">{req.createdAt?.slice(0, 10)}</span>
                   </td>
-                  <td className="py-2.5 px-2 text-center w-[56px]" onClick={e => e.stopPropagation()}>
+                  <td className="py-1.5 px-1.5 text-center w-[48px]" onClick={e => e.stopPropagation()}>
                     <RowActionMenu
                       items={[
                         {
@@ -1164,10 +1164,10 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
                 {(formData.amount + formData.vatAmount).toLocaleString('vi-VN')} đ
               </div>
               {(formData.amount + formData.vatAmount) <= threshold && (formData.amount + formData.vatAmount) > 0 && (
-                <div className="text-[10px] text-teal-600 font-semibold mt-1">✓ ≤ Hạn mức quỹ ({threshold.toLocaleString('vi-VN')} đ) → Người cầm quỹ chi trực tiếp</div>
+                <div className="text-[11px] text-teal-600 font-semibold mt-1">✓ ≤ Hạn mức quỹ ({threshold.toLocaleString('vi-VN')} đ) → Người cầm quỹ chi trực tiếp</div>
               )}
               {(formData.amount + formData.vatAmount) > threshold && (
-                <div className="text-[10px] text-amber-600 font-semibold mt-1">! Vượt hạn mức → {accountantAbsent ? 'Kế toán vắng, chờ cấp trên duyệt thay' : 'Chờ kế toán duyệt'}</div>
+                <div className="text-[11px] text-amber-600 font-semibold mt-1">! Vượt hạn mức → {accountantAbsent ? 'Kế toán vắng, chờ cấp trên duyệt thay' : 'Chờ kế toán duyệt'}</div>
               )}
             </div>
           </div>
@@ -1186,7 +1186,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
             {formData.paymentMethod === 'bank_transfer' && (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3 rounded-none border border-slate-200">
                 <div><label className="block text-[11px] font-semibold text-slate-600 mb-1">Ngân hàng</label><input type="text" placeholder="VD: Vietcombank" value={formData.bankName} onChange={e => setFormData(prev => ({ ...prev, bankName: e.target.value }))} className="w-full border border-slate-200 rounded px-2 py-1 text-xs bg-white" /></div>
-                <div><label className="block text-[11px] font-semibold text-slate-600 mb-1">Số tài khoản</label><input type="text" placeholder="VD: 0123456789" value={formData.bankAccountNumber} onChange={e => setFormData(prev => ({ ...prev, bankAccountNumber: e.target.value }))} className="w-full border border-slate-200 rounded px-2 py-1 text-xs bg-white font-mono" /></div>
+                <div><label className="block text-[11px] font-semibold text-slate-600 mb-1">Số tài khoản</label><input type="text" placeholder="VD: 0123456789" value={formData.bankAccountNumber} onChange={e => setFormData(prev => ({ ...prev, bankAccountNumber: e.target.value }))} className="w-full border border-slate-200 rounded px-2 py-1 text-xs bg-white font-sans tabular-nums" /></div>
                 <div><label className="block text-[11px] font-semibold text-slate-600 mb-1">Chủ tài khoản</label><input type="text" placeholder="VD: NGUYEN VAN A" value={formData.bankAccountHolder} onChange={e => setFormData(prev => ({ ...prev, bankAccountHolder: e.target.value }))} className="w-full border border-slate-200 rounded px-2 py-1 text-xs bg-white uppercase" /></div>
               </div>
             )}
@@ -1241,7 +1241,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
             {/* Header */}
             <div className="flex items-center justify-between pb-3 border-b border-slate-200">
               <div>
-                <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider block">Trạng thái</span>
+                <span className="text-[11px] text-slate-500 font-bold uppercase tracking-wider block">Trạng thái</span>
                 <span className={`inline-flex items-center gap-1.5 mt-0.5 text-xs font-bold whitespace-nowrap ${
                   detailModalRequest.status === 'PAID'
                     ? 'text-emerald-700'
@@ -1258,57 +1258,57 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
                 </span>
               </div>
               <div className="text-right">
-                <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider block">Tổng thanh toán</span>
+                <span className="text-[11px] text-slate-500 font-bold uppercase tracking-wider block">Tổng thanh toán</span>
                 <span className="text-lg font-black text-primary block">{(detailModalRequest.totalAmount || 0).toLocaleString('vi-VN')} đ</span>
                 {(detailModalRequest.totalAmount || 0) <= threshold
-                  ? <span className="text-[10px] text-teal-600 font-semibold">≤ Hạn mức quỹ — Chi trực tiếp</span>
-                  : <span className="text-[10px] text-amber-600 font-semibold">Vượt hạn mức — Cần duyệt</span>
+                  ? <span className="text-[11px] text-teal-600 font-semibold">≤ Hạn mức quỹ — Chi trực tiếp</span>
+                  : <span className="text-[11px] text-amber-600 font-semibold">Vượt hạn mức — Cần duyệt</span>
                 }
               </div>
             </div>
 
             {/* Approval Timeline */}
             <div>
-              <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider block mb-2">Luồng phê duyệt</span>
+              <span className="text-[11px] text-slate-500 font-bold uppercase tracking-wider block mb-2">Luồng phê duyệt</span>
               <ApprovalTimeline req={detailModalRequest} threshold={threshold} />
             </div>
 
             {/* Info Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-50 p-3 rounded-none border border-slate-100">
-              <div><span className="text-slate-500 block font-semibold text-[10px]">Dự án:</span><span className="font-bold text-slate-800">{detailModalRequest.projectName || detailModalRequest.projectCode}</span></div>
-              <div><span className="text-slate-500 block font-semibold text-[10px]">Người nhận / NCC:</span><span className="font-bold text-slate-800">{detailModalRequest.recipientName}</span></div>
-              <div><span className="text-slate-500 block font-semibold text-[10px]">Loại thanh toán:</span><span className="font-bold text-slate-800">{PAYMENT_TYPE_LABELS[detailModalRequest.paymentType]}</span></div>
-              <div><span className="text-slate-500 block font-semibold text-[10px]">Hạn thanh toán:</span><span className="font-bold text-slate-800">{detailModalRequest.dueDate}</span></div>
-              <div><span className="text-slate-500 block font-semibold text-[10px]">Phương thức:</span><span className="font-bold text-slate-800">{detailModalRequest.paymentMethod === 'bank_transfer' ? 'Chuyển khoản' : 'Tiền mặt'}</span></div>
-              <div><span className="text-slate-500 block font-semibold text-[10px]">Người đề nghị:</span><span className="font-bold text-slate-800">{detailModalRequest.creatorName}</span></div>
+              <div><span className="text-slate-500 block font-semibold text-[11px]">Dự án:</span><span className="font-bold text-slate-800">{detailModalRequest.projectName || detailModalRequest.projectCode}</span></div>
+              <div><span className="text-slate-500 block font-semibold text-[11px]">Người nhận / NCC:</span><span className="font-bold text-slate-800">{detailModalRequest.recipientName}</span></div>
+              <div><span className="text-slate-500 block font-semibold text-[11px]">Loại thanh toán:</span><span className="font-bold text-slate-800">{PAYMENT_TYPE_LABELS[detailModalRequest.paymentType]}</span></div>
+              <div><span className="text-slate-500 block font-semibold text-[11px]">Hạn thanh toán:</span><span className="font-bold text-slate-800">{detailModalRequest.dueDate}</span></div>
+              <div><span className="text-slate-500 block font-semibold text-[11px]">Phương thức:</span><span className="font-bold text-slate-800">{detailModalRequest.paymentMethod === 'bank_transfer' ? 'Chuyển khoản' : 'Tiền mặt'}</span></div>
+              <div><span className="text-slate-500 block font-semibold text-[11px]">Người đề nghị:</span><span className="font-bold text-slate-800">{detailModalRequest.creatorName}</span></div>
             </div>
 
             {/* Bank Info */}
             {detailModalRequest.paymentMethod === 'bank_transfer' && detailModalRequest.bankAccountNumber && (
               <div className="p-3 bg-blue-50/50 rounded-none border border-blue-100">
-                <span className="text-[10px] font-bold text-blue-600 uppercase">Thông tin chuyển khoản</span>
-                <div className="font-mono font-bold text-slate-800 text-sm mt-0.5">{detailModalRequest.bankName}: {detailModalRequest.bankAccountNumber}</div>
+                <span className="text-[11px] font-bold text-blue-600 uppercase">Thông tin chuyển khoản</span>
+                <div className="font-sans tabular-nums font-bold text-slate-800 text-sm mt-0.5">{detailModalRequest.bankName}: {detailModalRequest.bankAccountNumber}</div>
                 <div className="text-slate-600 font-semibold uppercase">{detailModalRequest.bankAccountHolder}</div>
               </div>
             )}
 
             {/* Content */}
             <div>
-              <span className="text-slate-500 block font-semibold text-[10px] mb-1">Nội dung thanh toán:</span>
+              <span className="text-slate-500 block font-semibold text-[11px] mb-1">Nội dung thanh toán:</span>
               <div className="p-3 bg-slate-50 rounded border border-slate-200 text-slate-700 leading-relaxed">{detailModalRequest.content}</div>
             </div>
 
             {/* Reject / More Info */}
             {detailModalRequest.status === 'REJECTED' && detailModalRequest.rejectReason && (
               <div className="p-3 bg-rose-50 rounded-none border border-rose-200">
-                <span className="text-[10px] font-bold text-rose-700 uppercase block mb-1">Lý do từ chối</span>
+                <span className="text-[11px] font-bold text-rose-700 uppercase block mb-1">Lý do từ chối</span>
                 <div className="text-rose-800 font-semibold">{detailModalRequest.rejectReason}</div>
-                {detailModalRequest.rejectedBy && <div className="text-[10px] text-rose-500 mt-0.5">Bởi {detailModalRequest.rejectedBy} lúc {detailModalRequest.rejectedAt?.slice(0, 16).replace('T', ' ')}</div>}
+                {detailModalRequest.rejectedBy && <div className="text-[11px] text-rose-500 mt-0.5">Bởi {detailModalRequest.rejectedBy} lúc {detailModalRequest.rejectedAt?.slice(0, 16).replace('T', ' ')}</div>}
               </div>
             )}
             {detailModalRequest.status === 'NEED_MORE_INFO' && detailModalRequest.moreInfoReason && (
               <div className="p-3 bg-amber-50 rounded-none border border-amber-200">
-                <span className="text-[10px] font-bold text-amber-700 uppercase block mb-1">Thông tin cần bổ sung</span>
+                <span className="text-[11px] font-bold text-amber-700 uppercase block mb-1">Thông tin cần bổ sung</span>
                 <div className="text-amber-800 font-semibold">{detailModalRequest.moreInfoReason}</div>
               </div>
             )}
@@ -1316,9 +1316,9 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
             {/* Delegate info */}
             {detailModalRequest.delegateApproverName && (
               <div className="p-3 bg-orange-50 rounded-none border border-orange-200">
-                <span className="text-[10px] font-bold text-orange-700 uppercase block mb-1">Duyệt thay (Kế toán vắng)</span>
+                <span className="text-[11px] font-bold text-orange-700 uppercase block mb-1">Duyệt thay (Kế toán vắng)</span>
                 <div className="text-orange-800 font-semibold">Duyệt bởi: {detailModalRequest.delegateApproverName}</div>
-                {detailModalRequest.delegateApprovedAt && <div className="text-[10px] text-orange-500 mt-0.5">Lúc {detailModalRequest.delegateApprovedAt.slice(0, 16).replace('T', ' ')}</div>}
+                {detailModalRequest.delegateApprovedAt && <div className="text-[11px] text-orange-500 mt-0.5">Lúc {detailModalRequest.delegateApprovedAt.slice(0, 16).replace('T', ' ')}</div>}
               </div>
             )}
 
@@ -1326,7 +1326,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
             {detailModalRequest.status === 'PAID' && (
               <div className="p-3 bg-emerald-50 rounded-none border border-emerald-200 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-bold text-emerald-700 uppercase">Xác nhận chi quỹ</span>
+                  <span className="text-[11px] font-bold text-emerald-700 uppercase">Xác nhận chi quỹ</span>
                   {(isSystemAdmin(user) || isDirector(user) || isHighestLevelPerson(user) || hasPermission(user, 'PROCESS_FUND_TRANSFER')) && (
                     <label className="px-2.5 py-1 rounded border border-[#002060] bg-white hover:bg-blue-50 text-[11px] font-bold text-[#002060] inline-flex items-center gap-1 cursor-pointer">
                       <span className="material-symbols-outlined text-[14px]">upload_file</span>
@@ -1401,7 +1401,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
                 {detailModalRequest.fundHolderName && (
                   <div className="text-emerald-800 font-semibold">Người chi: {detailModalRequest.fundHolderName}</div>
                 )}
-                {detailModalRequest.fundConfirmedAt && <div className="text-[10px] text-emerald-500">Lúc {detailModalRequest.fundConfirmedAt.slice(0, 16).replace('T', ' ')}</div>}
+                {detailModalRequest.fundConfirmedAt && <div className="text-[11px] text-emerald-500">Lúc {detailModalRequest.fundConfirmedAt.slice(0, 16).replace('T', ' ')}</div>}
                 {detailModalRequest.fundConfirmedNote && <div className="text-emerald-700 italic">"{detailModalRequest.fundConfirmedNote}"</div>}
                 {detailModalRequest.fundDocUrl && <a href={detailModalRequest.fundDocUrl} target="_blank" rel="noreferrer" className="text-primary hover:underline flex items-center gap-1"><span className="material-symbols-outlined text-[13px]">attachment</span>{detailModalRequest.fundDocName || 'Chứng từ chi'}</a>}
               </div>
@@ -1409,7 +1409,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
 
             {/* Attachments */}
             <div>
-              <span className="text-slate-500 block font-semibold text-[10px] mb-1">Hồ sơ đính kèm ({detailModalRequest.attachments?.length || 0}):</span>
+              <span className="text-slate-500 block font-semibold text-[11px] mb-1">Hồ sơ đính kèm ({detailModalRequest.attachments?.length || 0}):</span>
               {!detailModalRequest.attachments?.length
                 ? <div className="text-slate-500 italic">Không có tài liệu đính kèm.</div>
                 : <div className="space-y-1.5">
@@ -1429,7 +1429,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
             {/* History Timeline */}
             {detailModalRequest.history && detailModalRequest.history.length > 0 && (
               <div>
-                <span className="text-slate-500 block font-semibold text-[10px] mb-1">Lịch sử phê duyệt & xử lý:</span>
+                <span className="text-slate-500 block font-semibold text-[11px] mb-1">Lịch sử phê duyệt & xử lý:</span>
                 <div className="space-y-2 border-l-2 border-slate-200 pl-3 ml-2">
                   {detailModalRequest.history.map((h, i) => (
                     <div key={i} className="text-[11px]">
@@ -1529,7 +1529,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
           {fundModal.request && (
             <div className="p-3 bg-emerald-50/60 rounded-none border border-emerald-200">
               <div className="text-[11px] text-emerald-800 font-bold">Chi: {(fundModal.request.totalAmount || 0).toLocaleString('vi-VN')} đ</div>
-              <div className="text-slate-600 text-[10px] mt-0.5">Người nhận: <strong>{fundModal.request.recipientName}</strong> • {fundModal.request.content}</div>
+              <div className="text-slate-600 text-[11px] mt-0.5">Người nhận: <strong>{fundModal.request.recipientName}</strong> • {fundModal.request.content}</div>
             </div>
           )}
 

@@ -130,22 +130,22 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
 
   // Quản lý kéo thay đổi độ rộng cột bảng lương
   const defaultPayrollColWidths = useMemo(() => ({
-    col_stt: 45,
-    col_code: 85,
-    col_name: 180,
-    col_title: 120,
-    col_actual_days: 105,
-    col_field_days: 95,
-    col_gross: 120,
-    col_deduction: 110,
-    col_net: 130,
-    col_sign_status: 110,
-    col_signature: 85,
-    col_actions: 136,
+    col_stt: 42,
+    col_code: 78,
+    col_name: 165,
+    col_title: 110,
+    col_actual_days: 92,
+    col_field_days: 84,
+    col_gross: 110,
+    col_deduction: 100,
+    col_net: 115,
+    col_sign_status: 105,
+    col_signature: 75,
+    col_actions: 48,
   }), []);
 
   const { widths: colWidths, startResize, resetWidths } = useTableColumnResize({
-    tableId: 'table_payroll_monthly',
+    tableId: 'table_payroll_monthly_v2',
     defaultWidths: defaultPayrollColWidths,
   });
 
@@ -366,7 +366,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                 setUncPreviewUrls(uncUrls);
                 setUncPreviewIdx(0);
               }}
-              className="px-1.5 py-0.5 rounded border border-[#D4D4D8] bg-white hover:bg-[#F9FAFB] text-[10.5px] font-bold text-[#932616] cursor-pointer"
+              className="px-1.5 py-0.5 rounded border border-[#D4D4D8] bg-white hover:bg-[#F9FAFB] text-[11px] font-bold text-[#932616] cursor-pointer"
             >
               Xem UNC
             </button>
@@ -385,7 +385,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
         }}
         className={`inline-flex items-center gap-1.5 text-[11px] font-semibold hover:underline whitespace-nowrap cursor-pointer ${
           isWaitTransfer ? 'text-[#2D4A6E]' : 'text-amber-700'
-        } ${compact ? 'text-[10.5px]' : ''}`}
+        } ${compact ? 'text-[11px]' : ''}`}
       >
         <span className={`w-1.5 h-1.5 rounded-full ${isWaitTransfer ? 'bg-[#2D4A6E]' : 'bg-amber-600'}`} />
         <span>{isWaitTransfer ? 'Chờ kế toán chuyển' : 'Chờ duyệt chi'}</span>
@@ -775,7 +775,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                 <span className="material-symbols-outlined text-primary text-[18px]">payments</span>
               </div>
               <div className="my-0.5">
-                <span className="text-2xl font-black text-primary tracking-tight font-mono">
+                <span className="text-2xl font-black text-primary tracking-tight font-sans tabular-nums">
                   {showSalaryAmounts ? formatVND(myPayrollItem.netSalary) : '•••••••• đ'}
                 </span>
               </div>
@@ -830,7 +830,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                           Vào {d.checkInTime ? new Date(d.checkInTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '—'} • Ra {d.checkOutTime ? new Date(d.checkOutTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '—'}
                         </span>
                         {d.otHours > 0 && (
-                          <span className="px-1.5 py-0.5 rounded-sm bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold shrink-0">
+                          <span className="px-1.5 py-0.5 rounded-sm bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-bold shrink-0">
                             OT: {d.otHours}h
                           </span>
                         )}
@@ -871,10 +871,10 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                           <td className={`p-2 text-center font-medium ${d.isSunday ? 'text-slate-500' : 'text-slate-600'}`}>
                             {d.dayOfWeek}
                           </td>
-                          <td className="p-2 text-center text-slate-700 font-mono text-[11px]">
+                          <td className="p-2 text-center text-slate-700 font-sans tabular-nums text-[11px]">
                             {d.checkInTime ? new Date(d.checkInTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '—'}
                           </td>
-                          <td className="p-2 text-center text-slate-700 font-mono text-[11px]">
+                          <td className="p-2 text-center text-slate-700 font-sans tabular-nums text-[11px]">
                             {d.checkOutTime ? new Date(d.checkOutTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '—'}
                           </td>
                           <td className="p-2 text-slate-600 max-w-[140px] truncate" title={d.projectName || d.notes}>
@@ -986,9 +986,9 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                   <div className="p-3 bg-slate-100 border border-slate-200 rounded-md flex items-baseline justify-between mt-3">
                     <div>
                       <span className="text-xs font-bold text-slate-900 block">THỰC LĨNH TIỀN LƯƠNG</span>
-                      <span className="text-[10.5px] text-slate-500">Chuyển khoản tài khoản ngân hàng</span>
+                      <span className="text-[11px] text-slate-500">Chuyển khoản tài khoản ngân hàng</span>
                     </div>
-                    <span className="text-xl font-bold text-slate-900 tracking-tight font-mono">
+                    <span className="text-xl font-bold text-slate-900 tracking-tight font-sans tabular-nums">
                       {showSalaryAmounts ? formatVND(myPayrollItem.netSalary) : '•••••••• đ'}
                     </span>
                   </div>
@@ -1008,7 +1008,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                     )}
                     <div>
                       <span className="text-xs font-bold text-slate-900 block">{myPayrollItem.userName}</span>
-                      <span className="text-[10px] text-emerald-700 font-bold flex items-center gap-1">
+                      <span className="text-[11px] text-emerald-700 font-bold flex items-center gap-1">
                         <span className="material-symbols-outlined text-[13px]">verified</span>
                         Đã ký số: {myPayrollItem.signedAt ? new Date(myPayrollItem.signedAt).toLocaleDateString('vi-VN') : ''}
                       </span>
@@ -1157,10 +1157,10 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                           className="w-4 h-4 accent-[#932616] shrink-0 cursor-pointer"
                         />
                       )}
-                      <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-600 font-bold text-[10px] flex items-center justify-center shrink-0">
+                      <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-600 font-bold text-[11px] flex items-center justify-center shrink-0">
                         {idx + 1}
                       </span>
-                      <h4 className="text-[13.5px] font-bold text-slate-900 leading-snug truncate">
+                      <h4 className="text-sm font-bold text-slate-900 leading-snug truncate">
                         {item.userName}
                       </h4>
                       <span className="text-[11px] text-slate-500 font-medium truncate shrink-0">
@@ -1197,7 +1197,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                     <div className="flex items-center gap-1.5 min-w-0">
                       {renderPayrollPayStatus(getEmployeePayrollRequest(String(item.userId)), true)}
                     </div>
-                    <span className="text-[#002060] text-sm font-black font-mono shrink-0">
+                    <span className="text-[#002060] text-sm font-black font-sans tabular-nums shrink-0">
                       {showSalaryAmounts ? formatVND(item.netSalary) : '•••••••• đ'}
                     </span>
                   </div>
@@ -1208,7 +1208,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
             {filteredAdminPayroll.length > 0 && (
               <div className="p-3 bg-slate-50 border-t border-slate-200 text-xs font-bold text-slate-800 flex items-center justify-between">
                 <span>TỔNG CỘNG ({filteredAdminPayroll.length} NHÂN SỰ)</span>
-                <span className="text-emerald-700 font-mono text-sm">
+                <span className="text-emerald-700 font-sans tabular-nums text-sm">
                   {showSalaryAmounts ? formatVND(filteredAdminPayroll.reduce((s, i) => s + i.netSalary, 0)) : '•••••••• đ'}
                 </span>
               </div>
@@ -1294,7 +1294,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                       <td className="py-2 px-3 font-bold text-slate-900">{item.userName}</td>
                       <td className="py-2 px-3 text-slate-600">{item.userTitle || 'Kỹ sư'}</td>
                       <td className="py-2 px-3 text-right font-bold text-slate-800 tabular-nums">
-                        {item.actualWorkingDays} <span className="text-[10px] text-slate-500">/{item.standardWorkingDays}</span>
+                        {item.actualWorkingDays} <span className="text-[11px] text-slate-500">/{item.standardWorkingDays}</span>
                       </td>
                       <td className="py-2 px-3 text-right font-bold text-amber-700 tabular-nums">{item.fieldWorkDays}</td>
                       <td className="py-2 px-3 text-right text-slate-700 font-medium tabular-nums">

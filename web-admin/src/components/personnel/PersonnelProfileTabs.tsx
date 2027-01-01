@@ -178,12 +178,12 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
             <button type="button" onClick={() => onNavigateTab('projects_plan')} className="p-2.5 text-left hover:bg-slate-50 cursor-pointer">
               <div className="text-[11px] text-slate-500">Dự án</div>
               <div className="text-lg font-bold text-[#0F172A] leading-tight">{data.projects.length}</div>
-              <div className="text-[10px] text-slate-500 mt-0.5">Đang tham gia</div>
+              <div className="text-[11px] text-slate-500 mt-0.5">Đang tham gia</div>
             </button>
             <button type="button" onClick={() => onNavigateTab('tasks_issues')} className="p-2.5 text-left hover:bg-slate-50 cursor-pointer">
               <div className="text-[11px] text-slate-500">Việc được giao</div>
               <div className="text-lg font-bold text-[#0F172A] leading-tight">{data.tasks.length}</div>
-              <div className="text-[10px] text-slate-500 mt-0.5">
+              <div className="text-[11px] text-slate-500 mt-0.5">
                 Đã xong: {data.tasks.filter((t) => t.progress >= 100).length}
               </div>
             </button>
@@ -192,22 +192,22 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
               <div className={`text-lg font-bold leading-tight ${data.tasks.some((t) => t.isOverdue) ? 'text-[#DC2626]' : 'text-[#0F172A]'}`}>
                 {data.tasks.filter((t) => t.isOverdue).length} / {data.tasks.filter((t) => t.progress < 100).length}
               </div>
-              <div className="text-[10px] text-slate-500 mt-0.5">Quá hạn / Chưa xong</div>
+              <div className="text-[11px] text-slate-500 mt-0.5">Quá hạn / Chưa xong</div>
             </button>
             <div className="p-2.5 text-left">
               <div className="text-[11px] text-slate-500">Chấm công tháng</div>
               <div className="text-lg font-bold text-[#0F172A] leading-tight">{data.attendanceMonthCount} / 26</div>
-              <div className="text-[10px] text-slate-500 mt-0.5">Ngày công thực tế</div>
+              <div className="text-[11px] text-slate-500 mt-0.5">Ngày công thực tế</div>
             </div>
             <div className="p-2.5 text-left">
               <div className="text-[11px] text-slate-500">Nhật ký hiện trường</div>
               <div className="text-lg font-bold text-[#0F172A] leading-tight">{data.fieldLogsCount}</div>
-              <div className="text-[10px] text-slate-500 mt-0.5">Báo cáo đã gửi</div>
+              <div className="text-[11px] text-slate-500 mt-0.5">Báo cáo đã gửi</div>
             </div>
             <button type="button" onClick={() => onNavigateTab('materials')} className="p-2.5 text-left hover:bg-slate-50 cursor-pointer">
               <div className="text-[11px] text-slate-500">Vật tư & Đồ nghề</div>
               <div className="text-lg font-bold text-[#0F172A] leading-tight">{data.materials.length}</div>
-              <div className="text-[10px] text-slate-500 mt-0.5">Đang cấp phát / giữ</div>
+              <div className="text-[11px] text-slate-500 mt-0.5">Đang cấp phát / giữ</div>
             </button>
           </div>
 
@@ -286,7 +286,7 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
                             {fmtDate(t.dueDate)}
                           </td>
                           <td className="px-2 py-1">
-                            <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px]">{t.status}</span>
+                            <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px]">{t.status}</span>
                           </td>
                         </tr>
                       ))}
@@ -298,7 +298,7 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
             <div className="bg-white lg:col-span-2">
               <div className="px-2.5 py-1.5 border-b border-slate-200 text-xs font-semibold text-[#002060] flex items-center justify-between">
                 <span>Chấm công & Đơn từ</span>
-                <span className={`text-[10px] px-1.5 py-0.5 rounded ${data.attendanceTodayStatus.includes('Đã') ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
+                <span className={`text-[11px] px-1.5 py-0.5 rounded ${data.attendanceTodayStatus.includes('Đã') ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
                   {data.attendanceTodayStatus}
                 </span>
               </div>
@@ -342,7 +342,7 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
                       <span className="font-medium text-slate-800 shrink-0">{a.title}</span>
                       <span className="text-slate-500 truncate">{a.detail}</span>
                     </div>
-                    <span className="text-[10px] text-slate-500 shrink-0 whitespace-nowrap">{fmtDate(a.time)}</span>
+                    <span className="text-[11px] text-slate-500 shrink-0 whitespace-nowrap">{fmtDate(a.time)}</span>
                   </div>
                 ))}
               </div>
@@ -413,7 +413,7 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
                       onClick={() => onOpenProject?.(p.code)}
                       className="hover:bg-slate-50 cursor-pointer"
                     >
-                      <td className="px-3 py-2 font-mono text-[#002060] font-medium">{p.code}</td>
+                      <td className="px-3 py-2 font-sans tabular-nums text-[#002060] font-medium">{p.code}</td>
                       <td className="px-3 py-2 font-medium text-slate-800">{p.name}</td>
                       <td className="px-3 py-2 text-slate-600">{p.role}</td>
                       <td className="px-3 py-2 text-slate-600">{p.status}</td>
@@ -726,7 +726,7 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
                 <tbody className="divide-y divide-slate-100">
                   {filteredMaterials.map((m) => (
                     <tr key={m.id} className="hover:bg-slate-50">
-                      <td className="px-3 py-2 font-mono text-[#002060]">{m.code}</td>
+                      <td className="px-3 py-2 font-sans tabular-nums text-[#002060]">{m.code}</td>
                       <td className="px-3 py-2 font-medium text-slate-800">{m.name}</td>
                       <td className="px-3 py-2 text-slate-600">{m.category}</td>
                       <td className="px-3 py-2 text-slate-600">{m.specOrSerial}</td>
@@ -866,7 +866,7 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
                 {data.fieldLogs.map((fl) => (
                   <tr key={fl.id} className="hover:bg-slate-50">
                     <td className="px-3 py-2 text-slate-600">{fmtDate(fl.date)}</td>
-                    <td className="px-3 py-2 font-mono text-[#002060]">{fl.projectCode}</td>
+                    <td className="px-3 py-2 font-sans tabular-nums text-[#002060]">{fl.projectCode}</td>
                     <td className="px-3 py-2 text-slate-800">{fl.content}</td>
                   </tr>
                 ))}
@@ -890,7 +890,7 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
             <div className="p-3 space-y-1.5">
               <div className="font-semibold text-[#002060] mb-1">Tài khoản ngân hàng & Liên hệ khẩn cấp</div>
               <div><span className="text-slate-500">Ngân hàng:</span> <span className="text-slate-800">{person?.bankName || 'Chưa cập nhật'}</span></div>
-              <div><span className="text-slate-500">Số tài khoản:</span> <span className="font-mono text-slate-800">{person?.bankAccount || 'Chưa cập nhật'}</span></div>
+              <div><span className="text-slate-500">Số tài khoản:</span> <span className="font-sans tabular-nums text-slate-800">{person?.bankAccount || 'Chưa cập nhật'}</span></div>
               <div><span className="text-slate-500">Chủ tài khoản:</span> <span className="text-slate-800">{person?.bankAccountName || person?.name || 'Chưa cập nhật'}</span></div>
               <div><span className="text-slate-500">Liên hệ khẩn cấp:</span> <span className="text-slate-800">{person?.emergencyContact || 'Chưa cập nhật'}</span></div>
             </div>
@@ -908,7 +908,7 @@ export const PersonnelProfileTabs: React.FC<TabsProps> = ({
             <div className="flex flex-wrap gap-1.5 pt-1">
               {Array.isArray(person?.permissions) && person.permissions.length > 0 ? (
                 person.permissions.map((perm: string) => (
-                  <span key={perm} className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-[11px] font-mono text-slate-700">
+                  <span key={perm} className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-[11px] font-sans tabular-nums text-slate-700">
                     {perm}
                   </span>
                 ))

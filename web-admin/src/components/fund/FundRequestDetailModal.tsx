@@ -315,7 +315,7 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
                 Người lập: <strong className="text-slate-900">{req.creatorName}</strong> · Dự án:{' '}
                 <strong className="text-slate-900">{req.projectName || req.projectCode}</strong>
               </span>
-              <span className="font-mono text-slate-500">{req.code}</span>
+              <span className="font-sans tabular-nums text-slate-500">{req.code}</span>
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 min-w-0">
               <div className="lg:col-span-6 min-w-0">
@@ -381,25 +381,25 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
         {/* Thông tin chính */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 bg-slate-50 border border-slate-200 rounded">
           <div>
-            <div className="text-[10px] font-bold uppercase text-slate-500">Dự án</div>
+            <div className="text-[11px] font-bold uppercase text-slate-500">Dự án</div>
             <div className="font-bold text-slate-800 mt-0.5">{req.projectName || req.projectCode}</div>
           </div>
           <div>
-            <div className="text-[10px] font-bold uppercase text-slate-500">Người đề nghị</div>
+            <div className="text-[11px] font-bold uppercase text-slate-500">Người đề nghị</div>
             <div className="font-semibold text-slate-800 mt-0.5">{req.creatorName}</div>
           </div>
           <div>
-            <div className="text-[10px] font-bold uppercase text-slate-500">Loại / Hạn cần</div>
+            <div className="text-[11px] font-bold uppercase text-slate-500">Loại / Hạn cần</div>
             <div className="font-semibold text-slate-800 mt-0.5">
               {req.type} • {req.neededDate ? new Date(req.neededDate).toLocaleDateString('vi-VN') : '-'}
             </div>
           </div>
           <div>
-            <div className="text-[10px] font-bold uppercase text-slate-500">Số tiền đề nghị</div>
-            <div className="font-extrabold text-[#002060] mt-0.5 font-mono">
+            <div className="text-[11px] font-bold uppercase text-slate-500">Số tiền đề nghị</div>
+            <div className="font-extrabold text-[#002060] mt-0.5 font-sans tabular-nums">
               {Number(req.amount || 0).toLocaleString('vi-VN')} đ
             </div>
-            <div className="text-[10px] text-slate-500 italic">{numberToVietnameseWords(Number(req.amount || 0))}</div>
+            <div className="text-[11px] text-slate-500 italic">{numberToVietnameseWords(Number(req.amount || 0))}</div>
           </div>
         </div>
 
@@ -478,7 +478,7 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div>
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                    Số tiền thực chuyển (đ) {isAmountLocked && <span className="text-[10px] font-normal text-amber-700">(Đã khóa)</span>}
+                    Số tiền thực chuyển (đ) {isAmountLocked && <span className="text-[11px] font-normal text-amber-700">(Đã khóa)</span>}
                   </label>
                   <input
                     type="text"
@@ -490,7 +490,7 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
                       const d = e.target.value.replace(/\D/g, '');
                       setTransferAmount(d ? Number(d).toLocaleString('vi-VN') : '');
                     }}
-                    className={`h-8 w-full px-2.5 border border-slate-300 rounded text-xs font-mono font-bold ${isAmountLocked ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : ''}`}
+                    className={`h-8 w-full px-2.5 border border-slate-300 rounded text-xs font-sans tabular-nums font-bold ${isAmountLocked ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : ''}`}
                   />
                 </div>
                 <div>
@@ -541,7 +541,7 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
                               <div className="text-[11px] font-bold text-emerald-800 truncate">
                                 {doc.name || `Chứng từ UNC #${idx + 1}`}
                               </div>
-                              <div className="text-[10px] text-emerald-600">Sẵn sàng xác nhận chuyển tiền</div>
+                              <div className="text-[11px] text-emerald-600">Sẵn sàng xác nhận chuyển tiền</div>
                             </div>
                           </div>
 
@@ -584,7 +584,7 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
                     const d = e.target.value.replace(/\D/g, '');
                     setReceivedAmount(d ? Number(d).toLocaleString('vi-VN') : '');
                   }}
-                  className={`h-8 w-full sm:w-64 px-2.5 border border-slate-300 rounded text-xs font-mono font-bold ${req.status === 'COMPLETED' ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : ''}`}
+                  className={`h-8 w-full sm:w-64 px-2.5 border border-slate-300 rounded text-xs font-sans tabular-nums font-bold ${req.status === 'COMPLETED' ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : ''}`}
                 />
               </div>
             )}
@@ -649,7 +649,7 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
                     const d = e.target.value.replace(/\D/g, '');
                     setEditAmount(d ? Number(d).toLocaleString('vi-VN') : '');
                   }}
-                  className="h-8 w-full px-2.5 border border-slate-300 rounded text-xs font-mono font-bold bg-white"
+                  className="h-8 w-full px-2.5 border border-slate-300 rounded text-xs font-sans tabular-nums font-bold bg-white"
                 />
               </div>
               <div>
@@ -831,13 +831,13 @@ export const FundRequestDetailModal: React.FC<FundRequestDetailModalProps> = ({
                     <span className="font-bold text-slate-800">{h.actorName}</span>
                     <span className="text-slate-600"> — {getFundActionLabel(h.action)}</span>
                     {h.prevStatus && h.nextStatus && (
-                      <span className="text-[10px] font-mono text-slate-500 ml-1">
+                      <span className="text-[11px] font-sans tabular-nums text-slate-500 ml-1">
                         [{getFundStatusMeta(h.prevStatus).label} → {getFundStatusMeta(h.nextStatus).label}]
                       </span>
                     )}
                     {h.note && <span className="text-slate-500 italic"> ({h.note})</span>}
                   </div>
-                  <span className="text-slate-500 font-mono whitespace-nowrap">
+                  <span className="text-slate-500 font-sans tabular-nums whitespace-nowrap">
                     {h.timestamp ? new Date(h.timestamp).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : ''}
                   </span>
                 </div>
