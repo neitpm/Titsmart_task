@@ -1,11 +1,12 @@
 import React from 'react';
+import { Lock } from 'lucide-react';
 
 export const SettingsSectionHeader: React.FC<{
   title: string;
   description: string;
   right?: React.ReactNode;
 }> = ({ title, description, right }) => (
-  <div className="bg-white border-b border-[#E4E4E7] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+  <div className="bg-white border-b border-[#E4E4E7] px-4 py-3 flex flex-wrap items-center justify-between gap-3 font-sans">
     <div>
       <h1 className="text-sm font-extrabold text-[#18181B]">{title}</h1>
       <p className="settings-section-desc text-xs text-[#52525B] mt-0.5">{description}</p>
@@ -18,24 +19,28 @@ export const SettingsGroupTitle: React.FC<{
   title: string;
   right?: React.ReactNode;
 }> = ({ title, right }) => (
-  <div className="bg-[#F9FAFB] border-y border-[#E4E4E7] px-4 py-2 flex items-center justify-between">
+  <div className="bg-[#F9FAFB] border-y border-[#E4E4E7] px-4 py-2 flex items-center justify-between font-sans">
     <span className="text-[11px] font-bold uppercase tracking-wider text-[#52525B]">{title}</span>
     {right}
   </div>
 );
 
 export const FlatSettingRow: React.FC<{
-  icon: string;
+  icon: React.ReactNode;
   title: string;
   description: string;
   control: React.ReactNode;
 }> = ({ icon, title, description, control }) => (
-  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4 px-4 py-3 bg-white hover:bg-[#F9FAFB] transition-colors">
+  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4 px-4 py-3 bg-white hover:bg-[#F9FAFB] transition-colors font-sans">
     <div className="flex items-start gap-3 min-w-0">
-      <span className="material-symbols-outlined text-[18px] text-[#52525B] mt-0.5 shrink-0">{icon}</span>
+      {typeof icon === 'string' ? (
+        <span className="material-symbols-outlined text-[18px] text-slate-500 mt-0.5 shrink-0">{icon}</span>
+      ) : (
+        <span className="text-slate-500 mt-0.5 shrink-0 inline-flex items-center justify-center">{icon}</span>
+      )}
       <div className="min-w-0">
-        <div className="text-xs font-bold text-[#18181B]">{title}</div>
-        <div className="text-[11px] text-[#52525B] mt-0.5 break-words">{description}</div>
+        <div className="text-[13px] font-semibold text-slate-900">{title}</div>
+        <div className="text-xs text-slate-500 mt-0.5 break-words">{description}</div>
       </div>
     </div>
     <div className="shrink-0 flex flex-wrap items-center gap-2 pl-7 sm:pl-0">{control}</div>
@@ -56,7 +61,7 @@ export const FlatToggle: React.FC<{
     disabled={disabled}
     onClick={() => onChange(!checked)}
     className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-150 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed ${
-      checked ? 'bg-[#932616]' : 'bg-[#D4D4D8]'
+      checked ? 'bg-primary' : 'bg-[#D4D4D8]'
     }`}
   >
     <span
@@ -78,8 +83,8 @@ export const AccessDeniedPanel: React.FC<{ title?: string; message?: string }> =
   title = 'Quyền bị từ chối',
   message = 'Tài khoản của bạn không có quyền truy cập hoặc thay đổi cấu hình trong mục này.',
 }) => (
-  <div className="bg-white border-b border-[#E4E4E7] px-4 py-8 text-center">
-    <span className="material-symbols-outlined text-3xl text-[#932616]">lock</span>
+  <div className="bg-white border-b border-[#E4E4E7] px-4 py-8 text-center font-sans">
+    <Lock size={28} strokeWidth={2} className="mx-auto text-primary" />
     <div className="text-sm font-bold text-[#18181B] mt-2">{title}</div>
     <p className="text-xs text-[#52525B] mt-1">{message}</p>
   </div>
@@ -91,7 +96,7 @@ export const SyncStatusBadge: React.FC<{ saving?: boolean; syncedAt?: string; er
   error,
 }) => {
   if (saving) {
-    return <span className="text-[11px] font-semibold text-[#932616]">Đang đồng bộ Cloud...</span>;
+    return <span className="text-[11px] font-semibold text-primary">Đang đồng bộ Cloud...</span>;
   }
   if (error) {
     return <span className="text-[11px] font-semibold text-[#991B1B]">{error}</span>;
