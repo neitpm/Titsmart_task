@@ -167,7 +167,7 @@ export const PersonnelOverviewModal: React.FC<PersonnelOverviewModalProps> = ({
             <button
               type="button"
               onClick={() => onOpenEditModal(person)}
-              className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-none border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"
+              className="hidden md:inline-flex h-8 px-3 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 items-center gap-1.5 text-xs font-semibold cursor-pointer"
             >
               <Edit3 className="w-3.5 h-3.5" />
               <span>Chỉnh sửa hồ sơ</span>

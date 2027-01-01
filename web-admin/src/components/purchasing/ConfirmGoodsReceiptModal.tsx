@@ -297,40 +297,40 @@ export const ConfirmGoodsReceiptModal: React.FC<ConfirmGoodsReceiptModalProps> =
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Ngày nhận hàng thực tế</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Ngày nhận hàng thực tế</label>
             <input
               type="date"
               required
               value={receivedDate}
               onChange={(e) => setReceivedDate(e.target.value)}
-              className="w-full px-3 py-1.5 border border-slate-300 rounded-none text-xs focus:outline-none focus:border-teal-500"
+              className="w-full h-9 px-3 border border-slate-200 rounded-lg bg-white text-[13px] font-medium text-slate-900 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
             />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Ghi chú nhận hàng chung</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Ghi chú nhận hàng chung</label>
             <input
               type="text"
               placeholder="VD: Đã kiểm đếm đủ, nhập kho dự án & kho chung..."
               value={receiverNote}
               onChange={(e) => setReceiverNote(e.target.value)}
-              className="w-full px-3 py-1.5 border border-slate-300 rounded-none text-xs focus:outline-none focus:border-teal-500"
+              className="w-full h-9 px-3 border border-slate-200 rounded-lg bg-white text-[13px] font-medium text-slate-900 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
             />
           </div>
         </div>
 
-        <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
+        <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
           <button
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="px-4 py-1.5 rounded-none border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50 cursor-pointer"
+            className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 inline-flex items-center justify-center whitespace-nowrap cursor-pointer"
           >
             Hủy bỏ
           </button>
           <button
             type="submit"
             disabled={submitting}
-            className="px-4 py-1.5 rounded-none bg-primary hover:bg-blue-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer disabled:opacity-50"
+            className="h-9 px-3.5 rounded-lg bg-primary hover:opacity-95 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-opacity cursor-pointer disabled:opacity-50"
           >
             <span className="material-symbols-outlined text-[16px]">inventory_2</span>
             {submitting ? 'Đang nhập kho...' : 'Xác nhận đã nhận hàng & Nhập kho'}

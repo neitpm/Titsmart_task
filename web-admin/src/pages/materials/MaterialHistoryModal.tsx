@@ -112,28 +112,28 @@ export const MaterialHistoryModal: React.FC<MaterialHistoryModalProps> = ({
           </div>
         )}
         {/* Header Summary Cards */}
-        <div className="grid grid-cols-4 gap-3 bg-slate-50 border border-slate-200 rounded-none p-3">
-          <div className="bg-white p-2.5 rounded-none border border-slate-100 shadow-sm">
+        <div className="grid grid-cols-4 gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3">
+          <div className="bg-white p-2.5 rounded-lg border border-slate-200">
             <div className="text-[11px] text-slate-500 font-medium">Tồn đầu kỳ</div>
             <div className="text-base font-bold text-slate-800 mt-0.5">
               {formatNumber(material.initialStock || 0)} <span className="text-xs font-normal text-slate-500">{material.unit}</span>
             </div>
           </div>
-          <div className="bg-white p-2.5 rounded-none border border-emerald-100 shadow-sm">
+          <div className="bg-white p-2.5 rounded-lg border border-emerald-200">
             <div className="text-[11px] text-emerald-600 font-medium">Tổng Nhập Kho</div>
             <div className="text-base font-bold text-emerald-600 mt-0.5">
               +{formatNumber(totalImported || material.totalImport || 0)}{' '}
               <span className="text-xs font-normal text-slate-500">{material.unit}</span>
             </div>
           </div>
-          <div className="bg-white p-2.5 rounded-none border border-amber-100 shadow-sm">
+          <div className="bg-white p-2.5 rounded-lg border border-amber-200">
             <div className="text-[11px] text-amber-600 font-medium">Tổng Xuất Kho</div>
             <div className="text-base font-bold text-amber-600 mt-0.5">
               -{formatNumber(totalExported || material.totalExport || 0)}{' '}
               <span className="text-xs font-normal text-slate-500">{material.unit}</span>
             </div>
           </div>
-          <div className="bg-white p-2.5 rounded-none border border-blue-100 shadow-sm">
+          <div className="bg-white p-2.5 rounded-lg border border-blue-200">
             <div className="text-[11px] text-primary font-medium">Tồn Kho Hiện Tại</div>
             <div className="text-base font-bold text-primary mt-0.5">
               {formatNumber(currentStock)}{' '}
@@ -150,7 +150,7 @@ export const MaterialHistoryModal: React.FC<MaterialHistoryModalProps> = ({
         </div>
 
         {/* Transaction History Table */}
-        <div className="border border-slate-200 rounded-none overflow-hidden bg-white">
+        <div className="border border-slate-200 rounded-xl overflow-hidden bg-white">
           <div className="max-h-[360px] overflow-y-auto custom-scrollbar">
             <table className="w-full text-left border-collapse">
               <thead className="sticky top-0 z-10 bg-slate-100 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase">
@@ -245,68 +245,68 @@ export const MaterialHistoryModal: React.FC<MaterialHistoryModalProps> = ({
           >
             <form onSubmit={handleSaveEdit} className="space-y-3 p-1 text-xs">
               <div>
-                <label className="block font-bold mb-1">Ngày giao dịch</label>
+                <label className="block font-semibold text-slate-700 mb-1">Ngày giao dịch</label>
                 <input
                   type="date"
                   value={editingTx.date ? (editingTx.date.includes('T') ? editingTx.date.split('T')[0] : editingTx.date.slice(0, 10)) : ''}
                   onChange={(e) => setEditingTx({ ...editingTx, date: e.target.value })}
-                  className="w-full border rounded-none p-2 bg-white"
+                  className="w-full h-9 border border-slate-200 rounded-lg px-3 text-[13px] font-medium text-slate-900 bg-white focus:border-primary focus:ring-2 focus:ring-primary/10 focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block font-bold mb-1">Số lượng</label>
+                <label className="block font-semibold text-slate-700 mb-1">Số lượng</label>
                 <input
                   type="number"
                   step="any"
                   value={editingTx.quantity || ''}
                   onChange={(e) => setEditingTx({ ...editingTx, quantity: e.target.value === '' ? '' as any : Number(e.target.value) })}
-                  className="w-full border rounded-none p-2 font-bold bg-white"
+                  className="w-full h-9 border border-slate-200 rounded-lg px-3 text-[13px] font-semibold text-slate-900 bg-white focus:border-primary focus:ring-2 focus:ring-primary/10 focus:outline-none"
                   required
                 />
               </div>
               <div>
-                <label className="block font-bold mb-1">
+                <label className="block font-semibold text-slate-700 mb-1">
                   {editingTx.type === 'IMPORT' ? 'Nguồn nhập' : 'Dự án nhận'}
                 </label>
                 <input
                   type="text"
                   value={editingTx.sourceOrProject || ''}
                   onChange={(e) => setEditingTx({ ...editingTx, sourceOrProject: e.target.value })}
-                  className="w-full border rounded-none p-2 bg-white"
+                  className="w-full h-9 border border-slate-200 rounded-lg px-3 text-[13px] font-medium text-slate-900 bg-white focus:border-primary focus:ring-2 focus:ring-primary/10 focus:outline-none"
                 />
               </div>
               {editingTx.type === 'EXPORT' && (
                 <div>
-                  <label className="block font-bold mb-1">Người nhận</label>
+                  <label className="block font-semibold text-slate-700 mb-1">Người nhận</label>
                   <input
                     type="text"
                     value={editingTx.receiverName || ''}
                     onChange={(e) => setEditingTx({ ...editingTx, receiverName: e.target.value })}
-                    className="w-full border rounded-none p-2 bg-white"
+                    className="w-full h-9 border border-slate-200 rounded-lg px-3 text-[13px] font-medium text-slate-900 bg-white focus:border-primary focus:ring-2 focus:ring-primary/10 focus:outline-none"
                   />
                 </div>
               )}
               <div>
-                <label className="block font-bold mb-1">Ghi chú</label>
+                <label className="block font-semibold text-slate-700 mb-1">Ghi chú</label>
                 <input
                   type="text"
                   value={editingTx.notes || ''}
                   onChange={(e) => setEditingTx({ ...editingTx, notes: e.target.value })}
-                  className="w-full border rounded-none p-2 bg-white"
+                  className="w-full h-9 border border-slate-200 rounded-lg px-3 text-[13px] font-medium text-slate-900 bg-white focus:border-primary focus:ring-2 focus:ring-primary/10 focus:outline-none"
                 />
               </div>
               <div className="pt-3 border-t flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setEditingTx(null)}
-                  className="px-4 py-1.5 border rounded-none font-semibold hover:bg-slate-100"
+                  className="h-9 px-3.5 border border-slate-200 rounded-lg bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 inline-flex items-center justify-center whitespace-nowrap cursor-pointer"
                 >
                   Hủy
                 </button>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="px-5 py-1.5 bg-primary text-white rounded-none font-bold disabled:opacity-50"
+                  className="h-9 px-4 bg-primary text-white rounded-lg text-xs font-semibold hover:opacity-95 disabled:opacity-50 inline-flex items-center justify-center whitespace-nowrap cursor-pointer"
                 >
                   Lưu thay đổi
                 </button>
@@ -334,7 +334,7 @@ export const MaterialHistoryModal: React.FC<MaterialHistoryModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setDeletingTx(null)}
-                  className="px-4 py-1.5 border rounded-none font-semibold hover:bg-slate-100"
+                  className="h-9 px-3.5 border border-slate-200 rounded-lg bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 inline-flex items-center justify-center whitespace-nowrap cursor-pointer"
                 >
                   Hủy
                 </button>
@@ -342,7 +342,7 @@ export const MaterialHistoryModal: React.FC<MaterialHistoryModalProps> = ({
                   type="button"
                   onClick={handleConfirmDelete}
                   disabled={loading}
-                  className="px-4 py-1.5 bg-rose-600 text-white rounded-none font-bold hover:bg-rose-700 shadow-xs"
+                  className="h-9 px-4 bg-rose-600 text-white rounded-lg text-xs font-semibold hover:bg-rose-700 inline-flex items-center justify-center whitespace-nowrap cursor-pointer"
                 >
                   Xác nhận xóa
                 </button>
@@ -355,7 +355,7 @@ export const MaterialHistoryModal: React.FC<MaterialHistoryModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 border border-slate-200 rounded-none font-semibold text-slate-600 hover:bg-slate-100"
+            className="h-9 px-3.5 border border-slate-200 rounded-lg bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 inline-flex items-center justify-center whitespace-nowrap cursor-pointer"
           >
             Đóng
           </button>

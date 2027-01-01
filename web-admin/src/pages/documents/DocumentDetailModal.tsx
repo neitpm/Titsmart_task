@@ -615,9 +615,9 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
             </div>
 
             {/* 1. KHỐI BẢNG CỐ ĐỊNH ĐỐI CHIẾU NGHĨA VỤ TIỀN */}
-            <div className="bg-white border-b border-slate-200 rounded-none overflow-hidden">
+            <div className="bg-white border-b border-slate-200 overflow-hidden">
               <div className="bg-slate-50 px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2">
-                <span className="border-l-4 border-[#002060] pl-2 text-xs font-extrabold uppercase text-slate-900">
+                <span className="text-xs font-extrabold uppercase text-slate-900">
                   ĐỐI CHIẾU GIÁ TRỊ HỒ SƠ
                 </span>
                 <button
@@ -849,7 +849,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
               </div>
 
               {/* Box B: Tình trạng chứng từ */}
-              <div className="p-3 rounded-none border bg-white shadow-2xs space-y-2">
+              <div className="p-3 rounded-lg border bg-white space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-slate-800 flex items-center gap-1.5">
                     <span className="material-symbols-outlined text-amber-600 text-base">fact_check</span>
@@ -892,7 +892,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
               <button
                 type="button"
                 onClick={() => setIsAddingInstallment(!isAddingInstallment)}
-                className="px-3 py-1.5 bg-primary text-white rounded-none font-bold hover:bg-primary/90 flex items-center gap-1 cursor-pointer shadow-xs"
+                className="h-9 px-3.5 bg-primary text-white rounded-lg font-semibold hover:opacity-95 inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[16px]">add_card</span>
                 <span>{isAddingInstallment ? 'Đóng tạo' : 'Tạo đợt thanh toán mới'}</span>
@@ -901,7 +901,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
 
             {/* FORM THÊM ĐỢT THANH TOÁN */}
             {isAddingInstallment && (
-              <form onSubmit={handleAddInstallment} className="p-3.5 bg-blue-50/50 border border-blue-200 rounded-none space-y-3">
+              <form onSubmit={handleAddInstallment} className="p-3.5 bg-blue-50/50 border border-blue-200 rounded-lg space-y-3">
                 <div className="font-bold text-blue-900 text-[12px] flex items-center gap-1.5">
                   <span className="material-symbols-outlined text-base">receipt_long</span>
                   <span>Ghi nhận đợt chuyển tiền / Chi tiền thực tế</span>
@@ -1011,7 +1011,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
 
             {/* DANH SÁCH CÁC ĐỢT CHI TIỀN */}
             {installments.length === 0 ? (
-              <div className="py-8 text-center text-slate-500 bg-white border border-slate-200 rounded-none">
+              <div className="py-8 text-center text-slate-500 bg-white border border-slate-200 rounded-lg">
                 <span className="material-symbols-outlined text-3xl block mb-1 text-slate-300">credit_card_off</span>
                 Chưa có đợt thanh toán nào được ghi nhận. Bấm nút "Tạo đợt thanh toán mới" để nhập.
               </div>
@@ -1020,7 +1020,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                 {installments.map((inst, idx) => (
                   <div
                     key={inst.id}
-                    className="bg-white border border-slate-200 rounded-none p-3.5 shadow-2xs hover:border-slate-300 transition"
+                    className="bg-white border border-slate-200 rounded-lg p-3.5 hover:border-slate-300 transition"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
                       <div className="flex items-center gap-2">
@@ -1274,7 +1274,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
         {/* ==================== TAB 4: LỊCH SỬ & PHIÊN BẢN (VERSIONS) ==================== */}
         {activeTab === 'versions' && (
           <div className="space-y-3">
-            <div className="bg-slate-50 p-3 rounded-none border border-slate-200">
+            <div className="bg-slate-50 p-3 rounded-lg border border-slate-200">
               <div className="font-bold text-slate-800">
                 Nhật ký phiên bản & Đối chiếu trước / sau cập nhật
               </div>
@@ -1284,7 +1284,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
             </div>
 
             {versions.length === 0 ? (
-              <div className="py-8 text-center text-slate-500 bg-white border border-slate-200 rounded-none">
+              <div className="py-8 text-center text-slate-500 bg-white border border-slate-200 rounded-lg">
                 <span className="material-symbols-outlined text-3xl block mb-1 text-slate-300">history_toggle_off</span>
                 Hồ sơ đang ở phiên bản khởi tạo (V1). Mọi thay đổi về phê duyệt, đợt chi sẽ tự động tạo mốc V2, V3...
               </div>
@@ -1308,7 +1308,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
 
                       {/* Chi tiết thay đổi trước -> sau */}
                       {ver.changesSummary && ver.changesSummary.length > 0 && (
-                        <div className="mt-2 bg-slate-50 rounded-none p-2 border border-slate-100 text-[11px] space-y-1">
+                        <div className="mt-2 bg-slate-50 rounded-lg p-2 border border-slate-100 text-[11px] space-y-1">
                           {ver.changesSummary.map((ch, cIdx) => (
                             <div key={cIdx} className="flex items-center gap-2">
                               <span className="text-slate-500 min-w-[130px]">{ch.label}:</span>
@@ -1335,7 +1335,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-none font-bold cursor-pointer"
+            className="h-9 px-3.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-lg font-semibold cursor-pointer"
           >
             Đóng
           </button>

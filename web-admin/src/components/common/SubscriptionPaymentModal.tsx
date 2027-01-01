@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { QrCode, RefreshCw, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import {
   fetchInvoiceStatusById,
@@ -134,14 +135,14 @@ export const SubscriptionPaymentModal: React.FC<SubscriptionPaymentModalProps> =
   };
 
   return (
-    <div className="fixed inset-0 z-[10600] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="max-w-xl w-full bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden">
-        <div className="bg-[#002060] px-5 py-4 text-white flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <span className="material-symbols-outlined text-2xl">qr_code_2</span>
-            <div>
-              <h3 className="text-sm font-extrabold">Thanh toán Gia hạn Dịch vụ qua VietQR</h3>
-              <p className="text-[11px] text-slate-200">
+    <div className="fixed inset-0 z-[10600] bg-slate-900/45 flex items-center justify-center p-4 font-sans">
+      <div className="max-w-xl w-full bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden">
+        <div className="bg-white border-b border-slate-200 px-5 py-3.5 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <QrCode size={18} strokeWidth={2} className="text-primary shrink-0" />
+            <div className="min-w-0">
+              <h3 className="text-[15px] font-bold text-slate-900 truncate">Thanh toán Gia hạn Dịch vụ qua VietQR</h3>
+              <p className="text-[11px] text-slate-500 truncate">
                 {companyName || 'TITSMART'}
                 {expiryDate ? ` · Hạn hiện tại: ${new Date(expiryDate).toLocaleDateString('vi-VN')}` : ''}
               </p>
@@ -150,9 +151,10 @@ export const SubscriptionPaymentModal: React.FC<SubscriptionPaymentModalProps> =
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-white/15 text-white cursor-pointer"
+            aria-label="Đóng"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer shrink-0 transition-colors"
           >
-            <span className="material-symbols-outlined text-lg">close</span>
+            <X size={18} strokeWidth={2} />
           </button>
         </div>
 
@@ -171,10 +173,10 @@ export const SubscriptionPaymentModal: React.FC<SubscriptionPaymentModalProps> =
                     type="button"
                     disabled={loading || paidConfirmed}
                     onClick={() => void loadInvoiceForCycle(opt.months)}
-                    className={`h-9 rounded-lg border text-xs font-bold transition-colors cursor-pointer disabled:opacity-60 ${
+                    className={`h-9 rounded-lg border text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60 ${
                       active
-                        ? 'border-[#002060] bg-[#002060] text-white'
-                        : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                        ? 'border-primary bg-primary text-white'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                     }`}
                   >
                     {opt.label}
@@ -204,7 +206,7 @@ export const SubscriptionPaymentModal: React.FC<SubscriptionPaymentModalProps> =
 
           {loading ? (
             <div className="py-10 flex flex-col items-center justify-center gap-2 text-slate-500">
-              <div className="w-7 h-7 border-2 border-[#002060] border-t-transparent rounded-full animate-spin" />
+              <div className="w-7 h-7 border-2 border-primary border-t-transparent rounded-full animate-spin" />
               <span>Đang tạo mã hóa đơn VietQR...</span>
             </div>
           ) : invoice ? (
@@ -226,7 +228,7 @@ export const SubscriptionPaymentModal: React.FC<SubscriptionPaymentModalProps> =
               <div className="space-y-2.5">
                 <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
                   <div className="text-[10px] uppercase font-bold text-slate-500">Số tiền thanh toán</div>
-                  <div className="text-lg font-black font-mono text-[#002060]">
+                  <div className="text-lg font-black font-mono text-primary">
                     {Math.round(Number(invoice.amount_vnd || 0)).toLocaleString('vi-VN')} VNĐ
                   </div>
                 </div>
@@ -260,7 +262,7 @@ export const SubscriptionPaymentModal: React.FC<SubscriptionPaymentModalProps> =
                         <button
                           type="button"
                           onClick={() => copyText('acc', invoice.account_no || '')}
-                          className="text-[10px] font-bold text-[#002060] hover:underline cursor-pointer"
+                          className="text-[10px] font-bold text-primary hover:underline cursor-pointer"
                         >
                           {copiedKey === 'acc' ? 'Đã chép' : 'Copy'}
                         </button>
@@ -288,17 +290,15 @@ export const SubscriptionPaymentModal: React.FC<SubscriptionPaymentModalProps> =
               type="button"
               disabled={!invoice || checking || paidConfirmed}
               onClick={() => void checkInvoiceStatus()}
-              className="h-9 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+              className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-60"
             >
-              <span className={`material-symbols-outlined text-[16px] ${checking ? 'animate-spin' : ''}`}>
-                sync
-              </span>
+              <RefreshCw size={14} strokeWidth={2} className={checking ? 'animate-spin' : ''} />
               <span>{checking ? 'Đang kiểm tra...' : 'Kiểm tra thanh toán ngay'}</span>
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="h-9 px-4 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
+              className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center justify-center whitespace-nowrap cursor-pointer"
             >
               Đóng
             </button>

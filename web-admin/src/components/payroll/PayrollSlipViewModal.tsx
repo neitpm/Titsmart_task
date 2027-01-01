@@ -114,7 +114,7 @@ export const PayrollSlipViewModal: React.FC<PayrollSlipViewModalProps> = ({
           </div>
 
           {/* Phiếu in ấn chuẩn định dạng A4 */}
-          <div className="bg-white p-6 border border-slate-200 rounded-none shadow-xs print:border-none print:shadow-none print:p-0">
+          <div className="bg-white p-6 border border-slate-200 rounded-xl print:border-none print:shadow-none print:p-0">
             {/* Header doanh nghiệp */}
             <div className="flex items-start justify-between border-b-2 border-slate-900 pb-4 mb-4">
               <div>
@@ -133,7 +133,7 @@ export const PayrollSlipViewModal: React.FC<PayrollSlipViewModalProps> = ({
             </div>
 
             {/* Thông tin nhân viên */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 p-3 bg-slate-50 rounded-none mb-4 text-xs">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 p-3 bg-slate-50 rounded-lg mb-4 text-xs">
               <div>
                 <span className="text-slate-500 text-[11px] block">Họ và tên:</span>
                 <span className="font-extrabold text-slate-900">{payrollItem.userName}</span>
@@ -313,7 +313,7 @@ export const PayrollSlipViewModal: React.FC<PayrollSlipViewModalProps> = ({
             <div className="pt-4 border-t-2 border-slate-200">
               <div className="grid grid-cols-3 gap-4 text-center">
                 {/* 1. Người lao động */}
-                <div className="flex flex-col items-center justify-between min-h-[160px] p-2 bg-slate-50/50 rounded-none border border-slate-100">
+                <div className="flex flex-col items-center justify-between min-h-[160px] p-2 bg-slate-50/50 rounded-lg border border-slate-100">
                   <div>
                     <h5 className="text-xs font-bold text-slate-800 uppercase">NGƯỜI LAO ĐỘNG</h5>
                     <p className="text-[10px] text-slate-500 italic">(Ký, ghi rõ họ tên)</p>
@@ -353,7 +353,7 @@ export const PayrollSlipViewModal: React.FC<PayrollSlipViewModalProps> = ({
                 </div>
 
                 {/* 2. Kế toán trưởng */}
-                <div className="flex flex-col items-center justify-between min-h-[160px] p-2 bg-slate-50/50 rounded-none border border-slate-100">
+                <div className="flex flex-col items-center justify-between min-h-[160px] p-2 bg-slate-50/50 rounded-lg border border-slate-100">
                   <div>
                     <h5 className="text-xs font-bold text-slate-800 uppercase">NGƯỜI LẬP BIỂU / KẾ TOÁN</h5>
                     <p className="text-[10px] text-slate-500 italic">(Ký, họ tên)</p>
@@ -370,7 +370,7 @@ export const PayrollSlipViewModal: React.FC<PayrollSlipViewModalProps> = ({
                 </div>
 
                 {/* 3. Giám đốc duyệt */}
-                <div className="flex flex-col items-center justify-between min-h-[160px] p-2 bg-slate-50/50 rounded-none border border-slate-100">
+                <div className="flex flex-col items-center justify-between min-h-[160px] p-2 bg-slate-50/50 rounded-lg border border-slate-100">
                   <div>
                     <h5 className="text-xs font-bold text-slate-800 uppercase">GIÁM ĐỐC DUYỆT</h5>
                     <p className="text-[10px] text-slate-500 italic">(Ký, đóng dấu)</p>

@@ -1590,7 +1590,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
                 closeCenterModal();
                 navigate('/my-tasks');
               }}
-              className="text-xs font-bold text-[#002060] hover:underline cursor-pointer inline-flex items-center gap-1"
+              className="text-xs font-semibold text-primary hover:underline cursor-pointer inline-flex items-center gap-1"
             >
               <span>Mở Việc của tôi</span>
               <span aria-hidden="true">→</span>
@@ -1598,7 +1598,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
             <button
               type="button"
               onClick={closeCenterModal}
-              className="bg-[#002060] hover:bg-[#00184A] text-white font-bold text-xs h-9 px-4 rounded-none transition-colors cursor-pointer"
+              className="bg-primary hover:opacity-95 text-white font-semibold text-xs h-9 px-4 rounded-lg transition-opacity cursor-pointer"
             >
               Đã hiểu
             </button>
@@ -1608,13 +1608,13 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
         <div className="flex flex-col bg-white">
           {/* Dải tab lọc nhanh 1 dòng */}
           {hasInitialScanDone && (
-            <div className="flex items-center gap-4 px-4 border-b border-slate-200 bg-slate-50 text-xs overflow-x-auto no-scrollbar">
+            <div className="px-4 border-b border-slate-200 bg-white flex items-center gap-5 text-xs overflow-x-auto no-scrollbar">
               <button
                 type="button"
                 onClick={() => setAlertTab('ALL')}
-                className={`py-2 border-b-2 whitespace-nowrap cursor-pointer transition-colors ${
+                className={`py-2.5 border-b-2 whitespace-nowrap cursor-pointer transition-colors ${
                   alertTab === 'ALL'
-                    ? 'border-[#002060] text-[#002060] font-bold'
+                    ? 'border-primary text-primary font-semibold'
                     : 'border-transparent text-slate-600 hover:text-slate-900 font-medium'
                 }`}
               >
@@ -1623,9 +1623,9 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
               <button
                 type="button"
                 onClick={() => setAlertTab('OVERDUE')}
-                className={`py-2 border-b-2 whitespace-nowrap cursor-pointer transition-colors ${
+                className={`py-2.5 border-b-2 whitespace-nowrap cursor-pointer transition-colors ${
                   alertTab === 'OVERDUE'
-                    ? 'border-rose-600 text-rose-700 font-bold'
+                    ? 'border-primary text-primary font-semibold'
                     : `border-transparent ${overdueAlerts.length > 0 ? 'text-rose-600 font-semibold' : 'text-slate-500 font-medium'} hover:text-rose-700`
                 }`}
               >
@@ -1634,9 +1634,9 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
               <button
                 type="button"
                 onClick={() => setAlertTab('UPCOMING')}
-                className={`py-2 border-b-2 whitespace-nowrap cursor-pointer transition-colors ${
+                className={`py-2.5 border-b-2 whitespace-nowrap cursor-pointer transition-colors ${
                   alertTab === 'UPCOMING'
-                    ? 'border-[#002060] text-[#002060] font-bold'
+                    ? 'border-primary text-primary font-semibold'
                     : 'border-transparent text-slate-600 hover:text-slate-900 font-medium'
                 }`}
               >
@@ -1646,12 +1646,12 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
           )}
 
           {/* Danh sách phẳng duy nhất */}
-          <div className="divide-y divide-slate-200 bg-white max-h-[60vh] overflow-y-auto custom-scrollbar">
+          <div className="divide-y divide-slate-100 bg-white max-h-[60vh] overflow-y-auto custom-scrollbar">
             {!hasInitialScanDone ? (
               <div className="py-10 flex items-center justify-center gap-2.5 text-xs text-slate-500">
                 <span
                   style={{ borderRadius: '9999px' }}
-                  className="w-5 h-5 border-2 border-[#002060] border-t-transparent rounded-full animate-spin shrink-0"
+                  className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin shrink-0"
                 />
                 <span className="font-semibold">Đang tải dữ liệu cảnh báo...</span>
               </div>
@@ -1667,20 +1667,23 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
                   <div
                     key={n.id}
                     onClick={() => handleNotificationClick(n)}
-                    className={`px-4 py-2.5 hover:bg-slate-50 cursor-pointer border-l-2 transition-colors ${
-                      isOverdue ? 'border-l-rose-600' : 'border-l-amber-500'
-                    }`}
+                    className="px-4 py-3 hover:bg-slate-50/80 cursor-pointer transition-colors"
                   >
                     {parsed.taskName ? (
                       <div className="space-y-1">
-                        {/* Dòng 1: Nhãn trạng thái + Tên công việc · timeBadge */}
+                        {/* Dòng 1: Dot + Nhãn trạng thái + Tên công việc · timeBadge */}
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-1.5 min-w-0 flex-1">
                             <span
-                              className={`text-[11px] font-bold shrink-0 ${
+                              className={`inline-flex items-center gap-1.5 text-[11px] font-semibold shrink-0 ${
                                 isOverdue ? 'text-rose-700' : 'text-amber-700'
                               }`}
                             >
+                              <span
+                                className={`w-1.5 h-1.5 rounded-full ${
+                                  isOverdue ? 'bg-rose-600' : 'bg-amber-500'
+                                }`}
+                              />
                               {isOverdue ? 'Quá hạn' : 'Sắp hạn'}
                             </span>
                             <span className="text-slate-300">·</span>
@@ -1690,7 +1693,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
                           </div>
                           {parsed.timeBadge && (
                             <span
-                              className={`text-[11px] font-bold tabular-nums shrink-0 ${
+                              className={`text-[11px] font-semibold tabular-nums shrink-0 ${
                                 isOverdue ? 'text-rose-600' : 'text-amber-700'
                               }`}
                             >
@@ -1711,10 +1714,15 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ isSidebar = 
                       <div className="space-y-0.5">
                         <div className="flex items-center justify-between gap-2">
                           <span
-                            className={`text-[11px] font-bold ${
+                            className={`inline-flex items-center gap-1.5 text-[11px] font-semibold ${
                               isOverdue ? 'text-rose-700' : 'text-amber-700'
                             }`}
                           >
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full ${
+                                isOverdue ? 'bg-rose-600' : 'bg-amber-500'
+                              }`}
+                            />
                             {n.title}
                           </span>
                         </div>

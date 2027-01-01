@@ -190,13 +190,13 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
           </div>
         )}
         {itemName && (
-          <div className="px-3 py-2 rounded-none bg-blue-50 border border-blue-200 text-[#002060] font-semibold flex items-center gap-2">
+          <div className="px-3.5 py-2.5 rounded-lg bg-blue-50/70 border border-blue-200 text-primary font-semibold flex items-center gap-2">
             <span className="material-symbols-outlined text-[16px] shrink-0">inventory_2</span>
             <span className="truncate">Hạng mục: {itemName}</span>
           </div>
         )}
         {/* Tóm tắt giá trị đơn hàng */}
-        <div className="p-3 rounded-none bg-slate-50 border border-slate-200 grid grid-cols-3 gap-2 tabular-nums">
+        <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 grid grid-cols-3 gap-2 tabular-nums">
           <div>
             <span className="text-[10px] text-slate-500 block">Tổng giá trị đơn</span>
             <span className="font-bold text-slate-800">{totalOrderAmt.toLocaleString('vi-VN')} đ</span>
@@ -220,7 +220,7 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
             value={parsedAmount > 0 ? parsedAmount.toLocaleString('vi-VN') : ''}
             onChange={(e) => setAmountInput(e.target.value.replace(/[^\d]/g, ''))}
             placeholder="Nhập số tiền..."
-            className="w-full px-3 py-2 border border-slate-300 rounded-none text-sm font-bold text-right tabular-nums focus:ring-1 focus:ring-primary outline-none"
+            className="w-full h-9 px-3 border border-slate-200 rounded-lg bg-white text-sm font-bold text-slate-900 text-right tabular-nums focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
           />
           {isOverRemaining && (
             <div className="mt-1.5 px-2.5 py-1.5 rounded bg-rose-50 border border-rose-200 text-[11px] font-semibold text-rose-700">
@@ -229,7 +229,7 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
           )}
           {parsedAmount > 0 && (
             isUnderThreshold ? (
-              <div className="mt-2 px-3 py-2 rounded-none border flex items-center gap-2 font-bold bg-emerald-50 border-emerald-200 text-emerald-800">
+              <div className="mt-2 px-3 py-2 rounded-lg border flex items-center gap-2 font-bold bg-emerald-50 border-emerald-200 text-emerald-800">
                 <span className="material-symbols-outlined text-[18px] shrink-0">check_circle</span>
                 <span>Dưới 5 triệu — Cho phép tự thanh toán (Không cần Kế toán)</span>
               </div>
@@ -239,7 +239,7 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setDirectPayAsBoss(true)}
-                    className={`px-3 py-2 rounded-none border text-left transition-colors cursor-pointer flex items-center gap-2 ${
+                    className={`px-3 py-2 rounded-lg border text-left transition-colors cursor-pointer flex items-center gap-2 ${
                       directPayAsBoss
                         ? 'bg-emerald-50 border-emerald-400 text-emerald-900 font-bold'
                         : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold'
@@ -251,7 +251,7 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setDirectPayAsBoss(false)}
-                    className={`px-3 py-2 rounded-none border text-left transition-colors cursor-pointer flex items-center gap-2 ${
+                    className={`px-3 py-2 rounded-lg border text-left transition-colors cursor-pointer flex items-center gap-2 ${
                       !directPayAsBoss
                         ? 'bg-amber-50 border-amber-400 text-amber-900 font-bold'
                         : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold'
@@ -263,7 +263,7 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="mt-2 px-3 py-2 rounded-none border flex items-center gap-2 font-bold bg-amber-50 border-amber-300 text-amber-900">
+              <div className="mt-2 px-3 py-2 rounded-lg border flex items-center gap-2 font-bold bg-amber-50 border-amber-300 text-amber-900">
                 <span className="material-symbols-outlined text-[18px] shrink-0">account_balance</span>
                 <span>Từ 5 triệu trở lên — Bắt buộc gửi Kế toán duyệt & chi</span>
               </div>
@@ -277,7 +277,7 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
             <CustomSelect
               value={paymentMethod}
               onChange={(e) => setPaymentMethod(e.target.value as 'bank_transfer' | 'cash')}
-              className="w-full px-2.5 py-2 border border-slate-300 rounded-none bg-white font-semibold"
+              className="w-full h-9 px-3 border border-slate-200 rounded-lg bg-white text-[13px] font-medium text-slate-900 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
             >
               <option value="bank_transfer">Chuyển khoản</option>
               <option value="cash">Tiền mặt</option>
@@ -289,7 +289,7 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
               type="date"
               value={paymentDate}
               onChange={(e) => setPaymentDate(e.target.value)}
-              className="w-full px-2.5 py-2 border border-slate-300 rounded-none bg-white font-semibold outline-none focus:ring-1 focus:ring-primary"
+              className="w-full h-9 px-3 border border-slate-200 rounded-lg bg-white text-[13px] font-medium text-slate-900 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
             />
           </div>
         </div>
@@ -301,7 +301,7 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
             value={recipientName}
             onChange={(e) => setRecipientName(e.target.value)}
             placeholder="Tên NCC hoặc người nhận..."
-            className="w-full px-3 py-2 border border-slate-300 rounded-none bg-white outline-none focus:ring-1 focus:ring-primary"
+            className="w-full h-9 px-3 border border-slate-200 rounded-lg bg-white text-[13px] font-medium text-slate-900 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
           />
         </div>
 
@@ -312,7 +312,7 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="VD: Thanh toán đợt 1 theo PO..."
-            className="w-full px-3 py-2 border border-slate-300 rounded-none bg-white outline-none focus:ring-1 focus:ring-primary"
+            className="w-full h-9 px-3 border border-slate-200 rounded-lg bg-white text-[13px] font-medium text-slate-900 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10"
           />
         </div>
 
@@ -320,7 +320,7 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
         <div>
           <label className="block font-bold text-slate-700 mb-1">Chứng từ / UNC (tùy chọn)</label>
           <div className="flex items-center gap-2">
-            <label className="flex-1 flex items-center gap-2 px-3 py-2 border border-dashed border-slate-300 rounded-none bg-white hover:bg-blue-50/40 cursor-pointer">
+            <label className="flex-1 flex items-center gap-2 px-3 py-2 border border-dashed border-slate-300 rounded-lg bg-white hover:bg-blue-50/40 cursor-pointer">
               <span className="material-symbols-outlined text-[16px] text-primary">upload_file</span>
               <span className="truncate text-slate-700 font-medium">
                 {uploading ? 'Đang tải lên...' : proofName || 'Chọn ảnh UNC / hóa đơn...'}
@@ -353,7 +353,7 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
                   setProofUrl('');
                   setProofName('');
                 }}
-                className="p-2 text-rose-600 hover:bg-rose-50 rounded-none cursor-pointer"
+                className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
                 title="Xóa file"
               >
                 <span className="material-symbols-outlined text-[16px]">close</span>
@@ -363,7 +363,7 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
         </div>
 
         {errorMsg && (
-          <div className="p-2.5 rounded-none bg-rose-50 border border-rose-200 text-rose-700 font-semibold">
+          <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-semibold">
             {errorMsg}
           </div>
         )}
@@ -373,14 +373,14 @@ export const PurchasePaymentModal: React.FC<PurchasePaymentModalProps> = ({
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="px-4 py-2 rounded-none border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 cursor-pointer"
+            className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
           >
             Để sau
           </button>
           <button
             type="submit"
             disabled={submitting || uploading || computedRemaining <= 0 || parsedAmount <= 0 || isOverRemaining}
-            className={`px-4 py-2 rounded-none text-white font-bold flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50 ${
+            className={`h-9 px-3.5 rounded-lg text-xs text-white font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50 ${
               isUnderThreshold || (isHighest && directPayAsBoss)
                 ? 'bg-emerald-600 hover:bg-emerald-700'
                 : 'bg-indigo-600 hover:bg-indigo-700'

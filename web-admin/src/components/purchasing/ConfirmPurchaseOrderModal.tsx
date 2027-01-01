@@ -281,7 +281,7 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
           </div>
         )}
         {/* Banner thông tin đơn yêu cầu */}
-        <div className="px-2.5 py-1.5 bg-indigo-50/70 border border-indigo-200 rounded-none flex flex-wrap items-center justify-between gap-2 text-[11px] text-indigo-950">
+        <div className="px-3 py-2 bg-indigo-50/70 border border-indigo-200 rounded-lg flex flex-wrap items-center justify-between gap-2 text-[11px] text-indigo-950">
           <div>
             <span className="text-slate-500 font-semibold">Dự án: </span>
             <span className="font-bold">
@@ -309,7 +309,7 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
             </span>
           </div>
 
-          <div className="border border-slate-200 rounded-none overflow-y-auto max-h-[45vh] min-h-[280px] divide-y divide-slate-200 bg-white custom-scrollbar">
+          <div className="border border-slate-200 rounded-lg overflow-y-auto max-h-[45vh] min-h-[280px] divide-y divide-slate-200 bg-white custom-scrollbar">
             {(request.items || []).map((item, idx) => {
               const reqQty = Number(item.quantity || 0);
               const planQty = Number(item.planQuantity || 0);
@@ -497,7 +497,7 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
                           <div className="fixed inset-0 z-[10060]" onClick={() => setOpenVatRowId(null)} />
                           <div
                             style={{ position: 'fixed', top: vatMenuPos.top, left: vatMenuPos.left }}
-                            className="w-[92px] bg-white border border-slate-200 rounded-none shadow-xl py-1 z-[10070]"
+                            className="w-[92px] bg-white border border-slate-200 rounded-xl shadow-lg py-1 z-[10070]"
                           >
                             {[0, 5, 8, 10].map((rate) => (
                               <button
@@ -638,7 +638,7 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
                             <div className="fixed inset-0 z-[10060]" onClick={() => setOpenDocTypeRowId(null)} />
                             <div
                               style={{ position: 'fixed', top: docTypeMenuPos.top, left: docTypeMenuPos.left }}
-                              className="w-[180px] bg-white border border-slate-200 rounded-none shadow-xl py-1 z-[10070]"
+                              className="w-[180px] bg-white border border-slate-200 rounded-xl shadow-lg py-1 z-[10070]"
                             >
                               {[
                                 'Đơn đặt hàng (PO)',
@@ -749,7 +749,7 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
         </div>
 
         {/* Thanh tổng hợp trước VAT / VAT / Sau VAT / Đã thanh toán */}
-        <div className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-none grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs tabular-nums">
+        <div className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs tabular-nums">
           <div>
             <span className="text-[10px] text-slate-500 block">Tổng trước VAT</span>
             <span className="font-bold text-slate-800">{summaryTotals.sumPreVat.toLocaleString('vi-VN')} đ</span>
@@ -774,14 +774,14 @@ export const ConfirmPurchaseOrderModal: React.FC<ConfirmPurchaseOrderModalProps>
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="px-4 py-2 border border-slate-300 text-slate-700 rounded-none text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+            className="h-9 px-3.5 border border-slate-200 bg-white text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 cursor-pointer"
           >
             Hủy
           </button>
           <button
             type="submit"
             disabled={submitting}
-            className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-none text-xs font-bold flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50"
+            className="h-9 px-3.5 bg-primary hover:opacity-95 text-white rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50"
           >
             <span className="material-symbols-outlined text-[16px]">check_circle</span>
             <span>{submitting ? 'Đang cập nhật...' : 'Xác nhận'}</span>

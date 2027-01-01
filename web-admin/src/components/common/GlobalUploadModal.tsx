@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import ReactDOM from 'react-dom';
 import { resetUploadLock, useUploadLock } from '../../utils/uploadLockStore';
-import { useUIStore } from '../../services/uiStore';
 
 /**
  * Modal khóa thao tác toàn cục khi hệ thống đang tải tệp/ảnh lên Storage hoặc xử lý OCR.
@@ -9,7 +8,6 @@ import { useUIStore } from '../../services/uiStore';
  */
 export const GlobalUploadModal: React.FC = () => {
   const { activeCount, totalCount, completedCount, currentFileName } = useUploadLock();
-  const isOpsErp = useUIStore((s) => s.appThemeMode) === 'ops_erp';
   const [showForceClose, setShowForceClose] = useState(false);
 
   useEffect(() => {
@@ -42,7 +40,7 @@ export const GlobalUploadModal: React.FC = () => {
 
   return ReactDOM.createPortal(
     <div
-      className="fixed inset-0 z-[20000] bg-slate-900/50 flex items-center justify-center p-4 pointer-events-auto select-none"
+      className="fixed inset-0 z-[20000] bg-slate-900/45 flex items-center justify-center p-4 pointer-events-auto select-none font-sans"
       role="dialog"
       aria-modal="true"
       aria-label="Đang tải tệp lên hệ thống"
@@ -54,10 +52,10 @@ export const GlobalUploadModal: React.FC = () => {
         }
       }}
     >
-      <div className={`bg-white border ${isOpsErp ? 'border-[#D4D4D8] rounded-xl' : 'border-slate-200 rounded-none'} shadow-2xl w-full max-w-sm p-5 flex flex-col items-center text-center gap-3`}>
+      <div className="bg-white border border-slate-200 rounded-xl shadow-lg w-full max-w-sm p-5 flex flex-col items-center text-center gap-3">
         <div className="flex items-center justify-center gap-2.5 w-full min-w-0">
           <svg
-            className={`w-5 h-5 ${isOpsErp ? 'text-[#932616]' : 'text-[#002060]'} animate-spin shrink-0`}
+            className="w-5 h-5 text-primary animate-spin shrink-0"
             viewBox="0 0 24 24"
             fill="none"
             aria-hidden="true"
@@ -77,7 +75,7 @@ export const GlobalUploadModal: React.FC = () => {
               strokeLinecap="round"
             />
           </svg>
-          <div className={`text-sm font-bold ${isOpsErp ? 'text-[#932616] font-headline' : 'text-[#002060]'}`}>
+          <div className="text-sm font-bold text-primary">
             Đang tải tệp lên hệ thống...
           </div>
         </div>
@@ -108,7 +106,7 @@ export const GlobalUploadModal: React.FC = () => {
           <button
             type="button"
             onClick={() => resetUploadLock()}
-            className="mt-1 px-3 py-1.5 border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-semibold rounded-none cursor-pointer"
+            className="mt-1 h-9 px-3.5 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg inline-flex items-center justify-center whitespace-nowrap cursor-pointer"
           >
             Đóng chờ (nếu mạng treo)
           </button>

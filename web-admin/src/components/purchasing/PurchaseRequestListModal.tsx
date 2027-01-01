@@ -1138,7 +1138,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
               </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 bg-slate-50 border border-slate-200 rounded-none text-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs">
               <div>
                 <div className="text-slate-500 text-[10px] font-bold uppercase">Dự án</div>
                 <div className="font-bold text-slate-800 mt-0.5">
@@ -1164,7 +1164,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
             </div>
 
             {isEditingPurchase && (
-              <div className="p-3 bg-amber-50/40 border border-amber-200 rounded-none space-y-2.5 text-xs">
+              <div className="p-3 bg-amber-50/40 border border-amber-200 rounded-lg space-y-2.5 text-xs">
                 <div className="font-bold text-slate-800">Chỉnh sửa thông tin phiếu mua hàng ({detailReq.code})</div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
@@ -1334,7 +1334,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
 
               return (
                 <>
-                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-none text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs">
                     <div className="flex items-center gap-3 font-semibold">
                       <span className="text-emerald-700">Đã duyệt: <b>{approvedCount}</b></span>
                       <span className="text-slate-300">|</span>
@@ -1379,7 +1379,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                     )}
                   </div>
 
-                  <div className="border border-slate-200 rounded-none overflow-hidden">
+                  <div className="border border-slate-200 rounded-lg overflow-hidden">
                     {/* Mobile Items List View (Master Spec Redesign) */}
                     <div className="md:hidden w-full bg-white divide-y divide-slate-200">
                       {(detailReq.items || []).map((it, i) => {
@@ -2149,21 +2149,21 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
         >
           <div className="p-3">
             {/\.(png|jpe?g|gif|webp|bmp|svg)(\?.*)?$/i.test(previewDoc.url) ? (
-              <div className="flex justify-center bg-slate-50 rounded-none p-2 max-h-[75vh] overflow-auto">
-                <img src={previewDoc.url} alt={previewDoc.title} className="max-w-full max-h-[70vh] object-contain rounded" />
+              <div className="flex justify-center bg-slate-50 rounded-lg p-2 max-h-[75vh] overflow-auto">
+                <img src={previewDoc.url} alt={previewDoc.title} className="max-w-full max-h-[70vh] object-contain rounded-lg" />
               </div>
             ) : (
               <iframe
                 src={previewDoc.url}
                 title={previewDoc.title}
-                className="w-full h-[75vh] rounded-none border border-slate-200 bg-white"
+                className="w-full h-[75vh] rounded-lg border border-slate-200 bg-white"
               />
             )}
           </div>
           {(processingId || isActionLoading) && (
         <div className={`fixed inset-0 ${MODAL_Z_INDEX.CONFIRM} bg-slate-900/40 flex items-center justify-center p-4`}>
-          <div className="bg-white rounded-none border border-slate-200 px-5 py-4 flex items-center gap-3">
-            <span className="w-5 h-5 border-2 border-[#002060]/25 border-t-[#002060] rounded-full animate-spin shrink-0" />
+          <div className="bg-white rounded-xl border border-slate-200 shadow-lg px-5 py-4 flex items-center gap-3">
+            <span className="w-5 h-5 border-2 border-primary/25 border-t-primary rounded-full animate-spin shrink-0" />
             <div className="text-xs font-bold text-slate-800">Đang xử lý và đồng bộ trạng thái lên Cloud...</div>
           </div>
         </div>
@@ -2172,8 +2172,8 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
       )}
       {(processingId || isActionLoading) && (
         <div className={`fixed inset-0 ${MODAL_Z_INDEX.CONFIRM} bg-slate-900/40 flex items-center justify-center p-4`}>
-          <div className="bg-white rounded-none border border-slate-200 px-5 py-4 flex items-center gap-3">
-            <span className="w-5 h-5 border-2 border-[#002060]/25 border-t-[#002060] rounded-full animate-spin shrink-0" />
+          <div className="bg-white rounded-xl border border-slate-200 shadow-lg px-5 py-4 flex items-center gap-3">
+            <span className="w-5 h-5 border-2 border-primary/25 border-t-primary rounded-full animate-spin shrink-0" />
             <div className="text-xs font-bold text-slate-800">Đang xử lý và đồng bộ trạng thái lên Cloud...</div>
           </div>
         </div>
@@ -2192,21 +2192,21 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
         >
           <div className="p-3">
             {/\.(png|jpe?g|gif|webp|bmp|svg)(\?.*)?$/i.test(previewDoc.url) ? (
-              <div className="flex justify-center bg-slate-50 rounded-none p-2 max-h-[75vh] overflow-auto">
-                <img src={previewDoc.url} alt={previewDoc.title} className="max-w-full max-h-[70vh] object-contain rounded" />
+              <div className="flex justify-center bg-slate-50 rounded-lg p-2 max-h-[75vh] overflow-auto">
+                <img src={previewDoc.url} alt={previewDoc.title} className="max-w-full max-h-[70vh] object-contain rounded-lg" />
               </div>
             ) : (
               <iframe
                 src={previewDoc.url}
                 title={previewDoc.title}
-                className="w-full h-[75vh] rounded-none border border-slate-200 bg-white"
+                className="w-full h-[75vh] rounded-lg border border-slate-200 bg-white"
               />
             )}
           </div>
           {(processingId || isActionLoading) && (
         <div className={`fixed inset-0 ${MODAL_Z_INDEX.CONFIRM} bg-slate-900/40 flex items-center justify-center p-4`}>
-          <div className="bg-white rounded-none border border-slate-200 px-5 py-4 flex items-center gap-3">
-            <span className="w-5 h-5 border-2 border-[#002060]/25 border-t-[#002060] rounded-full animate-spin shrink-0" />
+          <div className="bg-white rounded-xl border border-slate-200 shadow-lg px-5 py-4 flex items-center gap-3">
+            <span className="w-5 h-5 border-2 border-primary/25 border-t-primary rounded-full animate-spin shrink-0" />
             <div className="text-xs font-bold text-slate-800">Đang xử lý và đồng bộ trạng thái lên Cloud...</div>
           </div>
         </div>
@@ -2228,7 +2228,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
               <button
                 type="button"
                 onClick={() => setRejectItemTarget(null)}
-                className="px-3.5 py-2 rounded-none border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+                className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
               >
                 Hủy
               </button>
@@ -2244,7 +2244,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                   await handleItemDecision('reject', targetKeys, reasonText);
                   setRejectItemTarget(null);
                 }}
-                className="px-4 py-2 rounded-none bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                className="h-9 px-3.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
                 {isActionLoading ? 'Đang xử lý...' : 'Xác nhận từ chối'}
               </button>
@@ -2266,14 +2266,14 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                 value={rejectReason}
                 onChange={(e) => setRejectReason(e.target.value)}
                 placeholder="VD: Không đúng chủng loại, vượt dự toán..."
-                className="w-full px-3 py-2 border border-slate-300 rounded-none focus:outline-none focus:ring-1 focus:ring-rose-500"
+                className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white text-[13px] font-medium focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/10"
               />
             </div>
           </div>
           {(processingId || isActionLoading) && (
         <div className={`fixed inset-0 ${MODAL_Z_INDEX.CONFIRM} bg-slate-900/40 flex items-center justify-center p-4`}>
-          <div className="bg-white rounded-none border border-slate-200 px-5 py-4 flex items-center gap-3">
-            <span className="w-5 h-5 border-2 border-[#002060]/25 border-t-[#002060] rounded-full animate-spin shrink-0" />
+          <div className="bg-white rounded-xl border border-slate-200 shadow-lg px-5 py-4 flex items-center gap-3">
+            <span className="w-5 h-5 border-2 border-primary/25 border-t-primary rounded-full animate-spin shrink-0" />
             <div className="text-xs font-bold text-slate-800">Đang xử lý và đồng bộ trạng thái lên Cloud...</div>
           </div>
         </div>
@@ -2282,8 +2282,8 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
       )}
       {(processingId || isActionLoading) && (
         <div className={`fixed inset-0 ${MODAL_Z_INDEX.CONFIRM} bg-slate-900/40 flex items-center justify-center p-4`}>
-          <div className="bg-white rounded-none border border-slate-200 px-5 py-4 flex items-center gap-3">
-            <span className="w-5 h-5 border-2 border-[#002060]/25 border-t-[#002060] rounded-full animate-spin shrink-0" />
+          <div className="bg-white rounded-xl border border-slate-200 shadow-lg px-5 py-4 flex items-center gap-3">
+            <span className="w-5 h-5 border-2 border-primary/25 border-t-primary rounded-full animate-spin shrink-0" />
             <div className="text-xs font-bold text-slate-800">Đang xử lý và đồng bộ trạng thái lên Cloud...</div>
           </div>
         </div>
