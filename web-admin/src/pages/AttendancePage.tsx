@@ -13,6 +13,7 @@ import { stampAttendanceWatermark } from '../utils/attendanceWatermark';
 import { Modal } from '../components/common/Modal';
 import { ConfirmModal } from '../components/common/ConfirmModal';
 import { CustomSelect } from '../components/common/CustomSelect';
+import { RowActionMenu } from '../components/common/RowActionMenu';
 import { useTableDisplay, TablePaginationFooter } from '../components/common/TablePagination';
 import { Toast } from '../components/common/Toast';
 import { TabOverview } from '../components/common/TabOverview';
@@ -2068,7 +2069,7 @@ export const AttendancePage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowConfigModal(true)}
-                    className="ui-btn-toolbar bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold rounded-none border border-indigo-200 transition-colors cursor-pointer shadow-xs active:scale-95"
+                    className="ui-btn-toolbar bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold rounded-md border border-indigo-200 transition-colors cursor-pointer shadow-xs active:scale-95"
                     title="Cài đặt hình thức chấm công (Theo ca / GPS / Thời gian)"
                   >
                     <span className="material-symbols-outlined text-[16px]">tune</span>
@@ -2096,7 +2097,7 @@ export const AttendancePage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setShowLogsFilterPopover((prev) => !prev)}
-                          className={`ui-btn-toolbar rounded-none font-bold cursor-pointer transition-colors ${
+                          className={`ui-btn-toolbar rounded-md font-bold cursor-pointer transition-colors ${
                             activeCount > 0 || showLogsFilterPopover
                               ? 'bg-blue-50 text-[#002060]'
                               : 'bg-transparent text-slate-600 hover:bg-slate-100'
@@ -2156,9 +2157,10 @@ export const AttendancePage: React.FC = () => {
                             <div>
                               <label className="block text-[11px] font-bold text-slate-500 mb-1">Hình thức / Ca</label>
                               <CustomSelect
+                                variant="toolbar"
                                 value={filterLogType}
                                 onChange={(e) => setFilterLogType(e.target.value)}
-                                className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
+                                className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                               >
                                 <option value="all">Tất cả hình thức</option>
                                 <option value="Theo giờ">Theo giờ</option>
@@ -2169,10 +2171,11 @@ export const AttendancePage: React.FC = () => {
                             <div>
                               <label className="block text-[11px] font-bold text-slate-500 mb-1">Dự án</label>
                               <CustomSelect
+                                variant="toolbar"
                                 value={filterLogProject}
                                 onChange={(e) => setFilterLogProject(e.target.value)}
                                 searchable={true}
-                                className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
+                                className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                               >
                                 <option value="all">Tất cả dự án</option>
                                 {uniqueLogProjects.map((pName) => (
@@ -2183,21 +2186,21 @@ export const AttendancePage: React.FC = () => {
 
                             <div>
                               <label className="block text-[11px] font-bold text-slate-500 mb-1">Khoảng ngày</label>
-                              <div className="flex items-center gap-1 border border-slate-200 rounded-none px-2 h-8 bg-white">
+                              <div className="flex items-center gap-1.5 border border-transparent rounded-md px-2.5 h-8 bg-slate-50 overflow-hidden">
                                 <span className="text-slate-500 text-[11px] shrink-0">Từ</span>
                                 <input
                                   type="date"
                                   value={filterDateFrom}
                                   onChange={(e) => setFilterDateFrom(e.target.value)}
-                                  className="bg-transparent border-none outline-none text-[11px] w-[112px] text-slate-700 cursor-pointer"
+                                  className="bg-transparent border-none outline-none text-[11px] flex-1 min-w-0 w-full text-slate-700 cursor-pointer"
                                 />
-                                <span className="text-slate-300">|</span>
+                                <span className="text-slate-300 shrink-0">|</span>
                                 <span className="text-slate-500 text-[11px] shrink-0">Đến</span>
                                 <input
                                   type="date"
                                   value={filterDateTo}
                                   onChange={(e) => setFilterDateTo(e.target.value)}
-                                  className="bg-transparent border-none outline-none text-[11px] w-[112px] text-slate-700 cursor-pointer"
+                                  className="bg-transparent border-none outline-none text-[11px] flex-1 min-w-0 w-full text-slate-700 cursor-pointer"
                                 />
                               </div>
                             </div>
@@ -2235,7 +2238,7 @@ export const AttendancePage: React.FC = () => {
                     placeholder="Tìm kiếm..."
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}
-                    className="pl-7 pr-6 py-1 bg-slate-50 border border-slate-200 rounded-none text-xs focus:ring-1 focus:ring-primary focus:outline-none h-8 w-24 md:w-28 lg:w-36 transition-colors"
+                    className="pl-7 pr-6 py-1 bg-slate-100 border border-transparent rounded-md text-xs focus:ring-1 focus:ring-primary/30 focus:border-slate-300 focus:bg-white focus:outline-none h-8 w-24 md:w-28 lg:w-36 transition-colors"
                   />
                   {searchQuery && (
                     <button
@@ -2263,7 +2266,7 @@ export const AttendancePage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowConfigModal(true)}
-                    className="ui-btn-toolbar bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold rounded-none border border-indigo-200 transition-colors cursor-pointer shadow-xs active:scale-95"
+                    className="ui-btn-toolbar bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold rounded-md border border-indigo-200 transition-colors cursor-pointer shadow-xs active:scale-95"
                     title="Cài đặt hình thức chấm công (Theo ca / GPS / Thời gian)"
                   >
                     <span className="material-symbols-outlined text-[16px]">tune</span>
@@ -2291,7 +2294,7 @@ export const AttendancePage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setShowLeaveFilterPopover((prev) => !prev)}
-                        className={`ui-btn-toolbar rounded-none font-bold cursor-pointer transition-colors ${
+                        className={`ui-btn-toolbar rounded-md font-bold cursor-pointer transition-colors ${
                           activeCount > 0 || showLeaveFilterPopover
                             ? 'bg-blue-50 text-[#002060]'
                             : 'bg-transparent text-slate-600 hover:bg-slate-100'
@@ -2335,10 +2338,11 @@ export const AttendancePage: React.FC = () => {
                             <div>
                               <label className="block text-[11px] font-bold text-slate-500 mb-1">Nhân viên</label>
                               <CustomSelect
+                                variant="toolbar"
                                 value={filterUser}
                                 onChange={(e) => setFilterUser(e.target.value)}
                                 searchable={true}
-                                className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
+                                className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                               >
                                 <option value="">Tất cả nhân viên</option>
                                 {engineers.map((eng) => (
@@ -2351,9 +2355,10 @@ export const AttendancePage: React.FC = () => {
                           <div>
                             <label className="block text-[11px] font-bold text-slate-500 mb-1">Loại nghỉ</label>
                             <CustomSelect
+                              variant="toolbar"
                               value={filterLeaveType}
                               onChange={(e) => setFilterLeaveType(e.target.value)}
-                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
+                              className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                             >
                               <option value="all">Tất cả loại nghỉ</option>
                               <option value="annual">Nghỉ phép năm</option>
@@ -2366,9 +2371,10 @@ export const AttendancePage: React.FC = () => {
                           <div>
                             <label className="block text-[11px] font-bold text-slate-500 mb-1">Trạng thái</label>
                             <CustomSelect
+                              variant="toolbar"
                               value={filterLeaveStatus}
                               onChange={(e) => setFilterLeaveStatus(e.target.value)}
-                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
+                              className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                             >
                               <option value="all">Tất cả trạng thái</option>
                               <option value="pending">Chờ duyệt</option>
@@ -2379,21 +2385,21 @@ export const AttendancePage: React.FC = () => {
 
                           <div>
                             <label className="block text-[11px] font-bold text-slate-500 mb-1">Khoảng ngày</label>
-                            <div className="flex items-center gap-1 border border-slate-200 rounded-none px-2 h-8 bg-white">
+                            <div className="flex items-center gap-1.5 border border-transparent rounded-md px-2.5 h-8 bg-slate-50 overflow-hidden">
                               <span className="text-slate-500 text-[11px] shrink-0">Từ</span>
                               <input
                                 type="date"
                                 value={leaveFilterDateFrom}
                                 onChange={(e) => setLeaveFilterDateFrom(e.target.value)}
-                                className="bg-transparent border-none outline-none text-[11px] w-[112px] text-slate-700 cursor-pointer"
+                                className="bg-transparent border-none outline-none text-[11px] flex-1 min-w-0 w-full text-slate-700 cursor-pointer"
                               />
-                              <span className="text-slate-300">|</span>
+                              <span className="text-slate-300 shrink-0">|</span>
                               <span className="text-slate-500 text-[11px] shrink-0">Đến</span>
                               <input
                                 type="date"
                                 value={leaveFilterDateTo}
                                 onChange={(e) => setLeaveFilterDateTo(e.target.value)}
-                                className="bg-transparent border-none outline-none text-[11px] w-[112px] text-slate-700 cursor-pointer"
+                                className="bg-transparent border-none outline-none text-[11px] flex-1 min-w-0 w-full text-slate-700 cursor-pointer"
                               />
                             </div>
                           </div>
@@ -2412,7 +2418,7 @@ export const AttendancePage: React.FC = () => {
                   placeholder="Tìm kiếm nghỉ phép..."
                   value={leaveSearchQuery}
                   onChange={e => setLeaveSearchQuery(e.target.value)}
-                  className="pl-7 pr-6 py-1 bg-slate-50 border border-slate-200 rounded-none text-xs focus:ring-1 focus:ring-primary focus:outline-none h-8 w-24 md:w-28 lg:w-40 transition-colors"
+                  className="pl-7 pr-6 py-1 bg-slate-100 border border-transparent rounded-md text-xs focus:ring-1 focus:ring-primary/30 focus:border-slate-300 focus:bg-white focus:outline-none h-8 w-24 md:w-28 lg:w-40 transition-colors"
                 />
                 {leaveSearchQuery && (
                   <button
@@ -2436,7 +2442,7 @@ export const AttendancePage: React.FC = () => {
               )}
               <button
                 onClick={() => { const todayStr = new Date().toISOString().slice(0, 10); setEditingLeave(null); setLeaveReason(''); setLeaveStartDate(todayStr); setLeaveEndDate(todayStr); setModalError(null); setShowLeaveModal(true); }}
-                className="ui-btn-toolbar bg-primary hover:bg-blue-800 text-white font-bold rounded-none shadow-sm transition-colors cursor-pointer active:scale-95"
+                className="ui-btn-toolbar bg-primary hover:bg-blue-800 text-white font-bold rounded-md shadow-sm transition-colors cursor-pointer active:scale-95"
                 title="Tạo đơn xin nghỉ"
               >
                 <span className="material-symbols-outlined text-[18px]">add</span>
@@ -2461,7 +2467,7 @@ export const AttendancePage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setShowAdjFilterPopover((prev) => !prev)}
-                          className={`h-8 px-2.5 rounded-none text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                          className={`ui-btn-toolbar rounded-md font-bold cursor-pointer transition-colors ${
                             activeCount > 0 || showAdjFilterPopover
                               ? 'bg-blue-50 text-[#002060]'
                               : 'bg-transparent text-slate-600 hover:bg-slate-100'
@@ -2505,10 +2511,11 @@ export const AttendancePage: React.FC = () => {
                               <div>
                                 <label className="block text-[11px] font-bold text-slate-500 mb-1">Nhân viên</label>
                                 <CustomSelect
+                                  variant="toolbar"
                                   value={filterUser}
                                   onChange={(e) => setFilterUser(e.target.value)}
                                   searchable={true}
-                                  className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
+                                  className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                                 >
                                   <option value="">Tất cả nhân viên</option>
                                   {businessEngineers.map((eng) => (
@@ -2521,9 +2528,10 @@ export const AttendancePage: React.FC = () => {
                             <div>
                               <label className="block text-[11px] font-bold text-slate-500 mb-1">Loại bù</label>
                               <CustomSelect
+                                variant="toolbar"
                                 value={adjTypeFilter}
                                 onChange={(e) => setAdjTypeFilter(e.target.value)}
-                                className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
+                                className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                               >
                                 <option value="">Tất cả loại bù</option>
                                 <option value="Bù vào ca">Bù vào ca</option>
@@ -2535,9 +2543,10 @@ export const AttendancePage: React.FC = () => {
                             <div>
                               <label className="block text-[11px] font-bold text-slate-500 mb-1">Trạng thái</label>
                               <CustomSelect
+                                variant="toolbar"
                                 value={filterAdjStatus}
                                 onChange={(e) => setFilterAdjStatus(e.target.value)}
-                                className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
+                                className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                               >
                                 <option value="all">Tất cả trạng thái</option>
                                 <option value="pending">Chờ duyệt</option>
@@ -2548,21 +2557,21 @@ export const AttendancePage: React.FC = () => {
 
                             <div>
                               <label className="block text-[11px] font-bold text-slate-500 mb-1">Khoảng ngày</label>
-                              <div className="flex items-center gap-1 border border-slate-200 rounded-none px-2 h-8 bg-white">
+                              <div className="flex items-center gap-1.5 border border-transparent rounded-md px-2.5 h-8 bg-slate-50 overflow-hidden">
                                 <span className="text-slate-500 text-[11px] shrink-0">Từ</span>
                                 <input
                                   type="date"
                                   value={adjFilterDateFrom}
                                   onChange={(e) => setAdjFilterDateFrom(e.target.value)}
-                                  className="bg-transparent border-none outline-none text-[11px] w-[112px] text-slate-700 cursor-pointer"
+                                  className="bg-transparent border-none outline-none text-[11px] flex-1 min-w-0 w-full text-slate-700 cursor-pointer"
                                 />
-                                <span className="text-slate-300">|</span>
+                                <span className="text-slate-300 shrink-0">|</span>
                                 <span className="text-slate-500 text-[11px] shrink-0">Đến</span>
                                 <input
                                   type="date"
                                   value={adjFilterDateTo}
                                   onChange={(e) => setAdjFilterDateTo(e.target.value)}
-                                  className="bg-transparent border-none outline-none text-[11px] w-[112px] text-slate-700 cursor-pointer"
+                                  className="bg-transparent border-none outline-none text-[11px] flex-1 min-w-0 w-full text-slate-700 cursor-pointer"
                                 />
                               </div>
                             </div>
@@ -2580,7 +2589,7 @@ export const AttendancePage: React.FC = () => {
                     placeholder="Tìm kiếm..."
                     value={adjSearchQuery}
                     onChange={e => setAdjSearchQuery(e.target.value)}
-                    className="pl-7 pr-6 py-1 bg-slate-50 border border-slate-200 rounded-none text-xs focus:ring-1 focus:ring-primary focus:outline-none h-8 w-20 md:w-24 lg:w-32 transition-colors"
+                    className="pl-7 pr-6 py-1 bg-slate-100 border border-transparent rounded-md text-xs focus:ring-1 focus:ring-primary/30 focus:border-slate-300 focus:bg-white focus:outline-none h-8 w-20 md:w-24 lg:w-32 transition-colors"
                   />
                   {adjSearchQuery && (
                     <button type="button" onClick={() => setAdjSearchQuery('')} className="absolute right-2 text-slate-500 hover:text-slate-600 cursor-pointer">
@@ -2602,7 +2611,7 @@ export const AttendancePage: React.FC = () => {
 
               <button
                 onClick={() => { setEditingAdj(null); setAdjReason(''); setModalError(null); setShowAdjModal(true); }}
-                className="ui-btn-toolbar bg-primary hover:bg-blue-800 text-white font-bold rounded-none shadow-sm transition-colors cursor-pointer active:scale-95"
+                className="ui-btn-toolbar bg-primary hover:bg-blue-800 text-white font-bold rounded-md shadow-sm transition-colors cursor-pointer active:scale-95"
                 title="Tạo yêu cầu chấm công bù"
               >
                 <span className="material-symbols-outlined text-[18px]">add</span>
@@ -3295,7 +3304,7 @@ export const AttendancePage: React.FC = () => {
                         <th className="p-3 text-center relative">Trạng thái<ColumnResizeHandle onMouseDown={(e) => startLeaveResize('col_status', e)} /></th>
                         <th className="p-3 relative">Quản lý duyệt<ColumnResizeHandle onMouseDown={(e) => startLeaveResize('col_mgr', e)} /></th>
                         <th className="p-3 relative">Lãnh đạo duyệt<ColumnResizeHandle onMouseDown={(e) => startLeaveResize('col_director', e)} /></th>
-                        <th className="p-3 text-center w-24 relative">Thao tác<ColumnResizeHandle onMouseDown={(e) => startLeaveResize('col_actions', e)} /></th>
+                        <th className="p-2 text-center w-[56px] relative">Thao tác<ColumnResizeHandle onMouseDown={(e) => startLeaveResize('col_actions', e)} /></th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -3427,63 +3436,56 @@ export const AttendancePage: React.FC = () => {
                             )}
                           </td>
                           {/* Thao tác */}
-                          <td className="p-3 text-center whitespace-nowrap">
-                            <div className="flex items-center justify-center gap-1.5">
-                              {canReviewStep1 && (
-                                <>
-                                  <button
-                                    onClick={() => { setReviewLeave(l); setReviewStep(1); setReviewAction('APPROVE'); setReviewNote(''); }}
-                                    className="px-2.5 py-1 bg-blue-50 text-primary hover:bg-blue-100 rounded text-[11px] font-bold border border-blue-200 active:scale-95 transition-all shadow-2xs cursor-pointer"
-                                    title="Quản lý duyệt đơn"
-                                  >
-                                    Duyệt
-                                  </button>
-                                  <button
-                                    onClick={() => { setReviewLeave(l); setReviewStep(1); setReviewAction('REJECT'); setReviewNote(''); }}
-                                    className="px-2.5 py-1 bg-rose-50 text-rose-700 hover:bg-rose-100 rounded text-[11px] font-bold border border-rose-200 active:scale-95 transition-all shadow-2xs cursor-pointer"
-                                    title="Quản lý không duyệt / từ chối"
-                                  >
-                                    Không duyệt
-                                  </button>
-                                </>
-                              )}
-                              {canReviewStep2 && (
-                                <>
-                                  <button
-                                    onClick={() => { setReviewLeave(l); setReviewStep(2); setReviewAction('APPROVE'); setReviewNote(''); }}
-                                    className="px-2.5 py-1 bg-primary text-white hover:bg-blue-800 rounded text-[11px] font-bold shadow-2xs active:scale-95 transition-all cursor-pointer"
-                                    title="Lãnh đạo phê duyệt đơn"
-                                  >
-                                    Duyệt
-                                  </button>
-                                  <button
-                                    onClick={() => { setReviewLeave(l); setReviewStep(2); setReviewAction('REJECT'); setReviewNote(''); }}
-                                    className="px-2.5 py-1 bg-rose-50 text-rose-700 hover:bg-rose-100 rounded text-[11px] font-bold border border-rose-200 active:scale-95 transition-all shadow-2xs cursor-pointer"
-                                    title="Lãnh đạo không duyệt / từ chối"
-                                  >
-                                    Không duyệt
-                                  </button>
-                                </>
-                              )}
-                              {canEditPendingRequest(l) && (
-                                <button
-                                  onClick={() => openEditLeaveModal(l)}
-                                  className="w-7 h-7 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-primary hover:bg-blue-50 transition-colors cursor-pointer"
-                                  title="Sửa đơn"
-                                >
-                                  <span className="material-symbols-outlined text-[16px]">edit</span>
-                                </button>
-                              )}
-                              {(isAdmin || l.userId === user?.id || (user?.username && l.userName === user.name)) && (
-                                <button
-                                  onClick={() => handleDeleteLeave(l.id)}
-                                  className="w-7 h-7 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-red-500 hover:bg-red-50 transition-colors cursor-pointer"
-                                  title="Xóa đơn"
-                                >
-                                  <span className="material-symbols-outlined text-[16px]">delete</span>
-                                </button>
-                              )}
-                            </div>
+                          <td className="p-2 text-center w-[56px] whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                            <RowActionMenu
+                              items={[
+                                {
+                                  key: 'approve_s1',
+                                  label: 'Quản lý duyệt đơn',
+                                  icon: 'check_circle',
+                                  hidden: !canReviewStep1,
+                                  onClick: () => { setReviewLeave(l); setReviewStep(1); setReviewAction('APPROVE'); setReviewNote(''); },
+                                },
+                                {
+                                  key: 'reject_s1',
+                                  label: 'Quản lý không duyệt',
+                                  icon: 'cancel',
+                                  danger: true,
+                                  hidden: !canReviewStep1,
+                                  onClick: () => { setReviewLeave(l); setReviewStep(1); setReviewAction('REJECT'); setReviewNote(''); },
+                                },
+                                {
+                                  key: 'approve_s2',
+                                  label: 'Lãnh đạo phê duyệt',
+                                  icon: 'verified',
+                                  hidden: !canReviewStep2,
+                                  onClick: () => { setReviewLeave(l); setReviewStep(2); setReviewAction('APPROVE'); setReviewNote(''); },
+                                },
+                                {
+                                  key: 'reject_s2',
+                                  label: 'Lãnh đạo không duyệt',
+                                  icon: 'cancel',
+                                  danger: true,
+                                  hidden: !canReviewStep2,
+                                  onClick: () => { setReviewLeave(l); setReviewStep(2); setReviewAction('REJECT'); setReviewNote(''); },
+                                },
+                                {
+                                  key: 'edit',
+                                  label: 'Sửa đơn xin nghỉ',
+                                  icon: 'edit',
+                                  hidden: !canEditPendingRequest(l),
+                                  onClick: () => openEditLeaveModal(l),
+                                },
+                                {
+                                  key: 'delete',
+                                  label: 'Xóa đơn',
+                                  icon: 'delete',
+                                  danger: true,
+                                  hidden: !(isAdmin || l.userId === user?.id || (user?.username && l.userName === user.name)),
+                                  onClick: () => handleDeleteLeave(l.id),
+                                },
+                              ]}
+                            />
                           </td>
                         </tr>
                         );
@@ -3594,7 +3596,7 @@ export const AttendancePage: React.FC = () => {
                         <th className="p-3 text-center w-36 whitespace-nowrap">Trạng thái</th>
                         <th className="p-3 w-36 whitespace-nowrap">Quản lý duyệt</th>
                         <th className="p-3 w-36 whitespace-nowrap">Ban Giám Đốc</th>
-                        <th className="p-3 text-center w-28 whitespace-nowrap">Thao tác</th>
+                        <th className="p-2 text-center w-[56px] whitespace-nowrap">Thao tác</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -3645,31 +3647,40 @@ export const AttendancePage: React.FC = () => {
                                 </div>
                               ) : <span className="text-slate-500 italic">—</span>}
                             </td>
-                            <td className="p-3 text-center whitespace-nowrap">
-                              <div className="flex items-center justify-center gap-1.5">
-                                {canReview1 && (
-                                  <button
-                                    onClick={() => { setReviewAdj(adj); setReviewAdjStep(1); setReviewAdjNote(''); }}
-                                    className="px-2 py-1 bg-blue-50 text-primary hover:bg-blue-100 rounded text-[11px] font-bold border border-blue-200 cursor-pointer"
-                                  >QL Duyệt</button>
-                                )}
-                                {canReview2 && (
-                                  <button
-                                    onClick={() => { setReviewAdj(adj); setReviewAdjStep(2); setReviewAdjNote(''); }}
-                                    className="px-2 py-1 bg-primary text-white hover:bg-blue-800 rounded text-[11px] font-bold cursor-pointer"
-                                  >Duyệt</button>
-                                )}
-                                {canEditPendingRequest(adj) && (
-                                  <button onClick={() => openEditAdjModal(adj)} className="w-7 h-7 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-primary hover:bg-blue-50 transition-colors cursor-pointer" title="Sửa yêu cầu">
-                                    <span className="material-symbols-outlined text-[16px]">edit</span>
-                                  </button>
-                                )}
-                                {(isAdmin || adj.userId === user?.id) && (
-                                  <button onClick={() => setDeleteAdjId(adj.id)} className="w-7 h-7 rounded-full inline-flex items-center justify-center text-slate-500 hover:text-red-500 hover:bg-red-50 transition-colors">
-                                    <span className="material-symbols-outlined text-[16px]">delete</span>
-                                  </button>
-                                )}
-                              </div>
+                            <td className="p-2 text-center w-[56px] whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                              <RowActionMenu
+                                items={[
+                                  {
+                                    key: 'review_s1',
+                                    label: 'Quản lý duyệt bù công',
+                                    icon: 'check_circle',
+                                    hidden: !canReview1,
+                                    onClick: () => { setReviewAdj(adj); setReviewAdjStep(1); setReviewAdjNote(''); },
+                                  },
+                                  {
+                                    key: 'review_s2',
+                                    label: 'Lãnh đạo phê duyệt',
+                                    icon: 'verified',
+                                    hidden: !canReview2,
+                                    onClick: () => { setReviewAdj(adj); setReviewAdjStep(2); setReviewAdjNote(''); },
+                                  },
+                                  {
+                                    key: 'edit',
+                                    label: 'Sửa yêu cầu',
+                                    icon: 'edit',
+                                    hidden: !canEditPendingRequest(adj),
+                                    onClick: () => openEditAdjModal(adj),
+                                  },
+                                  {
+                                    key: 'delete',
+                                    label: 'Xóa yêu cầu',
+                                    icon: 'delete',
+                                    danger: true,
+                                    hidden: !(isAdmin || adj.userId === user?.id),
+                                    onClick: () => setDeleteAdjId(adj.id),
+                                  },
+                                ]}
+                              />
                             </td>
                           </tr>
                         );
@@ -4731,9 +4742,10 @@ export const AttendancePage: React.FC = () => {
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Nhân sự / Người dùng</label>
                 <CustomSelect
+                  variant="toolbar"
                   value={filterUser}
                   onChange={(e) => setFilterUser(e.target.value)}
-                  className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-none cursor-pointer"
+                  className="w-full h-9 text-xs font-bold bg-slate-50 hover:bg-slate-100 text-slate-800 cursor-pointer"
                 >
                   <option value="">Tất cả Nhân sự ({businessEngineers.length})</option>
                   {businessEngineers.map((eng) => (
@@ -4747,9 +4759,10 @@ export const AttendancePage: React.FC = () => {
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Dự án / Công trình</label>
               <CustomSelect
+                variant="toolbar"
                 value={selectedProject}
                 onChange={(e) => setSelectedProject(e.target.value)}
-                className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-none cursor-pointer"
+                className="w-full h-9 text-xs font-bold bg-slate-50 hover:bg-slate-100 text-slate-800 cursor-pointer"
               >
                 <option value="">Tất cả Dự án ({projects.length})</option>
                 {projects.map((p) => (
@@ -4759,21 +4772,21 @@ export const AttendancePage: React.FC = () => {
             </div>
 
             {/* Filter 3: Dải ngày */}
-            <div className="space-y-1.5 bg-slate-50 p-2.5 rounded-none border border-slate-200">
+            <div className="space-y-1.5 bg-slate-50 p-2.5 rounded-lg border border-transparent">
               <label className="text-xs font-bold text-slate-600 block">Khoảng thời gian chấm công</label>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 overflow-hidden">
                 <input
                   type="date"
                   value={filterDateFrom}
                   onChange={(e) => setFilterDateFrom(e.target.value)}
-                  className="flex-1 bg-white border border-slate-200 rounded-none p-2 text-xs font-semibold text-slate-800"
+                  className="flex-1 min-w-0 bg-white border border-transparent rounded-md p-2 text-xs font-semibold text-slate-800"
                 />
-                <span className="text-slate-500 font-bold">→</span>
+                <span className="text-slate-500 font-bold shrink-0">→</span>
                 <input
                   type="date"
                   value={filterDateTo}
                   onChange={(e) => setFilterDateTo(e.target.value)}
-                  className="flex-1 bg-white border border-slate-200 rounded-none p-2 text-xs font-semibold text-slate-800"
+                  className="flex-1 min-w-0 bg-white border border-transparent rounded-md p-2 text-xs font-semibold text-slate-800"
                 />
               </div>
             </div>

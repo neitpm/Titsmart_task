@@ -33,7 +33,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
     >
       <SidebarContainer />
 
-      <div className={`layout-content-wrapper ml-0 ${hideDesktopSidebar ? 'md:ml-0' : isSidebarExpanded ? (isSysAdmin ? 'md:ml-[228px]' : 'md:ml-[185px]') : 'md:ml-[56px]'} flex flex-col h-full flex-1 min-h-0 overflow-hidden transition-all duration-300 ease-in-out relative pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)]`}>
+      <div className={`layout-content-wrapper ml-0 ${hideDesktopSidebar ? 'md:ml-0' : isSidebarExpanded ? (isSysAdmin ? 'md:ml-[228px]' : 'md:ml-[185px]') : 'md:ml-[56px]'} flex flex-col h-full flex-1 min-h-0 overflow-hidden md:transition-[margin] md:duration-300 md:ease-in-out relative pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)]`}>
         {showTopErpHeader && <Header />}
         <RealtimeClock />
         <main className={`flex-1 flex flex-col w-full max-w-full overflow-hidden min-h-0 ${isSysAdmin ? 'bg-white' : isOpsErp ? 'bg-[#F3F4F6]' : 'bg-app-bg'}`}>

@@ -6,6 +6,7 @@ import { Modal } from '../common/Modal';
 import { CustomSelect } from '../common/CustomSelect';
 import { ViewModeToolbar, resolveViewMode, AppViewMode } from '../common/ViewModeToolbar';
 import { useUIStore } from '../../services/uiStore';
+import { RowActionMenu } from '../common/RowActionMenu';
 
 interface DepartmentManagementViewProps {
   engineers: Engineer[];
@@ -297,7 +298,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                   <button
                     type="button"
                     onClick={() => setShowFilterPopover((prev) => !prev)}
-                    className={`h-8 px-2.5 rounded-none text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                    className={`ui-btn-toolbar rounded-md font-bold cursor-pointer transition-colors ${
                       activeCount > 0 || showFilterPopover
                         ? 'bg-blue-50 text-[#002060]'
                         : 'bg-transparent text-slate-600 hover:bg-slate-100'
@@ -338,9 +339,10 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                       <div>
                         <label className="block text-[11px] font-bold text-slate-500 mb-1">Trạng thái</label>
                         <CustomSelect
+                          variant="toolbar"
                           value={statusFilter}
                           onChange={(e) => setStatusFilter(e.target.value as any)}
-                          className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
+                          className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                         >
                           <option value="ALL">Tất cả ({departments.length})</option>
                           <option value="ACTIVE">Hoạt động ({departments.filter(d => d.status === 'ACTIVE').length})</option>
@@ -351,10 +353,11 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                       <div>
                         <label className="block text-[11px] font-bold text-slate-500 mb-1">Trưởng phòng</label>
                         <CustomSelect
+                          variant="toolbar"
                           value={managerFilter}
                           onChange={(e) => setManagerFilter(e.target.value)}
                           searchable={true}
-                          className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
+                          className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                         >
                           <option value="ALL">-- Tất cả trưởng phòng --</option>
                           <option value="UNASSIGNED">Chưa bổ nhiệm</option>
@@ -369,9 +372,10 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                       <div>
                         <label className="block text-[11px] font-bold text-slate-500 mb-1">Số nhân sự</label>
                         <CustomSelect
+                          variant="toolbar"
                           value={memberCountFilter}
                           onChange={(e) => setMemberCountFilter(e.target.value as any)}
-                          className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
+                          className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                         >
                           <option value="ALL">Tất cả</option>
                           <option value="HAS_MEMBERS">Có nhân sự (&gt; 0)</option>
@@ -393,7 +397,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
               placeholder="Tìm mã, tên phòng, trưởng phòng..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-none focus:border-primary focus:bg-white outline-none transition-colors"
+              className="w-full h-8 pl-8 pr-3 text-xs bg-slate-100 border border-transparent rounded-md focus:border-slate-300 focus:ring-1 focus:ring-primary/30 focus:bg-white outline-none transition-colors"
             />
           </div>
 
@@ -418,7 +422,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
           <button
             type="button"
             onClick={handleOpenCreate}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-primary hover:bg-blue-700 text-white rounded-none text-xs font-bold transition-all shadow-xs cursor-pointer shrink-0 whitespace-nowrap"
+            className="ui-btn-toolbar bg-primary hover:bg-blue-700 text-white rounded-md font-bold transition-all shadow-xs cursor-pointer"
           >
             <span className="material-symbols-outlined text-[16px]">add</span>
             <span>Thêm phòng ban</span>
@@ -648,7 +652,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                       <th className="py-2.5 px-3 min-w-[160px]">Trưởng phòng</th>
                       <th className="py-2.5 px-3 w-28 text-center">Số nhân sự</th>
                       <th className="py-2.5 px-3 w-28 text-center">Trạng thái</th>
-                      <th className="py-2.5 px-3 w-24 text-right">Thao tác</th>
+                      <th className="py-2.5 px-2 w-[56px] text-center">Thao tác</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -676,25 +680,25 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                               {dept.status === 'ACTIVE' ? 'Hoạt động' : 'Ngừng dùng'}
                             </span>
                           </td>
-                          <td className="py-2.5 px-3 text-right">
-                            <button
-                              type="button"
-                              onClick={() => handleOpenEdit(dept)}
-                              className="p-1 rounded text-slate-500 hover:text-primary hover:bg-slate-100 mr-1"
-                              title="Sửa"
-                            >
-                              <span className="material-symbols-outlined text-base">edit</span>
-                            </button>
-                            {!isUnassigned && (
-                              <button
-                                type="button"
-                                onClick={() => handleDelete(dept)}
-                                className="p-1 rounded text-slate-500 hover:text-rose-600 hover:bg-rose-50"
-                                title="Xóa"
-                              >
-                                <span className="material-symbols-outlined text-base">delete</span>
-                              </button>
-                            )}
+                          <td className="py-2.5 px-2 text-center w-[56px]" onClick={(e) => e.stopPropagation()}>
+                            <RowActionMenu
+                              items={[
+                                {
+                                  key: 'edit',
+                                  label: 'Sửa phòng ban',
+                                  icon: 'edit',
+                                  onClick: () => handleOpenEdit(dept),
+                                },
+                                {
+                                  key: 'delete',
+                                  label: 'Xóa phòng ban',
+                                  icon: 'delete',
+                                  danger: true,
+                                  hidden: isUnassigned,
+                                  onClick: () => handleDelete(dept),
+                                },
+                              ]}
+                            />
                           </td>
                         </tr>
                       );
@@ -716,7 +720,7 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                       <th className="py-2.5 px-3 min-w-[160px]">Trưởng phòng</th>
                       <th className="py-2.5 px-3 w-28 text-center">Số nhân sự</th>
                       <th className="py-2.5 px-3 w-32 text-center">Trạng thái</th>
-                      <th className="py-2.5 px-3 w-36 text-right">Thao tác</th>
+                      <th className="py-2.5 px-2 w-[56px] text-center">Thao tác</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -766,37 +770,32 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
                               {dept.status === 'ACTIVE' ? 'Hoạt động' : 'Ngừng dùng'}
                             </button>
                           </td>
-                          <td className="py-2.5 px-3 text-right">
-                            <div className="flex items-center justify-end gap-1">
-                              {onSelectDepartmentFilter && (
-                                <button
-                                  type="button"
-                                  onClick={() => onSelectDepartmentFilter(dept.id, dept.name)}
-                                  className="p-1 rounded text-slate-500 hover:text-primary hover:bg-slate-100"
-                                  title="Lọc nhân sự phòng này"
-                                >
-                                  <span className="material-symbols-outlined text-base">filter_alt</span>
-                                </button>
-                              )}
-                              <button
-                                type="button"
-                                onClick={() => handleOpenEdit(dept)}
-                                className="p-1 rounded text-slate-500 hover:text-primary hover:bg-slate-100"
-                                title="Sửa"
-                              >
-                                <span className="material-symbols-outlined text-base">edit</span>
-                              </button>
-                              {!isUnassigned && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleDelete(dept)}
-                                  className="p-1 rounded text-slate-500 hover:text-rose-600 hover:bg-rose-50"
-                                  title="Xóa"
-                                >
-                                  <span className="material-symbols-outlined text-base">delete</span>
-                                </button>
-                              )}
-                            </div>
+                          <td className="py-2.5 px-2 text-center w-[56px]" onClick={(e) => e.stopPropagation()}>
+                            <RowActionMenu
+                              items={[
+                                {
+                                  key: 'filter_members',
+                                  label: 'Lọc nhân sự phòng này',
+                                  icon: 'filter_alt',
+                                  hidden: !onSelectDepartmentFilter,
+                                  onClick: () => onSelectDepartmentFilter?.(dept.id, dept.name),
+                                },
+                                {
+                                  key: 'edit',
+                                  label: 'Sửa phòng ban',
+                                  icon: 'edit',
+                                  onClick: () => handleOpenEdit(dept),
+                                },
+                                {
+                                  key: 'delete',
+                                  label: 'Xóa phòng ban',
+                                  icon: 'delete',
+                                  danger: true,
+                                  hidden: isUnassigned,
+                                  onClick: () => handleDelete(dept),
+                                },
+                              ]}
+                            />
                           </td>
                         </tr>
                       );
@@ -1115,10 +1114,11 @@ export const DepartmentManagementView: React.FC<DepartmentManagementViewProps> =
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Trưởng phòng phụ trách</label>
               <CustomSelect
+                variant="toolbar"
                 value={managerFilter}
                 onChange={(e) => setManagerFilter(e.target.value)}
                 searchable={true}
-                className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-none cursor-pointer"
+                className="w-full h-9 text-xs font-bold bg-slate-50 hover:bg-slate-100 text-slate-800 cursor-pointer"
               >
                 <option value="ALL">-- Tất cả trưởng phòng --</option>
                 <option value="UNASSIGNED">Chưa bổ nhiệm</option>

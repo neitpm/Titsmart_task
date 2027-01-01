@@ -33,6 +33,7 @@ import { CustomSelect } from '../components/common/CustomSelect';
 import { useUIStore } from '../services/uiStore';
 import { geocodeAddress, getCurrentDeviceLocation, parseCoordinateInput } from '../utils/geocodingUtils';
 import { useTableColumnResize } from '../services/useTableColumnResize';
+import { RowActionMenu } from '../components/common/RowActionMenu';
 import { ColumnResizeHandle } from '../components/common/ColumnResizeHandle';
 
 const todayStamp = () => new Date().toISOString().split('T')[0];
@@ -205,7 +206,6 @@ export const ProjectManagementPage: React.FC = () => {
   const [projectToDelete, setProjectToDelete] = useState<Project | null>(null);
   const [projectToEdit, setProjectToEdit] = useState<Project | null>(null);
   const [notifOpenProjectId, setNotifOpenProjectId] = useState<string | null>(null);
-  const [openActionMenuProjectId, setOpenActionMenuProjectId] = useState<string | null>(null);
   const lastNotifProjectRef = useRef<any>(null);
   const suppressProjectCardNavigationRef = useRef(false);
   const [priorityFilter, setPriorityFilter] = useState<'all' | ProjectPriority>('all');
@@ -1613,9 +1613,10 @@ export const ProjectManagementPage: React.FC = () => {
             <div>
               <label className="block text-xs font-bold text-[#1E293B] mb-1">Phân loại dự án</label>
               <CustomSelect
+                variant="toolbar"
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
-                className="w-full h-10 rounded-[4px] border border-[#CBD5E1] bg-white px-3 text-xs font-bold text-[#1E293B]"
+                className="w-full h-10 bg-slate-50 hover:bg-slate-100 px-3 text-xs font-bold text-[#1E293B]"
               >
                 <option value="all">-- Tất cả phân loại --</option>
                 {availableCategories.map((cat) => (
@@ -1628,9 +1629,10 @@ export const ProjectManagementPage: React.FC = () => {
             <div>
               <label className="block text-xs font-bold text-[#1E293B] mb-1">Mức độ ưu tiên (Cấp bậc)</label>
               <CustomSelect
+                variant="toolbar"
                 value={priorityFilter}
                 onChange={(e) => setPriorityFilter(e.target.value as any)}
-                className="w-full h-10 rounded-[4px] border border-[#CBD5E1] bg-white px-3 text-xs font-bold text-[#1E293B]"
+                className="w-full h-10 bg-slate-50 hover:bg-slate-100 px-3 text-xs font-bold text-[#1E293B]"
               >
                 <option value="all">-- Tất cả cấp bậc --</option>
                 <option value="urgent">Cấp 1 - Trọng điểm</option>
@@ -1644,22 +1646,22 @@ export const ProjectManagementPage: React.FC = () => {
             <div>
               <label className="block text-xs font-bold text-[#1E293B] mb-1">Khoảng thời gian</label>
               <div className="grid grid-cols-2 gap-2">
-                <div>
+                <div className="min-w-0">
                   <span className="text-[10px] text-[#64748B] font-medium block mb-0.5">Từ ngày</span>
                   <input
                     type="date"
                     value={filterDateFrom}
                     onChange={e => setFilterDateFrom(e.target.value)}
-                    className="w-full h-10 px-2 rounded-[4px] border border-[#CBD5E1] text-xs font-bold text-[#1E293B] bg-white"
+                    className="w-full min-w-0 h-10 px-2.5 rounded-md border border-transparent text-xs font-bold text-[#1E293B] bg-slate-50"
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="text-[10px] text-[#64748B] font-medium block mb-0.5">Đến ngày</span>
                   <input
                     type="date"
                     value={filterDateTo}
                     onChange={e => setFilterDateTo(e.target.value)}
-                    className="w-full h-10 px-2 rounded-[4px] border border-[#CBD5E1] text-xs font-bold text-[#1E293B] bg-white"
+                    className="w-full min-w-0 h-10 px-2.5 rounded-md border border-transparent text-xs font-bold text-[#1E293B] bg-slate-50"
                   />
                 </div>
               </div>
@@ -1692,7 +1694,7 @@ export const ProjectManagementPage: React.FC = () => {
       )}
 
       {/* DESKTOP FILTER TOOLBAR */}
-      <section className={`hidden md:flex ${isOpsErp ? 'border border-[#D4D4D8] rounded-xl bg-white px-4 py-2.5 mb-3' : 'border-b border-slate-200 bg-white px-3 py-2 pr-14 sm:pr-16'} items-center justify-between gap-2 relative z-40 shrink-0 flex-wrap`}>
+      <section className={`hidden md:flex ${isOpsErp ? 'border border-[#D4D4D8] rounded-xl bg-white px-4 py-2.5 mb-3' : 'border-b border-slate-200 bg-white px-3 md:pr-20 py-2 min-h-12'} items-center justify-between gap-2 relative z-40 shrink-0 flex-wrap`}>
         <div className="flex items-center gap-1.5 min-w-0 shrink-0">
           <span className={`page-title text-sm md:text-base font-extrabold ${isOpsErp ? 'font-headline text-[#18181B]' : 'text-slate-900 border-l-4 border-primary pl-2'} shrink-0`}>
             Tất cả dự án
@@ -1722,7 +1724,7 @@ export const ProjectManagementPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowFilterPopover((prev) => !prev)}
-                  className={`ui-btn-toolbar rounded-none font-bold cursor-pointer transition-colors ${
+                  className={`ui-btn-toolbar rounded-md font-bold cursor-pointer transition-colors ${
                     activeCount > 0 || showFilterPopover
                       ? 'bg-blue-50 text-[#002060]'
                       : 'bg-transparent text-slate-600 hover:bg-slate-100'
@@ -1764,9 +1766,10 @@ export const ProjectManagementPage: React.FC = () => {
                     <div>
                       <label className="block text-[11px] font-bold text-slate-500 mb-1">Phân loại</label>
                       <CustomSelect
+                        variant="toolbar"
                         value={categoryFilter}
                         onChange={(e) => setCategoryFilter(e.target.value)}
-                        className="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-none text-xs font-semibold text-slate-700"
+                        className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                       >
                         <option value="all">-- Phân loại: Tất cả --</option>
                         {availableCategories.map((cat) => (
@@ -1780,9 +1783,10 @@ export const ProjectManagementPage: React.FC = () => {
                     <div>
                       <label className="block text-[11px] font-bold text-slate-500 mb-1">Mức độ ưu tiên</label>
                       <CustomSelect
+                        variant="toolbar"
                         value={priorityFilter}
                         onChange={(e) => setPriorityFilter(e.target.value as any)}
-                        className="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-none text-xs font-semibold text-slate-700"
+                        className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                       >
                         <option value="all">-- Ưu tiên: Tất cả --</option>
                         <option value="urgent">Cấp 1 - Trọng điểm</option>
@@ -1794,21 +1798,21 @@ export const ProjectManagementPage: React.FC = () => {
 
                     <div>
                       <label className="block text-[11px] font-bold text-slate-500 mb-1">Khoảng ngày</label>
-                      <div className="flex items-center gap-1.5 border border-slate-200 rounded-none px-2 h-8 bg-white">
-                        <span className="text-slate-500 text-[11px]">Từ</span>
+                      <div className="flex items-center gap-1.5 border border-transparent rounded-md px-2.5 h-8 bg-slate-50 overflow-hidden">
+                        <span className="text-slate-500 text-[11px] shrink-0">Từ</span>
                         <input
                           type="date"
                           value={filterDateFrom}
                           onChange={(e) => setFilterDateFrom(e.target.value)}
-                          className="bg-transparent border-none outline-none text-xs flex-1 text-slate-700 cursor-pointer"
+                          className="bg-transparent border-none outline-none text-xs flex-1 min-w-0 w-full text-slate-700 cursor-pointer"
                         />
-                        <span className="text-slate-300">|</span>
-                        <span className="text-slate-500 text-[11px]">Đến</span>
+                        <span className="text-slate-300 shrink-0">|</span>
+                        <span className="text-slate-500 text-[11px] shrink-0">Đến</span>
                         <input
                           type="date"
                           value={filterDateTo}
                           onChange={(e) => setFilterDateTo(e.target.value)}
-                          className="bg-transparent border-none outline-none text-xs flex-1 text-slate-700 cursor-pointer"
+                          className="bg-transparent border-none outline-none text-xs flex-1 min-w-0 w-full text-slate-700 cursor-pointer"
                         />
                       </div>
                     </div>
@@ -1828,7 +1832,7 @@ export const ProjectManagementPage: React.FC = () => {
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
               placeholder={TEXT.searchProject}
-              className="w-full pl-8 pr-7 h-9 md:h-8 border border-slate-200 rounded-none text-xs focus:ring-1 focus:ring-primary focus:outline-none bg-slate-50 hover:bg-slate-100/80 focus:bg-white font-medium transition-all"
+              className="w-full pl-8 pr-7 h-9 md:h-8 bg-slate-100 border border-transparent rounded-md text-xs focus:ring-1 focus:ring-primary/30 focus:border-slate-300 focus:outline-none hover:bg-slate-200/60 focus:bg-white font-medium transition-all"
             />
             {searchQuery && (
               <button
@@ -1860,11 +1864,11 @@ export const ProjectManagementPage: React.FC = () => {
                   setIsNewProjectModalOpen(true);
                 }}
                 title={TEXT.createProject}
-                className={`ui-btn-toolbar ${isOpsErp ? 'bg-[#932616] hover:bg-[#7A1E11] rounded-lg' : 'bg-primary rounded-none hover:opacity-90'} text-white font-bold active:scale-95 shadow-xs cursor-pointer`}
+                className={`ui-btn-toolbar rounded-md ${isOpsErp ? 'bg-[#932616] hover:bg-[#7A1E11]' : 'bg-primary hover:opacity-90'} text-white font-bold active:scale-95 shadow-xs cursor-pointer`}
               >
                 <span className="material-symbols-outlined text-[16px]">add</span>
-                <span className="hidden xs:inline">Tạo dự án mới</span>
-                <span className="xs:hidden">Tạo mới</span>
+                <span className="hidden sm:inline">Tạo dự án mới</span>
+                <span className="sm:hidden">Tạo mới</span>
               </button>
           )}
         </div>
@@ -2692,75 +2696,33 @@ export const ProjectManagementPage: React.FC = () => {
                               </span>
                             </td>
                             <td className="py-2.5 px-2 text-center w-[56px] whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                              <div className="relative inline-block">
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setOpenActionMenuProjectId(openActionMenuProjectId === project.id ? null : project.id);
-                                  }}
-                                  title="Thao tác"
-                                  className="relative w-7 h-7 rounded-full hover:bg-slate-100 inline-flex items-center justify-center text-slate-600 hover:text-slate-900 cursor-pointer transition-colors"
-                                >
-                                  <span className="material-symbols-outlined text-[18px]">more_horiz</span>
-                                  {Boolean((project as any).unreadNotifCount && (project as any).unreadNotifCount > 0) && (
-                                    <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-1 inline-flex items-center justify-center text-[9px] font-bold bg-rose-600 text-white rounded-full leading-none">
-                                      {(project as any).unreadNotifCount > 99 ? '99+' : (project as any).unreadNotifCount}
-                                    </span>
-                                  )}
-                                </button>
-                                {openActionMenuProjectId === project.id && (
-                                  <div
-                                    onClick={(e) => e.stopPropagation()}
-                                    className="absolute right-0 top-full mt-1 z-30 w-44 bg-white rounded border border-slate-200 py-1 text-left"
-                                  >
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setOpenActionMenuProjectId(null);
-                                        setNotifOpenProjectId(project.id);
-                                      }}
-                                      className="w-full px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 flex items-center justify-between gap-2 cursor-pointer"
-                                    >
-                                      <span className="flex items-center gap-2">
-                                        <span className="material-symbols-outlined text-[15px] text-amber-500">notifications</span>
-                                        <span>Thông báo</span>
-                                      </span>
-                                      {Boolean((project as any).unreadNotifCount && (project as any).unreadNotifCount > 0) && (
-                                        <span className="px-1.5 py-0.2 text-[9px] font-bold bg-rose-600 text-white rounded-full">
-                                          {(project as any).unreadNotifCount}
-                                        </span>
-                                      )}
-                                    </button>
-                                    {canManageItem(user, project, "EDIT_PROJECTS") && (
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setOpenActionMenuProjectId(null);
-                                          openEditModal(project);
-                                        }}
-                                        className="w-full px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
-                                      >
-                                        <span className="material-symbols-outlined text-[15px] text-blue-600">edit</span>
-                                        <span>Chỉnh sửa dự án</span>
-                                      </button>
-                                    )}
-                                    {canManageItem(user, project, "DELETE_PROJECTS") && (
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setOpenActionMenuProjectId(null);
-                                          setProjectToDelete(project);
-                                        }}
-                                        className="w-full px-3 py-1.5 text-xs text-rose-600 hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
-                                      >
-                                        <span className="material-symbols-outlined text-[15px]">delete</span>
-                                        <span>Xóa dự án</span>
-                                      </button>
-                                    )}
-                                  </div>
-                                )}
-                              </div>
+                              <RowActionMenu
+                                badgeCount={Number((project as any).unreadNotifCount || 0)}
+                                items={[
+                                  {
+                                    key: 'notif',
+                                    label: 'Thông báo',
+                                    icon: 'notifications',
+                                    badgeCount: Number((project as any).unreadNotifCount || 0),
+                                    onClick: () => setNotifOpenProjectId(project.id),
+                                  },
+                                  {
+                                    key: 'edit',
+                                    label: 'Chỉnh sửa dự án',
+                                    icon: 'edit',
+                                    hidden: !canManageItem(user, project, "EDIT_PROJECTS"),
+                                    onClick: () => openEditModal(project),
+                                  },
+                                  {
+                                    key: 'delete',
+                                    label: 'Xóa dự án',
+                                    icon: 'delete',
+                                    danger: true,
+                                    hidden: !canManageItem(user, project, "DELETE_PROJECTS"),
+                                    onClick: () => setProjectToDelete(project),
+                                  },
+                                ]}
+                              />
                             </td>
                           </tr>
                         );

@@ -470,7 +470,7 @@ export const TaskOverviewPage: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('/task-assignment?tab=project_tasks')}
-              className="px-3 py-1.5 rounded-none bg-[#002060] hover:bg-[#00184a] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="ui-btn-toolbar rounded-md bg-[#002060] hover:bg-[#00184a] text-white font-bold cursor-pointer"
             >
               <span className="material-symbols-outlined text-[15px]">assignment_add</span>
               <span>Giao việc</span>

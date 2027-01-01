@@ -720,10 +720,11 @@ export const ProjectWorkPlanTab: React.FC = () => {
                       <div>
                         <label className="block text-[11px] font-bold text-slate-500 mb-1">Nhân sự phụ trách</label>
                         <CustomSelect
+                          variant="toolbar"
                           value={assigneeFilter}
                           onChange={(e) => setAssigneeFilter(e.target.value)}
                           searchable={true}
-                          className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
+                          className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                         >
                           <option value="all">Tất cả nhân sự</option>
                           {projectEngineers.map((eng) => (
@@ -737,9 +738,10 @@ export const ProjectWorkPlanTab: React.FC = () => {
                       <div>
                         <label className="block text-[11px] font-bold text-slate-500 mb-1">Trạng thái</label>
                         <CustomSelect
+                          variant="toolbar"
                           value={statusFilter}
                           onChange={(e) => setStatusFilter(e.target.value as any)}
-                          className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
+                          className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                         >
                           <option value="all">Tất cả trạng thái</option>
                           <option value="in_progress">Đang làm</option>
@@ -932,10 +934,11 @@ export const ProjectWorkPlanTab: React.FC = () => {
                       <div>
                         <label className="block text-[11px] font-bold text-slate-500 mb-1">Nhân sự phụ trách</label>
                         <CustomSelect
+                          variant="toolbar"
                           value={assigneeFilter}
                           onChange={(e) => setAssigneeFilter(e.target.value)}
                           searchable={true}
-                          className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
+                          className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                         >
                           <option value="all">Tất cả nhân sự</option>
                           {projectEngineers.map((eng) => (
@@ -949,9 +952,10 @@ export const ProjectWorkPlanTab: React.FC = () => {
                       <div>
                         <label className="block text-[11px] font-bold text-slate-500 mb-1">Trạng thái</label>
                         <CustomSelect
+                          variant="toolbar"
                           value={statusFilter}
                           onChange={(e) => setStatusFilter(e.target.value as any)}
-                          className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
+                          className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                         >
                           <option value="all">Tất cả trạng thái</option>
                           <option value="in_progress">Đang làm</option>

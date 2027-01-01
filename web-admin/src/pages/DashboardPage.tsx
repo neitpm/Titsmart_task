@@ -13,6 +13,7 @@ import { TelemetryRingGauge, BentoPanel } from '../components/dashboard/Telemetr
 import { MobileMenuTrigger } from '../components/common/MobileMenuTrigger';
 import { CustomSelect } from '../components/common/CustomSelect';
 import { Modal } from '../components/common/Modal';
+import { RowActionMenu } from '../components/common/RowActionMenu';
 import {
   buildDashboardCacheKey,
   dashboardPerf,
@@ -115,11 +116,11 @@ export const DashboardPage: React.FC = () => {
   const appThemeMode = useUIStore(s => s.appThemeMode);
   const isOpsErp = appThemeMode === 'ops_erp';
   // Thẻ KPI dùng chung cho mọi hàng KPI trên dashboard: cùng bo góc, viền, khoảng đệm và kiểu chữ
-  const kpiCardBase = 'bg-white border border-slate-300/80 rounded-lg p-4 hover:border-slate-400 transition-colors cursor-pointer flex flex-col justify-between min-w-0';
+  const kpiCardBase = 'bg-white border border-slate-300/80 rounded-lg p-3 hover:border-slate-400 transition-colors cursor-pointer flex flex-col justify-between min-w-0';
   const kpiCardTitle = 'text-[11px] font-bold uppercase tracking-wider text-slate-600 truncate';
   const kpiCardIcon = 'material-symbols-outlined text-[16px] text-slate-500 shrink-0';
-  const kpiCardValue = 'text-2xl font-extrabold tabular-nums truncate';
-  const kpiCardSub = 'mt-1.5 text-xs text-slate-500 truncate';
+  const kpiCardValue = 'text-lg xl:text-[21px] font-extrabold tabular-nums truncate';
+  const kpiCardSub = 'mt-1 text-[11.5px] text-slate-500 truncate';
   const [selectedProjects, setSelectedProjects] = useState<string[]>(() => {
     const raw = searchParams.get('projects');
     return raw ? raw.split(',').map((s) => s.trim()).filter(Boolean) : [];
@@ -1603,7 +1604,7 @@ export const DashboardPage: React.FC = () => {
               type="button"
               onClick={handleExportDashboardExcel}
               disabled={isExportingExcel}
-              className="h-[32px] px-3 bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold rounded-none inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 shrink-0"
+              className="ui-btn-toolbar bg-[#002060] hover:bg-blue-900 text-white font-bold rounded-md cursor-pointer disabled:opacity-60"
               title="Xuất báo cáo tổng hợp Excel (.xlsx)"
             >
               <span className="material-symbols-outlined text-[15px]">download</span>
@@ -1613,7 +1614,7 @@ export const DashboardPage: React.FC = () => {
       </section>
 
       {/* MAIN CONTENT AREA */}
-      <div className="flex-1 overflow-y-auto overflow-x-hidden p-0 md:p-2 md:bg-[#f1f5f9] space-y-0 md:space-y-3 w-full min-w-0 max-w-full">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden p-0 md:p-1.5 md:bg-[#f1f5f9] space-y-0 md:space-y-2 w-full min-w-0 max-w-full">
 
         {/* MOBILE DASHBOARD SCREEN (Master Spec Redesign) */}
         <div className="md:hidden w-full overflow-x-hidden bg-white text-[#1E293B] font-sans pb-[calc(7rem+env(safe-area-inset-bottom,0px))] divide-y divide-slate-200">
@@ -2415,9 +2416,9 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* TOP FIXED DESKTOP AREA: 4 Core KPIs + 4-Item Operational Bar */}
-        <div className="hidden md:block space-y-3 w-full min-w-0">
+        <div className="hidden md:block space-y-2 w-full min-w-0">
           {/* Hàng 1: 4 Khối KPI cốt lõi — cùng kiểu thẻ với hàng KPI bên dưới */}
-          <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 w-full min-w-0">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 w-full min-w-0">
             {/* Khối 1: Doanh thu thực tế */}
             <div
               onClick={() => {
@@ -2509,7 +2510,7 @@ export const DashboardPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsAttendanceModalOpen(true)}
-              className="py-2 px-4 flex items-center justify-between gap-2 hover:bg-slate-50 transition-colors cursor-pointer text-left text-xs min-w-0"
+              className="py-1.5 px-3 flex items-center justify-between gap-2 hover:bg-slate-50 transition-colors cursor-pointer text-left text-xs min-w-0"
             >
               <span className="text-slate-500 font-medium truncate">Chấm công hôm nay</span>
               <span className="font-bold text-slate-900 tabular-nums shrink-0">
@@ -2522,7 +2523,7 @@ export const DashboardPage: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('/document-tracking')}
-              className="py-2 px-4 flex items-center justify-between gap-2 hover:bg-slate-50 transition-colors cursor-pointer text-left text-xs min-w-0"
+              className="py-1.5 px-3 flex items-center justify-between gap-2 hover:bg-slate-50 transition-colors cursor-pointer text-left text-xs min-w-0"
             >
               <span className="text-slate-500 font-medium truncate">Hồ sơ pháp lý</span>
               <span className="font-bold text-slate-900 tabular-nums shrink-0">
@@ -2533,7 +2534,7 @@ export const DashboardPage: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('/materials')}
-              className="py-2 px-4 flex items-center justify-between gap-2 hover:bg-slate-50 transition-colors cursor-pointer text-left text-xs min-w-0"
+              className="py-1.5 px-3 flex items-center justify-between gap-2 hover:bg-slate-50 transition-colors cursor-pointer text-left text-xs min-w-0"
             >
               <span className="text-slate-500 font-medium truncate">Kho & Vật tư</span>
               <span className="font-bold text-slate-900 tabular-nums shrink-0">
@@ -2544,7 +2545,7 @@ export const DashboardPage: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('/personnel')}
-              className="py-2 px-4 flex items-center justify-between gap-2 hover:bg-slate-50 transition-colors cursor-pointer text-left text-xs min-w-0"
+              className="py-1.5 px-3 flex items-center justify-between gap-2 hover:bg-slate-50 transition-colors cursor-pointer text-left text-xs min-w-0"
             >
               <span className="text-slate-500 font-medium truncate">Nhân sự</span>
               <span className="font-bold text-slate-900 tabular-nums shrink-0">
@@ -3120,9 +3121,9 @@ export const DashboardPage: React.FC = () => {
           ].slice(0, 4);
 
           const operationalHeroDesktop = (
-            <div className="space-y-3">
+            <div className="space-y-2">
               {/* Row 1: 4 KPI cards — cùng kiểu thẻ với hàng KPI phía trên */}
-              <div className="grid grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
                 <div onClick={() => navigate('/projects')} className={kpiCardBase}>
                   <div className="flex items-center justify-between gap-2 mb-1.5">
                     <h3 className={kpiCardTitle}>Tổng ngân sách (HĐ)</h3>
@@ -3184,9 +3185,9 @@ export const DashboardPage: React.FC = () => {
               </div>
 
               {/* Row 2: Task Tree / List View (Left 8 cols) + Cost Breakdown & Notifications (Right 4 cols) */}
-              <div className="grid grid-cols-12 gap-3 items-start">
+              <div className="grid grid-cols-12 gap-2 items-start">
                 <div className="col-span-8 bg-white border border-slate-200 rounded-xl overflow-hidden">
-                  <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
+                  <div className="px-3 py-2 border-b border-slate-200 flex items-center justify-between gap-2">
                     <div>
                       <h2 className="font-display text-sm font-bold text-slate-900">Tiến độ công việc &amp; Hạng mục</h2>
                       <div className="text-[11px] text-slate-500">Task Tree / List view</div>
@@ -3278,9 +3279,9 @@ export const DashboardPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="col-span-4 space-y-3">
+                <div className="col-span-4 space-y-2">
                   {/* Phân bổ chi phí dự án */}
-                  <div className={`bg-white border ${isOpsErp ? 'border-[#D4D4D8]' : 'border-slate-200'} rounded-xl p-4 pr-14 space-y-3`}>
+                  <div className={`bg-white border ${isOpsErp ? 'border-[#D4D4D8]' : 'border-slate-200'} rounded-xl p-3 pr-12 space-y-2`}>
                     <div className={`${isOpsErp ? 'font-headline' : 'font-display'} text-sm font-bold text-slate-900`}>Phân bổ chi phí dự án</div>
                     <div className="space-y-2 text-xs">
                       <div className="flex items-center justify-between">
@@ -3305,7 +3306,7 @@ export const DashboardPage: React.FC = () => {
                   </div>
 
                   {/* Thông báo & Phê duyệt */}
-                  <div className={`bg-white border ${isOpsErp ? 'border-[#D4D4D8]' : 'border-slate-200'} rounded-xl p-4 pr-14 space-y-2.5`}>
+                  <div className={`bg-white border ${isOpsErp ? 'border-[#D4D4D8]' : 'border-slate-200'} rounded-xl p-3 pr-12 space-y-2`}>
                     <div className="flex items-center justify-between">
                       <div className={`${isOpsErp ? 'font-headline' : 'font-display'} text-sm font-bold text-slate-900`}>Thông báo &amp; Phê duyệt</div>
                       <button
@@ -3346,12 +3347,12 @@ export const DashboardPage: React.FC = () => {
           );
 
           return (
-          <div className="space-y-0 md:space-y-4 pb-24 w-full min-w-0">
+          <div className="space-y-0 md:space-y-2.5 pb-20 w-full min-w-0">
 
             {/* ======================================================== */}
             {/* DESKTOP VIEW (Gom hết lại — Nổi bật — Không màu AI) */}
             {/* ======================================================== */}
-            <div className="hidden md:block space-y-3">
+            <div className="hidden md:block space-y-2">
               {dashboardLayoutMode === 'operational' && operationalHeroDesktop}
               {mesTelemetryStrip}
               {/* Tầng 2A: Hàng biểu đồ chính 6/6 (Tiến độ & Tài chính Lãi/Lỗ) */}
@@ -3522,7 +3523,7 @@ export const DashboardPage: React.FC = () => {
                               {healthSort.key === 'profit' && <span className="text-[10px] text-[#002060]">{healthSort.dir === 'desc' ? '↓' : '↑'}</span>}
                             </span>
                           </th>
-                          <th className="py-2 px-3 pr-14 text-right whitespace-nowrap">Thao tác</th>
+                          <th className="py-2 px-2 text-center w-[56px] whitespace-nowrap">Thao tác</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
@@ -3597,24 +3598,23 @@ export const DashboardPage: React.FC = () => {
                                     )}
                                   </div>
                                 </td>
-                                <td className="py-2 px-3 pr-14 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                                  <div className="inline-flex items-center gap-2 text-[11px] font-semibold">
-                                    <button
-                                      type="button"
-                                      onClick={() => navigate(`/projects/${encodeURIComponent(row.code || row.id)}/overview`)}
-                                      className="text-[#002060] hover:underline cursor-pointer"
-                                    >
-                                      Tổng quan
-                                    </button>
-                                    <span className="text-slate-300">|</span>
-                                    <button
-                                      type="button"
-                                      onClick={() => navigate(`/projects/${encodeURIComponent(row.code || row.name)}/cost-plan`)}
-                                      className="text-slate-700 hover:text-[#002060] hover:underline cursor-pointer"
-                                    >
-                                      Tài chính
-                                    </button>
-                                  </div>
+                                <td className="py-2 px-2 text-center w-[56px] whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                                  <RowActionMenu
+                                    items={[
+                                      {
+                                        key: 'overview',
+                                        label: 'Tổng quan dự án',
+                                        icon: 'visibility',
+                                        onClick: () => navigate(`/projects/${encodeURIComponent(row.code || row.id)}/overview`),
+                                      },
+                                      {
+                                        key: 'finance',
+                                        label: 'Tài chính dự án',
+                                        icon: 'account_balance_wallet',
+                                        onClick: () => navigate(`/projects/${encodeURIComponent(row.code || row.name)}/cost-plan`),
+                                      },
+                                    ]}
+                                  />
                                 </td>
                               </tr>
                             );

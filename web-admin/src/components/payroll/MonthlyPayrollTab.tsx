@@ -14,6 +14,7 @@ import { parseInvoiceUrls } from '../../utils/fileUploadHelper';
 import { useTableColumnResize } from '../../services/useTableColumnResize';
 import { ColumnResizeHandle } from '../common/ColumnResizeHandle';
 import { StandardFilterToolbar } from '../common/StandardFilterToolbar';
+import { RowActionMenu } from '../common/RowActionMenu';
 import { api } from '../../services/apiSupabase';
 import { MonthlyPayrollItem, Engineer, LeaveRequest, AttendanceAdjustmentRequest } from '../../types';
 import { 
@@ -644,7 +645,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                       e.stopPropagation();
                       setShowActionMenu(v => !v);
                     }}
-                    className="flex items-center justify-center gap-1 bg-primary text-white px-2.5 sm:px-3 h-8 rounded-none text-xs font-bold hover:bg-primary-dark active:scale-95 transition-all shadow-xs whitespace-nowrap cursor-pointer shrink-0 no-drag-region electron-no-drag"
+                    className="ui-btn-toolbar bg-primary text-white rounded-md font-bold hover:bg-primary-dark active:scale-95 transition-all shadow-xs cursor-pointer no-drag-region electron-no-drag"
                   >
                     <span>Chức năng</span>
                     <span className="material-symbols-outlined text-[14px]">expand_more</span>
@@ -1266,7 +1267,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                     <th className="py-2 px-3 text-center relative">Tình trạng ký<ColumnResizeHandle onMouseDown={(e) => startResize('col_sign_status', e)} /></th>
                     <th className="py-2 px-3 text-center">Chi lương</th>
                     <th className="py-2 px-3 text-center relative">Chữ ký<ColumnResizeHandle onMouseDown={(e) => startResize('col_signature', e)} /></th>
-                    <th className="py-2 px-3 text-center w-36 relative">Thao tác<ColumnResizeHandle onMouseDown={(e) => startResize('col_actions', e)} /></th>
+                    <th className="py-2 px-2 text-center w-[56px] relative">Thao tác<ColumnResizeHandle onMouseDown={(e) => startResize('col_actions', e)} /></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
@@ -1337,17 +1338,20 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                           <span className="text-slate-300 text-xs">—</span>
                         )}
                       </td>
-                      <td className="py-2 px-3 text-center whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedEmployeeId(item.userId);
-                            setViewScope('my');
-                          }}
-                          className="whitespace-nowrap px-2.5 py-1 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded text-xs font-semibold transition cursor-pointer"
-                        >
-                          Bảng chấm công
-                        </button>
+                      <td className="py-2 px-2 text-center w-[56px] whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                        <RowActionMenu
+                          items={[
+                            {
+                              key: 'timesheet',
+                              label: 'Xem bảng chấm công',
+                              icon: 'calendar_month',
+                              onClick: () => {
+                                setSelectedEmployeeId(item.userId);
+                                setViewScope('my');
+                              },
+                            },
+                          ]}
+                        />
                       </td>
                     </tr>
                     );

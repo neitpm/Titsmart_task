@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useRef } from 'react';
 import { Modal, MODAL_Z_INDEX } from '../common/Modal';
 import { StandardFilterToolbar } from '../common/StandardFilterToolbar';
+import { RowActionMenu } from '../common/RowActionMenu';
 import { StatusTransitionPill } from '../common/EnterpriseModalBlocks';
 import { useUIStore } from '../../services/uiStore';
 import { AuditInfoCell } from '../common/AuditInfoCell';
@@ -1700,7 +1701,7 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                     <th className="py-2 px-2 min-w-[110px]">Hồ sơ</th>
                     <th className="py-2 px-2 text-center w-28">Trạng thái</th>
                     <th className="py-2 px-2.5 w-36">Người cập nhật</th>
-                    <th className="py-2 px-2.5 text-center w-36">Thao tác</th>
+                    <th className="py-2 px-2 text-center w-[56px]">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -1905,12 +1906,38 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                             })()}
                           />
                         </td>
-                        <td className="py-2 px-2.5 text-center" onClick={(e) => e.stopPropagation()}>
-                          <div className="flex flex-wrap items-center justify-center gap-1">
-                            {(isHighestLevelPerson(currentUser) || !isSelfCreatorReq(detailReq)) && (canCheck(detailReq) || ((isHighestLevelPerson(currentUser) || detailReq.checkerId === currentUser?.id) && st === 'Chưa đặt hàng')) && st === 'Chưa đặt hàng' && detailReq.status === 'PENDING_CHECK' && (
-                              <button
-                                type="button"
-                                onClick={async () => {
+                        <td className="py-2 px-2 text-center w-[56px]" onClick={(e) => e.stopPropagation()}>
+                          {(() => {
+                            const canItemCheck =
+                              (isHighestLevelPerson(currentUser) || !isSelfCreatorReq(detailReq)) &&
+                              (canCheck(detailReq) || ((isHighestLevelPerson(currentUser) || detailReq.checkerId === currentUser?.id) && st === 'Chưa đặt hàng')) &&
+                              st === 'Chưa đặt hàng' &&
+                              detailReq.status === 'PENDING_CHECK';
+                            const canItemApprove = canUserApproveItems(detailReq) && !FINAL_ITEM_STATUSES.includes(st);
+                            const canItemReject =
+                              !isSelfCreatorReq(detailReq) &&
+                              (canUserApproveItems(detailReq) || canCheck(detailReq) || detailReq.checkerId === currentUser?.id) &&
+                              !FINAL_ITEM_STATUSES.includes(st);
+                            const canItemOrder = st === 'Đang đặt hàng' && ['APPROVED', 'ORDERED', 'PARTIAL_RECEIVED'].includes(detailReq.status);
+                            const isDeliveryStage = ['Đang giao', 'Đang giao hàng', 'Nhận một phần', 'Giao thiếu'].includes(st);
+                            const isPostOrder = isDeliveryStage || ['Đã có hàng', 'Đã nhận đủ'].includes(st);
+                            const canRecvItem = isPostOrder && canReceivePurchaseItem(it, detailReq);
+                            const itemTotal = Number((it as any).totalAmount ?? (Number((it as any).unitPrice || 0) * Number((it as any).orderedQuantity || (it as any).quantity || 0))) || 0;
+                            const itemPaid = Number((it as any).paidAmount || 0);
+                            const itemRemaining = Math.max(0, itemTotal - itemPaid);
+                            const isWaitingAccountant = detailReq.paymentStatus === 'PENDING_ACCOUNTANT' && (itemTotal <= 0 || itemPaid < itemTotal);
+                            const showPayAction =
+                              isPostOrder &&
+                              ((isDeliveryStage && !canRecvItem && !isWaitingAccountant) ||
+                                (!isWaitingAccountant && (itemTotal > 0 ? itemRemaining > 0 : (it.paymentTerms === 'CREDIT' && itemPaid <= 0))));
+
+                            const actionItems = [
+                              {
+                                key: 'check',
+                                label: 'Xác nhận kiểm tra',
+                                icon: 'fact_check',
+                                hidden: !canItemCheck,
+                                onClick: async () => {
                                   if (isSubmittingRef.current) return;
                                   isSubmittingRef.current = true;
                                   setIsActionLoading(true);
@@ -1951,125 +1978,72 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                                     isSubmittingRef.current = false;
                                     setIsActionLoading(false);
                                   }
-                                }}
-                                className="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-bold cursor-pointer whitespace-nowrap"
-                              >
-                                Xác nhận KT
-                              </button>
-                            )}
-                            {canUserApproveItems(detailReq) && !FINAL_ITEM_STATUSES.includes(st) && (
-                              <button
-                                type="button"
-                                disabled={isActionLoading}
-                                onClick={() => handleItemDecision('approve', [String(it.id || i)])}
-                                className="px-2 py-0.5 rounded bg-[#002060] hover:bg-blue-900 text-white text-[10.5px] font-bold cursor-pointer whitespace-nowrap disabled:opacity-50"
-                              >
-                                Duyệt
-                              </button>
-                            )}
-                            {!isSelfCreatorReq(detailReq) && (canUserApproveItems(detailReq) || canCheck(detailReq) || detailReq.checkerId === currentUser?.id) && !FINAL_ITEM_STATUSES.includes(st) && (
-                              <button
-                                type="button"
-                                disabled={isActionLoading}
-                                onClick={() => {
+                                },
+                              },
+                              {
+                                key: 'approve',
+                                label: 'Duyệt mua',
+                                icon: 'check_circle',
+                                hidden: !canItemApprove,
+                                disabled: isActionLoading,
+                                onClick: () => handleItemDecision('approve', [String(it.id || i)]),
+                              },
+                              {
+                                key: 'order',
+                                label: 'Đặt hàng',
+                                icon: 'shopping_cart',
+                                hidden: !canItemOrder,
+                                onClick: () => setOrderConfirmingReq(detailReq),
+                              },
+                              {
+                                key: 'receive',
+                                label: 'Nhận hàng',
+                                icon: 'inventory',
+                                hidden: !(isDeliveryStage && canRecvItem),
+                                onClick: async () => {
+                                  const latest = await api.purchaseRequests.getById(detailReq.id).catch(() => null);
+                                  if (latest) setDetailReq(latest);
+                                  setReceiptConfirmingReq(latest || detailReq);
+                                },
+                              },
+                              {
+                                key: 'pay',
+                                label: isDeliveryStage && canRecvItem ? 'Thanh toán' : 'Yêu cầu thanh toán',
+                                icon: 'payments',
+                                hidden: !showPayAction,
+                                onClick: () =>
+                                  setPaymentModalReq({
+                                    req: detailReq,
+                                    defaultAmount: itemRemaining > 0 ? itemRemaining : undefined,
+                                    documentId: detailReq.inputDocumentId,
+                                    itemId: it.id,
+                                    itemName: it.name,
+                                  }),
+                              },
+                              {
+                                key: 'reject',
+                                label: 'Từ chối mục này',
+                                icon: 'cancel',
+                                danger: true,
+                                hidden: !canItemReject,
+                                disabled: isActionLoading,
+                                onClick: () => {
                                   setRejectItemTarget({ item: it, index: i });
                                   setRejectReason('');
-                                }}
-                                title="Từ chối mục này"
-                                className="px-1.5 py-0.5 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10.5px] font-bold cursor-pointer whitespace-nowrap disabled:opacity-50"
-                              >
-                                Từ chối
-                              </button>
-                            )}
-                            {st === 'Đang đặt hàng' && ['APPROVED', 'ORDERED', 'PARTIAL_RECEIVED'].includes(detailReq.status) && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setOrderConfirmingReq(detailReq);
-                                }}
-                                className="px-2 py-0.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[10.5px] font-bold cursor-pointer whitespace-nowrap"
-                              >
-                                Đặt hàng
-                              </button>
-                            )}
-                            {(() => {
-                              const isDeliveryStage = ['Đang giao', 'Đang giao hàng', 'Nhận một phần', 'Giao thiếu'].includes(st);
-                              const isPostOrder = isDeliveryStage || ['Đã có hàng', 'Đã nhận đủ'].includes(st);
-                              if (!isPostOrder) return null;
-                              const canRecvItem = canReceivePurchaseItem(it, detailReq);
-                              const itemTotal = Number((it as any).totalAmount ?? (Number((it as any).unitPrice || 0) * Number((it as any).orderedQuantity || (it as any).quantity || 0))) || 0;
-                              const itemPaid = Number((it as any).paidAmount || 0);
-                              const itemRemaining = Math.max(0, itemTotal - itemPaid);
-                              const isWaitingAccountant = detailReq.paymentStatus === 'PENDING_ACCOUNTANT' && (itemTotal <= 0 || itemPaid < itemTotal);
+                                },
+                              },
+                            ];
 
-                              if (isDeliveryStage && !canRecvItem) {
-                                if (isWaitingAccountant) {
-                                  return (
-                                    <span className="px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10.5px] font-bold whitespace-nowrap">
-                                      Chờ KT chi tiền
-                                    </span>
-                                  );
-                                }
-                                return (
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      setPaymentModalReq({
-                                        req: detailReq,
-                                        defaultAmount: itemRemaining > 0 ? itemRemaining : undefined,
-                                        documentId: detailReq.inputDocumentId,
-                                        itemId: it.id,
-                                        itemName: it.name,
-                                      })
-                                    }
-                                    className="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-bold cursor-pointer whitespace-nowrap inline-flex items-center gap-1"
-                                    title="Tạo yêu cầu thanh toán (<5tr tự chi, ≥5tr gửi Kế toán)"
-                                  >
-                                    <span className="material-symbols-outlined text-[12px]">payments</span>
-                                    Yêu cầu thanh toán
-                                  </button>
-                                );
-                              }
-
-                              const showPayMore = !isWaitingAccountant && (itemTotal > 0 ? itemRemaining > 0 : (it.paymentTerms === 'CREDIT' && itemPaid <= 0));
+                            if (isDeliveryStage && !canRecvItem && isWaitingAccountant) {
                               return (
-                                <>
-                                  {isDeliveryStage && canRecvItem && (
-                                    <button
-                                      type="button"
-                                      onClick={async () => {
-                                        const latest = await api.purchaseRequests.getById(detailReq.id).catch(() => null);
-                                        if (latest) setDetailReq(latest);
-                                        setReceiptConfirmingReq(latest || detailReq);
-                                      }}
-                                      className="px-2 py-0.5 rounded bg-teal-600 hover:bg-teal-700 text-white text-[10.5px] font-bold cursor-pointer whitespace-nowrap"
-                                    >
-                                      Nhận hàng
-                                    </button>
-                                  )}
-                                  {showPayMore && (
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setPaymentModalReq({
-                                          req: detailReq,
-                                          defaultAmount: itemRemaining > 0 ? itemRemaining : undefined,
-                                          documentId: detailReq.inputDocumentId,
-                                          itemId: it.id,
-                                          itemName: it.name,
-                                        })
-                                      }
-                                      className="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-bold cursor-pointer whitespace-nowrap inline-flex items-center gap-1"
-                                      title="Tạo yêu cầu thanh toán (<5tr tự chi, ≥5tr gửi Kế toán)"
-                                    >
-                                      <span className="material-symbols-outlined text-[12px]">payments</span>
-                                      {isDeliveryStage ? 'Thanh toán' : 'Yêu cầu thanh toán'}
-                                    </button>
-                                  )}
-                                </>
+                                <span className="text-[10.5px] font-bold text-amber-700 whitespace-nowrap">
+                                  Chờ KT chi tiền
+                                </span>
                               );
-                            })()}
-                          </div>
+                            }
+
+                            return <RowActionMenu items={actionItems} />;
+                          })()}
                         </td>
                       </tr>
                     );

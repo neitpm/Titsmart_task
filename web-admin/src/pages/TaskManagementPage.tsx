@@ -2922,11 +2922,12 @@ const hasSyncedRef = useRef(false);
                           <div className="col-span-2">
                             <label className="block text-[11px] font-bold text-slate-500 mb-1">Công việc</label>
                             <CustomSelect
+                              variant="toolbar"
                               value={selectedTaskId}
                               onChange={(e) => setSelectedTaskId(e.target.value)}
                               disabled={taskOptionsForProject.length === 0}
                               searchable={true}
-                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
+                              className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                             >
                               <option value="all">
                                 {effectiveProjectCode === 'all' ? 'Tất cả công việc' : 'Tất cả công việc trong dự án'}
@@ -2942,10 +2943,11 @@ const hasSyncedRef = useRef(false);
                           <div>
                             <label className="block text-[11px] font-bold text-slate-500 mb-1">Đầu mục</label>
                             <CustomSelect
+                              variant="toolbar"
                               value={filterSection}
                               onChange={(e) => setFilterSection(e.target.value)}
                               searchable={true}
-                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
+                              className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                             >
                               <option value="all">Tất cả</option>
                               {columnSections.map((value) => (
@@ -2957,9 +2959,10 @@ const hasSyncedRef = useRef(false);
                           <div>
                             <label className="block text-[11px] font-bold text-slate-500 mb-1">ĐVT</label>
                             <CustomSelect
+                              variant="toolbar"
                               value={filterUnit}
                               onChange={(e) => setFilterUnit(e.target.value)}
-                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
+                              className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                             >
                               <option value="all">Tất cả</option>
                               {columnUnits.map((value) => (
@@ -2971,9 +2974,10 @@ const hasSyncedRef = useRef(false);
                           <div>
                             <label className="block text-[11px] font-bold text-slate-500 mb-1">TT Đặt hàng</label>
                             <CustomSelect
+                              variant="toolbar"
                               value={filterPurchase}
                               onChange={(e) => setFilterPurchase(e.target.value)}
-                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
+                              className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                             >
                               <option value="all">Tất cả</option>
                               {columnPurchaseStatuses.map((value) => (
@@ -2985,9 +2989,10 @@ const hasSyncedRef = useRef(false);
                           <div>
                             <label className="block text-[11px] font-bold text-slate-500 mb-1">TĐ Thi công</label>
                             <CustomSelect
+                              variant="toolbar"
                               value={filterConstr}
                               onChange={(e) => setFilterConstr(e.target.value)}
-                              className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-none"
+                              className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                             >
                               <option value="all">Tất cả</option>
                               {columnConstrStatuses.map((value) => (
@@ -2998,21 +3003,21 @@ const hasSyncedRef = useRef(false);
 
                           <div className="col-span-2">
                             <label className="block text-[11px] font-bold text-slate-500 mb-1">Thời gian</label>
-                            <div className="flex items-center gap-1.5 border border-slate-200 rounded-none px-2 h-8 bg-white">
+                            <div className="flex items-center gap-1.5 border border-transparent rounded-md px-2.5 h-8 bg-slate-50 overflow-hidden">
                               <span className="text-slate-500 text-[11px] shrink-0">Từ</span>
                               <input
                                 type="date"
                                 value={filterDateFrom}
                                 onChange={(e) => setFilterDateFrom(e.target.value)}
-                                className="bg-transparent border-none outline-none text-xs flex-1 text-slate-700 cursor-pointer"
+                                className="bg-transparent border-none outline-none text-xs flex-1 min-w-0 w-full text-slate-700 cursor-pointer"
                               />
-                              <span className="text-slate-300">|</span>
+                              <span className="text-slate-300 shrink-0">|</span>
                               <span className="text-slate-500 text-[11px] shrink-0">Đến</span>
                               <input
                                 type="date"
                                 value={filterDateTo}
                                 onChange={(e) => setFilterDateTo(e.target.value)}
-                                className="bg-transparent border-none outline-none text-xs flex-1 text-slate-700 cursor-pointer"
+                                className="bg-transparent border-none outline-none text-xs flex-1 min-w-0 w-full text-slate-700 cursor-pointer"
                               />
                             </div>
                           </div>

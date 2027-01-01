@@ -418,7 +418,7 @@ export const FieldLogsPage: React.FC = () => {
                   placeholder="Tìm nhật ký..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-none pl-8 pr-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white transition-all h-9 md:h-8"
+                  className="w-full bg-slate-100 border border-transparent rounded-md pl-8 pr-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary/30 focus:border-slate-300 focus:bg-white transition-all h-9 md:h-8"
                 />
               </div>
 
@@ -433,7 +433,7 @@ export const FieldLogsPage: React.FC = () => {
               </CustomSelect>
 
               <button onClick={handleExportExcel}
-                className="ui-btn-toolbar rounded-none border border-emerald-300 bg-emerald-50 font-bold text-emerald-700 shadow-2xs hover:bg-emerald-100 transition-all cursor-pointer">
+                className="ui-btn-toolbar rounded-md border border-emerald-300 bg-emerald-50 font-bold text-emerald-700 shadow-2xs hover:bg-emerald-100 transition-all cursor-pointer">
                 <span className="material-symbols-outlined text-[16px]">download</span>
                 <span>Xuất Excel</span>
               </button>
@@ -452,7 +452,7 @@ export const FieldLogsPage: React.FC = () => {
               placeholder="Tìm nhật ký..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-none pl-8 pr-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white transition-all h-8"
+              className="w-full bg-slate-100 border border-transparent rounded-md pl-8 pr-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary/30 focus:border-slate-300 focus:bg-white transition-all h-8"
             />
           </div>
 

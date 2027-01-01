@@ -13,6 +13,7 @@ import { useRealtimeStore } from '../../services/realtimeStore';
 import { CustomSelect } from '../common/CustomSelect';
 import { useTableDisplay, TablePaginationFooter } from '../common/TablePagination';
 import { isTechnicalAdminUser } from '../../utils/taskPermission';
+import { RowActionMenu } from '../common/RowActionMenu';
 import type { Department, Engineer } from '../../types';
 
 interface PersonnelOverviewTabProps {
@@ -686,7 +687,7 @@ export const PersonnelOverviewTab: React.FC<PersonnelOverviewTabProps> = ({
                         <th className="py-2 px-3">Chức danh</th>
                         <th className="py-2 px-3">Trạng thái hoạt động</th>
                         <th className="py-2 px-3">Thiếu thông tin</th>
-                        <th className="py-2 px-3 text-right">Thao tác</th>
+                        <th className="py-2 px-2 text-center w-[56px]">Thao tác</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -725,17 +726,17 @@ export const PersonnelOverviewTab: React.FC<PersonnelOverviewTabProps> = ({
                           <td className="py-2 px-3 text-rose-700 font-medium">
                             {row.missingFields.join(' · ')}
                           </td>
-                          <td className="py-2 px-3 text-right whitespace-nowrap">
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onOpenProfile(row.emp);
-                              }}
-                              className="text-[#002060] hover:underline font-semibold cursor-pointer"
-                            >
-                              Mở hồ sơ →
-                            </button>
+                          <td className="py-2 px-2 text-center w-[56px] whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                            <RowActionMenu
+                              items={[
+                                {
+                                  key: 'open_profile',
+                                  label: 'Mở hồ sơ nhân sự',
+                                  icon: 'person',
+                                  onClick: () => onOpenProfile(row.emp),
+                                },
+                              ]}
+                            />
                           </td>
                         </tr>
                       ))}
@@ -862,7 +863,7 @@ export const PersonnelOverviewTab: React.FC<PersonnelOverviewTabProps> = ({
                         <th className="py-2 px-3 text-right">Số nhân sự</th>
                         <th className="py-2 px-3 text-right">Đang hoạt động</th>
                         <th className="py-2 px-3 text-right">Chưa hoàn thiện</th>
-                        <th className="py-2 px-3 text-right">Thao tác</th>
+                        <th className="py-2 px-2 text-center w-[56px]">Thao tác</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -916,18 +917,20 @@ export const PersonnelOverviewTab: React.FC<PersonnelOverviewTabProps> = ({
                               >
                                 {dept.incompleteCount}
                               </td>
-                              <td className="py-2 px-3 text-right whitespace-nowrap">
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    onNavigateList({
-                                      departmentId: dept.isUnassigned ? 'dept-unassigned' : dept.id,
-                                    })
-                                  }
-                                  className="text-[#002060] hover:underline font-semibold cursor-pointer"
-                                >
-                                  Xem DS →
-                                </button>
+                              <td className="py-2 px-2 text-center w-[56px] whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                                <RowActionMenu
+                                  items={[
+                                    {
+                                      key: 'view_list',
+                                      label: 'Xem danh sách nhân sự',
+                                      icon: 'groups',
+                                      onClick: () =>
+                                        onNavigateList({
+                                          departmentId: dept.isUnassigned ? 'dept-unassigned' : dept.id,
+                                        }),
+                                    },
+                                  ]}
+                                />
                               </td>
                             </tr>
                             {isExpanded && (

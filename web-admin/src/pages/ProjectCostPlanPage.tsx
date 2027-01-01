@@ -28,6 +28,7 @@ import { supabase } from '../lib/supabase';
 import { api } from '../services/apiSupabase';
 
 import { DocumentCertificateTab } from './cost-plan/DocumentCertificateTab';
+import { RowActionMenu } from '../components/common/RowActionMenu';
 import { CustomSelect } from '@/components/common/CustomSelect';
 import { ImportExportDropdown } from '../components/common/ImportExportDropdown';
 import { PullToRefresh } from '../components/common/PullToRefresh';
@@ -3462,7 +3463,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                       e.stopPropagation();
                       setShowExpenseActionMenu(v => !v);
                     }}
-                    className="ui-btn-toolbar bg-primary text-white rounded-none font-bold hover:bg-primary-dark active:scale-95 transition-all shadow-xs cursor-pointer no-drag-region electron-no-drag"
+                    className="ui-btn-toolbar bg-primary text-white rounded-md font-bold hover:bg-primary-dark active:scale-95 transition-all shadow-xs cursor-pointer no-drag-region electron-no-drag"
                     title="Thêm chi phí hoặc yêu cầu cấp quỹ"
                   >
                     <span className="inline">Chức năng</span>
@@ -3809,7 +3810,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                     <th className="px-2 py-1.5 w-[70px]">Tình trạng</th>
                     <th className="px-2 py-1.5 text-center min-w-[70px] whitespace-nowrap">H.Đơn / CCCD</th>
                     <th className="px-2 py-1.5 min-w-[80px]">Ghi chú</th>
-                    <th className="px-2 py-1.5 text-center w-[40px]"></th>
+                    <th className="px-2 py-1.5 text-center w-[56px]">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-[12px] text-slate-700 leading-tight">
@@ -3872,37 +3873,32 @@ export const ProjectCostPlanPage: React.FC = () => {
                               })()}
                             </td>
                             <td className="px-2 py-1.5 text-[10px] max-w-[100px] truncate" title={cleanNotes(exp.notes)}>{cleanNotes(exp.notes) || '-'}</td>
-                            <td className="px-2 py-1.5 text-center" onClick={(e) => e.stopPropagation()}>
-                              <div className="flex items-center justify-center gap-1">
-                                <button
-                                  type="button"
-                                  onClick={() => setHistoryExpense(exp)}
-                                  className="inline-flex items-center justify-center w-6 h-6 rounded-md border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors"
-                                  title="Xem lịch sử"
-                                >
-                                  <span className="material-symbols-outlined text-[14px]">history</span>
-                                </button>
-                                {allowEdit && (
-                                  <button
-                                    type="button"
-                                    onClick={() => setEditingExpense(exp)}
-                                    className="inline-flex items-center justify-center w-6 h-6 rounded-md border border-slate-200 bg-slate-50 text-slate-600 hover:bg-blue-50 hover:text-primary transition-colors cursor-pointer"
-                                    title="Chỉnh sửa khoản chi"
-                                  >
-                                    <span className="material-symbols-outlined text-[14px]">edit</span>
-                                  </button>
-                                )}
-                                {allowDelete && (
-                                  <button
-                                    type="button"
-                                    onClick={() => openExpenseDeleteConfirm(exp)}
-                                    className="text-slate-500 hover:text-rose-500 transition-colors p-1 rounded-md hover:bg-rose-50 flex items-center justify-center cursor-pointer"
-                                    title="Xóa khoản chi này"
-                                  >
-                                    <span className="material-symbols-outlined text-[14px]">delete</span>
-                                  </button>
-                                )}
-                              </div>
+                            <td className="px-2 py-1.5 text-center w-[56px]" onClick={(e) => e.stopPropagation()}>
+                              <RowActionMenu
+                                items={[
+                                  {
+                                    key: 'history',
+                                    label: 'Xem lịch sử',
+                                    icon: 'history',
+                                    onClick: () => setHistoryExpense(exp),
+                                  },
+                                  {
+                                    key: 'edit',
+                                    label: 'Chỉnh sửa khoản chi',
+                                    icon: 'edit',
+                                    hidden: !allowEdit,
+                                    onClick: () => setEditingExpense(exp),
+                                  },
+                                  {
+                                    key: 'delete',
+                                    label: 'Xóa khoản chi này',
+                                    icon: 'delete',
+                                    danger: true,
+                                    hidden: !allowDelete,
+                                    onClick: () => openExpenseDeleteConfirm(exp),
+                                  },
+                                ]}
+                              />
                             </td>
                           </tr>
                         );
@@ -3954,37 +3950,32 @@ export const ProjectCostPlanPage: React.FC = () => {
                               </div>
                             </td>
                             <td className="px-2 py-1.5 text-[10px] max-w-[100px] truncate" title={lab.notes}>{lab.notes || '-'}</td>
-                            <td className="px-2 py-1.5 text-center" onClick={(e) => e.stopPropagation()}>
-                              <div className="flex items-center justify-center gap-1">
-                                <button
-                                  type="button"
-                                  onClick={() => setHistoryExpense(lab)}
-                                  className="inline-flex items-center justify-center w-6 h-6 rounded-md border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors"
-                                  title="Xem lịch sử"
-                                >
-                                  <span className="material-symbols-outlined text-[14px]">history</span>
-                                </button>
-                                {canManageExpensePerm && (
-                                  <>
-                                    <button
-                                      type="button"
-                                      onClick={() => setEditingLabor({ ...lab, date: lab.date || new Date().toISOString().split('T')[0] })}
-                                      className="inline-flex items-center justify-center w-6 h-6 rounded-md border border-slate-200 bg-slate-50 text-slate-600 hover:bg-blue-50 hover:text-primary transition-colors cursor-pointer"
-                                      title="Chỉnh sửa nhân công"
-                                    >
-                                      <span className="material-symbols-outlined text-[14px]">edit</span>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => setDeleteConfirm({ isOpen: true, id: lab.id, type: 'labor', title: 'Xóa nhân công', itemName: `nhân công "${lab.workerName}"` })}
-                                      className="text-slate-500 hover:text-rose-500 transition-colors p-1 rounded-md hover:bg-rose-50 flex items-center justify-center cursor-pointer"
-                                      title="Xóa khoản này"
-                                    >
-                                      <span className="material-symbols-outlined text-[14px]">delete</span>
-                                    </button>
-                                  </>
-                                )}
-                              </div>
+                            <td className="px-2 py-1.5 text-center w-[56px]" onClick={(e) => e.stopPropagation()}>
+                              <RowActionMenu
+                                items={[
+                                  {
+                                    key: 'history',
+                                    label: 'Xem lịch sử',
+                                    icon: 'history',
+                                    onClick: () => setHistoryExpense(lab),
+                                  },
+                                  {
+                                    key: 'edit',
+                                    label: 'Chỉnh sửa nhân công',
+                                    icon: 'edit',
+                                    hidden: !canManageExpensePerm,
+                                    onClick: () => setEditingLabor({ ...lab, date: lab.date || new Date().toISOString().split('T')[0] }),
+                                  },
+                                  {
+                                    key: 'delete',
+                                    label: 'Xóa nhân công',
+                                    icon: 'delete',
+                                    danger: true,
+                                    hidden: !canManageExpensePerm,
+                                    onClick: () => setDeleteConfirm({ isOpen: true, id: lab.id, type: 'labor', title: 'Xóa nhân công', itemName: `nhân công "${lab.workerName}"` }),
+                                  },
+                                ]}
+                              />
                             </td>
                           </tr>
                         );
@@ -6782,7 +6773,7 @@ export const ProjectCostPlanPage: React.FC = () => {
                   <th className="p-2.5">Người duyệt</th>
                   <th className="p-2.5">Kế toán xử lý</th>
                   <th className="p-2.5 text-center">Trạng thái</th>
-                  <th className="p-2.5 text-center w-36">Thao tác</th>
+                  <th className="p-2 text-center w-[56px]">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -7019,264 +7010,233 @@ export const ProjectCostPlanPage: React.FC = () => {
                             </span>
                           )}
                         </td>
-                        <td className="p-2.5 text-center whitespace-nowrap">
-                          <div className="flex items-center justify-center gap-1 flex-wrap">
-                            <button
-                              type="button"
-                              onClick={() => setFundRequestHistoryModal({ isOpen: true, req })}
-                              className="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-[10px]"
-                              title="Xem lịch sử luân chuyển & audit log"
-                            >
-                              Lịch sử
-                            </button>
+                        <td className="p-2 text-center w-[56px] whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                          <RowActionMenu
+                            items={[
+                              {
+                                key: 'history',
+                                label: 'Xem lịch sử luân chuyển',
+                                icon: 'history',
+                                onClick: () => setFundRequestHistoryModal({ isOpen: true, req }),
+                              },
+                              {
+                                key: 'view_unc',
+                                label: 'Xem chứng từ UNC',
+                                icon: 'receipt_long',
+                                hidden: !req.transferDocUrl,
+                                onClick: () => openPreview(req.transferDocUrl),
+                              },
+                              {
+                                key: 'check_ok',
+                                label: 'Đã kiểm tra (Chuyển duyệt)',
+                                icon: 'fact_check',
+                                hidden: !(isPendingCheck && canDoCheck),
+                                onClick: async () => {
+                                  const nowIso = new Date().toISOString();
+                                  const auditEntry = {
+                                    action: 'XÁC NHẬN ĐÃ KIỂM TRA',
+                                    actorId: user?.id || '',
+                                    actorName: reviewerName,
+                                    actorRole: 'Người kiểm tra',
+                                    timestamp: nowIso,
+                                    note: 'Hồ sơ, số tiền và mục đích hợp lệ. Chuyển Lãnh đạo phê duyệt.'
+                                  };
 
-                            {req.transferDocUrl && (
-                              <button
-                                type="button"
-                                onClick={() => openPreview(req.transferDocUrl)}
-                                className="px-1.5 py-0.5 rounded bg-purple-50 hover:bg-purple-100 text-purple-700 font-bold text-[10px] border border-purple-200"
-                                title="Xem chứng từ UNC chuyển khoản"
-                              >
-                                Xem UNC
-                              </button>
-                            )}
-
-                            {/* BƯỚC 1: NGƯỜI KIỂM TRA */}
-                            {isPendingCheck && canDoCheck && (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={async () => {
-                                    const nowIso = new Date().toISOString();
-                                    const auditEntry = {
-                                      action: 'XÁC NHẬN ĐÃ KIỂM TRA',
-                                      actorId: user?.id || '',
-                                      actorName: reviewerName,
-                                      actorRole: 'Người kiểm tra',
-                                      timestamp: nowIso,
-                                      note: 'Hồ sơ, số tiền và mục đích hợp lệ. Chuyển Lãnh đạo phê duyệt.'
-                                    };
-
-                                    if (req.id && !req.id.startsWith('notif-') && !req.id.startsWith('fund-')) {
-                                      try {
-                                        await api.fundRequests.review(req.id, {
-                                          status: 'CHECKED_WAITING_APPROVAL',
-                                          checkedAt: nowIso,
-                                          auditEntry
-                                        });
-                                      } catch (err: any) {
-                                        console.error('Lỗi khi cập nhật kiểm tra:', err);
-                                        triggerToast(err?.message || 'Lỗi máy chủ! Không thể xác nhận kiểm tra.', 'warning');
-                                        return;
-                                      }
+                                  if (req.id && !req.id.startsWith('notif-') && !req.id.startsWith('fund-')) {
+                                    try {
+                                      await api.fundRequests.review(req.id, {
+                                        status: 'CHECKED_WAITING_APPROVAL',
+                                        checkedAt: nowIso,
+                                        auditEntry
+                                      });
+                                    } catch (err: any) {
+                                      console.error('Lỗi khi cập nhật kiểm tra:', err);
+                                      triggerToast(err?.message || 'Lỗi máy chủ! Không thể xác nhận kiểm tra.', 'warning');
+                                      return;
                                     }
+                                  }
 
-                                    setReviewedFundActions(prev => ({
-                                      ...prev,
-                                      [req.id]: { status: 'CHECKED_WAITING_APPROVAL', time: nowIso, reviewer: reviewerName },
-                                      ...(req.notificationId ? { [req.notificationId]: { status: 'CHECKED_WAITING_APPROVAL', time: nowIso, reviewer: reviewerName } } : {})
-                                    }));
+                                  setReviewedFundActions(prev => ({
+                                    ...prev,
+                                    [req.id]: { status: 'CHECKED_WAITING_APPROVAL', time: nowIso, reviewer: reviewerName },
+                                    ...(req.notificationId ? { [req.notificationId]: { status: 'CHECKED_WAITING_APPROVAL', time: nowIso, reviewer: reviewerName } } : {})
+                                  }));
 
-                                    cachedFundRequests = cachedFundRequests.map(r => r.id === req.id ? {
-                                      ...r,
-                                      status: 'CHECKED_WAITING_APPROVAL',
-                                      checkedAt: nowIso,
-                                      history: [...(r.history || []), auditEntry]
-                                    } : r);
-                                    setFundRequests(prev => prev.map(r => r.id === req.id ? {
-                                      ...r,
-                                      status: 'CHECKED_WAITING_APPROVAL',
-                                      checkedAt: nowIso,
-                                      history: [...(r.history || []), auditEntry]
-                                    } : r));
+                                  cachedFundRequests = cachedFundRequests.map(r => r.id === req.id ? {
+                                    ...r,
+                                    status: 'CHECKED_WAITING_APPROVAL',
+                                    checkedAt: nowIso,
+                                    history: [...(r.history || []), auditEntry]
+                                  } : r);
+                                  setFundRequests(prev => prev.map(r => r.id === req.id ? {
+                                    ...r,
+                                    status: 'CHECKED_WAITING_APPROVAL',
+                                    checkedAt: nowIso,
+                                    history: [...(r.history || []), auditEntry]
+                                  } : r));
 
-                                    if (addNotification && req.reviewerId) {
-                                      const nowTimeStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' ' + new Date().toLocaleDateString('vi-VN');
-                                      const pCodeParam = req.projectCode || selectedProject || '';
-                                      const linkBase = pCodeParam
-                                        ? `/projects/${encodeURIComponent(pCodeParam)}/cost-plan?tab=EXPENSE&openFundRequests=true&fundId=${encodeURIComponent(req.id)}`
-                                        : `/cost-plan?tab=EXPENSE&openFundRequests=true&fundId=${encodeURIComponent(req.id)}`;
+                                  if (addNotification && req.reviewerId) {
+                                    const nowTimeStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' ' + new Date().toLocaleDateString('vi-VN');
+                                    const pCodeParam = req.projectCode || selectedProject || '';
+                                    const linkBase = pCodeParam
+                                      ? `/projects/${encodeURIComponent(pCodeParam)}/cost-plan?tab=EXPENSE&openFundRequests=true&fundId=${encodeURIComponent(req.id)}`
+                                      : `/cost-plan?tab=EXPENSE&openFundRequests=true&fundId=${encodeURIComponent(req.id)}`;
 
-                                      await addNotification({
-                                        title: `Yêu cầu cấp quỹ đã kiểm tra: ${pName}`,
-                                        message: `Người kiểm tra: ${reviewerName} lúc ${nowTimeStr}. Nội dung: Đã kiểm tra hồ sơ hợp lệ. Số tiền: ${numericAmount.toLocaleString('vi-VN')} đ cho ${req.creatorName}. Trạng thái: Đã kiểm tra - Chờ duyệt. Vui lòng phê duyệt & chỉ định kế toán.`,
-                                        type: `fund_request_pending:::${req.reviewerId}:::${req.reviewerName}`,
-                                        icon: 'verified_user',
-                                        link: linkBase,
-                                        senderId: user?.id,
-                                        senderName: reviewerName
-                                      }).catch(() => {});
-                                    }
+                                    await addNotification({
+                                      title: `Yêu cầu cấp quỹ đã kiểm tra: ${pName}`,
+                                      message: `Người kiểm tra: ${reviewerName} lúc ${nowTimeStr}. Nội dung: Đã kiểm tra hồ sơ hợp lệ. Số tiền: ${numericAmount.toLocaleString('vi-VN')} đ cho ${req.creatorName}. Trạng thái: Đã kiểm tra - Chờ duyệt. Vui lòng phê duyệt & chỉ định kế toán.`,
+                                      type: `fund_request_pending:::${req.reviewerId}:::${req.reviewerName}`,
+                                      icon: 'verified_user',
+                                      link: linkBase,
+                                      senderId: user?.id,
+                                      senderName: reviewerName
+                                    }).catch(() => {});
+                                  }
 
-                                    broadcastRealtimeSync('activity_logs');
-                                    // fund-request-updated is emitted by reviewFundRequestRpc
-                                    triggerToast('Đã xác nhận kiểm tra và gửi Lãnh đạo duyệt!', 'success');
-                                  }}
-                                  className="px-2 py-1 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[10px] shadow-xs active:scale-95 transition-all"
-                                  title="Xác nhận hồ sơ hợp lệ và chuyển Lãnh đạo duyệt"
-                                >
-                                  Đã kiểm tra
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setFundRequestRejectModal({
-                                      isOpen: true,
-                                      req,
-                                      reason: '',
-                                      actionType: 'NEED_MORE_INFO'
-                                    });
-                                  }}
-                                  className="px-1.5 py-1 rounded bg-cyan-50 hover:bg-cyan-100 text-cyan-800 border border-cyan-200 font-bold text-[10px] active:scale-95 transition-all"
-                                  title="Yêu cầu người tạo bổ sung hồ sơ / thông tin"
-                                >
-                                  Bổ sung
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setFundRequestRejectModal({
-                                      isOpen: true,
-                                      req,
-                                      reason: '',
-                                      actionType: 'REJECT_CHECKER'
-                                    });
-                                  }}
-                                  className="px-1.5 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-[10px] active:scale-95 transition-all"
-                                  title="Người kiểm tra từ chối"
-                                >
-                                  Từ chối
-                                </button>
-                              </>
-                            )}
+                                  broadcastRealtimeSync('activity_logs');
+                                  triggerToast('Đã xác nhận kiểm tra và gửi Lãnh đạo duyệt!', 'success');
+                                },
+                              },
+                              {
+                                key: 'need_info',
+                                label: 'Yêu cầu bổ sung hồ sơ',
+                                icon: 'post_add',
+                                hidden: !(isPendingCheck && canDoCheck),
+                                onClick: () => {
+                                  setFundRequestRejectModal({
+                                    isOpen: true,
+                                    req,
+                                    reason: '',
+                                    actionType: 'NEED_MORE_INFO'
+                                  });
+                                },
+                              },
+                              {
+                                key: 'reject_checker',
+                                label: 'Từ chối (Kiểm tra)',
+                                icon: 'cancel',
+                                danger: true,
+                                hidden: !(isPendingCheck && canDoCheck),
+                                onClick: () => {
+                                  setFundRequestRejectModal({
+                                    isOpen: true,
+                                    req,
+                                    reason: '',
+                                    actionType: 'REJECT_CHECKER'
+                                  });
+                                },
+                              },
+                              {
+                                key: 'approve_leader',
+                                label: 'Lãnh đạo phê duyệt',
+                                icon: 'check_circle',
+                                hidden: !((isCheckedWaiting || (isPendingCheck && allowDirectApproval)) && canDoApprove),
+                                onClick: () => {
+                                  const defaultAccId = useUIStore.getState().defaultAccountantId || '';
+                                  const defaultAccName = useUIStore.getState().defaultAccountantName || '';
+                                  const matchedAcc = engineers.find(e => e.id === (req.accountantId || defaultAccId));
+                                  setFundRequestApproveModal({
+                                    isOpen: true,
+                                    req,
+                                    selectedAccountantId: req.accountantId || defaultAccId || '',
+                                    selectedAccountantName: req.accountantName || matchedAcc?.name || defaultAccName || '',
+                                    note: ''
+                                  });
+                                },
+                              },
+                              {
+                                key: 'reject_leader',
+                                label: 'Từ chối yêu cầu',
+                                icon: 'cancel',
+                                danger: true,
+                                hidden: !((isCheckedWaiting || (isPendingCheck && allowDirectApproval)) && canDoApprove),
+                                onClick: () => {
+                                  setFundRequestRejectModal({
+                                    isOpen: true,
+                                    req,
+                                    reason: '',
+                                    actionType: 'REJECT'
+                                  });
+                                },
+                              },
+                              {
+                                key: 'acc_receive',
+                                label: isDiscrepancy ? 'Tiếp nhận đối soát' : 'Kế toán tiếp nhận',
+                                icon: 'pending_actions',
+                                hidden: !((isApprovedWaitingAcc || isAccountingProcessing || isDiscrepancy) && canDoTransfer && (isApprovedWaitingAcc || isDiscrepancy)),
+                                onClick: async () => {
+                                  const nowIso = new Date().toISOString();
+                                  const auditEntry = {
+                                    action: isDiscrepancy ? 'KẾ TOÁN TIẾP NHẬN ĐỐI SOÁT' : 'KẾ TOÁN TIẾP NHẬN XỬ LÝ',
+                                    actorId: user?.id || '',
+                                    actorName: reviewerName,
+                                    actorRole: 'Kế toán',
+                                    timestamp: nowIso,
+                                    note: isDiscrepancy
+                                      ? 'Kế toán đã tiếp nhận hồ sơ đối soát chênh lệch và đang kiểm tra đối chiếu lại với ngân hàng.'
+                                      : 'Kế toán đã tiếp nhận hồ sơ và đang làm thủ tục chuyển khoản ngân hàng.'
+                                  };
 
-                            {/* BƯỚC 2: LÃNH ĐẠO DUYỆT */}
-                            {(isCheckedWaiting || (isPendingCheck && allowDirectApproval)) && canDoApprove && (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    const defaultAccId = useUIStore.getState().defaultAccountantId || '';
-                                    const defaultAccName = useUIStore.getState().defaultAccountantName || '';
-                                    const matchedAcc = engineers.find(e => e.id === (req.accountantId || defaultAccId));
-                                    setFundRequestApproveModal({
-                                      isOpen: true,
-                                      req,
-                                      selectedAccountantId: req.accountantId || defaultAccId || '',
-                                      selectedAccountantName: req.accountantName || matchedAcc?.name || defaultAccName || '',
-                                      note: ''
-                                    });
-                                  }}
-                                  className="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] shadow-xs active:scale-95 transition-all"
-                                  title="Lãnh đạo phê duyệt và chỉ định kế toán xử lý chuyển khoản"
-                                >
-                                  Duyệt
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setFundRequestRejectModal({
-                                      isOpen: true,
-                                      req,
-                                      reason: '',
-                                      actionType: 'REJECT'
-                                    });
-                                  }}
-                                  className="px-1.5 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-[10px] active:scale-95 transition-all"
-                                  title="Lãnh đạo từ chối yêu cầu"
-                                >
-                                  Từ chối
-                                </button>
-                              </>
-                            )}
-
-                            {/* BƯỚC 3: KẾ TOÁN XỬ LÝ (HOẶC XỬ LÝ LẠI KHI CẦN ĐỐI SOÁT) */}
-                            {(isApprovedWaitingAcc || isAccountingProcessing || isDiscrepancy) && canDoTransfer && (
-                              <>
-                                {(isApprovedWaitingAcc || isDiscrepancy) && (
-                                  <button
-                                    type="button"
-                                    onClick={async () => {
-                                      const nowIso = new Date().toISOString();
-                                      const auditEntry = {
-                                        action: isDiscrepancy ? 'KẾ TOÁN TIẾP NHẬN ĐỐI SOÁT' : 'KẾ TOÁN TIẾP NHẬN XỬ LÝ',
-                                        actorId: user?.id || '',
-                                        actorName: reviewerName,
-                                        actorRole: 'Kế toán',
-                                        timestamp: nowIso,
-                                        note: isDiscrepancy 
-                                          ? 'Kế toán đã tiếp nhận hồ sơ đối soát chênh lệch và đang kiểm tra đối chiếu lại với ngân hàng.'
-                                          : 'Kế toán đã tiếp nhận hồ sơ và đang làm thủ tục chuyển khoản ngân hàng.'
-                                      };
-
-                                      if (req.id && !req.id.startsWith('notif-') && !req.id.startsWith('fund-')) {
-                                        try {
-                                          await api.fundRequests.review(req.id, {
-                                            status: 'ACCOUNTING_PROCESSING',
-                                            accountantId: user?.id,
-                                            accountantName: reviewerName,
-                                            accountantReceivedAt: nowIso,
-                                            auditEntry
-                                          });
-                                        } catch (err: any) {
-                                          console.error('Lỗi khi tiếp nhận xử lý:', err);
-                                          await fetchFundRequests(1, false);
-                                          triggerToast(err?.message || 'Lỗi máy chủ! Không thể lưu trạng thái tiếp nhận.', 'warning');
-                                          return;
-                                        }
-                                      }
-
-                                      cachedFundRequests = cachedFundRequests.map(r => r.id === req.id ? {
-                                        ...r,
+                                  if (req.id && !req.id.startsWith('notif-') && !req.id.startsWith('fund-')) {
+                                    try {
+                                      await api.fundRequests.review(req.id, {
                                         status: 'ACCOUNTING_PROCESSING',
                                         accountantId: user?.id,
                                         accountantName: reviewerName,
                                         accountantReceivedAt: nowIso,
-                                        history: [...(r.history || []), auditEntry]
-                                      } : r);
-                                      setFundRequests(prev => prev.map(r => r.id === req.id ? {
-                                        ...r,
-                                        status: 'ACCOUNTING_PROCESSING',
-                                        accountantId: user?.id,
-                                        accountantName: reviewerName,
-                                        accountantReceivedAt: nowIso,
-                                        history: [...(r.history || []), auditEntry]
-                                      } : r));
+                                        auditEntry
+                                      });
+                                    } catch (err: any) {
+                                      console.error('Lỗi khi tiếp nhận xử lý:', err);
+                                      await fetchFundRequests(1, false);
+                                      triggerToast(err?.message || 'Lỗi máy chủ! Không thể lưu trạng thái tiếp nhận.', 'warning');
+                                      return;
+                                    }
+                                  }
 
-                                      triggerToast(isDiscrepancy ? 'Đã tiếp nhận hồ sơ đối soát!' : 'Đã tiếp nhận xử lý chuyển khoản!', 'info');
-                                    }}
-                                    className="px-1.5 py-1 rounded bg-amber-600 hover:bg-amber-700 text-white font-bold text-[10px] active:scale-95 transition-all"
-                                    title="Kế toán xác nhận tiếp nhận hồ sơ"
-                                  >
-                                    {isDiscrepancy ? 'Đối soát' : 'Tiếp nhận'}
-                                  </button>
-                                )}
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setFundRequestTransferModal({
-                                      isOpen: true,
-                                      req,
-                                      actualAmount: req.actualReceivedAmount ? Number(req.actualReceivedAmount).toLocaleString('vi-VN') : req.amount ? Number(req.amount).toLocaleString('vi-VN') : '',
-                                      transferDate: new Date().toISOString().split('T')[0],
-                                      txCode: req.transactionCode || '',
-                                      docUrl: req.transferDocUrl || '',
-                                      note: isDiscrepancy ? 'Chuyển bổ sung / điều chỉnh chênh lệch' : ''
-                                    });
-                                  }}
-                                  className="px-2 py-1 rounded bg-purple-600 hover:bg-purple-700 text-white font-bold text-[10px] shadow-xs active:scale-95 transition-all"
-                                  title="Kế toán chuyển khoản và bắt buộc tải lên chứng từ UNC"
-                                >
-                                  {isDiscrepancy ? 'Chuyển bù & UNC' : 'Đã chuyển & Tải UNC'}
-                                </button>
-                              </>
-                            )}
+                                  cachedFundRequests = cachedFundRequests.map(r => r.id === req.id ? {
+                                    ...r,
+                                    status: 'ACCOUNTING_PROCESSING',
+                                    accountantId: user?.id,
+                                    accountantName: reviewerName,
+                                    accountantReceivedAt: nowIso,
+                                    history: [...(r.history || []), auditEntry]
+                                  } : r);
+                                  setFundRequests(prev => prev.map(r => r.id === req.id ? {
+                                    ...r,
+                                    status: 'ACCOUNTING_PROCESSING',
+                                    accountantId: user?.id,
+                                    accountantName: reviewerName,
+                                    accountantReceivedAt: nowIso,
+                                    history: [...(r.history || []), auditEntry]
+                                  } : r));
 
-                            {/* BƯỚC 4: NGƯỜI TẠO XÁC NHẬN NHẬN TIỀN */}
-                            {(isTransferredWaiting || isDiscrepancy) && canDoConfirm && (
-                              <button
-                                type="button"
-                                onClick={() => {
+                                  triggerToast(isDiscrepancy ? 'Đã tiếp nhận hồ sơ đối soát!' : 'Đã tiếp nhận xử lý chuyển khoản!', 'info');
+                                },
+                              },
+                              {
+                                key: 'acc_transfer',
+                                label: isDiscrepancy ? 'Chuyển bù & Tải UNC' : 'Đã chuyển & Tải UNC',
+                                icon: 'upload_file',
+                                hidden: !((isApprovedWaitingAcc || isAccountingProcessing || isDiscrepancy) && canDoTransfer),
+                                onClick: () => {
+                                  setFundRequestTransferModal({
+                                    isOpen: true,
+                                    req,
+                                    actualAmount: req.actualReceivedAmount ? Number(req.actualReceivedAmount).toLocaleString('vi-VN') : req.amount ? Number(req.amount).toLocaleString('vi-VN') : '',
+                                    transferDate: new Date().toISOString().split('T')[0],
+                                    txCode: req.transactionCode || '',
+                                    docUrl: req.transferDocUrl || '',
+                                    note: isDiscrepancy ? 'Chuyển bổ sung / điều chỉnh chênh lệch' : ''
+                                  });
+                                },
+                              },
+                              {
+                                key: 'confirm_receipt',
+                                label: 'Xác nhận nhận tiền',
+                                icon: 'payments',
+                                hidden: !((isTransferredWaiting || isDiscrepancy) && canDoConfirm),
+                                onClick: () => {
                                   setFundRequestConfirmModal({
                                     isOpen: true,
                                     req,
@@ -7284,21 +7244,10 @@ export const ProjectCostPlanPage: React.FC = () => {
                                     actualReceivedAmount: req.amount ? Number(req.amount).toLocaleString('vi-VN') : '',
                                     note: ''
                                   });
-                                }}
-                                className="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] shadow-xs active:scale-95 transition-all"
-                                title="Người tạo xác nhận tiền đã về tài khoản (Đã nhận đủ / Thiếu / Chưa nhận)"
-                              >
-                                Xác nhận nhận tiền
-                              </button>
-                            )}
-
-                            {/* Trường hợp không có quyền thao tác ở bước hiện tại */}
-                            {!canDoCheck && !canDoApprove && !canDoTransfer && !canDoConfirm && (
-                              <span className="text-slate-500 text-[10px] italic">
-                                {isCompleted ? 'Đã hoàn tất' : (isRejected || isRejectedChecker) ? 'Đã từ chối' : 'Không có quyền'}
-                              </span>
-                            )}
-                          </div>
+                                },
+                              },
+                            ]}
+                          />
                         </td>
                       </tr>
                     );
@@ -9211,21 +9160,21 @@ export const ProjectCostPlanPage: React.FC = () => {
             </div>
 
             {/* Filter 2: Khoảng thời gian */}
-            <div className="space-y-1.5 bg-slate-50 p-2.5 rounded-none border border-slate-200">
+            <div className="space-y-1.5 bg-slate-50 p-2.5 rounded-lg border border-transparent">
               <label className="text-xs font-bold text-slate-600 block">Khoảng thời gian chi</label>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 overflow-hidden">
                 <input
                   type="date"
                   value={expenseFilterDateFrom}
                   onChange={(e) => setExpenseFilterDateFrom(e.target.value)}
-                  className="flex-1 bg-white border border-slate-200 rounded-none p-2 text-xs font-semibold text-slate-800"
+                  className="flex-1 min-w-0 bg-white border border-transparent rounded-md p-2 text-xs font-semibold text-slate-800"
                 />
-                <span className="text-slate-500 font-bold">→</span>
+                <span className="text-slate-500 font-bold shrink-0">→</span>
                 <input
                   type="date"
                   value={expenseFilterDateTo}
                   onChange={(e) => setExpenseFilterDateTo(e.target.value)}
-                  className="flex-1 bg-white border border-slate-200 rounded-none p-2 text-xs font-semibold text-slate-800"
+                  className="flex-1 min-w-0 bg-white border border-transparent rounded-md p-2 text-xs font-semibold text-slate-800"
                 />
               </div>
             </div>

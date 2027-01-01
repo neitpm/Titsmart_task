@@ -139,7 +139,7 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowDesktopFilterPopover((prev) => !prev)}
-                    className={`ui-btn-toolbar rounded-lg font-bold cursor-pointer transition-colors ${
+                    className={`ui-btn-toolbar rounded-md font-bold cursor-pointer transition-colors ${
                       activeFilterCount > 0 || showDesktopFilterPopover
                         ? 'bg-blue-50 text-[#002060]'
                         : 'bg-transparent text-slate-600 hover:bg-slate-100'
@@ -184,10 +184,11 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
                             <div key={filter.id}>
                               <label className="block text-[11px] font-bold text-slate-500 mb-1">{filter.label}</label>
                               <CustomSelect
+                                variant="toolbar"
                                 value={filter.value}
                                 onChange={(e) => filter.onChange(e.target.value)}
                                 searchable={formattedOptions.length > 6}
-                                className="w-full h-8 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+                                className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                               >
                                 {formattedOptions.map((opt) => (
                                   <option key={opt.value} value={opt.value}>
@@ -202,21 +203,21 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
                         {dateRange && (
                           <div className="col-span-2">
                             <label className="block text-[11px] font-bold text-slate-500 mb-1">{dateRange.label}</label>
-                            <div className="flex items-center gap-1.5 border border-slate-200 rounded-lg px-2 h-8 bg-white">
+                            <div className="flex items-center gap-1.5 border border-transparent rounded-md px-2.5 h-8 bg-slate-50 overflow-hidden">
                               <span className="text-slate-500 text-[11px] shrink-0">Từ</span>
                               <input
                                 type="date"
                                 value={dateRange.fromDate}
                                 onChange={(e) => dateRange.onFromChange(e.target.value)}
-                                className="bg-transparent border-none outline-none text-xs flex-1 text-slate-700 cursor-pointer"
+                                className="bg-transparent border-none outline-none text-xs flex-1 min-w-0 w-full text-slate-800 cursor-pointer"
                               />
-                              <span className="text-slate-300">|</span>
+                              <span className="text-slate-300 shrink-0">|</span>
                               <span className="text-slate-500 text-[11px] shrink-0">Đến</span>
                               <input
                                 type="date"
                                 value={dateRange.toDate}
                                 onChange={(e) => dateRange.onToChange(e.target.value)}
-                                className="bg-transparent border-none outline-none text-xs flex-1 text-slate-700 cursor-pointer"
+                                className="bg-transparent border-none outline-none text-xs flex-1 min-w-0 w-full text-slate-800 cursor-pointer"
                               />
                             </div>
                           </div>
@@ -245,7 +246,7 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
               placeholder={searchPlaceholder}
               value={searchQuery || ''}
               onChange={(e) => onSearchChange(e.target.value)}
-              className="w-full h-8 pl-8 pr-6 bg-slate-100 border-none rounded text-xs focus:ring-1 focus:ring-primary focus:bg-white transition-all outline-none"
+              className="w-full h-8 pl-8 pr-6 bg-slate-100 border border-transparent rounded-md text-xs focus:ring-1 focus:ring-primary/30 focus:border-slate-300 focus:bg-white transition-all outline-none"
             />
             {searchQuery && (
               <button
@@ -322,9 +323,10 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
                     {filter.label}
                   </label>
                   <CustomSelect
+                    variant="toolbar"
                     value={filter.value}
                     onChange={(e) => filter.onChange(e.target.value)}
-                    className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-xl cursor-pointer"
+                    className="w-full h-9 bg-slate-50 hover:bg-slate-100 text-slate-800"
                   >
                     {formattedOptions.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -338,21 +340,21 @@ export const StandardFilterToolbar: React.FC<StandardFilterToolbarProps> = ({
 
             {/* Render Date Range */}
             {dateRange && (
-              <div className="space-y-1.5 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+              <div className="space-y-1.5 bg-slate-50 p-2.5 rounded-xl">
                 <label className="text-xs font-bold text-slate-600 block">{dateRange.label}</label>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 overflow-hidden">
                   <input
                     type="date"
                     value={dateRange.fromDate}
                     onChange={(e) => dateRange.onFromChange(e.target.value)}
-                    className="flex-1 bg-white border border-slate-200 rounded-lg p-2 text-xs font-semibold text-slate-800"
+                    className="flex-1 min-w-0 w-full bg-white border border-transparent rounded-md p-2 text-xs font-semibold text-slate-800 outline-none"
                   />
-                  <span className="text-slate-500 font-bold">→</span>
+                  <span className="text-slate-500 font-bold shrink-0">→</span>
                   <input
                     type="date"
                     value={dateRange.toDate}
                     onChange={(e) => dateRange.onToChange(e.target.value)}
-                    className="flex-1 bg-white border border-slate-200 rounded-lg p-2 text-xs font-semibold text-slate-800"
+                    className="flex-1 min-w-0 w-full bg-white border border-transparent rounded-md p-2 text-xs font-semibold text-slate-800 outline-none"
                   />
                 </div>
               </div>

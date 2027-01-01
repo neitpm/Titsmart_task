@@ -27,15 +27,23 @@ html[data-ui-theme] [data-admin-console="true"] .bg-slate-50 {
 }
 
 @layer base {
+  html,
   body,
   .font-sans,
   .font-body,
+  .font-body-sm,
+  .font-body-md,
   .font-display,
-  .font-headline {
+  .font-headline,
+  .font-headline-lg,
+  .font-title,
+  .font-title-md,
+  .font-label,
+  .font-label-caps {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
   }
 
-  h1, h2, .page-title {
+  h1, h2, h3, h4, .page-title {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
   }
 
@@ -124,11 +132,12 @@ html[data-ui-theme="ops_erp"] .font-headline {
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
 }
 
-.font-mono:not(code):not(pre),
-html[data-ui-theme="ops_erp"] .font-mono:not(code):not(pre) {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
+.font-mono,
+.font-data-mono,
+html[data-ui-theme="ops_erp"] .font-mono,
+html[data-ui-theme="ops_erp"] .font-data-mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace !important;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
 }
 
 .erp-grid-bg {
@@ -411,9 +420,8 @@ input[type="number"] {
 
 .page-title {
   text-transform: uppercase !important;
-  font-family: 'Be Vietnam Pro', sans-serif !important;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
   font-size: 1.125rem !important;
-  line-height: 1 !important;
   line-height: 2rem !important;
   font-weight: 800 !important;
   letter-spacing: 0 !important;
@@ -434,7 +442,7 @@ input[type="number"] {
 }
 
 .cost-plan-compact {
-  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
 }
 
 .materials-page h2,
@@ -446,7 +454,7 @@ input[type="number"] {
 .doc-tracking-page {
   color: #243244;
   background: #f5f7fb;
-  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
   font-size: 14px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -508,12 +516,6 @@ input[type="number"] {
 
 .doc-tracking-page tbody tr:hover {
   background: #eef6ff !important;
-}
-
-.doc-tracking-page .font-mono {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
 }
 
 .doc-tracking-page .font-extrabold,
@@ -615,7 +617,7 @@ input[type="number"] {
 .materials-page {
   color: #243244;
   background: #f5f7fb;
-  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
   font-size: 14px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -676,12 +678,6 @@ input[type="number"] {
 
 .materials-page tbody tr:hover {
   background: #eef6ff !important;
-}
-
-.materials-page .font-mono {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
 }
 
 .materials-page .font-extrabold,
@@ -762,7 +758,7 @@ input[type="number"] {
 /* Project management list */
 .project-management-page {
   color: #223044;
-  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
 }
 
 .project-list-grid {
@@ -978,8 +974,15 @@ button, a, input, select, textarea, [role="button"] {
   touch-action: manipulation;
 }
 
-/* 3. iPad & Mobile: Prevent iOS Safari auto-zoom on input focus */
+/* 3. iPad & Mobile: Prevent iOS Safari auto-zoom on input focus & force full-width layout wrapper immediately */
 @media screen and (max-width: 1024px) {
+  .layout-content-wrapper {
+    margin-left: 0 !important;
+    width: 100% !important;
+    max-width: 100vw !important;
+    transition: none !important;
+  }
+
   input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="color"]):not([type="file"]),
   select,
   textarea {

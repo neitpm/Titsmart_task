@@ -8,6 +8,7 @@ import { Task } from '../types';
 import { TaskDiscussionModal } from '../components/tasks/TaskDiscussionModal';
 import { TaskPaceBadge, TaskProgressReportModal } from '../components/tasks/TaskProgressReportModal';
 import { Toast } from '../components/common/Toast';
+import { RowActionMenu } from '../components/common/RowActionMenu';
 import { appendTaskDiscussion, getLatestDiscussion } from '../utils/taskDiscussion';
 import { isUserTaskAssignee, isUserTaskAssigner, isUserTaskFollower, getTaskFollowerNames, isTaskReadyForAssignment, getTaskDiscussionSenderRole, canUserApproveTask, formatAssigneeDisplayName, getUserRankLevel } from '../utils/taskPermission';
 
@@ -602,7 +603,7 @@ export const MyTasksPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowDesktopFilterPopover((prev) => !prev)}
-                    className={`ui-btn-toolbar rounded-none font-bold cursor-pointer transition-colors ${
+                    className={`ui-btn-toolbar rounded-md font-bold cursor-pointer transition-colors ${
                       activeCount > 0 || showDesktopFilterPopover
                         ? 'bg-blue-50 text-[#002060]'
                         : 'bg-transparent text-slate-600 hover:bg-slate-100'
@@ -642,9 +643,10 @@ export const MyTasksPage: React.FC = () => {
                       <div>
                         <label className="block text-[11px] font-bold text-slate-500 mb-1">Trạng thái</label>
                         <CustomSelect
+                          variant="toolbar"
                           value={statusFilter}
                           onChange={(e) => setStatusFilter(e.target.value as any)}
-                          className="w-full h-[32px] text-xs font-semibold bg-white border-slate-200"
+                          className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                         >
                           <option value="all">Tất cả ({stats.all})</option>
                           <option value="pending">Chờ nhận ({stats.pending})</option>
@@ -658,11 +660,12 @@ export const MyTasksPage: React.FC = () => {
                         <div>
                           <label className="block text-[11px] font-bold text-slate-500 mb-1">Dự án</label>
                           <CustomSelect
+                            variant="toolbar"
                             value={filterProjectCode}
                             onChange={(e) => setFilterProjectCode(e.target.value)}
                             searchable={true}
                             placeholder="-- Tất cả dự án --"
-                            className="w-full h-[32px] text-xs font-semibold bg-white border-slate-200"
+                            className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                           >
                             <option value="all">-- Tất cả dự án --</option>
                             {myProjects.map((p) => (
@@ -882,7 +885,7 @@ export const MyTasksPage: React.FC = () => {
                             <th className="py-2 px-3 w-36">Người nhận</th>
                             <th className="py-2 px-3 w-28 text-right">Khối lượng</th>
                             <th className="py-2 px-3 w-32 text-center">Trạng thái</th>
-                            <th className="py-2 px-3 w-44 text-right">Thao tác</th>
+                            <th className="py-2 px-2 w-[56px] text-center">Thao tác</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -917,35 +920,31 @@ export const MyTasksPage: React.FC = () => {
                                     {t.status}
                                   </span>
                                 </td>
-                                <td className="py-2 px-3 text-right whitespace-nowrap">
-                                  <div className="inline-flex items-center gap-1.5">
-                                    <button
-                                      type="button"
-                                      onClick={() => setDiscussionTask(t)}
-                                      className="px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-semibold cursor-pointer"
-                                      title="Xem trao đổi / Thắc mắc"
-                                    >
-                                      Trao đổi
-                                    </button>
-                                    {isAssignee && isWaiting && (
-                                      <button
-                                        type="button"
-                                        onClick={() => handleAcceptTask(t)}
-                                        className="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer"
-                                      >
-                                        Nhận việc
-                                      </button>
-                                    )}
-                                    {isAssignee && isDoing && (
-                                      <button
-                                        type="button"
-                                        onClick={() => setProgressReportTask(t)}
-                                        className="px-2 py-1 rounded bg-[#002060] hover:bg-blue-900 text-white text-[11px] font-bold cursor-pointer"
-                                      >
-                                        Báo cáo
-                                      </button>
-                                    )}
-                                  </div>
+                                <td className="py-2 px-2 text-center w-[56px] whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                                  <RowActionMenu
+                                    items={[
+                                      {
+                                        key: 'discussion',
+                                        label: 'Trao đổi / Thắc mắc',
+                                        icon: 'forum',
+                                        onClick: () => setDiscussionTask(t),
+                                      },
+                                      {
+                                        key: 'accept',
+                                        label: 'Nhận việc',
+                                        icon: 'task_alt',
+                                        hidden: !(isAssignee && isWaiting),
+                                        onClick: () => handleAcceptTask(t),
+                                      },
+                                      {
+                                        key: 'report',
+                                        label: 'Báo cáo tiến độ',
+                                        icon: 'trending_up',
+                                        hidden: !(isAssignee && isDoing),
+                                        onClick: () => setProgressReportTask(t),
+                                      },
+                                    ]}
+                                  />
                                 </td>
                               </tr>
                             );
@@ -1172,10 +1171,11 @@ export const MyTasksPage: React.FC = () => {
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Dự án</label>
                 <CustomSelect
+                  variant="toolbar"
                   value={filterProjectCode}
                   onChange={(e) => setFilterProjectCode(e.target.value)}
                   searchable={true}
-                  className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-none cursor-pointer"
+                  className="w-full h-9 text-xs font-bold bg-slate-50 hover:bg-slate-100 text-slate-800 cursor-pointer"
                 >
                   <option value="all">Toàn bộ Dự án ({myProjects.length})</option>
                   {myProjects.map(p => (

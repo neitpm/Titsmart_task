@@ -19,6 +19,7 @@ import { FileViewerItem } from '@/components/common/FileViewerItem';
 import { AuditInfoCell } from '@/components/common/AuditInfoCell';
 import { Modal } from '@/components/common/Modal';
 import { StandardFilterToolbar } from '@/components/common/StandardFilterToolbar';
+import { RowActionMenu } from '@/components/common/RowActionMenu';
 import { useUIStore } from '@/services/uiStore';
 
 interface DocumentFlowTableProps {
@@ -70,7 +71,6 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
     );
   };
   const [filterSubType, setFilterSubType] = useState('all');
-  const [openActionMenuDocId, setOpenActionMenuDocId] = useState<string | null>(null);
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterDueCategory, setFilterDueCategory] = useState<'all' | 'no_due' | 'warning' | 'overdue' | 'completed'>('all');
   const [filterDateFrom, setFilterDateFrom] = useState('');
@@ -399,9 +399,10 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
               <div key={f.id}>
                 <label className="block font-semibold text-slate-600 mb-1">{f.label}</label>
                 <CustomSelect
+                  variant="toolbar"
                   value={f.value}
                   onChange={(e) => f.onChange(e.target.value)}
-                  className="w-full h-8 px-2 border border-slate-300 rounded bg-white text-slate-700"
+                  className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                 >
                   {f.options.map((opt: any) => (
                     <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -411,21 +412,21 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
             ))}
             <div className="col-span-2">
               <label className="block font-semibold text-slate-600 mb-1">Khoảng ngày</label>
-              <div className="flex items-center gap-1.5 border border-slate-300 rounded px-2 h-8 bg-white">
-                <span className="text-slate-500 text-[11px]">Từ</span>
+              <div className="flex items-center gap-1.5 border border-transparent rounded-md px-2.5 h-8 bg-slate-50 overflow-hidden">
+                <span className="text-slate-500 text-[11px] shrink-0">Từ</span>
                 <input
                   type="date"
                   value={filterDateFrom}
                   onChange={(e) => setFilterDateFrom(e.target.value)}
-                  className="bg-transparent border-none outline-none text-xs flex-1 text-slate-700 cursor-pointer"
+                  className="bg-transparent border-none outline-none text-xs flex-1 min-w-0 w-full text-slate-700 cursor-pointer"
                 />
-                <span className="text-slate-300">|</span>
-                <span className="text-slate-500 text-[11px]">Đến</span>
+                <span className="text-slate-300 shrink-0">|</span>
+                <span className="text-slate-500 text-[11px] shrink-0">Đến</span>
                 <input
                   type="date"
                   value={filterDateTo}
                   onChange={(e) => setFilterDateTo(e.target.value)}
-                  className="bg-transparent border-none outline-none text-xs flex-1 text-slate-700 cursor-pointer"
+                  className="bg-transparent border-none outline-none text-xs flex-1 min-w-0 w-full text-slate-700 cursor-pointer"
                 />
               </div>
             </div>
@@ -744,7 +745,7 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                   Trạng thái
                   <ColumnResizeHandle colKey="col_status" onResizeStart={startResize} />
                 </th>
-                <th style={{ width: colWidths.col_actions }} className="p-2.5 text-center">
+                <th className="p-2 text-center w-[56px]">
                   Thao tác
                 </th>
               </tr>
@@ -775,7 +776,6 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                     : paid;
                   const remain = doc.isSettled ? 0 : Math.max(0, val - paid);
                   const dueInfo = calculateDocumentDueInfo(doc);
-                  const openMenuUpward = filteredDocs.length >= 5 && idx >= filteredDocs.length - 2;
 
                   return (
                     <tr
@@ -971,91 +971,49 @@ export const DocumentFlowTable: React.FC<DocumentFlowTableProps> = ({
                       </td>
 
                       {/* Thao tác */}
-                      <td className="p-2.5 text-center">
-                        <div className="relative inline-block">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setOpenActionMenuDocId(openActionMenuDocId === doc.id ? null : doc.id);
-                            }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-white border border-slate-200 hover:border-slate-300 rounded text-[11px] font-semibold text-slate-700 cursor-pointer whitespace-nowrap"
-                          >
-                            <span>Thao tác</span>
-                            <span className="material-symbols-outlined text-[14px] text-slate-500">expand_more</span>
-                          </button>
-                          {openActionMenuDocId === doc.id && (
-                            <div
-                              onClick={(e) => e.stopPropagation()}
-                              className={`absolute right-0 ${openMenuUpward ? 'bottom-full mb-1' : 'top-full mt-1'} z-50 w-44 bg-white rounded border border-slate-200 py-1 text-left`}
-                            >
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setOpenActionMenuDocId(null);
-                                  if (onViewDetail) onViewDetail(doc);
-                                  else onEdit(doc);
-                                }}
-                                className="w-full px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
-                              >
-                                <span className="material-symbols-outlined text-[15px] text-blue-600">visibility</span>
-                                <span>Xem chi tiết</span>
-                              </button>
-                              {isUnclassified && isAllowedToManage && onClassify && (
-                                <>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setOpenActionMenuDocId(null);
-                                      onClassify(doc, 'input');
-                                    }}
-                                    className="w-full px-3 py-1.5 text-xs text-rose-700 hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
-                                  >
-                                    <span className="material-symbols-outlined text-[15px]">south_west</span>
-                                    <span>Chuyển sang Đầu vào</span>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setOpenActionMenuDocId(null);
-                                      onClassify(doc, 'output');
-                                    }}
-                                    className="w-full px-3 py-1.5 text-xs text-emerald-700 hover:bg-emerald-50 flex items-center gap-2 cursor-pointer"
-                                  >
-                                    <span className="material-symbols-outlined text-[15px]">north_east</span>
-                                    <span>Chuyển sang Đầu ra</span>
-                                  </button>
-                                </>
-                              )}
-                              {isAllowedToManage && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setOpenActionMenuDocId(null);
-                                    onEdit(doc);
-                                  }}
-                                  className="w-full px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
-                                >
-                                  <span className="material-symbols-outlined text-[15px] text-slate-600">edit</span>
-                                  <span>Chỉnh sửa hồ sơ</span>
-                                </button>
-                              )}
-                              {isAllowedToManage && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setOpenActionMenuDocId(null);
-                                    onDelete(doc);
-                                  }}
-                                  className="w-full px-3 py-1.5 text-xs text-rose-600 hover:bg-rose-50 flex items-center gap-2 cursor-pointer"
-                                >
-                                  <span className="material-symbols-outlined text-[15px]">delete</span>
-                                  <span>Xóa hồ sơ</span>
-                                </button>
-                              )}
-                            </div>
-                          )}
-                        </div>
+                      <td className="p-2 text-center w-[56px]" onClick={(e) => e.stopPropagation()}>
+                        <RowActionMenu
+                          items={[
+                            {
+                              key: 'detail',
+                              label: 'Xem chi tiết',
+                              icon: 'visibility',
+                              onClick: () => {
+                                if (onViewDetail) onViewDetail(doc);
+                                else onEdit(doc);
+                              },
+                            },
+                            {
+                              key: 'to_input',
+                              label: 'Chuyển sang Đầu vào',
+                              icon: 'south_west',
+                              hidden: !(isUnclassified && isAllowedToManage && onClassify),
+                              onClick: () => onClassify?.(doc, 'input'),
+                            },
+                            {
+                              key: 'to_output',
+                              label: 'Chuyển sang Đầu ra',
+                              icon: 'north_east',
+                              hidden: !(isUnclassified && isAllowedToManage && onClassify),
+                              onClick: () => onClassify?.(doc, 'output'),
+                            },
+                            {
+                              key: 'edit',
+                              label: 'Chỉnh sửa hồ sơ',
+                              icon: 'edit',
+                              hidden: !isAllowedToManage,
+                              onClick: () => onEdit(doc),
+                            },
+                            {
+                              key: 'delete',
+                              label: 'Xóa hồ sơ',
+                              icon: 'delete',
+                              danger: true,
+                              hidden: !isAllowedToManage,
+                              onClick: () => onDelete(doc),
+                            },
+                          ]}
+                        />
                       </td>
                     </tr>
                   );

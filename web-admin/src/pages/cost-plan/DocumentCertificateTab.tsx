@@ -5,6 +5,7 @@ import { ImageUpload } from '../../components/common/ImageUpload';
 import { Modal, MODAL_Z_INDEX } from '../../components/common/Modal';
 import { FileViewerItem } from '../../components/common/FileViewerItem';
 import { CustomSelect } from '../../components/common/CustomSelect';
+import { RowActionMenu } from '../../components/common/RowActionMenu';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -633,7 +634,7 @@ export const DocumentCertificateTab: React.FC<DocumentCertificateTabProps> = ({
               <th className="px-2 py-3">Chứng từ</th>
               <th className="px-2 py-3">File đính kèm</th>
               <th className="px-2 py-3">Ghi chú</th>
-              <th className="px-2 py-3 text-center">Thao tác</th>
+              <th className="px-2 py-3 text-center w-[56px]">Thao tác</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 bg-white text-xs text-slate-700">
@@ -651,13 +652,24 @@ export const DocumentCertificateTab: React.FC<DocumentCertificateTabProps> = ({
                 <td className="px-2 py-2.5">{renderDocsCell(item)}</td>
                 <td className="px-2 py-2.5">{renderFilesCell(item)}</td>
                 <td className="px-2 py-2.5 text-[11px] text-slate-500 break-words">{cleanNotes(item.notes) || '-'}</td>
-                <td className="px-2 py-2.5 text-center whitespace-nowrap">
-                  <div className="flex items-center justify-center gap-2">
-                    <button onClick={(e) => { e.stopPropagation(); onDelete(item.id); }} title="Xóa"
-                      className="rounded p-1 text-rose-500 hover:bg-rose-50 hover:text-rose-600 transition">
-                      <span className="material-symbols-outlined text-base">delete</span>
-                    </button>
-                  </div>
+                <td className="px-2 py-2.5 text-center w-[56px] whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                  <RowActionMenu
+                    items={[
+                      {
+                        key: 'edit',
+                        label: 'Chỉnh sửa chứng từ',
+                        icon: 'edit',
+                        onClick: () => openEdit(item),
+                      },
+                      {
+                        key: 'delete',
+                        label: 'Xóa dòng chứng từ',
+                        icon: 'delete',
+                        danger: true,
+                        onClick: () => onDelete(item.id),
+                      },
+                    ]}
+                  />
                 </td>
               </tr>
             ))}

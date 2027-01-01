@@ -1422,11 +1422,12 @@ export const WorkPlanPage: React.FC = () => {
                         <div>
                           <label className="block text-[11px] font-bold text-slate-500 mb-1">Dự án</label>
                           <CustomSelect
+                            variant="toolbar"
                             value={selectedProject}
                             onChange={(e) => setSelectedProject(e.target.value)}
                             searchable={true}
                             placeholder="-- Tất cả dự án --"
-                            className="w-full h-8 text-xs bg-white border border-slate-200 rounded-none font-semibold text-slate-700"
+                            className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                           >
                             <option value="all">Tất cả dự án</option>
                             <option value="KE_HOACH_CONG_TY">Kế hoạch chung công ty</option>
@@ -1441,11 +1442,12 @@ export const WorkPlanPage: React.FC = () => {
                         <div>
                           <label className="block text-[11px] font-bold text-slate-500 mb-1">Người phụ trách</label>
                           <CustomSelect
+                            variant="toolbar"
                             value={selectedAssignee}
                             onChange={(e) => setSelectedAssignee(e.target.value)}
                             searchable={true}
                             placeholder="-- Tất cả người phụ trách --"
-                            className="w-full h-8 text-xs bg-white border border-slate-200 rounded-none font-semibold text-slate-700"
+                            className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                           >
                             <option value="all">Tất cả người phụ trách</option>
                             <option value="me">Việc của tôi</option>
@@ -1460,9 +1462,10 @@ export const WorkPlanPage: React.FC = () => {
                         <div>
                           <label className="block text-[11px] font-bold text-slate-500 mb-1">Trạng thái</label>
                           <CustomSelect
+                            variant="toolbar"
                             value={statusFilter}
                             onChange={(e) => setStatusFilter(e.target.value as any)}
-                            className="w-full h-8 text-xs bg-white border border-slate-200 rounded-none font-semibold text-slate-700"
+                            className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                           >
                             <option value="all">Tất cả trạng thái</option>
                             <option value="overdue">Quá hạn</option>
@@ -2751,10 +2754,11 @@ export const WorkPlanPage: React.FC = () => {
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Dự án</label>
               <CustomSelect
+                variant="toolbar"
                 value={selectedProject}
                 onChange={(e) => setSelectedProject(e.target.value)}
                 searchable={true}
-                className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-none cursor-pointer"
+                className="w-full h-9 text-xs font-bold bg-slate-50 hover:bg-slate-100 text-slate-800 cursor-pointer"
               >
                 <option value="all">Tất cả dự án ({projects.length})</option>
                 <option value="KE_HOACH_CONG_TY">Kế hoạch chung công ty</option>
@@ -2768,10 +2772,11 @@ export const WorkPlanPage: React.FC = () => {
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Người phụ trách / Nhân sự</label>
               <CustomSelect
+                variant="toolbar"
                 value={selectedAssignee}
                 onChange={(e) => setSelectedAssignee(e.target.value)}
                 searchable={true}
-                className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-none cursor-pointer"
+                className="w-full h-9 text-xs font-bold bg-slate-50 hover:bg-slate-100 text-slate-800 cursor-pointer"
               >
                 <option value="all">Tất cả phụ trách ({engineers.length})</option>
                 <option value="me">Việc của tôi</option>

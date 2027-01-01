@@ -9,6 +9,7 @@ import { useUIStore } from '../../services/uiStore';
 import { Modal } from '../../components/common/Modal';
 import { CustomSelect } from '@/components/common/CustomSelect';
 import { ProjectExpense, LaborPayroll } from '../../types';
+import { RowActionMenu } from '../../components/common/RowActionMenu';
 
 interface CostPlanSummaryTableProps {
   expenses: ProjectExpense[];
@@ -700,7 +701,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                   <th className="py-2 px-3 text-right min-w-[110px]">Đã chi (đ)</th>
                   <th className="py-2 px-3 text-right min-w-[110px]">Còn tồn quỹ (đ)</th>
                   <th className="py-2 px-3 text-center min-w-[100px]">Trạng thái</th>
-                  <th className="py-2 px-3 text-center w-28">Thao tác</th>
+                  <th className="py-2 px-2 text-center w-[56px]">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-700">
@@ -764,42 +765,32 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                             )}
                           </div>
                         </td>
-                        <td className="py-2 px-3 text-center" onClick={(e) => e.stopPropagation()}>
-                          <div className="flex items-center justify-center gap-1">
-                            {onSelectSpender && (
-                              <button
-                                type="button"
-                                onClick={() => onSelectSpender(isSelected ? 'all' : name)}
-                                className={`p-1 rounded text-xs cursor-pointer ${
-                                  isSelected ? 'bg-blue-600 text-white' : 'text-primary hover:bg-blue-100'
-                                }`}
-                                title={isSelected ? 'Hủy lọc' : `Lọc xem phiếu chi của ${name}`}
-                              >
-                                <span className="material-symbols-outlined text-[15px]">filter_alt</span>
-                              </button>
-                            )}
-                            {onAllocateFund && (
-                              <button
-                                type="button"
-                                onClick={() => onAllocateFund(name)}
-                                className="p-1 text-emerald-600 hover:bg-emerald-100 rounded text-xs cursor-pointer"
-                                title={`Cấp / Nạp thêm quỹ cho ${name}`}
-                              >
-                                <span className="material-symbols-outlined text-[15px]">add_circle</span>
-                              </button>
-                            )}
-                            {onTransferFund && (
-                              <button
-                                type="button"
-                                onClick={() => openTransferModal(name)}
-                                className="p-1 text-amber-600 hover:bg-amber-100 rounded text-xs cursor-pointer"
-                                title={`Chuyển quỹ từ ${name} sang dự án khác`}
-                              >
-                                <span className="material-symbols-outlined text-[15px]">swap_horiz</span>
-                              </button>
-                            )}
-
-                          </div>
+                        <td className="py-2 px-2 text-center w-[56px]" onClick={(e) => e.stopPropagation()}>
+                          <RowActionMenu
+                            items={[
+                              {
+                                key: 'filter',
+                                label: isSelected ? 'Hủy lọc phiếu chi' : `Lọc phiếu chi (${name})`,
+                                icon: 'filter_alt',
+                                hidden: !onSelectSpender,
+                                onClick: () => onSelectSpender?.(isSelected ? 'all' : name),
+                              },
+                              {
+                                key: 'allocate',
+                                label: 'Cấp / Nạp thêm quỹ',
+                                icon: 'add_circle',
+                                hidden: !onAllocateFund,
+                                onClick: () => onAllocateFund?.(name),
+                              },
+                              {
+                                key: 'transfer',
+                                label: 'Chuyển quỹ sang DA khác',
+                                icon: 'swap_horiz',
+                                hidden: !onTransferFund,
+                                onClick: () => openTransferModal(name),
+                              },
+                            ]}
+                          />
                         </td>
                       </tr>
                     );
@@ -856,7 +847,7 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                     <th className="py-2.5 px-3 text-right min-w-[110px]">Đã chi (đ)</th>
                     <th className="py-2.5 px-3 text-right min-w-[110px]">Tồn quỹ (đ)</th>
                     <th className="py-2.5 px-3 text-center w-28">Trạng thái</th>
-                    <th className="py-2.5 px-3 text-center w-28">Thao tác</th>
+                    <th className="py-2.5 px-2 text-center w-[56px]">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
@@ -903,48 +894,41 @@ export const CostPlanSummaryTable: React.FC<CostPlanSummaryTableProps> = ({
                             {isOver ? 'Âm quỹ' : ton === 0 ? 'Đã hết quỹ' : 'Còn giữ quỹ'}
                           </span>
                         </td>
-                        <td className="py-2.5 px-3 text-center">
-                          <div className="flex items-center justify-center gap-1">
-                            {onSelectSpender && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  onSelectSpender(isSelected ? 'all' : name);
+                        <td className="py-2.5 px-2 text-center w-[56px]" onClick={(e) => e.stopPropagation()}>
+                          <RowActionMenu
+                            items={[
+                              {
+                                key: 'filter',
+                                label: isSelected ? 'Hủy lọc phiếu chi' : 'Lọc xem phiếu chi',
+                                icon: 'filter_alt',
+                                hidden: !onSelectSpender,
+                                onClick: () => {
+                                  onSelectSpender?.(isSelected ? 'all' : name);
                                   setShowPersonalModal(false);
-                                }}
-                                className="p-1 text-primary hover:bg-blue-100 rounded text-xs font-semibold cursor-pointer"
-                                title="Lọc xem phiếu chi của nhân sự này"
-                              >
-                                <span className="material-symbols-outlined text-[16px]">filter_alt</span>
-                              </button>
-                            )}
-                            {onAllocateFund && (
-                              <button
-                                type="button"
-                                onClick={() => {
+                                },
+                              },
+                              {
+                                key: 'allocate',
+                                label: 'Cấp / Nạp thêm quỹ',
+                                icon: 'add_circle',
+                                hidden: !onAllocateFund,
+                                onClick: () => {
                                   setShowPersonalModal(false);
-                                  onAllocateFund(name);
-                                }}
-                                className="p-1 text-emerald-600 hover:bg-emerald-100 rounded text-xs cursor-pointer"
-                                title="Cấp / Nạp thêm quỹ cho nhân sự này"
-                              >
-                                <span className="material-symbols-outlined text-[16px]">add_circle</span>
-                              </button>
-                            )}
-                            {onTransferFund && (
-                              <button
-                                type="button"
-                                onClick={() => {
+                                  onAllocateFund?.(name);
+                                },
+                              },
+                              {
+                                key: 'transfer',
+                                label: 'Chuyển quỹ sang DA khác',
+                                icon: 'swap_horiz',
+                                hidden: !onTransferFund,
+                                onClick: () => {
                                   setShowPersonalModal(false);
                                   openTransferModal(name);
-                                }}
-                                className="p-1 text-amber-600 hover:bg-amber-100 rounded text-xs cursor-pointer"
-                                title="Chuyển quỹ từ nhân sự này sang dự án khác"
-                              >
-                                <span className="material-symbols-outlined text-[16px]">swap_horiz</span>
-                              </button>
-                            )}
-                          </div>
+                                },
+                              },
+                            ]}
+                          />
                         </td>
                       </tr>
                     );

@@ -269,7 +269,7 @@ export const ActivityLogPage: React.FC = () => {
         </div>
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full md:w-auto justify-end">
-          <span className="hidden md:flex items-center justify-center px-3 h-8 rounded-none bg-blue-50 text-primary text-xs font-bold border border-blue-100 whitespace-nowrap">
+          <span className="hidden md:flex items-center px-2 h-8 text-primary text-xs font-bold whitespace-nowrap">
             {filteredLogs.length} thao tác
           </span>
           
@@ -280,14 +280,14 @@ export const ActivityLogPage: React.FC = () => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tìm hành động, nhân sự..."
-              className="w-full pl-8 pr-2 h-8 bg-slate-50 border border-slate-200 rounded-none text-xs focus:ring-1 focus:ring-primary focus:bg-white focus:outline-none transition-all"
+              className="w-full pl-8 pr-2 h-8 bg-slate-100 border border-transparent rounded-md text-xs focus:ring-1 focus:ring-primary/30 focus:border-slate-300 focus:bg-white focus:outline-none transition-all"
             />
           </div>
 
           <select
             value={moduleFilter}
             onChange={(e) => setModuleFilter(e.target.value as ActivityModule)}
-            className="h-8 rounded-none border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-primary"
+            className="h-8 rounded-md border border-transparent bg-transparent hover:bg-slate-100 px-2.5 text-xs font-semibold text-slate-700 focus:outline-none cursor-pointer"
             title="Lọc theo phân hệ"
           >
             <option value="all">Tất cả phân hệ</option>
@@ -324,7 +324,7 @@ export const ActivityLogPage: React.FC = () => {
                 type="button"
                 onClick={clearFilters}
                 title="Xóa lọc"
-                className="flex items-center justify-center gap-1 px-2.5 h-8 border border-slate-200 bg-white rounded-none text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-xs transition-colors shrink-0"
+                className="ui-btn-toolbar border border-slate-200 bg-white rounded-md font-bold text-slate-700 hover:bg-slate-50 shadow-xs transition-colors cursor-pointer"
               >
                 <span className="material-symbols-outlined text-sm">filter_alt_off</span>
                 <span className="hidden sm:inline">Xóa lọc</span>

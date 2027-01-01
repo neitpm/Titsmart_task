@@ -82,7 +82,7 @@ export const WarehouseActionDropdown: React.FC<WarehouseActionDropdownProps> = (
           e.stopPropagation();
           setIsOpen(!isOpen);
         }}
-        className={`flex items-center justify-center gap-1.5 border border-primary bg-primary text-white px-3 h-8 rounded-lg text-xs font-bold hover:bg-primary-dark active:scale-95 transition-all shadow-xs whitespace-nowrap cursor-pointer shrink-0 no-drag-region electron-no-drag ${
+        className={`ui-btn-toolbar border border-primary bg-primary text-white rounded-md font-bold hover:bg-primary-dark active:scale-95 transition-all shadow-xs cursor-pointer no-drag-region electron-no-drag ${
           disabled ? 'opacity-50 cursor-not-allowed' : ''
         } ${buttonClassName}`}
         title={buttonLabel}

@@ -116,10 +116,11 @@ export const EmployeePeriodToolbar: React.FC<EmployeePeriodToolbarProps> = ({
                   <div>
                     <label className="block text-[11px] font-bold text-slate-500 mb-1">Nhân viên</label>
                     <CustomSelect
+                      variant="toolbar"
                       value={selectedEmployeeId}
                       onChange={(e: any) => onEmployeeChange(e.target.value)}
                       searchable={true}
-                      className="w-full h-[32px] text-xs font-semibold bg-white border-slate-200"
+                      className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                     >
                       <option value="all">Tất cả Nhân viên</option>
                       {engineers.map((eng) => (
@@ -134,9 +135,10 @@ export const EmployeePeriodToolbar: React.FC<EmployeePeriodToolbarProps> = ({
                     <div>
                       <label className="block text-[11px] font-bold text-slate-500 mb-1">Trạng thái</label>
                       <CustomSelect
+                        variant="toolbar"
                         value={projectStatusFilter}
                         onChange={(e: any) => onProjectStatusChange(e.target.value)}
-                        className="w-full h-[32px] text-xs font-semibold bg-white border-slate-200"
+                        className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                       >
                         {projectStatusOptions.map((opt) => (
                           <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -149,10 +151,11 @@ export const EmployeePeriodToolbar: React.FC<EmployeePeriodToolbarProps> = ({
                     <div>
                       <label className="block text-[11px] font-bold text-slate-500 mb-1">Dự án</label>
                       <CustomSelect
+                        variant="toolbar"
                         value={selectedProjectCode}
                         onChange={(e: any) => onProjectChange(e.target.value)}
                         searchable={true}
-                        className="w-full h-[32px] text-xs font-semibold bg-white border-slate-200"
+                        className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                       >
                         <option value="all">-- Tất cả Dự án --</option>
                         {projects.map((p) => {
@@ -165,8 +168,8 @@ export const EmployeePeriodToolbar: React.FC<EmployeePeriodToolbarProps> = ({
 
                   <div>
                     <label className="block text-[11px] font-bold text-slate-500 mb-1">Khoảng ngày</label>
-                    <div className="flex items-center bg-white border border-slate-200 rounded-none px-2 h-8 gap-1.5">
-                      <span className="text-slate-500 text-[11px]">Từ</span>
+                    <div className="flex items-center bg-slate-50 border border-transparent rounded-md px-2.5 h-8 gap-1.5 overflow-hidden">
+                      <span className="text-slate-500 text-[11px] shrink-0">Từ</span>
                       <input
                         type="date"
                         value={customStartDate}
@@ -176,10 +179,10 @@ export const EmployeePeriodToolbar: React.FC<EmployeePeriodToolbarProps> = ({
                           if (val || customEndDate) onPeriodChange('custom');
                           else onPeriodChange('all');
                         }}
-                        className="bg-transparent border-none outline-none text-xs flex-1 text-slate-700 cursor-pointer font-medium"
+                        className="bg-transparent border-none outline-none text-xs flex-1 min-w-0 w-full text-slate-700 cursor-pointer font-medium"
                       />
-                      <span className="text-slate-300">|</span>
-                      <span className="text-slate-500 text-[11px]">Đến</span>
+                      <span className="text-slate-300 shrink-0">|</span>
+                      <span className="text-slate-500 text-[11px] shrink-0">Đến</span>
                       <input
                         type="date"
                         value={customEndDate}
@@ -189,7 +192,7 @@ export const EmployeePeriodToolbar: React.FC<EmployeePeriodToolbarProps> = ({
                           if (customStartDate || val) onPeriodChange('custom');
                           else onPeriodChange('all');
                         }}
-                        className="bg-transparent border-none outline-none text-xs flex-1 text-slate-700 cursor-pointer font-medium"
+                        className="bg-transparent border-none outline-none text-xs flex-1 min-w-0 w-full text-slate-700 cursor-pointer font-medium"
                       />
                     </div>
                   </div>
@@ -303,21 +306,21 @@ export const EmployeePeriodToolbar: React.FC<EmployeePeriodToolbarProps> = ({
 
             {/* Custom Date Range */}
             {periodType === 'custom' && onCustomRangeChange && (
-              <div className="space-y-1.5 bg-slate-50 p-2.5 rounded-none border border-slate-200">
+              <div className="space-y-1.5 bg-slate-50 p-2.5 rounded-lg border border-transparent">
                 <label className="text-xs font-bold text-slate-600 block">Dải ngày tùy chọn</label>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 overflow-hidden">
                   <input
                     type="date"
                     value={customStartDate}
                     onChange={(e) => onCustomRangeChange(e.target.value, customEndDate)}
-                    className="flex-1 bg-white border border-slate-200 rounded-none p-2 text-xs font-semibold text-slate-800"
+                    className="flex-1 min-w-0 bg-white border border-transparent rounded-md p-2 text-xs font-semibold text-slate-800"
                   />
-                  <span className="text-slate-500 font-bold">→</span>
+                  <span className="text-slate-500 font-bold shrink-0">→</span>
                   <input
                     type="date"
                     value={customEndDate}
                     onChange={(e) => onCustomRangeChange(customStartDate, e.target.value)}
-                    className="flex-1 bg-white border border-slate-200 rounded-none p-2 text-xs font-semibold text-slate-800"
+                    className="flex-1 min-w-0 bg-white border border-transparent rounded-md p-2 text-xs font-semibold text-slate-800"
                   />
                 </div>
               </div>

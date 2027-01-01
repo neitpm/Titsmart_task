@@ -14,6 +14,7 @@ import {
 import { Modal } from '../common/Modal';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { CustomSelect } from '../common/CustomSelect';
+import { RowActionMenu } from '../common/RowActionMenu';
 
 interface AdminUsersPanelProps {
   onToast: (msg: string, type?: 'success' | 'info' | 'warning' | 'error') => void;
@@ -548,7 +549,7 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
                 <th className="py-2.5 px-3 text-center">Cấp bậc</th>
                 <th className="py-2.5 px-3 text-center">Quyền</th>
                 <th className="py-2.5 px-3 text-center">Trạng thái</th>
-                <th className="py-2.5 px-3 text-right">Thao tác</th>
+                <th className="py-2.5 px-2 text-center w-[56px]">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E4E4E7]">
@@ -632,34 +633,32 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => 
                           {locked ? 'Đang khóa' : 'Đang hoạt động'}
                         </span>
                       </td>
-                      <td className="py-2.5 px-3 text-right whitespace-nowrap space-x-1.5">
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(u)}
-                          className="px-2.5 py-1 border border-[#D4D4D8] rounded-md bg-white hover:bg-[#F9FAFB] text-[11px] font-semibold text-[#18181B] cursor-pointer"
-                        >
-                          Sửa / Phân quyền
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleToggleLock(u)}
-                          className={`px-2.5 py-1 border rounded-md text-[11px] font-semibold cursor-pointer ${
-                            locked
-                              ? 'border-[#D4D4D8] bg-white text-[#18181B] hover:bg-[#F9FAFB]'
-                              : 'border-[#FECACA] bg-white text-[#991B1B] hover:bg-[#FEF2F2]'
-                          }`}
-                        >
-                          {locked ? 'Mở khóa' : 'Khóa'}
-                        </button>
-                        {u.id !== currentUser?.id && (
-                          <button
-                            type="button"
-                            onClick={() => setUserToDelete(u)}
-                            className="px-2.5 py-1 border border-[#D4D4D8] rounded-md bg-white hover:bg-[#FEF2F2] hover:border-[#FECACA] text-[#991B1B] text-[11px] font-semibold cursor-pointer"
-                          >
-                            Xóa
-                          </button>
-                        )}
+                      <td className="py-2.5 px-2 text-center w-[56px] whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                        <RowActionMenu
+                          items={[
+                            {
+                              key: 'edit',
+                              label: 'Sửa / Phân quyền',
+                              icon: 'edit',
+                              onClick: () => openEditModal(u),
+                            },
+                            {
+                              key: 'toggle_lock',
+                              label: locked ? 'Mở khóa tài khoản' : 'Khóa tài khoản',
+                              icon: locked ? 'lock_open' : 'lock',
+                              danger: !locked,
+                              onClick: () => handleToggleLock(u),
+                            },
+                            {
+                              key: 'delete',
+                              label: 'Xóa tài khoản',
+                              icon: 'delete',
+                              danger: true,
+                              hidden: u.id === currentUser?.id,
+                              onClick: () => setUserToDelete(u),
+                            },
+                          ]}
+                        />
                       </td>
                     </tr>
                   );

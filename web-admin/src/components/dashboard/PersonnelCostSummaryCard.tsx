@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ProjectExpense, Project } from '../../types';
 import { useTableDisplay, TablePaginationFooter } from '../common/TablePagination';
+import { RowActionMenu } from '../common/RowActionMenu';
 
 interface PersonnelCostSummaryProps {
   expenses: ProjectExpense[];
@@ -475,7 +476,7 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
                                   <th className="py-1.5 px-3 text-right">Quỹ nhận (đ)</th>
                                   <th className="py-1.5 px-3 text-right">Đã chi (đ)</th>
                                   <th className="py-1.5 px-3 text-right">Còn tồn quỹ (đ)</th>
-                                  <th className="py-1.5 px-3 text-center w-28">Thao tác</th>
+                                  <th className="py-1.5 px-2 text-center w-[56px]">Thao tác</th>
                                 </tr>
                               </thead>
                               <tbody className="divide-y divide-slate-100">
@@ -517,15 +518,17 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
                                         }`}>
                                           {money(pBal)}
                                         </td>
-                                        <td className="py-2 px-3 text-center">
-                                          <button
-                                            type="button"
-                                            onClick={() => handleGoToProjectCost(pCode, item.name)}
-                                            className="px-2.5 py-1 rounded text-[11px] font-bold text-primary hover:bg-blue-50 border border-blue-200 transition-colors cursor-pointer"
-                                            title={`Mở chi tiết phiếu chi của dự án ${pName}`}
-                                          >
-                                            Vào dự án →
-                                          </button>
+                                        <td className="py-2 px-2 text-center w-[56px]" onClick={(e) => e.stopPropagation()}>
+                                          <RowActionMenu
+                                            items={[
+                                              {
+                                                key: 'open_project',
+                                                label: 'Vào chi phí dự án',
+                                                icon: 'open_in_new',
+                                                onClick: () => handleGoToProjectCost(pCode, item.name),
+                                              },
+                                            ]}
+                                          />
                                         </td>
                                       </tr>
                                     );
@@ -629,7 +632,7 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
                       <th className="pb-2 text-right">Quỹ nhận</th>
                       <th className="pb-2 text-right">Đã chi</th>
                       <th className="pb-2 text-right">Tồn quỹ</th>
-                      <th className="pb-2 text-center w-24">Thao tác</th>
+                      <th className="pb-2 text-center w-[56px]">Thao tác</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -657,19 +660,20 @@ export const PersonnelCostSummaryCard: React.FC<PersonnelCostSummaryProps> = ({
                           }`}>
                             {money(pBal)} đ
                           </td>
-                          <td className="py-2.5 text-center">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSelectedSpenderDetail(null);
-                                handleGoToProjectCost(pCode, item.name);
-                              }}
-                              className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 hover:text-blue-800 border border-blue-200 inline-flex items-center gap-1 transition-colors cursor-pointer"
-                              title={`Mở chi tiết phiếu chi của dự án ${pName}`}
-                            >
-                              <span>Vào dự án</span>
-                              <span className="material-symbols-outlined text-[13px]">arrow_forward</span>
-                            </button>
+                          <td className="py-2.5 text-center w-[56px]" onClick={(e) => e.stopPropagation()}>
+                            <RowActionMenu
+                              items={[
+                                {
+                                  key: 'open_project',
+                                  label: 'Vào chi phí dự án',
+                                  icon: 'open_in_new',
+                                  onClick: () => {
+                                    setSelectedSpenderDetail(null);
+                                    handleGoToProjectCost(pCode, item.name);
+                                  },
+                                },
+                              ]}
+                            />
                           </td>
                         </tr>
                       );

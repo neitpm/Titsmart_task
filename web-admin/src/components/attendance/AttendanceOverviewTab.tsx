@@ -16,6 +16,7 @@ import { useDepartmentStore } from '../../services/departmentStore';
 import { useRealtimeStore } from '../../services/realtimeStore';
 import { isHighestLevelPerson } from '../../utils/taskPermission';
 import { CustomSelect } from '../common/CustomSelect';
+import { RowActionMenu } from '../common/RowActionMenu';
 import { useTableDisplay, TablePaginationFooter } from '../common/TablePagination';
 import type {
   AttendanceAdjustmentRequest,
@@ -1322,7 +1323,7 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
                         <th className="py-2 px-3">Ca làm</th>
                         <th className="py-2 px-3">Trạng thái</th>
                         <th className="py-2 px-3">Người phụ trách</th>
-                        <th className="py-2 px-3 text-right">Thao tác</th>
+                        <th className="py-2 px-2 text-center w-[56px]">Thao tác</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -1357,17 +1358,17 @@ export const AttendanceOverviewTab: React.FC<AttendanceOverviewTabProps> = ({
                             </span>
                           </td>
                           <td className="py-2 px-3 text-slate-600 whitespace-nowrap">{row.assigneeName}</td>
-                          <td className="py-2 px-3 text-right whitespace-nowrap">
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                row.onOpen();
-                              }}
-                              className="text-[#002060] hover:underline font-semibold cursor-pointer"
-                            >
-                              Chi tiết →
-                            </button>
+                          <td className="py-2 px-2 text-center w-[56px] whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                            <RowActionMenu
+                              items={[
+                                {
+                                  key: 'open_detail',
+                                  label: 'Xem chi tiết / Xử lý',
+                                  icon: 'visibility',
+                                  onClick: () => row.onOpen(),
+                                },
+                              ]}
+                            />
                           </td>
                         </tr>
                       ))}

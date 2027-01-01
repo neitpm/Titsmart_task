@@ -11,6 +11,7 @@ import { isHighestLevelPerson } from '../../utils/taskPermission';
 import { useTableColumnResize } from '../../services/useTableColumnResize';
 import { ColumnResizeHandle } from '../../components/common/ColumnResizeHandle';
 import { StandardFilterToolbar } from '../../components/common/StandardFilterToolbar';
+import { RowActionMenu } from '../../components/common/RowActionMenu';
 
 // ─── Hạn mức thanh toán mặc định (cấu hình, không hard-code trong logic nghiệp vụ) ───
 const DEFAULT_THRESHOLD = 5_000_000; // 5 triệu VNĐ
@@ -994,7 +995,7 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
                 <span>Người đề nghị</span>
                 <ColumnResizeHandle colKey="col_requester" onResizeStart={startColResize} />
               </th>
-              <th className="py-2.5 px-3 text-center">Thao tác</th>
+              <th className="py-2.5 px-2 text-center w-[56px]">Thao tác</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -1045,24 +1046,36 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
                     <div className="font-semibold text-slate-800 truncate">{req.creatorName}</div>
                     <span className="text-[10px] text-slate-500">{req.createdAt?.slice(0, 10)}</span>
                   </td>
-                  <td className="py-2.5 px-3 text-center" onClick={e => e.stopPropagation()}>
-                    <div className="flex items-center justify-center gap-1">
-                      {/* Kế toán duyệt */}
-                      {canAccountantApprove(req) && (
-                        <button type="button" onClick={() => handleApproveByAccountant(req, false)} className="p-1 text-primary hover:bg-blue-50 rounded" title="Kế toán duyệt"><span className="material-symbols-outlined text-[18px]">fact_check</span></button>
-                      )}
-                      {/* Cấp trên duyệt thay */}
-                      {canDelegateApprove(req) && (
-                        <button type="button" onClick={() => handleApproveByAccountant(req, true)} className="p-1 text-orange-600 hover:bg-orange-50 rounded" title="Duyệt thay (KT vắng)"><span className="material-symbols-outlined text-[18px]">swap_horiz</span></button>
-                      )}
-                      {/* Người cầm quỹ chi */}
-                      {canFundHolderPay(req) && (
-                        <button type="button" onClick={() => setFundModal({ isOpen: true, request: req, docUrl: '', docName: '', note: '', isUploading: false })} className="p-1 text-emerald-600 hover:bg-emerald-50 rounded" title="Xác nhận đã chi"><span className="material-symbols-outlined text-[18px]">payments</span></button>
-                      )}
-                      {!['PAID', 'REJECTED', 'CANCELLED'].includes(req.status) && !req.fundDocUrl && !req.paymentDocUrl && (isSystemAdmin(user) || isDirector(user) || isHighestLevelPerson(user) || req.creatorId === user?.id) && (
-                        <button
-                          type="button"
-                          onClick={() => {
+                  <td className="py-2.5 px-2 text-center w-[56px]" onClick={e => e.stopPropagation()}>
+                    <RowActionMenu
+                      items={[
+                        {
+                          key: 'approve_acc',
+                          label: 'Kế toán duyệt',
+                          icon: 'fact_check',
+                          hidden: !canAccountantApprove(req),
+                          onClick: () => handleApproveByAccountant(req, false),
+                        },
+                        {
+                          key: 'approve_delegate',
+                          label: 'Duyệt thay (KT vắng)',
+                          icon: 'swap_horiz',
+                          hidden: !canDelegateApprove(req),
+                          onClick: () => handleApproveByAccountant(req, true),
+                        },
+                        {
+                          key: 'fund_pay',
+                          label: 'Xác nhận đã chi',
+                          icon: 'payments',
+                          hidden: !canFundHolderPay(req),
+                          onClick: () => setFundModal({ isOpen: true, request: req, docUrl: '', docName: '', note: '', isUploading: false }),
+                        },
+                        {
+                          key: 'edit',
+                          label: 'Sửa phiếu',
+                          icon: 'edit',
+                          hidden: !(!['PAID', 'REJECTED', 'CANCELLED'].includes(req.status) && !req.fundDocUrl && !req.paymentDocUrl && (isSystemAdmin(user) || isDirector(user) || isHighestLevelPerson(user) || req.creatorId === user?.id)),
+                          onClick: () => {
                             setEditingRequestId(req.id);
                             setFormData({
                               projectCode: req.projectCode || 'COMPANY',
@@ -1082,15 +1095,16 @@ export const PaymentRequestTab: React.FC<PaymentRequestTabProps> = ({
                               attachments: req.attachments || [],
                             });
                             setIsCreateModalOpen(true);
-                          }}
-                          className="p-1 text-amber-600 hover:bg-amber-50 rounded"
-                          title="Sửa phiếu"
-                        >
-                          <span className="material-symbols-outlined text-[18px]">edit</span>
-                        </button>
-                      )}
-                      <button type="button" onClick={() => setDetailModalRequest(req)} className="p-1 text-slate-500 hover:text-slate-600 hover:bg-slate-100 rounded" title="Xem chi tiết"><span className="material-symbols-outlined text-[18px]">visibility</span></button>
-                    </div>
+                          },
+                        },
+                        {
+                          key: 'detail',
+                          label: 'Xem chi tiết',
+                          icon: 'visibility',
+                          onClick: () => setDetailModalRequest(req),
+                        },
+                      ]}
+                    />
                   </td>
                 </tr>
               );

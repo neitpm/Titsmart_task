@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Material } from '../../types';
 import { formatNumber, materialCurrentStock, normalizePurchaseStatus, purchaseBadgeClass } from './inventoryUtils';
 import { useTableDisplay, TablePaginationFooter } from '../../components/common/TablePagination';
+import { RowActionMenu } from '../../components/common/RowActionMenu';
 
 interface OverviewTabProps {
   materials: Material[];
@@ -55,7 +56,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ materials, onEdit, onD
                 <th className="w-24 p-3 text-right">Tồn kho</th>
                 <th className="w-44 p-3">Ghi chú</th>
                 <th className="w-32 p-3 text-center">Tình trạng</th>
-                <th className="w-24 p-3 text-center">Thao tác</th>
+                <th className="w-[56px] p-2 text-center">Thao tác</th>
               </tr>
             </thead>
             <tfoot className="bg-slate-50/80 border-t border-slate-200">
@@ -70,7 +71,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ materials, onEdit, onD
                 <td className="w-24 p-1"></td>
                 <td className="w-44 p-1"><input value={columnFilters.notes || ''} onChange={e => updateColumnFilter('notes', e.target.value)} placeholder="Ghi chú..." className="w-full border border-slate-200 rounded px-1 py-1 text-[10px] bg-white" /></td>
                 <td className="w-32 p-1"></td>
-                <td className="w-24 p-1"></td>
+                <td className="w-[56px] p-1"></td>
               </tr>
             </tfoot>
             <tbody className="divide-y divide-slate-100 text-xs font-medium text-slate-700">
@@ -95,17 +96,31 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ materials, onEdit, onD
               <td className="p-3 text-right font-bold text-primary text-sm">{formatNumber(materialCurrentStock(material))}</td>
               <td className="p-3 text-slate-500 italic truncate" title={material.notes || ''}>{material.notes || '-'}</td>
               <td className="p-3 text-center"><span className={`inline-flex max-w-full items-center px-2.5 py-1 rounded-full border text-[11px] font-bold ${purchaseBadgeClass(purchase)}`}>{purchase}</span></td>
-              <td className="p-3 text-center" onClick={(event) => event.stopPropagation()}>
-                <div className="flex items-center justify-center gap-1">
-                  {onShowHistory && (
-                    <button type="button" onClick={() => onShowHistory(material)} className="inline-flex items-center justify-center w-8 h-8 rounded-none border border-blue-200 bg-blue-50 text-primary hover:bg-blue-100 transition-colors" title="Xem lịch sử nhập xuất">
-                      <span className="material-symbols-outlined text-base">history</span>
-                    </button>
-                  )}
-                  <button type="button" onClick={() => onDelete(material)} className="inline-flex items-center justify-center w-8 h-8 rounded-none border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700 transition-colors" title="Xóa vật tư">
-                    <span className="material-symbols-outlined text-base">delete</span>
-                  </button>
-                </div>
+              <td className="p-2 text-center w-[56px]" onClick={(event) => event.stopPropagation()}>
+                <RowActionMenu
+                  items={[
+                    {
+                      key: 'history',
+                      label: 'Lịch sử nhập/xuất',
+                      icon: 'history',
+                      hidden: !onShowHistory,
+                      onClick: () => onShowHistory?.(material),
+                    },
+                    {
+                      key: 'edit',
+                      label: 'Chỉnh sửa',
+                      icon: 'edit',
+                      onClick: () => onEdit(material),
+                    },
+                    {
+                      key: 'delete',
+                      label: 'Xóa vật tư',
+                      icon: 'delete',
+                      danger: true,
+                      onClick: () => onDelete(material),
+                    },
+                  ]}
+                />
               </td>
             </tr>
           );

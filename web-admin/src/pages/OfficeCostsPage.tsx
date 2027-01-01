@@ -19,6 +19,7 @@ import { DirectFundTransferTab } from './cost-plan/DirectFundTransferTab';
 import { ImportExportDropdown } from '../components/common/ImportExportDropdown';
 import { StandardFilterToolbar } from '../components/common/StandardFilterToolbar';
 import { AuditInfoCell } from '../components/common/AuditInfoCell';
+import { RowActionMenu } from '../components/common/RowActionMenu';
 import { parseInvoiceUrls, serializeInvoiceUrls } from '../utils/fileUploadHelper';
 import { CompanyPaymentRequestModal } from '../components/fund/CompanyPaymentRequestModal';
 import { FundRequestDetailModal } from '../components/fund/FundRequestDetailModal';
@@ -646,10 +647,10 @@ export const OfficeCostsPage: React.FC = () => {
       }}
       aria-expanded={showOfficeActionMenu}
       aria-haspopup="menu"
-      className={`ui-btn-toolbar text-white font-bold active:scale-95 transition-all shadow-xs cursor-pointer no-drag-region electron-no-drag ${
+      className={`ui-btn-toolbar rounded-md text-white font-bold active:scale-95 transition-all shadow-xs cursor-pointer no-drag-region electron-no-drag ${
         isOpsErp
-          ? 'bg-[#932616] hover:bg-[#7A1E11] rounded-lg'
-          : 'bg-[#002060] hover:bg-[#00184A] rounded-none'
+          ? 'bg-[#932616] hover:bg-[#7A1E11]'
+          : 'bg-[#002060] hover:bg-[#00184A]'
       } ${btnClassName}`}
       title="Chức năng chi phí & nhập/xuất dữ liệu"
     >
@@ -1082,12 +1083,13 @@ export const OfficeCostsPage: React.FC = () => {
                         <th className="py-2.5 px-3">Người đề xuất</th>
                         <th className="py-2.5 px-3">Trạng thái</th>
                         <th className="py-2.5 px-3 text-center">Chứng từ / UNC</th>
+                        <th className="py-2.5 px-2 text-center w-[56px]">Thao tác</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {filteredCompanyFundRequests.length === 0 ? (
                         <tr>
-                          <td colSpan={8} className="py-12 text-center text-slate-500 font-medium">
+                          <td colSpan={9} className="py-12 text-center text-slate-500 font-medium">
                             Chưa có phiếu thanh toán hoặc cấp quỹ nào khớp bộ lọc.
                           </td>
                         </tr>
@@ -1173,6 +1175,32 @@ export const OfficeCostsPage: React.FC = () => {
                                 ) : (
                                   <span className="text-slate-400">-</span>
                                 )}
+                              </td>
+                              <td className="py-2.5 px-2 text-center w-[56px] whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                                <RowActionMenu
+                                  items={[
+                                    {
+                                      key: 'detail',
+                                      label: 'Chi tiết / Xử lý phiếu',
+                                      icon: 'visibility',
+                                      onClick: () => handleOpenFundDetail(fr),
+                                    },
+                                    {
+                                      key: 'unc',
+                                      label: `Xem UNC (${uncFiles.length})`,
+                                      icon: 'receipt_long',
+                                      hidden: uncFiles.length === 0,
+                                      onClick: () => openPreview(uncFiles, 0),
+                                    },
+                                    {
+                                      key: 'attach',
+                                      label: `Xem hồ sơ (${attachFiles.length})`,
+                                      icon: 'attachment',
+                                      hidden: attachFiles.length === 0,
+                                      onClick: () => openPreview(attachFiles, 0),
+                                    },
+                                  ]}
+                                />
                               </td>
                             </tr>
                           );
@@ -1308,7 +1336,7 @@ export const OfficeCostsPage: React.FC = () => {
                   <th className="px-2 py-1.5 text-center w-[50px]">H.Đơn</th>
                   <th className="px-2 py-1.5 min-w-[80px]">Ghi chú</th>
                   <th className="px-2 py-1.5 min-w-[120px] text-center">NGƯỜI CẬP NHẬT</th>
-                  {hasPermission(user, 'EDIT_EXPENSES') && <th className="px-2 py-1.5 text-center w-[40px]"></th>}
+                  {hasPermission(user, 'EDIT_EXPENSES') && <th className="px-2 py-1.5 text-center w-[56px]">Thao tác</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-[12px] text-slate-700 leading-tight">
@@ -1384,21 +1412,31 @@ export const OfficeCostsPage: React.FC = () => {
                       <td className="px-2 py-1.5">
                         <AuditInfoCell updatedBy={exp.updatedBy} updatedAt={exp.updatedAt} />
                       </td>
-                      <td className="px-2 py-1.5 text-center" onClick={(e) => e.stopPropagation()}>
+                      <td className="px-2 py-1.5 text-center w-[56px]" onClick={(e) => e.stopPropagation()}>
                         {canManage ? (
-                          <button
-                            onClick={() => {
-                              setDeleteConfirm({
-                                isOpen: true,
-                                id: exp.id,
-                                title: exp.description || exp.content || 'Chi phí'
-                              });
-                            }}
-                            title="Xóa chi phí"
-                            className="text-slate-500 hover:text-rose-500 p-1 transition-colors"
-                          >
-                            <span className="material-symbols-outlined text-[16px] block">delete</span>
-                          </button>
+                          <RowActionMenu
+                            items={[
+                              {
+                                key: 'edit',
+                                label: 'Chỉnh sửa chi phí',
+                                icon: 'edit',
+                                onClick: () => setEditingExpense(exp),
+                              },
+                              {
+                                key: 'delete',
+                                label: 'Xóa chi phí',
+                                icon: 'delete',
+                                danger: true,
+                                onClick: () => {
+                                  setDeleteConfirm({
+                                    isOpen: true,
+                                    id: exp.id,
+                                    title: exp.description || exp.content || 'Chi phí',
+                                  });
+                                },
+                              },
+                            ]}
+                          />
                         ) : (
                           <span className="text-slate-300 p-1 inline-block" title="Khóa: Chỉ người tạo hoặc Admin mới có quyền sửa/xóa">
                             <span className="material-symbols-outlined text-[15px] block text-slate-300">lock</span>

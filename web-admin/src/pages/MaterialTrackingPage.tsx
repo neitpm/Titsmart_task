@@ -28,6 +28,7 @@ import { ExportSlipModal } from '../components/materials/ExportSlipModal';
 import { PullToRefresh } from '../components/common/PullToRefresh';
 import { useTableColumnResize } from '../services/useTableColumnResize';
 import { ColumnResizeHandle } from '../components/common/ColumnResizeHandle';
+import { RowActionMenu } from '../components/common/RowActionMenu';
 
 const PURCHASE_STATUSES = ['Chưa đặt hàng', 'Đã đặt hàng', 'Đã có hàng', 'Hàng gia công'];
 const CONSTRUCTION_STATUSES = ['Chưa thi công', 'Đang thi công', 'Đã thi công', 'VƯỚNG MẮC'];
@@ -266,7 +267,6 @@ export const MaterialTrackingPage: React.FC = () => {
     }
   });
   const [viewingExportSlip, setViewingExportSlip] = useState<any | null>(null);
-  const [openActionMenuId, setOpenActionMenuId] = useState<string | null>(null);
   const isSubmittingRef = useRef(false);
   const [loadingMessage, setLoadingMessage] = useState('');
 
@@ -2347,7 +2347,7 @@ export const MaterialTrackingPage: React.FC = () => {
                     }
                   }}
                   placeholder="Thao tác"
-                  className="!bg-[#002060] !text-white !border-[#002060] font-semibold text-xs py-1.5 px-3 !rounded-none"
+                  className="!bg-[#002060] !text-white !border-[#002060] font-bold text-xs !h-8 !px-3 !rounded-md"
                 >
                   <option value="create" className="font-bold text-[#002060]">Yêu cầu cấp phát tài sản</option>
                   <option value="list" className="font-bold text-slate-800">Danh sách phiếu yêu cầu ({assetRequests.length})</option>
@@ -2376,7 +2376,7 @@ export const MaterialTrackingPage: React.FC = () => {
                   setTransactionType('IMPORT');
                   setIsTransactionModalOpen(true);
                 }}
-                className="hidden md:inline-flex mr-12 ui-btn-toolbar rounded-none bg-[#002060] hover:bg-blue-900 text-white font-bold cursor-pointer"
+                className="hidden md:inline-flex mr-12 ui-btn-toolbar rounded-md bg-[#002060] hover:bg-blue-900 text-white font-bold cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[16px]">input</span>
                 Nhập kho
@@ -2387,7 +2387,7 @@ export const MaterialTrackingPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsExportSlipListOpen(true)}
-                  className="ui-btn-toolbar rounded-none border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold cursor-pointer"
+                  className="ui-btn-toolbar rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[16px]">receipt_long</span>
                   Danh sách phiếu xuất
@@ -2398,7 +2398,7 @@ export const MaterialTrackingPage: React.FC = () => {
                     setViewingExportSlip(null);
                     setIsExportSlipOpen(true);
                   }}
-                  className="ui-btn-toolbar rounded-none bg-[#002060] hover:bg-blue-900 text-white font-bold cursor-pointer"
+                  className="ui-btn-toolbar rounded-md bg-[#002060] hover:bg-blue-900 text-white font-bold cursor-pointer"
                   title="Lập & In Phiếu Xuất Kho (PXK-NB)"
                 >
                   <span className="material-symbols-outlined text-[16px]">output</span>
@@ -2546,7 +2546,7 @@ export const MaterialTrackingPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleOpenTransaction('IMPORT')}
-                className="px-3 py-1.5 rounded-none bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+                className="ui-btn-toolbar rounded-md bg-[#002060] hover:bg-blue-900 text-white font-bold cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[16px]">input</span>
                 Nhập kho
@@ -2556,7 +2556,7 @@ export const MaterialTrackingPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsExportSlipListOpen(true)}
-                  className="px-3 py-1.5 rounded-none border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+                  className="ui-btn-toolbar rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[16px]">receipt_long</span>
                   Danh sách phiếu xuất
@@ -2567,7 +2567,7 @@ export const MaterialTrackingPage: React.FC = () => {
                     setViewingExportSlip(null);
                     setIsExportSlipOpen(true);
                   }}
-                  className="px-3 py-1.5 rounded-none bg-[#002060] hover:bg-blue-900 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+                  className="ui-btn-toolbar rounded-md bg-[#002060] hover:bg-blue-900 text-white font-bold cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[16px]">output</span>
                   Xuất kho
@@ -2603,7 +2603,7 @@ export const MaterialTrackingPage: React.FC = () => {
                   placeholder="Tìm vật tư..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-none pl-8 pr-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white transition-all h-8"
+                  className="w-full bg-slate-100 border border-transparent rounded-md pl-8 pr-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary/30 focus:border-slate-300 focus:bg-white transition-all h-8"
                 />
               </div>
 
@@ -2656,7 +2656,7 @@ export const MaterialTrackingPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setShowFilterPopover((prev) => !prev)}
-                      className={`h-8 px-2.5 rounded-none text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                      className={`ui-btn-toolbar rounded-md font-bold cursor-pointer transition-colors ${
                         activeCount > 0 || showFilterPopover
                           ? 'bg-blue-50 text-[#002060]'
                           : 'bg-transparent text-slate-600 hover:bg-slate-100'
@@ -2703,7 +2703,8 @@ export const MaterialTrackingPage: React.FC = () => {
                           <div>
                             <label className="block text-[11px] font-bold text-slate-500 mb-1">Dự án</label>
                             <CustomSelect
-                              className="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-none text-xs text-slate-700"
+                              variant="toolbar"
+                              className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                               value={filterProject}
                               onChange={(e) => setFilterProject(e.target.value)}
                             >
@@ -2718,7 +2719,8 @@ export const MaterialTrackingPage: React.FC = () => {
                         <div>
                           <label className="block text-[11px] font-bold text-slate-500 mb-1">Danh mục</label>
                           <CustomSelect
-                            className="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-none text-xs text-slate-700"
+                            variant="toolbar"
+                            className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                             value={filterCategory}
                             onChange={(e) => setFilterCategory(e.target.value)}
                           >
@@ -2732,7 +2734,8 @@ export const MaterialTrackingPage: React.FC = () => {
                         <div>
                           <label className="block text-[11px] font-bold text-slate-500 mb-1">Tên vật tư</label>
                           <CustomSelect
-                            className="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-none text-xs text-slate-700"
+                            variant="toolbar"
+                            className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                             value={filterName}
                             onChange={(e) => setFilterName(e.target.value)}
                           >
@@ -2746,10 +2749,11 @@ export const MaterialTrackingPage: React.FC = () => {
                         <div>
                           <label className="block text-[11px] font-bold text-slate-500 mb-1">Người lập</label>
                           <CustomSelect
+                            variant="toolbar"
                             value={filterCreator}
                             onChange={(e) => setFilterCreator(e.target.value)}
                             searchable
-                            className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-none focus:outline-none focus:border-primary"
+                            className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                           >
                             <option value="">Tất cả người lập</option>
                             {Array.from(new Set(inventoryTransactions.map(t => t.performedByName || t.performedBy || t.createdByName || t.creatorName).filter(Boolean))).map((c: any) => (
@@ -2760,9 +2764,10 @@ export const MaterialTrackingPage: React.FC = () => {
                         <div>
                           <label className="block text-[11px] font-bold text-slate-500 mb-1">Loại giao dịch</label>
                           <CustomSelect
+                            variant="toolbar"
                             value={txTypeFilter}
                             onChange={(e) => setTxTypeFilter(e.target.value)}
-                            className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-none focus:outline-none focus:border-primary"
+                            className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                           >
                             <option value="">Tất cả loại</option>
                             <option value="IMPORT">Nhập kho</option>
@@ -2773,7 +2778,8 @@ export const MaterialTrackingPage: React.FC = () => {
                         <div>
                           <label className="block text-[11px] font-bold text-slate-500 mb-1">Đơn vị tính (ĐVT)</label>
                           <CustomSelect
-                            className="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-none text-xs text-slate-700"
+                            variant="toolbar"
+                            className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                             value={filterUnit}
                             onChange={(e) => setFilterUnit(e.target.value)}
                           >
@@ -2787,7 +2793,8 @@ export const MaterialTrackingPage: React.FC = () => {
                         <div>
                           <label className="block text-[11px] font-bold text-slate-500 mb-1">Người nhận / NCC</label>
                           <CustomSelect
-                            className="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-none text-xs text-slate-700"
+                            variant="toolbar"
+                            className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800"
                             value={filterReceiver}
                             onChange={(e) => setFilterReceiver(e.target.value)}
                           >
@@ -2800,21 +2807,21 @@ export const MaterialTrackingPage: React.FC = () => {
 
                         <div>
                           <label className="block text-[11px] font-bold text-slate-500 mb-1">Khoảng ngày</label>
-                          <div className="flex items-center gap-1.5 border border-slate-200 rounded-none px-2 h-8 bg-white">
-                            <span className="text-slate-500 text-[11px]">Từ</span>
+                          <div className="flex items-center gap-1.5 border border-transparent rounded-md px-2.5 h-8 bg-slate-50 overflow-hidden">
+                            <span className="text-slate-500 text-[11px] shrink-0">Từ</span>
                             <input
                               type="date"
                               value={filterDateFrom}
                               onChange={(e) => setFilterDateFrom(e.target.value)}
-                              className="bg-transparent border-none outline-none text-xs flex-1 text-slate-700 cursor-pointer"
+                              className="bg-transparent border-none outline-none text-xs flex-1 min-w-0 w-full text-slate-700 cursor-pointer"
                             />
-                            <span className="text-slate-300">|</span>
-                            <span className="text-slate-500 text-[11px]">Đến</span>
+                            <span className="text-slate-300 shrink-0">|</span>
+                            <span className="text-slate-500 text-[11px] shrink-0">Đến</span>
                             <input
                               type="date"
                               value={filterDateTo}
                               onChange={(e) => setFilterDateTo(e.target.value)}
-                              className="bg-transparent border-none outline-none text-xs flex-1 text-slate-700 cursor-pointer"
+                              className="bg-transparent border-none outline-none text-xs flex-1 min-w-0 w-full text-slate-700 cursor-pointer"
                             />
                           </div>
                         </div>
@@ -2834,7 +2841,7 @@ export const MaterialTrackingPage: React.FC = () => {
                   placeholder="Tìm vật tư..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-none pl-8 pr-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary focus:bg-white transition-all h-8"
+                  className="w-full bg-slate-100 border border-transparent rounded-md pl-8 pr-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary/30 focus:border-slate-300 focus:bg-white transition-all h-8"
                 />
               </div>
             </div>
@@ -3266,7 +3273,7 @@ export const MaterialTrackingPage: React.FC = () => {
                      <span>Ghi Chú</span>
                      <ColumnResizeHandle colKey="col_notes" onResizeStart={startColResize} />
                    </th>
-                   <th className="p-1.5 md:p-2 text-center bg-slate-50">Thao tác</th>
+                   <th className="p-1.5 md:p-2 text-center bg-slate-50 w-[56px]">Thao tác</th>
                  </tr>
                </thead>
                <tbody className="divide-y divide-slate-100 text-xs font-medium text-slate-700">
@@ -3310,83 +3317,58 @@ export const MaterialTrackingPage: React.FC = () => {
                         <td className="p-2 md:p-3.5 text-right font-mono font-medium text-slate-700">{unitPrice > 0 ? unitPrice.toLocaleString('vi-VN') : '-'}</td>
                         <td className="p-2 md:p-3.5 text-right font-mono font-bold text-emerald-700">{stockValue > 0 ? stockValue.toLocaleString('vi-VN') : '0'}</td>
                         <td className="p-2 md:p-3.5 text-slate-600 text-xs max-w-xs truncate" title={material.notes || ''}>{material.notes || '-'}</td>
-                        <td className="p-2 md:p-3.5 text-center" onClick={(event) => event.stopPropagation()}>
-                          <div className="relative inline-block text-left">
-                            <button
-                              type="button"
-                              onClick={() => setOpenActionMenuId((prev) => (prev === material.id ? null : material.id))}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-none border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer whitespace-nowrap"
-                            >
-                              <span>Thao tác</span>
-                              <span className="material-symbols-outlined text-[15px]">expand_more</span>
-                            </button>
-                            {openActionMenuId === material.id && (
-                              <div className="absolute right-0 mt-1 w-44 bg-white border border-slate-200 rounded-none py-1 z-50 text-left">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setOpenActionMenuId(null);
-                                    setHistoryMaterial(material);
-                                  }}
-                                  className="w-full px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 flex items-center gap-2 cursor-pointer"
-                                >
-                                  <span className="material-symbols-outlined text-[15px]">history</span>
-                                  Xem lịch sử nhập/xuất
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setOpenActionMenuId(null);
-                                    openEditMaterial(material);
-                                  }}
-                                  className="w-full px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
-                                >
-                                  <span className="material-symbols-outlined text-[15px]">edit</span>
-                                  Chỉnh sửa
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setOpenActionMenuId(null);
-                                    setTransferMaterial(material);
-                                    setTransferTargetProject('');
-                                    setTransferQuantity(1);
-                                    setIsTransferModalOpen(true);
-                                  }}
-                                  className="w-full px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 flex items-center gap-2 cursor-pointer"
-                                >
-                                  <span className="material-symbols-outlined text-[15px]">swap_horiz</span>
-                                  Chuyển kho
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setOpenActionMenuId(null);
-                                    setConfirmConfig({
-                                      isOpen: true,
-                                      title: 'Xóa vật tư',
-                                      message: `Bạn có chắc chắn muốn xóa vật tư "${material.name}" (${material.code})? Tất cả dữ liệu liên quan sẽ bị xóa!`,
-                                      icon: 'danger',
-                                      isDestructive: true,
-                                      confirmText: 'Xóa ngay',
-                                      onConfirm: async () => {
-                                        try {
-                                          await deleteMaterial(material.id);
-                                          triggerToast(`Đã xóa vật tư "${material.name}"`, 'success');
-                                        } catch (error: any) {
-                                          triggerToast(error.message || 'Lỗi khi xóa vật tư!', 'warning');
-                                        }
+                        <td className="p-2 text-center w-[56px]" onClick={(event) => event.stopPropagation()}>
+                          <RowActionMenu
+                            items={[
+                              {
+                                key: 'history',
+                                label: 'Xem lịch sử nhập/xuất',
+                                icon: 'history',
+                                onClick: () => setHistoryMaterial(material),
+                              },
+                              {
+                                key: 'edit',
+                                label: 'Chỉnh sửa',
+                                icon: 'edit',
+                                onClick: () => openEditMaterial(material),
+                              },
+                              {
+                                key: 'transfer',
+                                label: 'Chuyển kho',
+                                icon: 'swap_horiz',
+                                onClick: () => {
+                                  setTransferMaterial(material);
+                                  setTransferTargetProject('');
+                                  setTransferQuantity(1);
+                                  setIsTransferModalOpen(true);
+                                },
+                              },
+                              {
+                                key: 'delete',
+                                label: 'Xóa vật tư',
+                                icon: 'delete',
+                                danger: true,
+                                onClick: () => {
+                                  setConfirmConfig({
+                                    isOpen: true,
+                                    title: 'Xóa vật tư',
+                                    message: `Bạn có chắc chắn muốn xóa vật tư "${material.name}" (${material.code})? Tất cả dữ liệu liên quan sẽ bị xóa!`,
+                                    icon: 'danger',
+                                    isDestructive: true,
+                                    confirmText: 'Xóa ngay',
+                                    onConfirm: async () => {
+                                      try {
+                                        await deleteMaterial(material.id);
+                                        triggerToast(`Đã xóa vật tư "${material.name}"`, 'success');
+                                      } catch (error: any) {
+                                        triggerToast(error.message || 'Lỗi khi xóa vật tư!', 'warning');
                                       }
-                                    });
-                                  }}
-                                  className="w-full px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 flex items-center gap-2 cursor-pointer"
-                                >
-                                  <span className="material-symbols-outlined text-[15px]">delete</span>
-                                  Xóa
-                                </button>
-                              </div>
-                            )}
-                          </div>
+                                    },
+                                  });
+                                },
+                              },
+                            ]}
+                          />
                         </td>
                       </tr>
                     );
@@ -3453,7 +3435,7 @@ export const MaterialTrackingPage: React.FC = () => {
                     <th className="p-2.5 whitespace-nowrap">Người nhận</th>
                     <th className="p-2.5 whitespace-nowrap">Ghi chú</th>
                     {canManageInventory && (
-                      <th className="p-2.5 text-center whitespace-nowrap">Thao tác</th>
+                      <th className="p-2 text-center w-[56px] whitespace-nowrap">Thao tác</th>
                     )}
                   </tr>
                 </thead>
@@ -3515,25 +3497,24 @@ export const MaterialTrackingPage: React.FC = () => {
                           <td className="p-2.5 text-slate-600 whitespace-nowrap">{tx.receiverName || '-'}</td>
                           <td className="p-2.5 text-slate-500">{cleanTxNote || '-'}</td>
                           {canManageInventory && (
-                            <td className="p-2.5 text-center whitespace-nowrap">
-                              <div className="inline-flex items-center gap-1">
-                                <button
-                                  type="button"
-                                  onClick={() => openEditTransactionModal(tx)}
-                                  title="Sửa phiếu nhập/xuất kho"
-                                  className="p-1 rounded text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-                                >
-                                  <span className="material-symbols-outlined text-[15px]">edit</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteTransactionAndRevertStock(tx)}
-                                  title="Xóa phiếu & hoàn trả tồn kho"
-                                  className="p-1 rounded text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                                >
-                                  <span className="material-symbols-outlined text-[15px]">delete</span>
-                                </button>
-                              </div>
+                            <td className="p-2 text-center w-[56px] whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                              <RowActionMenu
+                                items={[
+                                  {
+                                    key: 'edit',
+                                    label: 'Sửa phiếu nhập/xuất kho',
+                                    icon: 'edit',
+                                    onClick: () => openEditTransactionModal(tx),
+                                  },
+                                  {
+                                    key: 'delete',
+                                    label: 'Xóa phiếu & hoàn tồn',
+                                    icon: 'delete',
+                                    danger: true,
+                                    onClick: () => handleDeleteTransactionAndRevertStock(tx),
+                                  },
+                                ]}
+                              />
                             </td>
                           )}
                         </tr>
@@ -3697,7 +3678,7 @@ export const MaterialTrackingPage: React.FC = () => {
                       <th className="py-2.5 px-3 whitespace-nowrap">Dự án / Nơi sử dụng</th>
                       <th className="py-2.5 px-3 whitespace-nowrap">Nhân sự phụ trách</th>
                       <th className="py-2.5 px-3 text-center whitespace-nowrap">Trạng thái</th>
-                      <th className="py-2.5 px-3 text-center whitespace-nowrap">Thao tác</th>
+                      <th className="py-2.5 px-2 text-center w-[56px] whitespace-nowrap">Thao tác</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
@@ -3751,18 +3732,20 @@ export const MaterialTrackingPage: React.FC = () => {
                               </span>
                             )}
                           </td>
-                          <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                          <td className="py-2.5 px-2 text-center w-[56px] whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                             {!isReturned ? (
-                              <button
-                                type="button"
-                                onClick={() => handleOpenAssetAction(tx)}
-                                className="px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:text-indigo-900 bg-white hover:bg-slate-50 rounded-none border border-slate-200 transition-colors inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
-                              >
-                                <span className="material-symbols-outlined text-[14px]">swap_horiz</span>
-                                <span>Hoàn trả / Chuyển giao</span>
-                              </button>
+                              <RowActionMenu
+                                items={[
+                                  {
+                                    key: 'asset_action',
+                                    label: 'Hoàn trả / Chuyển giao',
+                                    icon: 'swap_horiz',
+                                    onClick: () => handleOpenAssetAction(tx),
+                                  },
+                                ]}
+                              />
                             ) : (
-                              <span className="text-slate-500 text-[11px] italic">Đã xong</span>
+                              <span className="text-slate-400 text-[11px]">-</span>
                             )}
                           </td>
                         </tr>
@@ -3801,7 +3784,7 @@ export const MaterialTrackingPage: React.FC = () => {
                           <th className="py-2 px-3">KT / Duyệt</th>
                           <th className="py-2 px-3 text-center">Chữ ký</th>
                           <th className="py-2 px-3 text-center">Trạng thái</th>
-                          <th className="py-2 px-3 text-center">Thao tác</th>
+                          <th className="py-2 px-2 text-center w-[56px]">Thao tác</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
@@ -3841,26 +3824,27 @@ export const MaterialTrackingPage: React.FC = () => {
                                 <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-50 text-amber-700 border border-slate-200">Chờ kiểm tra</span>
                               )}
                             </td>
-                            <td className="py-2 px-3 text-center whitespace-nowrap">
+                            <td className="py-2 px-2 text-center w-[56px] whitespace-nowrap">
                               {(canCheck || canApprove) ? (
-                                <div className="inline-flex items-center gap-1.5">
-                                  {canCheck && (
-                                    <button
-                                      type="button"
-                                      onClick={() => {
+                                <RowActionMenu
+                                  items={[
+                                    {
+                                      key: 'check',
+                                      label: 'Xác nhận kiểm tra',
+                                      icon: 'fact_check',
+                                      hidden: !canCheck,
+                                      onClick: () => {
                                         const next = assetRequests.map((x) => x.id === req.id ? { ...x, status: 'CHECKED_WAITING_APPROVAL' } : x);
                                         setAssetRequests(next);
                                         try { localStorage.setItem('titsmart_asset_requests', JSON.stringify(next)); } catch {}
-                                      }}
-                                      className="px-2 py-1 rounded text-[11px] font-semibold text-white bg-blue-600 hover:bg-blue-700 cursor-pointer"
-                                    >
-                                      Xác nhận KT
-                                    </button>
-                                  )}
-                                  {canApprove && (
-                                    <button
-                                      type="button"
-                                      onClick={async () => {
+                                      },
+                                    },
+                                    {
+                                      key: 'approve',
+                                      label: 'Duyệt & Cấp phát',
+                                      icon: 'check_circle',
+                                      hidden: !canApprove,
+                                      onClick: async () => {
                                         const companyId = curUser?.companyId || (useRealtimeStore.getState() as any)?.currentCompanyId || '00000000-0000-0000-0000-000000000001';
                                         await api.materials.assignAsset({
                                           materialId: req.materialId,
@@ -3882,26 +3866,23 @@ export const MaterialTrackingPage: React.FC = () => {
                                         setAssetRequests(next);
                                         try { localStorage.setItem('titsmart_asset_requests', JSON.stringify(next)); } catch {}
                                         await refreshMaterials();
-                                      }}
-                                      className="px-2 py-1 rounded text-[11px] font-semibold text-white bg-emerald-600 hover:bg-emerald-700 cursor-pointer"
-                                    >
-                                      Duyệt & Cấp
-                                    </button>
-                                  )}
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      const next = assetRequests.map((x) => x.id === req.id ? { ...x, status: 'REJECTED' } : x);
-                                      setAssetRequests(next);
-                                      try { localStorage.setItem('titsmart_asset_requests', JSON.stringify(next)); } catch {}
-                                    }}
-                                    className="px-2 py-1 rounded text-[11px] font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 cursor-pointer"
-                                  >
-                                    Từ chối
-                                  </button>
-                                </div>
+                                      },
+                                    },
+                                    {
+                                      key: 'reject',
+                                      label: 'Từ chối',
+                                      icon: 'cancel',
+                                      danger: true,
+                                      onClick: () => {
+                                        const next = assetRequests.map((x) => x.id === req.id ? { ...x, status: 'REJECTED' } : x);
+                                        setAssetRequests(next);
+                                        try { localStorage.setItem('titsmart_asset_requests', JSON.stringify(next)); } catch {}
+                                      },
+                                    },
+                                  ]}
+                                />
                               ) : (
-                                <span className="text-slate-500 text-[11px] italic">-</span>
+                                <span className="text-slate-400 text-[11px]">-</span>
                               )}
                             </td>
                           </tr>
@@ -4235,9 +4216,10 @@ export const MaterialTrackingPage: React.FC = () => {
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Dự án / Kho</label>
                 <CustomSelect
+                  variant="toolbar"
                   value={filterProject}
                   onChange={(e) => setFilterProject(e.target.value)}
-                  className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-none cursor-pointer"
+                  className="w-full h-9 text-xs font-bold bg-slate-50 hover:bg-slate-100 text-slate-800 cursor-pointer"
                 >
                   <option value="">Toàn bộ Dự án & Kho ({projects.length})</option>
                   {projects.map((p) => (
@@ -4251,9 +4233,10 @@ export const MaterialTrackingPage: React.FC = () => {
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Phân loại Vật tư</label>
               <CustomSelect
+                variant="toolbar"
                 value={filterCategory}
                 onChange={(e) => setFilterCategory(e.target.value)}
-                className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-none cursor-pointer"
+                className="w-full h-9 text-xs font-bold bg-slate-50 hover:bg-slate-100 text-slate-800 cursor-pointer"
               >
                 <option value="">Tất cả Phân loại ({uniqueCategories.length})</option>
                 {uniqueCategories.map((c) => (

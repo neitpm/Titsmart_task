@@ -5,6 +5,7 @@ import { useUIStore } from '../../services/uiStore';
 import { Material, InventoryTransaction } from '../../types';
 import { formatNumber } from './inventoryUtils';
 import { useRealtimeStore } from '../../services/realtimeStore';
+import { RowActionMenu } from '../../components/common/RowActionMenu';
 
 interface MaterialHistoryModalProps {
   isOpen: boolean;
@@ -161,7 +162,7 @@ export const MaterialHistoryModal: React.FC<MaterialHistoryModalProps> = ({
                   <th className="p-2.5">Nguồn nhập / Dự án nhận</th>
                   <th className="w-28 p-2.5">Người nhận</th>
                   <th className="p-2.5">Ghi chú</th>
-                  <th className="w-20 p-2.5 text-center">Thao tác</th>
+                  <th className="w-[56px] p-2.5 text-center">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs font-medium text-slate-700">
@@ -201,25 +202,24 @@ export const MaterialHistoryModal: React.FC<MaterialHistoryModalProps> = ({
                       <td className="p-2.5 text-slate-500 italic">
                         {tx.notes || '-'}
                       </td>
-                      <td className="p-2.5 text-center">
-                        <div className="flex items-center justify-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => setEditingTx(tx)}
-                            className="p-1 text-slate-500 hover:text-primary rounded hover:bg-slate-100 transition-colors"
-                            title="Sửa giao dịch"
-                          >
-                            <span className="material-symbols-outlined text-[16px]">edit</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setDeletingTx(tx)}
-                            className="p-1 text-slate-500 hover:text-rose-500 rounded hover:bg-slate-100 transition-colors"
-                            title="Xóa giao dịch"
-                          >
-                            <span className="material-symbols-outlined text-[16px]">delete</span>
-                          </button>
-                        </div>
+                      <td className="p-2 text-center w-[56px]">
+                        <RowActionMenu
+                          items={[
+                            {
+                              key: 'edit',
+                              label: 'Sửa giao dịch',
+                              icon: 'edit',
+                              onClick: () => setEditingTx(tx),
+                            },
+                            {
+                              key: 'delete',
+                              label: 'Xóa giao dịch',
+                              icon: 'delete',
+                              danger: true,
+                              onClick: () => setDeletingTx(tx),
+                            },
+                          ]}
+                        />
                       </td>
                     </tr>
                   );

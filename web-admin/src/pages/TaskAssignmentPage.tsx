@@ -1351,14 +1351,14 @@ export const TaskAssignmentPage: React.FC = () => {
                 value={projectSearch}
                 onChange={(e) => setProjectSearch(e.target.value)}
                 placeholder="Tìm việc dự án..."
-                className="w-full h-[32px] pl-8 pr-3 bg-slate-50 border border-slate-200 rounded-none text-xs focus:bg-white focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                className="w-full h-8 pl-8 pr-3 bg-slate-100 border border-transparent rounded-md text-xs focus:bg-white focus:border-slate-300 focus:ring-1 focus:ring-primary/30 outline-none transition-all"
               />
             </div>
 
             <button
               disabled={selectedTaskIds.length === 0}
               onClick={() => setIsModalOpen(true)}
-              className={`ui-btn-toolbar rounded-none font-bold shadow-xs transition-all ${
+              className={`ui-btn-toolbar rounded-md font-bold shadow-xs transition-all ${
                 selectedTaskIds.length > 0 ? 'bg-primary text-white hover:bg-primary/90 cursor-pointer' : 'bg-slate-200 text-slate-500 cursor-not-allowed'
               }`}
             >
@@ -1403,14 +1403,14 @@ export const TaskAssignmentPage: React.FC = () => {
                 value={directSearch}
                 onChange={(e) => setDirectSearch(e.target.value)}
                 placeholder="Tìm nội dung, người nhận, ghi chú..."
-                className="w-full h-[32px] pl-8 pr-3 bg-slate-50 border border-slate-200 rounded-none text-xs focus:bg-white focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+                className="w-full h-8 pl-8 pr-3 bg-slate-100 border border-transparent rounded-md text-xs focus:bg-white focus:border-slate-300 focus:ring-1 focus:ring-primary/30 outline-none transition-all"
               />
             </div>
 
             <button
               type="button"
               onClick={openCreateDirectModal}
-              className="ui-btn-toolbar rounded-none bg-[#002060] hover:bg-blue-900 text-white font-bold shadow-xs transition-all cursor-pointer"
+              className="ui-btn-toolbar rounded-md bg-[#002060] hover:bg-blue-900 text-white font-bold shadow-xs transition-all cursor-pointer"
             >
               <span className="material-symbols-outlined text-[15px]">add</span>
               <span>Giao việc</span>
@@ -3341,10 +3341,11 @@ export const TaskAssignmentPage: React.FC = () => {
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Dự án</label>
               <CustomSelect
+                variant="toolbar"
                 value={filterProjectCode}
                 onChange={(e) => setFilterProjectCode(e.target.value)}
                 searchable={true}
-                className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-none cursor-pointer"
+                className="w-full h-9 text-xs font-bold bg-slate-50 hover:bg-slate-100 text-slate-800 cursor-pointer"
               >
                 <option value="all">Toàn bộ Dự án ({projects.length})</option>
                 {projects.map(p => (
@@ -3357,10 +3358,11 @@ export const TaskAssignmentPage: React.FC = () => {
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Người phụ trách / Nhân sự</label>
               <CustomSelect
+                variant="toolbar"
                 value={filterEmployeeId}
                 onChange={(e) => setFilterEmployeeId(e.target.value)}
                 searchable={true}
-                className="w-full h-9 text-xs font-bold bg-slate-50 border-slate-200 rounded-none cursor-pointer"
+                className="w-full h-9 text-xs font-bold bg-slate-50 hover:bg-slate-100 text-slate-800 cursor-pointer"
               >
                 <option value="all">Tất cả Nhân viên ({engineers.length})</option>
                 {engineers.map(eng => (
