@@ -201,26 +201,46 @@ const normalizeTaskResult = (rawTask: any, inputData?: any) => {
   return resCamel;
 };
 
-/** Lưu trạm trực tiếp vào DB khi project-task-service chưa khả dụng (RLS kiểm tra quyền & công ty). */
+/** Đồng bộ trạm chấm công trực tiếp vào bảng project_stations (hỗ trợ thêm, sửa, xóa trạm). */
 const saveProjectStationsDirect = async (projectId: string, stations?: ProjectStationInput[]) => {
-  if (!stations || stations.length === 0) return;
-  const nowIso = new Date().toISOString();
-  const { error } = await supabase.from('project_stations').upsert(
-    stations.map((st) => ({
-      id: st.id || crypto.randomUUID(),
-      project_id: projectId,
-      name: st.name.trim(),
-      address: st.address?.trim() || null,
-      lat: st.lat,
-      lng: st.lng,
-      radius_m: Math.round(st.radiusM),
-      note: st.note?.trim() || null,
-      is_active: st.isActive,
-      updated_at: nowIso,
-    })),
-    { onConflict: 'id' }
-  );
-  if (error) throw new Error(`Lỗi lưu trạm chấm công: ${error.message}`);
+  if (stations === undefined) return;
+  const normalized = stations.map((st) => ({
+    id: st.id || crypto.randomUUID(),
+    project_id: projectId,
+    name: st.name.trim(),
+    address: st.address?.trim() || null,
+    lat: st.lat,
+    lng: st.lng,
+    radius_m: Math.round(st.radiusM),
+    note: st.note?.trim() || null,
+    is_active: st.isActive,
+    updated_at: new Date().toISOString(),
+  }));
+
+  const keepIds = new Set(normalized.map((st) => st.id));
+  const { data: existingRows, error: fetchErr } = await supabase
+    .from('project_stations')
+    .select('id')
+    .eq('project_id', projectId);
+  if (fetchErr) throw new Error(`Lỗi đọc trạm chấm công: ${fetchErr.message}`);
+
+  const deleteIds = (existingRows || [])
+    .map((r: any) => String(r.id))
+    .filter((rid) => !keepIds.has(rid));
+  if (deleteIds.length > 0) {
+    const { error: delErr } = await supabase
+      .from('project_stations')
+      .delete()
+      .in('id', deleteIds);
+    if (delErr) throw new Error(`Lỗi xóa trạm chấm công: ${delErr.message}`);
+  }
+
+  if (normalized.length > 0) {
+    const { error } = await supabase
+      .from('project_stations')
+      .upsert(normalized, { onConflict: 'id' });
+    if (error) throw new Error(`Lỗi lưu trạm chấm công: ${error.message}`);
+  }
 };
 
 export const projectsApi = {
@@ -272,6 +292,9 @@ export const projectsApi = {
           body: JSON.stringify(data),
         });
         if (edgeRes?.project) {
+          if (data.stations !== undefined && edgeRes.project.id) {
+            await saveProjectStationsDirect(edgeRes.project.id, data.stations);
+          }
           return parseProjectMetadata(toCamelCase(edgeRes.project));
         }
       } catch (edgeErr: any) {
@@ -376,6 +399,9 @@ export const projectsApi = {
           }
         );
         if (edgeRes?.project) {
+          if (data.stations !== undefined) {
+            await saveProjectStationsDirect(id, data.stations);
+          }
           return parseProjectMetadata(toCamelCase(edgeRes.project));
         }
       } catch (edgeErr: any) {
