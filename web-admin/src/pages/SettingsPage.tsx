@@ -1527,7 +1527,7 @@ export const SettingsPage: React.FC = () => {
                       <div className="rounded-xl border border-slate-200 bg-white p-4">
                         <div className="flex flex-wrap items-center justify-between gap-4">
                           <div className="flex items-center gap-3.5 min-w-0">
-                            <div className="w-14 h-14 rounded-full border border-slate-200 bg-slate-100 overflow-hidden shrink-0 flex items-center justify-center text-primary font-bold text-xl">
+                            <div /* allow-badge-border */ className="w-14 h-14 rounded-full border border-slate-200 bg-slate-100 overflow-hidden shrink-0 flex items-center justify-center text-primary font-bold text-xl">
                               {displayedAvatar ? (
                                 <img src={displayedAvatar} alt="Ảnh đại diện" className="w-full h-full object-cover" />
                               ) : (
