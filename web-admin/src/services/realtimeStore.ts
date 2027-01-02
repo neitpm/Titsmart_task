@@ -960,6 +960,13 @@ let directMessagesFetchInFlight: Promise<void> | null = null;
 let engineersFetchInFlight: Promise<void> | null = null;
 let lastEngineersSyncAt = 0;
 
+const stripDocMetaNotes = (raw?: string) =>
+  String(raw || '')
+    .replace(/\[STATUS:[^\]]+\]/g, '')
+    .replace(/\[FLOW:(?:input|output)\]/gi, '')
+    .replace(/\[TAX:[^\]]+\]/gi, '')
+    .trim();
+
 export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
   let channel: BroadcastChannel | null = null;
   if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
@@ -1138,14 +1145,19 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
         remindDays: fetched.remindDays ?? local.remindDays ?? 3,
         docStatus: fetched.docStatus || local.docStatus || 'Chưa ký',
         paymentStatus: fetched.paymentStatus || local.paymentStatus || 'Chưa thanh toán',
-        contractValue: fetched.contractValue ?? local.contractValue ?? 0,
+        contractValue: fetched.contractValue ?? fetched.totalAmount ?? local.contractValue ?? 0,
         prepayPercent: fetched.prepayPercent ?? local.prepayPercent ?? 0,
-        prepayAmount: fetched.prepayAmount ?? local.prepayAmount ?? 0,
+        prepayAmount: fetched.prepayAmount ?? fetched.paidAmount ?? local.prepayAmount ?? 0,
+        totalAmount: fetched.totalAmount ?? fetched.contractValue ?? local.totalAmount ?? local.contractValue ?? 0,
+        paidAmount: fetched.paidAmount ?? fetched.prepayAmount ?? local.paidAmount ?? local.prepayAmount ?? 0,
+        vatRate: fetched.vatRate ?? local.vatRate,
+        beforeTaxAmount: fetched.beforeTaxAmount ?? local.beforeTaxAmount,
+        vatAmount: fetched.vatAmount ?? local.vatAmount,
         isCompleted: fetched.isCompleted !== undefined ? fetched.isCompleted : local.isCompleted,
         docType: fetched.docType || local.docType || 'Giao',
         side: fetched.side || local.side || 'Bên trả',
         fileUrls: (fetched.fileUrls && fetched.fileUrls.length > 0) ? fetched.fileUrls : (local.fileUrls || []),
-        notes: (fetched.notes || local.notes || '').replace(/\[STATUS:[^\]]+\]/g, '').trim(),
+        notes: stripDocMetaNotes(fetched.notes || local.notes || ''),
         createdById: fetched.createdById || local.createdById || '',
         createdByName: fetched.createdByName || local.createdByName || '',
         updatedBy: fetched.updatedBy || local.updatedBy || '',
@@ -1183,6 +1195,8 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
           doc.notes === other.notes &&
           doc.contractValue === other.contractValue &&
           doc.prepayAmount === other.prepayAmount &&
+          doc.totalAmount === other.totalAmount &&
+          doc.paidAmount === other.paidAmount &&
           doc.docType === other.docType &&
           doc.side === other.side &&
           doc.isCompleted === other.isCompleted &&
@@ -3308,7 +3322,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
             ...optimisticDoc,
             ...(created || {}),
             id: (created && created.id) ? created.id : tempId,
-            notes: ((created && created.notes) || trackData.notes || '').replace(/\[STATUS:[^\]]+\]/g, '').trim(),
+            notes: stripDocMetaNotes((created && created.notes) || trackData.notes || ''),
             createdById: (created && created.createdById) || optimisticDoc.createdById || '',
             createdByName: (created && created.createdByName) || optimisticDoc.createdByName || '',
             updatedBy: (created && created.updatedBy) || optimisticDoc.updatedBy || '',
@@ -3363,7 +3377,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
             ...d,
             ...fields,
             ...audit,
-            notes: (fields.notes !== undefined ? fields.notes : d.notes || '').replace(/\[STATUS:[^\]]+\]/g, '').trim()
+            notes: stripDocMetaNotes(fields.notes !== undefined ? fields.notes : d.notes || '')
           };
           merged.createdById = originalCreatorId || d.createdById || '';
           merged.createdByName = originalCreatorName || d.createdByName || '';
@@ -3388,7 +3402,7 @@ export const useRealtimeStore = create<RealtimeStoreState>((set, get) => {
             const merged = {
               ...d,
               ...(updated || {}),
-              notes: ((updated && updated.notes) || fields.notes || d.notes || '').replace(/\[STATUS:[^\]]+\]/g, '').trim()
+              notes: stripDocMetaNotes((updated && updated.notes) || fields.notes || d.notes || '')
             };
             merged.createdById = originalCreatorId || updated?.createdById || d.createdById || '';
             merged.createdByName = originalCreatorName || updated?.createdByName || d.createdByName || '';

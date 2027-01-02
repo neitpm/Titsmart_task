@@ -492,12 +492,27 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
   const purchasingMatchMap = useMemo(() => {
     const map = new Map<string, ProjectPurchasing>();
     const norm = (s?: string) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const scorePurchasing = (p: ProjectPurchasing) =>
+      (Number(p.costPaidAmount || 0) > 0 ? 100 : 0) +
+      (Number(p.totalAmount || 0) > 0 ? 50 : 0) +
+      (Number(p.unitPrice || 0) > 0 ? 25 : 0) +
+      (p.supplier ? 10 : 0) +
+      (p.costPaymentDate ? 10 : 0) +
+      (p.costPayerName ? 5 : 0);
+
+    const setIfBetter = (key: string, candidate: ProjectPurchasing) => {
+      if (!key) return;
+      const existing = map.get(key);
+      if (!existing || scorePurchasing(candidate) > scorePurchasing(existing)) {
+        map.set(key, candidate);
+      }
+    };
 
     purchasingData.forEach(p => {
-      if (p.id) map.set(p.id, p);
-      if (p.materialPlanId) map.set(p.materialPlanId, p);
+      if (p.id) setIfBetter(p.id, p);
+      if (p.materialPlanId) setIfBetter(p.materialPlanId, p);
       const sttKey = `${norm(p.stt)}|${norm(p.content)}`;
-      if (!map.has(sttKey)) map.set(sttKey, p);
+      setIfBetter(sttKey, p);
     });
     return map;
   }, [purchasingData]);
@@ -1153,7 +1168,8 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
     if (!hasActivePR && isReceivedBefore) {
       return { isLocked: false, isAdditionalPurchase: true, curStatus };
     }
-    const isLocked = Boolean(hasActivePR || ACTIVE_ITEM_STATUSES.has(curStatus));
+    // Chỉ khóa checkbox khi vật tư thực sự nằm trong 1 phiếu YCMH đang xử lý (tránh kẹt các mục đặt thủ công không có YCMH)
+    const isLocked = Boolean(hasActivePR);
     return { isLocked, isAdditionalPurchase: false, curStatus };
   }, [purchaseRequests, findItemPurchaseRequest, FINISHED_PR_STATUSES, FINISHED_ITEM_STATUSES, ACTIVE_ITEM_STATUSES]);
 
@@ -1611,7 +1627,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
             await onUpdateMaterial(item.id, materialUpdatePayload);
 
             // 2. Đồng bộ sang tab Thanh toán (FINANCE / ProjectPurchasing) nếu có liên kết
-            const pRecord = purchasingData.find(
+            const pRecord = findPurchasingMatch({ id: item.id, stt: item.stt, jobContent: item.name } as any) || purchasingData.find(
               (p) => (p.materialPlanId && p.materialPlanId === item.id) || (p.stt === item.stt && p.projectCode === req.projectCode)
             );
             if (pRecord && onUpdatePurchasing) {
@@ -2132,17 +2148,20 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       const unitVal = String(plan.unit || '').trim();
       if (vol === 0 && unitVal === '') return;
 
-      const pRecord = purchasingData.find(
-        (p) => (p.materialPlanId && p.materialPlanId === plan.id) || (p.stt === plan.stt && p.projectCode === plan.projectCode)
-      );
+      const pRecord = findPurchasingMatch(plan);
 
+      const matchedPR = findItemPurchaseRequest(plan);
+      const matchedPRItem = (matchedPR?.request?.items || []).find(
+        (it: any) => it.materialPlanId === plan.id || it.id === plan.id || (it.stt && it.stt === plan.stt)
+      );
       const effectiveVol = pRecord?.volumeOrder || plan.contractVolume || 0;
       const effectivePrice = pRecord?.unitPrice || (plan as any).unitPrice || 0;
       const effectiveVat = pRecord?.vatRate !== undefined && pRecord?.vatRate !== null ? Number(pRecord.vatRate) : ((plan as any).vatRate !== undefined && (plan as any).vatRate !== null ? Number((plan as any).vatRate) : 10);
       const effectiveVatAmt = effectiveVat === 0 ? 0 : (pRecord?.vatAmount || Math.round(effectiveVol * effectivePrice * effectiveVat / 100));
       const effectiveTotal = pRecord?.totalAmount || (plan as any).totalAmount || (Math.round(effectiveVol * effectivePrice) + effectiveVatAmt);
 
-      const costPaidAmt = Number(pRecord?.costPaidAmount || 0) > 0 ? Number(pRecord?.costPaidAmount) : Number(pRecord?.prepayAmount || 0);
+      const rawPlanPaid = Number(pRecord?.costPaidAmount || 0) > 0 ? Number(pRecord?.costPaidAmount) : Number(pRecord?.prepayAmount || 0);
+      const costPaidAmt = Math.max(rawPlanPaid, Number((matchedPRItem as any)?.paidAmount || 0));
       const costAmt = costPaidAmt;
 
       sell += effectiveTotal;
@@ -2639,9 +2658,7 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
             }
 
             if (subTab === 'FINANCE') {
-              const pRecord = purchasingData.find(
-                (rec) => (rec.materialPlanId && rec.materialPlanId === p.id) || (rec.stt === p.stt && rec.projectCode === p.projectCode)
-              );
+              const pRecord = findPurchasingMatch(p);
               const totalAmt = pRecord?.totalAmount || (p.contractVolume || 0) * (p.unitPrice || 0);
               const paidAmt = pRecord?.costPaidAmount || 0;
               const isPaidFull = paidAmt >= totalAmt && totalAmt > 0;
@@ -3372,13 +3389,37 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
 
                                     const currentStatus = plan.orderedStatus || 'Chưa đặt hàng';
                                     const textStyle = getTextColorStyle(currentStatus);
+                                    const canManualReceive = ['Đã đặt hàng', 'Đang đặt hàng', 'Đang giao', 'Đang giao hàng', 'Nhận một phần'].includes(currentStatus);
                                     return (
-                                      <span
-                                        title="Trạng thái được đồng bộ tự động theo Yêu cầu Mua hàng"
-                                        className={`inline-flex items-center justify-center w-full min-w-0 px-1 py-0.5 text-[11px] font-bold select-none ${textStyle}`}
-                                      >
-                                        {currentStatus}
-                                      </span>
+                                      <div className="inline-flex items-center justify-center gap-1.5 w-full min-w-0 px-1 py-0.5">
+                                        <span
+                                          title={canManualReceive ? 'Mục đặt thủ công (chưa gắn phiếu YCMH) — có thể bấm Nhận hàng hoặc tích chọn để tạo YCMH' : 'Trạng thái đặt hàng'}
+                                          className={`text-[11px] font-bold select-none truncate ${textStyle}`}
+                                        >
+                                          {currentStatus}
+                                        </span>
+                                        {canManualReceive && userRole !== 'engineer' && (
+                                          <button
+                                            type="button"
+                                            onClick={async (e) => {
+                                              e.stopPropagation();
+                                              try {
+                                                await onUpdateMaterial(plan.id, { orderedStatus: 'Đã có hàng' });
+                                                if (pRecord && onUpdatePurchasing) {
+                                                  await onUpdatePurchasing(pRecord.id, { ...pRecord, orderStatus: 'Đã có hàng' });
+                                                }
+                                                showToast(`Đã xác nhận nhận hàng "${plan.jobContent || (plan as any).name}" → Đã có hàng`, 'success');
+                                              } catch (err: any) {
+                                                showToast(err?.message || 'Không thể cập nhật trạng thái nhận hàng', 'error');
+                                              }
+                                            }}
+                                            title="Xác nhận đã nhận đủ hàng (thủ công)"
+                                            className="px-1.5 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] font-bold shrink-0 cursor-pointer whitespace-nowrap"
+                                          >
+                                            Nhận hàng
+                                          </button>
+                                        )}
+                                      </div>
                                     );
                                   })()}
                                 </div>
@@ -3525,30 +3566,52 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                   />
                                 ) : (
                                   <div className="flex items-center justify-end gap-1 px-1 min-h-[32px]">
-                                    <span onClick={() => pRecord && startEditing(plan.id, 'costPaidAmount', pRecord.costPaidAmount, true)} className="cursor-pointer hover:bg-slate-100 flex-1 text-right px-1 py-1 text-blue-700 font-semibold rounded" title={showNumber(pRecord?.costPaidAmount)}>{showNumber(pRecord?.costPaidAmount) || '-'}</span>
                                     {(() => {
                                       const matchedPR = purchaseRequests.find((pr) =>
                                         ['ORDERED', 'PARTIAL_RECEIVED', 'RECEIVED', 'DOCUMENT_RECONCILIATION', 'COMPLETED'].includes(pr.status) &&
-                                        pr.paymentStatus !== 'PENDING_ACCOUNTANT' &&
                                         (pr.items || []).some((it: any) => it.materialPlanId === plan.id || it.id === plan.id || (it.stt && it.stt === plan.stt))
                                       );
-                                      if (!matchedPR) return null;
-                                      const prTotal = (matchedPR.items || []).reduce((s, it: any) => s + Number(it.totalAmount ?? Number(it.unitPrice || 0) * Number(it.orderedQuantity || it.quantity || 0)), 0);
-                                      const prPaid = Number(matchedPR.paidAmount || 0);
+                                      const matchedItem = matchedPR
+                                        ? (matchedPR.items || []).find((it: any) => it.materialPlanId === plan.id || it.id === plan.id || (it.stt && it.stt === plan.stt))
+                                        : undefined;
+                                      const effectivePaidAmt = Math.max(
+                                        Number(pRecord?.costPaidAmount || 0),
+                                        Number((matchedItem as any)?.paidAmount || 0)
+                                      );
+                                      const prTotal = matchedPR
+                                        ? (matchedPR.items || []).reduce((s, it: any) => s + Number(it.totalAmount ?? Number(it.unitPrice || 0) * Number(it.orderedQuantity || it.quantity || 0)), 0)
+                                        : 0;
+                                      const prPaid = matchedPR ? Number(matchedPR.paidAmount || 0) : 0;
                                       const rem = prTotal > 0 ? Math.max(0, prTotal - prPaid) : 0;
-                                      if (prTotal > 0 && rem <= 0) return null;
+                                      const canShowYctt = Boolean(
+                                        matchedPR &&
+                                        matchedPR.paymentStatus !== 'PENDING_ACCOUNTANT' &&
+                                        !(prTotal > 0 && rem <= 0) &&
+                                        effectivePaidAmt === 0
+                                      );
                                       return (
-                                        <button
-                                          type="button"
-                                          onClick={(e) => {
-                                            e.stopPropagation();
-                                            setFinancePaymentTarget({ req: matchedPR, defaultAmount: rem > 0 ? rem : undefined });
-                                          }}
-                                          title={`Tạo Yêu cầu thanh toán cho [${matchedPR.code}]`}
-                                          className="px-1.5 py-0.5 rounded bg-white hover:bg-slate-50 text-emerald-700 border border-slate-200 text-[11px] font-bold shrink-0 cursor-pointer"
-                                        >
-                                          YCTT
-                                        </button>
+                                        <>
+                                          <span
+                                            onClick={() => pRecord && startEditing(plan.id, 'costPaidAmount', effectivePaidAmt || pRecord.costPaidAmount, true)}
+                                            className="cursor-pointer hover:bg-slate-100 flex-1 text-right px-1 py-1 text-blue-700 font-semibold rounded"
+                                            title={effectivePaidAmt > 0 ? `${showNumber(effectivePaidAmt)} đ (Click để chỉnh sửa)` : 'Click để nhập số tiền đã thanh toán'}
+                                          >
+                                            {effectivePaidAmt > 0 ? showNumber(effectivePaidAmt) : '-'}
+                                          </span>
+                                          {canShowYctt && matchedPR && (
+                                            <button
+                                              type="button"
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                setFinancePaymentTarget({ req: matchedPR, defaultAmount: rem > 0 ? rem : undefined });
+                                              }}
+                                              title={`Tạo Yêu cầu thanh toán cho [${matchedPR.code}]`}
+                                              className="px-1.5 py-0.5 rounded bg-white hover:bg-slate-50 text-emerald-700 border border-slate-200 text-[11px] font-bold shrink-0 cursor-pointer"
+                                            >
+                                              YCTT
+                                            </button>
+                                          )}
+                                        </>
                                       );
                                     })()}
                                   </div>

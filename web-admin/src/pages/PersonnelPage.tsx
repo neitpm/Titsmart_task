@@ -1,5 +1,5 @@
 import { printCurrentView } from '../utils/nativeFileUtils';
-import { getMissingFields, isNonEmptyString } from '../utils/formValidation';
+import { getMissingFields, isNonEmptyString, translateDbError } from '../utils/formValidation';
 import { Permission, Engineer } from '../types';
 import { getDefaultPermissions, hasPermission, isDirector } from '../services/authStore';
 import React, { useMemo, useState, useRef, useEffect } from 'react';
@@ -920,8 +920,9 @@ export const PersonnelPage: React.FC = () => {
       await fetchEngineers();
       closeForm();
     } catch (e: any) {
+      const translated = translateDbError(e?.response?.data || e, 'Không xác định');
       triggerToast(
-        `${editingPersonId ? 'Lỗi khi cập nhật nhân sự: ' : 'Lỗi khi thêm nhân sự: '}${e?.response?.data?.error || e.message || 'Không xác định'}`,
+        `${editingPersonId ? 'Lỗi khi cập nhật nhân sự: ' : 'Lỗi khi thêm nhân sự: '}${translated}`,
         'warning'
       );
     } finally {

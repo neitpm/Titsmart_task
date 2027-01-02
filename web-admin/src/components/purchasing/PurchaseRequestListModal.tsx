@@ -531,8 +531,9 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
 
           const sumBeforeTax = checklistItems.reduce((s, c) => s + c._preVat, 0);
           const sumVat = checklistItems.reduce((s, c) => s + c._vatAmt, 0);
-          const sumTotal = checklistItems.reduce((s, c) => s + c._total, 0);
+          const sumTotalRaw = checklistItems.reduce((s, c) => s + c._total, 0);
           const sumPaid = checklistItems.reduce((s, c) => s + c._paid, 0);
+          const sumTotal = Math.max(sumTotalRaw, sumPaid);
           remainingToPayAfterOrder = Math.max(0, sumTotal - sumPaid);
           const allFileUrls = Array.from(new Set(checklistItems.flatMap((c) => c.fileUrls || [])));
           const cleanChecklist = checklistItems.map(({ _preVat, _vatAmt, _total, _paid, ...rest }) => rest);
@@ -570,6 +571,10 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
               vatAmount: sumVat,
               totalAmount: sumTotal,
               paidAmount: sumPaid,
+              contractValue: sumTotal,
+              prepayAmount: sumPaid,
+              prepayPercent: sumTotal > 0 ? Math.round((sumPaid / sumTotal) * 10000) / 100 : 0,
+              paymentStatus: sumTotal > 0 && sumPaid >= sumTotal ? 'Đã thanh toán' : sumPaid > 0 ? 'Thanh toán 1 phần' : 'Chưa thanh toán',
               fileUrls: allFileUrls,
               checklist: cleanChecklist,
               notes: confirmData.supplierNote || `Tự động đồng bộ từ đặt hàng ${orderConfirmingReq.code}`,
@@ -622,14 +627,18 @@ export const PurchaseRequestListModal: React.FC<PurchaseRequestListModalProps> =
                 ? 'Đang xử lý'
                 : 'Chờ bổ sung chứng từ';
 
+            const nextDocTotal = Math.max(Number(existingDoc.totalAmount ?? existingDoc.contractValue ?? 0) + addedTotal, Number(existingDoc.paidAmount ?? existingDoc.prepayAmount ?? 0) + addedPaid);
+            const nextDocPaid = Number(existingDoc.paidAmount ?? existingDoc.prepayAmount ?? 0) + addedPaid;
             await storeState.updateDocumentTrack(existingDoc.id, {
               checklist: existingChecklist,
               fileUrls: mergedFileUrls,
               docStatus: nextDocStatus,
               beforeTaxAmount: Number((existingDoc as any).beforeTaxAmount || 0) + addedBeforeTax,
               vatAmount: Number((existingDoc as any).vatAmount || 0) + addedVat,
-              totalAmount: Number(existingDoc.totalAmount || 0) + addedTotal,
-              paidAmount: Number(existingDoc.paidAmount || 0) + addedPaid,
+              totalAmount: nextDocTotal,
+              paidAmount: nextDocPaid,
+              contractValue: nextDocTotal,
+              prepayAmount: nextDocPaid,
             } as any);
           }
         } catch (docErr) {

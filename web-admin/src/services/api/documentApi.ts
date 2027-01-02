@@ -36,6 +36,22 @@ const parseNotificationMeta = (n: any) => {
   }
 };
 
+const stripDocMetaTags = (raw?: string) =>
+  String(raw || '')
+    .replace(/\[STATUS:[^\]]+\]/g, '')
+    .replace(/\[FLOW:(?:input|output)\]/gi, '')
+    .replace(/\[TAX:[^\]]+\]/gi, '')
+    .trim();
+
+const parseDocTaxTag = (raw?: string) => {
+  const m = String(raw || '').match(/\[TAX:([^|\]]*)\|([^|\]]*)\|([^\]]*)\]/i);
+  if (!m) return {};
+  const vatRate = m[1] !== '' && Number.isFinite(Number(m[1])) ? Number(m[1]) : undefined;
+  const beforeTaxAmount = m[2] !== '' && Number.isFinite(Number(m[2])) ? Number(m[2]) : undefined;
+  const vatAmount = m[3] !== '' && Number.isFinite(Number(m[3])) ? Number(m[3]) : undefined;
+  return { vatRate, beforeTaxAmount, vatAmount };
+};
+
 export const documentTracksApi = {
   getDocumentTracks: async () => {
     try {
@@ -96,7 +112,10 @@ export const documentTracksApi = {
         if (parsedFlowType === 'unclassified' && flowTag) {
           parsedFlowType = flowTag[1].toLowerCase() as 'input' | 'output';
         }
-        cleanNotes = cleanNotes.replace(/\[FLOW:(?:input|output)\]/gi, '').trim();
+        cleanNotes = stripDocMetaTags(notesText);
+        const taxMeta = parseDocTaxTag(notesText);
+        const contractVal = Number(row.total_amount ?? row.contract_value ?? 0) || 0;
+        const prepayAmt = Number(row.paid_amount ?? row.prepay_amount ?? 0) || 0;
 
         const finalCreatorName = parsedCreatorName || parsedUpdatedBy || row.updated_by || '';
         const finalUpdatedBy = parsedUpdatedBy || row.updated_by || finalCreatorName || '';
@@ -140,9 +159,15 @@ export const documentTracksApi = {
           docStatus: parsedDocStatus,
           docType: row.doc_type || row.document_type || 'Giao',
           side: row.side || 'Bên trả',
-          contractValue: row.contract_value || 0,
-          prepayPercent: row.prepay_percent || 0,
-          prepayAmount: row.prepay_amount || 0,
+          contractValue: contractVal,
+          prepayPercent: Number(row.prepay_percent || 0),
+          prepayAmount: prepayAmt,
+          totalAmount: contractVal,
+          paidAmount: prepayAmt,
+          ...(taxMeta.vatRate !== undefined ? { vatRate: taxMeta.vatRate } : {}),
+          ...(taxMeta.beforeTaxAmount !== undefined ? { beforeTaxAmount: taxMeta.beforeTaxAmount } : {}),
+          ...(taxMeta.vatAmount !== undefined ? { vatAmount: taxMeta.vatAmount } : {}),
+          ...(Array.isArray(row.installments) ? { installments: row.installments } : {}),
           paymentStatus: parsedPaymentStatus,
           isCompleted: parsedIsCompleted,
           isSettled: Boolean(row.is_settled),
@@ -182,14 +207,33 @@ export const documentTracksApi = {
     const sendDateVal = cleanDate(data.sendDate) || fallbackDate;
     const contractNoVal = data.contractNo || `HD-${Date.now().toString().slice(-6)}`;
     const contractNameVal = data.contractName || 'Hồ sơ mới';
-    const statusTag = `[STATUS:${data.docStatus || 'Chưa ký'}|PAY:${data.paymentStatus || 'Chưa thanh toán'}|COMP:${data.isCompleted ? '1' : '0'}|CREATOR:${data.createdByName || ''}|CID:${data.createdById || ''}|UPD:${data.updatedBy || data.createdByName || ''}]`;
+    const effectiveTotal =
+      Number(data.contractValue ?? data.totalAmount ?? data.approvedAmount ?? 0) || 0;
+    const effectivePaid = Number(data.prepayAmount ?? data.paidAmount ?? 0) || 0;
+    const effectivePrepayPercent =
+      data.prepayPercent !== undefined
+        ? Number(data.prepayPercent) || 0
+        : effectiveTotal > 0
+        ? Math.round((effectivePaid / effectiveTotal) * 10000) / 100
+        : 0;
+    const effectivePaymentStatus =
+      data.paymentStatus ||
+      (effectiveTotal > 0 && effectivePaid >= effectiveTotal
+        ? 'Đã thanh toán'
+        : effectivePaid > 0
+        ? 'Thanh toán 1 phần'
+        : 'Chưa thanh toán');
+
+    const statusTag = `[STATUS:${data.docStatus || 'Chưa ký'}|PAY:${effectivePaymentStatus}|COMP:${data.isCompleted ? '1' : '0'}|CREATOR:${data.createdByName || ''}|CID:${data.createdById || ''}|UPD:${data.updatedBy || data.createdByName || ''}]`;
     const flowTag =
       data.flowType === 'input' || data.flowType === 'output' ? `[FLOW:${data.flowType}]` : '';
-    const baseNotes = (data.notes || '')
-      .replace(/\[STATUS:[^\]]+\]/g, '')
-      .replace(/\[FLOW:(?:input|output)\]/gi, '')
-      .trim();
-    const combinedNotes = `${statusTag} ${flowTag} ${baseNotes}`.trim();
+    const hasTaxMeta =
+      data.vatRate !== undefined || data.beforeTaxAmount !== undefined || data.vatAmount !== undefined;
+    const taxTag = hasTaxMeta
+      ? `[TAX:${data.vatRate ?? ''}|${data.beforeTaxAmount ?? ''}|${data.vatAmount ?? ''}]`
+      : '';
+    const baseNotes = stripDocMetaTags(data.notes || '');
+    const combinedNotes = `${statusTag} ${flowTag} ${taxTag} ${baseNotes}`.trim();
 
     const ensureCompanyProject = async (code: string) => {
       if (code === 'COMPANY' || code === 'OFFICE') {
@@ -263,10 +307,10 @@ export const documentTracksApi = {
       doc_type: data.docType || 'Giao',
       document_type: data.docType || 'Giao',
       side: data.side || 'Bên trả',
-      contract_value: Number(data.contractValue) || 0,
-      prepay_percent: Number(data.prepayPercent) || 0,
-      prepay_amount: Number(data.prepayAmount) || 0,
-      payment_status: data.paymentStatus || 'Chưa thanh toán',
+      contract_value: effectiveTotal,
+      prepay_percent: effectivePrepayPercent,
+      prepay_amount: effectivePaid,
+      payment_status: effectivePaymentStatus,
       is_completed: !!data.isCompleted,
       is_settled: Boolean(data.isSettled),
       actual_revenue: data.actualRevenue != null ? Number(data.actualRevenue) : null,
@@ -320,6 +364,8 @@ export const documentTracksApi = {
     }
 
     const finalRow = result.data;
+    const finalContractValue = Number(finalRow.total_amount ?? finalRow.contract_value ?? effectiveTotal) || 0;
+    const finalPrepayAmount = Number(finalRow.paid_amount ?? finalRow.prepay_amount ?? effectivePaid) || 0;
     return {
       ...data,
       ...toCamelCase(finalRow),
@@ -332,10 +378,15 @@ export const documentTracksApi = {
       sendDate: finalRow.send_date || finalRow.submission_date || sendDateVal,
       receiveDate: finalRow.receive_date || data.receiveDate || '',
       docStatus: finalRow.doc_status || finalRow.status || data.docStatus || 'Chưa ký',
-      paymentStatus: finalRow.payment_status || data.paymentStatus || 'Chưa thanh toán',
+      paymentStatus: finalRow.payment_status || effectivePaymentStatus,
+      contractValue: finalContractValue,
+      totalAmount: finalContractValue,
+      prepayAmount: finalPrepayAmount,
+      paidAmount: finalPrepayAmount,
+      prepayPercent: Number(finalRow.prepay_percent ?? effectivePrepayPercent) || 0,
       isCompleted:
         finalRow.is_completed !== undefined ? !!finalRow.is_completed : !!data.isCompleted,
-      notes: (finalRow.notes || data.notes || '').replace(/\[STATUS:[^\]]+\]/g, '').trim(),
+      notes: stripDocMetaTags(finalRow.notes || data.notes || ''),
       createdById: data.createdById || '',
       createdByName: data.createdByName || '',
       updatedBy: data.updatedBy || data.createdByName || '',
@@ -356,21 +407,33 @@ export const documentTracksApi = {
     let existingDocStatus = data.docStatus;
     let existingPaymentStatus = data.paymentStatus;
     let existingIsCompleted = data.isCompleted;
+    let existingContractVal = 0;
+    let existingPrepayAmt = 0;
 
     if (
       !originalCreatorName ||
       !originalCreatorId ||
       data.flowType === undefined ||
       data.notes === undefined ||
-      data.docStatus === undefined
+      data.docStatus === undefined ||
+      data.paymentStatus === undefined ||
+      data.totalAmount !== undefined ||
+      data.paidAmount !== undefined ||
+      data.contractValue !== undefined ||
+      data.prepayAmount !== undefined ||
+      data.vatRate !== undefined ||
+      data.beforeTaxAmount !== undefined ||
+      data.vatAmount !== undefined
     ) {
       try {
         const { data: existingRow } = await supabase
           .from('document_tracks')
-          .select('notes, doc_status, payment_status, is_completed')
+          .select('notes, doc_status, payment_status, is_completed, contract_value, prepay_amount')
           .eq('id', id)
           .maybeSingle();
         if (existingRow) {
+          existingContractVal = Number(existingRow.contract_value || 0);
+          existingPrepayAmt = Number(existingRow.prepay_amount || 0);
           if (existingDocStatus === undefined && existingRow.doc_status)
             existingDocStatus = existingRow.doc_status;
           if (existingPaymentStatus === undefined && existingRow.payment_status)
@@ -397,6 +460,24 @@ export const documentTracksApi = {
       } catch {}
     }
 
+    const incomingTotalRaw = data.contractValue ?? data.totalAmount ?? data.approvedAmount;
+    const incomingPaidRaw = data.prepayAmount ?? data.paidAmount;
+    const resolvedTotalVal =
+      incomingTotalRaw !== undefined ? Number(incomingTotalRaw) || 0 : existingContractVal;
+    const resolvedPaidVal =
+      incomingPaidRaw !== undefined ? Number(incomingPaidRaw) || 0 : existingPrepayAmt;
+    if (
+      data.paymentStatus === undefined &&
+      (incomingTotalRaw !== undefined || incomingPaidRaw !== undefined)
+    ) {
+      existingPaymentStatus =
+        resolvedTotalVal > 0 && resolvedPaidVal >= resolvedTotalVal
+          ? 'Đã thanh toán'
+          : resolvedPaidVal > 0
+          ? 'Thanh toán 1 phần'
+          : 'Chưa thanh toán';
+    }
+
     const statusTag = `[STATUS:${existingDocStatus || 'Chưa ký'}|PAY:${existingPaymentStatus || 'Chưa thanh toán'}|COMP:${existingIsCompleted ? '1' : '0'}|CREATOR:${originalCreatorName || ''}|CID:${originalCreatorId || ''}|UPD:${data.updatedBy || ''}]`;
     const savedFlow = existingNotes.match(/\[FLOW:(input|output)\]/i)?.[1]?.toLowerCase() as
       | 'input'
@@ -406,12 +487,18 @@ export const documentTracksApi = {
       data.flowType === 'input' || data.flowType === 'output' ? data.flowType : savedFlow;
     const flowTag =
       effectiveFlow === 'input' || effectiveFlow === 'output' ? `[FLOW:${effectiveFlow}]` : '';
+    const existingTax = parseDocTaxTag(existingNotes);
+    const nextVatRate = data.vatRate !== undefined ? data.vatRate : existingTax.vatRate;
+    const nextBeforeTax =
+      data.beforeTaxAmount !== undefined ? data.beforeTaxAmount : existingTax.beforeTaxAmount;
+    const nextVatAmt = data.vatAmount !== undefined ? data.vatAmount : existingTax.vatAmount;
+    const taxTag =
+      nextVatRate !== undefined || nextBeforeTax !== undefined || nextVatAmt !== undefined
+        ? `[TAX:${nextVatRate ?? ''}|${nextBeforeTax ?? ''}|${nextVatAmt ?? ''}]`
+        : '';
     const rawNotes = data.notes !== undefined ? data.notes : existingNotes;
-    const baseNotes = (rawNotes || '')
-      .replace(/\[STATUS:[^\]]+\]/g, '')
-      .replace(/\[FLOW:(?:input|output)\]/gi, '')
-      .trim();
-    const combinedNotes = `${statusTag} ${flowTag} ${baseNotes}`.trim();
+    const baseNotes = stripDocMetaTags(rawNotes);
+    const combinedNotes = `${statusTag} ${flowTag} ${taxTag} ${baseNotes}`.trim();
 
     const fullPayload: any = {};
     if (data.contractNo !== undefined) fullPayload.contract_no = data.contractNo;
@@ -429,16 +516,40 @@ export const documentTracksApi = {
     if (data.docStatus !== undefined) fullPayload.doc_status = data.docStatus;
     if (data.docType !== undefined) fullPayload.doc_type = data.docType;
     if (data.side !== undefined) fullPayload.side = data.side;
-    if (data.contractValue !== undefined) fullPayload.contract_value = Number(data.contractValue) || 0;
-    if (data.prepayPercent !== undefined) fullPayload.prepay_percent = Number(data.prepayPercent) || 0;
-    if (data.prepayAmount !== undefined) fullPayload.prepay_amount = Number(data.prepayAmount) || 0;
-    if (data.paymentStatus !== undefined) fullPayload.payment_status = data.paymentStatus;
+    if (incomingTotalRaw !== undefined) {
+      fullPayload.contract_value = Number(incomingTotalRaw) || 0;
+    }
+    if (data.prepayPercent !== undefined) {
+      fullPayload.prepay_percent = Number(data.prepayPercent) || 0;
+    } else if (incomingTotalRaw !== undefined || incomingPaidRaw !== undefined) {
+      fullPayload.prepay_percent =
+        resolvedTotalVal > 0 ? Math.round((resolvedPaidVal / resolvedTotalVal) * 10000) / 100 : 0;
+    }
+    if (incomingPaidRaw !== undefined) {
+      fullPayload.prepay_amount = Number(incomingPaidRaw) || 0;
+    }
+    if (data.paymentStatus !== undefined) {
+      fullPayload.payment_status = data.paymentStatus;
+    } else if (incomingTotalRaw !== undefined || incomingPaidRaw !== undefined) {
+      fullPayload.payment_status = existingPaymentStatus;
+    }
     if (data.isCompleted !== undefined) fullPayload.is_completed = !!data.isCompleted;
     if (data.isSettled !== undefined) fullPayload.is_settled = Boolean(data.isSettled);
     if (data.actualRevenue !== undefined) {
       fullPayload.actual_revenue = data.actualRevenue != null ? Number(data.actualRevenue) : null;
     }
-    if (data.notes !== undefined || data.flowType !== undefined) fullPayload.notes = combinedNotes;
+    if (
+      data.notes !== undefined ||
+      data.flowType !== undefined ||
+      incomingTotalRaw !== undefined ||
+      incomingPaidRaw !== undefined ||
+      data.vatRate !== undefined ||
+      data.beforeTaxAmount !== undefined ||
+      data.vatAmount !== undefined
+    ) {
+      fullPayload.notes = combinedNotes;
+    }
+    if (data.installments !== undefined) fullPayload.installments = data.installments;
     if (data.dueDate !== undefined) fullPayload.due_date = cleanDate(data.dueDate);
     if (data.remindDays !== undefined) fullPayload.remind_days = data.remindDays;
     if (data.flowType !== undefined)
@@ -521,17 +632,27 @@ export const documentTracksApi = {
         ? resCamel.flowType
         : undefined) ||
       (data.flowType === 'input' || data.flowType === 'output' ? data.flowType : undefined);
+    const finalUpdateContractVal = Number(
+      res?.total_amount ?? res?.contract_value ?? fullPayload.contract_value ?? data.totalAmount ?? data.contractValue ?? 0
+    ) || 0;
+    const finalUpdatePrepayAmt = Number(
+      res?.paid_amount ?? res?.prepay_amount ?? fullPayload.prepay_amount ?? data.paidAmount ?? data.prepayAmount ?? 0
+    ) || 0;
     return {
       ...data,
       ...resCamel,
       id,
+      contractValue: finalUpdateContractVal,
+      totalAmount: finalUpdateContractVal,
+      prepayAmount: finalUpdatePrepayAmt,
+      paidAmount: finalUpdatePrepayAmt,
+      ...(nextVatRate !== undefined ? { vatRate: nextVatRate } : {}),
+      ...(nextBeforeTax !== undefined ? { beforeTaxAmount: nextBeforeTax } : {}),
+      ...(nextVatAmt !== undefined ? { vatAmount: nextVatAmt } : {}),
       flowType: resolvedFlowType,
       createdById: originalCreatorId || data.createdById || '',
       createdByName: originalCreatorName || data.createdByName || '',
-      notes: (res?.notes || data.notes || '')
-        .replace(/\[STATUS:[^\]]+\]/g, '')
-        .replace(/\[FLOW:(?:input|output)\]/gi, '')
-        .trim(),
+      notes: stripDocMetaTags(res?.notes || data.notes || ''),
       updatedBy: data.updatedBy || '',
       updatedAt: res?.updated_at || new Date().toISOString(),
     };
