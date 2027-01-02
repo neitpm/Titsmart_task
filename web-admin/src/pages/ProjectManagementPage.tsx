@@ -1797,7 +1797,7 @@ export const ProjectManagementPage: React.FC = () => {
                 )}
 
                 {showFilterPopover && (
-                  <div className="absolute right-0 top-full mt-1.5 w-[310px] bg-white border border-slate-200 rounded-lg p-3.5 z-[100] space-y-3">
+                  <div className="absolute right-0 top-full mt-1.5 w-[310px] bg-white border border-slate-200 rounded-xl shadow-md p-3.5 z-[100] space-y-3">
                     <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                       <span className="text-xs font-extrabold text-slate-800">Bộ lọc dự án</span>
                       {activeCount > 0 && (

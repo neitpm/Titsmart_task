@@ -631,7 +631,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                       e.stopPropagation();
                       setShowActionMenu(v => !v);
                     }}
-                    className="ui-btn-toolbar bg-primary text-white rounded-md font-bold hover:bg-primary-dark active:scale-95 transition-all shadow-xs cursor-pointer no-drag-region electron-no-drag"
+                    className="h-8 px-3 rounded-lg bg-primary text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap hover:opacity-95 transition-opacity cursor-pointer no-drag-region electron-no-drag"
                   >
                     <span>Chức năng</span>
                     <span className="material-symbols-outlined text-[14px]">expand_more</span>
@@ -639,7 +639,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                   {showActionMenu && (
                     <div
                       onMouseDown={(e) => e.stopPropagation()}
-                      className="absolute right-0 top-full mt-1.5 z-[99999] w-52 rounded-none border border-slate-200 bg-white p-1.5 shadow-2xl animate-in fade-in zoom-in duration-100 no-drag-region electron-no-drag"
+                      className="absolute right-0 top-full mt-1.5 z-[99999] w-52 rounded-xl border border-slate-200 bg-white p-1 shadow-md animate-in fade-in zoom-in duration-100 no-drag-region electron-no-drag"
                     >
                       {onCheckIn && (
                         <button
@@ -649,7 +649,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                             setShowActionMenu(false);
                             onCheckIn();
                           }}
-                          className="w-full flex items-center gap-2 rounded-none px-3 py-2 text-left text-xs font-bold text-primary hover:bg-blue-50 cursor-pointer transition-colors"
+                          className="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-primary hover:bg-blue-50 cursor-pointer transition-colors"
                         >
                           <span className="material-symbols-outlined text-[18px] text-primary">fingerprint</span>
                           <span>Chấm công</span>
@@ -662,7 +662,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                           setShowActionMenu(false);
                           setViewingSlipItem(myPayrollItem);
                         }}
-                        className="w-full flex items-center gap-2 rounded-none px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer transition-colors"
+                        className="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer transition-colors"
                       >
                         <span className="material-symbols-outlined text-[18px] text-slate-600">print</span>
                         <span>Xem & In phiếu A4</span>
@@ -676,7 +676,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                               setShowActionMenu(false);
                               setDisputingItem(myPayrollItem);
                             }}
-                            className="w-full flex items-center gap-2 rounded-none px-3 py-2 text-left text-xs font-bold text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors"
+                            className="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors"
                           >
                             <span className="material-symbols-outlined text-[18px] text-amber-600">chat_bubble_outline</span>
                             <span>Phản hồi</span>
@@ -688,7 +688,7 @@ export const MonthlyPayrollTab: React.FC<MonthlyPayrollTabProps> = ({
                               setShowActionMenu(false);
                               setSigningItem(myPayrollItem);
                             }}
-                            className="w-full flex items-center gap-2 rounded-none px-3 py-2 text-left text-xs font-bold text-indigo-700 hover:bg-indigo-50 cursor-pointer transition-colors border-t border-slate-100 mt-1 pt-1.5"
+                            className="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-indigo-700 hover:bg-indigo-50 cursor-pointer transition-colors border-t border-slate-100 mt-1 pt-1.5"
                           >
                             <span className="material-symbols-outlined text-[18px] text-indigo-600">draw</span>
                             <span>Ký xác nhận</span>
