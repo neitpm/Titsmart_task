@@ -414,8 +414,9 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
             } else if (fresh.status === 'ORDERED') {
               nextOrderedStatus = 'Đã đặt hàng';
             }
-            if (!nextOrderedStatus || !item.materialPlanId) continue;
-            onUpdateMaterial(item.materialPlanId, { orderedStatus: nextOrderedStatus });
+            const targetMatId = item.materialPlanId || item.id;
+            if (!nextOrderedStatus || !targetMatId) continue;
+            await onUpdateMaterial(targetMatId, { orderedStatus: nextOrderedStatus });
           }
           if (fresh.status === 'RECEIVED' || fresh.status === 'COMPLETED' || fresh.status === 'PARTIAL_RECEIVED') {
             useRealtimeStore.getState().fetchMaterials(fresh.projectCode);
@@ -1435,10 +1436,10 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
       for (const item of receivedItems) {
         if (item.id) {
           try {
-            await supabase.from('material_plans').update({
-              ordered_status: 'Đã có hàng',
-              notes: [item.specs, item.note].filter(Boolean).join(' | ') || undefined
-            }).eq('id', item.id);
+            await onUpdateMaterial(item.id, {
+              orderedStatus: 'Đã có hàng',
+              notes: [item.specs, item.note].filter(Boolean).join(' | ') || undefined,
+            });
           } catch (_) {}
         }
         const qty = Number(item.receivedQuantity || 0);

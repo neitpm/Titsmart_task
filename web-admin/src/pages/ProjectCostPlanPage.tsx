@@ -457,10 +457,49 @@ export const ProjectCostPlanPage: React.FC = () => {
     }
 
     const norm = (s?: string) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
-    const matchingMaterial = materialPlans.find(m =>
+    const normStt = (s?: string) => String(s || '').trim().toLowerCase().replace(/\.+$/, '').replace(/\s+/g, '');
+    const latestMaterials = useRealtimeStore.getState().materialPlans || materialPlans;
+    const latestTasks = useRealtimeStore.getState().tasks || tasks;
+
+    const matchingMaterial = latestMaterials.find(m =>
       (existing.materialPlanId && m.id === existing.materialPlanId) ||
-      (m.projectCode === existing.projectCode && norm(m.stt) === norm(existing.stt) && norm(m.jobContent) === norm(existing.content))
-    );
+      (
+        String(m.projectCode || '').trim().toLowerCase() === String(existing.projectCode || '').trim().toLowerCase() &&
+        normStt(m.stt) === normStt(existing.stt) &&
+        norm(m.jobContent) === norm(existing.content)
+      )
+    ) || (() => {
+      const targetProj = String(existing.projectCode || '').trim().toLowerCase();
+      const targetName = norm(existing.content);
+      const byName = latestMaterials.filter(
+        m => String(m.projectCode || '').trim().toLowerCase() === targetProj && norm(m.jobContent) === targetName
+      );
+      return byName.length === 1 ? byName[0] : undefined;
+    })();
+
+    const findMatchingTask = (projectCode?: string, stt?: string, name?: string) => {
+      const targetProj = String(projectCode || '').trim().toLowerCase();
+      const targetStt = normStt(stt);
+      const targetName = norm(name);
+      if (!targetProj || !targetName) return undefined;
+
+      const exact = latestTasks.find(
+        t =>
+          !t.isSectionHeader &&
+          String(t.projectCode || '').trim().toLowerCase() === targetProj &&
+          normStt(t.stt) === targetStt &&
+          norm(t.name) === targetName
+      );
+      if (exact) return exact;
+
+      const byName = latestTasks.filter(
+        t =>
+          !t.isSectionHeader &&
+          String(t.projectCode || '').trim().toLowerCase() === targetProj &&
+          norm(t.name) === targetName
+      );
+      return byName.length === 1 ? byName[0] : undefined;
+    };
 
     if (matchingMaterial) {
       syncingIdsRef.current.add(matchingMaterial.id);
@@ -489,17 +528,13 @@ export const ProjectCostPlanPage: React.FC = () => {
           triggerToast(`Không tìm thấy mục tương ứng trong Kế hoạch vật tư! (STT: ${existing.stt}, Nội dung: ${existing.content})`, 'warning');
         }
 
-        const matchingTask = tasks.find(t =>
-          t.projectCode === existing.projectCode &&
-          norm(t.stt) === norm(existing.stt) &&
-          norm(t.name) === norm(existing.content)
-        );
+        const matchingTask = findMatchingTask(existing.projectCode, existing.stt, existing.content);
         if (matchingTask) {
           const nextPurchaseStatus = updates.orderStatus !== undefined ? updates.orderStatus : (matchingTask.purchaseStatus || 'Chưa đặt hàng');
           const nextConstrStatus = matchingTask.constrStatus || 'Chưa thi công';
           const nextProgress = calculateAutoProgressRatio(nextPurchaseStatus, nextConstrStatus);
 
-          updateTask(matchingTask.id, {
+          await updateTask(matchingTask.id, {
             stt: updates.stt !== undefined ? updates.stt : matchingTask.stt,
             name: updates.content !== undefined ? updates.content : matchingTask.name,
             unit: updates.unit !== undefined ? updates.unit : matchingTask.unit,
@@ -644,6 +679,9 @@ export const ProjectCostPlanPage: React.FC = () => {
       if (!existing) return;
 
       const norm = (s?: string) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      const normStt = (s?: string) => String(s || '').trim().toLowerCase().replace(/\.+$/, '').replace(/\s+/g, '');
+      const latestPurchasingPlans = useRealtimeStore.getState().purchasingPlans || purchasingPlans;
+      const latestTasks = useRealtimeStore.getState().tasks || tasks;
 
       // Đồng bộ STT, tên, đơn vị, khối lượng, trạng thái đặt hàng, tình trạng kỹ thuật sang Purchasing + Task
       if (
@@ -654,12 +692,23 @@ export const ProjectCostPlanPage: React.FC = () => {
         updates.orderedStatus !== undefined ||
         updates.techSpecStatus !== undefined
       ) {
-        const matchingPurchasing = purchasingPlans.find(p =>
-          p.materialPlanId === id ||
-          (p.projectCode === existing.projectCode &&
-          norm(p.stt) === norm(existing.stt) &&
-          norm(p.content) === norm(existing.jobContent))
-        );
+        const targetProj = String(existing.projectCode || '').trim().toLowerCase();
+        const matchingPurchasing =
+          latestPurchasingPlans.find(
+            p =>
+              p.materialPlanId === id ||
+              (String(p.projectCode || '').trim().toLowerCase() === targetProj &&
+                normStt(p.stt) === normStt(existing.stt) &&
+                norm(p.content) === norm(existing.jobContent))
+          ) ||
+          (() => {
+            const byName = latestPurchasingPlans.filter(
+              p =>
+                String(p.projectCode || '').trim().toLowerCase() === targetProj &&
+                norm(p.content) === norm(existing.jobContent)
+            );
+            return byName.length === 1 ? byName[0] : undefined;
+          })();
         if (matchingPurchasing) {
           await updatePurchasingPlan(matchingPurchasing.id, {
             stt: updates.stt !== undefined ? updates.stt : matchingPurchasing.stt,
@@ -670,11 +719,25 @@ export const ProjectCostPlanPage: React.FC = () => {
           });
         }
 
-        const matchingTask = tasks.find(t =>
-          t.projectCode === existing.projectCode &&
-          norm(t.stt) === norm(existing.stt) &&
-          norm(t.name) === norm(existing.jobContent)
-        );
+        const targetStt = normStt(existing.stt);
+        const targetName = norm(existing.jobContent);
+        const matchingTask =
+          latestTasks.find(
+            t =>
+              !t.isSectionHeader &&
+              String(t.projectCode || '').trim().toLowerCase() === targetProj &&
+              normStt(t.stt) === targetStt &&
+              norm(t.name) === targetName
+          ) ||
+          (() => {
+            const byName = latestTasks.filter(
+              t =>
+                !t.isSectionHeader &&
+                String(t.projectCode || '').trim().toLowerCase() === targetProj &&
+                norm(t.name) === targetName
+            );
+            return byName.length === 1 ? byName[0] : undefined;
+          })();
         if (matchingTask) {
           const nextPurchaseStatus = updates.orderedStatus !== undefined ? updates.orderedStatus : (matchingTask.purchaseStatus || 'Chưa đặt hàng');
           const nextConstrStatus = matchingTask.constrStatus || 'Chưa thi công';
@@ -700,7 +763,7 @@ export const ProjectCostPlanPage: React.FC = () => {
             nextNotes = updates.techSpecStatus ? (clean ? `${clean}\n[tech-status:${updates.techSpecStatus}]` : `[tech-status:${updates.techSpecStatus}]`) : clean;
           }
 
-          updateTask(matchingTask.id, {
+          await updateTask(matchingTask.id, {
             stt: updates.stt !== undefined ? updates.stt : matchingTask.stt,
             name: updates.jobContent !== undefined ? updates.jobContent : matchingTask.name,
             unit: updates.unit !== undefined ? updates.unit : matchingTask.unit,

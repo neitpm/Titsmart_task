@@ -194,9 +194,15 @@ export const TaskManagementPage: React.FC = () => {
 
   // Fetch tasks and material plans on initial mount if not loaded (Supabase Realtime handles live updates automatically)
   useEffect(() => {
-    useRealtimeStore.getState().fetchTasks(resolvedProjectCode || undefined);
-    if (useRealtimeStore.getState().materialPlans.length === 0) {
-      useRealtimeStore.getState().fetchAccounting();
+    const store = useRealtimeStore.getState();
+    store.fetchTasks(resolvedProjectCode || undefined);
+    const hasPlansForProj = resolvedProjectCode
+      ? store.materialPlans.some(
+          (m) => String(m.projectCode || '').trim().toLowerCase() === resolvedProjectCode.trim().toLowerCase()
+        )
+      : store.materialPlans.length > 0;
+    if (!hasPlansForProj) {
+      store.fetchAccounting();
     }
   }, [resolvedProjectCode]);
 
@@ -257,15 +263,18 @@ export const TaskManagementPage: React.FC = () => {
   }, [isHighlightActive, tasks]);
 
   const handleAcceptTask = async (task: Task) => {
+    const effectivePurchase = resolveEffectivePurchaseStatus(task);
+    const effectiveTechSpec = resolveEffectiveTechSpecStatus(task);
+    const taskForReadiness = { ...task, purchaseStatus: effectivePurchase, techSpecStatus: effectiveTechSpec || task.techSpecStatus };
     // Kiểm tra điều kiện tiên quyết trước khi cho phép nhận việc
-    const readiness = isTaskReadyForAssignment(task, materialPlans);
+    const readiness = isTaskReadyForAssignment(taskForReadiness, materialPlans);
     if (!readiness.ready) {
       triggerToast(readiness.reason || 'Công việc chưa đủ điều kiện nhận việc (cần Tình trạng "Đáp ứng" và TT Đặt hàng "Đã có hàng")!', 'warning');
       return;
     }
 
     const constrStatus = task.constrStatus && task.constrStatus !== 'Chưa thi công' ? task.constrStatus : 'Đang thi công';
-    const nextProgress = calculateTaskProgressFromStatuses(task.purchaseStatus, constrStatus);
+    const nextProgress = calculateTaskProgressFromStatuses(effectivePurchase, constrStatus);
     const userName = authStore.user?.name || authStore.user?.username || 'Một nhân sự';
     const userId = authStore.user?.id || '';
     const nowIso = new Date().toISOString();
@@ -315,7 +324,7 @@ export const TaskManagementPage: React.FC = () => {
 
   const handleReportDone = async (task: Task) => {
     const constrStatus = 'Chờ nghiệm thu';
-    const nextProgress = calculateTaskProgressFromStatuses(task.purchaseStatus, constrStatus);
+    const nextProgress = calculateTaskProgressFromStatuses(resolveEffectivePurchaseStatus(task), constrStatus);
     const userName = authStore.user?.name || authStore.user?.username || 'Một nhân sự';
     const userId = authStore.user?.id || '';
     const nowIso = new Date().toISOString();
@@ -443,7 +452,7 @@ export const TaskManagementPage: React.FC = () => {
       await approveTask(task.id, {
         reject: true,
         status: 'Đang làm',
-        progress: calculateTaskProgressFromStatuses(task.purchaseStatus, 'Đang thi công'),
+        progress: calculateTaskProgressFromStatuses(resolveEffectivePurchaseStatus(task), 'Đang thi công'),
         constrStatus: 'Đang thi công',
         isDone: false,
         reviewerId: undefined,
@@ -1002,6 +1011,127 @@ const hasSyncedRef = useRef(false);
   // Mã dự án dùng để lọc phải lấy từ URL hoặc dropdown. Không dùng `projectCode`
   // của form tạo công việc vì nó có giá trị mặc định và làm bộ lọc bị khóa sai dự án.
   const effectiveProjectCode = selectedProjectFromUrl || selectedProjectCode;
+
+  const materialPlanLookup = React.useMemo(() => {
+    const normTxt = (s?: string) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const normStt = (s?: string) => String(s || '').trim().toLowerCase().replace(/\.+$/, '').replace(/\s+/g, '');
+    const byExact = new Map<string, any>();
+    const byNameCounts = new Map<string, any[]>();
+    (materialPlans || []).forEach((mp: any) => {
+      const pCode = String(mp.projectCode || '').trim().toLowerCase();
+      const mpName = normTxt(mp.jobContent || mp.name);
+      const mpStt = normStt(mp.stt);
+      if (!pCode || !mpName) return;
+      if (mpStt) {
+        const exactKey = `${pCode}:::${mpStt}:::${mpName}`;
+        if (!byExact.has(exactKey)) byExact.set(exactKey, mp);
+      }
+      const nameKey = `${pCode}:::${mpName}`;
+      const arr = byNameCounts.get(nameKey) || [];
+      arr.push(mp);
+      byNameCounts.set(nameKey, arr);
+    });
+    return { byExact, byNameCounts };
+  }, [materialPlans]);
+
+  const findLinkedMaterialPlan = React.useCallback(
+    (task: Task) => {
+      const normTxt = (s?: string) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      const normStt = (s?: string) => String(s || '').trim().toLowerCase().replace(/\.+$/, '').replace(/\s+/g, '');
+      const pCode = String(task.projectCode || '').trim().toLowerCase();
+      const tName = normTxt(task.name);
+      if (!pCode || !tName) return undefined;
+      const tStt = normStt(task.stt);
+      if (tStt) {
+        const exact = materialPlanLookup.byExact.get(`${pCode}:::${tStt}:::${tName}`);
+        if (exact) return exact;
+      }
+      const matches = materialPlanLookup.byNameCounts.get(`${pCode}:::${tName}`) || [];
+      if (matches.length === 1) return matches[0];
+      return undefined;
+    },
+    [materialPlanLookup]
+  );
+
+  const resolveEffectivePurchaseStatus = React.useCallback(
+    (task: Task): string => {
+      const raw = String(task.purchaseStatus || '').trim();
+      const mp = findLinkedMaterialPlan(task);
+      const mpStatus = String(mp?.orderedStatus || '').trim();
+      if (mpStatus && mpStatus !== 'Chưa đặt hàng' && (!raw || raw === 'Chưa đặt hàng' || (mpStatus === 'Đã có hàng' && raw !== 'Đã có hàng'))) {
+        return mpStatus;
+      }
+      return raw || 'Chưa đặt hàng';
+    },
+    [findLinkedMaterialPlan]
+  );
+
+  const resolveEffectiveTechSpecStatus = React.useCallback(
+    (task: Task): string => {
+      const raw = String(task.techSpecStatus || '').trim();
+      if (raw) return raw;
+      const mp = findLinkedMaterialPlan(task);
+      const mpTech = String(mp?.techSpecStatus || '').trim();
+      if (mpTech) return mpTech;
+      const m = String(mp?.notes || '').match(/\[tech-status:([^\]]+)\]/i);
+      return m?.[1]?.trim() || '';
+    },
+    [findLinkedMaterialPlan]
+  );
+
+  // Tự động đồng bộ ngầm 1 lần đối với dữ liệu cũ bị lệch giữa material_plans và tasks
+  const backfilledTaskIdsRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!effectiveProjectCode || effectiveProjectCode === 'all' || materialPlans.length === 0 || tasks.length === 0) {
+      return;
+    }
+    const normProj = effectiveProjectCode.trim().toLowerCase();
+    const candidates = tasks.filter(
+      (t) =>
+        !t.isSectionHeader &&
+        String(t.projectCode || '').trim().toLowerCase() === normProj &&
+        !backfilledTaskIdsRef.current.has(t.id)
+    );
+    if (candidates.length === 0) return;
+
+    candidates.forEach((t) => {
+      const mp = findLinkedMaterialPlan(t);
+      if (!mp) return;
+      const rawPurchase = String(t.purchaseStatus || '').trim();
+      const mpOrder = String(mp.orderedStatus || '').trim();
+      const needPurchaseSync =
+        Boolean(mpOrder && mpOrder !== 'Chưa đặt hàng') &&
+        (!rawPurchase || rawPurchase === 'Chưa đặt hàng' || (mpOrder === 'Đã có hàng' && rawPurchase !== 'Đã có hàng'));
+
+      const effTech = resolveEffectiveTechSpecStatus(t);
+      const needTechSync = !String(t.techSpecStatus || '').trim() && Boolean(effTech);
+
+      if (!needPurchaseSync && !needTechSync) return;
+
+      backfilledTaskIdsRef.current.add(t.id);
+      const nextPurchaseStatus = needPurchaseSync ? mpOrder : (rawPurchase || 'Chưa đặt hàng');
+      const nextConstrStatus = t.constrStatus || 'Chưa thi công';
+      const nextProgress = calculateAutoProgressRatio(nextPurchaseStatus, nextConstrStatus);
+      let nextStatus = t.status;
+      if (nextProgress >= 1) {
+        nextStatus = 'Hoàn thành';
+      } else if (t.status === 'Chờ nhận việc' || t.status === 'Có thắc mắc') {
+        nextStatus = t.status;
+      } else if (t.status === 'Đang làm' || (nextConstrStatus && nextConstrStatus !== 'Chưa thi công')) {
+        nextStatus = 'Đang làm';
+      } else {
+        nextStatus = t.assignedEngineerId ? 'Chờ nhận việc' : 'Chưa làm';
+      }
+
+      void updateTask(t.id, {
+        purchaseStatus: nextPurchaseStatus,
+        ...(needTechSync ? { techSpecStatus: effTech } : {}),
+        progress: nextProgress,
+        isDone: nextProgress >= 1,
+        status: nextStatus,
+      });
+    });
+  }, [effectiveProjectCode, tasks, materialPlans, findLinkedMaterialPlan, resolveEffectiveTechSpecStatus, updateTask]);
   const activeTasksForProj = tasks.filter((t) => 
     effectiveProjectCode === 'all' || 
     t.projectCode?.toLowerCase() === effectiveProjectCode.toLowerCase()
@@ -1128,7 +1258,7 @@ const hasSyncedRef = useRef(false);
     setEditCustomSection('');
     setEditVolume(t.volume || 0);
     setEditUnit(t.unit || '');
-    setEditPurchaseStatus(t.purchaseStatus || 'Chưa đặt hàng');
+    setEditPurchaseStatus(resolveEffectivePurchaseStatus(t));
     setEditConstrStatus(t.constrStatus || 'Chưa thi công');
     setEditIssue(cleanIssue(t.issue) || '');
     setEditIssueStatus(t.issueStatus || '');
@@ -1207,7 +1337,14 @@ const hasSyncedRef = useRef(false);
 
     const isNewlyAssigned = editEngineerIds.length > 0 && finalEngineerIdsStr !== (editingTask.assignedEngineerName?.split('|')[1] || editingTask.assignedEngineerId || '');
     if (!editingTask.isSectionHeader && editEngineerIds.length > 0) {
-      const readiness = isTaskReadyForAssignment(editingTask, materialPlans);
+      const readiness = isTaskReadyForAssignment(
+        {
+          ...editingTask,
+          purchaseStatus: resolveEffectivePurchaseStatus(editingTask),
+          techSpecStatus: resolveEffectiveTechSpecStatus(editingTask) || editingTask.techSpecStatus,
+        },
+        materialPlans
+      );
       if (!readiness.ready) {
         triggerToast(readiness.reason || 'Hạng mục chưa đủ điều kiện giao việc (cần "Đáp ứng" và "Đã có hàng")!', 'warning');
         return;
@@ -1890,7 +2027,7 @@ const hasSyncedRef = useRef(false);
       ['Khối lượng']: isSec ? '' : (t.volume !== undefined && t.volume !== null ? t.volume : ''),
       ['Tiến độ']: isSec ? '' : `${Math.round((t.progress || 0) * 100)}%`,
       ['Người phụ trách']: isSec ? '' : (cleanStaffName(t.assignedEngineerName) || '—'),
-      ['TT Đặt hàng']: isSec ? '' : (t.purchaseStatus || '—'),
+      ['TT Đặt hàng']: isSec ? '' : (resolveEffectivePurchaseStatus(t) || '—'),
       ['TĐ Thi công']: isSec ? '' : (t.constrStatus || '—'),
       ['Hạn chót']: isSec ? '' : (t.dueDate || '—'),
       ['Mức ưu tiên']: isSec ? '' : (t.priority === 'High' ? 'Cao' : t.priority === 'Low' ? 'Thấp' : 'Chuẩn'),
@@ -2289,7 +2426,7 @@ const hasSyncedRef = useRef(false);
     .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'vi'));
   const columnSections = Array.from(new Set(tasksForColumnFilters.map((t) => t.sectionName).filter((value): value is string => !!value && value.trim().length > 0))).sort((a, b) => a.localeCompare(b, 'vi'));
   const columnUnits = Array.from(new Set(tasksForColumnFilters.map((t) => t.unit).filter((value): value is string => !!value && value.trim().length > 0))).sort((a, b) => a.localeCompare(b, 'vi'));
-  const columnPurchaseStatuses = Array.from(new Set(tasksForColumnFilters.map((t) => t.purchaseStatus).filter((value): value is string => !!value && value.trim().length > 0))).sort((a, b) => a.localeCompare(b, 'vi'));
+  const columnPurchaseStatuses = Array.from(new Set(tasksForColumnFilters.map((t) => resolveEffectivePurchaseStatus(t)).filter((value): value is string => !!value && value.trim().length > 0))).sort((a, b) => a.localeCompare(b, 'vi'));
   const columnConstrStatuses = Array.from(new Set(tasksForColumnFilters.map((t) => t.constrStatus).filter((value): value is string => !!value && value.trim().length > 0))).sort((a, b) => a.localeCompare(b, 'vi'));
 
   // Filter Tasks by Project and visible table columns
@@ -2305,7 +2442,7 @@ const hasSyncedRef = useRef(false);
     const matchesDateFrom = !filterDateFrom || (rawDate && rawDate >= filterDateFrom);
     const matchesDateTo = !filterDateTo || (rawDate && rawDate <= filterDateTo);
     const matchesDateRange = t.isSectionHeader || (matchesDateFrom && matchesDateTo);
-        const matchesPurchase = filterPurchase === 'all' || t.purchaseStatus === filterPurchase;
+        const matchesPurchase = filterPurchase === 'all' || resolveEffectivePurchaseStatus(t) === filterPurchase;
     const matchesConstr = filterConstr === 'all' || t.constrStatus === filterConstr;
     const currentUser = authStore?.user;
     const matchesAssign = assignFilter === 'all' || 
@@ -3190,8 +3327,8 @@ const hasSyncedRef = useRef(false);
                         <span>{t.constrStatus || t.status || (isFinished ? 'Đã hoàn thành' : 'Đang thi công')}</span>
                       </div>
                       <div className="flex items-center gap-1">
-                        <span className={`w-1.5 h-1.5 rounded-full ${t.purchaseStatus === 'Đã có hàng' ? 'bg-emerald-500' : 'bg-slate-400'}`} />
-                        <span>{t.purchaseStatus || 'Chưa đặt hàng'}</span>
+                        <span className={`w-1.5 h-1.5 rounded-full ${resolveEffectivePurchaseStatus(t) === 'Đã có hàng' ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+                        <span>{resolveEffectivePurchaseStatus(t)}</span>
                       </div>
                     </div>
                   </div>
@@ -3693,9 +3830,14 @@ const hasSyncedRef = useRef(false);
                         )}
                       </td>
                       <td className="py-1.5 px-2 text-center whitespace-nowrap border-r border-slate-200">
-                        <span title="Tự động đồng bộ từ tab Vật tư và Chi phí" className={`inline-block w-full max-w-[110px] rounded px-1 py-0.5 text-[11px] font-bold text-center whitespace-nowrap leading-snug ${getStatusColorStyle(t.purchaseStatus || "Chưa đặt hàng")}`}>
-                          {t.purchaseStatus || "Chưa đặt hàng"}
-                        </span>
+                        {(() => {
+                          const effectivePurchase = resolveEffectivePurchaseStatus(t);
+                          return (
+                            <span title="Tự động đồng bộ từ tab Vật tư và Chi phí" className={`inline-block w-full max-w-[110px] rounded px-1 py-0.5 text-[11px] font-bold text-center whitespace-nowrap leading-snug ${getStatusColorStyle(effectivePurchase)}`}>
+                              {effectivePurchase}
+                            </span>
+                          );
+                        })()}
                       </td>
                       <td className="py-1.5 px-2 text-center whitespace-nowrap border-r border-slate-200">
                         {canApproveTask(authStore.user, t) ? (
@@ -3759,7 +3901,14 @@ const hasSyncedRef = useRef(false);
                                 )}
                               </div>
                             ) : (() => {
-                              const readiness = isTaskReadyForAssignment(t, materialPlans);
+                              const readiness = isTaskReadyForAssignment(
+                                {
+                                  ...t,
+                                  purchaseStatus: resolveEffectivePurchaseStatus(t),
+                                  techSpecStatus: resolveEffectiveTechSpecStatus(t) || t.techSpecStatus,
+                                },
+                                materialPlans
+                              );
                               if (!readiness.ready) {
                                 return (
                                   <span className="text-[11px] font-semibold text-amber-700 truncate w-full max-w-[130px] block leading-tight" title={readiness.reason}>
@@ -4331,7 +4480,7 @@ const hasSyncedRef = useRef(false);
                   const assignerName = authStore.user?.name || authStore.user?.username || 'Quản lý';
                   
                   const constrStatus = 'Chưa thi công';
-                  const nextProgress = calculateTaskProgressFromStatuses(assigningTask.purchaseStatus, constrStatus);
+                  const nextProgress = calculateTaskProgressFromStatuses(resolveEffectivePurchaseStatus(assigningTask), constrStatus);
                   handleUpdateTaskSync(assigningTask.id, {
                     assignedEngineerId: '',
                     assignedEngineerName: '',
@@ -4387,7 +4536,14 @@ const hasSyncedRef = useRef(false);
               <button 
                 onClick={async () => {
                   if (!assigningTask) return;
-                  const readiness = isTaskReadyForAssignment(assigningTask, materialPlans);
+                  const readiness = isTaskReadyForAssignment(
+                    {
+                      ...assigningTask,
+                      purchaseStatus: resolveEffectivePurchaseStatus(assigningTask),
+                      techSpecStatus: resolveEffectiveTechSpecStatus(assigningTask) || assigningTask.techSpecStatus,
+                    },
+                    materialPlans
+                  );
                   if (!readiness.ready) {
                     triggerToast(readiness.reason || 'Hạng mục chưa đủ điều kiện giao việc!', 'warning');
                     return;
@@ -4510,7 +4666,16 @@ const hasSyncedRef = useRef(false);
               (bulkAssignSection.sectionKey && String(t.stt || '').startsWith(bulkAssignSection.sectionKey + '.'))
             )
           );
-          const eligibleTasks = sectionChildTasks.filter(t => isTaskReadyForAssignment(t, materialPlans).ready);
+          const eligibleTasks = sectionChildTasks.filter(t =>
+            isTaskReadyForAssignment(
+              {
+                ...t,
+                purchaseStatus: resolveEffectivePurchaseStatus(t),
+                techSpecStatus: resolveEffectiveTechSpecStatus(t) || t.techSpecStatus,
+              },
+              materialPlans
+            ).ready
+          );
           const tasksToAssign = eligibleTasks;
           const ineligibleCount = sectionChildTasks.length - eligibleTasks.length;
           const targetEngs = getEngineersForProject(bulkAssignSection.projectCode, engineers, projects);
@@ -4843,7 +5008,14 @@ const hasSyncedRef = useRef(false);
             <div className="grid grid-cols-1 gap-3">
               <div>
                 {(() => {
-                  const readiness = isTaskReadyForAssignment(editingTask, materialPlans);
+                  const readiness = isTaskReadyForAssignment(
+                    {
+                      ...editingTask,
+                      purchaseStatus: resolveEffectivePurchaseStatus(editingTask),
+                      techSpecStatus: resolveEffectiveTechSpecStatus(editingTask) || editingTask.techSpecStatus,
+                    },
+                    materialPlans
+                  );
                   return (
                     <>
                       <div className="flex items-center justify-between mb-1.5">
