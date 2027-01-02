@@ -727,7 +727,7 @@ export const PersonalOverviewTab: React.FC<PersonalOverviewTabProps> = ({
       <section className="p-3.5 space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-12 h-12 rounded bg-slate-100 text-[#002060] flex items-center justify-center font-bold text-lg border border-slate-200 overflow-hidden shrink-0">
+            <div className="w-12 h-12 rounded-full bg-slate-100 text-[#002060] flex items-center justify-center font-bold text-lg border border-slate-200 overflow-hidden shrink-0">
               {currentEngineer?.avatar ? (
                 <img src={currentEngineer.avatar} alt={user?.name || 'Avatar'} className="w-full h-full object-cover" />
               ) : (
