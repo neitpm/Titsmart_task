@@ -4632,16 +4632,32 @@ export const ProjectCostPlanPage: React.FC = () => {
             {isParent ? (
               <>
                 <div className="grid grid-cols-3 gap-3">
-                  <div><label className="block font-bold mb-1">STT / Mã</label><input type="text" value={editingPlan.stt} onChange={(e) => setEditingPlan({...editingPlan, stt: e.target.value})} className="w-full border border-slate-200 rounded-none px-3 py-2 bg-white font-sans tabular-nums font-bold focus:ring-2 focus:ring-primary focus:outline-none" /></div>
-                  <div className="col-span-2"><label className="block font-bold mb-1">Dự án</label><input type="text" disabled value={projects.find(p => p.code === selectedProject)?.name || editingPlan.projectCode} className="w-full px-3 py-2 border border-slate-200 rounded-none bg-slate-100 font-bold text-slate-500 cursor-not-allowed" /></div>
+                  <div>
+                    <label className="block font-bold mb-1">STT / Mã</label>
+                    <input type="text" disabled readOnly value={editingPlan.stt} className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-slate-50 font-sans tabular-nums font-bold text-slate-500 cursor-not-allowed" />
+                    <span className="mt-1 block text-[11px] text-slate-400">Đồng bộ từ tab Tiến độ</span>
+                  </div>
+                  <div className="col-span-2"><label className="block font-bold mb-1">Dự án</label><input type="text" disabled value={projects.find(p => p.code === selectedProject)?.name || editingPlan.projectCode} className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-slate-50 font-bold text-slate-500 cursor-not-allowed" /></div>
                 </div>
-                <div><label className="block font-bold text-slate-700 mb-1">Nội dung Công việc *</label><textarea required rows={4} value={editingPlan.jobContent} onChange={(e) => setEditingPlan({...editingPlan, jobContent: e.target.value})} className="w-full px-3 py-2 border border-slate-200 rounded-none focus:ring-2 focus:ring-primary focus:outline-none bg-white font-bold" /></div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Nội dung Công việc</label>
+                  <textarea rows={4} disabled readOnly value={editingPlan.jobContent} className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-slate-50 font-bold text-slate-500 cursor-not-allowed" />
+                  <span className="mt-1 block text-[11px] text-slate-400">Đồng bộ từ tab Tiến độ</span>
+                </div>
               </>
             ) : (
               <>
                 <div className="grid grid-cols-3 gap-3">
-                  <div><label className="block font-bold mb-1">STT</label><input type="text" value={editingPlan.stt} onChange={(e) => setEditingPlan({...editingPlan, stt: e.target.value})} className="w-full border rounded-none p-2 bg-white" /></div>
-                  <div className="col-span-2"><label className="block font-bold mb-1">Tên vật tư *</label><textarea required rows={3} value={editingPlan.jobContent} onChange={(e) => setEditingPlan({...editingPlan, jobContent: e.target.value})} className="w-full border rounded-none p-2 font-bold bg-white" /></div>
+                  <div>
+                    <label className="block font-bold mb-1">STT</label>
+                    <input type="text" disabled readOnly value={editingPlan.stt} className="w-full border border-slate-200 rounded-lg p-2 bg-slate-50 text-slate-500 cursor-not-allowed" />
+                    <span className="mt-1 block text-[11px] text-slate-400">Đồng bộ từ tab Tiến độ</span>
+                  </div>
+                  <div className="col-span-2">
+                    <label className="block font-bold mb-1">Nội dung / Tên vật tư</label>
+                    <textarea rows={3} disabled readOnly value={editingPlan.jobContent} className="w-full border border-slate-200 rounded-lg p-2 font-bold bg-slate-50 text-slate-500 cursor-not-allowed" />
+                    <span className="mt-1 block text-[11px] text-slate-400">Đồng bộ từ tab Tiến độ</span>
+                  </div>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div><label className="block font-bold mb-1">ĐVT</label><input type="text" value={editingPlan.unit} onChange={(e) => setEditingPlan({...editingPlan, unit: e.target.value})} className="w-full border rounded-none p-2 bg-white" /></div>
@@ -5100,8 +5116,16 @@ export const ProjectCostPlanPage: React.FC = () => {
             }
           }} className="space-y-3 text-xs">
             <div className="grid grid-cols-3 gap-3">
-              <div><label className="block font-bold mb-1">STT</label><input type="text" value={editingPurchasing.stt} onChange={(e) => setEditingPurchasing({...editingPurchasing, stt: e.target.value})} className="w-full border rounded-none p-2 bg-white" /></div>
-              <div className="col-span-2"><label className="block font-bold mb-1">Hạng mục mua sắm *</label><input type="text" required value={editingPurchasing.content} onChange={(e) => setEditingPurchasing({...editingPurchasing, content: e.target.value})} className="w-full border rounded-none p-2 font-bold bg-white" /></div>
+              <div>
+                <label className="block font-bold mb-1">STT</label>
+                <input type="text" disabled readOnly value={editingPurchasing.stt} className="w-full border border-slate-200 rounded-lg p-2 bg-slate-50 text-slate-500 cursor-not-allowed" />
+                <span className="mt-1 block text-[11px] text-slate-400">Đồng bộ từ tab Tiến độ</span>
+              </div>
+              <div className="col-span-2">
+                <label className="block font-bold mb-1">Hạng mục mua sắm</label>
+                <input type="text" disabled readOnly value={editingPurchasing.content} className="w-full border border-slate-200 rounded-lg p-2 font-bold bg-slate-50 text-slate-500 cursor-not-allowed" />
+                <span className="mt-1 block text-[11px] text-slate-400">Đồng bộ từ tab Tiến độ</span>
+              </div>
             </div>
             <div className="grid grid-cols-4 gap-3">
               <div><label className="block font-bold mb-1">ĐVT</label><input type="text" value={editingPurchasing.unit} onChange={(e) => setEditingPurchasing({...editingPurchasing, unit: e.target.value})} className="w-full border rounded-none p-2 bg-white" /></div>

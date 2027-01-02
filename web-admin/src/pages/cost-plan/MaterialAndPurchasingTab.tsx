@@ -524,6 +524,63 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
     return purchasingMatchMap.get(sttKey);
   };
 
+  // Lookup map đồng bộ STT & Tên công việc từ tab Tiến độ (tasks) làm nguồn chuẩn
+  const linkedTaskByPlanId = useMemo(() => {
+    const map = new Map<string, any>();
+    const norm = (s?: string) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const normStt = (s?: string) => norm(s).replace(/\.+$/, '');
+    const projTasks = (tasks || []).filter((t: any) => {
+      if (!selectedProject) return true;
+      const sel = norm(selectedProject);
+      return norm(t.projectCode) === sel || norm((t as any).projectId) === sel;
+    });
+    if (projTasks.length === 0) return map;
+
+    const byId = new Map<string, any>();
+    const bySttAndName = new Map<string, any>();
+    const byStt = new Map<string, any>();
+    const sttCount = new Map<string, number>();
+
+    projTasks.forEach((t: any) => {
+      if (t.id) byId.set(t.id, t);
+      const ns = normStt(t.stt);
+      const nn = norm(t.name);
+      if (ns && nn) bySttAndName.set(`${ns}|${nn}`, t);
+      if (ns) {
+        sttCount.set(ns, (sttCount.get(ns) || 0) + 1);
+        if (!byStt.has(ns)) byStt.set(ns, t);
+      }
+    });
+
+    (data || []).forEach((plan: any) => {
+      const direct =
+        (plan.taskId && byId.get(plan.taskId)) ||
+        byId.get(plan.id) ||
+        bySttAndName.get(`${normStt(plan.stt)}|${norm(plan.jobContent || plan.name || plan.content)}`);
+      if (direct) {
+        map.set(plan.id, direct);
+        return;
+      }
+      const ns = normStt(plan.stt);
+      if (ns && sttCount.get(ns) === 1 && byStt.get(ns)) {
+        map.set(plan.id, byStt.get(ns));
+      }
+    });
+    return map;
+  }, [tasks, data, selectedProject]);
+
+  const getSyncedDisplay = (plan: any) => {
+    const linked = linkedTaskByPlanId.get(plan.id);
+    const displayStt = (linked?.stt && String(linked.stt).trim()) || plan.stt || '';
+    const displayContent =
+      (linked?.name && String(linked.name).trim()) ||
+      plan.jobContent ||
+      plan.name ||
+      plan.content ||
+      '';
+    return { displayStt, displayContent };
+  };
+
   // Map mỗi vật tư với Yêu cầu mua hàng mới nhất gắn với nó
   const itemPurchaseRequestMap = useMemo(() => {
     const map = new Map<string, { request: PurchaseRequest; itemStatus: string; statusLabel: string }>();
@@ -3068,12 +3125,13 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                   const parent = plan.isSec || isParentRow(plan);
                   const depth = plan.depth || 0;
                   const pRecord = parent ? undefined : findPurchasingMatch(plan);
+                  const { displayStt, displayContent } = getSyncedDisplay(plan);
 
                   if (parent) {
                     const isCollapsed = collapsedSections.has(plan._sectionKey || '');
                     return (
                       <tr key={plan.id} className="group bg-[#eff6ff] border-t-2 border-b border-blue-200 font-bold text-primary">
-                        <td style={{ width: "var(--stt-width)", minWidth: "var(--stt-width)", maxWidth: "var(--stt-width)" }} className="bg-[#eff6ff] border-r border-blue-200 py-1 sm:py-2 px-1 text-center font-sans tabular-nums font-extrabold text-[11px] sm:text-[11px] text-primary whitespace-nowrap tracking-tighter" title={String(plan.stt)}>
+                        <td style={{ width: "var(--stt-width)", minWidth: "var(--stt-width)", maxWidth: "var(--stt-width)" }} className="bg-[#eff6ff] border-r border-blue-200 py-1 sm:py-2 px-1 text-center font-sans tabular-nums font-extrabold text-[11px] sm:text-[11px] text-primary whitespace-nowrap tracking-tighter" title={String(displayStt)}>
                           {subTab === 'TECH' && isPurchasingMode ? (
                             <div className="flex items-center justify-center gap-1">
                               <input
@@ -3097,24 +3155,25 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                                 className="w-3.5 h-3.5 rounded border-slate-300 text-primary cursor-pointer flex-shrink-0"
                                 title="Tích chọn / Bỏ chọn tất cả vật tư thuộc mục này"
                               />
-                              <span>{plan.stt}</span>
+                              <span>{displayStt}</span>
                             </div>
                           ) : (
-                            <span>{plan.stt}</span>
+                            <span>{displayStt}</span>
                           )}
                         </td>
-                        <td className="sticky left-0 z-10 bg-[#eff6ff] border-r border-blue-200 py-1 sm:py-1.5 px-1.5 sm:px-2 uppercase tracking-tight font-extrabold text-[11px] sm:text-xs text-primary whitespace-normal min-w-[150px] sm:min-w-[180px] shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] relative" title={plan.jobContent || plan.name || plan.content}>
+                        <td className="sticky left-0 z-10 bg-[#eff6ff] border-r border-blue-200 py-1 sm:py-1.5 px-1.5 sm:px-2 uppercase tracking-tight font-extrabold text-[11px] sm:text-xs text-primary whitespace-normal min-w-[150px] sm:min-w-[180px] shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] relative" title={displayContent}>
                           <div className="flex items-center gap-1 min-w-0 w-full overflow-hidden">
                             <button
+                              type="button"
                               onClick={(e) => { e.stopPropagation(); toggleSection(plan._sectionKey || ''); }}
-                              className="flex-shrink-0 w-4 h-4 flex items-center justify-center rounded hover:bg-blue-200 transition-colors"
+                              className="flex-shrink-0 w-4 h-4 flex items-center justify-center rounded hover:bg-blue-200 transition-colors cursor-pointer"
                               title={isCollapsed ? 'Mở rộng đầu mục' : 'Thu gọn đầu mục'}
                             >
                               <span className={`material-symbols-outlined text-[13px] sm:text-[15px] text-primary transition-transform duration-200 ${isCollapsed ? '-rotate-90' : ''}`}>expand_more</span>
                             </button>
                             <span className="material-symbols-outlined text-[13px] sm:text-[15px] flex-shrink-0">{isCollapsed ? 'folder' : 'folder_open'}</span>
-                            <span className="flex-1 min-w-0 cursor-pointer hover:underline truncate md:whitespace-normal md:overflow-visible break-words leading-tight text-[11px] sm:text-xs" onClick={(e) => { e.stopPropagation(); onEditMaterial?.(plan); }} title={plan.jobContent || plan.name || plan.content}>
-                              {stripSectionSttPrefix(plan.stt, plan.jobContent || plan.name || plan.content)}
+                            <span className="flex-1 min-w-0 truncate md:whitespace-normal md:overflow-visible break-words leading-tight text-[11px] sm:text-xs" title={displayContent}>
+                              {stripSectionSttPrefix(displayStt, displayContent)}
                             </span>
                           </div>
                         </td>
@@ -3155,68 +3214,44 @@ export const MaterialAndPurchasingTab: React.FC<MaterialAndPurchasingTabProps> =
                     };
                   return (
                     <tr key={plan.id} onDoubleClick={openPlanRow} onTouchEnd={doubleTapTouch(openPlanRow)} className={rowClass}>
-                      {/* STT */}
+                      {/* STT (Đồng bộ từ tab Tiến độ, chỉ đọc) */}
                       <td style={{ width: "var(--stt-width)", minWidth: "var(--stt-width)", maxWidth: "var(--stt-width)" }} className={`py-0.5 sm:py-1 px-1 ${stickyBg} group-hover:bg-slate-100 border-r border-slate-200 text-center font-sans tabular-nums whitespace-nowrap tracking-tighter ${sttStyle}`}>
-                        {editingCell?.id === plan.id && editingCell?.field === 'stt' && !editingCell.isPurchasing ? (
-                          <input
-                            type="text"
-                            value={tempValue}
-                            onChange={(e) => setTempValue(e.target.value)}
-                            onBlur={() => saveEditing(plan, pRecord)}
-                            onKeyDown={(e) => { if (e.key === 'Enter') saveEditing(plan, pRecord); if (e.key === 'Escape') setEditingCell(null); }}
-                            autoFocus
-                            className="w-full text-center bg-white text-slate-900 font-bold focus:outline-primary text-xs px-1 py-1 h-[26px] box-border outline-none shadow-sm border-none rounded"
-                          />
-                        ) : (
-                          <div className="flex items-center justify-center gap-1">
-                            {subTab === 'TECH' && isPurchasingMode && (() => {
-                              const { isLocked: isLockedForPurchase, isAdditionalPurchase, curStatus } = getPurchaseLockInfo(plan, pRecord);
-                              return (
-                                <input
-                                  type="checkbox"
-                                  disabled={isLockedForPurchase}
-                                  checked={!isLockedForPurchase && selectedIds.has(plan.id)}
-                                  onChange={(e) => { e.stopPropagation(); if (!isLockedForPurchase) toggleSelectRow(plan.id); }}
-                                  className={`w-3.5 h-3.5 rounded border-slate-300 text-primary flex-shrink-0 ${isLockedForPurchase ? 'opacity-35 cursor-not-allowed' : 'cursor-pointer'}`}
-                                  title={
-                                    isLockedForPurchase
-                                      ? `Đã ở trạng thái "${curStatus || 'Đang xử lý'}", không thể tích chọn mua thêm`
-                                      : isAdditionalPurchase
-                                      ? 'Đã có hàng — Tích chọn để tạo yêu cầu mua bổ sung'
-                                      : 'Tích chọn để yêu cầu mua hàng'
-                                  }
-                                />
-                              );
-                            })()}
-                            <span onClick={() => startEditing(plan.id, 'stt', plan.stt)} className="cursor-pointer hover:bg-slate-200/50 px-0.5 py-0 rounded flex-1 whitespace-nowrap tracking-tighter text-center" title={String(depth > 0 ? plan.computedStt : plan.stt)}>{depth > 0 ? plan.computedStt : plan.stt}</span>
-                          </div>
-                        )}
-                      </td>
-                          
-                          {/* NỘI DUNG */}
-                          <td className={`sticky left-0 z-10 ${stickyBg} group-hover:bg-slate-100 border-r border-slate-200 py-0.5 sm:py-1 px-1 sm:px-2 align-middle text-left overflow-hidden min-w-[150px] sm:min-w-[180px] ${fontStyle} shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] relative`}>
-                            {editingCell?.id === plan.id && editingCell?.field === 'jobContent' && !editingCell.isPurchasing ? (
+                        <div className="flex items-center justify-center gap-1">
+                          {subTab === 'TECH' && isPurchasingMode && (() => {
+                            const { isLocked: isLockedForPurchase, isAdditionalPurchase, curStatus } = getPurchaseLockInfo(plan, pRecord);
+                            return (
                               <input
-                                type="text"
-                                value={tempValue}
-                                onChange={(e) => setTempValue(e.target.value)}
-                                onBlur={() => saveEditing(plan, pRecord)}
-                                onKeyDown={(e) => { if (e.key === 'Enter') saveEditing(plan, pRecord); if (e.key === 'Escape') setEditingCell(null); }}
-                                autoFocus
-                                className="w-full bg-white text-slate-900 font-bold focus:outline-primary text-xs px-1.5 py-1 h-[26px] box-border outline-none shadow-sm border-none rounded"
+                                type="checkbox"
+                                disabled={isLockedForPurchase}
+                                checked={!isLockedForPurchase && selectedIds.has(plan.id)}
+                                onChange={(e) => { e.stopPropagation(); if (!isLockedForPurchase) toggleSelectRow(plan.id); }}
+                                className={`w-3.5 h-3.5 rounded border-slate-300 text-primary flex-shrink-0 ${isLockedForPurchase ? 'opacity-35 cursor-not-allowed' : 'cursor-pointer'}`}
+                                title={
+                                  isLockedForPurchase
+                                    ? `Đã ở trạng thái "${curStatus || 'Đang xử lý'}", không thể tích chọn mua thêm`
+                                    : isAdditionalPurchase
+                                    ? 'Đã có hàng — Tích chọn để tạo yêu cầu mua bổ sung'
+                                    : 'Tích chọn để yêu cầu mua hàng'
+                                }
                               />
-                            ) : (
-                              <div className="flex items-center gap-0.5 sm:gap-1 w-full min-w-0 overflow-hidden" style={{ paddingLeft }}>
-                                {depth > 1 && (
-                                  <span className="material-symbols-outlined flex-shrink-0 text-slate-500 text-[11px] sm:text-[12px]">
-                                    subdirectory_arrow_right
-                                  </span>
-                                )}
-                                <span onClick={() => startEditing(plan.id, 'jobContent', plan.jobContent || plan.name || plan.content)} className="cursor-pointer hover:bg-slate-100 flex-1 py-0.5 w-full min-w-0 line-clamp-2 sm:line-clamp-none break-words leading-tight" title={plan.jobContent || plan.name || plan.content}>
-                                  {plan.jobContent || plan.name || plan.content}
+                            );
+                          })()}
+                          <span className="px-0.5 py-0 flex-1 whitespace-nowrap tracking-tighter text-center select-text" title={String(displayStt || (depth > 0 ? plan.computedStt : plan.stt))}>{displayStt || (depth > 0 ? plan.computedStt : plan.stt)}</span>
+                        </div>
+                      </td>
+
+                          {/* NỘI DUNG (Đồng bộ từ tab Tiến độ, chỉ đọc) */}
+                          <td className={`sticky left-0 z-10 ${stickyBg} group-hover:bg-slate-100 border-r border-slate-200 py-0.5 sm:py-1 px-1 sm:px-2 align-middle text-left overflow-hidden min-w-[150px] sm:min-w-[180px] ${fontStyle} shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)] relative`}>
+                            <div className="flex items-center gap-0.5 sm:gap-1 w-full min-w-0 overflow-hidden" style={{ paddingLeft }}>
+                              {depth > 1 && (
+                                <span className="material-symbols-outlined flex-shrink-0 text-slate-500 text-[11px] sm:text-[12px]">
+                                  subdirectory_arrow_right
                                 </span>
-                              </div>
-                            )}
+                              )}
+                              <span className="flex-1 py-0.5 w-full min-w-0 line-clamp-2 sm:line-clamp-none break-words leading-tight select-text" title={displayContent}>
+                                {displayContent}
+                              </span>
+                            </div>
                           </td>
 
                           {/* DYNAMIC RIGHT COLUMNS BASED ON SUBTAB */}

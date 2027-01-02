@@ -586,45 +586,53 @@ export const TaskManagementPage: React.FC = () => {
 
   // Cập nhật trạng thái công việc và đồng bộ tên, STT, ĐVT, khối lượng sang Vật tư & Mua hàng
   const handleUpdateTaskSync = (id: string, updates: Partial<Task>) => {
+    const existingTask = tasks.find(t => t.id === id);
+    const oldStt = existingTask?.stt || '';
+    const oldName = existingTask?.name || '';
+    const projCode = existingTask?.projectCode || '';
+
     updateTask(id, updates);
 
     // Đồng bộ nếu có thay đổi STT, Tên công việc/đầu mục, Đơn vị tính hoặc Khối lượng
     if (updates.name !== undefined || updates.stt !== undefined || updates.unit !== undefined || updates.volume !== undefined) {
-      const existingTask = tasks.find(t => t.id === id);
       if (existingTask) {
         const norm = (s?: string) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
-        const matchingMat = materialPlans.find(m =>
+        const normStt = (s?: string) => norm(s).replace(/\.+$/, '');
+        const matchingMats = materialPlans.filter(m =>
           m.id === id || (
-            m.projectCode === existingTask.projectCode &&
-            norm(m.stt) === norm(existingTask.stt) &&
-            norm(m.jobContent) === norm(existingTask.name)
+            m.projectCode === projCode &&
+            (
+              (normStt(m.stt) === normStt(oldStt) && norm(m.jobContent) === norm(oldName)) ||
+              (!normStt(oldStt) && norm(m.jobContent) === norm(oldName))
+            )
           )
         );
-        if (matchingMat) {
+        matchingMats.forEach((matchingMat) => {
           updateMaterialPlan(matchingMat.id, {
             ...(updates.name !== undefined ? { jobContent: updates.name } : {}),
             ...(updates.stt !== undefined ? { stt: updates.stt } : {}),
             ...(updates.unit !== undefined ? { unit: updates.unit } : {}),
             ...(updates.volume !== undefined ? { contractVolume: Number(updates.volume) } : {}),
           });
-        }
+        });
 
-        const matchingPur = purchasingPlans.find(p =>
+        const matchedMatIds = new Set(matchingMats.map(m => m.id));
+        const matchingPurs = purchasingPlans.filter(p =>
           p.id === id ||
-          (matchingMat && p.materialPlanId === matchingMat.id) || (
-            p.projectCode === existingTask.projectCode &&
-            norm(p.stt) === norm(existingTask.stt) &&
-            norm(p.content) === norm(existingTask.name)
+          (p.materialPlanId && matchedMatIds.has(p.materialPlanId)) || (
+            p.projectCode === projCode &&
+            normStt(p.stt) === normStt(oldStt) &&
+            norm(p.content) === norm(oldName)
           )
         );
-        if (matchingPur) {
+        matchingPurs.forEach((matchingPur) => {
           updatePurchasingPlan(matchingPur.id, {
             ...(updates.name !== undefined ? { content: updates.name } : {}),
             ...(updates.stt !== undefined ? { stt: updates.stt } : {}),
             ...(updates.unit !== undefined ? { unit: updates.unit } : {}),
             ...(updates.volume !== undefined ? { volumeContract: Number(updates.volume) } : {}),
           });
-        }
+        });
       }
     }
   };
@@ -2314,21 +2322,29 @@ const hasSyncedRef = useRef(false);
           finalItemNotes = finalItemNotes ? `${finalItemNotes} [tech-status:${validTechSpec}]` : `[tech-status:${validTechSpec}]`;
         }
 
-        // Tạo item trong MaterialPlan, gắn parentId vào item cha (nếu có) thay vì section header
-        await addMaterialPlan({
-          projectCode,
-          stt: taskStt,
-          jobContent: name,
-          unit: unit,
-          contractVolume: volume,
-          progressStatus: 'Chưa thi công',
-          orderedVolume: 0,
-          orderedStatus: purchaseStatus,
-          techSpecStatus: validTechSpec,
-          supplyScope: itemSupplyScope,
-          notes: finalItemNotes,
-          parentId: parentMaterialPlan?.id || sectionMaterialId,
-        }, true); // skipLog = true
+        // Tạo item trong MaterialPlan nếu chưa tồn tại (tránh trùng lặp)
+        const existingItemInMaterial = materialPlans.find(
+          m =>
+            m.projectCode === projectCode &&
+            String(m.stt || '').trim().toLowerCase() === String(taskStt || '').trim().toLowerCase() &&
+            String(m.jobContent || '').trim().toLowerCase() === String(name || '').trim().toLowerCase()
+        );
+        if (!existingItemInMaterial) {
+          await addMaterialPlan({
+            projectCode,
+            stt: taskStt,
+            jobContent: name,
+            unit: unit,
+            contractVolume: volume,
+            progressStatus: 'Chưa thi công',
+            orderedVolume: 0,
+            orderedStatus: purchaseStatus,
+            techSpecStatus: validTechSpec,
+            supplyScope: itemSupplyScope,
+            notes: finalItemNotes,
+            parentId: parentMaterialPlan?.id || sectionMaterialId,
+          }, true); // skipLog = true
+        }
 
         await addPurchasingPlan({
             projectCode,
